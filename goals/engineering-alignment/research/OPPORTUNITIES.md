@@ -184,3 +184,10 @@ CLI Kit tests resolved the seven helper imports, but the example compiler
 reported TS2307 on all seven. Its package-local source alias resolves those
 examples without extending the published export map. Check both compilers
 when closing an export path.
+
+## Runtime calls hidden in pipelines
+
+A search for runner references found five pipeline steps in domain and CI
+runner tests that passed the direct-call lint rule. Include both standalone
+and fluent pipelines in the rule fixtures, with a runner as inert input to
+guard against reporting every reference.

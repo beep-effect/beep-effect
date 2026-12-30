@@ -3,10 +3,8 @@ import { describe, expect } from "@effect/vitest"
 import * as A from "effect/Array"
 import * as Context from "effect/Context"
 import * as Effect from "effect/Effect"
-import * as FileSystem from "effect/FileSystem"
 import * as HashMap from "effect/HashMap"
 import * as Layer from "effect/Layer"
-import * as Path from "effect/Path"
 import * as P from "effect/Predicate"
 import * as Result from "effect/Result"
 import * as S from "effect/Schema"
@@ -260,27 +258,18 @@ describe("oxlint rules", () => {
   })
 })
 
-describe("no-manual-effect-runtime-in-tests legacy baseline", () => {
+describe("manual Effect runtimes in tests", () => {
   it.layer(NodeServices.layer, { timeout: "60 seconds" })((it) =>
-    it.effect("matches each listed file's live violation count", () =>
+    it.effect("rejects the first runner even in the formerly exempt OIP suite", () =>
       Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem
-        const path = yield* Path.Path
-        const repoRoot = yield* path.fromFileUrl(new URL("../../../../../", import.meta.url))
-        for (const [repoPath, count] of MANUAL_EFFECT_RUNTIME_LEGACY_BASELINE) {
-          const absolutePath = path.join(repoRoot, repoPath)
-          const exists = yield* fs.exists(absolutePath)
-          expect(exists, `${repoPath} is listed but missing`).toBe(true)
-          const source = yield* fs.readFileString(absolutePath)
-          const linted = yield* lintOxlintFixtures([
-            { id: repoPath, rule: "no-manual-effect-runtime-in-tests", source, filename: path.basename(repoPath) }
-          ])
-          const findings = yield* Effect.fromOption(HashMap.get(linted, repoPath))
-          expect(
-            findings.length,
-            `${repoPath} live count, linted under its bare basename where no row matches: a row above it admits new violations`
-          ).toBe(count)
-        }
+        expect(HashMap.size(MANUAL_EFFECT_RUNTIME_LEGACY_BASELINE)).toBe(0)
+        const rows = yield* lintWithRootConfig([
+          [
+            "apps/oip-web/test/oip-web.test.tsx",
+            'import * as Effect from "effect/Effect"\nexport const value = Effect.runSync(Effect.succeed(1))'
+          ]
+        ])
+        expect(rows).toEqual(["apps/oip-web/test/oip-web.test.tsx:2 beep(no-manual-effect-runtime-in-tests) error"])
       })
     )
   )
