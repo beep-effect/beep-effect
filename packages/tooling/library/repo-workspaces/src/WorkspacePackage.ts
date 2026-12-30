@@ -230,6 +230,8 @@ export class WorkspacePackage extends S.Class<WorkspacePackage, { readonly brand
   /**
    * Whether this is the workspace root package.
    *
+   * - **Result** — `true` when `relativePath` is `.`.
+   *
    * **Example** (Recognize the workspace root)
    *
    * ```ts
@@ -245,7 +247,6 @@ export class WorkspacePackage extends S.Class<WorkspacePackage, { readonly brand
    * console.log(pkg.isRootWorkspace); // true
    * ```
    *
-   * - **Result** — `true` when `relativePath` is `.`.
    * @category predicates
    */
   get isRootWorkspace(): boolean {
@@ -254,6 +255,8 @@ export class WorkspacePackage extends S.Class<WorkspacePackage, { readonly brand
 
   /**
    * Whether the package is publishable in principle (not marked private).
+   *
+   * - **Result** — `true` unless the manifest is marked private.
    *
    * **Example** (Inspect a private package)
    *
@@ -271,7 +274,6 @@ export class WorkspacePackage extends S.Class<WorkspacePackage, { readonly brand
    * console.log(pkg.isPublic); // false
    * ```
    *
-   * - **Result** — `true` unless the manifest is marked private.
    * @category predicates
    */
   get isPublic(): boolean {
@@ -280,6 +282,8 @@ export class WorkspacePackage extends S.Class<WorkspacePackage, { readonly brand
 
   /**
    * The npm scope (`@org`), or `Option.none()` for an unscoped name.
+   *
+   * - **Result** — The scope, or none.
    *
    * **Example** (Read a scoped package name)
    *
@@ -297,7 +301,6 @@ export class WorkspacePackage extends S.Class<WorkspacePackage, { readonly brand
    * console.log(O.getOrElse(pkg.scope, () => "unscoped")); // @my-org
    * ```
    *
-   * - **Result** — The scope, or none.
    * @category getters
    */
   get scope(): O.Option<string> {
@@ -307,6 +310,8 @@ export class WorkspacePackage extends S.Class<WorkspacePackage, { readonly brand
 
   /**
    * The name with any scope stripped.
+   *
+   * - **Result** — The text after the scope's `/`, or the whole name when it has no scope.
    *
    * **Example** (Strip a package scope)
    *
@@ -323,7 +328,6 @@ export class WorkspacePackage extends S.Class<WorkspacePackage, { readonly brand
    * console.log(pkg.unscopedName); // utils
    * ```
    *
-   * - **Result** — The text after the scope's `/`, or the whole name when it has no scope.
    * @category getters
    */
   get unscopedName(): string {
@@ -343,6 +347,8 @@ export class WorkspacePackage extends S.Class<WorkspacePackage, { readonly brand
    * `dependencies` \> `devDependencies` \> `peerDependencies` \>
    * `optionalDependencies`.
    *
+   * - **Result** — The merged dependencies.
+   *
    * **Example** (Observe dependency kind precedence)
    *
    * ```ts
@@ -360,7 +366,6 @@ export class WorkspacePackage extends S.Class<WorkspacePackage, { readonly brand
    * console.log(pkg.allDependencies.shared); // ^2.0.0
    * ```
    *
-   * - **Result** — The merged dependencies.
    * @category getters
    */
   get allDependencies(): Record<string, string> {
@@ -369,6 +374,9 @@ export class WorkspacePackage extends S.Class<WorkspacePackage, { readonly brand
 
   /**
    * Whether `name` is a production dependency.
+   *
+   * - `name` — A dependency's package name, matched exactly.
+   * - **Result** — `true` when `dependencies` declares it.
    *
    * **Example** (Check dependencies membership)
    *
@@ -386,8 +394,6 @@ export class WorkspacePackage extends S.Class<WorkspacePackage, { readonly brand
    * console.log(pkg.hasDependency("shared"), pkg.hasDependency("missing")); // true false
    * ```
    *
-   * - `name` — A dependency's package name, matched exactly.
-   * - **Result** — `true` when `dependencies` declares it.
    * @category predicates
    */
   hasDependency(name: string): boolean {
@@ -396,6 +402,9 @@ export class WorkspacePackage extends S.Class<WorkspacePackage, { readonly brand
 
   /**
    * Whether `name` is a development dependency.
+   *
+   * - `name` — A dependency's package name, matched exactly.
+   * - **Result** — `true` when `devDependencies` declares it.
    *
    * **Example** (Check devDependencies membership)
    *
@@ -413,8 +422,6 @@ export class WorkspacePackage extends S.Class<WorkspacePackage, { readonly brand
    * console.log(pkg.hasDevDependency("shared"), pkg.hasDevDependency("missing")); // true false
    * ```
    *
-   * - `name` — A dependency's package name, matched exactly.
-   * - **Result** — `true` when `devDependencies` declares it.
    * @category predicates
    */
   hasDevDependency(name: string): boolean {
@@ -423,6 +430,9 @@ export class WorkspacePackage extends S.Class<WorkspacePackage, { readonly brand
 
   /**
    * Whether `name` is a peer dependency.
+   *
+   * - `name` — A dependency's package name, matched exactly.
+   * - **Result** — `true` when `peerDependencies` declares it.
    *
    * **Example** (Check peerDependencies membership)
    *
@@ -440,8 +450,6 @@ export class WorkspacePackage extends S.Class<WorkspacePackage, { readonly brand
    * console.log(pkg.hasPeerDependency("shared"), pkg.hasPeerDependency("missing")); // true false
    * ```
    *
-   * - `name` — A dependency's package name, matched exactly.
-   * - **Result** — `true` when `peerDependencies` declares it.
    * @category predicates
    */
   hasPeerDependency(name: string): boolean {
@@ -450,6 +458,9 @@ export class WorkspacePackage extends S.Class<WorkspacePackage, { readonly brand
 
   /**
    * Whether `name` is an optional dependency.
+   *
+   * - `name` — A dependency's package name, matched exactly.
+   * - **Result** — `true` when `optionalDependencies` declares it.
    *
    * **Example** (Check optionalDependencies membership)
    *
@@ -467,8 +478,6 @@ export class WorkspacePackage extends S.Class<WorkspacePackage, { readonly brand
    * console.log(pkg.hasOptionalDependency("shared"), pkg.hasOptionalDependency("missing")); // true false
    * ```
    *
-   * - `name` — A dependency's package name, matched exactly.
-   * - **Result** — `true` when `optionalDependencies` declares it.
    * @category predicates
    */
   hasOptionalDependency(name: string): boolean {
@@ -477,6 +486,9 @@ export class WorkspacePackage extends S.Class<WorkspacePackage, { readonly brand
 
   /**
    * Whether `name` appears in any of the four dependency kinds.
+   *
+   * - `name` — A dependency's package name, matched exactly.
+   * - **Result** — `true` when any kind declares it.
    *
    * **Example** (Check peerDependencies membership)
    *
@@ -494,8 +506,6 @@ export class WorkspacePackage extends S.Class<WorkspacePackage, { readonly brand
    * console.log(pkg.hasAnyDependencyOn("shared"), pkg.hasAnyDependencyOn("missing")); // true false
    * ```
    *
-   * - `name` — A dependency's package name, matched exactly.
-   * - **Result** — `true` when any kind declares it.
    * @category predicates
    */
   hasAnyDependencyOn(name: string): boolean {
@@ -509,6 +519,9 @@ export class WorkspacePackage extends S.Class<WorkspacePackage, { readonly brand
 
   /**
    * The declared specifier for `name`, searched across all four kinds.
+   *
+   * - `name` — A dependency's package name, matched exactly.
+   * - **Result** — The specifier, or none.
    *
    * **Example** (Find an optional dependency specifier)
    *
@@ -527,8 +540,6 @@ export class WorkspacePackage extends S.Class<WorkspacePackage, { readonly brand
    * console.log(O.getOrElse(pkg.dependencyVersion("native"), () => "missing")); // ^1.0.0
    * ```
    *
-   * - `name` — A dependency's package name, matched exactly.
-   * - **Result** — The specifier, or none.
    * @category getters
    */
   dependencyVersion(name: string): O.Option<string> {
@@ -547,6 +558,9 @@ export class WorkspacePackage extends S.Class<WorkspacePackage, { readonly brand
    *
    * Compile a pattern once with `Glob.make` when testing many packages.
    *
+   * - `pattern` — A compiled pattern, or a source string to compile.
+   * - **Result** — `true` when some dependency name matches.
+   *
    * **Example** (Match a dependency name with a glob)
    *
    * ```ts
@@ -563,8 +577,6 @@ export class WorkspacePackage extends S.Class<WorkspacePackage, { readonly brand
    * console.log(pkg.matchesDependency("@my-org/*")); // true
    * ```
    *
-   * - `pattern` — A compiled pattern, or a source string to compile.
-   * - **Result** — `true` when some dependency name matches.
    * @category predicates
    */
   matchesDependency(pattern: Glob.Glob | string): boolean {

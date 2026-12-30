@@ -148,6 +148,8 @@ export class WorkspaceDiscoveryError extends S.TaggedError<WorkspaceDiscoveryErr
   /**
    * Renders the failing file and kind into a one-line message.
    *
+   * - **Result** — The one-line sentence a log or a thrown error shows.
+   *
    * **Example** (Render the failure message)
    *
    * ```ts
@@ -157,7 +159,6 @@ export class WorkspaceDiscoveryError extends S.TaggedError<WorkspaceDiscoveryErr
    * console.log(error.message) // Workspace discovery failed at /repo/package.json (missingName)
    * ```
    *
-   * - **Result** — The one-line sentence a log or a thrown error shows.
    * @category formatting
    */
   override get message(): string {
@@ -211,6 +212,8 @@ export class WorkspacePatternError extends S.TaggedError<WorkspacePatternError, 
   /**
    * Renders the pattern and failure kind into a one-line message.
    *
+   * - **Result** — The one-line sentence a log or a thrown error shows.
+   *
    * **Example** (Render the failure message)
    *
    * ```ts
@@ -220,7 +223,6 @@ export class WorkspacePatternError extends S.TaggedError<WorkspacePatternError, 
    * console.log(error.message) // Workspace pattern "packages/*" could not be enumerated (missingBaseDir: packages)
    * ```
    *
-   * - **Result** — The one-line sentence a log or a thrown error shows.
    * @category formatting
    */
   override get message(): string {
@@ -266,6 +268,8 @@ export class PackageNotFoundError extends S.TaggedError<PackageNotFoundError, { 
   /**
    * Renders the requested name into a one-line message.
    *
+   * - **Result** — The one-line sentence a log or a thrown error shows.
+   *
    * **Example** (Render the failure message)
    *
    * ```ts
@@ -275,7 +279,6 @@ export class PackageNotFoundError extends S.TaggedError<PackageNotFoundError, { 
    * console.log(error.message) // No workspace package named "@app/missing"
    * ```
    *
-   * - **Result** — The one-line sentence a log or a thrown error shows.
    * @category formatting
    */
   override get message(): string {
@@ -952,6 +955,8 @@ export class WorkspaceDiscovery extends Context.Service<WorkspaceDiscovery, Work
    * layers memoize by reference — bind the result to a `const` and reuse it
    * rather than calling `layer(...)` at each composition site.
    *
+   * - `options` — Root resolution and enumeration bounds.
+   *
    * **Example** (Build a reusable discovery layer)
    *
    * ```ts
@@ -962,7 +967,6 @@ export class WorkspaceDiscovery extends Context.Service<WorkspaceDiscovery, Work
    * console.log(Layer.isLayer(LiveDiscovery)) // true
    * ```
    *
-   * - `options` — Root resolution and enumeration bounds.
    * @category layers
    */
   static readonly layer = (

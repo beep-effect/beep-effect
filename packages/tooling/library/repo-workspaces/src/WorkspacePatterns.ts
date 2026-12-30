@@ -115,6 +115,8 @@ export class WorkspacePatternReadError extends S.TaggedError<
   /**
    * Renders the failing file and kind into a one-line message.
    *
+   * - **Result** — The one-line sentence a log or a thrown error shows.
+   *
    * **Example** (Render the failure message)
    *
    * ```ts
@@ -124,7 +126,6 @@ export class WorkspacePatternReadError extends S.TaggedError<
    * console.log(error.message) // Workspace patterns could not be read from /repo/pnpm-workspace.yaml (invalidYaml)
    * ```
    *
-   * - **Result** — The one-line sentence a log or a thrown error shows.
    * @category formatting
    */
   override get message(): string {
@@ -207,6 +208,9 @@ export class WorkspacePatterns {
   /**
    * The string entries of `value` when it is an array, else none.
    *
+   * - `value` — Any parsed configuration value.
+   * - **Result** — The string entries of an array, or none for anything else.
+   *
    * **Example** (Filter a mixed pattern array)
    *
    * ```ts
@@ -217,14 +221,15 @@ export class WorkspacePatterns {
    * console.log(O.isNone(WorkspacePatterns.stringsOf({ packages: [] }))); // true
    * ```
    *
-   * - `value` — Any parsed configuration value.
-   * - **Result** — The string entries of an array, or none for anything else.
    * @category filtering
    */
   static readonly stringsOf = stringsOf
 
   /**
    * Extracts the `packages:` list of a parsed `pnpm-workspace.yaml` document.
+   *
+   * - `document` — The parsed YAML document.
+   * - **Result** — The string entries of its `packages:` list, empty when there is none.
    *
    * **Example** (Read patterns from a parsed pnpm document)
    *
@@ -235,8 +240,6 @@ export class WorkspacePatterns {
    * console.log(WorkspacePatterns.fromPnpmWorkspace(null).length); // 0
    * ```
    *
-   * - `document` — The parsed YAML document.
-   * - **Result** — The string entries of its `packages:` list, empty when there is none.
    * @category parsing
    */
   static readonly fromPnpmWorkspace = (document: unknown): ReadonlyArray<string> => {
@@ -246,6 +249,9 @@ export class WorkspacePatterns {
 
   /**
    * Extracts the `workspaces` field of a parsed root `package.json`, in either supported shape.
+   *
+   * - `manifest` — The parsed manifest.
+   * - **Result** — The declared patterns, empty when the field is absent or carries no string entries.
    *
    * **Example** (Read both manifest workspace shapes)
    *
@@ -257,8 +263,6 @@ export class WorkspacePatterns {
    * console.log(WorkspacePatterns.fromManifest({ workspaces: { catalog: {} } }).length); // 0
    * ```
    *
-   * - `manifest` — The parsed manifest.
-   * - **Result** — The declared patterns, empty when the field is absent or carries no string entries.
    * @category parsing
    */
   static readonly fromManifest = (manifest: unknown): ReadonlyArray<string> => {
@@ -291,6 +295,9 @@ export class WorkspacePatterns {
    * slashes, or `./`) keeps its declared text, so it is still matched (or
    * refused) as written.
    *
+   * - `patterns` — The declared patterns.
+   * - **Result** — The normalized patterns in declaration order, a `/**` pattern followed by its base.
+   *
    * **Example** (Normalize declared patterns for matching)
    *
    * ```ts
@@ -302,8 +309,6 @@ export class WorkspacePatterns {
    * // apps/**,apps
    * ```
    *
-   * - `patterns` — The declared patterns.
-   * - **Result** — The normalized patterns in declaration order, a `/**` pattern followed by its base.
    * @category parsing
    */
   static readonly forMatching = (patterns: ReadonlyArray<string>): ReadonlyArray<string> =>
@@ -323,6 +328,9 @@ export class WorkspacePatterns {
    * failure kind rather than silently yielding an empty list. `FileSystem` and `Path`
    * are required to execute the reader.
    *
+   * - `root` — The workspace root directory.
+   * - **Result** — The declared patterns, verbatim and in declaration order.
+   *
    * **Example** (Construct a workspace pattern read)
    *
    * ```ts
@@ -333,8 +341,6 @@ export class WorkspacePatterns {
    * console.log(Effect.isEffect(program)); // true
    * ```
    *
-   * - `root` — The workspace root directory.
-   * - **Result** — The declared patterns, verbatim and in declaration order.
    * @category parsing
    */
   static readonly read = Effect.fn("WorkspacePatterns.read")(function* (

@@ -191,6 +191,8 @@ export class WorkspaceRootNotFoundError extends S.TaggedError<
   /**
    * Renders the search path, probed markers and any ceiling into a one-line message.
    *
+   * - **Result** — The one-line sentence a log or a thrown error shows.
+   *
    * **Example** (Render an unbounded root search failure)
    *
    * ```ts
@@ -200,7 +202,6 @@ export class WorkspaceRootNotFoundError extends S.TaggedError<
    * console.log(error.message) // No workspace root above /repo (looked for pnpm-workspace.yaml, package.json with a "workspaces" field)
    * ```
    *
-   * - **Result** — The one-line sentence a log or a thrown error shows.
    * @category getters
    */
   override get message(): string {
@@ -429,6 +430,8 @@ export class WorkspaceRoot extends Context.Service<WorkspaceRoot, WorkspaceRootS
    * no depth to cap, and pretending otherwise would encode a fiction. A suite
    * exercising the depth guard wants the live service over a fixture tree.
    *
+   * - `root` — The root every unbounded `find` resolves to.
+   *
    * **Example** (Resolve a root with the filesystem-free double)
    *
    * ```ts
@@ -443,7 +446,6 @@ export class WorkspaceRoot extends Context.Service<WorkspaceRoot, WorkspaceRootS
    * console.log(Effect.runSync(program)) // /repo
    * ```
    *
-   * - `root` — The root every unbounded `find` resolves to.
    * @category constructors
    */
   static readonly makeTest = Effect.fn("WorkspaceRoot.makeTest")(function* (
