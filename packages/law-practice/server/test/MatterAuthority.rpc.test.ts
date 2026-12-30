@@ -6,11 +6,12 @@ import * as HashSet from "effect/HashSet"
 import * as O from "effect/Option"
 import { RpcClientDefect, RpcClientError } from "effect/rpc/RpcClientError"
 
-import { vi } from "vitest"
+import { beforeEach, vi } from "vitest"
 
 import { PracticeKgFamilyKey } from "@beep/law-practice-domain/values/MatterScope"
 import { EmptyMatterAuthorityConfig } from "@beep/law-practice-server/MatterAuthority"
 import { MatterAuthority } from "@beep/law-practice-use-cases/MatterWall"
+import * as MattersDomain from "@beep/matters-domain"
 import type { MatterId } from "@beep/shared-domain/identity/LawPractice"
 import { it } from "@beep/test-runner"
 
@@ -20,16 +21,12 @@ const failure = RpcClientError.make({
   reason: RpcClientDefect.make({ message: "Unreadable authorization response", cause: "invalid response" })
 })
 
-vi.mock(import("@beep/matters-domain"), (original) =>
-  Effect.promise(() => original()).pipe(
-    Effect.map((domain) => ({
-      ...domain,
-      openMatterWall: () =>
-        Effect.succeed({ authorize: () => Effect.fail(failure), staffedOn: HashSet.empty<MatterId> })
-    })),
-    Effect.runPromise
-  )
-)
+beforeEach(() => {
+  const open = vi
+    .spyOn(MattersDomain, "openMatterWall")
+    .mockReturnValueOnce(Effect.succeed({ authorize: () => Effect.fail(failure), staffedOn: HashSet.empty<MatterId> }))
+  return () => open.mockRestore()
+})
 
 it.effect("preserves a failed query as a defect on both paths without returning an access decision", () =>
   Effect.gen(function* () {

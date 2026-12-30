@@ -28,6 +28,11 @@ const expected = (matter: MatterId | undefined, staffed: ReadonlyArray<MatterId>
   return A.contains(staffed, matter) ? { _tag: "Granted", matter } : { _tag: "Denied", reason: "not-staffed" }
 }
 
+const checkStaffing = (bulk: HashSet.HashSet<MatterId>, staffed: ReadonlyArray<MatterId>) => {
+  expect(HashSet.size(bulk)).toBe(A.length(staffed))
+  for (const matter of staffed) expect(HashSet.has(bulk, matter)).toBe(true)
+}
+
 it.effect("checks both namespaces for every pair of two-matter staffing subsets", () =>
   Effect.gen(function* () {
     let reads = 0
@@ -43,9 +48,7 @@ it.effect("checks both namespaces for every pair of two-matter staffing subsets"
         { principal: alice, staffed: left },
         { principal: bob, staffed: right }
       ]) {
-        const bulk = wall.staffedOn(principal)
-        expect(HashSet.size(bulk)).toBe(A.length(staffed))
-        for (const matter of staffed) expect(HashSet.has(bulk, matter)).toBe(true)
+        checkStaffing(wall.staffedOn(principal), staffed)
         for (const { key, scope, family } of keys) {
           const scoped = yield* wall.authorize({ principal, target: Target.cases.Scope.make({ key }) })
           const related = yield* wall.authorize({ principal, target: Target.cases.Family.make({ key }) })

@@ -110,3 +110,10 @@ The focused parser tests passed while the server audit failed at
 `PracticeKg.families.test.ts`. Ignoring a filename citation changed an
 unresolved client to the folder client. Run the folded-row attribution
 fixtures alongside the parser tests whenever changing evidence precedence.
+
+## 2026-12-29 · Check shared module state under coverage
+
+On #4117 the isolated RPC test passed while the law-practice shard failed
+at `Exit.hasDies`. Running both authority tests with coverage and one worker
+reproduced the failure. Exercise module replacements after another test
+has loaded the consumer and restore each replacement when its test ends.
