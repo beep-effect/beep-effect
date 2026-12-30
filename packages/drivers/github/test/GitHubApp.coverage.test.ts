@@ -59,7 +59,7 @@ describe("GitHubApp uncovered contracts", () => {
       assert.throws(() => app.revoke(Redacted.make("token")), /revoke\(\) was called/)
       assert.throws(() => app.identity(credentials), /identity\(\) was called/)
       assert.throws(() => app.installations(credentials), /installations\(\) was called/)
-      assert.strictEqual(GitHubAppError.of("jwt", "bad").message, "GitHub App jwt failed: bad")
+      assert.strictEqual(GitHubAppError.make({ kind: "jwt", reason: "bad" }).message, "GitHub App jwt failed: bad")
     })
   )
   it.layer(GitHubApp.layerTest(), { timeout: "30 seconds" })("default test layer", (it) => {
