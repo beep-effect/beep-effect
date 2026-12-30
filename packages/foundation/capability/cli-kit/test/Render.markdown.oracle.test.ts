@@ -15,7 +15,7 @@ import { gfm } from "micromark-extension-gfm"
 import type { Block, LinkTargetInput, RenderContext, Style, TokenName } from "@beep/cli-kit"
 import { Doc, Glyphs, Render, Status } from "@beep/cli-kit"
 
-import { ESC, composite } from "./helpers/hostileDoc.ts"
+import { ESC, composite, mixedCaseScriptTarget, scriptTarget } from "./helpers/hostileDoc.ts"
 import { contextOf } from "./helpers/renderContext.ts"
 
 const Json = S.fromJsonString(S.Unknown)
@@ -811,9 +811,9 @@ describe("Render.markdown: links", () => {
   it.effect("a URL with an unsafe scheme is not a link: the target is shown as code", () =>
     Effect.gen(function* () {
       for (const url of [
-        "javascript:alert(1)",
-        "JaVaScRiPt:alert(1)",
-        " javascript:alert(1)",
+        scriptTarget,
+        mixedCaseScriptTarget,
+        ` ${scriptTarget}`,
         "data:text/html,<script>",
         "vbscript:x"
       ]) {

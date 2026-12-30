@@ -66,6 +66,13 @@ describe("displayWidth against string-width, the package's only importer of that
     assert.notStrictEqual(displayWidth("日本語"), "日本語".length)
   })
 
+  it("keeps the kana gap narrow and standalone combining marks zero-width", () => {
+    assert.deepStrictEqual(
+      A.map(["\u3096", "\u3097", "\u3098", "\u3099", "\u309A", "\u309B", "\u30FF"], displayWidth),
+      [2, 1, 1, 0, 0, 2, 2]
+    )
+  })
+
   it("has 29 curated strings", () => {
     assert.strictEqual(CURATED.length, 29)
   })

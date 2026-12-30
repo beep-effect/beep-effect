@@ -46,7 +46,6 @@ const hostArchitecture = O.flatMapNullishOr(hostProcess, (host) => host.arch)
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const currentHostPlatform: string = O.getOrElse(hostPlatform, constant("browser"))
 
@@ -68,7 +67,6 @@ export const currentHostPlatform: string = O.getOrElse(hostPlatform, constant("b
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const currentHostArchitecture: string = O.getOrElse(hostArchitecture, constant("unknown"))
 
@@ -90,7 +88,6 @@ export const currentHostArchitecture: string = O.getOrElse(hostArchitecture, con
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export const HostProcessPlatform = Context.Reference<string>($I`HostProcessPlatform`, {
   defaultValue: () => currentHostPlatform
@@ -114,7 +111,6 @@ export const HostProcessPlatform = Context.Reference<string>($I`HostProcessPlatf
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export const HostProcessArchitecture = Context.Reference<string>($I`HostProcessArchitecture`, {
   defaultValue: () => currentHostArchitecture

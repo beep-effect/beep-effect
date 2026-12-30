@@ -4,8 +4,9 @@ import * as O from "effect/Option"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $CliKitId } from "@beep/identity/packages"
 import { AudienceKind } from "@beep/runtime-env/Audience"
+
+import { $CliKitId } from "./CliKitId.ts"
 
 const $I = $CliKitId.create("internal/scanAudience")
 
@@ -22,9 +23,7 @@ const $I = $CliKitId.create("internal/scanAudience")
  * console.log(flags.audience, flags.agent) // [ "agent" ] [ true ]
  * ```
  *
- * @internal
  * @category type-level
- * @since 0.0.0
  */
 export class AudienceFlagValues extends S.Opaque<AudienceFlagValues, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -58,12 +57,10 @@ export class AudienceFlagValues extends S.Opaque<AudienceFlagValues, { readonly 
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace AudienceFlagValues {
   /** The plain, unbranded shape callers pass, so an object literal works.
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof AudienceFlagValues.Encoded
 }
@@ -81,7 +78,6 @@ export declare namespace AudienceFlagValues {
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export class AudienceTally extends S.Opaque<AudienceTally, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -105,12 +101,10 @@ export class AudienceTally extends S.Opaque<AudienceTally, { readonly brand: uni
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace AudienceTally {
   /** The plain, unbranded shape callers pass, so an object literal works.
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof AudienceTally.Encoded
 }
@@ -128,9 +122,7 @@ export declare namespace AudienceTally {
  * console.log(tally.conflict) // false
  * ```
  *
- * @internal
  * @category parsing
- * @since 0.0.0
  */
 export const tallyAudience = (input: AudienceFlagValues.Encoded): AudienceTally.Encoded => {
   const given: ReadonlyArray<AudienceKind> = [
@@ -154,7 +146,6 @@ export const tallyAudience = (input: AudienceFlagValues.Encoded): AudienceTally.
   return { given, conflict: given.length > 1 }
 }
 
-// The spellings core's boolean parser accepts, exactly as it accepts them (and nothing else, case included).
 const TRUE_WORDS: ReadonlyArray<string> = ["true", "yes", "on", "1", "y"]
 const FALSE_WORDS: ReadonlyArray<string> = ["false", "no", "off", "0", "n"]
 
@@ -234,9 +225,7 @@ const scanFlag = (
  * console.log(tally.conflict) // false
  * ```
  *
- * @internal
  * @category parsing
- * @since 0.0.0
  */
 export const scanAudience = (argv: ReadonlyArray<string>): AudienceTally.Encoded => {
   const audience: AudienceKind[] = []

@@ -1,6 +1,6 @@
 import * as S from "effect/Schema"
 
-import { $CliKitId } from "@beep/identity/packages"
+import { $CliKitId } from "./CliKitId.ts"
 
 const $I = $CliKitId.create("internal/isExitCode")
 
@@ -23,8 +23,6 @@ const ExitCode = S.Int.check(S.isBetween({ minimum: 0, maximum: 255 })).pipe(
  * console.log(isExitCode(Number.NaN)) // false
  * ```
  *
- * @internal
  * @category predicates
- * @since 0.0.0
  */
 export const isExitCode: (code: number) => boolean = S.is(ExitCode)

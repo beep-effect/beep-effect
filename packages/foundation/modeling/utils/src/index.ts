@@ -9,7 +9,6 @@
  * Core `effect/Function` combinators for data flow and argument-order adaptation.
  *
  * @category utilities
- * @since 0.0.0
  */
 export { dual, flip, flow, identity, pipe } from "effect/Function"
 /**
@@ -25,7 +24,6 @@ export { dual, flip, flow, identity, pipe } from "effect/Function"
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export * as A from "./Array.ts"
 /**
@@ -40,7 +38,6 @@ export * as A from "./Array.ts"
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export * as Bool from "./Bool.ts"
 /**
@@ -56,7 +53,6 @@ export * as Bool from "./Bool.ts"
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export * as Eq from "./Equal.ts"
 /**
@@ -83,7 +79,6 @@ export * as Eq from "./Equal.ts"
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export * as Err from "./Errors.ts"
 /**
@@ -101,7 +96,6 @@ export * as Err from "./Errors.ts"
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export * as FileSystem from "./FileSystem.ts"
 /**
@@ -116,7 +110,6 @@ export * as FileSystem from "./FileSystem.ts"
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export * from "./HostProcess.ts"
 /**
@@ -132,7 +125,6 @@ export * from "./HostProcess.ts"
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export * as Html from "./Html.ts"
 /**
@@ -148,7 +140,6 @@ export * as Html from "./Html.ts"
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export * as N from "./Number.ts"
 /**
@@ -164,7 +155,6 @@ export * as N from "./Number.ts"
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export * as O from "./Option.ts"
 /**
@@ -180,7 +170,6 @@ export * as O from "./Option.ts"
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export * as P from "./Predicate.ts"
 /**
@@ -196,7 +185,6 @@ export * as P from "./Predicate.ts"
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export * as R from "./Record.ts"
 /**
@@ -212,7 +200,6 @@ export * as R from "./Record.ts"
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export * as Str from "./Str.ts"
 /**
@@ -228,7 +215,6 @@ export * as Str from "./Str.ts"
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export * as Struct from "./Struct.ts"
 /**
@@ -244,7 +230,6 @@ export * as Struct from "./Struct.ts"
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export * as Text from "./Text.ts"
 /**
@@ -260,6 +245,5 @@ export * as Text from "./Text.ts"
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export * from "./thunk.ts"

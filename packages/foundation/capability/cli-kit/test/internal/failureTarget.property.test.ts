@@ -14,8 +14,8 @@ import { pipe } from "effect/Function"
 import * as MutableRef from "effect/MutableRef"
 import * as Str from "effect/String"
 
-import { sanitize } from "@beep/cli-kit/Fmt"
 import { Render } from "@beep/cli-kit/Render"
+import { sanitize } from "@beep/cli-kit/internal/Fmt"
 import {
   FailureTargetCell,
   fallbackTarget,

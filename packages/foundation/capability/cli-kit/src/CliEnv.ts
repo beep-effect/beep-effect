@@ -17,7 +17,6 @@ import type * as Stdio from "effect/Stdio"
 import type * as Terminal from "effect/Terminal"
 import type * as CliOutput from "effect/cli/CliOutput"
 
-import { $CliKitId } from "@beep/identity/packages"
 import type { StreamEnv } from "@beep/runtime-env"
 import { Audience, CurrentRuntimeEnv, TerminalEnv } from "@beep/runtime-env"
 import { AudienceKind } from "@beep/runtime-env/Audience"
@@ -30,6 +29,7 @@ import { EditorLinks, ambientLinksLayer } from "./CliLinks.ts"
 import { CliLogFileOptions, CliLogOptions } from "./CliLog.ts"
 import { CliPrompt } from "./CliPrompt.ts"
 import { CliTheme, CliThemeOptions } from "./CliTheme.ts"
+import { $CliKitId } from "./internal/CliKitId.ts"
 import { DisplayPath } from "./internal/declared.ts"
 
 const $I = $CliKitId.create("CliEnv")
@@ -60,9 +60,7 @@ const CliEnvOptionsStderrIsTerminal = S.declare<Effect.Effect<boolean>>((value):
  * console.log(S.is(CliEnvOptions)({ audienceEnvVar: "TOOL_AUDIENCE" })) // true
  * ```
  *
- * @public
  * @category configuration
- * @since 0.0.0
  */
 export class CliEnvOptions extends S.Opaque<CliEnvOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -188,12 +186,10 @@ export class CliEnvOptions extends S.Opaque<CliEnvOptions, { readonly brand: uni
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace CliEnvOptions {
   /** The plain, unbranded shape callers pass, so an object literal works.
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof CliEnvOptions.Encoded
 }
@@ -201,9 +197,7 @@ export declare namespace CliEnvOptions {
 /**
  * The services {@link CliEnv.layer} provides.
  *
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export type CliEnvServices = CurrentRuntimeEnv | TerminalEnv | Audience | CliTheme | CliLinks | Terminal.Terminal
 
@@ -219,9 +213,7 @@ export type CliEnvServices = CurrentRuntimeEnv | TerminalEnv | Audience | CliThe
  * console.log(S.is(CliEnvTestOptions)({ tty: true, columns: 80, audience: "human" })) // true
  * ```
  *
- * @public
  * @category configuration
- * @since 0.0.0
  */
 export class CliEnvTestOptions extends S.Opaque<CliEnvTestOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -273,12 +265,10 @@ export class CliEnvTestOptions extends S.Opaque<CliEnvTestOptions, { readonly br
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace CliEnvTestOptions {
   /** The plain, unbranded shape callers pass, so an object literal works.
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof CliEnvTestOptions.Encoded
 }
@@ -286,9 +276,7 @@ export declare namespace CliEnvTestOptions {
 /**
  * The services {@link CliEnv.layerTest} provides.
  *
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export type CliEnvTestServices = TerminalEnv | Audience | CliTheme
 
@@ -326,9 +314,7 @@ export type CliEnvTestServices = TerminalEnv | Audience | CliTheme
  * console.log(Layer.isLayer(environment)); // true
  * ```
  *
- * @public
  * @category utilities
- * @since 0.0.0
  */
 export class CliEnv {
   private constructor() {}
@@ -350,9 +336,9 @@ export class CliEnv {
    * console.log(Layer.isLayer(environment)); // true
    * ```
    *
-   * @param options - the audience env var, the stderr check and the theme options
+   * - `options` — the audience env var, the stderr check and the theme options
+   *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layer = (
     options: CliEnvOptions.Encoded = {}
@@ -367,17 +353,11 @@ export class CliEnv {
       options.audienceEnvVar === undefined ? undefined : { envVar: options.audienceEnvVar }
     ).pipe(LayerModule.provideMerge(base))
     const withTheme = CliTheme.layer(options.theme).pipe(LayerModule.provideMerge(withAudience))
-    // `FileSystem` and `Path` are read from the environment if it has them, not required, so this layer and every
-    // `CliRuntime.main` overload keep their requirements; without them `auto` is `vscode` on the terminal signal only.
     const withLinks = ambientLinksLayer({
       ...O.getSomesStruct({ editorLinks: O.fromUndefinedOr(options.editorLinks) }),
       ...O.getSomesStruct({ envVar: O.fromUndefinedOr(options.editorLinksEnvVar) })
     }).pipe(LayerModule.provideMerge(withTheme))
-    // Sets the CliInteractive reference from the audience and terminal; it has no output type of its own.
     const withInteractive = CliInteractive.layer.pipe(LayerModule.provideMerge(withLinks))
-    // The gates read CliInteractive when built, and the terminal gate wraps the REAL Terminal, which the
-    // environment layers above have already read.
-    // `promptTheme` bridges the theme to core's prompts, so they follow the terminal's colour too.
     return LayerModule.mergeAll(CliPrompt.gateTerminal, CliPrompt.gateWizard, CliTheme.promptTheme).pipe(
       LayerModule.provideMerge(withInteractive)
     )
@@ -410,9 +390,9 @@ export class CliEnv {
    * console.log(Effect.runSync(program)); // false
    * ```
    *
-   * @param options - whether the streams are terminals, the `TERM`, the audience, the width, the colour and the theme
+   * - `options` — whether the streams are terminals, the `TERM`, the audience, the width, the colour and the theme
+   *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layerTest = (options: CliEnvTestOptions.Encoded = R.empty()): Layer.Layer<CliEnvTestServices> => {
     const tty = options.tty ?? false
@@ -425,7 +405,6 @@ export class CliEnv {
       TerminalEnv.layerTest({ stdinIsTerminal: tty, stdout: stream, stderr: stream }),
       Audience.layerTest(options.audience ?? AudienceKind.Enum.human)
     )
-    // Only these two builds read TERM, and only while they are built: they get it from a provider of their own.
     const term = ConfigProvider.layer(
       ConfigProvider.fromUnknown(options.term === undefined ? {} : { TERM: options.term })
     )
