@@ -543,6 +543,16 @@ const RefActivityWire = S.Struct({
   timestamp: S.DateTimeUtcFromString
 })
 
+const BranchAdmission = S.Struct({
+  contexts: S.Array(S.String),
+  queued: S.Boolean
+})
+
+const ReviewComment = S.Struct({
+  user: S.NullOr(S.Struct({ login: S.String, type: S.String })),
+  body: S.String
+})
+
 const RulesetRuleWire = S.Struct({
   type: S.String,
   parameters: S.optionalKey(
@@ -635,7 +645,8 @@ export interface GithubRestShape {
     request: GithubAsyncMergeRequest
   ) => Effect.Effect<GithubAsyncMergeOutcome, GitHubError>
   /** The required status-check contexts the branch's rulesets declare. */
-  readonly requiredStatusContexts: (branch: string) => Effect.Effect<ReadonlyArray<string>, GitHubError>
+  readonly branchAdmission: (branch: string) => Effect.Effect<typeof BranchAdmission.Type, GitHubError>
+  readonly greptileReviewed: (number: number, head: string) => Effect.Effect<boolean, GitHubError>
   /**
    * GitHub-owned ready and force-push timeline instants for the pull request,
    * and the pushed commits the same pages list with their parents.
@@ -729,15 +740,44 @@ const makeGithubRest = Effect.gen(function* () {
       )
     )
 
-  const requiredStatusContexts = (branch: string) =>
+  const branchAdmission = (branch: string) =>
     client.paginate("GET /repos/{owner}/{repo}/rules/branches/{branch}", { ...at, branch }).pipe(
       Effect.flatMap(decodeWith(S.Array(RulesetRuleWire), "GET /repos/{owner}/{repo}/rules/branches/{branch}")),
+      Effect.map((rules) =>
+        BranchAdmission.make({
+          queued: A.some(rules, (rule) => rule.type === "merge_queue"),
+          contexts: pipe(
+            rules,
+            A.filter((rule) => rule.type === "required_status_checks"),
+            A.flatMap((rule) => rule.parameters?.required_status_checks ?? []),
+            A.map((check) => check.context),
+            A.dedupe
+          )
+        })
+      )
+    )
+
+  const greptileReviewed = (number: number, head: string) =>
+    client.paginate("GET /repos/{owner}/{repo}/issues/{issue_number}/comments", { ...at, issue_number: number }).pipe(
+      Effect.flatMap(decodeWith(S.Array(ReviewComment), "GET /repos/{owner}/{repo}/issues/{issue_number}/comments")),
       Effect.map(
-        flow(
-          A.filter((rule) => rule.type === "required_status_checks"),
-          A.flatMap((rule) => rule.parameters?.required_status_checks ?? []),
-          A.map((check) => check.context),
-          A.dedupe
+        A.some(
+          ({ user, body }) =>
+            user?.type === "Bot" &&
+            user.login === "greptile-apps[bot]" &&
+            Str.startsWith("<!-- greptile_summary -->")(body) &&
+            pipe(
+              body,
+              Str.split("Last reviewed commit: "),
+              A.last,
+              O.exists(
+                (footer) =>
+                  Str.startsWith("[")(footer) &&
+                  Str.includes(
+                    `](https://github.com/${repo.owner}/${repo.repo}/commit/${head}) · [Reviewed by Greptile`
+                  )(footer)
+              )
+            )
         )
       )
     )
@@ -942,7 +982,8 @@ const makeGithubRest = Effect.gen(function* () {
     refActivity,
     requestAsyncMerge,
     reviewTimeline,
-    requiredStatusContexts,
+    branchAdmission,
+    greptileReviewed,
     workflowRunsForSha
   })
 })

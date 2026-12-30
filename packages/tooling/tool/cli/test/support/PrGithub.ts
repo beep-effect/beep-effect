@@ -213,6 +213,10 @@ export const runOnScene = Effect.fn("PrGithub.runOnScene")(function* <
     const endedAt = yield* Clock.currentTimeMillis
     return {
       calls: A.map(github.calls, githubCallLine),
+      mutations: A.map(
+        A.filter(github.calls, (call) => O.exists(call.graphql, Str.includes("enqueuePullRequest"))),
+        (call) => call.body
+      ),
       merges: A.map(
         A.filter(github.calls, (call) => call.method === "PUT"),
         (call) => call.body
