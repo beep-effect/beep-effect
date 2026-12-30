@@ -45,6 +45,9 @@ it.layer(IntakeMemory)("Message assessment", (it) => {
       expect(first.events).toMatchObject([{ _tag: "AttemptRecorded", outcome: failed.outcome }])
       const pending = yield* client.get(ref)
       expect(pending.status).toBe("retry")
+      const live = yield* StatusApi.clientInProcess
+      const retry = yield* live.MessageStatus({ messageId })
+      expect(retry).toBe("retry")
       const review = yield* S.decodeEffect(DeadlineReview)({
         reason: "agents-disagree",
         eventId: "entry-1",
@@ -100,6 +103,7 @@ it.layer(IntakeMemory)("Message assessment", (it) => {
         outcome: { _tag: "DocketEntered", eventId: "entry-2" }
       })
       const ignored = AssessMessage.make({ messageId: "mail-3", outcome: { _tag: "NotDocketItem" } })
+      const api = yield* StatusApi.clientInProcess
       for (const command of [entered, ignored]) {
         const receipt = yield* client.send(command)
         expect(receipt.events).toMatchObject([{ _tag: "AttemptRecorded", outcome: command.outcome }])
@@ -111,6 +115,8 @@ it.layer(IntakeMemory)("Message assessment", (it) => {
         expect(refused._tag).toBe("MessageSettled")
         const state = yield* client.get(Docket.ref(command.messageId))
         expect(state.status).toBe(command === entered ? "entered" : "not-docket")
+        const outcome = yield* api.MessageStatus({ messageId: command.messageId })
+        expect(outcome).toBe(state.status)
       }
     })
   )
