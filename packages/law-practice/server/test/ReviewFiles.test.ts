@@ -275,6 +275,57 @@ describe("@beep/law-practice-server ReviewFiles", () => {
         )
     )
 
+    it.effect("rejects stale judgments and locks after another queue commits", () =>
+      oneRun(
+        Effect.gen(function* () {
+          const { dataDirectory, stores } = yield* storesIn("competing")
+          const log = Context.get(stores, VerdictLog)
+          const winner = yield* queueIn(dataDirectory)
+          const input = RecordVerdictInput.make({ itemId: verdict.itemId, batchId: verdict.batchId, verdict: "right" })
+          const queueAt = (rows: ReadonlyArray<VerdictRow>) =>
+            ReviewQueueLive.pipe(
+              Layer.provide(Layer.succeed(VerdictLog, { ...log, rows: Effect.succeed(rows) })),
+              Layer.build,
+              Effect.map(Context.get(ReviewQueue))
+            )
+          const stale = yield* queueAt([])
+          const first = yield* winner.recordVerdict(input)
+          const conflict = yield* Effect.flip(stale.recordVerdict(input))
+          expect(conflict).toMatchObject({ _tag: "VerdictLogError", reason: "Verdict history changed" })
+          const beforeLock = yield* queueAt([first])
+          const locked = yield* winner.lockBatch(verdict.batchId)
+          const late = yield* Effect.flip(beforeLock.recordVerdict(input))
+          const duplicate = yield* Effect.flip(beforeLock.lockBatch(verdict.batchId))
+          expect(late).toEqual(conflict)
+          expect(duplicate).toEqual(conflict)
+          const saved = yield* log.rows
+          expect(saved).toStrictEqual([first, locked])
+        })
+      )
+    )
+
+    it.effect("preserves another writer's claim and resumes only after release", () =>
+      oneRun(
+        Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem
+          const directory = yield* temporaryDirectory
+          const lock = (yield* Path.Path).join(directory, "verdicts.jsonl.lock")
+          const queue = yield* queueIn(directory)
+          const input = RecordVerdictInput.make({ itemId: verdict.itemId, batchId: verdict.batchId, verdict: "right" })
+          yield* fs.writeFileString(lock, "holder", { flag: "wx" })
+          const busy = yield* Effect.flip(queue.recordVerdict(input))
+          expect(busy).toMatchObject({ _tag: "VerdictLogError", operation: "append" })
+          const contents = yield* fs.readFileString(lock)
+          expect(contents).toBe("holder")
+          yield* fs.remove(lock)
+          const accepted = yield* queue.recordVerdict(input)
+          expect(accepted.revision).toBe(1)
+          const held = yield* fs.exists(lock)
+          expect(held).toBe(false)
+        })
+      )
+    )
+
     it.effect("reports filesystem failures through each store and permits recovery", () =>
       oneRun(
         Effect.gen(function* () {

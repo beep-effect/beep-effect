@@ -36,8 +36,8 @@ const ensureUnlocked = (rows: ReadonlyArray<VerdictRow>, batchId: ReviewBatchId)
   })
 
 const makeReviewQueue = (log: VerdictLogShape, writeLock: Semaphore.Semaphore): ReviewQueueShape => {
-  const append = Effect.fnUntraced(function* (row: VerdictRow) {
-    yield* log.append(row)
+  const append = Effect.fnUntraced(function* (rows: ReadonlyArray<VerdictRow>, row: VerdictRow) {
+    yield* log.appendIfCurrent?.(rows, row) ?? log.append(row)
     return row
   })
 
@@ -52,6 +52,7 @@ const makeReviewQueue = (log: VerdictLogShape, writeLock: Semaphore.Semaphore): 
     yield* ensureUnlocked(rows, input.batchId)
     const recordedAt = yield* DateTime.now
     return yield* append(
+      rows,
       VerdictRow.make({
         itemId: input.itemId,
         batchId: input.batchId,
@@ -71,6 +72,7 @@ const makeReviewQueue = (log: VerdictLogShape, writeLock: Semaphore.Semaphore): 
     )
     const lockedAt = yield* DateTime.now
     return yield* append(
+      rows,
       VerdictRow.make({
         itemId: closing.itemId,
         batchId,
