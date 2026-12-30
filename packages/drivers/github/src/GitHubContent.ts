@@ -47,9 +47,7 @@ const ContentResponse = S.Struct({
 /**
  * Read a text file out of a repository at a ref.
  *
- * @public
  * @category services
- * @since 0.0.0
  */
 export interface GitHubContentShape {
   /**
@@ -100,9 +98,7 @@ export interface GitHubContentShape {
  * console.log(Effect.isEffect(readme)); // true
  * ```
  *
- * @public
  * @category services
- * @since 0.0.0
  */
 export class GitHubContent extends Context.Service<GitHubContent, GitHubContentShape>()($I`GitHubContent`) {
   /**
@@ -122,7 +118,6 @@ export class GitHubContent extends Context.Service<GitHubContent, GitHubContentS
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
   static readonly layer: Layer.Layer<GitHubContent, never, GitHubClient> = Layer.effect(
     this,
@@ -148,7 +143,6 @@ export class GitHubContent extends Context.Service<GitHubContent, GitHubContentS
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
   static readonly makeTest = (overrides: Partial<GitHubContentShape> = {}): GitHubContentShape => ({
     getFile: overrides.getFile ?? (() => unstubbed("getFile")),
@@ -172,7 +166,6 @@ export class GitHubContent extends Context.Service<GitHubContent, GitHubContentS
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
   static readonly layerTest = (overrides: Partial<GitHubContentShape> = {}): Layer.Layer<GitHubContent> =>
     Layer.succeed(GitHubContent, GitHubContent.makeTest(overrides))

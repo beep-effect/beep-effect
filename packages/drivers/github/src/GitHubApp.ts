@@ -40,7 +40,7 @@ import * as O from "@beep/utils/Option"
 import { unstubbedFor } from "@beep/utils/TestDouble"
 
 import type { GitHubClientShape } from "./GitHubClient.ts"
-import { GitHubClient, makeClientShape } from "./GitHubClient.ts"
+import { GitHubClient } from "./GitHubClient.ts"
 import { GitHubError } from "./GitHubError.ts"
 import type { GraphQLDocument } from "./GraphQL.ts"
 import { GitHubGraphQLError } from "./GraphQL.ts"
@@ -48,6 +48,7 @@ import type * as Rest from "./Rest.ts"
 import type { PageOptions } from "./Rest.ts"
 import type { TokenPermissionError } from "./TokenPermissions.ts"
 import { PermissionLevel, TokenPermissions } from "./TokenPermissions.ts"
+import { makeClientShape } from "./internal/client.ts"
 import { numericId } from "./internal/ids.ts"
 import { FetchFunction, RetryPolicySchema } from "./internal/octokit.ts"
 
@@ -72,9 +73,7 @@ const $I = $GithubId.create("GitHubApp")
  * console.log(error.message) // GitHub App jwt failed: invalid key
  * ```
  *
- * @public
  * @category errors
- * @since 0.0.0
  */
 export class GitHubAppError extends S.TaggedError<GitHubAppError, { readonly brand: unique symbol }>(
   $I`GitHubAppError`
@@ -106,31 +105,14 @@ export class GitHubAppError extends S.TaggedError<GitHubAppError, { readonly bra
    * ```
    *
    * @category formatting
-   * @since 0.0.0
    */
   override get message(): string {
     return `GitHub App ${this.kind} failed: ${this.reason}`
   }
-
-  /**
-   * Constructs a failure for a specific GitHub App authentication step.
-   *
-   * **Example** (Construct an app failure)
-   *
-   * ```ts
-   * import { GitHubAppError } from "@beep/github/GitHubApp";
-   *
-   * console.log(GitHubAppError.of("token", "missing installation").kind) // token
-   * ```
-   *
-   * @internal
-   * @category constructors
-   * @since 0.0.0
-   */
-  static of(kind: GitHubAppError["kind"], reason: string, cause?: unknown): GitHubAppError {
-    return GitHubAppError.make({ kind, reason, ...O.getSomesStruct({ cause: O.fromUndefinedOr(cause) }) })
-  }
 }
+
+const appError = (kind: GitHubAppError["kind"], reason: string, cause?: unknown): GitHubAppError =>
+  GitHubAppError.make({ kind, reason, ...O.getSomesStruct({ cause: O.fromUndefinedOr(cause) }) })
 
 const AppCredentialsFields = {
   appId: S.String.pipe($I.annoteKey("AppCredentials.appId", { description: "The app id or client id." })),
@@ -166,9 +148,7 @@ const AppCredentialsFields = {
  * console.log(credentials.appId) // 12345
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class AppCredentials extends S.Opaque<AppCredentials, { readonly brand: unique symbol }>()(
   S.Struct(AppCredentialsFields).pipe(
@@ -178,14 +158,12 @@ export class AppCredentials extends S.Opaque<AppCredentials, { readonly brand: u
 
 /**
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace AppCredentials {
   /**
    * The plain, unbranded credentials every app member accepts.
    *
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof AppCredentials.Encoded
 }
@@ -208,9 +186,7 @@ export declare namespace AppCredentials {
  * console.log(S.is(PermissionName)("Pull-Requests")) // false
  * ```
  *
- * @public
  * @category schemas
- * @since 0.0.0
  */
 export const PermissionName = S.NonEmptyString.check(S.isPattern(/^[a-z][a-z0-9_]*$/u)).pipe(
   $I.annoteSchema("PermissionName", {
@@ -219,9 +195,7 @@ export const PermissionName = S.NonEmptyString.check(S.isPattern(/^[a-z][a-z0-9_
 )
 
 /**
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export type PermissionName = typeof PermissionName.Type
 
@@ -266,9 +240,7 @@ const RequestedPermissions = S.Record(S.String, PermissionLevel)
  * console.log(S.is(RepositoryName)("beep-effect/beep-effect")) // false
  * ```
  *
- * @public
  * @category schemas
- * @since 0.0.0
  */
 export const RepositoryName = S.NonEmptyString.check(S.isPattern(/^[^/\s]+$/u)).pipe(
   $I.annoteSchema("RepositoryName", {
@@ -277,9 +249,7 @@ export const RepositoryName = S.NonEmptyString.check(S.isPattern(/^[^/\s]+$/u)).
 )
 
 /**
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export type RepositoryName = typeof RepositoryName.Type
 
@@ -317,9 +287,7 @@ export type RepositoryName = typeof RepositoryName.Type
  * console.log(request.repositories) // [ "beep-effect" ]
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class TokenRequest extends S.Opaque<TokenRequest, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -374,14 +342,12 @@ export class TokenRequest extends S.Opaque<TokenRequest, { readonly brand: uniqu
 
 /**
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace TokenRequest {
   /**
    * The plain, unbranded request `token`, `scopedToken` and `clientLayer` accept.
    *
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof TokenRequest.Encoded
 }
@@ -409,9 +375,7 @@ export declare namespace TokenRequest {
  * console.log(token.installationId) // 42
  * ```
  *
- * @public
  * @category schemas
- * @since 0.0.0
  */
 export class InstallationToken extends S.Class<InstallationToken, { readonly brand: unique symbol }>(
   $I`InstallationToken`
@@ -476,7 +440,6 @@ export class InstallationToken extends S.Class<InstallationToken, { readonly bra
    * ```
    *
    * @category predicates
-   * @since 0.0.0
    */
   isExpired(nowMillis: number, skew: Duration.Duration = DEFAULT_SKEW): boolean {
     return DateTime.toEpochMillis(this.expiresAt) - Duration.toMillis(skew) <= nowMillis
@@ -499,7 +462,6 @@ export class InstallationToken extends S.Class<InstallationToken, { readonly bra
    * ```
    *
    * @category getters
-   * @since 0.0.0
    */
   botIdentity(): BotIdentity {
     return this.appSlug === undefined
@@ -550,9 +512,7 @@ const refreshSkewWithinCeiling = (skew: Duration.Duration): boolean =>
  * console.log(Effect.runSync(checked).message) // token is missing contents:write
  * ```
  *
- * @public
  * @category assertions
- * @since 0.0.0
  */
 export const assertPermissions: {
   (
@@ -591,9 +551,7 @@ const CommitEmail = S.String.check(S.isPattern(/^[^\s@]+@[^\s@]+\.[^\s@]+$/)).pi
  * console.log(BotIdentity.githubActions.name) // github-actions[bot]
  * ```
  *
- * @public
  * @category schemas
- * @since 0.0.0
  */
 export class BotIdentity extends S.Class<BotIdentity, { readonly brand: unique symbol }>($I`BotIdentity`)(
   {
@@ -620,7 +578,6 @@ export class BotIdentity extends S.Class<BotIdentity, { readonly brand: unique s
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static forApp(source: { readonly appSlug: string; readonly appUserId?: number | undefined }): BotIdentity {
     const name = `${source.appSlug}[bot]`
@@ -645,7 +602,6 @@ export class BotIdentity extends S.Class<BotIdentity, { readonly brand: unique s
    * ```
    *
    * @category constants
-   * @since 0.0.0
    */
   static readonly githubActions: BotIdentity = BotIdentity.make({
     name: "github-actions[bot]",
@@ -675,7 +631,6 @@ export class BotIdentity extends S.Class<BotIdentity, { readonly brand: unique s
    * ```
    *
    * @category formatting
-   * @since 0.0.0
    */
   get signoff(): string {
     return `Signed-off-by: ${this.name} <${this.email}>`
@@ -692,9 +647,7 @@ export class BotIdentity extends S.Class<BotIdentity, { readonly brand: unique s
  * console.log(app.slug) // my-app
  * ```
  *
- * @public
  * @category schemas
- * @since 0.0.0
  */
 export class AppIdentity extends S.Class<AppIdentity, { readonly brand: unique symbol }>($I`AppIdentity`)(
   {
@@ -722,7 +675,6 @@ export class AppIdentity extends S.Class<AppIdentity, { readonly brand: unique s
    * ```
    *
    * @category getters
-   * @since 0.0.0
    */
   botIdentity(): BotIdentity {
     return BotIdentity.forApp({
@@ -741,9 +693,7 @@ export class AppIdentity extends S.Class<AppIdentity, { readonly brand: unique s
  * console.log(Installation.make({ id: 42, account: "my-org" }).account) // my-org
  * ```
  *
- * @public
  * @category schemas
- * @since 0.0.0
  */
 export class Installation extends S.Opaque<Installation, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -775,9 +725,7 @@ export class Installation extends S.Opaque<Installation, { readonly brand: uniqu
  * console.log(GitHubAppOptions.make({ retry: "off" }).retry) // off
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class GitHubAppOptions extends S.Opaque<GitHubAppOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -821,14 +769,12 @@ export class GitHubAppOptions extends S.Opaque<GitHubAppOptions, { readonly bran
 
 /**
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace GitHubAppOptions {
   /**
    * The plain, unbranded settings the app layers accept.
    *
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof GitHubAppOptions.Encoded
 }
@@ -879,7 +825,7 @@ const makeApp: {
                   (entry) => entry.account !== undefined && Str.toLowerCase(entry.account) === wanted
                 )
                 if (O.isSome(match)) return match.value.id
-                return yield* GitHubAppError.of(
+                return yield* appError(
                   "installation",
                   `the app is not installed on ${request.owner} (installed on: ${
                     pipe(
@@ -892,7 +838,7 @@ const makeApp: {
               }
               const only = all[0]
               if (all.length === 1 && only !== undefined) return only.id
-              return yield* GitHubAppError.of(
+              return yield* appError(
                 "installation",
                 all.length === 0
                   ? "the app has no installations"
@@ -951,7 +897,7 @@ const makeApp: {
         const appClient = yield* asApp(request, options)
         const app = yield* appClient.request("GET /app", {}).pipe(Effect.catch(appFailure("identity")))
         if (app === null) {
-          return yield* GitHubAppError.of("identity", "GET /app returned no app")
+          return yield* appError("identity", "GET /app returned no app")
         }
         const wire = yield* S.decodeEffect(IdentityResponse)(app).pipe(Effect.mapError(decodeFailure("identity")))
         const slug = wire.slug ?? ""
@@ -1021,9 +967,7 @@ const makeApp: {
  * console.log(Effect.isEffect(Effect.provide(program, layer))) // true
  * ```
  *
- * @public
  * @category services
- * @since 0.0.0
  */
 export class GitHubApp extends Context.Service<GitHubApp, GitHubAppShape>()($I`GitHubApp`) {
   /**
@@ -1040,7 +984,6 @@ export class GitHubApp extends Context.Service<GitHubApp, GitHubAppShape>()($I`G
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layer: Layer.Layer<GitHubApp> = Layer.effect(this, makeApp({}))
 
@@ -1065,7 +1008,6 @@ export class GitHubApp extends Context.Service<GitHubApp, GitHubAppShape>()($I`G
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layerWith = (options: GitHubAppOptions.Encoded): Layer.Layer<GitHubApp> =>
     Layer.effect(GitHubApp, makeApp(options))
@@ -1113,7 +1055,6 @@ export class GitHubApp extends Context.Service<GitHubApp, GitHubAppShape>()($I`G
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly clientLayer: {
     (request: TokenRequest.Encoded, options?: GitHubAppOptions.Encoded): Layer.Layer<GitHubClient, GitHubAppError>
@@ -1143,7 +1084,6 @@ export class GitHubApp extends Context.Service<GitHubApp, GitHubAppShape>()($I`G
    * ```
    *
    * @category testing
-   * @since 0.0.0
    */
   static readonly makeTest = (overrides: Partial<GitHubAppShape> = {}): GitHubAppShape => ({
     token: overrides.token ?? (() => unstubbed("token")),
@@ -1167,7 +1107,6 @@ export class GitHubApp extends Context.Service<GitHubApp, GitHubAppShape>()($I`G
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layerTest = (overrides: Partial<GitHubAppShape> = {}): Layer.Layer<GitHubApp> =>
     Layer.succeed(GitHubApp, GitHubApp.makeTest(overrides))
@@ -1182,9 +1121,7 @@ export class GitHubApp extends Context.Service<GitHubApp, GitHubAppShape>()($I`G
  * partial. `installations` takes credentials rather than being an
  * `Effect`-valued property because the credentials are per-call, not per-layer.
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export interface GitHubAppShape {
   /**
@@ -1234,7 +1171,7 @@ const unstubbed = unstubbedFor({ service: "GitHubApp" })
 const mintJwt = (credentials: AppCredentials.Encoded): Effect.Effect<Redacted.Redacted<string>, GitHubAppError> =>
   Effect.tryPromise({
     try: () => githubAppJwt({ id: credentials.appId, privateKey: Redacted.value(credentials.privateKey) }),
-    catch: (error) => GitHubAppError.of("jwt", P.isError(error) ? error.message : "could not sign the app JWT", error)
+    catch: (error) => appError("jwt", P.isError(error) ? error.message : "could not sign the app JWT", error)
   }).pipe(Effect.map((result) => Redacted.make(result.token)))
 
 const asApp: {
@@ -1266,7 +1203,7 @@ const asBearer: {
 )
 
 const appFailure = (kind: GitHubAppError["kind"]) => (error: GitHubError) =>
-  Effect.fail(GitHubAppError.of(kind, error.reason, error))
+  Effect.fail(appError(kind, error.reason, error))
 
 const InstallationResponse = S.Struct({
   id: S.Union([S.Finite, S.BigInt]),
@@ -1289,11 +1226,11 @@ const TokenResponse = S.Struct({
 }).pipe($I.annoteSchema("TokenResponse", { description: "Selected installation-token response fields." }))
 
 const decodeFailure = (kind: GitHubAppError["kind"]) => (error: S.SchemaError) =>
-  GitHubAppError.of(kind, `GitHub returned an unexpected ${kind} payload`, error)
+  appError(kind, `GitHub returned an unexpected ${kind} payload`, error)
 
 const validateRequest = (raw: TokenRequest.Encoded): Effect.Effect<TokenRequest, GitHubAppError> =>
   S.decodeEffect(TokenRequest)(raw).pipe(
-    Effect.mapError((error) => GitHubAppError.of("request", `invalid token request: ${error.message}`, error))
+    Effect.mapError((error) => appError("request", `invalid token request: ${error.message}`, error))
   )
 
 const accessTokenBody = (request: TokenRequest.Encoded) =>
@@ -1331,7 +1268,7 @@ const makeRotatingClient: {
     const rotation = yield* Semaphore.make(1)
     const skew = options.refreshSkew ?? DEFAULT_SKEW
     if (!refreshSkewWithinCeiling(skew)) {
-      return yield* GitHubAppError.of(
+      return yield* appError(
         "request",
         `refreshSkew must be at least zero and under thirty minutes, got ${Duration.format(skew)}`
       )

@@ -41,9 +41,7 @@ const $I = $GithubId.create("Resilience")
  * console.log(GitHubRateLimitResource.is.graphql("graphql")) // true
  * ```
  *
- * @public
  * @category schemas
- * @since 0.0.0
  */
 export const GitHubRateLimitResource = LiteralKit([
   "core",
@@ -69,9 +67,7 @@ export const GitHubRateLimitResource = LiteralKit([
 )
 
 /**
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export type GitHubRateLimitResource = typeof GitHubRateLimitResource.Type
 
@@ -96,9 +92,7 @@ export type GitHubRateLimitResource = typeof GitHubRateLimitResource.Type
  * console.log(snapshot.isExhausted) // true
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class RateLimitSnapshot extends S.Class<RateLimitSnapshot, { readonly brand: unique symbol }>(
   $I`RateLimitSnapshot`
@@ -149,7 +143,6 @@ export class RateLimitSnapshot extends S.Class<RateLimitSnapshot, { readonly bra
    * ```
    *
    * @category getters
-   * @since 0.0.0
    */
   millisUntilReset(nowMillis: number): number {
     return Math.max(0, this.resetEpochSeconds * 1000 - nowMillis)
@@ -169,7 +162,6 @@ export class RateLimitSnapshot extends S.Class<RateLimitSnapshot, { readonly bra
    * ```
    *
    * @category predicates
-   * @since 0.0.0
    */
   get isExhausted(): boolean {
     return this.remaining <= 0
@@ -195,9 +187,7 @@ export class RateLimitSnapshot extends S.Class<RateLimitSnapshot, { readonly bra
  * console.log(failure.retryAfterMillis) // 2000
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class RetryableFailure extends S.Opaque<RetryableFailure, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -220,7 +210,6 @@ export class RetryableFailure extends S.Opaque<RetryableFailure, { readonly bran
 
 /**
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace RetryableFailure {
   /**
@@ -228,7 +217,6 @@ export declare namespace RetryableFailure {
    * and `GitHubGraphQLError` already satisfy.
    *
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof RetryableFailure.Encoded
 }
@@ -264,9 +252,7 @@ export declare namespace RetryableFailure {
  * console.log(Layer.isLayer(layer)) // true
  * ```
  *
- * @public
  * @category policies
- * @since 0.0.0
  */
 export class RetryPolicy extends S.Class<RetryPolicy, { readonly brand: unique symbol }>($I`RetryPolicy`)(
   {
@@ -317,7 +303,6 @@ export class RetryPolicy extends S.Class<RetryPolicy, { readonly brand: unique s
    * ```
    *
    * @category constants
-   * @since 0.0.0
    */
   static readonly default: RetryPolicy = RetryPolicy.make({
     maxRetries: 4,
@@ -339,7 +324,6 @@ export class RetryPolicy extends S.Class<RetryPolicy, { readonly brand: unique s
    * ```
    *
    * @category constants
-   * @since 0.0.0
    */
   static readonly none: RetryPolicy = RetryPolicy.make({
     maxRetries: 0,
@@ -366,7 +350,6 @@ export class RetryPolicy extends S.Class<RetryPolicy, { readonly brand: unique s
    * ```
    *
    * @category predicates
-   * @since 0.0.0
    */
   retries(failure: RetryableFailure.Encoded): boolean {
     if (this.maxRetries === 0 || !failure.retryable) return false
@@ -399,7 +382,6 @@ export class RetryPolicy extends S.Class<RetryPolicy, { readonly brand: unique s
    * ```
    *
    * @category getters
-   * @since 0.0.0
    */
   delayFor(failure: RetryableFailure.Encoded, attempt: number, random: number): Duration.Duration {
     const advised = this.advisedMillis(failure)
@@ -423,7 +405,6 @@ export class RetryPolicy extends S.Class<RetryPolicy, { readonly brand: unique s
    * ```
    *
    * @category getters
-   * @since 0.0.0
    */
   private advisedMillis(failure: RetryableFailure.Encoded): number | undefined {
     return this.respectRetryAfter ? failure.retryAfterMillis : undefined
@@ -450,7 +431,6 @@ export class RetryPolicy extends S.Class<RetryPolicy, { readonly brand: unique s
    * ```
    *
    * @category schedulers
-   * @since 0.0.0
    */
   schedule<E extends RetryableFailure.Encoded>(): Schedule.Schedule<number, E> {
     return Schedule.forever.pipe(
