@@ -35,7 +35,6 @@ import * as Str from "effect/String"
 
 import githubAppJwt from "universal-github-app-jwt"
 
-import { $GithubId } from "@beep/identity/packages"
 import * as O from "@beep/utils/Option"
 import { unstubbedFor } from "@beep/utils/TestDouble"
 
@@ -48,6 +47,7 @@ import type * as Rest from "./Rest.ts"
 import type { PageOptions } from "./Rest.ts"
 import type { TokenPermissionError } from "./TokenPermissions.ts"
 import { PermissionLevel, TokenPermissions } from "./TokenPermissions.ts"
+import { $GithubId } from "./internal/GithubId.ts"
 import { makeClientShape } from "./internal/client.ts"
 import { numericId } from "./internal/ids.ts"
 import { FetchFunction, RetryPolicySchema } from "./internal/octokit.ts"

@@ -20,13 +20,13 @@ import * as P from "effect/Predicate"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $GithubId } from "@beep/identity/packages"
 import { unstubbedFor } from "@beep/utils/TestDouble"
 
 import { GitHubClient } from "./GitHubClient.ts"
 import { GitHubError } from "./GitHubError.ts"
 import { Repo } from "./Repo.ts"
 import type { PageOptions } from "./Rest.ts"
+import { $GithubId } from "./internal/GithubId.ts"
 import { numericId } from "./internal/ids.ts"
 
 const $I = $GithubId.create("PullRequestComment")

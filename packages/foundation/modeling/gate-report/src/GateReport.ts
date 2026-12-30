@@ -10,13 +10,12 @@
 import * as Effect from "effect/Effect"
 import * as S from "effect/Schema"
 
-import { $GateReportId } from "@beep/identity/packages"
-
 import { Item } from "./Item.ts"
 import { PolicyRenderState } from "./Policy.ts"
 import { Count, DurationMs, IsoInstant, Text } from "./Scalars.ts"
 import { StrayOutput } from "./StrayOutput.ts"
 import { ItemKind, RunOutcome, RunReason, UnitKind } from "./Vocabulary.ts"
+import { $GateReportId } from "./internal/GateReportId.ts"
 import { optionalSlot } from "./internal/slots.ts"
 
 const $I = $GateReportId.create("GateReport")

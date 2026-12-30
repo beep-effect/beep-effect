@@ -13,6 +13,7 @@
     "sourceMap": false,
     "types": ["node", "bun-types"],
     "paths": {
+      "@beep/github-actions/internal/GithubActionsId": ["./src/internal/GithubActionsId.ts"],
       "@beep/github-actions/internal/runner": ["./src/internal/runner.ts"],
       "@beep/github-actions/internal/runnerFile": ["./src/internal/runnerFile.ts"]
     }

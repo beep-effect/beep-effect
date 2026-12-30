@@ -14,8 +14,6 @@ import * as R from "effect/Record"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $GateReportId } from "@beep/identity/packages"
-
 import { CauseFoldRule, FoldFixes, FoldInput, FoldResult, defaultCauseFolds, foldCauses } from "./CauseFold.ts"
 import { classifyShape } from "./Classify.ts"
 import type { GatePointers } from "./ConsoleDocument.ts"
@@ -38,6 +36,7 @@ import { breachLine } from "./Policy.ts"
 import { strayOutputNote } from "./StrayOutput.ts"
 import type { ItemOutcome, RunOutcome } from "./Vocabulary.ts"
 import { HistoryLabel, ItemKind, RunShape, UnitKind } from "./Vocabulary.ts"
+import { $GateReportId } from "./internal/GateReportId.ts"
 import { optionalSlot } from "./internal/slots.ts"
 
 const $I = $GateReportId.create("Dispatch")

@@ -13,7 +13,7 @@ import * as Stream from "effect/Stream"
 import type * as ChildProcess from "effect/process/ChildProcess"
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
 
-import { $GitId } from "@beep/identity/packages"
+import { $GitId } from "./GitId.ts"
 
 const $I = $GitId.create("internal/run")
 

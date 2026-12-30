@@ -9,7 +9,7 @@
 import * as Effect from "effect/Effect"
 import * as S from "effect/Schema"
 
-import { $AnthropicId } from "@beep/identity"
+import { $AnthropicId } from "./internal/AnthropicId.ts"
 
 const $I = $AnthropicId.create("Anthropic.config")
 const PosInt = S.Int.check(S.isGreaterThan(0, { message: "Expected a positive integer" }))

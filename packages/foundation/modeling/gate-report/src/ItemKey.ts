@@ -13,10 +13,9 @@ import * as O from "effect/Option"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $GateReportId } from "@beep/identity/packages"
-
 import { Text } from "./Scalars.ts"
 import { FailureKind } from "./Vocabulary.ts"
+import { $GateReportId } from "./internal/GateReportId.ts"
 import { optionalSlot } from "./internal/slots.ts"
 
 const $I = $GateReportId.create("ItemKey")
