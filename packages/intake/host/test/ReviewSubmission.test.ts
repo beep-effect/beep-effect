@@ -71,7 +71,7 @@ it.effect("keeps document references with the matching message and dated facts o
   })
 )
 
-it.effect("aborts a batch on lookup failure and distinguishes an unavailable receiver", () =>
+it.effect("aborts a batch on lookup failure or unknown source fields and distinguishes an unavailable receiver", () =>
   Effect.gen(function* () {
     const events = yield* Effect.forEach(["mail-1", "mail-2"], request, { concurrency: 1 })
     const called = yield* Ref.make(false)
@@ -89,6 +89,12 @@ it.effect("aborts a batch on lookup failure and distinguishes an unavailable rec
       )
     )
     expect(lookup.stage).toBe("translate")
+    const ref = yield* S.decodeUnknownEffect(SourceRef)(source)
+    const unexpected = { ...ref, internalNote: "synthetic" }
+    const malformed = yield* Effect.flip(
+      deliver(events, (id) => Effect.succeed([id === "mail-2" ? unexpected : ref]), receiver)
+    )
+    expect(malformed.stage).toBe("translate")
     const afterLookup = yield* Ref.get(called)
     expect(afterLookup).toBe(false)
     const unavailable = yield* Effect.flip(deliver(events, () => Effect.succeed([]), receiver))

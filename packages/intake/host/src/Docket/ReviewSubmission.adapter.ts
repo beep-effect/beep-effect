@@ -13,7 +13,7 @@ import { questionEvidence, questionOptions } from "./DocketQuestion.adapter.ts"
 
 type Request = Parameters<ReviewSubmission["Service"]["submit"]>[0][number]
 type Sources = (messageId: string) => Effect.Effect<ReadonlyArray<typeof SourceRef.Type>, SubmissionFailed>
-const validate = S.decodeEffect(S.toType(SubmitQuestion))
+const validate = S.decodeEffect(S.toType(SubmitQuestion), { onExcessProperty: "error" })
 const plain = (text: string) => ({ text, sourceRefs: [] })
 const translate = (sources: Sources) =>
   Effect.fn("IntakeHost.translate")(function* (request: Request) {
