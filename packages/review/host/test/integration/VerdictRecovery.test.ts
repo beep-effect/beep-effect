@@ -70,7 +70,7 @@ const prepare = Effect.fn("test.prepare")(function* () {
 })
 
 const compete = Effect.fn("test.compete")(function* (phase: string) {
-  const { dir, open, original } = yield* prepare()
+  const { dir, filename, input, open, original } = yield* prepare()
   yield* original`PRAGMA busy_timeout = 0`
   const child = yield* startWriter(dir, phase, "holding")
   const blocked = yield* Effect.flip(open)
@@ -79,7 +79,7 @@ const compete = Effect.fn("test.compete")(function* (phase: string) {
   const status = yield* child.exitCode
   expect(status).toBe(0)
   const writer = yield* open
-  return { writer, original }
+  return { filename, input, writer, original }
 })
 
 it.layer(Layer.mergeAll(NodeServices.layer, Reactivity.layer, Digest.layerWebCrypto))("process recovery", (it) => {
@@ -125,6 +125,30 @@ it.layer(Layer.mergeAll(NodeServices.layer, Reactivity.layer, Digest.layerWebCry
         expect(lock).toMatchObject({ _tag: "Accepted", position: 4, event: { revision: 10 } })
         const counts = yield* original`SELECT attempts, position FROM review_writer`
         expect(counts).toEqual([{ attempts: 3, position: 4 }])
+      }),
+    30000
+  )
+
+  it.effect(
+    "locks the competing process's withdrawal and reuses the lock receipt after reopening",
+    () =>
+      Effect.gen(function* () {
+        const { filename, input, writer } = yield* compete("hold-withdraw")
+        const lock = LockBatch.make({ batchId: "A", lockedAt: 300 })
+        const accepted = yield* writer.send("lock", lock)
+        expect(accepted).toMatchObject({
+          _tag: "Accepted",
+          position: 3,
+          event: { judgment: action.judgment, revision: 9, lockedAt: 300 }
+        })
+        const sql = yield* connect(filename)
+        const reopened = yield* openVerdictWriter(input).pipe(Effect.provideService(SqlClient.SqlClient, sql))
+        const retry = yield* reopened.send("lock", lock)
+        expect(retry).toEqual(accepted)
+        const late = yield* reopened.send("late", action)
+        expect(late).toMatchObject({ _tag: "Rejected", error: { _tag: "BatchAlreadyLocked", lockedAt: 300 } })
+        const counts = yield* sql`SELECT attempts, position FROM review_writer`
+        expect(counts).toEqual([{ attempts: 3, position: 3 }])
       }),
     30000
   )
