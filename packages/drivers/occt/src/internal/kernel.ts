@@ -3,7 +3,7 @@
  * run hidden-line removal through a driver-owned camera, and canonicalise the
  * projected segments.
  *
- * @internal
+ * @packageDocumentation
  */
 
 import { flow, pipe } from "effect/Function"
@@ -111,8 +111,6 @@ const buildPart = (add: ReadonlyArray<Primitive>, subtract: ReadonlyArray<Primit
 /**
  * One built part, the line style it is drawn in, and, for a solid part with
  * broken add primitives, its unclaimed matter.
- *
- * @internal
  */
 export interface BuiltPart {
   readonly lineStyle: PartLineStyle
@@ -124,8 +122,6 @@ export interface BuiltPart {
  * The parts of a model gathered by line style: the solid (claimed) parts and
  * the broken-line (unclaimed) parts, each as one solid or compound, or none,
  * plus the per-primitive line styles when any solid part has unclaimed matter.
- *
- * @internal
  */
 export interface BuiltModel {
   readonly broken: O.Option<Shape3D>
@@ -187,8 +183,6 @@ const unclaimedIn = (part: Part, shape: Shape3D): O.Option<Unclaimed> => {
  * the article does not have. `unclaimed` is none for a broken part, for a
  * solid part without a broken primitive, and for one whose broken primitives
  * lie wholly inside its solid ones.
- *
- * @internal
  */
 export const buildParts = (spec: ModelSpec): ReadonlyArray<BuiltPart> =>
   A.map(spec.parts, (part) => {
@@ -248,8 +242,6 @@ const stylesOf = (parts: ReadonlyArray<BuiltPart>): O.Option<Styles> =>
  *
  * The styles hold the parts' own faces and edges, which the compound keeps,
  * so they stay valid after compounding.
- *
- * @internal
  */
 export const compoundParts = (parts: ReadonlyArray<BuiltPart>): BuiltModel => {
   const styles = stylesOf(parts)
@@ -262,8 +254,6 @@ export const compoundParts = (parts: ReadonlyArray<BuiltPart>): BuiltModel => {
 
 /**
  * Build every part of a spec and gather them into one compound per line style.
- *
- * @internal
  */
 export const buildCompound: (spec: ModelSpec) => BuiltModel = flow(buildParts, compoundParts)
 
@@ -291,8 +281,6 @@ const commonVolume = (a: Shape3D, b: Shape3D): number => {
  *
  * Reads the part shapes, so it must run before {@link compoundParts} disposes
  * them. Pairs whose bounding boxes do not meet are skipped without a boolean.
- *
- * @internal
  */
 export const countOverlaps = (parts: ReadonlyArray<BuiltPart>): number => {
   let count = 0
@@ -315,8 +303,6 @@ export const countOverlaps = (parts: ReadonlyArray<BuiltPart>): number => {
  * reads the compounds, never the parts: volumes and topology counts are
  * summed and the bounding boxes are unioned. With only solid parts this is
  * the single compound's measurement.
- *
- * @internal
  */
 export const summarize = (input: { readonly built: BuiltModel; readonly partOverlaps: number }): ModelSummary => {
   const shapes = [...O.toArray(input.built.solid), ...O.toArray(input.built.broken)]
@@ -359,8 +345,6 @@ const normalize = (v: readonly [number, number, number]): [number, number, numbe
  * origin, so the pass's eye is the camera's own and the drawn frame is
  * unchanged. A camera left at `origin` keeps the model where it is, so its
  * renders stay byte-equal to the ones written before the field existed.
- *
- * @internal
  */
 const passOrigin = (camera: Camera): O.Option<V3> =>
   HiddenLinePassAbout.match(camera.hiddenLinePassAbout, {
@@ -396,8 +380,6 @@ const heldAbout =
  * the eye `focus` units along the direction and projects in perspective. A
  * camera the pass runs about its own target ({@link passOrigin}) sees the
  * model moved by −target, so its projector stands at the origin.
- *
- * @internal
  */
 const makeProjector = (oc: OpenCascadeInstance, camera: Camera) => {
   const direction = normalize(camera.eye)
@@ -1030,8 +1012,6 @@ const cutTo = (run: Segment2, length: number): Segment2 => {
  * ```
  *
  * @category utilities
- * @since 0.0.0
- * @internal
  */
 export const retapered = (options: {
   readonly runs: ReadonlyArray<RedrawnRun>
@@ -1179,8 +1159,6 @@ const drawnInkOf = (
  * ```
  *
  * @category utilities
- * @since 0.0.0
- * @internal
  */
 export const settleRedrawnInk = (input: {
   readonly stretches: ReadonlyArray<DrawnStretch>
@@ -1725,8 +1703,6 @@ const drawView = (options: ProjectOptions, surveyor: O.Option<Surveyor>): EdgeSe
  * the legacy goldens record it, and only graded faces can be lost: a uniform
  * face is not planned per visible stretch, so one hidden behind another part
  * is not lost.
- *
- * @internal
  */
 export const project = (options: ProjectOptions): EdgeSet => {
   const surveyor = O.map(options.built.styles, makeSurveyor)

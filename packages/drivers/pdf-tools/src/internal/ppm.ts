@@ -1,7 +1,7 @@
 /**
  * Private binary PPM (P6) decoding and page measurement.
  *
- * @internal
+ * @packageDocumentation
  */
 
 import { O } from "@beep/utils"
@@ -56,8 +56,6 @@ const readNumber = (bytes: Uint8Array, start: number): { readonly value: number;
 /**
  * Parse the P6 header: `P6 <width> <height> <maxval>` with optional `#`
  * comments, then one whitespace byte before the pixel data.
- *
- * @internal
  */
 export const parseP6Header = (
   bytes: Uint8Array
@@ -149,8 +147,6 @@ const measureRow = (row: RowScan): void => {
 
 /**
  * Measure ink bounds, purity, and the largest all-ink square of a P6 raster.
- *
- * @internal
  */
 export const measureP6 = (options: {
   readonly bytes: Uint8Array

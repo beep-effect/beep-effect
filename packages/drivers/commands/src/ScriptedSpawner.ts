@@ -54,9 +54,7 @@ class ScriptedPipelineError extends S.TaggedError<ScriptedPipelineError, { reado
  * console.log(completion.stdout) // ok
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class ScriptCompletion extends S.Opaque<ScriptCompletion, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -101,9 +99,7 @@ export class ScriptCompletion extends S.Opaque<ScriptCompletion, { readonly bran
  * console.log(S.is(ScriptResult)({})) // true
  * ```
  *
- * @public
  * @category schemas
- * @since 0.0.0
  */
 export const ScriptResult = S.Union([S.instanceOf(PlatformError.PlatformError), ScriptCompletion]).pipe(
   $I.annoteSchema("ScriptResult", { description: "A scripted completed run or an opaque platform spawn failure." })
@@ -112,13 +108,11 @@ export const ScriptResult = S.Union([S.instanceOf(PlatformError.PlatformError), 
  * Decoded scripted spawn outcome.
  *
  * @category type-level
- * @since 0.0.0
  */
 export type ScriptResult = typeof ScriptResult.Type
 
 /**
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace ScriptResult {
   /**
@@ -126,7 +120,6 @@ export declare namespace ScriptResult {
    * of optional `stdout`, `stderr`, `exit` and `hang`.
    *
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof ScriptResult.Encoded
 }
@@ -141,9 +134,7 @@ export declare namespace ScriptResult {
  * `PlatformError`; the encoded side of {@link ScriptResult} is exactly that
  * shape, so a script never has to call {@link ScriptCompletion.make}.
  *
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export type SpawnScript = (command: string, args: ReadonlyArray<string>) => ScriptResult.Encoded
 
@@ -300,9 +291,7 @@ const CommandOptions = S.Struct({
  * console.log(S.is(SpawnRecord)(record)) // true
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class SpawnRecord extends S.Opaque<SpawnRecord, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -388,9 +377,7 @@ const spawnError: {
  * console.log(`${result} ${spawner.spawns[0]?.command} ${spawner.spawns[0]?.args.join(" ")}`) // abc123 git rev-parse HEAD
  * ```
  *
- * @public
  * @category testing
- * @since 0.0.0
  */
 export class ScriptedSpawner {
   /**
@@ -412,7 +399,6 @@ export class ScriptedSpawner {
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   readonly layer: Layer.Layer<ChildProcessSpawner.ChildProcessSpawner>
   /**
@@ -434,7 +420,6 @@ export class ScriptedSpawner {
    * ```
    *
    * @category getters
-   * @since 0.0.0
    */
   readonly spawns: ReadonlyArray<SpawnRecord>
 
@@ -465,7 +450,6 @@ export class ScriptedSpawner {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly make = (script: SpawnScript): ScriptedSpawner => {
     const spawns: Array<SpawnRecord> = []
@@ -538,7 +522,6 @@ export class ScriptedSpawner {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly notFound = (command: string): PlatformError.PlatformError => spawnError("NotFound", command, "ENOENT")
 
@@ -556,7 +539,6 @@ export class ScriptedSpawner {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly permissionDenied = (command: string): PlatformError.PlatformError =>
     spawnError("PermissionDenied", command, "EACCES")

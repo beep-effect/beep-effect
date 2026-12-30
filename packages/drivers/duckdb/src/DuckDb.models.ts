@@ -37,7 +37,6 @@ const $I = $DuckdbId.create("DuckDb.models")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DuckDbConnectionOptions extends S.Opaque<DuckDbConnectionOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -72,7 +71,6 @@ export class DuckDbConnectionOptions extends S.Opaque<DuckDbConnectionOptions, {
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const DuckDbRow = S.JsonObject.pipe(
   $I.annoteSchema("DuckDbRow", {
@@ -91,7 +89,6 @@ export const DuckDbRow = S.JsonObject.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type DuckDbRow = typeof DuckDbRow.Type
 
@@ -114,7 +111,6 @@ export type DuckDbRow = typeof DuckDbRow.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const DuckDbRows = S.Array(DuckDbRow).pipe(
   $I.annoteSchema("DuckDbRows", {
@@ -133,6 +129,5 @@ export const DuckDbRows = S.Array(DuckDbRow).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type DuckDbRows = typeof DuckDbRows.Type

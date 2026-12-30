@@ -2,7 +2,6 @@
  * Microsoft 365 outbox MCP stdio executable.
  *
  * @category services
- * @since 0.0.0
  */
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto"
 import * as NodeFileSystem from "@effect/platform-node/NodeFileSystem"

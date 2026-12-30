@@ -45,7 +45,6 @@ import * as O from "@beep/utils/Option"
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const BASE_ENV = {
   LC_ALL: "C",
@@ -92,7 +91,6 @@ const OPENSSH_PROGRAM = /(?:^|[\\/])ssh(?:\.exe)?$/i
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const OPENSSH_VARIANTS = HashSet.make("", "auto", "ssh")
 
@@ -151,7 +149,6 @@ const withBatchMode = (command: string): O.Option<string> => {
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const sshEnv = (resolved: string): Record<string, string> =>
   O.match(withBatchMode(resolved), {

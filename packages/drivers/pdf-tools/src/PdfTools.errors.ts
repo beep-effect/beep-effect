@@ -27,7 +27,6 @@ const PdfToolsErrorReasonBase = LiteralKit(["invalid-request", "tool-unavailable
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export const PdfToolsErrorReason = PdfToolsErrorReasonBase.pipe(
   $I.annoteSchema("PdfToolsErrorReason", {
@@ -47,7 +46,6 @@ export const PdfToolsErrorReason = PdfToolsErrorReasonBase.pipe(
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export type PdfToolsErrorReason = typeof PdfToolsErrorReason.Type
 
@@ -69,7 +67,6 @@ const isPdfToolsError = (cause: unknown): cause is PdfToolsError => S.is(PdfTool
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class PdfToolsError extends S.TaggedError<PdfToolsError, { readonly brand: unique symbol }>($I`PdfToolsError`)(
   "PdfToolsError",
@@ -98,7 +95,6 @@ export class PdfToolsError extends S.TaggedError<PdfToolsError, { readonly brand
    * ```
    *
    * @category errors
-   * @since 0.0.0
    */
   static readonly fromUnknown = (reason: PdfToolsErrorReason, message: string, cause: unknown): PdfToolsError =>
     isPdfToolsError(cause) ? cause : PdfToolsError.make({ reason, message, cause: causeText(cause) })

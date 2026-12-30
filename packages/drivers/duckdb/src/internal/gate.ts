@@ -9,7 +9,6 @@
  * operation.
  *
  * @packageDocumentation
- * @internal
  * @since 0.0.0
  */
 
@@ -65,23 +64,17 @@ const closedGateError = (operation: string): SqlError =>
  * const value = Effect.runPromise(program) // resolves to 42
  * ```
  *
- * @internal
  * @category utilities
- * @since 0.0.0
  */
 export class NativeGate {
   /**
    * Runs one native call under the op lock.
-   *
-   * @since 0.0.0
    */
   readonly run: <A>(operation: string, f: () => Promise<A>) => Effect.Effect<A, SqlError>
 
   /**
    * Runs a teardown effect under the op lock, then closes the gate so later
    * native calls fail with `ConnectionError`.
-   *
-   * @since 0.0.0
    */
   readonly close: <A, E, R>(teardown: Effect.Effect<A, E, R>) => Effect.Effect<A, E, R>
 

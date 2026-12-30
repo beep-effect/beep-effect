@@ -99,7 +99,6 @@ const stampHeader = (bytes: Uint8Array, version: PdfVersion): O.Option<Uint8Arra
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const pinnedFontconfig = ({
   fonts,
@@ -152,7 +151,6 @@ export const pinnedFontconfig = ({
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export class PdfToolsConfig extends S.Opaque<PdfToolsConfig, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -239,7 +237,6 @@ export class PdfToolsConfig extends S.Opaque<PdfToolsConfig, { readonly brand: u
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export interface PdfToolsShape {
   readonly annotations: (pdfPath: string) => Effect.Effect<ReadonlyArray<PdfAnnotation>, PdfToolsError>
@@ -541,7 +538,6 @@ const makeService = Effect.fn("PdfTools.makeService")(function* (config: PdfTool
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export class PdfTools extends Context.Service<PdfTools, PdfToolsShape>()($I`PdfTools`) {
   /**
@@ -562,7 +558,6 @@ export class PdfTools extends Context.Service<PdfTools, PdfToolsShape>()($I`PdfT
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly makeLayer = (
     config?: PdfToolsConfig | undefined
