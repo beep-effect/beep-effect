@@ -2438,9 +2438,6 @@ const readPreviousBaseline = Effect.fn("CoverageRegression.readPreviousBaseline"
 const formatBaseline = Effect.fn("CoverageRegression.formatBaseline")(function* (
   baseline: CoverageRegressionBaseline
 ): Effect.fn.Return<string, QualityTaskConfigurationError> {
-  // `formatJsonc` stringifies whatever it is handed, so the document has to be
-  // encoded first. The v2 domain uses branded percentages, counts, and path
-  // keys whose wire representation remains plain JSON scalars and records.
   const encoded = yield* encodeCoverageRegressionBaseline(baseline).pipe(
     QualityTaskConfigurationError.mapError("Failed to encode coverage regression baseline.")
   )

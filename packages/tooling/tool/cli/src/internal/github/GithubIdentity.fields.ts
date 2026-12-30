@@ -12,13 +12,6 @@ import { $RepoCliId } from "@beep/identity/packages"
 
 const $I = $RepoCliId.create("internal/github/GithubIdentity.fields")
 
-// 1Password secret reference syntax (developer.1password.com/docs/cli/secret-reference-syntax):
-// `op://<vault>/<item>/[<section>/]<field>`. A part names its vault, item, section or field with
-// letters, digits, `-`, `_`, `.` and spaces, or by the unique ID `op` reports for it; a name with
-// any other character must be addressed by ID. One
-// optional `attribute` (`attr`) or `ssh-format` query parameter selects a field attribute or the
-// OpenSSH key format. Tabs, newlines and every other character are refused, so a pasted raw
-// token never decodes. Components are bounded by slashes; names are case-insensitive.
 const OpReference = S.String.check(
   S.isPattern(
     /^[oO][pP]:\/\/(?:[\w. -]+\/){2,3}[\w. -]+(?:\?(?:(?:attribute|attr)=(?:type|value|id|purpose|otp|content|size|name)|ssh-format=openssh))?$(?![\s\S])/u,

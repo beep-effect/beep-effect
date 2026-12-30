@@ -44,12 +44,6 @@ const $I = $RepoCliId.create("internal/quality/TestTypecheckCoverage")
 
 const wildcardPattern = /[*?]/u
 const recursiveGlobSegment = "**"
-// `bun run [flags] <script>`. Flags between `run` and the script name are
-// skipped so delegation is still followed through `--silent`, `--if-present`,
-// `--filter=<pkg>`, `--bun`, and friends. `--cwd`/`--config`/`--env-file` take
-// their value as a separate token, so those are consumed as a pair before the
-// generic single-token flag alternative can mistake the value for the script.
-// (`bun run-script` is not used anywhere in this repo, so it is not accepted.)
 const scriptReferencePattern =
   /\bbun\s+run\s+(?:(?:--(?:cwd|config|env-file)\s+\S+|--?[\w-]+(?:=\S+)?)\s+)*([\w:.-]+)/gu
 const projectFlagPattern = /(?:^|\s)(?:-p|--project|-b|--build)(?:=|\s+)([^\s]+)/gu
@@ -218,8 +212,6 @@ export const isDirectoryPath: {
   pathTypeOf(fs, currentPath).pipe(Effect.map(O.match({ onNone: thunkFalse, onSome: (type) => type === "Directory" })))
 )
 
-// Build outputs, vendored dependencies, coverage and Turbo caches never hold
-// workspace-owned sources, so no workspace walk descends into them.
 const workspacePrunedDirectoryNames: ReadonlyArray<string> = [
   "node_modules",
   "dist",
@@ -302,22 +294,6 @@ const capturedGroups = (pattern: RegExp, text: string): ReadonlyArray<string> =>
     A.getSomes
   )
 
-// Translate a resolved tsconfig glob into a whole-path matcher.
-//
-// Semantics verified against this repo's tsgo rather than inferred from the
-// docs. Files were placed under `test/` at several depths and extensions; this
-// is which ones each entry actually typechecked:
-//
-//   test               every file at every depth, every TS extension
-//                      (a bare directory path is a recursive subtree include)
-//   test/**/*          every file at every depth
-//   test/**/*.ts       every depth, but NOT .mts and NOT .tsx
-//   test/**/*.test.ts  only the .test.ts files — helpers alongside them are NOT
-//                      typechecked, at any depth
-//   test/*.ts          depth 1 only
-//   test/*/*.ts        exactly one directory down
-//   test/**            NOTHING — a trailing `**` matches no files at all
-//
 const tsconfigLiteralGlobSyntax = /[\\[\]{}]/gu
 const tsconfigGlobMatcher = (glob: string): ((filePath: string) => boolean) => {
   if (Str.endsWith(`/${recursiveGlobSegment}`)(glob) || glob === recursiveGlobSegment) {
@@ -327,9 +303,6 @@ const tsconfigGlobMatcher = (glob: string): ((filePath: string) => boolean) => {
   return (filePath: string) => Glob.match(compiled, filePath)
 }
 
-// Build a matcher for one resolved `include`/`exclude` entry. A wildcard-free
-// entry naming a directory covers that whole subtree (verified above); any other
-// wildcard-free entry names a single file.
 const makeGlobMatcher = Effect.fn("TestTypecheckCoverage.makeGlobMatcher")(function* (
   entry: string
 ): Effect.fn.Return<(filePath: string) => boolean, never, FileSystem.FileSystem> {
@@ -352,15 +325,10 @@ const makeGlobMatchers = Effect.fn("TestTypecheckCoverage.makeGlobMatchers")(fun
   return yield* Effect.forEach(entries, makeGlobMatcher, { concurrency: 1 })
 })
 
-// The check gate runs `bun run beep:check` itself, so its command reads as that
-// delegation when the script graph is flattened.
 const delegatedCommand = (command: string): string =>
   command === PACKAGE_CHECK_GATE_COMMAND ? `bun run ${PACKAGE_CHECK_GATE_SCRIPT}` : command
 
-// Flatten a package script with every script it transitively invokes through
-// `bun run`. `check` almost always delegates (check -> beep:check ->
 // beep:check:tests), so coverage can only be judged on the flattened text;
-// self-referential script graphs terminate on the visited set.
 const flattenScriptCommand = (input: {
   readonly scripts: Readonly<Record<string, string>>
   readonly entry: string
@@ -388,10 +356,6 @@ const flattenScriptCommand = (input: {
   return A.join(collect(input.entry), " && ")
 }
 
-// TypeScript project configs a flattened command would compile. Only segments
-// that actually invoke tsc/tsgo count, so unrelated tooling flags never
-// register; an invocation with no explicit -p/-b compiles tsconfig.json, as tsc
-// does.
 const referencedProjectConfigs = (command: string): ReadonlyArray<string> =>
   pipe(
     Str.split(commandSeparatorPattern)(command),
@@ -404,19 +368,13 @@ const referencedProjectConfigs = (command: string): ReadonlyArray<string> =>
     A.dedupe
   )
 
-// One config's resolved `extends` chain, as the loader returns it.
 type ResolvedTsconfig = Effect.Success<ReturnType<typeof Tsconfig.resolve>>
 
-// Resolve one config's whole `extends` chain. Tolerant by design: an unreadable, malformed or cyclic config,
-// or one whose `extends` does not resolve, yields `None` and is skipped, so the gate never fails on it.
-// `Effect.option` absorbs only the loader's typed failures; a defect still surfaces.
 const resolveTsconfig = (
   configPath: string
 ): Effect.Effect<O.Option<ResolvedTsconfig>, never, FileSystem.FileSystem | Path.Path> =>
   Tsconfig.resolve(configPath).pipe(Effect.option)
 
-// A resolved `include` or `exclude` as absolute globs. The loader re-roots inherited entries against the
-// top config's directory and substitutes `${configDir}`, so one resolve against that directory is exact.
 const absoluteGlobs = (
   path: Path.Path,
   configDirectory: string,
@@ -427,13 +385,6 @@ const absoluteGlobs = (
     A.map((glob) => normalizePath(path.resolve(configDirectory, glob)))
   )
 
-// Narrow a set of test sources to those one resolved project does NOT select.
-//
-// A file is selected when some `include` matches it and no `exclude` does,
-// mirroring tsc. An `include` absent across the whole extends chain means tsc's
-// default of everything under the config directory. `exclude` defaults
-// (node_modules, outDir, ...) are not consulted: none of them can name a file
-// under a package's `test/` tree, so they cannot change this answer.
 const rejectSourcesSelectedByConfig = Effect.fn("TestTypecheckCoverage.rejectSourcesSelectedByConfig")(function* (
   config: ResolvedTsconfig,
   resolvedConfig: string,
@@ -459,9 +410,6 @@ const rejectSourcesSelectedByConfig = Effect.fn("TestTypecheckCoverage.rejectSou
   )
 })
 
-// Project references that stay inside the package: `tsgo -b tsconfig.json`
-// builds those, so they can carry the test include. References to sibling
-// packages point at another package's sources and never can.
 const packageLocalReferenceConfigs = Effect.fn("TestTypecheckCoverage.packageLocalReferenceConfigs")(function* (
   config: ResolvedTsconfig,
   resolvedConfig: string,

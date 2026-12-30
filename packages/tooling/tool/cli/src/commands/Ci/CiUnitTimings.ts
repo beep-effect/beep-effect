@@ -68,7 +68,6 @@ const VitestReport = S.Struct({ success: S.Boolean, testResults: S.Array(VitestF
   $I.annoteSchema("VitestReport", { description: "The Vitest JSON report fields the projection reads." })
 )
 const decodeReport = S.decodeUnknownEffect(S.fromJsonString(VitestReport))
-// The manifest fields the projection reads, picked from the producer's own schema so a renamed field fails here.
 const ManifestSelection = CoverageProducerPackage.mapFields((fields) => ({
   packageName: fields.packageName,
   packagePath: fields.packagePath,

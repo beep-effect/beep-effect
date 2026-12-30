@@ -497,7 +497,6 @@ interface Extent {
   readonly minY: number
 }
 
-// The smallest extent holding both; folded rather than spread so a long path cannot overflow the call stack.
 const widen = (extent: Extent, other: Extent): Extent => ({
   minX: Math.min(extent.minX, other.minX),
   minY: Math.min(extent.minY, other.minY),

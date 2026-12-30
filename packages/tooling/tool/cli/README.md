@@ -182,6 +182,22 @@ bun run beep ci append-gate-reports --artifact <task-outcome-artifact>
 annotations and appends their summary (the same lines `beep gate show` prints)
 to the step summary.
 
+## Maintenance safeguards
+
+- Worktree retirement renames the checkout before capture. Open descriptors
+  still follow the renamed directory. Check for holders before and after
+  capture, compare the fenced HEAD with the authorized commit, and preserve
+  writes that recreate the original path if restoration is needed.
+- The review window can carry over a base update only with proof that the
+  PR patch stayed the same. Keep binary content in the comparison. A Git
+  binary delta can copy bytes from its base without including them in the diff.
+- For a runner image bake, verify the guest can fetch the revision from the
+  canonical repository before launching an instance. A local branch or a
+  fork alone cannot supply the guest checkout.
+- Preserve the signed count for an implicit V8 else branch. The converter
+  subtracts the consequent count from the parent count, and clamping the
+  result changes the totals when coverage reports are combined.
+
 ## Running CLI regression tests
 
 The default unit run excludes repository scans. Run the classifier against the

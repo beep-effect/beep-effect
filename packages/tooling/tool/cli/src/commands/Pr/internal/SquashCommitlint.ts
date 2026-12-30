@@ -355,11 +355,8 @@ export class SquashCommitlintReport extends S.Opaque<SquashCommitlintReport, { r
   )
 ) {}
 
-// `✖   footer's lines must not be longer than 100 characters [footer-max-line-length]`
 const COMMITLINT_ERROR_RULE = /^\s*✖.*\[([a-z0-9-]+)\]\s*$/u
 
-// Commitlint colors its report when a TTY or FORCE_COLOR asks; the child runs
-// with NO_COLOR, and the codes are stripped anyway before the rule is read.
 const ANSI_ESCAPE = /\u001b\[[0-9;]*m/gu
 
 const namedErrorRules = (output: string): ReadonlyArray<string> =>
@@ -367,7 +364,6 @@ const namedErrorRules = (output: string): ReadonlyArray<string> =>
     Result.fromNullishOr(COMMITLINT_ERROR_RULE.exec(line)?.[1], () => undefined)
   )
 
-// Body and footer max-line-length rules exempt URL lines; the header never does.
 const COMMITLINT_URL_LINE = /\bhttps?:\/\/\S+/u
 
 /**
@@ -527,10 +523,6 @@ const renderOffending = (lines: ReadonlyArray<SquashCommitlintOffendingLine>): s
     "; "
   )
 
-// Which part of the squash a rule judges: header, type, scope and subject rules
-// read the pinned `<PR title> (#n)` line, body and footer rules read the commit
-// messages below it. Offending line numbers back the same split (line 1 is the
-// header) for a length rule whose family name is not recognised.
 const HEADER_RULE = /^(?:header|type|scope|subject)-/u
 const COMMITS_RULE = /^(?:body|footer)-/u
 

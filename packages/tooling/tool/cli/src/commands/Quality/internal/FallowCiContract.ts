@@ -180,28 +180,6 @@ const fallowCiLaneDiagnostics = (
   ]
 }
 
-/**
- * Fallow CI workflow contract options.
- *
- * **Example** (Annotate a value as FallowCiContractDiagnosticOptions)
- *
- * ```ts
- * import type { FallowCiContractDiagnosticOptions } from "@beep/repo-cli/test/Quality"
- *
- * const options: FallowCiContractDiagnosticOptions = {
- *   expectLanes: "audit",
- *   expectBlockingLanes: "",
- *   expectOutDir: ".beep/fallow",
- *   requireUpload: false,
- *   ifNoFilesFound: "error",
- *   advisory: true
- * }
- * console.log(options.expectOutDir)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
 type FallowCiContractDiagnosticOptions = {
   readonly expectLanes: string
   readonly expectBlockingLanes: string

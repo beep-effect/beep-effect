@@ -102,9 +102,7 @@ const argv = A.slice(process.argv, { start: 2 })
  */
 const restoreSharedTerminal = (): void => {
   if (process.stdout.isTTY) {
-    // Disable mouse tracking (?1000 normal, ?1002 button-event, ?1003
-    // any-motion, ?1006 SGR) and show the cursor (?25h).
-    // A dead stdout must not skip the raw-mode reset.
+    // hazard: a failed cursor reset must still let stdin leave raw mode.
     Result.try(() => process.stdout.write("\u001B[?1000l\u001B[?1002l\u001B[?1003l\u001B[?1006l\u001B[?25h"))
   }
   if (process.stdin.isTTY) {
@@ -112,7 +110,6 @@ const restoreSharedTerminal = (): void => {
   }
 }
 
-// Environment mutation belongs to this process entry point. Libraries only return defaults.
 const applyHostTurboCacheDefaults = (defaults: Readonly<Record<string, string>>): void => {
   for (const [name, value] of R.toEntries(defaults)) Bun.env[name] = value
 }
@@ -142,18 +139,14 @@ const withHostTurboCacheDefaults = Effect.fn("RepoCli.withHostTurboCacheDefaults
   yield* Effect.sync(() =>
     applyHostTurboCacheDefaults(summarize ? R.set(defaults, "TURBO_RUN_SUMMARY", "true") : defaults)
   )
-  // Rebuild the provider trie after adding defaults so effectful readers see the new keys.
   return yield* effect.pipe(Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromEnv()))
 })
 
 // decision: force-exit-after-drain
 const runRepoCliMain = <E, A>(effect: import("effect/Effect").Effect<A, E>) =>
   BunRuntime.runMain(
-    // The stream console wraps the whole run, so the failure report the kit
-    // writes through its logger goes through the same EPIPE-latching writers.
     Effect.provideService(
       CliRuntime.main(withProgramLoggers(effect), {
-        // Every path builds its own platform layer inside the program.
         platform: Layer.empty,
         usageExitCode: 1,
         render: renderCliFailure(argv)

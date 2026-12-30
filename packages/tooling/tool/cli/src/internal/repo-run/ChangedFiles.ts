@@ -29,14 +29,11 @@ import { adaptGitKitError } from "./GitExec.ts"
 const normalizeSlashes = (value: string): string => Str.replace(/\\/g, "/")(value)
 const normalizedFilePath = (value: string): string => normalizeSlashes(Str.trim(value))
 
-/** The kit's paths in the shape the line capture produced: trimmed, forward slashes, no empties. */
 const normalizedFilePaths: (paths: ReadonlyArray<string>) => ReadonlyArray<string> = flow(
   A.map(normalizedFilePath),
   A.filter(Str.isNonEmpty)
 )
 
-// The `DomainError` wording of the bounded line capture this module ran before W2: a non-zero
-// exit carried the command line, the code and the trimmed output; a spawn failure its cause.
 const changedFilesErrorAdapter: GitCommandErrorAdapter<DomainError> = {
   onSpawnFailure: (commandLine) => DomainError.newCause(`${commandLine} failed to run.`),
   onNonZeroExit: ({ commandLine, exitCode, output }) =>
@@ -44,13 +41,9 @@ const changedFilesErrorAdapter: GitCommandErrorAdapter<DomainError> = {
   onTruncated: O.none()
 }
 
-/** The diff flags the dirty-axis and base-range readers accept. */
 type ChangedFileFilter = {
-  /** `--diff-filter=<letters>`; omitted when every status counts. */
   readonly diffFilter?: string
-  /** `--no-renames`, so a moved file lists as its old and new path. */
   readonly noRenames?: boolean
-  /** Pathspecs appended behind `--`; empty for the whole tree. */
   readonly pathspecs: ReadonlyArray<string>
 }
 

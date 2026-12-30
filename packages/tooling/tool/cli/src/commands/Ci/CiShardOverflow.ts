@@ -546,12 +546,10 @@ const stayHosted = (
 ): ShardOverflowDecision =>
   ShardOverflowDecision.make({ reason, hosted: facts.partitions, overflow: A.empty(), ...measured })
 
-// The refusals that need no queue reading, in ShardOverflowReason order; the first that holds decides.
 const shardOverflowGates: ReadonlyArray<readonly [ShardOverflowReason, (facts: ShardOverflowFacts) => boolean]> = [
   ["disabled", (facts) => !facts.enabled],
   ["no-partitions", (facts) => A.isReadonlyArrayEmpty(facts.partitions)],
   ["untrusted-event", (facts) => !isShardOverflowTrustedEvent(facts)],
-  // A local call resolves to refs/heads/main, which the runner group admits, only on a push to main.
   [
     "callee-not-pinned",
     (facts) => facts.callee === "local" && !(facts.eventName === "push" && facts.ref === "refs/heads/main")
@@ -704,8 +702,6 @@ const decodeJobLine = S.decodeUnknownOption(S.fromJsonString(ShardOverflowJob))
 
 const ghLines = Effect.fn("Ci.shardOverflowGhLines")(function* (args: ReadonlyArray<string>) {
   const gh = yield* ChildProcessSpawner.ChildProcessSpawner.use((spawner) =>
-    // KEEP (D-22): `GithubRest` has no listing of runs by status or of a run's jobs with runner `labels`;
-    // both reads are gh `--jq` projections of the raw pages.
     spawner.spawn(ChildProcess.make("gh", args, { stdin: "ignore", stderr: "inherit" }))
   )
   const lines = gh.stdout.pipe(Stream.decodeText, Stream.splitLines, Stream.filter(Str.isNonEmpty), Stream.runCollect)

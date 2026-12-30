@@ -355,7 +355,6 @@ const binProposalLines = Effect.fn("CiPartitions.binProposalLines")(function* (
     `bin proposal: ${A.length(measured)} measured packages over ${A.length(bins)} bins (serial sums; budget ${CI_UNIT_BIN_SERIAL_BUDGET_SECONDS} s)`,
     ...A.flatMap(A.zip(bins, proposal), ([bin, packed]) => [
       `  ${bin.id}: weightSeconds ${Math.round(packed.load)} (table ${bin.weightSeconds})`,
-      // Items arrive heaviest first, which is the start order.
       `    startFirst: [${A.join(
         A.map(
           A.filter(packed.items, (name: string) => secondsOf(name) >= CI_UNIT_BIN_START_FIRST_SECONDS),

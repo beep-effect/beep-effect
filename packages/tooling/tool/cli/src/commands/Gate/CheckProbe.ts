@@ -99,8 +99,6 @@ export class UnbuiltReferenceOutputs extends S.TaggedError<UnbuiltReferenceOutpu
   override readonly [Runtime.errorReported] = false
 }
 
-// The base config emits declarations to `${configDir}/dist`; a referenced
-// project that sets no `outDir` of its own lands there.
 const DEFAULT_DECLARATION_OUT_DIR = "dist"
 const DECLARATION_INDEX_FILE = "index.d.ts"
 const SOURCE_DIR = "src"

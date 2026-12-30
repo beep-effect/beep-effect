@@ -43,7 +43,6 @@ const reportLawSummary = Effect.fn("reportLawSummary")(function* (options: {
     discard: true
   })
   yield* Console.log(`[${options.prefix}] findings=${options.findings.length}`)
-  // Not a bare `Console.log`: `Effect.forEach` passes the index too, which it would print.
   yield* Effect.forEach(options.findings, (line) => Console.log(line), { concurrency: 1, discard: true })
 })
 

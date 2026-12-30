@@ -68,13 +68,11 @@ export type GitCommandErrorAdapter<E> = {
  */
 export type GitKitError = GitCommandError | NotARepositoryError | UnknownRefError
 
-/** Whether a value is one of the kit's typed git errors (the dual's data-first discriminator). */
 const isGitKitError = (value: unknown): value is GitKitError =>
   P.isTagged("GitCommandError")(value) ||
   P.isTagged("UnknownRefError")(value) ||
   P.isTagged("NotARepositoryError")(value)
 
-/** A kit parser refusal: `detail` reads `unparseable <what> output: <reason>` after a zero-exit run. */
 const isUnparseableOutput = (failure: GitCommandError): boolean =>
   O.exists(O.fromUndefinedOr(failure.detail), Str.startsWith("unparseable"))
 
@@ -328,8 +326,6 @@ export const currentBranch = Effect.fn("GitExec.currentBranch")(function* <E>(
 ): Effect.fn.Return<string, E, Git> {
   const git = yield* Git
   if (ref === "show-current") {
-    // `Git.currentBranch({ mode: "show-current" })` is `None` on a detached HEAD, where `branch --show-current`
-    // printed an empty line (X1, SPEC D-21).
     const shown = yield* git
       .currentBranch(cwd, { mode: "show-current" })
       .pipe(Effect.mapError(adaptGitKitError(GitCommand.currentBranch("show-current"), adapter)))
