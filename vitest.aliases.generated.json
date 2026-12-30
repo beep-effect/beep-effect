@@ -17,8 +17,62 @@
   "@beep/utils": [
     "./packages/foundation/modeling/utils/src/index.ts"
   ],
-  "@beep/utils/*": [
-    "./packages/foundation/modeling/utils/src/*"
+  "@beep/utils/Array": [
+    "./packages/foundation/modeling/utils/src/Array.ts"
+  ],
+  "@beep/utils/Bool": [
+    "./packages/foundation/modeling/utils/src/Bool.ts"
+  ],
+  "@beep/utils/Equal": [
+    "./packages/foundation/modeling/utils/src/Equal.ts"
+  ],
+  "@beep/utils/Errors": [
+    "./packages/foundation/modeling/utils/src/Errors.ts"
+  ],
+  "@beep/utils/FileSystem": [
+    "./packages/foundation/modeling/utils/src/FileSystem.ts"
+  ],
+  "@beep/utils/HostProcess": [
+    "./packages/foundation/modeling/utils/src/HostProcess.ts"
+  ],
+  "@beep/utils/Html": [
+    "./packages/foundation/modeling/utils/src/Html.ts"
+  ],
+  "@beep/utils/NodeUrl": [
+    "./packages/foundation/modeling/utils/src/NodeUrl.ts"
+  ],
+  "@beep/utils/Number": [
+    "./packages/foundation/modeling/utils/src/Number.ts"
+  ],
+  "@beep/utils/Option": [
+    "./packages/foundation/modeling/utils/src/Option.ts"
+  ],
+  "@beep/utils/Predicate": [
+    "./packages/foundation/modeling/utils/src/Predicate.ts"
+  ],
+  "@beep/utils/Record": [
+    "./packages/foundation/modeling/utils/src/Record.ts"
+  ],
+  "@beep/utils/Schema": [
+    "./packages/foundation/modeling/utils/src/Schema.ts"
+  ],
+  "@beep/utils/Str": [
+    "./packages/foundation/modeling/utils/src/Str.ts"
+  ],
+  "@beep/utils/Struct": [
+    "./packages/foundation/modeling/utils/src/Struct.ts"
+  ],
+  "@beep/utils/TestDouble": [
+    "./packages/foundation/modeling/utils/src/TestDouble.ts"
+  ],
+  "@beep/utils/Text": [
+    "./packages/foundation/modeling/utils/src/Text.ts"
+  ],
+  "@beep/utils/index": [
+    "./packages/foundation/modeling/utils/src/index.ts"
+  ],
+  "@beep/utils/thunk": [
+    "./packages/foundation/modeling/utils/src/thunk.ts"
   ],
   "@beep/identity": [
     "./packages/foundation/modeling/identity/src/index.ts"
