@@ -179,10 +179,12 @@ Run `bunx --bun vitest run test/Serve.test.ts` in Practice Service. The
 with a claimed synthetic file and forces the first server bind to fail.
 After the 30-second retry the same authenticated client requests a batch
 lock before import, after the journal accepts a withdrawal and after the
-replacement process publishes the sealed file and dies by SIGKILL. A
-second authenticated client connects after the kill and requests the same
-lock. Both clients must receive the exact storage error above while the
-claim remains intact. Sealing also fences the SQLite writer.
+replacement process publishes the sealed file and dies by SIGKILL.
+The fixture then interrupts the service fiber and starts the service again
+in the same process with a fresh HTTP server on a different port. A second
+authenticated client requests the same lock there. Both clients must receive
+the exact storage error above while the claim remains intact. Sealing also
+fences the SQLite writer.
 
 Once the fixture releases the claim, the second client retries successfully.
 The file must contain the original revision 7, the exported withdrawal at
@@ -197,8 +199,8 @@ the exit signal. The child either holds a staged file missing the final
 newline, has finished staging, or has renamed the file. The parent keeps
 the file claim in place and reopens SQLite using a separate frozen backup.
 It preserves a torn copy and rebuilds staging from the sealed export.
-A fresh journal writer
-must be fenced, and the old queue must refuse a write to the open batch.
+A fresh journal writer must be fenced, and the old queue must refuse a
+write to the open batch.
 
 Sealing again must reproduce the original export byte for byte. Compare
 the staged file before renaming it or verify the installed file if the
@@ -212,6 +214,6 @@ verify the result and compare the backup with the original bytes.
 
 The fixture coordinates both stores directly. The running service still
 uses the file queue. Verify writer selection at the service boundary,
-refusal on each reconciliation discrepancy and service restart after an
-interrupted replacement. The synthetic rename alone does not prove durability
+refusal on each reconciliation discrepancy and a cold process restart
+after an interrupted replacement. The synthetic rename alone does not prove durability
 across power loss.

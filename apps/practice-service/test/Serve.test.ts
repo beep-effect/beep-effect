@@ -94,6 +94,8 @@ const noticeEnv = {
   PRACTICE_SERVICE_NOTICE: "true"
 }
 
+const testServer = BunHttpServer.layerServer({ disablePreemptiveShutdown: true, hostname: "127.0.0.1", port: 0 })
+
 const serveLayer = (env: Readonly<Record<string, string>>) =>
   Layer.mergeAll(
     PipelineLayer,
@@ -102,7 +104,7 @@ const serveLayer = (env: Readonly<Record<string, string>>) =>
     CryptoLayer,
     CapturedLogsLayer,
     FetchHttpClient.layer,
-    BunHttpServer.layerServer({ disablePreemptiveShutdown: true, hostname: "127.0.0.1", port: 0 }),
+    testServer,
     ConfigProvider.layer(ConfigProvider.fromUnknown(env))
   )
 
@@ -277,7 +279,7 @@ describe("@beep/practice-service serve", () => {
       timeout: "20 seconds"
     }
   )((it) => {
-    it.effect("honors a pre-start claim across bind retry and locks the restored journal revision", () =>
+    it.effect("honors a claim across bind retry and service restart before locking the restored revision", () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem
         const path = yield* Path.Path
@@ -290,10 +292,10 @@ describe("@beep/practice-service serve", () => {
         const starts = yield* Ref.make(0)
         const hub = retryingHub(starts)
         const env = ConfigProvider.fromUnknown({ ...hubEnv, PRACTICE_REVIEW_HUB_DATA_DIR: dir })
-        yield* serve({ ...serveOptions, wiring: { ...wiring, hub } }).pipe(
-          Effect.provideService(ConfigProvider.ConfigProvider, env),
-          Effect.forkChild
+        const program = serve({ ...serveOptions, wiring: { ...wiring, hub } }).pipe(
+          Effect.provideService(ConfigProvider.ConfigProvider, env)
         )
+        const first = yield* Effect.forkChild(program)
         yield* asleepUntil(HALF_A_MINUTE)
         yield* TestClock.adjust("30 seconds")
         const { rpc } = yield* connectHub
@@ -334,7 +336,13 @@ describe("@beep/practice-service serve", () => {
         expect(new Uint8Array(published)).toEqual(sealed)
         const stillHeld = yield* lock
         yield* expectVerdictStoreUnavailable(stillHeld)
-        const reconnected = yield* connectHub
+        yield* Fiber.interrupt(first)
+        const restarted = yield* Layer.build(Layer.fresh(testServer))
+        const previousUrl = yield* endpoint
+        const restartedUrl = yield* Effect.provide(endpoint, restarted)
+        expect(restartedUrl).not.toBe(previousUrl)
+        yield* Effect.forkChild(Effect.provide(program, restarted))
+        const reconnected = yield* Effect.provide(connectHub, restarted)
         const retry = reconnected.rpc["tools/call"]({ name: "review_lock_batch", arguments: { batchId: "A" } })
         const deniedAgain = yield* retry
         yield* expectVerdictStoreUnavailable(deniedAgain)
@@ -354,7 +362,7 @@ describe("@beep/practice-service serve", () => {
         const released = yield* fs.exists(claim)
         expect(released).toBe(false)
         const attempts = yield* Ref.get(starts)
-        expect(attempts).toBe(2)
+        expect(attempts).toBe(3)
       })
     )
   })
