@@ -162,3 +162,11 @@ The Git package audit passed on #4149, but the hosted doctest job could
 not resolve classification or execution in three examples. After closing
 export paths, run the package's executable doctests as well as example
 type checks. Keep the aliases in the package Vitest config.
+
+## 2026-12-30 · Include runner policy when testing a new workflow
+
+The Review repair workflow passed actionlint and its synthetic Git tests.
+The full repo-cli package audit caught three jobs over the seven-minute
+limit and three unregistered hosted contexts. Run `ci-job-budget.test.ts`
+and `ci-runner-security.test.ts` alongside the workflow test when adding
+jobs. Pin the permissions and checkout settings in the workflow test.

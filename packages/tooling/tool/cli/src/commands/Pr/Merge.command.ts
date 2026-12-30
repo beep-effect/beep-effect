@@ -10,12 +10,15 @@ import * as Console from "effect/Console"
 import * as DateTime from "effect/DateTime"
 import * as Duration from "effect/Duration"
 import * as Effect from "effect/Effect"
+import * as Layer from "effect/Layer"
 import * as Schedule from "effect/Schedule"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 import * as Argument from "effect/cli/Argument"
 import * as Command from "effect/cli/Command"
 import * as Flag from "effect/cli/Flag"
+
+import { Git } from "@beep/git/Git"
 
 import { GithubAsyncMergeRequest } from "../../internal/github/GithubRest.ts"
 import { PrError } from "./Pr.errors.ts"
@@ -24,6 +27,7 @@ import type { MergeGateHold } from "./internal/MergeDecision.ts"
 import { decideMergeGate, parseMergeGateTolerance, renderMergeGateDecision } from "./internal/MergeDecision.ts"
 import { judgeAgain, judgePull, layerPrGithub, orRefuse, readPull } from "./internal/MergeRead.ts"
 import { requireMergeReservation } from "./internal/MergeReservation.ts"
+import { checkNightly } from "./internal/NightlyGate.ts"
 import { renderSquashCommitMessage } from "./internal/SquashCommitlint.ts"
 
 const WAIT_AT_MOST = Duration.hours(2)
@@ -101,7 +105,7 @@ export const mergeCommand = Command.make(
   Effect.fn("Pr.merge")(function* ({ allowRed, dryRun, head, pr, wait }) {
     const startedAt = yield* DateTime.now
     const lastStart = DateTime.addDuration(startedAt, WAIT_AT_MOST)
-    const { holds, input } = yield* readPull(pr).pipe(
+    const { holds, input, baseSha } = yield* readPull(pr).pipe(
       Effect.flatMap((pull) => judgePull(process.cwd(), pull, head, allowRed)),
       Effect.repeat({
         while: Effect.fnUntraced(function* (judged: { readonly holds: ReadonlyArray<MergeGateHold> }) {
@@ -118,6 +122,7 @@ export const mergeCommand = Command.make(
       })
     )
     yield* refuseHeld(pr, holds)
+    yield* checkNightly(process.cwd(), baseSha, head)
     const { message } = input.read.squashCommitlint
     yield* Console.log(renderMergeGateDecision(decideMergeGate(input)))
     if (dryRun) return yield* Console.log(renderSquashCommitMessage(message))
@@ -141,5 +146,5 @@ export const mergeCommand = Command.make(
   })
 ).pipe(
   Command.withDescription("Merge one pull request at an exact commit, or print every reason that holds it."),
-  Command.provide(() => layerPrGithub(process.cwd()))
+  Command.provide(() => Layer.merge(layerPrGithub(process.cwd()), Git.layer))
 )
