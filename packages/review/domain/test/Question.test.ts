@@ -10,6 +10,7 @@ import * as Domain from "@alchemy.run/domain"
 
 import { RecordAnswer } from "@beep/review-contract"
 import { AnswerQuestion, AnswerRecorded, Question, Review, ReviewMemory } from "@beep/review-domain"
+import { CurrentAnswers } from "@beep/review-domain/Question/CurrentAnswers.query"
 import { LocalDateFromString } from "@beep/schema/LocalDate"
 
 class Digest extends Domain.Api("Digest", {
@@ -166,5 +167,29 @@ it.effect("refuses mismatched imports before returning answers or digest members
       expect(error).toMatchObject({ _tag: "AnswerStreamMismatch", itemId: "q" })
       expect(String(error)).not.toContain("private")
     }
+  })
+)
+
+it.effect("round-trips deferred answers and optional notes through the current answers query", () =>
+  Effect.gen(function* () {
+    const services = yield* Layer.build(ReviewMemory)
+    const client = Context.get(services, Question)
+    const api = yield* Effect.provide(Digest.clientInProcess, services)
+    const resurfaceOn = yield* day("2028-02-29")
+    const pending = RecordAnswer.cases["pending-on-client"].make({
+      itemId: "q",
+      note: O.some("café\nnext"),
+      resurfaceOn
+    })
+    yield* client.send(command(pending, 50))
+    const other = choice("other", "move")
+    yield* client.send(AnswerQuestion.make({ question: { itemId: "other", options }, answer: other, recordedAt: 90 }))
+    const result = yield* api.CurrentAnswers({ itemIds: ["other", "q", "q"] })
+    const schema = O.getOrThrow(O.fromUndefinedOr(CurrentAnswers.definition.success))
+    const encoded = yield* S.encodeEffect(schema)(result)
+    const decoded = yield* S.decodeEffect(schema)(encoded)
+    expect(HashMap.size(decoded)).toBe(2)
+    expect(HashMap.get(decoded, "q")).toEqual(O.some({ answer: pending, recordedAt: 50, revision: 1 }))
+    expect(HashMap.get(decoded, "other")).toEqual(O.some({ answer: other, recordedAt: 90, revision: 1 }))
   })
 )
