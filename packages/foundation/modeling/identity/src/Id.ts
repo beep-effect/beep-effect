@@ -63,19 +63,6 @@ const isBeepBase = S.is(BeepBase)
 const beepNamespace = BeepNamespace.make("@beep")
 const beepBase = BeepBase.make("beep")
 
-/**
- * Bootstrap identity annotation helper for schemas defined before `make` exists.
- *
- * **Details**
- *
- * The real `IdentityComposer` (`$I`, as used throughout the rest of the
- * workspace) is produced by calling `make`, which itself throws
- * {@link IdentityInterpolationError} and {@link IdentitySegmentCountError} --
- * so those two classes cannot depend on a composer derived from `make`. This
- * shim mirrors `IdentityComposer#annoteError`'s call shape (and adds the same
- * interned `schemaId` symbol) using only primitives already available at
- * this point in module evaluation.
- */
 const $I = {
   annoteError: <Self>(identifier: string, extras: S.Annotations.Documentation<Self>): ErrorAnnotationRecord<Self> => ({
     ...extras,
@@ -729,8 +716,6 @@ type BoundComposerCurie<Prefix extends string | undefined, Value extends string>
 
 type IdentityAnnotationMetadataKeys = "identifier" | "schemaId" | "title" | "iri" | "curie"
 
-// A required string title is exact; a title that may or may not be present (optional, or extras typed as a
-// record) widens to `string`, because the runtime keeps whichever string the caller passed.
 type ResolvedTitle<Extras, Identifier extends string> = Extras extends { readonly title: infer Title extends string }
   ? Title
   : "title" extends keyof Extras

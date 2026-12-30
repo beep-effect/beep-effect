@@ -51,7 +51,6 @@ import * as Identity from "./Id.ts"
 export const $I = Identity.make("beep", { authority: IdentityAuthority, prefix: "beep" }).$BeepId
 
 const generatedComposers = /*#__PURE__*/ $I.compose(
-  // Foundation Packages
   "chalk",
   "identity",
   "observability",
@@ -60,17 +59,14 @@ const generatedComposers = /*#__PURE__*/ $I.compose(
   "ui",
   "utils",
 
-  // Professional runtime packages
   "law-practice-domain",
   "law-practice-use-cases",
   "law-practice-server",
 
-  // Repository Tooling Packages
   "repo-cli",
   "repo-configs",
   "repo-utils",
 
-  // Shared Kernel Slice Packages
   "shared-domain",
 
   "oip-web",
@@ -156,8 +152,6 @@ export type RegisteredComposers = typeof generatedComposers
 
 const registeredComposers = (): RegisteredComposers => ({ ...generatedComposers })
 
-// --- foundation ---
-
 /**
  * Identity composer for the `@beep/identity` package.
  *
@@ -218,8 +212,6 @@ export const $TypesId: Identity.IdentityComposer<"@beep/types"> = /*#__PURE__*/ 
  */
 export const $UtilsId: Identity.IdentityComposer<"@beep/utils"> = /*#__PURE__*/ $I.create("utils")
 
-// --- ui ---
-
 /**
  * Identity composer for the `@beep/ui` package.
  *
@@ -234,8 +226,6 @@ export const $UtilsId: Identity.IdentityComposer<"@beep/utils"> = /*#__PURE__*/ 
  * @category configuration
  */
 export const $UiId: Identity.IdentityComposer<"@beep/ui"> = /*#__PURE__*/ $I.create("ui")
-
-// --- tooling ---
 
 /**
  * Identity composer for the `@beep/repo-cli` package.
@@ -281,8 +271,6 @@ export const $RepoConfigsId: Identity.IdentityComposer<"@beep/repo-configs"> = /
  * @category configuration
  */
 export const $RepoUtilsId: Identity.IdentityComposer<"@beep/repo-utils"> = /*#__PURE__*/ $I.create("repo-utils")
-
-// --- shared ---
 
 /**
  * Identity composer for the `@beep/shared-domain` package.
@@ -330,8 +318,6 @@ export const $ObservabilityId: Identity.IdentityComposer<"@beep/observability"> 
  * @category configuration
  */
 export const $ChalkId: Identity.IdentityComposer<"@beep/chalk"> = /*#__PURE__*/ $I.create("chalk")
-
-// --- p3 professional runtime proof ---
 
 /**
  * Identity composer for the `@beep/law-practice-domain` package.

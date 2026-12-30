@@ -239,7 +239,6 @@ export const NO_CAPS: Osc8Capabilities = Osc8Capabilities.make({
   fileUrlsRemoteUnsafe: false
 })
 
-/** Pure identification of one terminal from an environment snapshot. */
 type Identify = (env: Env) => O.Option<IdentifyResult>
 
 const isSet = (value: string | undefined): value is string => value !== undefined && value !== ""
@@ -247,25 +246,21 @@ const isSet = (value: string | undefined): value is string => value !== undefine
 const identified = (version: O.Option<string>, rawIdentifier: string): O.Option<IdentifyResult> =>
   IdentifyResult.makeOption({ version, rawIdentifier })
 
-/** A terminal that names itself in `TERM_PROGRAM` and its version in `TERM_PROGRAM_VERSION`. */
 const byTermProgram =
   (program: string): Identify =>
   (env) =>
     env.TERM_PROGRAM === program ? identified(O.fromUndefinedOr(env.TERM_PROGRAM_VERSION), env.TERM_PROGRAM) : O.none()
 
-/** A terminal that announces itself through a variable holding a packed version. */
 const byPackedVersion =
   (raw: (env: Env) => string | undefined, decode: (raw: string) => O.Option<string>): Identify =>
   (env) =>
     O.flatMap(O.liftPredicate(raw(env), isSet), (value) => identified(decode(value), value))
 
-/** A terminal that announces itself through a non-empty variable without a version. */
 const byMarker =
   (raw: (env: Env) => string | undefined): Identify =>
   (env) =>
     O.flatMap(O.liftPredicate(raw(env), isSet), (value) => identified(O.none(), value))
 
-/** A terminal that announces itself through a variable with one of a few exact values, without a version. */
 const byValue =
   (raw: (env: Env) => string | undefined, values: ReadonlyArray<string>): Identify =>
   (env) =>
@@ -288,15 +283,9 @@ const row = (
   capabilities: Osc8Capabilities
 ): readonly [TerminalEntry, Identify] => [TerminalEntry.make({ name, supported, minVersion, capabilities }), identify]
 
-// Every row cites https://github.com/Alhadis/OSC8-Adoption (the row named after the terminal).
 const TERMINALS: ReadonlyArray<readonly [TerminalEntry, Identify]> = [
-  // iTerm2 — supported since 3.1
   row("iTerm.app", byTermProgram("iTerm.app"), true, O.some("3.1.0"), FULL),
-  // Apple Terminal — does NOT support OSC8 as of macOS 15.
   row("Apple_Terminal", byTermProgram("Apple_Terminal"), false, O.none(), NO_CAPS),
-  // VTE-based terminals: GNOME Terminal, Tilix, Terminator, xfce4-terminal,
-  // Black Box, etc. All identify via VTE_VERSION (packed integer).
-  // Min version 0.50.0 → 5000.
   row(
     "VTE",
     byPackedVersion((env) => env.VTE_VERSION, parseVteVersion),
@@ -304,8 +293,6 @@ const TERMINALS: ReadonlyArray<readonly [TerminalEntry, Identify]> = [
     O.some("0.50.0"),
     FILE_URLS
   ),
-  // Konsole — KDE's terminal. Supports OSC8 since 22.04.
-  // KONSOLE_VERSION is packed YY*10000 + MM*100 + PATCH.
   row(
     "Konsole",
     byPackedVersion((env) => env.KONSOLE_VERSION, parseKonsoleVersion),
@@ -313,9 +300,7 @@ const TERMINALS: ReadonlyArray<readonly [TerminalEntry, Identify]> = [
     O.some("22.4.0"),
     FULL
   ),
-  // WezTerm — supported since first release.
   row("WezTerm", byTermProgram("WezTerm"), true, O.none(), FULL),
-  // kitty — TERM=xterm-kitty or KITTY_WINDOW_ID set, TERM first.
   row(
     "kitty",
     (env) =>
@@ -324,14 +309,9 @@ const TERMINALS: ReadonlyArray<readonly [TerminalEntry, Identify]> = [
     O.none(),
     FULL
   ),
-  // VS Code integrated terminal — supports OSC8 since 1.71.
-  // file:// URLs are remote-unsafe (path may not exist on the renderer side).
   row("vscode", byTermProgram("vscode"), true, O.some("1.71.0"), caps(false, true, true)),
-  // Hyper — supported since 3.0.
   row("Hyper", byTermProgram("Hyper"), true, O.some("3.0.0"), FILE_URLS),
-  // mintty (MSYS2/Cygwin/Git Bash) — supports OSC8 since 3.6.
   row("mintty", byTermProgram("mintty"), true, O.some("3.6.0"), FULL),
-  // Windows Terminal — supports OSC8 in all current versions.
   row(
     "WindowsTerminal",
     byMarker((env) => env.WT_SESSION),
@@ -339,13 +319,6 @@ const TERMINALS: ReadonlyArray<readonly [TerminalEntry, Identify]> = [
     O.none(),
     FILE_URLS
   ),
-  // Alacritty — supports OSC8 since 0.11 (Oct 2022), with broader
-  // fixes in 0.13 (Jan 2024). Identified by TERM=alacritty.
-  //
-  // minVersion is intentionally None: TERM=alacritty carries no version
-  // information, so any minVersion would gate every Alacritty user as
-  // "terminal-known-too-old". Pre-0.11 users (vanishingly rare in 2026)
-  // can opt out via NO_HYPERLINK=1.
   row(
     "Alacritty",
     byValue((env) => env.TERM, ["alacritty"]),
@@ -353,9 +326,7 @@ const TERMINALS: ReadonlyArray<readonly [TerminalEntry, Identify]> = [
     O.none(),
     FILE_URLS
   ),
-  // Ghostty — supports OSC8 since first release.
   row("Ghostty", byTermProgram("ghostty"), true, O.none(), FULL),
-  // JetBrains JediTerm — IntelliJ, PyCharm, WebStorm, etc.
   row(
     "JediTerm",
     byValue((env) => env.TERMINAL_EMULATOR, ["JetBrains-JediTerm"]),
@@ -363,9 +334,7 @@ const TERMINALS: ReadonlyArray<readonly [TerminalEntry, Identify]> = [
     O.none(),
     FILE_URLS
   ),
-  // Tabby — supported.
   row("Tabby", byTermProgram("Tabby"), true, O.none(), FULL),
-  // Foot — Wayland-native terminal.
   row(
     "Foot",
     byValue((env) => env.TERM, ["foot", "foot-extra"]),
@@ -373,9 +342,7 @@ const TERMINALS: ReadonlyArray<readonly [TerminalEntry, Identify]> = [
     O.none(),
     FULL
   ),
-  // Rio — Rust-based terminal.
   row("Rio", byTermProgram("rio"), true, O.none(), FILE_URLS),
-  // Contour — modern C++ terminal.
   row(
     "Contour",
     byValue((env) => env.TERMINAL_NAME, ["contour"]),
@@ -383,7 +350,6 @@ const TERMINALS: ReadonlyArray<readonly [TerminalEntry, Identify]> = [
     O.none(),
     FULL
   ),
-  // ConEmu / cmder (Windows).
   row(
     "ConEmu",
     byMarker((env) => env.ConEmuPID),
@@ -391,11 +357,8 @@ const TERMINALS: ReadonlyArray<readonly [TerminalEntry, Identify]> = [
     O.none(),
     FILE_URLS
   ),
-  // Warp — AI-native terminal.
   row("WarpTerminal", byTermProgram("WarpTerminal"), true, O.none(), FILE_URLS),
-  // Wave Terminal — modern terminal with built-in tools.
   row("WaveTerminal", byTermProgram("WaveTerminal"), true, O.none(), FILE_URLS),
-  // Terminology — known unsupported as of design date.
   row(
     "Terminology",
     byValue((env) => env.TERMINOLOGY, ["1"]),

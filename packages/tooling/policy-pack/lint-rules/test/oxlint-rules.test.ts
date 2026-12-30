@@ -34,29 +34,9 @@ const PATHS_WITH_IMPORT_RULES_ONLY = ["**/.claude/**", "**/generated/**", "**/*.
 
 const PATHS_WITH_OLD_COMMENTS = [
   "apps/oip-web/**",
-  "packages/foundation/capability/chalk/**",
-  "packages/foundation/capability/cli-kit/**",
-  "packages/foundation/capability/colors/**",
-  "packages/foundation/capability/mcp-kit/**",
-  "packages/foundation/capability/observability/**",
-  "packages/foundation/capability/runtime-env/**",
-  "packages/foundation/capability/technical-drawing/**",
-  "packages/foundation/modeling/github-commands/**",
-  "packages/foundation/modeling/identity/**",
-  "packages/foundation/modeling/rdf/**",
-  "packages/foundation/modeling/sbom/**",
-  "packages/foundation/modeling/utils/**",
   "packages/foundation/ui-system/ui/**",
   "packages/tooling/infra/ci-runners/**",
-  "packages/tooling/library/alchemy-aws-extras/**",
   "packages/tooling/library/alchemy-github-runners/**",
-  "packages/tooling/library/mcpb-kit/**",
-  "packages/tooling/library/repo-cli-kit/**",
-  "packages/tooling/library/repo-utils/**",
-  "packages/tooling/policy-pack/lint-rules/**",
-  "packages/tooling/policy-pack/repo-configs/**",
-  "packages/tooling/test-kit/repo-gate-vitest/**",
-  "packages/tooling/test-kit/test-runner/**",
   "packages/tooling/tool/cli/**",
   "tools/tsgo-shim/**",
   "vitest.setup.ts",
@@ -336,11 +316,15 @@ describe("root oxlint config", () => {
       Effect.gen(function* () {
         const source = yield* Effect.promise(() => import(rootConfigPath))
         const config = yield* S.decodeUnknownEffect(RootOxlintConfig)(source.default)
-        const relaxed = A.flatMap(config.overrides, (override) =>
-          P.isUndefined(override.rules?.["beep/no-comments"]) ? [] : override.files
-        )
+        const relaxed = A.flatMap(config.overrides, ({ files, rules }) => {
+          const severity = rules?.["beep/no-comments"]
+          return P.isUndefined(severity) ? [] : [{ files, severity }]
+        })
         expect(config.rules["beep/no-comments"]).toBe("error")
-        expect(A.difference(relaxed, [...PATHS_WITH_OLD_COMMENTS, ...PATHS_WITH_IMPORT_RULES_ONLY])).toEqual([])
+        expect(relaxed).toEqual([
+          { files: PATHS_WITH_OLD_COMMENTS, severity: "warn" },
+          { files: PATHS_WITH_IMPORT_RULES_ONLY, severity: "off" }
+        ])
       })
     )
   )

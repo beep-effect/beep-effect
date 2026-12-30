@@ -31,40 +31,19 @@ import type { Env } from "./internal/types.ts"
 const $I = $RuntimeEnvId.create("TerminalEnv")
 
 const StreamEnvFields = {
-  /** Whether the stream is attached to a terminal. */
   isTerminal: S.Boolean.pipe(
     $I.annoteKey("StreamEnv.isTerminal", { description: "Whether the stream is attached to a terminal." })
   ),
-  /** The colour level: `none` unless the stream is a terminal or `FORCE_COLOR` says otherwise. */
   color: ColorLevel.pipe(
     $I.annoteKey("StreamEnv.color", {
       description: "The colour level: none unless the stream is a terminal or FORCE_COLOR says otherwise."
     })
   ),
-  /**
-   * Whether the terminal can render OSC 8 hyperlinks on this stream.
-   *
-   * **Details**
-   *
-   * Decided in this order: a truthy `FORCE_HYPERLINK` turns links on, even on a stream that is not a terminal; a
-   * truthy `NO_HYPERLINK` or a non-empty `NO_COLOR` turns them off; then the stream must be a terminal, not inside a
-   * multiplexer that strips them (tmux, GNU screen), and a known terminal at a version that renders them.
-   *
-   * This is terminal capability only and does not consider the audience. Turning links off for an agent audience
-   * is applied by the CLI layer, where the audience is known.
-   */
   hyperlinks: S.Boolean.pipe(
     $I.annoteKey("StreamEnv.hyperlinks", {
       description: "Whether the terminal can render OSC 8 hyperlinks on this stream."
     })
   ),
-  /**
-   * The terminal width in columns, or `None` when it is unknown.
-   *
-   * **Gotchas**
-   *
-   * Core's `Terminal` exposes one width, so `stderr.columns` reports stdout's width.
-   */
   columns: S.Option(S.Finite).pipe(
     $I.annoteKey("StreamEnv.columns", { description: "The terminal width in columns, or None when it is unknown." })
   )
@@ -206,10 +185,8 @@ export type TerminalEnvShape = TerminalSnapshot & {
   readonly width: (fallback?: number) => number
 }
 
-/** The TTY state of the three standard streams. */
 type TtyState = { readonly stdin: boolean; readonly stdout: boolean; readonly stderr: boolean }
 
-// COLUMNS counts only as a positive integer: "-5", "0", "100abc" and "abc" all fall through to the fallback.
 const columnsFromEnv = (env: Env): number => (/^\d+$/.test(env.COLUMNS ?? "") ? Number(env.COLUMNS) : 0)
 
 const streamOf = (env: Env, isTerminal: boolean, hyperlinks: boolean, columns: O.Option<number>): StreamEnv =>
@@ -228,7 +205,6 @@ const make = (env: Env, isTTY: TtyState, columns: O.Option<number>): TerminalEnv
   }
 }
 
-/** Read the TTY facts from `Stdio` and the environment from `Config`, with the width the caller already knows. */
 const snapshot = Effect.fnUntraced(function* (options: TerminalEnvOptions | undefined, columns: O.Option<number>) {
   const stdio = yield* Stdio.Stdio
   const stdin = yield* stdio.stdinIsTerminal
@@ -238,7 +214,6 @@ const snapshot = Effect.fnUntraced(function* (options: TerminalEnvOptions | unde
   return make(env, { stdin, stdout, stderr }, columns)
 })
 
-/** The quiet terminal {@link TerminalEnv.layerTest} starts from: not a terminal, no colour, no links, no width. */
 const quiet = { isTerminal: false, color: "none", hyperlinks: false, columns: O.none<number>() } as const
 
 /**

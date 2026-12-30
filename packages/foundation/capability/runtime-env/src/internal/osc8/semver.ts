@@ -16,7 +16,6 @@ import * as O from "effect/Option"
 
 const SEMVER_RE = /^(\d+)(?:\.(\d+))?(?:\.(\d+))?/
 
-/** The numeric `[major, minor, patch]` prefix of a version, or `None` when it does not start with a number. */
 const components = (version: string): O.Option<ReadonlyArray<number>> =>
   O.map(O.fromNullishOr(SEMVER_RE.exec(version)), (match) =>
     A.map([match[1], match[2], match[3]], (part) => Number(part ?? 0))

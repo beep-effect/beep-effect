@@ -71,3 +71,14 @@ When upgrading Effect, register each new filesystem method in the fault
 wrapper. The argument to `FileSystem.make` checks the primitive methods and
 the derived table checks the remaining methods. Forwarding the base with a
 spread can hide a missing interceptor.
+
+An open descriptor keeps its inode alive after the last name is removed.
+Closing the descriptor releases that reference once through its scope finalizer.
+Directory copies check depth and entry kinds before changing shared destination
+subtrees. Cloning a new subtree still enforces its own depth limit.
+
+## Parameterized Effect tests
+
+The Vitest collector formats each row and delegates its callback to the original
+Effect tester. The tester runs the returned Effect. Passing that callback directly
+to a standard Vitest test would leave the Effect unevaluated.

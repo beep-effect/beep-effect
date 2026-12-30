@@ -228,7 +228,6 @@ export const McpbLaunch = McpbLaunchKind.toTaggedUnion("kind")({
     executable: S.NonEmptyString.annotateKey({ description: "File name of the compiled executable in the bundle." })
   },
   "runtime-script": {
-    // Not `annotateKey`: it would trade the opaque pin for its plain struct type.
     runtime: McpbRuntimePin,
     runtimeArgs: S.Array(S.String).annotateKey({
       description: "Arguments the manifest passes to the runtime before the script path."
