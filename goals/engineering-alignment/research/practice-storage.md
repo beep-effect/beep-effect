@@ -117,8 +117,9 @@ They exercise the replacement writer without switching practice data.
   The seal also times out while a write holds the transaction. Retrying
   after the withdrawal commits exports the original bytes and exactly one
   revision 8 withdrawal. When the child holds the seal instead, a judgment
-  times out and its retry returns `Fenced` after commit. The export then
-  matches the original bytes. All 12 recovery cases passed with each parent.
+  times out, closing that writer. After the child commits, a new connection
+  must refuse to open a writer with `Fenced` before any second seal. The
+  export matches the original bytes. All 12 cases passed with each parent.
 - [Original queue rollback](../../../apps/practice-service/test/VerdictRollback.test.ts)
   compares each prefix of an interleaved history and keeps the old queue
   usable after a partial import. It opens the sealed export with the old

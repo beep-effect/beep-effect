@@ -202,10 +202,10 @@ it.layer(Layer.mergeAll(NodeServices.layer, Reactivity.layer, Digest.layerWebCry
   )
 
   it.effect(
-    "blocks a judgment during a competing seal and fences its retry after commit",
+    "blocks a judgment during a competing seal and refuses a fresh writer after commit",
     () =>
       Effect.gen(function* () {
-        const { dir, input, original, open } = yield* prepare()
+        const { dir, filename, input, original, open } = yield* prepare()
         yield* original`PRAGMA busy_timeout = 0`
         const writer = yield* open
         const child = yield* startWriter(dir, "hold-seal", "holding")
@@ -215,6 +215,12 @@ it.layer(Layer.mergeAll(NodeServices.layer, Reactivity.layer, Digest.layerWebCry
         yield* commitChild(child)
         const retry = yield* Effect.flip(send)
         expect(retry).toMatchObject({ _tag: "VerdictWriterError", reason: "Fenced" })
+        const fresh = yield* connect(filename)
+        const restart = yield* openVerdictWriter(input).pipe(
+          Effect.provideService(SqlClient.SqlClient, fresh),
+          Effect.flip
+        )
+        expect(restart).toMatchObject({ _tag: "VerdictWriterError", reason: "Fenced" })
         const output = yield* sealVerdictJournal(input).pipe(Effect.provideService(SqlClient.SqlClient, original))
         expect(output).toEqual(input.bytes)
       }),
