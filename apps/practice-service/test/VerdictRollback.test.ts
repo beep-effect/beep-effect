@@ -123,7 +123,7 @@ const readLegacy = Effect.fn("test.readLegacy")(function* (dir: string, expected
 })
 
 const journal = (filename: string) =>
-  Layer.effect(
+  Effect.provideServiceEffect(
     SqlClient.SqlClient,
     Effect.gen(function* () {
       const driver = yield* P.isUndefined(process.versions.bun)
@@ -141,25 +141,27 @@ it.layer(Layer.mergeAll(NodeServices.layer, Reactivity.layer, Digest.layerWebCry
       const dir = yield* fs.makeTempDirectoryScoped()
       const file = path.join(dir, "verdicts.jsonl")
       const interrupted = path.join(dir, "interrupted.sqlite")
-      const output = yield* Effect.scoped(Effect.provide(exportHistory, journal(path.join(dir, "source.sqlite"))))
+      const output = yield* exportHistory.pipe(journal(path.join(dir, "source.sqlite")), Effect.scoped)
       yield* fs.writeFile(file, output)
       const input = yield* snapshot(output)
-      const partial = yield* Effect.provide(resumeVerdictImport({ ...input, limit: 2 }), journal(interrupted))
+      const partial = yield* resumeVerdictImport({ ...input, limit: 2 }).pipe(journal(interrupted), Effect.scoped)
       expect(partial).toEqual({ committed: 2, total: 3 })
-      const refused = yield* Effect.scoped(Effect.provide(Effect.flip(openVerdictWriter(input)), journal(interrupted)))
+      const refused = yield* openVerdictWriter(input).pipe(Effect.flip, journal(interrupted), Effect.scoped)
       expect(refused).toMatchObject({ _tag: "VerdictImportMismatch", reason: "CheckpointChanged", ordinal: 3 })
-      const untouched = yield* fs.readFile(file)
+      const readBytes = Effect.map(fs.readFile(file), (data) => new Uint8Array(data))
+      const untouched = yield* readBytes
       expect(untouched).toEqual(output)
       const expected = yield* Effect.scoped(appendLegacy(dir))
-      const updated = yield* fs.readFile(file)
+      const updated = yield* readBytes
       const replacement = yield* snapshot(updated)
-      const changed = yield* Effect.provide(
-        Effect.flip(resumeVerdictImport({ ...replacement, limit: 4 })),
-        journal(interrupted)
+      const changed = yield* resumeVerdictImport({ ...replacement, limit: 4 }).pipe(
+        Effect.flip,
+        journal(interrupted),
+        Effect.scoped
       )
       expect(changed).toMatchObject({ _tag: "VerdictImportMismatch", reason: "CheckpointChanged" })
       yield* Effect.scoped(readLegacy(dir, expected))
-      const restored = yield* fs.readFile(file)
+      const restored = yield* readBytes
       expect(restored).toEqual(updated)
     })
   )
@@ -169,15 +171,15 @@ it.layer(Layer.mergeAll(NodeServices.layer, Reactivity.layer, Digest.layerWebCry
       const fs = yield* FileSystem.FileSystem
       const path = yield* Path.Path
       const dir = yield* fs.makeTempDirectoryScoped()
-      const output = yield* Effect.scoped(Effect.provide(exportHistory, journal(path.join(dir, "synthetic.sqlite"))))
+      const output = yield* exportHistory.pipe(journal(path.join(dir, "synthetic.sqlite")), Effect.scoped)
       expect(output.slice(0, original.length)).toEqual(original)
       const file = path.join(dir, "verdicts.jsonl")
       yield* fs.writeFile(file, output)
       const expected = yield* Effect.scoped(appendLegacy(dir))
       const saved = yield* Effect.scoped(readLegacy(dir, expected))
-      const bytes = yield* fs.readFile(file)
+      const bytes = yield* Effect.map(fs.readFile(file), (data) => new Uint8Array(data))
       expect(bytes.slice(0, output.length)).toEqual(output)
-      const second = yield* Effect.scoped(Effect.provide(reimport(bytes), journal(path.join(dir, "reimport.sqlite"))))
+      const second = yield* reimport(bytes).pipe(journal(path.join(dir, "reimport.sqlite")), Effect.scoped)
       expect(second.slice(0, bytes.length)).toEqual(bytes)
       const destination = yield* fs.makeTempDirectoryScoped()
       yield* fs.writeFile(path.join(destination, "verdicts.jsonl"), second)
