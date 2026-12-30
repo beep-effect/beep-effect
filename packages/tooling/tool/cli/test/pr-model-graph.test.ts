@@ -39,6 +39,23 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer))("pinned
       yield* fs.writeFileString(`${root}/package.json`, "invalid checkout")
       const graph = yield* modelGraph(root, base)
       expect(graph.packages).toHaveLength(3)
+      const tree = yield* git(root, ["rev-parse", `${base}^{tree}`])
+      yield* Effect.flip(modelGraph(root, tree))
+      yield* git(root, [
+        "-c",
+        "user.name=Fixture",
+        "-c",
+        "user.email=fixture@example.invalid",
+        "tag",
+        "-a",
+        "model",
+        "-m",
+        "model",
+        base
+      ])
+      const tag = yield* git(root, ["rev-parse", "refs/tags/model"])
+      const error = yield* Effect.flip(modelGraph(root, tag))
+      expect(error).toMatchObject({ message: expect.stringContaining("tag object") })
       const impact = yield* modelImpact(graph, ["review"], ["apps/site/index.ts"])
       expect(impact).toEqual(O.some("apps/site/index.ts: site -> host -> review"))
       const later = yield* modelGraph(root, candidate)
@@ -50,6 +67,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer))("pinned
     Effect.gen(function* () {
       const oid = Str.repeat("a", 40)
       const missing = Git.makeTest({
+        revParse: () => Effect.succeed(oid),
         lsTree: () => Effect.succeed([LsTreeEntry.make({ mode: "100644", type: "blob", oid, path: "package.json" })]),
         show: () => Effect.succeedNone
       })

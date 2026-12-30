@@ -70,6 +70,9 @@ const expand = Effect.fn("Pr.expand")(function* (pattern: string, paths: Readonl
 export const modelGraph = Effect.fn("Pr.modelGraph")(function* (root: string, base: string) {
   if (!pinned(base)) return yield* PrError.make({ message: "Model dependencies require a full base commit ID." })
   const git = yield* Git
+  const commit = yield* git.revParse(root, base, { peel: "commit" })
+  if (commit !== base)
+    return yield* PrError.make({ message: "Resolve the tag object to a commit ID before building the model graph." })
   const entries = yield* git.lsTree(root, base, { fullTree: true })
   const files = A.map(
     A.filter(entries, (entry) => entry.mode === "100644" || entry.mode === "100755"),
