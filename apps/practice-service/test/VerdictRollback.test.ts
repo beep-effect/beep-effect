@@ -78,59 +78,106 @@ const legacy = (dataDirectory: string) =>
     Effect.map(Context.get(ReviewQueue))
   )
 
+const appendLegacy = Effect.fn("test.appendLegacy")(function* (dir: string) {
+  const queue = yield* legacy(dir)
+  const rows = yield* queue.readLog
+  const first = VerdictRow.make({
+    itemId,
+    batchId: "A",
+    verdict: "right",
+    revision: 7,
+    recordedAt: DateTime.makeUnsafe(300)
+  })
+  const locked = VerdictRow.make({ ...first, revision: 8, lockedAt: O.some(DateTime.makeUnsafe(400)) })
+  const withdrawal = VerdictRow.make({
+    itemId,
+    batchId: "B",
+    verdict: "withdrawn",
+    revision: 1,
+    recordedAt: DateTime.makeUnsafe(300),
+    note
+  })
+  expect(rows).toStrictEqual([first, locked, withdrawal])
+  const open = yield* queue.openItems([item])
+  expect(open).toEqual([item])
+  yield* TestClock.setTime(500)
+  const next = (batchId: string) => queue.recordVerdict(RecordVerdictInput.make({ itemId, batchId, verdict: "right" }))
+  const refused = yield* Effect.flip(next("A"))
+  expect(refused).toMatchObject({ _tag: "VerdictBatchLockedError", lockedAt: DateTime.makeUnsafe(400) })
+  const accepted = yield* next("B")
+  expect(accepted).toStrictEqual(
+    VerdictRow.make({ itemId, batchId: "B", verdict: "right", revision: 2, recordedAt: DateTime.makeUnsafe(500) })
+  )
+
+  return [...rows, accepted]
+})
+
+const readLegacy = Effect.fn("test.readLegacy")(function* (dir: string, expected: ReadonlyArray<VerdictRow>) {
+  const reopened = yield* legacy(dir)
+  const saved = yield* reopened.readLog
+  expect(saved).toStrictEqual(expected)
+  const remaining = yield* reopened.openItems([item])
+  expect(remaining).toEqual([])
+
+  return saved
+})
+
+const journal = (filename: string) =>
+  Layer.effect(
+    SqlClient.SqlClient,
+    Effect.gen(function* () {
+      const driver = yield* P.isUndefined(process.versions.bun)
+        ? Effect.promise(() => import("@effect/sql-sqlite-node/SqliteClient"))
+        : Effect.promise(() => import("@beep/sqlite"))
+      return yield* driver.make({ filename })
+    })
+  )
+
 it.layer(Layer.mergeAll(NodeServices.layer, Reactivity.layer, Digest.layerWebCrypto))("Review rollback", (it) => {
+  it.effect("leaves the file queue usable when a partial import cannot become the writer", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem
+      const path = yield* Path.Path
+      const dir = yield* fs.makeTempDirectoryScoped()
+      const file = path.join(dir, "verdicts.jsonl")
+      const interrupted = path.join(dir, "interrupted.sqlite")
+      const output = yield* Effect.scoped(Effect.provide(exportHistory, journal(path.join(dir, "source.sqlite"))))
+      yield* fs.writeFile(file, output)
+      const input = yield* snapshot(output)
+      const partial = yield* Effect.provide(resumeVerdictImport({ ...input, limit: 2 }), journal(interrupted))
+      expect(partial).toEqual({ committed: 2, total: 3 })
+      const refused = yield* Effect.scoped(Effect.provide(Effect.flip(openVerdictWriter(input)), journal(interrupted)))
+      expect(refused).toMatchObject({ _tag: "VerdictImportMismatch", reason: "CheckpointChanged", ordinal: 3 })
+      const untouched = yield* fs.readFile(file)
+      expect(untouched).toEqual(output)
+      const expected = yield* Effect.scoped(appendLegacy(dir))
+      const updated = yield* fs.readFile(file)
+      const replacement = yield* snapshot(updated)
+      const changed = yield* Effect.provide(
+        Effect.flip(resumeVerdictImport({ ...replacement, limit: 4 })),
+        journal(interrupted)
+      )
+      expect(changed).toMatchObject({ _tag: "VerdictImportMismatch", reason: "CheckpointChanged" })
+      yield* Effect.scoped(readLegacy(dir, expected))
+      const restored = yield* fs.readFile(file)
+      expect(restored).toEqual(updated)
+    })
+  )
+
   it.effect("reopens the sealed SQLite export in the original file queue and resumes numbering", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem
       const path = yield* Path.Path
       const dir = yield* fs.makeTempDirectoryScoped()
-      const driver = yield* P.isUndefined(process.versions.bun)
-        ? Effect.promise(() => import("@effect/sql-sqlite-node/SqliteClient"))
-        : Effect.promise(() => import("@beep/sqlite"))
-      const sql = yield* driver.make({ filename: path.join(dir, "synthetic.sqlite") })
-      const output = yield* Effect.provideService(exportHistory, SqlClient.SqlClient, sql)
+      const output = yield* Effect.scoped(Effect.provide(exportHistory, journal(path.join(dir, "synthetic.sqlite"))))
       expect(output.slice(0, original.length)).toEqual(original)
       const file = path.join(dir, "verdicts.jsonl")
       yield* fs.writeFile(file, output)
-      const queue = yield* legacy(dir)
-      const rows = yield* queue.readLog
-      const first = VerdictRow.make({
-        itemId,
-        batchId: "A",
-        verdict: "right",
-        revision: 7,
-        recordedAt: DateTime.makeUnsafe(300)
-      })
-      const locked = VerdictRow.make({ ...first, revision: 8, lockedAt: O.some(DateTime.makeUnsafe(400)) })
-      const withdrawal = VerdictRow.make({
-        itemId,
-        batchId: "B",
-        verdict: "withdrawn",
-        revision: 1,
-        recordedAt: DateTime.makeUnsafe(300),
-        note
-      })
-      expect(rows).toStrictEqual([first, locked, withdrawal])
-      const open = yield* queue.openItems([item])
-      expect(open).toEqual([item])
-      yield* TestClock.setTime(500)
-      const next = (batchId: string) =>
-        queue.recordVerdict(RecordVerdictInput.make({ itemId, batchId, verdict: "right" }))
-      const refused = yield* Effect.flip(next("A"))
-      expect(refused).toMatchObject({ _tag: "VerdictBatchLockedError", lockedAt: DateTime.makeUnsafe(400) })
-      const accepted = yield* next("B")
-      expect(accepted).toStrictEqual(
-        VerdictRow.make({ itemId, batchId: "B", verdict: "right", revision: 2, recordedAt: DateTime.makeUnsafe(500) })
-      )
-      const reopened = yield* legacy(dir)
-      const saved = yield* reopened.readLog
-      expect(saved).toStrictEqual([...rows, accepted])
-      const remaining = yield* reopened.openItems([item])
-      expect(remaining).toEqual([])
+      const expected = yield* Effect.scoped(appendLegacy(dir))
+      const saved = yield* Effect.scoped(readLegacy(dir, expected))
       const bytes = yield* fs.readFile(file)
       expect(bytes.slice(0, output.length)).toEqual(output)
-      const fresh = yield* driver.make({ filename: path.join(dir, "reimport.sqlite") })
-      const second = yield* Effect.provideService(reimport(bytes), SqlClient.SqlClient, fresh)
+      const second = yield* Effect.scoped(Effect.provide(reimport(bytes), journal(path.join(dir, "reimport.sqlite"))))
       expect(second.slice(0, bytes.length)).toEqual(bytes)
       const destination = yield* fs.makeTempDirectoryScoped()
       yield* fs.writeFile(path.join(destination, "verdicts.jsonl"), second)
