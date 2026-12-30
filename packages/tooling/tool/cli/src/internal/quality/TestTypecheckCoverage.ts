@@ -328,7 +328,6 @@ const makeGlobMatchers = Effect.fn("TestTypecheckCoverage.makeGlobMatchers")(fun
 const delegatedCommand = (command: string): string =>
   command === PACKAGE_CHECK_GATE_COMMAND ? `bun run ${PACKAGE_CHECK_GATE_SCRIPT}` : command
 
-// beep:check:tests), so coverage can only be judged on the flattened text;
 const flattenScriptCommand = (input: {
   readonly scripts: Readonly<Record<string, string>>
   readonly entry: string
