@@ -97,6 +97,17 @@ export class CoverageProducerPackage extends S.Opaque<CoverageProducerPackage, {
   )
 ) {}
 
+const ModelResult = S.Struct({
+  file: RelativePath,
+  title: S.NonEmptyString,
+  status: S.Literal("passed"),
+  meta: S.optionalKey(S.Struct({ modelSearch: S.Json }))
+})
+const ModelResults = S.Array(ModelResult).pipe(
+  S.withConstructorDefault(Effect.succeed<ReadonlyArray<typeof ModelResult.Type>>([])),
+  S.withDecodingDefaultTypeKey(Effect.succeed<ReadonlyArray<typeof ModelResult.Type>>([]))
+)
+
 /**
  * One shard segment a partition ran outside the coverage plan: its selection and the test files it ran.
  *
@@ -112,6 +123,7 @@ export class CoverageProducerPackage extends S.Opaque<CoverageProducerPackage, {
 export class CoverageUnsealedRun extends S.Opaque<CoverageUnsealedRun, { readonly brand: unique symbol }>()(
   S.Struct({
     selection: CoverageProducerPackage,
+    modelResults: ModelResults,
     actualTestFiles: S.Array(RelativePath)
   }).pipe(
     $I.annoteSchema("CoverageUnsealedRun", {
@@ -324,6 +336,7 @@ export class CoveragePackageArtifact extends S.Opaque<CoveragePackageArtifact, {
     reportSha256: Digest,
     runtimeReceiptPath: RelativePath,
     runtimeReceiptSha256: Digest,
+    modelResults: ModelResults,
     actualTestFiles: S.Array(RelativePath),
     sources: S.Array(CoverageSourceIdentity),
     unreportedSources: S.Array(UnreportedSource).pipe(
