@@ -74,6 +74,23 @@ const matchesOf = (pattern: RegExp, text: string): ReadonlyArray<string> =>
   A.map(A.fromIterable(Str.matchAll(pattern)(text)), (match) => match[0])
 
 /**
+ * Select docket identifiers from one reference, retaining client prefixes and national phases.
+ *
+ * **Example** (Exclude a filing number)
+ *
+ * ```ts
+ * import { extractDocketReferences } from "@beep/matters-domain"
+ *
+ * console.log(extractDocketReferences("20001us01 and 87/654,321")) // ["20001US01"]
+ * ```
+ *
+ * @category parsers
+ * @since 0.0.0
+ */
+export const extractDocketReferences = (text: string): ReadonlyArray<string> =>
+  distinctSorted(matchesOf(docketReferencePattern, text))
+
+/**
  * Pull candidate matter references out of free text such as a mail subject,
  * body, or attachment name.
  *
