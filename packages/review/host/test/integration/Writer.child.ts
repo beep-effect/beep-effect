@@ -38,15 +38,14 @@ const interruptedProjection = LatestVerdictsLive.pipe(
   Layer.updateService(VerdictRows, (index) =>
     VerdictRows.of({
       latest: index.latest,
-      applyBatch: (rows) =>
-        Effect.gen(function* () {
-          yield* index.applyBatch(rows)
-          const latest = yield* index.latest
-          const item = HashMap.get(latest, "x")
-          if (O.isSome(item) && item.value.revision === 8 && item.value.judgment.verdict === "withdrawn") {
-            yield* pause("during-projection")
-          }
-        })
+      applyBatch: Effect.fn("VerdictRows.applyBatch")(function* (rows) {
+        yield* index.applyBatch(rows)
+        const latest = yield* index.latest
+        const item = HashMap.get(latest, "x")
+        if (O.isSome(item) && item.value.revision === 8 && item.value.judgment.verdict === "withdrawn") {
+          return yield* pause("during-projection")
+        }
+      })
     })
   )
 )
@@ -57,12 +56,11 @@ const interruptedReview = Review.layer(
   )
 ).pipe(Layer.provide(Domain.InMemory))
 
-const hold = Effect.gen(function* () {
-  const io = yield* Stdio.Stdio
+const hold = Effect.fnUntraced(function* (io: Stdio.Stdio) {
   yield* Console.log("holding")
   const release = yield* io.stdin.pipe(Stream.decodeText(), Stream.splitLines, Stream.runHead)
   if (!O.contains(release, "commit")) return yield* Effect.die("Missing commit signal")
-}).pipe(Effect.provide(NodeStdio.layer), Effect.orDie)
+}, Effect.orDie)
 
 const intercept =
   (checkpoint: Effect.Effect<void>, fragment: string): Statement.Transformer =>
@@ -108,7 +106,8 @@ const run = Effect.gen(function* () {
     mode === "hold-lock"
       ? writer.send("lock", LockBatch.make({ batchId: "A", lockedAt: 300 }))
       : writer.send("withdraw", action)
-  const checkpoint = competing ? hold : pause("before-commit")
+  const io = yield* Stdio.Stdio
+  const checkpoint = competing ? hold(io) : pause("before-commit")
   const result = yield* committed
     ? send
     : Effect.provideService(
@@ -119,12 +118,13 @@ const run = Effect.gen(function* () {
   if (result._tag !== "Accepted") return yield* Effect.die("Expected an accepted action")
   if (mode === "after-commit") return yield* pause("after-commit")
   if (mode === "during-projection") {
-    yield* replayVerdictJournal(input).pipe(
+    return yield* replayVerdictJournal(input).pipe(
       Effect.andThen(Effect.never),
-      Effect.provide(interruptedReview),
       Effect.provideService(SqlClient.SqlClient, sql)
     )
   }
 })
 
-await Effect.runPromise(run.pipe(Effect.scoped, Effect.provide(Layer.merge(Reactivity.layer, Digest.layerWebCrypto))))
+await Effect.runPromise(
+  run.pipe(Effect.scoped, Effect.provide([Reactivity.layer, Digest.layerWebCrypto, NodeStdio.layer, interruptedReview]))
+)

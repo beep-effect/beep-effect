@@ -28,7 +28,12 @@ const startWriter = Effect.fn("test.startWriter")(function* (cwd: string, phase:
     stdout: "pipe",
     stderr: "inherit"
   })
-  const marker = yield* child.stdout.pipe(Stream.decodeText(), Stream.splitLines, Stream.runHead)
+  const marker = yield* child.stdout.pipe(
+    Stream.decodeText(),
+    Stream.splitLines,
+    Stream.filter((line) => line === ready),
+    Stream.runHead
+  )
   expect(marker).toEqual(O.some(ready))
   return child
 })
@@ -87,7 +92,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, Reactivity.layer, Digest.layerWebCry
           const source = yield* twoRows
           const resume = resumeVerdictImport({ ...source, limit: 1 })
           const first = yield* Effect.scoped(
-            Effect.flatMap(connect(filename), (sql) => Effect.provideService(resume, SqlClient.SqlClient, sql))
+            Effect.provideServiceEffect(resume, SqlClient.SqlClient, connect(filename))
           )
           expect(first).toEqual({ committed: 1, total: 2 })
           yield* stopWriter(dir, phase)
