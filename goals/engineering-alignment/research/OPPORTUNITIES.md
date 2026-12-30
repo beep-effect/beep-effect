@@ -9,6 +9,13 @@ fixture now uses a scoped temporary directory and absolute file paths. Both
 suites passed together. Show this pattern alongside the working-directory
 helper so new tests reserve process isolation for commands that need it.
 
+## 2026-12-30 · Resolve re-exports after stripping declarations
+
+Comparing CLI declaration files with and without `--stripInternal` showed
+that the root and Runners barrels named seven missing exports. Check each
+entry point with the TypeScript resolver after emission. A file comparison
+alone misses a broken reference that exists on both sides.
+
 ## 2026-12-29 · `S.is` on a transformation tests the decoded side
 
 The Alchemy check used `S.is(RegistryAddress)` to recognise build addresses

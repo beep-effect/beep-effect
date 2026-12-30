@@ -12,7 +12,6 @@
  * for the rest. The stubs carry each group's static help fields, so root help
  * and unknown-subcommand suggestions render exactly as the eager tree did.
  *
- * @internal
  * @packageDocumentation
  * @since 0.0.0
  */
@@ -38,18 +37,30 @@ import { ROOT_VALUE_FLAG_NAMES } from "./RootFlags.ts"
 /**
  * Name of the root command, shown in every usage line.
  *
- * @internal
+ * **Example** (Read the root command name)
+ *
+ * ```ts
+ * import { ROOT_COMMAND_NAME } from "@beep/repo-cli/test/Dispatch"
+ *
+ * console.log(ROOT_COMMAND_NAME) // "beep-cli"
+ * ```
+ *
  * @category configuration
- * @since 0.0.0
  */
 export const ROOT_COMMAND_NAME = "beep-cli"
 
 /**
  * Description of the root command, shown at the top of `beep --help`.
  *
- * @internal
+ * **Example** (Read the help description)
+ *
+ * ```ts
+ * import { ROOT_COMMAND_DESCRIPTION } from "@beep/repo-cli/test/Dispatch"
+ *
+ * console.log(ROOT_COMMAND_DESCRIPTION) // "CLI tool for managing beep-effect monorepo packages"
+ * ```
+ *
  * @category configuration
- * @since 0.0.0
  */
 export const ROOT_COMMAND_DESCRIPTION = "CLI tool for managing beep-effect monorepo packages"
 
@@ -65,9 +76,16 @@ export const ROOT_COMMAND_DESCRIPTION = "CLI tool for managing beep-effect monor
  * shared `CliColor` decision. Bound once, so providing it does not re-read
  * that decision per use.
  *
- * @internal
+ * **Example** (Identify the formatter layer)
+ *
+ * ```ts
+ * import * as Layer from "effect/Layer"
+ * import { rootHelpFormatterLayer } from "@beep/repo-cli/test/Dispatch"
+ *
+ * console.log(Layer.isLayer(rootHelpFormatterLayer)) // true
+ * ```
+ *
  * @category configuration
- * @since 0.0.0
  */
 export const rootHelpFormatterLayer = CliColor.formatterLayer(R.empty(), { globalFlags: "summary" })
 
@@ -113,11 +131,19 @@ const firstPositional = (argv: ReadonlyArray<string>, index: number): O.Option<s
 /**
  * Find the route a token names, by group name or alias.
  *
- * @param token - A group name or alias from argv.
- * @returns The matching manifest route, if any.
- * @internal
+ * - `token` — A group name or alias from argv.
+ * - Result — The matching manifest route, if any.
+ *
+ * **Example** (Recognize a registered group)
+ *
+ * ```ts
+ * import * as Option from "effect/Option"
+ * import { findCommandGroupRoute } from "@beep/repo-cli/test/Dispatch"
+ *
+ * console.log(Option.isSome(findCommandGroupRoute("ci"))) // true
+ * ```
+ *
  * @category utilities
- * @since 0.0.0
  */
 export const findCommandGroupRoute = (token: string): O.Option<CommandGroupRoute> =>
   A.findFirst(commandGroupRoutes, ({ help }) => help.name === token || help.alias === token)
@@ -125,18 +151,18 @@ export const findCommandGroupRoute = (token: string): O.Option<CommandGroupRoute
 /**
  * Decide which command groups argv needs, ignoring the quality-task route.
  *
- * **Example** (Resolve a group invocation)
+ * - `argv` — Process arguments after the bin path.
+ * - Result — The group to load, the root alone, or the full tree.
+ *
+ * **Example** (Resolve a group after a flag value)
  *
  * ```ts
- * resolveCommandTarget(["--log-level", "debug", "yeet", "--help"])
- * // { _tag: "group", name: "yeet" }
+ * import { resolveCommandTarget } from "@beep/repo-cli/test/Dispatch"
+ *
+ * console.log(resolveCommandTarget(["--log-level", "debug", "ci", "--help"])._tag) // "group"
  * ```
  *
- * @param argv - Process arguments after the bin path.
- * @returns The group to load, the root alone, or the full tree.
- * @internal
  * @category utilities
- * @since 0.0.0
  */
 export const resolveCommandTarget = (argv: ReadonlyArray<string>): DispatchTarget =>
   A.some(argv, isFullTreeFlag)
@@ -165,11 +191,17 @@ export const resolveCommandTarget = (argv: ReadonlyArray<string>): DispatchTarge
  * resolves to the lint group with no subcommand. That group's handler exits 1
  * and points to `bun run lint` rather than reporting a sweep that never ran.
  *
- * @param argv - Process arguments after the bin path.
- * @returns The dispatch target.
- * @internal
+ * - `argv` — Process arguments after the bin path.
+ *
+ * **Example** (Select the quality task runner)
+ *
+ * ```ts
+ * import { resolveDispatchTarget } from "@beep/repo-cli/test/Dispatch"
+ *
+ * console.log(resolveDispatchTarget(["build"])._tag) // "quality-task"
+ * ```
+ *
  * @category utilities
- * @since 0.0.0
  */
 export const resolveDispatchTarget = (argv: ReadonlyArray<string>): DispatchTarget =>
   isQualityTaskInvocation(argv) ? DispatchTarget.cases["quality-task"].make({}) : resolveCommandTarget(argv)
@@ -183,11 +215,18 @@ export const resolveDispatchTarget = (argv: ReadonlyArray<string>): DispatchTarg
  * root help page and matched by unknown-subcommand suggestions; the dispatcher
  * never routes argv into a stub.
  *
- * @param help - The group's static help fields.
- * @returns A command that renders like the real group in its parent's help.
- * @internal
+ * - `help` — The group's static help fields.
+ * - Result — A command that renders like the real group in its parent's help.
+ *
+ * **Example** (Create a help entry without loading CI)
+ *
+ * ```ts
+ * import { CommandGroupHelp, makeStubCommand } from "@beep/repo-cli/test/Dispatch"
+ *
+ * console.log(makeStubCommand(CommandGroupHelp.make({ name: "ci" })).name) // "ci"
+ * ```
+ *
  * @category constructors
- * @since 0.0.0
  */
 export const makeStubCommand = (help: CommandGroupHelp): Command.Command.Any => {
   const named = Command.make(help.name)
@@ -209,11 +248,19 @@ const routesForTarget = (target: DispatchTarget): ReadonlyArray<CommandGroupRout
 /**
  * The runtime services the groups a target names declare, read from the manifest without importing them.
  *
- * @param target - The resolved dispatch target.
- * @returns The union of the selected routes' runtime services.
- * @internal
+ * - `target` — The resolved dispatch target.
+ * - Result — The union of the selected routes' runtime services.
+ *
+ * **Example** (Check the CI file service)
+ *
+ * ```ts
+ * import * as HashSet from "effect/HashSet"
+ * import { dispatchRuntimeServices, resolveDispatchTarget } from "@beep/repo-cli/test/Dispatch"
+ *
+ * console.log(HashSet.has(dispatchRuntimeServices(resolveDispatchTarget(["ci"])), "fs-utils")) // true
+ * ```
+ *
  * @category utilities
- * @since 0.0.0
  */
 export const dispatchRuntimeServices = (target: DispatchTarget): HashSet.HashSet<RuntimeService> =>
   HashSet.fromIterable(A.flatMap(routesForTarget(target), ({ services }) => services))
@@ -221,11 +268,21 @@ export const dispatchRuntimeServices = (target: DispatchTarget): HashSet.HashSet
 /**
  * Import only the groups a dispatch target names.
  *
- * @param target - The resolved dispatch target.
- * @returns The imported group commands keyed by group name.
- * @internal
+ * - `target` — The resolved dispatch target.
+ * - Result — The imported group commands keyed by group name.
+ *
+ * **Example** (Load the root without any groups)
+ *
+ * ```ts
+ * import * as HashMap from "effect/HashMap"
+ * import * as Effect from "effect/Effect"
+ * import { DispatchTarget, loadDispatchTarget } from "@beep/repo-cli/test/Dispatch"
+ *
+ * const commands = await Effect.runPromise(loadDispatchTarget(DispatchTarget.cases.root.make({})))
+ * console.log(HashMap.size(commands)) // 0
+ * ```
+ *
  * @category utilities
- * @since 0.0.0
  */
 export const loadDispatchTarget = Effect.fnUntraced(function* (target: DispatchTarget) {
   const selected = routesForTarget(target)
@@ -241,11 +298,19 @@ export const loadDispatchTarget = Effect.fnUntraced(function* (target: DispatchT
 /**
  * Compose the `beep-cli` root from loaded groups, with help-only stubs for every other group.
  *
- * @param commands - The groups imported for this invocation, keyed by group name.
- * @returns The root command handed to `Command.run`, its subcommands in manifest order.
- * @internal
+ * - `commands` — The groups imported for this invocation, keyed by group name.
+ * - Result — The root command handed to `Command.run`, its subcommands in manifest order.
+ *
+ * **Example** (Build the root with help stubs)
+ *
+ * ```ts
+ * import * as HashMap from "effect/HashMap"
+ * import { makeRootCommand } from "@beep/repo-cli/test/Dispatch"
+ *
+ * console.log(makeRootCommand(HashMap.empty()).name) // "beep-cli"
+ * ```
+ *
  * @category constructors
- * @since 0.0.0
  */
 export const makeRootCommand = (commands: HashMap.HashMap<string, Command.Command.Any>) =>
   Command.make(ROOT_COMMAND_NAME).pipe(

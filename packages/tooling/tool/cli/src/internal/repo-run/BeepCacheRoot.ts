@@ -28,6 +28,8 @@ import { XdgBase } from "@beep/xdg/XdgBase"
  * what `@beep/xdg/Absolute` `isAbsoluteWin32` accepts: a drive root, or any two
  * leading separators.
  *
+ * - Result — The absolute cache root.
+ *
  * **Example** (Build the resolution effect)
  *
  * ```ts
@@ -36,9 +38,7 @@ import { XdgBase } from "@beep/xdg/XdgBase"
  * console.log(Effect.isEffect(resolveBeepCacheRoot())) // true
  * ```
  *
- * @returns The absolute cache root.
  * @category configuration
- * @since 0.0.0
  */
 export const resolveBeepCacheRoot = Effect.fn("BeepCacheRoot.resolveBeepCacheRoot")(function* () {
   const pathService = yield* Path.Path
@@ -64,6 +64,9 @@ export const resolveBeepCacheRoot = Effect.fn("BeepCacheRoot.resolveBeepCacheRoo
 /**
  * Read one environment variable as an optional non-empty string.
  *
+ * - `name` — Environment variable name.
+ * - Result — `None` when the variable is unset, empty, or unreadable.
+ *
  * **Example** (Build the lookup effect)
  *
  * ```ts
@@ -72,10 +75,7 @@ export const resolveBeepCacheRoot = Effect.fn("BeepCacheRoot.resolveBeepCacheRoo
  * console.log(Effect.isEffect(configuredPath("TMPDIR"))) // true
  * ```
  *
- * @param name - Environment variable name.
- * @returns `None` when the variable is unset, empty, or unreadable.
  * @category configuration
- * @since 0.0.0
  */
 export const configuredPath = (name: string): Effect.Effect<O.Option<string>> =>
   Config.option(Config.String(name)).pipe(Effect.orElseSucceed(O.none<string>), Effect.map(O.filter(Str.isNonEmpty)))
