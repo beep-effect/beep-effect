@@ -148,3 +148,10 @@ Removing the Commands wildcard exposed three suites that relied on the
 root alias. The test project type-checked, but Vitest reported that
 `./internal/capture` was not exported. Check both a separate workspace
 consumer and the owning Vitest project after changing export maps.
+
+## 2026-12-30 · Verify test aliases with Fallow
+
+On #4149, TypeScript and Vitest accepted the GitHub Actions test paths, but
+Fallow reported three unresolved imports. Naming runner and runnerFile
+explicitly in the test project cleared the dead-code check. Run that check
+when replacing a package wildcard with private test aliases.
