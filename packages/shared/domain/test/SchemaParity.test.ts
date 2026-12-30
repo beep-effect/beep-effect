@@ -5,7 +5,11 @@ import * as O from "effect/Option"
 import * as Result from "effect/Result"
 import * as S from "effect/Schema"
 
-import { ClaimLifecycle as RootLifecycle, KgAttributionSource, PracticeKgEpistemicStatus } from "@beep/shared-domain"
+import {
+  ClaimLifecycle as ClaimLifecycleRoot,
+  KgAttributionSource,
+  PracticeKgEpistemicStatus
+} from "@beep/shared-domain"
 import * as EntityId from "@beep/shared-domain/entity/EntityId"
 import * as ClaimLifecycle from "@beep/shared-domain/values/ClaimLifecycle"
 import * as LegacyModel from "@beep/shared-domain/values/ClaimLifecycle/ClaimLifecycle.model"
@@ -76,7 +80,7 @@ describe("shared-domain schema parity", () => {
   })
 
   it("preserves claim schema identity across the root and all published subpaths", () => {
-    for (const entry of [RootLifecycle, LegacyIndex, LegacyModel]) {
+    for (const entry of [ClaimLifecycleRoot, LegacyIndex, LegacyModel]) {
       expect(entry.ClaimLifecycle).toBe(ClaimLifecycle.ClaimLifecycle)
       expect(entry.ClaimLifecycleTransition).toBe(ClaimLifecycle.ClaimLifecycleTransition)
     }
