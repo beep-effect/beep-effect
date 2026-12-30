@@ -125,7 +125,7 @@ const snapshot = Effect.fn("ReviewHost.answerSnapshot")(function* (
 export const readAnswerSnapshot = (input: Parameters<typeof snapshot>[0]) =>
   Effect.scoped(
     Effect.gen(function* () {
-      const services = yield* Layer.build(ReviewMemory)
+      const services = yield* Layer.build(Layer.fresh(ReviewMemory))
       return yield* Effect.provide(snapshot(input), services)
     })
   )

@@ -137,7 +137,7 @@ export const resumeVerdictImport = Effect.fn("ReviewHost.resumeVerdictImport")(f
   if (O.isSome(outer)) return yield* VerdictImportMismatch.make({ ordinal: 1, reason: "NestedTransaction" })
   return yield* Effect.scoped(
     Effect.gen(function* () {
-      const model = yield* Layer.build(ReviewMemory)
+      const model = yield* Layer.build(Layer.fresh(ReviewMemory))
       return yield* sql.withTransaction(
         Effect.provide(commitPrefix(sql, { source: encoded, steps, bytes, limit }), model)
       )
