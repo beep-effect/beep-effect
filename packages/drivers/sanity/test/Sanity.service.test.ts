@@ -11,7 +11,7 @@ import * as Ref from "effect/Ref"
 import * as Result from "effect/Result"
 import * as S from "effect/Schema"
 import * as HttpClient from "effect/http/HttpClient"
-import type * as HttpClientError from "effect/http/HttpClientError"
+import * as HttpClientError from "effect/http/HttpClientError"
 import * as HttpClientRequest from "effect/http/HttpClientRequest"
 import * as HttpClientResponse from "effect/http/HttpClientResponse"
 
@@ -276,6 +276,26 @@ describe("@beep/sanity", () => {
           params: {},
           query: "*[_type == 'oipSiteContent'][0]"
         })
+      })
+    )
+  })
+
+  it.layer(TestLayer, { timeout: "5 seconds" })((it) => {
+    it.effect(
+      "redacts the transport cause while preserving its reason",
+      Effect.fnUntraced(function* () {
+        const testHttp = yield* SanityTestHttp
+        yield* testHttp.respondWith((request) =>
+          Effect.fail(
+            new HttpClientError.HttpClientError({
+              reason: new HttpClientError.TransportError({ request, cause: new Error("private transport detail") })
+            })
+          )
+        )
+        const sanity = yield* Sanity
+        const failure = yield* sanity.fetch(SanityQueryRequest.make({ query: "*[]" })).pipe(Effect.flip)
+        expect(failure.reason).toBe("transport")
+        expect(failure.cause).toBe("HttpClientError:TransportError")
       })
     )
   })

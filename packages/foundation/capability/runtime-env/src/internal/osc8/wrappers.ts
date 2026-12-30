@@ -14,8 +14,7 @@
 import * as O from "effect/Option"
 import * as S from "effect/Schema"
 
-import { $RuntimeEnvId } from "@beep/identity/packages"
-
+import { $RuntimeEnvId } from "../RuntimeEnvId.ts"
 import type { Env } from "../types.ts"
 
 const $I = $RuntimeEnvId.create("internal/osc8/wrappers")
@@ -24,7 +23,7 @@ const $I = $RuntimeEnvId.create("internal/osc8/wrappers")
  * **Example** (Validate a detected multiplexer)
  *
  * ```ts
- * import { WrapperInfo } from "@beep/runtime-env/internal/osc8/wrappers"
+ * import { WrapperInfo } from "./wrappers.ts"
  * import * as S from "effect/Schema"
  *
  * console.log(S.is(WrapperInfo)({ name: "tmux", passesThrough: false })) // true
@@ -69,7 +68,7 @@ const isSet = (value: string | undefined): boolean => value !== undefined && val
  * **Example** (Detect tmux without assuming passthrough)
  *
  * ```ts
- * import { detectWrapper } from "@beep/runtime-env/internal/osc8/wrappers"
+ * import { detectWrapper } from "./wrappers.ts"
  * import * as O from "effect/Option"
  *
  * const wrapper = detectWrapper({ TMUX: "/tmp/tmux-1000/default,1,0" })

@@ -19,9 +19,10 @@ import * as S from "effect/Schema"
 import type * as AST from "effect/SchemaAST"
 
 import { ArtifactReference } from "@beep/file-processing/Artifact"
-import { $LibpffId } from "@beep/identity"
 import { SchemaUtils } from "@beep/schema"
 import { PosixPath } from "@beep/schema/PosixPath"
+
+import { $LibpffId } from "./internal/LibpffId.ts"
 
 const $I = $LibpffId.create("Libpff.messages")
 

@@ -22,15 +22,15 @@
   "exports": {
     "./package.json": "./package.json",
     ".": "./src/index.ts",
-    "./*": "./src/*.ts",
-    "./internal/*": "./src/internal/*.ts"
+    "./Chalk": "./src/Chalk.ts",
+    "./index": "./src/index.ts"
   },
   "publishConfig": {
     "exports": {
       "./package.json": "./package.json",
       ".": "./dist/index.js",
-      "./*": "./dist/*.js",
-      "./internal/*": null
+      "./Chalk": "./dist/Chalk.js",
+      "./index": "./dist/index.js"
     },
     "access": "public",
     "provenance": true

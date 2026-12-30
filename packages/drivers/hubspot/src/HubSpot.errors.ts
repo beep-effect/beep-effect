@@ -12,11 +12,11 @@ import * as Result from "effect/Result"
 import * as S from "effect/Schema"
 import * as HttpClientError from "effect/http/HttpClientError"
 
-import { $HubspotId } from "@beep/identity"
 import { LiteralKit, SchemaUtils } from "@beep/schema"
 import { O, thunkUndefined } from "@beep/utils"
 
 import { HubSpotUrl } from "./HubSpot.config.ts"
+import { $HubspotId } from "./internal/HubspotId.ts"
 
 const $I = $HubspotId.create("HubSpot.errors")
 const HubSpotHttpStatus = S.Int.check(S.isGreaterThanOrEqualTo(100), S.isLessThanOrEqualTo(599)).pipe(

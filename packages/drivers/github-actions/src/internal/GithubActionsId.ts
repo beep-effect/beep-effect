@@ -13,9 +13,9 @@ import { $BeepId } from "@beep/identity/Root"
  * **Example** (Identify ActionEnvironment)
  *
  * ```ts
- * import { $BeepId } from "@beep/identity/Root"
+ * import { $GithubActionsId } from "./GithubActionsId.ts"
  *
- * const id = $BeepId.create("github-actions").create("ActionEnvironment")
+ * const id = $GithubActionsId.create("ActionEnvironment")
  * console.log(id.make("ActionEnvironment"))
  * // "@beep/github-actions/ActionEnvironment/ActionEnvironment"
  * ```

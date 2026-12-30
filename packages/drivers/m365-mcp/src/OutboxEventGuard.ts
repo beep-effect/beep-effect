@@ -18,9 +18,10 @@ import { pipe } from "effect/Function"
 import * as O from "effect/Option"
 import * as S from "effect/Schema"
 
-import { $M365McpId } from "@beep/identity/packages"
 import { GraphEvent } from "@beep/m365"
 import { LiteralKit } from "@beep/schema"
+
+import { $M365McpId } from "./internal/M365McpId.ts"
 
 const $I = $M365McpId.create("OutboxEventGuard")
 

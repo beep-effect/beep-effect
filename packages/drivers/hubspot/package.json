@@ -21,14 +21,20 @@
   "sideEffects": [],
   "exports": {
     ".": "./src/index.ts",
-    "./*": "./src/*.ts",
+    "./HubSpot.config": "./src/HubSpot.config.ts",
+    "./HubSpot.errors": "./src/HubSpot.errors.ts",
+    "./HubSpot.service": "./src/HubSpot.service.ts",
+    "./index": "./src/index.ts",
     "./internal/*": null,
     "./package.json": "./package.json"
   },
   "publishConfig": {
     "exports": {
       ".": "./dist/index.js",
-      "./*": "./dist/*.js",
+      "./HubSpot.config": "./dist/HubSpot.config.js",
+      "./HubSpot.errors": "./dist/HubSpot.errors.js",
+      "./HubSpot.service": "./dist/HubSpot.service.js",
+      "./index": "./dist/index.js",
       "./internal/*": null,
       "./package.json": "./package.json"
     },

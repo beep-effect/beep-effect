@@ -10,7 +10,7 @@
 
 import * as S from "effect/Schema"
 
-import { $RepoUtilsId } from "@beep/identity/packages"
+import { $RepoUtilsId } from "../internal/RepoUtilsId.ts"
 
 const $I = $RepoUtilsId.create("errors/CyclicDependencyError")
 

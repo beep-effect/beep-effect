@@ -36,7 +36,6 @@ import type {
   PublicClientApplication
 } from "@azure/msal-node"
 
-import { $M365Id } from "@beep/identity"
 import { getSomesStruct } from "@beep/utils/Option"
 
 import type { M365AppOnlyConfigInput, M365ConfigInput } from "./M365.config.ts"
@@ -48,6 +47,7 @@ import {
   resolveM365Config
 } from "./M365.config.ts"
 import { M365Error } from "./M365.errors.ts"
+import { $M365Id } from "./internal/M365Id.ts"
 
 const $I = $M365Id.create("M365.auth")
 

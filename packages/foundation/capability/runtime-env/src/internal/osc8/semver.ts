@@ -38,7 +38,7 @@ const components = (version: string): O.Option<ReadonlyArray<number>> =>
  * **Example** (Compare releases and malformed input)
  *
  * ```ts
- * import { compareSemver } from "@beep/runtime-env/internal/osc8/semver"
+ * import { compareSemver } from "./semver.ts"
  *
  * console.log(compareSemver("3.1.0", "3.0.0")) // 1
  * console.log(compareSemver("3.1.0-beta", "3.1.0")) // 0
@@ -73,7 +73,7 @@ export const compareSemver: {
  * **Example** (Decode a VTE version)
  *
  * ```ts
- * import { parseVteVersion } from "@beep/runtime-env/internal/osc8/semver"
+ * import { parseVteVersion } from "./semver.ts"
  * import * as O from "effect/Option"
  *
  * console.log(O.getOrNull(parseVteVersion("5202"))) // 0.52.2
@@ -104,7 +104,7 @@ export const parseVteVersion = (raw: string | undefined): O.Option<string> =>
  * **Example** (Decode a Konsole calendar version)
  *
  * ```ts
- * import { parseKonsoleVersion } from "@beep/runtime-env/internal/osc8/semver"
+ * import { parseKonsoleVersion } from "./semver.ts"
  * import * as O from "effect/Option"
  *
  * console.log(O.getOrNull(parseKonsoleVersion("220400"))) // 22.4.0

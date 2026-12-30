@@ -21,16 +21,24 @@
   "sideEffects": [],
   "exports": {
     ".": "./src/index.ts",
-    "./*": "./src/*.ts",
-    "./internal/*": null,
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./GatePaths": "./src/GatePaths.ts",
+    "./GateRecordFile": "./src/GateRecordFile.ts",
+    "./GateRecordStore": "./src/GateRecordStore.ts",
+    "./PackageLocation": "./src/PackageLocation.ts",
+    "./RunId": "./src/RunId.ts",
+    "./index": "./src/index.ts"
   },
   "publishConfig": {
     "exports": {
       ".": "./dist/index.js",
-      "./*": "./dist/*.js",
-      "./internal/*": null,
-      "./package.json": "./package.json"
+      "./package.json": "./package.json",
+      "./GatePaths": "./dist/GatePaths.js",
+      "./GateRecordFile": "./dist/GateRecordFile.js",
+      "./GateRecordStore": "./dist/GateRecordStore.js",
+      "./PackageLocation": "./dist/PackageLocation.js",
+      "./RunId": "./dist/RunId.js",
+      "./index": "./dist/index.js"
     },
     "access": "public",
     "provenance": true

@@ -18,7 +18,6 @@ import * as HttpClient from "effect/http/HttpClient"
 import * as HttpClientRequest from "effect/http/HttpClientRequest"
 import type { HttpClientResponse } from "effect/http/HttpClientResponse"
 
-import { $UsptoId } from "@beep/identity"
 import { URLStr, assertAllowedRemoteUrl } from "@beep/schema"
 import { A, Str } from "@beep/utils"
 import * as O from "@beep/utils/Option"
@@ -33,6 +32,7 @@ import {
   UsptoDocumentReference,
   UsptoPublishedDocumentReference
 } from "./Uspto.models.ts"
+import { $UsptoId } from "./internal/UsptoId.ts"
 
 const $I = $UsptoId.create("Uspto.service")
 

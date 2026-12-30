@@ -264,3 +264,11 @@ diagnostics in package verification and 57 Fallow findings. A scan of
 runtime imports alone misses documentation examples and test aliases.
 Compare the doctest resolver, test project and dead-code report against
 the proposed map before changing command visibility.
+## Coverage can drift while package tests stay green
+
+At `af0154a773f`, package-local `bun run coverage` passed but Chalk branch
+coverage was 80.88% against 82.71%. Runtime Env function coverage was 99.43%
+against 99.44% and statement coverage was 99.71% against 99.72%. Compare
+the four summary percentages with the committed ledger before opening a
+migration PR. Exercising grayscale hex conversion and both public call forms
+of `ColorLevel.fromEnv` brought those metrics above their floors.
