@@ -628,6 +628,14 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
               "An editor package"
             ])
 
+            const scaffoldLines = yield* TestConsole.logLines
+            const output = A.join(A.map(scaffoldLines, String), "\n")
+            expect(output).toContain(
+              "Check @beep/example-domain against packages/tooling/tool/cli/test/fixtures/runtime-obligations.json"
+            )
+            expect(output).toContain(
+              'bun run --cwd packages/tooling/tool/cli test test/ci-coverage.test.ts -t "pins the workspace unit and coverage runtime obligations"'
+            )
             const readJsonFile7 = yield* readJsonFile(path.join(rootDir, "package.json"))
             const rootPackage = yield* decodeRootPackage(readJsonFile7)
             expect(rootPackage.workspaces).toEqual(["packages/foundation/*/*", "packages/example-domain"])
@@ -742,6 +750,9 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
             const logLines29 = yield* TestConsole.logLines
             const dryRunOutput = A.join(A.map(logLines29, String), "\n")
             expect(dryRunOutput).toContain('[dry-run] Retired name: reusing "@beep/probe" (--reuse-retired-name)')
+            expect(dryRunOutput).toContain(
+              "[dry-run] After creation: Check @beep/probe against packages/tooling/tool/cli/test/fixtures/runtime-obligations.json"
+            )
 
             const afterDryRun = yield* fs.readFileString(path.join(rootDir, RETIRED_REGISTRY_PATH))
             expect(afterDryRun).toContain("@beep/probe")
@@ -1266,6 +1277,42 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
         ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make)),
       CreatePackageTestTimeoutMs
     )
+    it.effect(
+      "generates identical context files and registrations in two independent repositories",
+      () =>
+        Effect.gen(function* () {
+          const generate = Effect.scoped(
+            withBootstrappedRootConfig(PackageParentRootConfig, ({ fs, path, rootDir }) =>
+              Effect.gen(function* () {
+                yield* bootstrapIdentityWorkspace(rootDir)
+                yield* runCreatePackageCommand([
+                  "case-review-domain",
+                  "--family",
+                  "context",
+                  "--description",
+                  "Case review"
+                ])
+                yield* expectIdentityRegistration({ fs, path, rootDir }, "case-review-domain", "CaseReviewDomain")
+                const entries = yield* fs.readDirectory(rootDir, { recursive: true })
+                const files = yield* Effect.filter(entries, (entry) =>
+                  Effect.map(fs.stat(path.join(rootDir, entry)), (info) => info.type === "File")
+                )
+                expect(files).toContain(path.join("packages", "case-review", "domain", "src", "index.ts"))
+                return yield* Effect.forEach(
+                  A.sort(files, Str.Order),
+                  (entry) => Effect.map(fs.readFile(path.join(rootDir, entry)), (bytes) => ({ entry, bytes })),
+                  { concurrency: 1 }
+                )
+              })
+            )
+          )
+          const first = yield* generate
+          const second = yield* generate
+          expect(second).toStrictEqual(first)
+        }),
+      CreatePackageTestTimeoutMs
+    )
+
     it.effect(
       "derives each context package directory and manifest from its slice-layer name",
       () =>

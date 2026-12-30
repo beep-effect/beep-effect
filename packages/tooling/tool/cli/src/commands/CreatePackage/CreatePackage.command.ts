@@ -953,6 +953,10 @@ type Scaffold = {
   readonly skipLockfile: boolean
 }
 
+const runtimeReview = (name: string) =>
+  `Check @beep/${name} against packages/tooling/tool/cli/test/fixtures/runtime-obligations.json with ` +
+  `bun run --cwd packages/tooling/tool/cli test test/ci-coverage.test.ts -t "pins the workspace unit and coverage runtime obligations"`
+
 const previewPackage = Effect.fn("CreatePackage.previewPackage")(function* ({
   name,
   type,
@@ -995,6 +999,7 @@ const previewPackage = Effect.fn("CreatePackage.previewPackage")(function* ({
     `  - package.json workspaces: ${workspaceEntryNeeded ? `Add "${packagePath}"` : "SKIP (already covered by an existing workspace entry)"}`,
     `  - ${identityPackagesFilePath}: ${identityLine}`,
     `[dry-run] Derived repo configs: shared sync runs after scaffolding to update tsconfig references, aliases and syncpack`,
+    `[dry-run] After creation: ${runtimeReview(name)}`,
     `[dry-run] Lockfile: ${skipLockfile ? "SKIP (--skip-lockfile)" : "bun install --lockfile-only"}`
   ])
 })
@@ -1300,7 +1305,10 @@ export const createPackageCommand = Command.make(
       })
     )
 
-    yield* printLines([`\nNext steps:`, ...A.map(nextSteps, (step, index) => `  ${index + 1}. ${step}`)])
+    yield* printLines([
+      `\nNext steps:`,
+      ...A.map(A.append(nextSteps, runtimeReview(name)), (step, index) => `  ${index + 1}. ${step}`)
+    ])
   })
 ).pipe(Command.withDescription("Create a new package or app workspace following Effect v4 conventions"))
 

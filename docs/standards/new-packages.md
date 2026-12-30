@@ -31,7 +31,12 @@ accidentally pick the obsolete path. Check dynamic paths and manifests too.
    beside the package. Add a test through a public import.
 5. Run `bun run beep lint package-scripts` and `bun run beep tsconfig-sync --check`.
    Repair generated scripts with `bun run beep lint package-scripts --write`.
-   Review the generated diff and run package verification.
+6. Check the runtimes used by the unit and coverage scripts against
+   [the runtime fixture](../../packages/tooling/tool/cli/test/fixtures/runtime-obligations.json).
+   A Bun unit run and Node coverage run require an entry under `bun and node`.
+   Confirm the scripts are correct before changing the fixture. Keep the
+   package names sorted and run the check printed by the generator.
+7. Review the generated diff and run package verification.
 
 Before removing a package, search for consumers outside TypeScript, including
 workflow filters, command entry points and scripts that open files by path.
