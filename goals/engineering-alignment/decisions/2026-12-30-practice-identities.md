@@ -13,3 +13,10 @@ The domain naming rule requires a lower-case module name. Use
 directly under a slice. Other workspaces keep the composer filename. The
 registry check accepts one location per workspace and still rejects foreign
 slugs. The private module adds no public entry point.
+
+Shared domain owns its own composer. Four stored schemas still carry the
+law-practice namespace. Keep their original annotations in a closed set in
+the private module so consumers cannot mint other law-practice names through
+shared domain. The nine schema tests pin the symbol, title, identifier, IRI
+and CURIE independently of the module. To reverse the shared change, restore
+the registry imports and annotation calls together, keeping the tests.

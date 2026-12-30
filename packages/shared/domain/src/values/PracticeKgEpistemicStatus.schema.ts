@@ -1,7 +1,6 @@
-import { $LawPracticeDomainId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 
-const $I = $LawPracticeDomainId.create("values/PracticeKgEpistemicStatus")
+import { StoredIdentity } from "../internal/identity.ts"
 
 /**
  * Epistemic labels stored on practice knowledge-graph projections.
@@ -35,11 +34,10 @@ export const PracticeKgEpistemicStatus = LiteralKit([
   "candidate-unreviewed",
   "mention-derived",
   "recycled-unverified"
-]).pipe(
-  $I.annoteSchema("PracticeKgEpistemicStatus", {
-    description: "Authority label distinguishing deterministic spine rows from candidate claims."
-  })
-)
+]).annotate({
+  description: "Authority label distinguishing deterministic spine rows from candidate claims.",
+  ...StoredIdentity.PracticeKgEpistemicStatus
+})
 
 /**
  * **Example** (Check settled status)

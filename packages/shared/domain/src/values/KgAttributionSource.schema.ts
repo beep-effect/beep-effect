@@ -1,7 +1,6 @@
-import { $LawPracticeDomainId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 
-const $I = $LawPracticeDomainId.create("values/KgAttributionSource")
+import { StoredIdentity } from "../internal/identity.ts"
 
 /**
  * How a node earned its family, docket, or client attribution.
@@ -61,11 +60,10 @@ export const KgAttributionSource = LiteralKit([
   "mention-dominance",
   "subject-reference",
   "mention"
-]).pipe(
-  $I.annoteSchema("KgAttributionSource", {
-    description: "Closed attribution-source domain explaining why a graph node sits where it sits."
-  })
-)
+]).annotate({
+  description: "Closed attribution-source domain explaining why a graph node sits where it sits.",
+  ...StoredIdentity.KgAttributionSource
+})
 
 /**
  * **Example** (Type evidence-backed sources)
