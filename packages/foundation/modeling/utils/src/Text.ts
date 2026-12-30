@@ -77,6 +77,9 @@ const lineBreakWidth = (text: string, index: number, pairEnd: number, unicodeSep
  * keeps it inside, so an offset between `\r` and `\n` lands at character 0
  * of the next line instead of -1.
  *
+ * The offset counts code units in `text`. The grammar controls extra separators and CRLF lookahead.
+ * Both `line` and `character` start at zero.
+ *
  * **Example** (Locate offsets under two newline grammars)
  *
  * ```ts import.meta.vitest name="Locate offsets under two newline grammars"
@@ -86,9 +89,6 @@ const lineBreakWidth = (text: string, index: number, pairEnd: number, unicodeSep
  * lineCharacterAt(3, { crlfLookahead: "prefix" })("ab\r\ncd") // => { line: 1, character: 0 }
  * lineCharacterAt("a\u2028b", 2, { unicodeSeparators: true }) // => { line: 1, character: 0 }
  * ```
- *
- * The offset counts code units in `text`. The grammar controls extra separators and CRLF lookahead.
- * Both `line` and `character` start at zero.
  *
  * @category utilities
  */
@@ -126,6 +126,9 @@ export const lineCharacterAt: {
  * the text once; each lookup searches the recorded line breaks in logarithmic
  * time. The returned function owns its index and does not rescan the source.
  *
+ * The lookup shares the source text across queries and uses the same newline and CRLF lookahead rules
+ * as `lineCharacterAt`. Each lookup is independent.
+ *
  * **Example** (Locate several diagnostics in one source)
  *
  * ```ts import.meta.vitest name="Locate several diagnostics in one source"
@@ -135,9 +138,6 @@ export const lineCharacterAt: {
  * position(3) // => { line: 1, character: 0 }
  * position(5) // => { line: 1, character: 1 }
  * ```
- *
- * The lookup shares the source text across queries and uses the same newline and CRLF lookahead rules
- * as `lineCharacterAt`. Each lookup is independent.
  *
  * @category utilities
  */

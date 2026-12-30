@@ -62,6 +62,9 @@ export type CapAssertion = {
  * Internal caps come from code, so a NaN, fractional or non-positive cap is a
  * wiring bug: a defect, never coerced or clamped.
  *
+ * The dual assertion accepts `(name, value)`. The failure message starts with the package name `owner`.
+ * The defect carries the tagged error that `onInvalid` builds from this message.
+ *
  * **Example** (Validate a cap in both call forms)
  *
  * ```ts
@@ -75,9 +78,6 @@ export type CapAssertion = {
  * console.log(assertCap("maxDepth", 256)) // 256
  * console.log(assertCap(64)("maxDepth")) // 64
  * ```
- *
- * The dual assertion accepts `(name, value)`. The failure message starts with the package name `owner`.
- * The defect carries the tagged error that `onInvalid` builds from this message.
  *
  * @category validation
  */

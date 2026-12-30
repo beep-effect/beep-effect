@@ -113,6 +113,8 @@ export class RuntimeEnv extends S.Opaque<RuntimeEnv, { readonly brand: unique sy
    * record. An `undefined` or empty value reads as unset, under every caller. Use it where a service is in the
    * way: a long-lived host that holds its own environment record, or a renderer with no Effect context.
    *
+   * Supply `env` as a record mapping variable names to values.
+   *
    * **Example** (Treat an empty agent variable as unset)
    *
    * ```ts
@@ -120,8 +122,6 @@ export class RuntimeEnv extends S.Opaque<RuntimeEnv, { readonly brand: unique sy
    * import * as O from "effect/Option";
    * console.log(O.isNone(RuntimeEnv.fromRecord({ AI_AGENT: "" }).agent)) // true
    * ```
-   *
-   * Supply `env` as a record mapping variable names to values.
    *
    * @category constructors
    */
@@ -268,6 +268,8 @@ export class CurrentRuntimeEnv extends Context.Service<CurrentRuntimeEnv, Runtim
    * and a provider is read again each time the layer is used. A record is read when the layer is built, never
    * at the call.
    *
+   * Use a record of variable names and values or a `ConfigProvider` as the source.
+   *
    * **Example** (Read an explicit agent record)
    *
    * ```ts
@@ -279,8 +281,6 @@ export class CurrentRuntimeEnv extends Context.Service<CurrentRuntimeEnv, Runtim
    * );
    * console.log(Effect.runSync(program)) // claude
    * ```
-   *
-   * Use a record of variable names and values or a `ConfigProvider` as the source.
    *
    * @category layers
    */
@@ -301,6 +301,8 @@ export class CurrentRuntimeEnv extends Context.Service<CurrentRuntimeEnv, Runtim
   /**
    * A fixed snapshot that never touches `Config`: every field is `None` unless `overrides` sets it.
    *
+   * Supply the fields to set in `overrides`.
+   *
    * **Example** (Default to an absent agent)
    *
    * ```ts
@@ -312,8 +314,6 @@ export class CurrentRuntimeEnv extends Context.Service<CurrentRuntimeEnv, Runtim
    * );
    * console.log(Effect.runSync(program)) // true
    * ```
-   *
-   * Supply the fields to set in `overrides`.
    *
    * @category layers
    */

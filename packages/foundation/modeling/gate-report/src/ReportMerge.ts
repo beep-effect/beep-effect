@@ -93,6 +93,9 @@ const merge = (earlier: GateReport, later: GateReport): GateReport => {
  * branch stay the earlier run's, so the record names the invocation's first
  * run.
  *
+ * Pass the accumulated report as `earlier` and the run that just finished as `later`. The result
+ * includes both.
+ *
  * **Example** (Fold a second run into the first)
  *
  * ```ts
@@ -109,9 +112,6 @@ const merge = (earlier: GateReport, later: GateReport): GateReport => {
  * const merged = mergeReports(run("r1", 10), run("r2", 5));
  * console.log(merged.runId, merged.durationMs, merged.totals.collected); // r1 15 2
  * ```
- *
- * Pass the accumulated report as `earlier` and the run that just finished as `later`. The result
- * includes both.
  *
  * @category combinators
  */

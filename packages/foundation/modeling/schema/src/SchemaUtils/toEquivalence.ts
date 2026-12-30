@@ -19,6 +19,8 @@ import type * as Equivalence from "effect/Equivalence"
  * equivalence, so every consumer shares this one value instead of repeating
  * the `() => () => true` arrows at each field.
  *
+ * Returns an equivalence that reports every pair of values as equal.
+ *
  * **Example** (Exclude a cause from error identity)
  *
  * ```ts import.meta.vitest name="Exclude a cause from error identity"
@@ -34,8 +36,6 @@ import type * as Equivalence from "effect/Equivalence"
  * same({ url: "a", cause: new Error("first") }, { url: "a", cause: new Error("second") }) // => true
  * same({ url: "a", cause: new Error("first") }, { url: "b", cause: new Error("first") }) // => false
  * ```
- *
- * Returns an equivalence that reports every pair of values as equal.
  *
  * @category utilities
  */

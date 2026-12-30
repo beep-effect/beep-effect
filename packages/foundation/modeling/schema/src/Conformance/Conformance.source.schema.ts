@@ -18,6 +18,8 @@ const $I = $SchemaId.create("Conformance/source")
 /**
  * Full immutable Git object identifier using the widely deployed SHA-1 or SHA-256 widths.
  *
+ * Decoded object identifiers use lowercase hexadecimal text so one Git object has one encoded identity.
+ *
  * **Example** (Decode a Git object identifier)
  *
  * ```ts import.meta.vitest name="Decode a Git object identifier"
@@ -28,8 +30,6 @@ const $I = $SchemaId.create("Conformance/source")
  * const result = S.decodeUnknownResult(GitObjectId)("1ed08f66df016a18c6d7d56bd97aa778912cb37b")
  * Result.isSuccess(result) // => true
  * ```
- *
- * Decoded object identifiers use lowercase hexadecimal text so one Git object has one encoded identity.
  *
  * @category specifications
  */

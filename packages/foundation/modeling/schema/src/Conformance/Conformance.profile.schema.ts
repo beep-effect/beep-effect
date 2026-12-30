@@ -38,6 +38,8 @@ const ConformanceProfileValue = ConformanceProfileFields.check(ConformanceProfil
 /**
  * Versioned set of sources and invariants implemented as one conformance profile.
  *
+ * Source and invariant identifiers are unique within the profile.
+ *
  * **Example** (Decode a CommonMark profile)
  *
  * ```ts import.meta.vitest name="Decode a CommonMark profile"
@@ -56,8 +58,6 @@ const ConformanceProfileValue = ConformanceProfileFields.check(ConformanceProfil
  *
  * Result.isSuccess(result) // => true
  * ```
- *
- * Source and invariant identifiers are unique within the profile.
  *
  * @category specifications
  */

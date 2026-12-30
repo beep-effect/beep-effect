@@ -41,6 +41,11 @@ const $I = $SchemaId.create("CanonicalHashSet")
  * keeps each once. Encoding sorts by UTF-16 code units, the order RFC 8785
  * uses for object keys. Equivalence is set equality.
  *
+ * - `Item` — The member schema. Its encoded side is a string.
+ * - `item` — The member schema.
+ *
+ * Returns a codec from a sorted array of encoded members to a `HashSet`.
+ *
  * **Example** (Encode two orderings alike)
  *
  * ```ts import.meta.vitest name="Encode two orderings alike"
@@ -55,11 +60,6 @@ const $I = $SchemaId.create("CanonicalHashSet")
  * Result.getOrThrow(encode(HashSet.make("b", "a", "c"))) // => ["a", "b", "c"]
  * Result.getOrThrow(encode(HashSet.make("c", "a", "b", "a"))) // => ["a", "b", "c"]
  * ```
- *
- * - `Item` — The member schema. Its encoded side is a string.
- * - `item` — The member schema.
- *
- * Returns a codec from a sorted array of encoded members to a `HashSet`.
  *
  * @category combinators
  */

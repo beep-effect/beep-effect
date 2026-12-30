@@ -186,6 +186,8 @@ export const fromDate: (date: Date) => LocalDate = flow(DateTime.fromDateUnsafe,
 /**
  * Get today's UTC date as an `Effect` using the Clock service, testable with `TestClock`.
  *
+ * Reads the Effect Clock service and returns the current UTC calendar date.
+ *
  * **Example** (Get today via Effect)
  *
  * ```ts
@@ -195,8 +197,6 @@ export const fromDate: (date: Date) => LocalDate = flow(DateTime.fromDateUnsafe,
  * const date = await Effect.runPromise(todayEffect)
  * console.log(date.year > 0)
  * ```
- *
- * Reads the Effect Clock service and returns the current UTC calendar date.
  *
  * @category constructors
  */

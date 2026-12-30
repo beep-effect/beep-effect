@@ -578,6 +578,8 @@ export class CliLog {
    *
    * Without a `CurrentRuntimeEnv` around the layer, `"auto"` does not neutralize: see {@link CliLogOptions.runtimeEnv}.
    *
+   * - `options` — the level, the env var, the format, the `CliLogger` options and the optional file sink
+   *
    * **Example** (Construct json diagnostics)
    *
    * ```ts
@@ -587,8 +589,6 @@ export class CliLog {
    * const live = CliLog.layer({ format: "json", level: "Debug" })
    * console.log(Layer.isLayer(live)) // true
    * ```
-   *
-   * - `options` — the level, the env var, the format, the `CliLogger` options and the optional file sink
    *
    * @category layers
    */
@@ -602,6 +602,8 @@ export class CliLog {
    *
    * Without a `CurrentRuntimeEnv` around the layer, `"auto"` does not neutralize: see {@link CliLogOptions.runtimeEnv}.
    *
+   * - `options` — the level, the env var, the `CliLogger` options and the file sink
+   *
    * **Example** (Construct json diagnostics with a file sink)
    *
    * ```ts
@@ -611,8 +613,6 @@ export class CliLog {
    * const live = CliLog.layer({ format: "json", level: "Debug", file: { path: "/tmp/tool.ndjson" } })
    * console.log(Layer.isLayer(live)) // true
    * ```
-   *
-   * - `options` — the level, the env var, the `CliLogger` options and the file sink
    *
    * @category layers
    */
@@ -626,6 +626,8 @@ export class CliLog {
    *
    * Without a `CurrentRuntimeEnv` around the layer, `"auto"` does not neutralize: see {@link CliLogOptions.runtimeEnv}.
    *
+   * - `options` — the level, the env var and the `CliLogger` options
+   *
    * **Example** (Construct pretty diagnostics)
    *
    * ```ts
@@ -635,8 +637,6 @@ export class CliLog {
    * const live = CliLog.layer({ format: "pretty", level: "Debug" })
    * console.log(Layer.isLayer(live)) // true
    * ```
-   *
-   * - `options` — the level, the env var and the `CliLogger` options
    *
    * @category layers
    */
@@ -650,6 +650,8 @@ export class CliLog {
    *
    * Without a `CurrentRuntimeEnv` around the layer, `"auto"` does not neutralize: see {@link CliLogOptions.runtimeEnv}.
    *
+   * - `options` — the level, the env var, the `CliLogger` options and the file sink
+   *
    * **Example** (Construct pretty diagnostics with a file sink)
    *
    * ```ts
@@ -659,8 +661,6 @@ export class CliLog {
    * const live = CliLog.layer({ format: "pretty", level: "Debug", file: { path: "/tmp/tool.ndjson" } })
    * console.log(Layer.isLayer(live)) // true
    * ```
-   *
-   * - `options` — the level, the env var, the `CliLogger` options and the file sink
    *
    * @category layers
    */
@@ -674,6 +674,8 @@ export class CliLog {
    *
    * Without a `CurrentRuntimeEnv` around the layer, `"auto"` does not neutralize: see {@link CliLogOptions.runtimeEnv}.
    *
+   * - `options` — the level, the env var, the format and the `CliLogger` options
+   *
    * **Example** (Construct auto diagnostics)
    *
    * ```ts
@@ -683,8 +685,6 @@ export class CliLog {
    * const live = CliLog.layer({ format: "auto", level: "Debug" })
    * console.log(Layer.isLayer(live)) // true
    * ```
-   *
-   * - `options` — the level, the env var, the format and the `CliLogger` options
    *
    * @category layers
    */
@@ -698,6 +698,8 @@ export class CliLog {
    *
    * Without a `CurrentRuntimeEnv` around the layer, `"auto"` does not neutralize: see {@link CliLogOptions.runtimeEnv}.
    *
+   * - `options` — the level, the env var, the format, the `CliLogger` options and the file sink
+   *
    * **Example** (Construct auto diagnostics with a file sink)
    *
    * ```ts
@@ -707,8 +709,6 @@ export class CliLog {
    * const live = CliLog.layer({ format: "auto", level: "Debug", file: { path: "/tmp/tool.ndjson" } })
    * console.log(Layer.isLayer(live)) // true
    * ```
-   *
-   * - `options` — the level, the env var, the format, the `CliLogger` options and the file sink
    *
    * @category layers
    */
@@ -835,6 +835,11 @@ export class CliLog {
    * `warning`'s, `Info` below, so a custom status follows its own rank. Pass `level` to choose it, and `indent` (a
    * number of spaces, or a string, sanitised) to start the line inside an indented block: `    ✗ error   x: red`.
    *
+   * - `vocab` — the vocabulary the status belongs to
+   * - `name` — the status
+   * - `text` — the text after the glyph, sanitised
+   * - `options` — the level to log at, and the indent before the glyph
+   *
    * **Example** (Log a themed failure status)
    *
    * ```ts
@@ -848,11 +853,6 @@ export class CliLog {
    * const program = reportError("config", "invalid")
    * console.log(Effect.isEffect(program)) // true
    * ```
-   *
-   * - `vocab` — the vocabulary the status belongs to
-   * - `name` — the status
-   * - `text` — the text after the glyph, sanitised
-   * - `options` — the level to log at, and the indent before the glyph
    *
    * @category utilities
    */
@@ -898,6 +898,8 @@ export class CliLog {
    *
    * Shown as `[name]` in pretty output and as `annotations.component` in NDJSON.
    *
+   * - `name` — the component
+   *
    * **Example** (Annotate a synchronization log)
    *
    * ```ts
@@ -907,8 +909,6 @@ export class CliLog {
    * const program = Effect.log("synced").pipe(CliLog.component("sync"))
    * console.log(Effect.isEffect(program)) // true
    * ```
-   *
-   * - `name` — the component
    *
    * @category utilities
    */

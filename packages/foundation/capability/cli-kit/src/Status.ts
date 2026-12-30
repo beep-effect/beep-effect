@@ -166,6 +166,8 @@ export class Status<Names extends string> {
   /**
    * The core vocabulary plus `extra`; an entry that reuses a core name replaces it.
    *
+   * - `extra` — the statuses to add, by name
+   *
    * **Example** (Extend the core vocabulary)
    *
    * ```ts
@@ -174,8 +176,6 @@ export class Status<Names extends string> {
    * const vocab = Status.extend({ timeout: { glyph: "⏱", ascii: "[time]", token: "warning", rank: 85 } })
    * console.log(vocab.worst(["success", "timeout"])) // timeout
    * ```
-   *
-   * - `extra` — the statuses to add, by name
    *
    * @category constructors
    */
@@ -186,6 +186,8 @@ export class Status<Names extends string> {
   /**
    * This vocabulary plus `extra`; an entry that reuses a name replaces it.
    *
+   * - `extra` — the statuses to add, by name
+   *
    * **Example** (Override a vocabulary entry)
    *
    * ```ts
@@ -194,8 +196,6 @@ export class Status<Names extends string> {
    * const vocab = Status.core.extend({ warning: { glyph: "?", ascii: "[warn]", token: "warning", rank: 5 } })
    * console.log(vocab.def("warning").rank) // 5
    * ```
-   *
-   * - `extra` — the statuses to add, by name
    *
    * @category combinators
    */
@@ -211,6 +211,8 @@ export class Status<Names extends string> {
    * A name the vocabulary does not have is a defect: it throws an `Error` naming it and the names that exist. The
    * types already reject one, so it is reachable only through a cast.
    *
+   * - `name` — a name in this vocabulary
+   *
    * **Example** (Read a status definition)
    *
    * ```ts
@@ -218,8 +220,6 @@ export class Status<Names extends string> {
    *
    * console.log(Status.core.def("success").ascii) // [ok]
    * ```
-   *
-   * - `name` — a name in this vocabulary
    *
    * @category getters
    */
@@ -242,6 +242,8 @@ export class Status<Names extends string> {
    * `token` given as a `Style` keeps its own identity. Throws on an unknown name, as {@link Status.def} does;
    * storing an empty definition in a document instead would fail far from the cause.
    *
+   * - `name` — a name in this vocabulary
+   *
    * **Example** (Store a copied definition)
    *
    * ```ts
@@ -250,8 +252,6 @@ export class Status<Names extends string> {
    * const snapshot = Status.core.resolve("success")
    * console.log(snapshot === Status.core.def("success")) // false
    * ```
-   *
-   * - `name` — a name in this vocabulary
    *
    * @category getters
    */
@@ -269,6 +269,9 @@ export class Status<Names extends string> {
    * sequences and control characters in a vocabulary's glyph are removed, so a glyph built from data cannot paint the
    * terminal, plant a hyperlink or move the cursor. Every kit path that draws a status glyph takes it from here.
    *
+   * - `name` — a name in this vocabulary
+   * - `glyphs` — the glyph set, such as `Glyphs.unicode`, `Glyphs.ascii` or a theme's
+   *
    * **Example** (Choose an ASCII status glyph)
    *
    * ```ts
@@ -278,9 +281,6 @@ export class Status<Names extends string> {
    *
    * console.log(Status.core.glyph("success", Glyphs.ascii)) // [ok]
    * ```
-   *
-   * - `name` — a name in this vocabulary
-   * - `glyphs` — the glyph set, such as `Glyphs.unicode`, `Glyphs.ascii` or a theme's
    *
    * @category formatting
    */
@@ -302,6 +302,8 @@ export class Status<Names extends string> {
    * {@link Status.worstOption}. They are two methods because a literal and an array variable are the same
    * array at runtime, so one method could not return a name for one and an `Option` for the other.
    *
+   * - `names` — the statuses to compare
+   *
    * **Example** (Compare severity and preserve tie order)
    *
    * ```ts
@@ -310,8 +312,6 @@ export class Status<Names extends string> {
    * console.log(Status.core.worst(["success", "skip"])) // skip
    * console.log(Status.core.worst(["warning", "warning"])) // warning
    * ```
-   *
-   * - `names` — the statuses to compare
    *
    * @category folding
    */
@@ -328,6 +328,8 @@ export class Status<Names extends string> {
    * the worst, a tie going to the one that comes first in `names`. Rank is severity, not an aggregation policy; see
    * {@link Status.worst}.
    *
+   * - `names` — the statuses to compare
+   *
    * **Example** (Handle an empty status list)
    *
    * ```ts
@@ -338,8 +340,6 @@ export class Status<Names extends string> {
    * console.log(O.isNone(Status.core.worstOption([]))) // true
    * console.log(O.getOrElse(Status.core.worstOption(["success", "failure"]), () => "empty")) // failure
    * ```
-   *
-   * - `names` — the statuses to compare
    *
    * @category folding
    */
