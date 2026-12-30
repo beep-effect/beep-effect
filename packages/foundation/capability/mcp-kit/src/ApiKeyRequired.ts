@@ -29,9 +29,8 @@ import * as Result from "effect/Result"
 import * as S from "effect/Schema"
 import { CallToolResult } from "effect/ai/McpSchema"
 
-import { $McpKitId } from "@beep/identity/packages"
-
 import { SourceAuthRegistration } from "./SourceAuth.ts"
+import { $McpKitId } from "./internal/McpKitId.ts"
 
 const UnknownJson = S.fromJsonString(S.Unknown)
 
@@ -80,7 +79,6 @@ type ApiKeyRequiredFailureParamsInput = Exclude<(typeof ApiKeyRequiredFailurePar
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ApiKeyRequiredFailure extends S.Opaque<ApiKeyRequiredFailure, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -138,7 +136,6 @@ export class ApiKeyRequiredFailure extends S.Opaque<ApiKeyRequiredFailure, { rea
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const apiKeyRequiredFailure = (params: ApiKeyRequiredFailureParamsInput): ApiKeyRequiredFailure =>
   ApiKeyRequiredFailure.forTool(params)
@@ -156,7 +153,6 @@ export const apiKeyRequiredFailure = (params: ApiKeyRequiredFailureParamsInput):
  * ```
  *
  * @category guards
- * @since 0.0.0
  */
 export const isApiKeyRequiredFailure = S.is(ApiKeyRequiredFailure)
 
@@ -176,7 +172,6 @@ export const isApiKeyRequiredFailure = S.is(ApiKeyRequiredFailure)
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ToolHandlerPayload extends S.Opaque<ToolHandlerPayload, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -225,7 +220,6 @@ export class ToolHandlerPayload extends S.Opaque<ToolHandlerPayload, { readonly 
  * ```
  *
  * @category error-handling
- * @since 0.0.0
  */
 export const translateApiKeyRequired = (payload: ToolHandlerPayload): O.Option<CallToolResult> =>
   isApiKeyRequiredFailure(payload.result)

@@ -49,7 +49,6 @@ import { SourceAuthDecision, decideSourceAuthMount } from "./SourceAuth.ts"
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export interface GatedLayer<ROut, E, RIn> {
   /**
@@ -86,7 +85,6 @@ export interface GatedLayer<ROut, E, RIn> {
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const gatedLayer: {
   <ROut, E, RIn>(registration: SourceAuthRegistration, layer: Layer.Layer<ROut, E, RIn>): GatedLayer<ROut, E, RIn>
@@ -133,7 +131,6 @@ export const gatedLayer: {
  * ```
  *
  * @category combinators
- * @since 0.0.0
  */
 export const composeGatedLayers = <E = never, RIn = never>(
   ...entries: ReadonlyArray<GatedLayer<never, E, RIn>>
