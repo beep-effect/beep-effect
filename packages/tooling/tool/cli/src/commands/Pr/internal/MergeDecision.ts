@@ -202,6 +202,7 @@ export class MergeGateRead extends S.Opaque<MergeGateRead, { readonly brand: uni
     requiredContexts: S.NonEmptyString.pipe(S.Array, S.Option),
     checkRuns: S.Array(MergeGateCheckRun),
     window: YeetReviewWindow,
+    queue: S.optional(S.Struct({ reviewedHead: S.Option(S.NonEmptyString) })),
     unresolvedThreads: S.Option(S.Finite),
     squashCommitlint: SquashCommitlintReport,
     readAt: S.DateTimeUtcFromString,
@@ -583,7 +584,7 @@ const windowStep = ({ read, options }: MergeGateInput): Result.Result<number, Me
   if (window._tag === "unknown") {
     return Result.fail(hold(read.prNumber, "review-window-unknown", renderYeetReviewWindow(window)))
   }
-  if (window._tag === "open") {
+  if (window._tag === "open" && !(read.queue !== undefined && O.contains(read.queue.reviewedHead, read.headSha))) {
     return Result.fail(hold(read.prNumber, "review-window-open", renderYeetReviewWindow(window)))
   }
   return Result.succeed(
@@ -698,7 +699,7 @@ export const mergeGateHolds = (input: MergeGateInput): ReadonlyArray<MergeGateHo
  * replacing run finished, `required-pending` otherwise); every other
  * check complete and
  * green unless tolerated with an attribution; review window known and
- * elapsed; thread count known and zero. The order puts
+ * elapsed or an exact-head Greptile review for a queued branch; thread count known and zero. The order puts
  * the cheap structural refusals first and the two judgment calls (window,
  * threads) last, matching the hand-run gate.
  *
