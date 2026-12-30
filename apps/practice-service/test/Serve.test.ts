@@ -20,10 +20,13 @@ import * as Ref from "effect/Ref"
 import * as Runtime from "effect/Runtime"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
+import * as Digest from "effect/crypto/Digest"
 import * as FetchHttpClient from "effect/http/FetchHttpClient"
 import * as HttpClient from "effect/http/HttpClient"
 import * as HttpRouter from "effect/http/HttpRouter"
 import * as HttpServer from "effect/http/HttpServer"
+import * as Reactivity from "effect/reactivity/Reactivity"
+import * as SqlClient from "effect/sql/SqlClient"
 import * as TestClock from "effect/testing/TestClock"
 
 import { isCurrentReviewItem } from "@beep/law-practice-domain/values/ReviewItem"
@@ -36,7 +39,10 @@ import {
 } from "@beep/law-practice-use-cases/DocketIntake"
 import { OpenItems } from "@beep/law-practice-use-cases/ReviewHub"
 import { McpHttpProtocolOptions, connect, layerProtocolHttp } from "@beep/mcp-kit/client"
+import { Judgment, RecordVerdict } from "@beep/review-domain"
+import { openVerdictWriter, resumeVerdictImport, sealVerdictJournal } from "@beep/review-host"
 import { LocalDate } from "@beep/schema/LocalDate"
+import * as Sqlite from "@beep/sqlite"
 import { it } from "@beep/test-runner"
 
 import { serve } from "@/Serve"
@@ -259,8 +265,10 @@ describe("@beep/practice-service serve", () => {
     )
   })
 
-  it.layer(Layer.merge(serveLayer(hubEnv), Platform), { timeout: "20 seconds" })((it) => {
-    it.effect("honors a claim present before startup when the hub retries its bind", () =>
+  it.layer(Layer.mergeAll(serveLayer(hubEnv), Platform, Reactivity.layer, Digest.layerWebCrypto), {
+    timeout: "20 seconds"
+  })((it) => {
+    it.effect("honors a pre-start claim across bind retry and locks the restored journal revision", () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem
         const path = yield* Path.Path
@@ -287,12 +295,49 @@ describe("@beep/practice-service serve", () => {
         const owner = yield* fs.readFileString(claim)
         expect(intact).toBe(history)
         expect(owner).toBe("synthetic owner")
+        const original = yield* fs.readFile(file)
+        const bytes = new Uint8Array(original)
+        const digest = yield* Digest.Digest
+        const sha256 = yield* digest.digestHex(Digest.sha256, bytes)
+        const input = { bytes, source: { identity: "synthetic", size: bytes.length, sha256 } }
+        const sql = yield* Sqlite.make({ filename: path.join(dir, "candidate.sqlite") })
+        const sealed = yield* Effect.gen(function* () {
+          yield* resumeVerdictImport({ ...input, limit: 1 })
+          const writer = yield* openVerdictWriter(input)
+          const judgment = Judgment.make({
+            itemId: "kg-answer:1",
+            batchId: "A",
+            verdict: "withdrawn",
+            recordedAt: 400,
+            note: O.none()
+          })
+          const command = RecordVerdict.make({ judgment })
+          const receipt = yield* writer.send("withdraw", command)
+          expect(receipt).toMatchObject({ _tag: "Accepted", position: 2, event: { revision: 8 } })
+          const blocked = yield* lock
+          expect(blocked.isError).toBe(true)
+          const output = yield* sealVerdictJournal(input)
+          const stale = yield* Effect.flip(writer.send("late", command))
+          expect(stale).toMatchObject({ _tag: "VerdictWriterError", reason: "Fenced" })
+          return output
+        }).pipe(Effect.provideService(SqlClient.SqlClient, sql))
+        const staged = path.join(dir, "sealed.jsonl")
+        yield* fs.writeFile(staged, sealed, { flag: "wx" })
+        const frozen = yield* fs.readFileString(file)
+        expect(frozen).toBe(history)
+        yield* fs.rename(staged, file)
+        const stillHeld = yield* lock
+        expect(stillHeld.isError).toBe(true)
+        const restored = yield* fs.readFileString(file)
+        expect(restored).toBe(
+          `${history}{"itemId":"kg-answer:1","batchId":"A","verdict":"withdrawn","recordedAt":400,"revision":8}\n`
+        )
         yield* fs.remove(claim)
         const accepted = yield* lock
         expect(accepted.isError).toBe(false)
         const saved = yield* fs.readFileString(file)
         expect(saved).toBe(
-          `${history}{"itemId":"kg-answer:1","batchId":"A","verdict":"right","revision":8,"recordedAt":200,"lockedAt":30000}\n`
+          `${restored}{"itemId":"kg-answer:1","batchId":"A","verdict":"withdrawn","revision":9,"recordedAt":400,"lockedAt":30000}\n`
         )
         const released = yield* fs.exists(claim)
         expect(released).toBe(false)
