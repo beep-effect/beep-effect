@@ -32,7 +32,9 @@
     "packages/tooling/*/*/src/internal/**",
     "!packages/tooling/library/codegen-kit/src/internal/**",
     "!packages/tooling/library/mcpb-kit/src/internal/**",
-    "!packages/tooling/library/repo-gate-record/src/internal/**"
+    "!packages/tooling/library/repo-gate-record/src/internal/**",
+    "!packages/tooling/library/repo-utils/src/internal/**",
+    "!packages/tooling/library/repo-gate-run/src/internal/**"
   ],
   "rules": {},
   "overrides": [
@@ -107,7 +109,9 @@
       "files": [
         "packages/tooling/library/codegen-kit/src/**/*.{ts,tsx}",
         "packages/tooling/library/mcpb-kit/src/**/*.{ts,tsx}",
-        "packages/tooling/library/repo-gate-record/src/**/*.{ts,tsx}"
+        "packages/tooling/library/repo-gate-record/src/**/*.{ts,tsx}",
+        "packages/tooling/library/repo-utils/src/**/*.{ts,tsx}",
+        "packages/tooling/library/repo-gate-run/src/**/*.{ts,tsx}"
       ],
       "rules": {
         "beep/require-param": "off",

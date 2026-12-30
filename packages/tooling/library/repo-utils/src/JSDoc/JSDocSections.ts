@@ -32,7 +32,6 @@ const $I = $RepoUtilsId.create("JSDoc/JSDocSections")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class RawJSDocSpan extends S.Opaque<RawJSDocSpan, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -74,7 +73,6 @@ const fenceState = (line: string, openFence: string | undefined): readonly [stri
  * ```
  *
  * @category parsing
- * @since 0.0.0
  */
 export const fencedLineState: {
   (openFence: string | undefined): (line: string) => readonly [string | undefined, boolean]
@@ -123,10 +121,10 @@ const lineStartBefore = (sourceText: string, index: number): number => {
  * console.log(jsdocCommentsFromSource("/** Documentation. *" + "/\nexport const value = 1").length) // 1
  * ```
  *
- * @param sourceText - Full TypeScript source text to scan.
- * @returns Each line-leading comment from its opening delimiter through its closing delimiter, in source order; an unterminated block runs to the end of the text.
+ * - `sourceText` — Full TypeScript source text to scan.
+ * - **Result** — Each line-leading comment from its opening delimiter through its closing delimiter, in source order; an unterminated block runs to the end of the text.
+ *
  * @category parsing
- * @since 0.0.0
  */
 export const jsdocCommentsFromSource = (sourceText: string): ReadonlyArray<string> => {
   const comments: Array<string> = []
@@ -172,10 +170,10 @@ export const jsdocCommentsFromSource = (sourceText: string): ReadonlyArray<strin
  * console.log(rawJSDocSpans("/** Documentation. *" + "/")[0]?.start) // 0
  * ```
  *
- * @param sourceText - Full TypeScript source text to scan.
- * @returns Spans in source order whose `start` and `end` offsets slice `sourceText` back to each block's text.
+ * - `sourceText` — Full TypeScript source text to scan.
+ * - **Result** — Spans in source order whose `start` and `end` offsets slice `sourceText` back to each block's text.
+ *
  * @category parsing
- * @since 0.0.0
  */
 export const rawJSDocSpans = (sourceText: string): ReadonlyArray<RawJSDocSpan> => {
   const spans: Array<RawJSDocSpan> = []
@@ -262,10 +260,10 @@ const nodeNameReaders: ReadonlyArray<NodeNameReader> = [
  * // "value"
  * ```
  *
- * @param node - Declaration, member, or statement node that can carry a JSDoc block.
- * @returns The declared name, `"constructor"` for constructors, `"<default>"` for default and anonymous exports, or `None` for node kinds that do not own documentation.
+ * - `node` — Declaration, member, or statement node that can carry a JSDoc block.
+ * - **Result** — The declared name, `"constructor"` for constructors, `"<default>"` for default and anonymous exports, or `None` for node kinds that do not own documentation.
+ *
  * @category getters
- * @since 0.0.0
  */
 export const ownJSDocNodeName = (node: Node): O.Option<string> => A.findFirst(nodeNameReaders, (reader) => reader(node))
 
@@ -305,10 +303,10 @@ const recordBindingElementOwner = (node: Node, owners: MutableHashMap.MutableHas
  * console.log(MutableHashMap.size(jsdocOwnersByStart(source)) > 0) // true
  * ```
  *
- * @param sourceFile - ts-morph source file whose descendants are walked.
- * @returns A fresh map from each JSDoc block's start offset to the outermost node that owns it; destructured binding elements are included.
+ * - `sourceFile` — ts-morph source file whose descendants are walked.
+ * - **Result** — A fresh map from each JSDoc block's start offset to the outermost node that owns it; destructured binding elements are included.
+ *
  * @category parsing
- * @since 0.0.0
  */
 export const jsdocOwnersByStart = (sourceFile: SourceFile): MutableHashMap.MutableHashMap<number, Node> => {
   const owners = MutableHashMap.empty<number, Node>()
@@ -338,7 +336,6 @@ export const jsdocOwnersByStart = (sourceFile: SourceFile): MutableHashMap.Mutab
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const JSDocSectionName = LiteralKit(["When to use", "Details", "Gotchas", "Example"]).pipe(
   $I.annoteSchema("JSDocSectionName", {
@@ -350,7 +347,6 @@ export const JSDocSectionName = LiteralKit(["When to use", "Details", "Gotchas",
  * Union of the canonical body-section headings: `"When to use"`, `"Details"`, `"Gotchas"`, and `"Example"`.
  *
  * @category models
- * @since 0.0.0
  */
 export type JSDocSectionName = typeof JSDocSectionName.Type
 const isJSDocSectionName = S.is(JSDocSectionName)
@@ -373,7 +369,6 @@ const isJSDocSectionName = S.is(JSDocSectionName)
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class JSDocSection extends S.Opaque<JSDocSection, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -404,7 +399,6 @@ export class JSDocSection extends S.Opaque<JSDocSection, { readonly brand: uniqu
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const jsDocSectionOrder: Record<Exclude<JSDocSectionName, "Example">, number> = {
   "When to use": 0,
@@ -448,7 +442,6 @@ const sectionHeadingPattern = /^\s*\*\*(When to use|Details|Gotchas|Example)\*\*
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ParseJSDocSectionsOptions extends S.Opaque<ParseJSDocSectionsOptions, { readonly brand: unique symbol }>()(
   S.Struct({ commentText: S.String }).pipe(
@@ -469,7 +462,6 @@ export class ParseJSDocSectionsOptions extends S.Opaque<ParseJSDocSectionsOption
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ParseJSDocSectionsResult extends S.Opaque<ParseJSDocSectionsResult, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -502,9 +494,9 @@ export class ParseJSDocSectionsResult extends S.Opaque<ParseJSDocSectionsResult,
  * console.log(parsed.sections[0]?.name) // "Details"
  * ```
  *
- * @returns Body lines up to the first block tag, plus every canonical section found in them; headings quoted inside fenced code are ignored.
+ * - **Result** — Body lines up to the first block tag, plus every canonical section found in them; headings quoted inside fenced code are ignored.
+ *
  * @category parsing
- * @since 0.0.0
  */
 export const parseJSDocSections = ({ commentText }: ParseJSDocSectionsOptions): ParseJSDocSectionsResult => {
   const bodyLines = dropFramingBlankLines(stripCommentFraming(commentText))
@@ -548,9 +540,9 @@ export const parseJSDocSections = ({ commentText }: ParseJSDocSectionsOptions): 
  * console.log(jsDocSectionBodyText(section)) // "First line.\nSecond line."
  * ```
  *
- * @param section - Parsed section whose body lines are joined.
- * @returns The body lines joined with `\n`, without trimming or fence removal.
+ * - `section` — Parsed section whose body lines are joined.
+ * - **Result** — The body lines joined with `\n`, without trimming or fence removal.
+ *
  * @category getters
- * @since 0.0.0
  */
 export const jsDocSectionBodyText = (section: JSDocSection): string => A.join(section.body, "\n")

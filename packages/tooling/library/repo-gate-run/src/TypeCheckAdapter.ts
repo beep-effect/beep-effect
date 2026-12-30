@@ -48,7 +48,6 @@ const $I = $RepoGateRunId.create("TypeCheckAdapter")
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class CheckRun extends S.Opaque<CheckRun, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -82,7 +81,6 @@ export class CheckRun extends S.Opaque<CheckRun, { readonly brand: unique symbol
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class CompilerRun extends S.Opaque<CompilerRun, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -111,7 +109,6 @@ export class CompilerRun extends S.Opaque<CompilerRun, { readonly brand: unique 
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class UnbuiltReference extends S.Opaque<UnbuiltReference, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -146,7 +143,6 @@ export class UnbuiltReference extends S.Opaque<UnbuiltReference, { readonly bran
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class UnbuiltProbe extends S.Opaque<UnbuiltProbe, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -245,10 +241,10 @@ const runEvents = (input: {
  * console.log(events.map((event) => event._tag).join(",")); // RunStarted,UnitQueued,ItemFinished,RunFinished
  * ```
  *
- * @param compiler - the finished compiler run: its exit code, output and units checked
- * @returns the run's events, one item per diagnostic line the compiler printed
+ * - `compiler` — the finished compiler run: its exit code, output and units checked
+ * - **Result** — the run's events, one item per diagnostic line the compiler printed
+ *
  * @category adapters
- * @since 0.0.0
  */
 export const compilerEvents = (compiler: CompilerRun): ReadonlyArray<GateEvent> => {
   const items = pipe(
@@ -293,10 +289,10 @@ export const compilerEvents = (compiler: CompilerRun): ReadonlyArray<GateEvent> 
  * console.log(events.length); // 4
  * ```
  *
- * @param probe - the run and every referenced project with no declaration index
- * @returns the run's events, one TS6305 item per missing declaration index
+ * - `probe` — the run and every referenced project with no declaration index
+ * - **Result** — the run's events, one TS6305 item per missing declaration index
+ *
  * @category adapters
- * @since 0.0.0
  */
 export const unbuiltReferenceEvents = (probe: UnbuiltProbe): ReadonlyArray<GateEvent> =>
   runEvents({

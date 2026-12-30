@@ -201,7 +201,6 @@ const decodeManifest = S.decodeUnknownEffect(
  * ```
  *
  * @category combinators
- * @since 0.0.0
  */
 export const encodePackageJsonCanonicalPrettyEffect: (
   input: unknown

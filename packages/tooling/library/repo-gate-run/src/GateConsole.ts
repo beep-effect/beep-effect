@@ -66,7 +66,6 @@ const $I = $RepoGateRunId.create("GateConsole")
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const agentBudget: ConsoleBudget = ConsoleBudget.make({ maxChars: 8000, maxLineChars: 240, maxDiffLines: 12 })
 
@@ -83,7 +82,6 @@ export const agentBudget: ConsoleBudget = ConsoleBudget.make({ maxChars: 8000, m
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const CLEAR_LINE = "\r\u001b[2K"
 
@@ -105,7 +103,6 @@ export const CLEAR_LINE = "\r\u001b[2K"
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class ConsoleSettings extends S.Opaque<ConsoleSettings, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -145,7 +142,6 @@ export class ConsoleSettings extends S.Opaque<ConsoleSettings, { readonly brand:
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class ConsoleRequest extends S.Opaque<ConsoleRequest, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -172,7 +168,6 @@ export class ConsoleRequest extends S.Opaque<ConsoleRequest, { readonly brand: u
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class ConsoleOutput extends S.Opaque<ConsoleOutput, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -198,7 +193,6 @@ export class ConsoleOutput extends S.Opaque<ConsoleOutput, { readonly brand: uni
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class ProgressSnapshot extends S.Opaque<ProgressSnapshot, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -355,7 +349,6 @@ const progressText = (snapshot: ProgressSnapshot): string =>
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export interface GateConsoleShape {
   readonly progress: (snapshot: ProgressSnapshot) => O.Option<string>
@@ -381,10 +374,10 @@ export interface GateConsoleShape {
  * console.log(console_.render(ConsoleRequest.make({ report })).text); // test @beep/text: PASSED, 3/3 passed (10ms)
  * ```
  *
- * @param settings - the audience, colour level, budget and pointer table to render with
- * @returns the render and progress operations for those settings
+ * - `settings` — the audience, colour level, budget and pointer table to render with
+ * - **Result** — the render and progress operations for those settings
+ *
  * @category constructors
- * @since 0.0.0
  */
 export const makeGateConsole = (settings: ConsoleSettings): GateConsoleShape => {
   const projection = projectionFor(settings.audience)
@@ -422,7 +415,6 @@ export const makeGateConsole = (settings: ConsoleSettings): GateConsoleShape => 
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export class GateConsole extends Context.Service<GateConsole, GateConsoleShape>()($I`GateConsole`) {
   /**
@@ -437,9 +429,9 @@ export class GateConsole extends Context.Service<GateConsole, GateConsoleShape>(
    * console.log(Layer.isLayer(GateConsole.layer(ConsoleSettings.make({ audience: "agent" })))); // true
    * ```
    *
-   * @param settings - for whom, at what colour, under which budget and pointer table
+   * - `settings` — for whom, at what colour, under which budget and pointer table
+   *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layer = (settings: ConsoleSettings): Layer.Layer<GateConsole> =>
     Layer.succeed(GateConsole, GateConsole.of(makeGateConsole(settings)))

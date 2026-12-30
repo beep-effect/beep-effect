@@ -19,10 +19,10 @@ import { Str } from "@beep/utils"
  * console.log(isDoctestSourcePath("packages/example/src/index.d.ts")) // false
  * ```
  *
- * @param file - Repo-relative POSIX path, such as `packages/<name>/src/<file>.ts`.
- * @returns `true` only for `.ts`/`.tsx` sources (not `.d.ts`) under a `packages/` or `apps/` `src/` directory, outside test fixtures, `node_modules`, and `.context`.
+ * - `file` — Repo-relative POSIX path, such as `packages/<name>/src/<file>.ts`.
+ * - **Result** — `true` only for `.ts`/`.tsx` sources (not `.d.ts`) under a `packages/` or `apps/` `src/` directory, outside test fixtures, `node_modules`, and `.context`.
+ *
  * @category predicates
- * @since 0.0.0
  */
 export const isDoctestSourcePath = (file: string): boolean =>
   (Str.endsWith(".ts")(file) || Str.endsWith(".tsx")(file)) &&
@@ -53,7 +53,6 @@ export const isDoctestSourcePath = (file: string): boolean =>
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const doctestSourceMarker = "import.meta." + "vitest"
 
@@ -77,9 +76,9 @@ export const doctestSourceMarker = "import.meta." + "vitest"
  * console.log(doctestFenceInfo("Add numbers").endsWith('name="Add numbers"')) // true
  * ```
  *
- * @param name - Example title placed in the fence's `name` attribute.
- * @returns Fence info string of the form `ts <marker> name="<name>"`.
+ * - `name` — Example title placed in the fence's `name` attribute.
+ * - **Result** — Fence info string of the form `ts <marker> name="<name>"`.
+ *
  * @category formatting
- * @since 0.0.0
  */
 export const doctestFenceInfo = (name: string): string => `ts ${doctestSourceMarker} name="${name}"`

@@ -95,7 +95,6 @@ const currentObservations = (report: GateReport, branch: string, item: Item): Re
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const NO_MAIN_BASELINE = "no hosted main report reaches this lane yet"
 
@@ -270,7 +269,6 @@ const answerOn = Effect.fnUntraced(function* (
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export interface GateHistoryStoreShape {
   readonly answer: (report: GateReport, scope: HistoryScope) => Effect.Effect<HistoryAnswer, GateHistoryError>
@@ -296,11 +294,11 @@ export interface GateHistoryStoreShape {
  * console.log(Effect.isEffect(makeGateHistoryStore(HistoryConfig.make({})))); // true
  * ```
  *
- * @param config - the window, retention and retry configuration
- * @param backend - the persistence, in memory when omitted
- * @returns the store's operations
+ * - `config` — the window, retention and retry configuration
+ * - `backend` — the persistence, in memory when omitted
+ * - **Result** — the store's operations
+ *
  * @category constructors
- * @since 0.0.0
  */
 export const makeGateHistoryStore = Effect.fnUntraced(function* (
   config: HistoryConfig,
@@ -351,7 +349,6 @@ export const makeGateHistoryStore = Effect.fnUntraced(function* (
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export class GateHistoryStore extends Context.Service<GateHistoryStore, GateHistoryStoreShape>()($I`GateHistoryStore`) {
   /**
@@ -367,9 +364,9 @@ export class GateHistoryStore extends Context.Service<GateHistoryStore, GateHist
    * console.log(Layer.isLayer(GateHistoryStore.layerMemory(HistoryConfig.make({ window: 3 })))); // true
    * ```
    *
-   * @param config - the window and retention, the defaults when omitted
+   * - `config` — the window and retention, the defaults when omitted
+   *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layerMemory = (config: HistoryConfig = HistoryConfig.make({})): Layer.Layer<GateHistoryStore> =>
     Layer.effect(GateHistoryStore, Effect.map(makeGateHistoryStore(config), GateHistoryStore.of))
@@ -389,9 +386,9 @@ export class GateHistoryStore extends Context.Service<GateHistoryStore, GateHist
    * console.log(Layer.isLayer(history)); // true
    * ```
    *
-   * @param scope - the branch, head and origin reports are read under
+   * - `scope` — the branch, head and origin reports are read under
+   *
    * @category layers
-   * @since 0.0.0
    */
   static readonly historyLayer = (scope: HistoryScope): Layer.Layer<GateHistory, never, GateHistoryStore> =>
     Layer.effect(

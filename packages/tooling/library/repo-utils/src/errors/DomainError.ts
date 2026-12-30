@@ -5,7 +5,6 @@
  * errors where a more specific error type is not warranted.
  *
  * @category error-handling
- * @since 0.0.0
  */
 
 import { dual } from "effect/Function"
@@ -31,7 +30,6 @@ const $I = $RepoUtilsId.create("errors/DomainError")
  * ```
  *
  * @category error-handling
- * @since 0.0.0
  */
 export class DomainError extends S.TaggedError<DomainError, { readonly brand: unique symbol }>($I`DomainError`)(
   "DomainError",

@@ -38,7 +38,6 @@ const $I = $RepoGateRunId.create("GateHistory")
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class HistoryAnswer extends S.Opaque<HistoryAnswer, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -64,7 +63,6 @@ export class HistoryAnswer extends S.Opaque<HistoryAnswer, { readonly brand: uni
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class HistoryReadError extends S.TaggedError<HistoryReadError, { readonly brand: unique symbol }>(
   $I`HistoryReadError`
@@ -89,7 +87,6 @@ export class HistoryReadError extends S.TaggedError<HistoryReadError, { readonly
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const DEFAULT_HISTORY_DEADLINE_MS = 250
 
@@ -114,7 +111,6 @@ export const DEFAULT_HISTORY_DEADLINE_MS = 250
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export interface GateHistoryShape {
   readonly read: (report: GateReport) => Effect.Effect<HistoryAnswer, HistoryReadError>
@@ -133,7 +129,6 @@ export interface GateHistoryShape {
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export class GateHistory extends Context.Service<GateHistory, GateHistoryShape>()($I`GateHistory`) {
   /**
@@ -149,7 +144,6 @@ export class GateHistory extends Context.Service<GateHistory, GateHistoryShape>(
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layerNone: Layer.Layer<GateHistory> = Layer.succeed(
     GateHistory,
@@ -175,9 +169,9 @@ export class GateHistory extends Context.Service<GateHistory, GateHistoryShape>(
    * console.log(Layer.isLayer(GateHistory.layerTest(answer))); // true
    * ```
    *
-   * @param answer - what every read returns
+   * - `answer` — what every read returns
+   *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layerTest = (answer: HistoryAnswer): Layer.Layer<GateHistory> =>
     Layer.succeed(
@@ -201,9 +195,9 @@ export class GateHistory extends Context.Service<GateHistory, GateHistoryShape>(
    * console.log(Layer.isLayer(GateHistory.layerFailing("store locked"))); // true
    * ```
    *
-   * @param message - the failure every read reports
+   * - `message` — the failure every read reports
+   *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layerFailing = (message: string): Layer.Layer<GateHistory> =>
     Layer.succeed(
@@ -229,9 +223,9 @@ export class GateHistory extends Context.Service<GateHistory, GateHistoryShape>(
    * console.log(Layer.isLayer(layer)); // true
    * ```
    *
-   * @param delay - how long every read takes
+   * - `delay` — how long every read takes
+   *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layerSlow = (delay: Duration.Duration): Layer.Layer<GateHistory> =>
     Layer.succeed(
@@ -269,7 +263,6 @@ export class GateHistory extends Context.Service<GateHistory, GateHistoryShape>(
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const applyLabels: {
   (report: GateReport, labels: HistoryAnswer["labels"]): GateReport
