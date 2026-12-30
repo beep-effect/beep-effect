@@ -441,8 +441,7 @@ const config: OxlintConfig = {
         "packages/foundation/modeling/schema/src/internal/email.ts",
         "packages/tooling/library/repo-workspaces/src/internal/enumerate.ts",
         "packages/foundation/capability/cli-kit/src/internal/displayWidth.ts",
-        "packages/tooling/tool/cli/src/commands/Ci/CiOperational.schemas.ts",
-        "packages/drivers/m365-mcp/src/OutboxAttachmentSource.ts"
+        "packages/tooling/tool/cli/src/commands/Ci/CiOperational.schemas.ts"
       ],
       rules: { "typescript/no-inferrable-types": "off" }
     },
@@ -455,10 +454,7 @@ const config: OxlintConfig = {
       rules: { "no-lone-blocks": "off" }
     },
     {
-      files: [
-        "packages/tooling/test-kit/test-runner/src/internal/volume.ts",
-        "packages/drivers/duckdb/src/DuckDb.service.ts"
-      ],
+      files: ["packages/tooling/test-kit/test-runner/src/internal/volume.ts"],
       rules: { "prefer-const": "off" }
     },
     {
