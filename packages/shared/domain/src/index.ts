@@ -17,7 +17,6 @@
  * ```
  *
  * @category entity-ids
- * @since 0.0.0
  */
 export * as EntityId from "./values/EntityIdValue.id.ts"
 /**
@@ -32,7 +31,6 @@ export * as EntityId from "./values/EntityIdValue.id.ts"
  * ```
  *
  * @category entity-ids
- * @since 0.0.0
  */
 export * as Epistemic from "./identity/Epistemic/index.ts"
 /**
@@ -47,7 +45,6 @@ export * as Epistemic from "./identity/Epistemic/index.ts"
  * ```
  *
  * @category entity-ids
- * @since 0.0.0
  */
 export * as LawPractice from "./identity/LawPractice/index.ts"
 /**
@@ -62,7 +59,6 @@ export * as LawPractice from "./identity/LawPractice/index.ts"
  * ```
  *
  * @category entity-ids
- * @since 0.0.0
  */
 export * as Shared from "./identity/Shared/index.ts"
 /**
@@ -77,8 +73,7 @@ export * as Shared from "./identity/Shared/index.ts"
  * ```
  *
  * @category value-objects
- * @since 0.0.0
  */
-export * as ClaimLifecycle from "./values/ClaimLifecycle/index.ts"
+export * as ClaimLifecycle from "./values/ClaimLifecycle.schema.ts"
 export { KgAttributionSource } from "./values/KgAttributionSource.schema.ts"
 export { PracticeKgEpistemicStatus } from "./values/PracticeKgEpistemicStatus.schema.ts"
