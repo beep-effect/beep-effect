@@ -1969,6 +1969,40 @@ const consoleOutput = Effect.map(TestConsole.logLines, (lines) => A.join(A.filte
 it.layer(Layer.mergeAll(PartitionLaneLayer, NodeStdio.layer, NodeTerminal.layer), { timeout: "10 seconds" })(
   "partition plan command",
   (it) => {
+    it.effect("previews coverage owners without workflow identity, step outputs or task execution", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem
+        const commands = yield* withPartitionShim(
+          { dryRunOutput: turboDryRunOutput("test", []) },
+          ({ commandLogPath }) =>
+            Command.runWith(ciLaneCommand, { version: "0.0.0" })(["test-unit", "--plan-partitions", "--dry-run"]).pipe(
+              Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown({})),
+              Effect.andThen(fs.readFileString(commandLogPath))
+            )
+        )
+        expect(pipe(commands, Str.split("\n"), A.filter(Str.isNonEmpty))).toHaveLength(1)
+        expect(commands).toContain("--dry-run=json")
+        const output = yield* consoleOutput
+        expect(output).toContain('"repo-cli-1"')
+        expect(output).toContain('"law-practice"')
+      })
+    )
+
+    it.effect("requires the workflow output for a hosted plan", () =>
+      Effect.gen(function* () {
+        yield* withPartitionShim({ dryRunOutput: turboDryRunOutput("lint", []) }, () =>
+          Command.runWith(ciLaneCommand, { version: "0.0.0" })(["lint", "--plan-partitions"]).pipe(
+            Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown({})),
+            Effect.flip
+          )
+        )
+        const errors = yield* TestConsole.errorLines
+        expect(A.join(A.filter(errors, P.isString), "\n")).toContain(
+          "Failed to write the partition plan to GITHUB_OUTPUT."
+        )
+      })
+    )
+
     it.effect("publishes the planned partitions as one JSON step output and runs nothing", () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem
