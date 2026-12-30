@@ -56,6 +56,27 @@ const cases: ReadonlyArray<{ readonly args: readonly [DocsRuleId, string, string
     ],
     count: 0
   },
+  {
+    args: [
+      "examples-last",
+      "/** Size.\n * **Example** (Read)\n * ````ts\n * size\n * ````\n * Width.\n */\nexport const size = 1"
+    ],
+    count: 1
+  },
+  {
+    args: [
+      "examples-last",
+      "/** Size.\n * **Example** (Read)\n * ~~~ts\n * size\n * ~~~~\n * Width.\n */\nexport const size = 1"
+    ],
+    count: 1
+  },
+  {
+    args: [
+      "examples-last",
+      "/** Size.\n * **Example** (Read)\n * ````md\n * ```\n * ~~~~\n * ````ts\n * Still code.\n * ````\n */\nexport const size = 1"
+    ],
+    count: 0
+  },
   { args: ["declaration-tags", valid], count: 2 },
   { args: ["declaration-tags", "/** @internal */\nexport const secret = 1"], count: 1 },
   { args: ["declaration-tags", "/** @since 0.0.0 */\nexport type Size = number"], count: 1 },

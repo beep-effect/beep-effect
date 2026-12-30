@@ -331,17 +331,20 @@ const declarationTags = (context: Context): Visitor => ({
     }
   }
 })
+const remainingFence = (marker: string, line: string) =>
+  Str.startsWith(marker)(line) && /^(`+|~+)$/u.test(line) ? "" : marker
+
 const descriptionLines = function* (description: string) {
-  let fenced = false
+  let marker = ""
   for (const raw of Str.linesIterator(description)) {
     const line = Str.trim(raw)
-    if (fenced) {
-      fenced = line !== "```"
+    if (Str.isNonEmpty(marker)) {
+      marker = remainingFence(marker, line)
       continue
     }
     if (Str.isEmpty(line)) continue
-    fenced = Str.startsWith("```")(line)
-    yield { line, fenced }
+    marker = /^(`{3,}|~{3,})/u.exec(line)?.[0] ?? ""
+    yield { line, fenced: Str.isNonEmpty(marker) }
   }
 }
 
