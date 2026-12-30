@@ -45,6 +45,12 @@
       "path": "../../packages/foundation/modeling/utils/tsconfig.json"
     },
     {
+      "path": "../../packages/intake/domain/tsconfig.json"
+    },
+    {
+      "path": "../../packages/intake/host/tsconfig.json"
+    },
+    {
       "path": "../../packages/law-practice/domain/tsconfig.json"
     },
     {
@@ -52,6 +58,9 @@
     },
     {
       "path": "../../packages/law-practice/use-cases/tsconfig.json"
+    },
+    {
+      "path": "../../packages/review/contract/tsconfig.json"
     },
     {
       "path": "../../packages/review/domain/tsconfig.json"

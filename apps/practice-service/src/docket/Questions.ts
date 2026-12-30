@@ -4,31 +4,90 @@
  * reads it.
  *
  * @packageDocumentation
- * @since 0.0.0
  */
 
 import * as A from "effect/Array"
 import * as Context from "effect/Context"
 import * as Effect from "effect/Effect"
-import { flow } from "effect/Function"
+import * as Filter from "effect/Filter"
 import * as Layer from "effect/Layer"
 import * as O from "effect/Option"
 import * as R from "effect/Record"
+import * as S from "effect/Schema"
 import * as Str from "effect/String"
 import type * as Digest from "effect/crypto/Digest"
-import type * as SecureRandom from "effect/crypto/SecureRandom"
 
 import { $PracticeServiceId } from "@beep/identity/packages"
+import { DeadlineReview, QuestionContext, ReviewRequested, ReviewSubmission, submitReviews } from "@beep/intake-domain"
+import { reviewSubmissionLayer } from "@beep/intake-host"
+import { ReviewItem } from "@beep/law-practice-domain"
 import type { DocketIntakeState, DocketLedgerRecord } from "@beep/law-practice-use-cases/DocketIntake"
-import {
-  DocketIntakeOutcome,
-  DocketQuestionInput,
-  DocketQuestions,
-  DocketQuestionsLive
-} from "@beep/law-practice-use-cases/DocketIntake"
+import { DocketIntakeOutcome, DocketQuestionInput } from "@beep/law-practice-use-cases/DocketIntake"
 import { ReviewItemStore } from "@beep/law-practice-use-cases/ReviewItemStore"
+import {
+  QuestionReceipt,
+  ReviewSubmission as Receiver,
+  SubmissionUnavailable,
+  SubmitQuestion
+} from "@beep/review-contract"
 
 const $I = $PracticeServiceId.create("docket/Questions")
+const requestFor = (record: DocketLedgerRecord) => {
+  const input = questionInput(record)
+  return O.map(O.liftPredicate(input.outcome, DocketIntakeOutcome.guards.DocketNeedsReview), (outcome) =>
+    ReviewRequested.make({
+      messageId: outcome.messageId,
+      review: DeadlineReview.make({
+        reason: outcome.reason,
+        eventId: outcome.entry.eventId,
+        candidateDates: input.candidateDates,
+        title: input.title,
+        context: O.some(
+          QuestionContext.make({
+            subject: input.subject,
+            sender: input.sender,
+            receivedDate: input.receivedDate,
+            messageLink: input.messageLink,
+            entryLink: input.entryLink,
+            matter: input.matter,
+            docket: input.docket,
+            conversationId: input.conversationId,
+            flags: outcome.flags,
+            review: O.map(outcome.review, ({ rounds, maxRounds }) => ({ rounds, maxRounds }))
+          })
+        )
+      })
+    })
+  )
+}
+
+const encodeQuestions = S.encodeEffect(S.Array(SubmitQuestion))
+const decodeItems = S.decodeUnknownEffect(S.Array(ReviewItem))
+const receiver = Layer.effect(
+  Receiver,
+  Effect.gen(function* () {
+    const store = yield* ReviewItemStore
+    return Receiver.of({
+      submit: Effect.fn("DocketIntakeApp.storeQuestions")(
+        function* (questions) {
+          const encoded = yield* encodeQuestions(questions)
+          const items = yield* decodeItems(encoded)
+          const held = yield* store.upsert(items)
+          return QuestionReceipt.make({ held })
+        },
+        Effect.tapErrorTag("ReviewItemStoreError", ({ operation, reason }) =>
+          Effect.logError("docket intake questions were not stored", { operation, reason })
+        ),
+        Effect.tapErrorTag("SchemaError", () =>
+          Effect.logError("docket intake questions were not stored", { operation: "decode" })
+        ),
+        Effect.mapError(() => SubmissionUnavailable.make({}))
+      )
+    })
+  })
+)
+
+const ledgerSubmission = reviewSubmissionLayer(() => Effect.succeed([])).pipe(Layer.provide(receiver))
 
 /**
  * Publishes the questions of the needs-review messages in the ledger.
@@ -49,7 +108,6 @@ const $I = $PracticeServiceId.create("docket/Questions")
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export class DocketQuestionPublisher extends Context.Service<
   DocketQuestionPublisher,
@@ -86,7 +144,6 @@ export class DocketQuestionPublisher extends Context.Service<
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const questionInput = ({ outcome }: DocketLedgerRecord): DocketQuestionInput =>
   O.match(O.liftPredicate(outcome, DocketIntakeOutcome.guards.DocketNeedsReview), {
@@ -106,6 +163,40 @@ export const questionInput = ({ outcome }: DocketLedgerRecord): DocketQuestionIn
         title: needsReview.title
       })
   })
+
+/** Publish ledger requests through the supplied Intake submission port.
+ *
+ * **Example** (Provide a submission layer)
+ *
+ * ```ts
+ * import { DocketQuestionPublisherFromSubmission } from "@/docket/Questions"
+ * import * as Layer from "effect/Layer"
+ *
+ * console.log(Layer.isLayer(DocketQuestionPublisherFromSubmission)) // true
+ * ```
+ *
+ * @category layers
+ */
+export const DocketQuestionPublisherFromSubmission = Layer.effect(
+  DocketQuestionPublisher,
+  Effect.gen(function* () {
+    const submission = yield* ReviewSubmission
+    return DocketQuestionPublisher.of({
+      publish: Effect.fn("DocketIntakeApp.publishQuestions")(
+        function* (state: DocketIntakeState) {
+          const events = A.filterMap(R.values(state.ledger), Filter.fromPredicateOption(requestFor))
+          const { held } = yield* submitReviews(events).pipe(Effect.provideService(ReviewSubmission, submission))
+          yield* Effect.logWarning("docket intake questions held behind unresolved review-item imports", {
+            held
+          }).pipe(Effect.when(Effect.succeed(A.isReadonlyArrayNonEmpty(held))))
+        },
+        Effect.catch(({ stage }) =>
+          stage === "store" ? Effect.void : Effect.logError("docket intake questions were not raised", { stage })
+        )
+      )
+    })
+  })
+)
 
 /**
  * The publisher over the review hub's item store.
@@ -135,34 +226,6 @@ export const questionInput = ({ outcome }: DocketLedgerRecord): DocketQuestionIn
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
-export const DocketQuestionPublisherLive: Layer.Layer<
-  DocketQuestionPublisher,
-  never,
-  Digest.Digest | ReviewItemStore | SecureRandom.SecureRandom
-> = Layer.effect(
-  DocketQuestionPublisher,
-  Effect.gen(function* () {
-    const questions = yield* DocketQuestions
-    const store = yield* ReviewItemStore
-    return DocketQuestionPublisher.of({
-      publish: Effect.fn("DocketIntakeApp.publishQuestions")(
-        function* (state: DocketIntakeState) {
-          const raised = yield* Effect.forEach(R.values(state.ledger), flow(questionInput, questions.raise), {
-            concurrency: 1
-          })
-          const held = yield* store.upsert(A.getSomes(raised))
-          yield* Effect.logWarning("docket intake questions held behind unresolved review-item imports", {
-            held
-          }).pipe(Effect.when(Effect.succeed(A.isReadonlyArrayNonEmpty(held))))
-        },
-        Effect.catchTags({
-          DocketIntakeError: ({ stage }) => Effect.logError("docket intake questions were not raised", { stage }),
-          ReviewItemStoreError: ({ operation, reason }) =>
-            Effect.logError("docket intake questions were not stored", { operation, reason })
-        })
-      )
-    })
-  })
-).pipe(Layer.provide(DocketQuestionsLive))
+export const DocketQuestionPublisherLive: Layer.Layer<DocketQuestionPublisher, never, Digest.Digest | ReviewItemStore> =
+  DocketQuestionPublisherFromSubmission.pipe(Layer.provide(ledgerSubmission))
