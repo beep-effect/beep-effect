@@ -19,7 +19,6 @@ import * as Str from "effect/String"
 import type { HistoryConfig } from "@beep/gate-report/History"
 import { DeltaRun, Observation, isFlaky } from "@beep/gate-report/History"
 import { Text } from "@beep/gate-report/Scalars"
-import { $RepoGateRunId } from "@beep/identity/packages"
 
 import type { HistoryAnswer } from "../GateHistory.ts"
 import type {
@@ -38,6 +37,7 @@ import {
   KnownKey,
   withAbsentPassed
 } from "../GateHistoryRecord.ts"
+import { $RepoGateRunId } from "./RepoGateRunId.ts"
 
 const $I = $RepoGateRunId.create("internal/MemoryHistoryBackend")
 

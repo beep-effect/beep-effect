@@ -648,14 +648,77 @@
       "@beep/repo-gate-record": [
         "./packages/tooling/library/repo-gate-record/src/index.ts"
       ],
-      "@beep/repo-gate-record/*": [
-        "./packages/tooling/library/repo-gate-record/src/*"
+      "@beep/repo-gate-record/GatePaths": [
+        "./packages/tooling/library/repo-gate-record/src/GatePaths.ts"
+      ],
+      "@beep/repo-gate-record/GateRecordFile": [
+        "./packages/tooling/library/repo-gate-record/src/GateRecordFile.ts"
+      ],
+      "@beep/repo-gate-record/GateRecordStore": [
+        "./packages/tooling/library/repo-gate-record/src/GateRecordStore.ts"
+      ],
+      "@beep/repo-gate-record/PackageLocation": [
+        "./packages/tooling/library/repo-gate-record/src/PackageLocation.ts"
+      ],
+      "@beep/repo-gate-record/RunId": [
+        "./packages/tooling/library/repo-gate-record/src/RunId.ts"
+      ],
+      "@beep/repo-gate-record/index": [
+        "./packages/tooling/library/repo-gate-record/src/index.ts"
       ],
       "@beep/repo-gate-run": [
         "./packages/tooling/library/repo-gate-run/src/index.ts"
       ],
-      "@beep/repo-gate-run/*": [
-        "./packages/tooling/library/repo-gate-run/src/*"
+      "@beep/repo-gate-run/ConsoleDefaults": [
+        "./packages/tooling/library/repo-gate-run/src/ConsoleDefaults.ts"
+      ],
+      "@beep/repo-gate-run/Excerpt": [
+        "./packages/tooling/library/repo-gate-run/src/Excerpt.ts"
+      ],
+      "@beep/repo-gate-run/GateAudience": [
+        "./packages/tooling/library/repo-gate-run/src/GateAudience.ts"
+      ],
+      "@beep/repo-gate-run/GateConsole": [
+        "./packages/tooling/library/repo-gate-run/src/GateConsole.ts"
+      ],
+      "@beep/repo-gate-run/GateHistory": [
+        "./packages/tooling/library/repo-gate-run/src/GateHistory.ts"
+      ],
+      "@beep/repo-gate-run/GateHistoryLocation": [
+        "./packages/tooling/library/repo-gate-run/src/GateHistoryLocation.ts"
+      ],
+      "@beep/repo-gate-run/GateHistoryRecord": [
+        "./packages/tooling/library/repo-gate-run/src/GateHistoryRecord.ts"
+      ],
+      "@beep/repo-gate-run/GateHistorySqlite": [
+        "./packages/tooling/library/repo-gate-run/src/GateHistorySqlite.ts"
+      ],
+      "@beep/repo-gate-run/GateHistoryStore": [
+        "./packages/tooling/library/repo-gate-run/src/GateHistoryStore.ts"
+      ],
+      "@beep/repo-gate-run/GateQueries": [
+        "./packages/tooling/library/repo-gate-run/src/GateQueries.ts"
+      ],
+      "@beep/repo-gate-run/GateRecorder": [
+        "./packages/tooling/library/repo-gate-run/src/GateRecorder.ts"
+      ],
+      "@beep/repo-gate-run/GateRun": [
+        "./packages/tooling/library/repo-gate-run/src/GateRun.ts"
+      ],
+      "@beep/repo-gate-run/Omission": [
+        "./packages/tooling/library/repo-gate-run/src/Omission.ts"
+      ],
+      "@beep/repo-gate-run/RepoPointers": [
+        "./packages/tooling/library/repo-gate-run/src/RepoPointers.ts"
+      ],
+      "@beep/repo-gate-run/TsDiagnostic": [
+        "./packages/tooling/library/repo-gate-run/src/TsDiagnostic.ts"
+      ],
+      "@beep/repo-gate-run/TypeCheckAdapter": [
+        "./packages/tooling/library/repo-gate-run/src/TypeCheckAdapter.ts"
+      ],
+      "@beep/repo-gate-run/index": [
+        "./packages/tooling/library/repo-gate-run/src/index.ts"
       ],
       "@beep/repo-cli/commands/Gate": [
         "./packages/tooling/tool/cli/src/commands/Gate/index.ts"
