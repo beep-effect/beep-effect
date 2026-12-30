@@ -767,6 +767,12 @@ const releaseArchiveWriterClaim = Effect.fn("CorpusRestoration.releaseWriterClai
 /**
  * Run one restoration writer under an exact-observation machine-local claim.
  *
+ * **Details**
+ *
+ * The claim records boot, PID, and process-start identity. A fresh process can
+ * reclaim only the exact bytes of a decodable dead-owner generation; live,
+ * unreadable, or ambiguous ownership fails closed.
+ *
  * **Example** (Serialize one restoration writer)
  *
  * ```ts
@@ -776,12 +782,6 @@ const releaseArchiveWriterClaim = Effect.fn("CorpusRestoration.releaseWriterClai
  * const guarded = withRestorationWriterClaim("/canonical/run/writer-claims", "mail-scope.claim", Effect.void)
  * console.log(Effect.isEffect(guarded))
  * ```
- *
- * **Details**
- *
- * The claim records boot, PID, and process-start identity. A fresh process can
- * reclaim only the exact bytes of a decodable dead-owner generation; live,
- * unreadable, or ambiguous ownership fails closed.
  *
  * @param claimDirectory - Existing canonical directory containing only writer claims.
  * @param claimName - Safe basename unique to the protected writer scope.

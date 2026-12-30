@@ -172,6 +172,7 @@ const config: OxlintConfig = {
   ],
   rules: {
     "sort-imports": ["error", { ignoreDeclarationSort: true, ignoreCase: false }],
+    "beep/examples-last": "error",
     "beep/no-comments": "error",
     "beep/no-inline-suppression": "error",
     "beep/no-js-extension-imports": "error",

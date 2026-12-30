@@ -331,6 +331,42 @@ const declarationTags = (context: Context): Visitor => ({
     }
   }
 })
+const remainingFence = (marker: string, line: string) =>
+  Str.startsWith(marker)(line) && /^(`+|~+)$/u.test(line) ? "" : marker
+
+const descriptionLines = function* (description: string) {
+  let marker = ""
+  for (const raw of Str.linesIterator(description)) {
+    const line = Str.trim(raw)
+    if (Str.isNonEmpty(marker)) {
+      marker = remainingFence(marker, line)
+      continue
+    }
+    if (Str.isEmpty(line)) continue
+    marker = /^(`{3,}|~{3,})/u.exec(line)?.[0] ?? ""
+    yield { line, fenced: Str.isNonEmpty(marker) }
+  }
+}
+
+const checkExamplesLast: CommentCheck = (context, comment, block) => {
+  let inExample = false
+  let completed = false
+  for (const { line, fenced } of descriptionLines(block.description)) {
+    if (/^\*\*Example\*\*\s*\(.+\)$/u.test(line)) {
+      inExample = true
+      completed = false
+    } else if (completed) {
+      reportComment(
+        context,
+        comment,
+        "Move body text before the examples. Only another titled example or documentation tags may follow."
+      )
+      return
+    } else if (fenced) {
+      completed = inExample
+    }
+  }
+}
 const checkTagNames: CommentCheck = (context, comment, block) => {
   checkInlineTags(context, comment)
   for (const tag of block.tags) {
@@ -579,6 +615,15 @@ const ruleVisitors: Readonly<Record<Exclude<DocsRuleId, "tsdoc-syntax">, (contex
   "no-blank-block-descriptions": (context) => commentVisitor(context, checkBlankDescription),
   "check-tag-names": (context) => commentVisitor(context, checkTagNames),
   "declaration-tags": declarationTags,
+  "examples-last": (context) => ({
+    Program() {
+      for (const comment of context.sourceCode.getAllComments()) {
+        if (!isDoc(comment) || !Str.includes("**Example**")(comment.value)) continue
+        const block = parsed(comment)
+        if (O.isSome(block)) checkExamplesLast(context, comment, block.value, O.none())
+      }
+    }
+  }),
   "check-param-names": (context) => commentVisitor(context, checkParamNames),
   "match-description": (context) => commentVisitor(context, checkMatchDescription),
   "require-param": (context) => commentVisitor(context, checkRequireParam),

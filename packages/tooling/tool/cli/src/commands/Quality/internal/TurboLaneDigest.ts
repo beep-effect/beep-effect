@@ -207,6 +207,12 @@ const selectTasks = (summary: TurboRunSummary, taskNames: ReadonlyArray<string>)
 /**
  * Fold the task hashes of one summary into a lane digest, selecting tasks by bare name.
  *
+ * **Gotchas**
+ *
+ * An empty task list selects every task in the summary. A selected task folds in whatever its
+ * exit code (ruling 72): a failed task's hash is part of the digest, so a red run and a green run
+ * of the same inputs share one key.
+ *
  * **Example** (Digest two root tasks)
  *
  * ```ts
@@ -223,12 +229,6 @@ const selectTasks = (summary: TurboRunSummary, taskNames: ReadonlyArray<string>)
  * const digest = turboLaneDigestFromSummary(summary, ["lint:holds", "lint:typos"])
  * console.log(Effect.isEffect(digest)) // true
  * ```
- *
- * **Gotchas**
- *
- * An empty task list selects every task in the summary. A selected task folds in whatever its
- * exit code (ruling 72): a failed task's hash is part of the digest, so a red run and a green run
- * of the same inputs share one key.
  *
  * @param summary - A decoded Turbo run summary.
  * @param taskNames - Bare task names (`lint:holds`, never `//#lint:holds`) to fold.
@@ -362,6 +362,11 @@ export const TURBO_LANE_LEDGER_ENV = "BEEP_TURBO_LANE_LEDGER"
 /**
  * Fold the digests a wrapper lane child declared, in declaration order, into one lane digest.
  *
+ * **Gotchas**
+ *
+ * An empty declaration list folds to `None`, so a child that ran no direct Turbo step reports no
+ * digest rather than an empty one.
+ *
  * **Example** (A later declaration overrides an earlier hash)
  *
  * ```ts
@@ -374,11 +379,6 @@ export const TURBO_LANE_LEDGER_ENV = "BEEP_TURBO_LANE_LEDGER"
  * const folded = foldTurboLaneDigests([first, second])
  * console.log(O.getOrElse(O.map(folded, (digest) => digest.tasks[0]?.hash), () => "none")) // "h2"
  * ```
- *
- * **Gotchas**
- *
- * An empty declaration list folds to `None`, so a child that ran no direct Turbo step reports no
- * digest rather than an empty one.
  *
  * @param digests - Digests in the order the child declared them.
  * @returns The folded digest, or `None` when nothing was declared.
@@ -494,6 +494,12 @@ export const closeTurboLaneLedger = Effect.fn("QualityTasks.closeTurboLaneLedger
 /**
  * Read a wrapper lane ledger and fold every digest the child declared.
  *
+ * **Gotchas**
+ *
+ * A missing ledger reads as no declarations. A malformed line fails the read. A ledger with no
+ * close record, or whose close records name more attempts than there are declarations, reads as
+ * `None`: a child that failed to declare one step never yields a partial digest.
+ *
  * **Example** (Read a ledger)
  *
  * ```ts
@@ -501,12 +507,6 @@ export const closeTurboLaneLedger = Effect.fn("QualityTasks.closeTurboLaneLedger
  * import * as Effect from "effect/Effect";
  * console.log(Effect.isEffect(readTurboLaneLedger("/tmp/lane-ledger.jsonl"))) // true
  * ```
- *
- * **Gotchas**
- *
- * A missing ledger reads as no declarations. A malformed line fails the read. A ledger with no
- * close record, or whose close records name more attempts than there are declarations, reads as
- * `None`: a child that failed to declare one step never yields a partial digest.
  *
  * @param ledgerPath - The JSONL file the parent named through `TURBO_LANE_LEDGER_ENV`.
  * @returns The folded digest, or `None` when the ledger is absent, unclosed, or incomplete.

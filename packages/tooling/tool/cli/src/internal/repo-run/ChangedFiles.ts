@@ -57,6 +57,12 @@ const diffOptions = (filter: ChangedFileFilter) =>
 /**
  * Collect the paths changed across a base range.
  *
+ * **Details**
+ *
+ * Runs `Git.changedFiles` (`diff --name-only -z <base>...<head>`) with the filter's flags. Paths
+ * come back trimmed with forward slashes, as the line capture it replaces returned them; a failure
+ * is a `DomainError` carrying the kit's command line and exit code.
+ *
  * **Example** (Collect the TypeScript changed since origin/main)
  *
  * ```ts
@@ -70,12 +76,6 @@ const diffOptions = (filter: ChangedFileFilter) =>
  * })
  * console.log(changed)
  * ```
- *
- * **Details**
- *
- * Runs `Git.changedFiles` (`diff --name-only -z <base>...<head>`) with the filter's flags. Paths
- * come back trimmed with forward slashes, as the line capture it replaces returned them; a failure
- * is a `DomainError` carrying the kit's command line and exit code.
  *
  * @param repoRoot - Absolute repository root.
  * @param range - The three-dot range and the diff flags.
@@ -103,6 +103,14 @@ export const collectBaseRangeChangedFiles = Effect.fn("ChangedFiles.collectBaseR
 /**
  * Collect unstaged, staged, and untracked files from the dirty worktree.
  *
+ * **Details**
+ *
+ * The three probes are `Git.unstagedChanges` against `HEAD`, `Git.stagedChanges` and
+ * `Git.untrackedFiles`; `diffFilter` and `noRenames` reach the two diff probes only, `pathspecs`
+ * every probe. `onProbeFailure` selects between failing the whole scan (`"fail"`) and degrading a
+ * single broken probe to no files (`"ignore"`), which callers that must tolerate a repository
+ * without a `HEAD` commit rely on.
+ *
  * **Example** (Collect dirty TypeScript sources)
  *
  * ```ts
@@ -115,14 +123,6 @@ export const collectBaseRangeChangedFiles = Effect.fn("ChangedFiles.collectBaseR
  * })
  * console.log(dirty)
  * ```
- *
- * **Details**
- *
- * The three probes are `Git.unstagedChanges` against `HEAD`, `Git.stagedChanges` and
- * `Git.untrackedFiles`; `diffFilter` and `noRenames` reach the two diff probes only, `pathspecs`
- * every probe. `onProbeFailure` selects between failing the whole scan (`"fail"`) and degrading a
- * single broken probe to no files (`"ignore"`), which callers that must tolerate a repository
- * without a `HEAD` commit rely on.
  *
  * @param repoRoot - Absolute repository root.
  * @param options - Diff flags, pathspecs and the per-probe failure policy.
