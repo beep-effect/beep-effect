@@ -13,9 +13,9 @@ import { $BeepId } from "@beep/identity/Root"
  * **Example** (Identify Uspto)
  *
  * ```ts
- * import { $BeepId } from "@beep/identity/Root"
+ * import { $UsptoId } from "./UsptoId.ts"
  *
- * const id = $BeepId.create("uspto").create("Uspto.service")
+ * const id = $UsptoId.create("Uspto.service")
  * console.log(id.make("Uspto"))
  * // "@beep/uspto/Uspto.service/Uspto"
  * ```

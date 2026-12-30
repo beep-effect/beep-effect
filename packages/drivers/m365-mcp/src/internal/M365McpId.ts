@@ -13,9 +13,9 @@ import { $BeepId } from "@beep/identity/Root"
  * **Example** (Identify M365McpServerConfig)
  *
  * ```ts
- * import { $BeepId } from "@beep/identity/Root"
+ * import { $M365McpId } from "./M365McpId.ts"
  *
- * const id = $BeepId.create("m365-mcp").create("OutboxServer")
+ * const id = $M365McpId.create("OutboxServer")
  * console.log(id.make("M365McpServerConfig"))
  * // "@beep/m365-mcp/OutboxServer/M365McpServerConfig"
  * ```

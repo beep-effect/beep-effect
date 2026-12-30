@@ -13,9 +13,9 @@ import { $BeepId } from "@beep/identity/Root"
  * **Example** (Identify PgliteError)
  *
  * ```ts
- * import { $BeepId } from "@beep/identity/Root"
+ * import { $PgliteId } from "./PgliteId.ts"
  *
- * const id = $BeepId.create("pglite").create("Pglite.errors")
+ * const id = $PgliteId.create("Pglite.errors")
  * console.log(id.make("PgliteError"))
  * // "@beep/pglite/Pglite.errors/PgliteError"
  * ```

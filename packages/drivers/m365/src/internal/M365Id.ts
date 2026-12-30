@@ -13,9 +13,9 @@ import { $BeepId } from "@beep/identity/Root"
  * **Example** (Identify GraphAttachment)
  *
  * ```ts
- * import { $BeepId } from "@beep/identity/Root"
+ * import { $M365Id } from "./M365Id.ts"
  *
- * const id = $BeepId.create("m365").create("M365.schemas")
+ * const id = $M365Id.create("M365.schemas")
  * console.log(id.make("GraphAttachment"))
  * // "@beep/m365/M365.schemas/GraphAttachment"
  * ```

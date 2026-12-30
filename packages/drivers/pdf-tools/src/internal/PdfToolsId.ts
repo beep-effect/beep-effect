@@ -13,9 +13,9 @@ import { $BeepId } from "@beep/identity/Root"
  * **Example** (Identify Dpi)
  *
  * ```ts
- * import { $BeepId } from "@beep/identity/Root"
+ * import { $PdfToolsId } from "./PdfToolsId.ts"
  *
- * const id = $BeepId.create("pdf-tools").create("PdfTools.models")
+ * const id = $PdfToolsId.create("PdfTools.models")
  * console.log(id.make("Dpi"))
  * // "@beep/pdf-tools/PdfTools.models/Dpi"
  * ```

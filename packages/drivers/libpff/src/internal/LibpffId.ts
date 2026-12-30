@@ -13,9 +13,9 @@ import { $BeepId } from "@beep/identity/Root"
  * **Example** (Identify LibpffError)
  *
  * ```ts
- * import { $BeepId } from "@beep/identity/Root"
+ * import { $LibpffId } from "./LibpffId.ts"
  *
- * const id = $BeepId.create("libpff").create("Libpff.errors")
+ * const id = $LibpffId.create("Libpff.errors")
  * console.log(id.make("LibpffError"))
  * // "@beep/libpff/Libpff.errors/LibpffError"
  * ```

@@ -13,9 +13,9 @@ import { $BeepId } from "@beep/identity/Root"
  * **Example** (Identify KernelInfo)
  *
  * ```ts
- * import { $BeepId } from "@beep/identity/Root"
+ * import { $OcctId } from "./OcctId.ts"
  *
- * const id = $BeepId.create("occt").create("Occt.models")
+ * const id = $OcctId.create("Occt.models")
  * console.log(id.make("KernelInfo"))
  * // "@beep/occt/Occt.models/KernelInfo"
  * ```

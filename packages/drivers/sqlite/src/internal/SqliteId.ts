@@ -13,9 +13,9 @@ import { $BeepId } from "@beep/identity/Root"
  * **Example** (Identify SqliteError)
  *
  * ```ts
- * import { $BeepId } from "@beep/identity/Root"
+ * import { $SqliteId } from "./SqliteId.ts"
  *
- * const id = $BeepId.create("sqlite").create("Sqlite.errors")
+ * const id = $SqliteId.create("Sqlite.errors")
  * console.log(id.make("SqliteError"))
  * // "@beep/sqlite/Sqlite.errors/SqliteError"
  * ```
