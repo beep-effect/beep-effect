@@ -1,5 +1,6 @@
 import * as NodeServices from "@effect/platform-node/NodeServices"
 import { expect, it } from "@effect/vitest"
+import * as A from "effect/Array"
 import * as Context from "effect/Context"
 import * as DateTime from "effect/DateTime"
 import * as Effect from "effect/Effect"
@@ -134,6 +135,75 @@ const journal = (filename: string) =>
   )
 
 it.layer(Layer.mergeAll(NodeServices.layer, Reactivity.layer, Digest.layerWebCrypto))("Review rollback", (it) => {
+  it.effect("matches the file queue at every prefix of an interleaved history", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem
+      const path = yield* Path.Path
+      const drawing = ReviewItem.cases.drawing.make({ itemId: "drawing:2", text: "Synthetic drawing", sourceRefs: [] })
+      const unseen = ReviewItem.cases.classification.make({
+        itemId: "classification:3",
+        text: "Unseen",
+        sourceRefs: []
+      })
+      const candidates = [drawing, unseen, item]
+      const candidate = ({ itemId, kind }: ReviewItem) => ({ itemId, kind })
+      const items = A.map(candidates, candidate)
+      const lines = [
+        '{"itemId":"kg-answer:1","batchId":"A","verdict":"right","revision":7,"recordedAt":300}',
+        '{"itemId":"drawing:2","batchId":"B","verdict":"wrong","revision":1,"recordedAt":500}',
+        '{"itemId":"kg-answer:1","batchId":"B","verdict":"withdrawn","revision":1,"recordedAt":300}',
+        '{"itemId":"kg-answer:1","batchId":"A","verdict":"wrong","revision":8,"recordedAt":200}',
+        '{"itemId":"drawing:2","batchId":"A","verdict":"partly","revision":1,"recordedAt":500}',
+        '{"itemId":"drawing:2","batchId":"B","verdict":"right","revision":2,"recordedAt":600}'
+      ]
+      yield* Effect.forEach(
+        [[], [0], [0, 1], [2, 1], [2, 1], [2, 4], [2, 5]],
+        Effect.fn(
+          function* (latestIndices: ReadonlyArray<number>, length: number) {
+            const dir = yield* fs.makeTempDirectoryScoped()
+            const bytes = new TextEncoder().encode(
+              A.join(
+                A.map(A.take(lines, length), (line) => `${line}\n`),
+                ""
+              )
+            )
+            yield* fs.writeFile(path.join(dir, "verdicts.jsonl"), bytes)
+            const queue = yield* legacy(dir)
+            const rows = yield* queue.readLog
+            const open = yield* queue.openItems(candidates)
+            expect(rows).toHaveLength(length)
+            const input = yield* snapshot(bytes)
+            yield* resumeVerdictImport({ ...input, limit: lines.length })
+            yield* openVerdictWriter(input)
+            const result = yield* readVerdictSnapshot({ ...input, items })
+            expect(result.open).toEqual(A.map(open, candidate))
+            const events = A.map(rows, (row) => ({
+              _tag: "VerdictRecorded",
+              revision: row.revision,
+              judgment: {
+                itemId: row.itemId,
+                batchId: row.batchId,
+                verdict: row.verdict,
+                recordedAt: DateTime.toEpochMillis(row.recordedAt)
+              }
+            }))
+            expect(result.log).toMatchObject(events)
+            expect(HashMap.size(result.latest)).toBe(latestIndices.length)
+            for (const index of latestIndices) {
+              const { judgment, revision } = A.getUnsafe(events, index)
+              expect(HashMap.get(result.latest, judgment.itemId)).toMatchObject(O.some({ judgment, revision }))
+            }
+            const exported = yield* sealVerdictJournal(input)
+            expect(exported).toEqual(bytes)
+          },
+          journal(":memory:"),
+          Effect.scoped
+        ),
+        { concurrency: 1, discard: true }
+      )
+    })
+  )
+
   it.effect("leaves the file queue usable when a partial import cannot become the writer", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem
