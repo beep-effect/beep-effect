@@ -1030,6 +1030,62 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
     )
 
     it.effect(
+      "adds the aliases of new module exports beside their own package in both alias files",
+      () =>
+        Effect.andThen(
+          temporaryRepository,
+          Effect.gen(function* () {
+            const path = yield* Path.Path
+            const rootDir = process.cwd()
+            const aliasesPath = path.join(rootDir, "vitest.aliases.generated.json")
+            const sync = syncTsconfigAtRoot(rootDir, TsconfigSyncRunOptions.make({ mode: "sync" }))
+            const bootstrapModules = (name: string, modules: ReadonlyArray<string>) =>
+              bootstrapWorkspace(rootDir, {
+                relativeDir: `packages/${name}`,
+                packageName: `@beep/${name}`,
+                exports: {
+                  ".": "./src/index.ts",
+                  ...R.fromEntries(A.map(modules, (module) => [`./${module}`, `./src/${module}.ts`] as const))
+                }
+              })
+
+            yield* bootstrapRootConfig(rootDir, {
+              workspaces: ["packages/app", "packages/core", "packages/web"],
+              references: [],
+              paths: {
+                "@beep/web": ["./packages/web/src/index.ts"],
+                "@beep/core": ["./packages/core/src/index.ts"],
+                "@beep/app": ["./packages/app/src/index.ts"]
+              },
+              syncpackSources: ["package.json"]
+            })
+            yield* bootstrapModules("app", [])
+            yield* bootstrapModules("core", ["Alpha", "Beta"])
+            yield* bootstrapModules("web", ["Page"])
+            yield* writeTextFile(aliasesPath, "{}\n")
+            yield* sync
+
+            const expectedKeys = [
+              "@beep/web",
+              "@beep/web/Page",
+              "@beep/core",
+              "@beep/core/Alpha",
+              "@beep/core/Beta",
+              "@beep/app"
+            ]
+            const rootConfig = yield* readJsoncFile(path.join(rootDir, "tsconfig.json"))
+            const rootPaths = yield* decodeTsconfigPaths(rootConfig)
+            expect(R.keys(rootPaths.compilerOptions.paths)).toEqual(expectedKeys)
+            const mirrorFile = yield* readJsonFile(aliasesPath)
+            const mirror = yield* decodeUnknownRecord(mirrorFile)
+            expect(R.keys(mirror)).toEqual(expectedKeys)
+            expect((yield* sync).changedFiles).toBe(0)
+          })
+        ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make)),
+      20_000
+    )
+
+    it.effect(
       "accepts a content-equal Vitest alias mirror whose keys are in another order",
       () =>
         Effect.andThen(
