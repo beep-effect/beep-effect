@@ -6,6 +6,7 @@ import type { ESTree } from "@oxlint/plugins"
 import { defineRule } from "@oxlint/plugins"
 
 import {
+  ImportBinding,
   classifyImportSpecifier,
   getPropertyName,
   identifierName,
@@ -17,14 +18,14 @@ import {
 
 type Statement = ESTree.Program["body"][number]
 
-const bindingsFrom = (body: ESTree.Program["body"], source: string) =>
+const importsFrom = (body: ESTree.Program["body"], source: string) =>
   A.flatMap(body, (statement) =>
     statement.type === "ImportDeclaration" && statement.importKind !== "type" && statement.source.value === source
       ? A.getSomes(A.map(statement.specifiers, classifyImportSpecifier))
       : []
   )
 
-const factoryName = (bindings: ReturnType<typeof bindingsFrom>, callee: ESTree.CallExpression["callee"]) =>
+const factoryName = (bindings: ReadonlyArray<ImportBinding>, callee: ESTree.Expression | ESTree.PrivateIdentifier) =>
   A.findFirst(bindings, (binding) => {
     if (binding.kind === "named")
       return O.contains(O.flatMap(unwrapExpression(callee), identifierName), binding.local)
@@ -39,6 +40,41 @@ const declarationOf = (statement: Statement) =>
   statement.type === "ExportNamedDeclaration" || statement.type === "ExportDefaultDeclaration"
     ? statement.declaration
     : statement
+
+const namespacePattern = (pattern: ESTree.BindingPattern): ReadonlyArray<ImportBinding> => {
+  if (pattern.type === "Identifier") return [ImportBinding.cases.namespace.make({ local: pattern.name })]
+  if (pattern.type !== "ObjectPattern") return []
+  return A.getSomes(
+    A.map(pattern.properties, (property) => {
+      if (property.type !== "Property" || property.value.type !== "Identifier") return O.none()
+      const local = property.value.name
+      const key = property.computed ? literalStringValue(property.key) : getPropertyName(property.key)
+      return O.map(key, (imported) => ImportBinding.cases.named.make({ local, imported }))
+    })
+  )
+}
+
+const aliasBindings = (bindings: ReadonlyArray<ImportBinding>, { id, init }: ESTree.VariableDeclarator) => {
+  if (init === null) return []
+  const name = O.flatMap(unwrapExpression(init), identifierName)
+  if (A.some(bindings, (binding) => binding.kind !== "named" && O.contains(name, binding.local)))
+    return namespacePattern(id)
+  if (id.type !== "Identifier") return []
+  return O.toArray(
+    O.map(factoryName(bindings, init), (imported) => ImportBinding.cases.named.make({ local: id.name, imported }))
+  )
+}
+
+const bindingsFrom = (body: ESTree.Program["body"], source: string) => {
+  const bindings = importsFrom(body, source)
+  if (A.isReadonlyArrayEmpty(bindings)) return bindings
+  for (const statement of body) {
+    const node = declarationOf(statement)
+    if (node?.type !== "VariableDeclaration" || node.kind !== "const") continue
+    for (const declaration of node.declarations) bindings.push(...aliasBindings(bindings, declaration))
+  }
+  return bindings
+}
 
 const classFactory = (statement: Statement) => {
   const node = declarationOf(statement)

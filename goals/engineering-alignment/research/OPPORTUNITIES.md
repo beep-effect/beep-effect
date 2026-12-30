@@ -198,6 +198,12 @@ runner tests that passed the direct-call lint rule. Include both standalone
 and fluent pipelines in the rule fixtures, with a runner as inert input to
 guard against reporting every reference.
 
+## Local partition previews
+
+Running `beep ci lane test-unit --plan-partitions --affected` locally required
+a workflow run and attempt. Integration planning failed at `GITHUB_OUTPUT`.
+Separate owner selection from artifact identity and exercise a console preview
+with both workflow inputs absent. Keep the hosted output mandatory.
 ## Affected checks on a moving base
 
 The integration planner and worker in `check.yml` both used a remote branch
