@@ -38,6 +38,8 @@
         "packages/foundation/capability/chalk/src/**/*.{ts,tsx}",
         "packages/foundation/capability/file-processing/src/**/*.{ts,tsx}",
         "packages/foundation/capability/observability/src/**/*.{ts,tsx}",
+        "packages/drivers/commands/src/**/*.{ts,tsx}",
+        "packages/drivers/git/src/**/*.{ts,tsx}",
         "packages/foundation/modeling/github-commands/src/**/*.{ts,tsx}",
         "packages/foundation/modeling/identity/src/**/*.{ts,tsx}",
         "packages/foundation/modeling/skill-contract/src/**/*.{ts,tsx}",

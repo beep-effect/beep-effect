@@ -25,9 +25,7 @@ import * as Str from "effect/String"
  * console.log(REDACTED) // ***
  * ```
  *
- * @public
  * @category constants
- * @since 0.0.0
  */
 export const REDACTED = "***"
 
@@ -51,9 +49,7 @@ export const REDACTED = "***"
  * console.log(HashSet.has(SECRET_FLAGS, "--token")) // true
  * ```
  *
- * @public
  * @category constants
- * @since 0.0.0
  */
 export const SECRET_FLAGS: HashSet.HashSet<string> = HashSet.fromIterable([
   "--access-token",
@@ -168,9 +164,7 @@ const scrubArgs: {
  * console.log(Redaction.scrubArgs(["--token=abc"]).join(" ")) // --token=***
  * ```
  *
- * @public
  * @category utilities
- * @since 0.0.0
  */
 export class Redaction {
   private constructor() {}
@@ -203,7 +197,6 @@ export class Redaction {
    * console.log(Redaction.apply("token=abc", [Redacted.make("abc")])) // token=***
    * ```
    *
-   * @since 0.0.0
    */
   static readonly apply = apply
 
@@ -221,7 +214,6 @@ export class Redaction {
    * console.log(Redaction.applyArgs(["--url=https://u:s3cr3t@host"], [Redacted.make("s3cr3t")]).join(" ")) // --url=https://u:***@host
    * ```
    *
-   * @since 0.0.0
    */
   static readonly applyArgs = applyArgs
 
@@ -244,7 +236,6 @@ export class Redaction {
    * console.log(Redaction.scrubArgs(["--token", "abc", "--password=xyz"]).join(" ")) // --token *** --password=***
    * ```
    *
-   * @since 0.0.0
    */
   static readonly scrubArgs = scrubArgs
 
@@ -260,7 +251,6 @@ export class Redaction {
    * console.log(HashSet.has(Redaction.SECRET_FLAGS, "--password")) // true
    * ```
    *
-   * @since 0.0.0
    */
   static readonly SECRET_FLAGS = SECRET_FLAGS
 }
