@@ -24,6 +24,7 @@
     "@beep/infra-cost-controls",
     "@beep/infra-github",
     "@beep/infra-turbo-cache",
+    "@beep/intake-contract",
     "@beep/intake-domain",
     "@beep/intake-host",
     "@beep/jsonc",

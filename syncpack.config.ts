@@ -67,6 +67,7 @@ const config = {
     "packages/intake/host/package.json",
     "packages/matters/contract/package.json",
     "packages/matters/domain/package.json",
+    "packages/intake/contract/package.json",
     "packages/matters/host/package.json"
   ],
   customTypes: {

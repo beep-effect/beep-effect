@@ -42,6 +42,7 @@ import {
   docketReminderLadder,
   resolveDocketDueDate
 } from "@beep/law-practice-domain/values/DocketDeadline"
+import { extractDocketReferences } from "@beep/matters-domain"
 import { LiteralKit } from "@beep/schema"
 import type { LocalDate } from "@beep/schema/LocalDate"
 import {
@@ -53,7 +54,6 @@ import {
   equals as sameDate
 } from "@beep/schema/LocalDate"
 
-import { extractPracticeKgPathEvidence, extractPracticeKgReferences } from "../PracticeKg.matter-references.ts"
 import type {
   DocketCalendarShape,
   DocketIntakeError,
@@ -352,6 +352,7 @@ type Ports = {
   readonly calendar: DocketCalendarShape
   readonly config: DocketIntakeConfig
   readonly crypto: Digest.Digest["Service"]
+  readonly docketReferences: (text: string) => ReadonlyArray<string>
   readonly lookup: DocketMatterLookupShape
   readonly mailbox: DocketMailboxShape
   readonly paralegal: DocketParalegalShape
@@ -564,10 +565,7 @@ const needsReviewDate = (message: DocketMessage, today: LocalDate): LocalDate =>
 // decision: docket-sheet-only-moves-an-entry-earlier
 const TRACKED_WINDOW_DAYS = 7
 
-const isDocketReference = (reference: string): boolean =>
-  A.isReadonlyArrayNonEmpty(extractPracticeKgPathEvidence(reference).dockets)
-
-const sheetDockets = (matter: O.Option<MatterLookupResult>, references: ReadonlyArray<string>): ReadonlyArray<string> =>
+const sheetDockets = (matter: O.Option<MatterLookupResult>, dockets: ReadonlyArray<string>): ReadonlyArray<string> =>
   A.dedupe([
     ...pipe(
       O.filter(matter, MatterLookupResult.guards.MatterUnique),
@@ -576,7 +574,7 @@ const sheetDockets = (matter: O.Option<MatterLookupResult>, references: Readonly
         onSome: (unique) => (A.isReadonlyArrayNonEmpty(unique.matchedDockets) ? unique.matchedDockets : unique.dockets)
       })
     ),
-    ...A.filter(A.flatMap(references, extractPracticeKgReferences), isDocketReference)
+    ...dockets
   ])
 
 const isDeadlineType = S.is(TrackedDateType.pick(["due-date", "final-date"]))
@@ -608,7 +606,10 @@ const checkTrackedDates = (
 ): Effect.Effect<TrackedCheck> =>
   O.match(
     O.all({
-      dockets: O.liftPredicate(sheetDockets(matter, references), A.isReadonlyArrayNonEmpty),
+      dockets: O.liftPredicate(
+        sheetDockets(matter, A.flatMap(references, ports.docketReferences)),
+        A.isReadonlyArrayNonEmpty
+      ),
       port: ports.tracked
     }),
     {
@@ -1689,6 +1690,7 @@ export const makeDocketIntakeLayer = (
           calendar: yield* DocketCalendar,
           config,
           crypto: yield* Digest.Digest,
+          docketReferences: extractDocketReferences,
           lookup: yield* DocketMatterLookup,
           mailbox: yield* DocketMailbox,
           paralegal: yield* DocketParalegal,

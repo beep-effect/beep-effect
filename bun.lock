@@ -799,11 +799,26 @@
         "react-dom": "^19",
       },
     },
+    "packages/intake/contract": {
+      "name": "@beep/intake-contract",
+      "version": "0.0.0",
+      "dependencies": {
+        "@beep/identity": "workspace:^",
+        "@beep/schema": "workspace:^",
+        "effect": "catalog:",
+      },
+      "devDependencies": {
+        "@effect/vitest": "catalog:",
+        "@types/node": "catalog:",
+        "bun-types": "catalog:",
+      },
+    },
     "packages/intake/domain": {
       "name": "@beep/intake-domain",
       "version": "0.0.0",
       "dependencies": {
         "@alchemy.run/domain": "catalog:",
+        "@beep/intake-contract": "workspace:^",
         "@beep/schema": "workspace:^",
         "@beep/shared-domain": "workspace:^",
         "effect": "catalog:",
@@ -1771,6 +1786,8 @@
     "@beep/infra-github": ["@beep/infra-github@workspace:packages/tooling/infra/github"],
 
     "@beep/infra-turbo-cache": ["@beep/infra-turbo-cache@workspace:packages/tooling/infra/turbo-cache"],
+
+    "@beep/intake-contract": ["@beep/intake-contract@workspace:packages/intake/contract"],
 
     "@beep/intake-domain": ["@beep/intake-domain@workspace:packages/intake/domain"],
 
