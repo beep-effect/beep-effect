@@ -1,5 +1,4 @@
-// Port of Node v26.10.0 lib/internal/tty.js getColorDepth (MIT). Differences: the win32 branch reads OS=Windows_NT
-// rather than process.platform and the OS release, no warning side effect, TTY gate applied here.
+// Port of Node v26.10.0 lib/internal/tty.js getColorDepth (MIT).
 /**
  * The colour-depth decision for one stream, ported from Node's `getColorDepth`.
  *
@@ -22,8 +21,6 @@ import * as Str from "effect/String"
 import type { ColorLevel } from "../ColorLevel.ts"
 import type { Env } from "./types.ts"
 
-// Some entries were taken from `dircolors`. The corresponding terminals might
-// support more than 16 colours, but this was not tested for.
 const TERM_ENVS = HashMap.fromIterable<string, ColorLevel>([
   ["eterm", "basic"],
   ["cons25", "basic"],
@@ -44,7 +41,6 @@ const TERM_ENVS = HashMap.fromIterable<string, ColorLevel>([
   ["xterm-kitty", "truecolor"]
 ])
 
-// Iteration order is the precedence order, as in Node.
 const CI_ENVS: ReadonlyArray<readonly [string, ColorLevel]> = [
   ["APPVEYOR", "256"],
   ["BUILDKITE", "256"],
@@ -71,7 +67,6 @@ const TERM_ENVS_REG_EXP: ReadonlyArray<RegExp> = [
 
 const isSet = (value: string | undefined): value is string => value !== undefined && value !== ""
 
-/** A rule that decides the level when it applies and passes to the next rule otherwise. */
 type ColorRule = (env: Env) => O.Option<ColorLevel>
 
 const when = (applies: boolean, level: ColorLevel): O.Option<ColorLevel> => (applies ? O.some(level) : O.none())
@@ -79,15 +74,12 @@ const when = (applies: boolean, level: ColorLevel): O.Option<ColorLevel> => (app
 const disabled: ColorRule = (env) =>
   when(isSet(env.NODE_DISABLE_COLORS) || isSet(env.NO_COLOR) || env.TERM === "dumb", "none")
 
-// Where Node's win32 branch sits: after the disable checks, before every TMUX, CI and TERM row.
 const windows: ColorRule = (env) => when(env.OS === "Windows_NT", "truecolor")
 
 const tmux: ColorRule = (env) => when(isSet(env.TMUX), "truecolor")
 
-// Azure DevOps
 const azure: ColorRule = (env) => when(env.TF_BUILD !== undefined && env.AGENT_NAME !== undefined, "basic")
 
-// Under CI, the first vendor row present decides, then Codeship; any other CI has no colour.
 const ci: ColorRule = (env) =>
   env.CI === undefined
     ? O.none()
@@ -116,7 +108,6 @@ const termProgram: ColorRule = (env) =>
 
 const trueColorTerm: ColorRule = (env) => when(env.COLORTERM === "truecolor" || env.COLORTERM === "24bit", "truecolor")
 
-// A HashMap lookup, so a TERM such as "constructor" cannot reach Object.prototype.
 const termLevel = (raw: string): O.Option<ColorLevel> => {
   if (/truecolor/.test(raw)) return O.some("truecolor")
   if (/^xterm-256/.test(raw)) return O.some("256")
@@ -131,10 +122,8 @@ const termLevel = (raw: string): O.Option<ColorLevel> => {
 
 const term: ColorRule = (env) => (isSet(env.TERM) ? termLevel(env.TERM) : O.none())
 
-// Move 16 colour COLORTERM below 16m and 256
 const anyColorTerm: ColorRule = (env) => when(isSet(env.COLORTERM), "basic")
 
-// The precedence order of Node's getColorDepth after its FORCE_COLOR branch.
 const TABLE: ReadonlyArray<ColorRule> = [
   disabled,
   windows,
@@ -148,17 +137,6 @@ const TABLE: ReadonlyArray<ColorRule> = [
   anyColorTerm
 ]
 
-/**
- * The table: Node's getColorDepth with the FORCE_COLOR branch and warning removed, and its win32 branch keyed on
- * `OS=Windows_NT`.
- *
- * **Details**
- *
- * Node's win32 branch reads `process.platform` and the OS release: truecolor from Windows 10 build 14931, 256 colours
- * from build 10586, 16 before. Here the environment is read only through `Config`, so `OS=Windows_NT`, which Windows
- * sets system-wide and Git Bash keeps, stands in for the platform, and the branch gives truecolor. That approximates
- * Node on Windows 10 build 14931 and later; an older build gets more colour than Node would give it.
- */
 const fromTable = (env: Env): ColorLevel =>
   O.getOrElse(
     A.findFirst(TABLE, (rule) => rule(env)),

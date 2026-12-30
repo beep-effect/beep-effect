@@ -27,10 +27,6 @@ import type { Env } from "./internal/types.ts"
 
 const $I = $RuntimeEnvId.create("RuntimeEnv")
 
-/**
- * An `Option` field that encodes `None` as `null` and decodes when its key is absent, so a persisted snapshot keeps
- * decoding after a field is added.
- */
 const optionField = <Field extends S.Constraint>(schema: Field) =>
   S.OptionFromNullOr(schema).pipe(S.withDecodingDefaultTypeKey(Effect.succeedNone))
 
@@ -139,7 +135,6 @@ export class RuntimeEnv extends S.Opaque<RuntimeEnv, { readonly brand: unique sy
   }
 }
 
-/** The terminal an override names, in its decoded shape on both sides, so a test passes `Option` values as written. */
 const TerminalOverride = S.Struct({
   name: S.String.pipe(
     $I.annoteKey("TerminalOverride.name", { description: "The terminal program the override names." })
@@ -295,7 +290,6 @@ export class CurrentRuntimeEnv extends Context.Service<CurrentRuntimeEnv, Runtim
     Layer.fresh(
       Layer.effect(
         CurrentRuntimeEnv,
-        // A record's values are strings, so a function-valued `load` identifies a provider.
         isConfigProvider(source)
           ? Effect.map(readEnv(allKeys).pipe(Effect.provideService(ConfigProvider.ConfigProvider, source)), (env) =>
               RuntimeEnv.fromRecord(env)
