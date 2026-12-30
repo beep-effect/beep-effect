@@ -2,8 +2,7 @@ import * as Context from "effect/Context"
 import * as Effect from "effect/Effect"
 import * as O from "effect/Option"
 
-import { $RepoCliId } from "@beep/identity/packages"
-
+import { $RepoCliId } from "../../../internal/RepoCliId.ts"
 import type { CoverageDiagnostic } from "./CoverageDiagnostic.schemas.ts"
 
 const $I = $RepoCliId.create("commands/Quality/internal/CoverageDiagnostics.service")

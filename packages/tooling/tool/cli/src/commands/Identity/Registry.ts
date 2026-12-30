@@ -50,11 +50,11 @@ import {
   snapshotViolations,
   termSetViolations
 } from "@beep/identity/Term"
-import { $RepoCliId } from "@beep/identity/packages"
 import { workspaceDirectories } from "@beep/repo-cli-kit/RepoWorkspaces"
 import { formatJsonValue } from "@beep/repo-cli-kit/cli/Json"
 import { LiteralKit } from "@beep/schema"
 
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import { CreatePackageIdentityRegistration } from "../CreatePackage/internal/IdentityRegistration.ts"
 
 const $I = $RepoCliId.create("commands/Identity/Registry")

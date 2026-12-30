@@ -38,7 +38,6 @@ import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
 
 import type { Git } from "@beep/git/Git"
 import { ActionOutputs } from "@beep/github-actions/ActionOutputs"
-import { $RepoCliId } from "@beep/identity/packages"
 import { workspaceManifests } from "@beep/repo-cli-kit/RepoWorkspaces"
 import {
   configStringEqualsSync,
@@ -57,6 +56,7 @@ import { LiteralKit } from "@beep/schema"
 import { A, Str } from "@beep/utils"
 import * as O from "@beep/utils/Option"
 
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import { assertCacheRuntimeKeyUnspecified, cacheRuntimeStep } from "../Cache/Cache.runtime.step.ts"
 import { provideQualityConcurrency } from "../Quality/Quality.plan.ts"
 import type { QualityProfileDetectionInput } from "../Quality/Quality.schemas.ts"

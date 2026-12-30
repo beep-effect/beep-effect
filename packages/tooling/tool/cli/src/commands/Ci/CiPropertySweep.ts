@@ -19,10 +19,10 @@ import * as S from "effect/Schema"
 import * as Str from "effect/String"
 import * as Tuple from "effect/Tuple"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import { workspaceManifests } from "@beep/repo-cli-kit/RepoWorkspaces"
 import { isPropertyTestFile, relativeImportCandidates } from "@beep/test-runner/PropertySelection"
 
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import { CiCommandError } from "./Ci.errors.ts"
 
 const $I = $RepoCliId.create("commands/Ci/CiPropertySweep")

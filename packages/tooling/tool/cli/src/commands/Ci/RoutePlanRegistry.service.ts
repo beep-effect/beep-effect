@@ -13,8 +13,7 @@ import * as MutableHashMap from "effect/MutableHashMap"
 import * as O from "effect/Option"
 import * as Str from "effect/String"
 
-import { $RepoCliId } from "@beep/identity/packages"
-
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import type { CiOperationalPatterns, CiRelevanceLane } from "./CiOperational.schemas.ts"
 import { CiChangeProfile, CiLaneRelevance, ciOperationalPatterns } from "./CiOperational.schemas.ts"
 import { RoutePathRule, RoutePlanRules } from "./RoutePlanRegistry.schemas.ts"

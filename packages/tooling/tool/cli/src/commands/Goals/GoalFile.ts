@@ -16,9 +16,9 @@ import * as S from "effect/Schema"
 import * as Str from "effect/String"
 import * as Yaml from "effect/encoding/Yaml"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
 
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import type { MarkdownNode } from "../../internal/markdown/MarkdownNodes.ts"
 import { flattenNodes, markdownBlocks } from "../../internal/markdown/MarkdownNodes.ts"
 
