@@ -124,15 +124,7 @@ const readText = Effect.fn("QualityArtifactSupport.readText")(function* (
     .pipe(QualityArtifactGeneratorError.mapError(`Failed to read ${filePath}.`, { filePath }))
 })
 
-/**
- * Convert Windows path separators to repo-standard slash separators.
- *
- * @param value - Path text that may contain backslash separators.
- * @returns Path text using slash separators.
- * @category paths
- * @since 0.0.0
- */
-export const normalizeSlashes = (value: string): string => Str.replaceAll("\\", "/")(value)
+const normalizeSlashes = (value: string): string => Str.replaceAll("\\", "/")(value)
 
 /**
  * Render an absolute path relative to the repository root.

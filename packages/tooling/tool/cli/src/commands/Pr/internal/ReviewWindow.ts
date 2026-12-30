@@ -77,67 +77,17 @@ export const YEET_REVIEW_WINDOW_DEFAULT: Duration.Duration = Duration.minutes(20
  */
 export const YEET_REVIEW_WINDOW_ENV = "BEEP_YEET_REVIEW_WINDOW" as const
 
-/**
- * The configured review window: the environment override, else the default.
- *
- * **Details**
- *
- * The value is an Effect duration string such as `"20 minutes"`. A value that
- * does not parse fails the config, and the reader reports the window as
- * `unknown` instead of falling back to the default. `"0 seconds"` turns the
- * window off, which is how the ruling is reversed without a code change.
- *
- * **Example** (Resolve the window without an override)
- *
- * ```ts
- * import { YeetReviewWindowDuration } from "@beep/repo-cli/commands/Pr/internal/ReviewWindow"
- * import * as ConfigProvider from "effect/ConfigProvider";
- * import * as Duration from "effect/Duration";
- * import * as Effect from "effect/Effect";
- * const program = YeetReviewWindowDuration.pipe(
- *   Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown({})),
- *   Effect.map(Duration.toMinutes)
- * )
- * console.log(Effect.runSync(program)) // 20
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export const YeetReviewWindowDuration: Config.Config<Duration.Duration> = Config.Duration(YEET_REVIEW_WINDOW_ENV).pipe(
+const YeetReviewWindowDuration: Config.Config<Duration.Duration> = Config.Duration(YEET_REVIEW_WINDOW_ENV).pipe(
   Config.withDefault(YEET_REVIEW_WINDOW_DEFAULT)
 )
 
-/**
- * **Details**
- *
- * `ready-for-review` is the latest "marked ready for review" event, `pr-opened`
- * stands in for it on a pull request that was never a draft, and `head-push` is
- * the push that produced the current head, or the earlier push a proven GitHub
- * rewrite or base merge carries. The window counts from whichever is later.
- *
- * **Example** (List the anchors)
- *
- * ```ts
- * import { YeetReviewWindowAnchor } from "@beep/repo-cli/commands/Pr/internal/ReviewWindow"
- *
- * console.log(YeetReviewWindowAnchor.literals) // ["ready-for-review", "pr-opened", "head-push"]
- * ```
- *
- * @category models
- * @since 0.0.0
- */
-export const YeetReviewWindowAnchor = LiteralKit(["ready-for-review", "pr-opened", "head-push"]).pipe(
+const YeetReviewWindowAnchor = LiteralKit(["ready-for-review", "pr-opened", "head-push"]).pipe(
   $I.annoteSchema("YeetReviewWindowAnchor", {
     description: "The instant a review window is counted from."
   })
 )
 
-/**
- * @category type-level
- * @since 0.0.0
- */
-export type YeetReviewWindowAnchor = typeof YeetReviewWindowAnchor.Type
+type YeetReviewWindowAnchor = typeof YeetReviewWindowAnchor.Type
 
 const CarryStepPresenceCheck = S.makeFilter(
   (carry: { readonly rewrites: number; readonly merges: number }) =>
@@ -448,18 +398,7 @@ interface YeetReviewWindowTarget {
   readonly pull?: GithubPullRequestRecord
 }
 
-/**
- * Shared window decision and the instants used by the REST gate.
- *
- * **Example** (Inspect the evidence schema)
- * ```ts
- * import { YeetReviewWindowEvidence } from "@beep/repo-cli/commands/Pr/internal/ReviewWindow"
- * console.log(typeof YeetReviewWindowEvidence.make) // "function"
- * ```
- * @category models
- * @since 0.0.0
- */
-export class YeetReviewWindowEvidence extends S.Opaque<YeetReviewWindowEvidence, { readonly brand: unique symbol }>()(
+class YeetReviewWindowEvidence extends S.Opaque<YeetReviewWindowEvidence, { readonly brand: unique symbol }>()(
   S.Struct({
     result: YeetReviewWindow,
     pushedAt: S.Option(S.DateTimeUtc),
@@ -643,52 +582,7 @@ const reviewWindowPushedAt = (
   )
 }
 
-/**
- * Read a pull request's review window from GitHub REST and the Effect clock.
- *
- * **Details**
- *
- * Reads the timeline and current head's first check suite. The pull is reused
- * when supplied, otherwise read lazily for creation time or rewrite evidence.
- * With a classifier, bounded ref activity is walked across proven GitHub
- * rewrites whose committer instants match their activity rows. While the
- * uncarried push still holds the window and the head is a two-parent commit
- * (from the timeline's `committed` events, or else the local object store,
- * never a fetch), the walk follows push rows instead, across merges the
- * classifier proves only merged the synchronized base with the pull request's
- * own patch unchanged; a conflict resolution, a changed patch, a shallow or
- * unreadable history, a failed fetch and an unknown verdict all stop it, and
- * so does a force-push row, whose rewrite then anchors the window even when it
- * was an unchanged GitHub rewrite. A force-pushed merge head carries nothing. The
- * proofs fetch objects the checkout lacks (one `git fetch` bounded at 60
- * seconds, each object at most once per head per checkout per process); the probe
- * never fetches. Every carry
- * terminates at a present root activity row and counts from the later of that
- * row and its optional first suite. Missing links never carry. Unmatched force
- * pushes restart the window, including pushes back to a known commit. Carry
- * is reported only when it moves the push anchor earlier. Failed required
- * reads and invalid `BEEP_YEET_REVIEW_WINDOW` values return `unknown` with the
- * reason. The current time comes from the Effect clock.
- *
- * **Gotchas**
- *
- * A commit pushed to another branch earlier already has check suites, so a
- * plain (non-force) push of it is counted from that first receipt.
- *
- * **Example** (Build the read effect)
- *
- * ```ts
- * import { readYeetReviewWindowEvidence } from "@beep/repo-cli/commands/Pr/internal/ReviewWindow"
- *
- * console.log(typeof readYeetReviewWindowEvidence) // "function"
- * ```
- *
- * @param target - The pull request number and the head the window is read for.
- * @returns The window decision, push and readiness instants, and configured duration.
- * @category workflows
- * @since 0.0.0
- */
-export const readYeetReviewWindowEvidence = Effect.fn("Yeet.readYeetReviewWindowEvidence")(function* (
+const readYeetReviewWindowEvidence = Effect.fn("Yeet.readYeetReviewWindowEvidence")(function* (
   target: YeetReviewWindowTarget
 ): Effect.fn.Return<YeetReviewWindowEvidence, never, GithubRest> {
   const window = yield* YeetReviewWindowDuration.pipe(Effect.option)
@@ -752,6 +646,35 @@ export const readYeetReviewWindowEvidence = Effect.fn("Yeet.readYeetReviewWindow
 
 /**
  * Read the shared review-window decision, including proven rewrite carry.
+ *
+ * **Details**
+ *
+ * Reads the timeline and current head's first check suite. The pull is reused
+ * when supplied, otherwise read lazily for creation time or rewrite evidence.
+ * With a classifier, bounded ref activity is walked across proven GitHub
+ * rewrites whose committer instants match their activity rows. While the
+ * uncarried push still holds the window and the head is a two-parent commit
+ * (from the timeline's `committed` events, or else the local object store,
+ * never a fetch), the walk follows push rows instead, across merges the
+ * classifier proves only merged the synchronized base with the pull request's
+ * own patch unchanged; a conflict resolution, a changed patch, a shallow or
+ * unreadable history, a failed fetch and an unknown verdict all stop it, and
+ * so does a force-push row, whose rewrite then anchors the window even when it
+ * was an unchanged GitHub rewrite. A force-pushed merge head carries nothing. The
+ * proofs fetch objects the checkout lacks (one `git fetch` bounded at 60
+ * seconds, each object at most once per head per checkout per process); the probe
+ * never fetches. Every carry
+ * terminates at a present root activity row and counts from the later of that
+ * row and its optional first suite. Missing links never carry. Unmatched force
+ * pushes restart the window, including pushes back to a known commit. Carry
+ * is reported only when it moves the push anchor earlier. Failed required
+ * reads and invalid `BEEP_YEET_REVIEW_WINDOW` values return `unknown` with the
+ * reason. The current time comes from the Effect clock.
+ *
+ * **Gotchas**
+ *
+ * A commit pushed to another branch earlier already has check suites, so a
+ * plain (non-force) push of it is counted from that first receipt.
  *
  * **Example** (Reference the window reader)
  * ```ts

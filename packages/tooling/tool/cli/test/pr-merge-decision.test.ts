@@ -4,13 +4,17 @@ import * as A from "effect/Array"
 import * as DateTime from "effect/DateTime"
 import { flow } from "effect/Function"
 import * as O from "effect/Option"
+import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
 import { BEHIND_GATE } from "@beep/repo-cli/commands/Pr/internal/BehindGate"
 import {
   MERGE_GATE_OWNER_HOLD_LABEL,
+  MergeGateDecision,
   MergeGateHold,
+  MergeGateHoldReason,
   MergeGateInput,
+  MergeGateMerge,
   MergeGateOptions,
   MergeGateRead,
   MergeGateTolerance,
@@ -31,10 +35,13 @@ import {
   SquashCommitlintOffendingLine,
   SquashCommitlintPass,
   SquashCommitlintReport,
-  SquashCommitlintUnavailable
+  SquashCommitlintUnavailable,
+  SquashCommitlintVerdict
 } from "@beep/repo-cli/commands/Pr/internal/SquashCommitlint"
 import {
+  HeadCheckVerdict,
   HeadSuiteCheck,
+  HiddenRequiredState,
   RequiredShadowInput,
   SHADOWED_REQUIRED_REMEDY,
   headWorkflowSuites,
@@ -137,6 +144,20 @@ const withRun = (name: string, patch: Partial<{ status: string; conclusion: stri
   A.map(fixtureRuns, (run) => (run.name === name ? MergeGateCheckRun.make({ ...run, ...patch }) : run))
 
 describe("pr merge decision", () => {
+  it("distinguishes a check result from the state of a hidden required check", () => {
+    expect(S.is(HeadCheckVerdict)("green")).toBe(true)
+    expect(S.is(HiddenRequiredState)("green")).toBe(false)
+    expect(S.is(HeadCheckVerdict)("shadowed")).toBe(false)
+    expect(S.is(HiddenRequiredState)("shadowed")).toBe(true)
+  })
+
+  it("accepts all three commitlint verdicts and rejects a report as a verdict", () => {
+    for (const report of [squashPass, squashFail, squashUnavailable]) {
+      expect(S.is(SquashCommitlintVerdict)(report.verdict)).toBe(true)
+      expect(S.is(SquashCommitlintVerdict)(report)).toBe(false)
+    }
+  })
+
   it("carries the exact linted header and body into the admitted merge decision", () => {
     const message = SquashCommitMessage.make({ ...squashMessage, body: "* A folded historical subject\ncontinued.\n" })
     const decision = decideMergeGate(
@@ -145,6 +166,8 @@ describe("pr merge decision", () => {
         options: options()
       })
     )
+    expect(S.is(MergeGateDecision)(decision)).toBe(true)
+    expect(S.is(MergeGateMerge)(decision)).toBe(true)
     expect(decision._tag).toBe("merge")
     if (decision._tag === "merge") {
       expect(decision.commitTitle).toBe(message.header)
@@ -199,7 +222,9 @@ describe("pr merge decision", () => {
       options: options()
     })
     const holds = mergeGateHolds(input)
-    expect(A.map(holds, (hold) => hold.reason)).toEqual(["draft", "required-pending", "review-window-open"])
+    const reasons: ReadonlyArray<MergeGateHoldReason> = A.map(holds, (hold) => hold.reason)
+    assertTrue(A.every(reasons, S.is(MergeGateHoldReason)))
+    expect(reasons).toEqual(["draft", "required-pending", "review-window-open"])
     expect(holds[0]).toEqual(decideMergeGate(input))
   })
 

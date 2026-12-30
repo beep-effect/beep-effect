@@ -76,28 +76,7 @@ export class MergeGateTolerance extends S.Opaque<MergeGateTolerance, { readonly 
   )
 ) {}
 
-/**
- * Build a parser for one `"<check>=<attribution>"` flag value: split on the
- * first `=`, trim both sides, refuse an empty side. `--allow-red` and
- * `pr ready --inherited` share this form.
- *
- * **Example** (Parse an attributed check into a tolerance)
- *
- * ```ts
- * import { MergeGateTolerance, parseAttributedCheck } from "@beep/repo-cli/commands/Pr/internal/MergeDecision"
- * import * as O from "effect/Option"
- *
- * const parse = parseAttributedCheck((fields) => MergeGateTolerance.make(fields))
- * console.log(O.getOrThrow(parse("Lint = red on main since 2c1cb448ba")).check) // "Lint"
- * console.log(O.isNone(parse("Lint"))) // true
- * ```
- *
- * @param make - Builds the model from the trimmed check name and attribution.
- * @returns A parser that yields none when there is no `=` or either side is empty.
- * @category parsing
- * @since 0.0.0
- */
-export const parseAttributedCheck =
+const parseAttributedCheck =
   <A>(make: (fields: { readonly check: string; readonly attribution: string }) => A) =>
   (value: string): O.Option<A> =>
     Str.indexOf("=")(value).pipe(
@@ -384,29 +363,7 @@ export class MergeGateInput extends S.Opaque<MergeGateInput, { readonly brand: u
   )
 ) {}
 
-/**
- * The newest run per check name (highest run id), the run a re-run replaced dropped.
- *
- * **Example** (A re-run replaces the first attempt)
- *
- * ```ts
- * import { mergeGateLatestRunPerName } from "@beep/repo-cli/commands/Pr/internal/MergeDecision"
- * import { MergeGateCheckRun } from "@beep/repo-cli/commands/Pr/internal/MergeGate.schemas"
- * import * as HashMap from "effect/HashMap"
- *
- * const latest = mergeGateLatestRunPerName([
- *   MergeGateCheckRun.make({ id: 1, name: "Lint", status: "completed", conclusion: "failure" }),
- *   MergeGateCheckRun.make({ id: 2, name: "Lint", status: "completed", conclusion: "success" }),
- * ])
- * console.log(HashMap.size(latest)) // 1
- * ```
- *
- * @param runs - Every run on one commit.
- * @returns The newest run keyed by check name.
- * @category models
- * @since 0.0.0
- */
-export const mergeGateLatestRunPerName = (
+const mergeGateLatestRunPerName = (
   runs: ReadonlyArray<MergeGateCheckRun>
 ): HashMap.HashMap<string, MergeGateCheckRun> =>
   A.reduce(runs, HashMap.empty<string, MergeGateCheckRun>(), (latest, run) =>

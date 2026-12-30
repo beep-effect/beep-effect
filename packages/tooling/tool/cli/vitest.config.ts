@@ -104,6 +104,7 @@ const config = mergeConfig(
   defineConfig({
     resolve: {
       alias: {
+        "@beep/repo-cli/commands": NodeURL.fileURLToPath(new URL("./src/commands", import.meta.url)),
         "@beep/repo-cli/internal/RepoCliId": NodeURL.fileURLToPath(
           new URL("./src/internal/RepoCliId.ts", import.meta.url)
         )
