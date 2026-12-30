@@ -88,7 +88,6 @@ const write = Effect.fn("test.write")(function* (
 ) {
   const competing = S.is(S.Literals(["hold-lock", "hold-withdraw"]))(mode)
   const committed = S.is(S.Literals(["after-commit", "during-projection"]))(mode)
-  if (!competing && mode !== "before-commit" && !committed) return yield* Effect.die("Missing checkpoint")
   const writer = yield* openVerdictWriter(input).pipe(Effect.provideService(SqlClient.SqlClient, sql))
   const send =
     mode === "hold-lock"
@@ -126,7 +125,9 @@ const run = Effect.gen(function* () {
     const seal = sealVerdictJournal(input).pipe(Effect.provideService(SqlClient.SqlClient, sql))
     return yield* interruptTransaction(seal, mode, "FROM review_actions ORDER BY attempt")
   }
-  return yield* write(mode ?? "", sql, input)
+  if (!S.is(S.Literals(["hold-lock", "hold-withdraw", "before-commit", "after-commit", "during-projection"]))(mode))
+    return yield* Effect.die("Missing checkpoint")
+  return yield* write(mode, sql, input)
 })
 
 await Effect.runPromise(
