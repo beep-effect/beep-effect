@@ -33,6 +33,12 @@ repository's identity-registry lint policy.
 
 ## Annotate schemas
 
+The composer factory can raise interpolation and segment-count errors.
+Those error schemas and the schema static preservation error must initialize
+before the factory is available. The bootstrap helper interns the same
+identifier symbol as the composer. A required literal title keeps its type.
+An optional title widens to `string` because callers can supply their own.
+
 Use `annoteSchema` as a pipeable annotation function for ordinary schemas. It
 adds the composed identifier and identity metadata alongside your description.
 

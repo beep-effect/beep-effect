@@ -1,6 +1,9 @@
 /**
  * Turtle local names and prefixes that need no escape.
  *
+ * The generators bound sample length. The validators accept the full grammar
+ * without imposing that bound.
+ *
  * @packageDocumentation
  * @since 0.0.0
  */
@@ -13,8 +16,6 @@ import * as S from "effect/Schema"
 import * as SchemaTransformation from "effect/SchemaTransformation"
 import * as Str from "effect/String"
 
-// These bounded patterns generate grammar-valid names; the public validators below
-// retain the full, unbounded acceptance rules.
 const pnBaseRange =
   "A-Za-z\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u02FF\\u0370-\\u037D\\u037F-\\u1FFF" +
   "\\u200C-\\u200D\\u2070-\\u218F\\u2C00-\\u2FEF\\u3001-\\uD7FF\\uF900-\\uFDCF" +

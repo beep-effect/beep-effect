@@ -360,13 +360,7 @@ const config: OxlintConfig = {
         "packages/drivers/github/**",
         "packages/drivers/github-actions/**",
         "packages/drivers/occt/**",
-        "packages/foundation/capability/chalk/**",
-        "packages/foundation/capability/observability/**",
-        "packages/foundation/capability/runtime-env/**",
-        "packages/foundation/modeling/github-commands/**",
-        "packages/foundation/modeling/identity/**",
         "packages/foundation/modeling/schema/**",
-        "packages/foundation/modeling/utils/**",
         "packages/foundation/ui-system/ui/**",
         "packages/law-practice/domain/**",
         "packages/tooling/infra/ci-runners/**",
@@ -443,11 +437,7 @@ const config: OxlintConfig = {
       files: ["packages/foundation/ui-system/ui/test/url.test.ts"],
       rules: { "no-script-url": "off" }
     },
-    { files: ["packages/drivers/github/test/GitHubApp.test.ts"], rules: { "no-inner-declarations": "off" } },
-    {
-      files: ["packages/foundation/modeling/text/src/VerifiedTextAnchor.ts"],
-      rules: { "no-unused-private-class-members": "off" }
-    }
+    { files: ["packages/drivers/github/test/GitHubApp.test.ts"], rules: { "no-inner-declarations": "off" } }
   ]
 }
 
