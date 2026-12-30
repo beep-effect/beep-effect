@@ -69,6 +69,9 @@ export const TYPESCRIPT_SOURCE_EXCLUDED_SUFFIXES = [
 /**
  * Normalize filesystem paths to POSIX separators before string matching.
  *
+ * - `value` — Filesystem path whose backslash separators are normalized.
+ * - **Result** — The path with every backslash separator replaced by a forward slash.
+ *
  * **Example** (Apply TypeScript source exclusions)
  *
  * ```ts
@@ -76,9 +79,6 @@ export const TYPESCRIPT_SOURCE_EXCLUDED_SUFFIXES = [
  * const normalized = toPosixPath("packages\\schema\\src\\index.ts")
  * console.log(normalized) // "packages/schema/src/index.ts"
  * ```
- *
- * - `value` — Filesystem path whose backslash separators are normalized.
- * - **Result** — The path with every backslash separator replaced by a forward slash.
  *
  * @category utilities
  */
@@ -93,6 +93,9 @@ export const toPosixPath = (value: string): string => Str.replace(/\\/g, "/")(va
  * already scoped to the traversal root if symlink resolution or case folding is
  * required by the caller.
  *
+ * - `filePath` — TypeScript source path checked against the exclusion rules.
+ * - **Result** — `true` when the path matches an excluded suffix or segment, otherwise `false`.
+ *
  * **Example** (Apply TypeScript source exclusions)
  *
  * ```ts
@@ -101,9 +104,6 @@ export const toPosixPath = (value: string): string => Str.replace(/\\/g, "/")(va
  * const source = isExcludedTypeScriptSourcePath("packages/schema/src/index.ts")
  * console.log({ generated, source }) // { generated: true, source: false }
  * ```
- *
- * - `filePath` — TypeScript source path checked against the exclusion rules.
- * - **Result** — `true` when the path matches an excluded suffix or segment, otherwise `false`.
  *
  * @category utilities
  */

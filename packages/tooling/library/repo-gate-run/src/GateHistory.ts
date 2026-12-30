@@ -157,6 +157,8 @@ export class GateHistory extends Context.Service<GateHistory, GateHistoryShape>(
   /**
    * A fixed answer for every report, for tests.
    *
+   * - `answer` — what every read returns
+   *
    * **Example** (Answer with a delta)
    *
    * ```ts
@@ -168,8 +170,6 @@ export class GateHistory extends Context.Service<GateHistory, GateHistoryShape>(
    * const answer = HistoryAnswer.make({ delta: O.some(RunDelta.make({ fixed: 1, stillFailing: 0, new: 0 })) });
    * console.log(Layer.isLayer(GateHistory.layerTest(answer))); // true
    * ```
-   *
-   * - `answer` — what every read returns
    *
    * @category layers
    */
@@ -186,6 +186,8 @@ export class GateHistory extends Context.Service<GateHistory, GateHistoryShape>(
   /**
    * Every read fails, for tests.
    *
+   * - `message` — the failure every read reports
+   *
    * **Example** (Fail every read)
    *
    * ```ts
@@ -194,8 +196,6 @@ export class GateHistory extends Context.Service<GateHistory, GateHistoryShape>(
    *
    * console.log(Layer.isLayer(GateHistory.layerFailing("store locked"))); // true
    * ```
-   *
-   * - `message` — the failure every read reports
    *
    * @category layers
    */
@@ -212,6 +212,8 @@ export class GateHistory extends Context.Service<GateHistory, GateHistoryShape>(
   /**
    * Every read answers only after `delay`, for tests of a missed deadline.
    *
+   * - `delay` — how long every read takes
+   *
    * **Example** (Answer too late)
    *
    * ```ts
@@ -222,8 +224,6 @@ export class GateHistory extends Context.Service<GateHistory, GateHistoryShape>(
    * const layer = GateHistory.layerSlow(Duration.seconds(5));
    * console.log(Layer.isLayer(layer)); // true
    * ```
-   *
-   * - `delay` — how long every read takes
    *
    * @category layers
    */

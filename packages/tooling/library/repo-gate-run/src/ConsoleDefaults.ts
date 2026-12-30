@@ -40,6 +40,9 @@ const filterOf = (subject: string): string => (isDirectory(subject) ? `./${subje
  * which selects the same closure as the package name does: Turbo reads a
  * filter as a path only when it starts with `./`.
  *
+ * - `subject` — the run's subject: a package name, a package directory or the workspace
+ * - **Result** — the turbo command that builds the declarations the subject's check reads
+ *
  * **Example** (Name the fix for a package and for a directory)
  *
  * ```ts
@@ -48,9 +51,6 @@ const filterOf = (subject: string): string => (isDirectory(subject) ? `./${subje
  * console.log(buildClosureCommand("@beep/text")); // bun x turbo run build --filter=@beep/text^...
  * console.log(buildClosureCommand("packages/text")); // bun x turbo run build --filter=./packages/text^...
  * ```
- *
- * - `subject` — the run's subject: a package name, a package directory or the workspace
- * - **Result** — the turbo command that builds the declarations the subject's check reads
  *
  * @category utilities
  */
@@ -61,6 +61,9 @@ export const buildClosureCommand = (subject: string): string =>
  * The fix commands of the folding table for a run's subject: TS6305 is fixed
  * by building the subject's upstream declarations.
  *
+ * - `subject` — the run's subject: a package name, a package directory or the workspace
+ * - **Result** — the fix command of each folded code, TS6305 today
+ *
  * **Example** (Read the TS6305 fix)
  *
  * ```ts
@@ -68,9 +71,6 @@ export const buildClosureCommand = (subject: string): string =>
  *
  * console.log(foldFixesFor("@beep/text").TS6305); // bun x turbo run build --filter=@beep/text^...
  * ```
- *
- * - `subject` — the run's subject: a package name, a package directory or the workspace
- * - **Result** — the fix command of each folded code, TS6305 today
  *
  * @category utilities
  */

@@ -315,6 +315,8 @@ export class GateRecorder extends Context.Service<GateRecorder, GateRecorderShap
    * A recorder that cannot run at all, for tests: every call fails with
    * {@link GateRecorderError}.
    *
+   * - `message` — the failure every call reports
+   *
    * **Example** (Fail every record)
    *
    * ```ts
@@ -323,8 +325,6 @@ export class GateRecorder extends Context.Service<GateRecorder, GateRecorderShap
    *
    * console.log(Layer.isLayer(GateRecorder.layerFailing("recorder unavailable"))); // true
    * ```
-   *
-   * - `message` — the failure every call reports
    *
    * @category layers
    */

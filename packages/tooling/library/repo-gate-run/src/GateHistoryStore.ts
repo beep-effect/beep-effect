@@ -284,6 +284,10 @@ export interface GateHistoryStoreShape {
 /**
  * Build the store's operations over a backend.
  *
+ * - `config` — the window, retention and retry configuration
+ * - `backend` — the persistence, in memory when omitted
+ * - **Result** — the store's operations
+ *
  * **Example** (Over the in-memory backend)
  *
  * ```ts
@@ -293,10 +297,6 @@ export interface GateHistoryStoreShape {
  *
  * console.log(Effect.isEffect(makeGateHistoryStore(HistoryConfig.make({})))); // true
  * ```
- *
- * - `config` — the window, retention and retry configuration
- * - `backend` — the persistence, in memory when omitted
- * - **Result** — the store's operations
  *
  * @category constructors
  */
@@ -354,6 +354,8 @@ export class GateHistoryStore extends Context.Service<GateHistoryStore, GateHist
   /**
    * A store held in memory for the life of the layer, for tests.
    *
+   * - `config` — the window and retention, the defaults when omitted
+   *
    * **Example** (A three-run window)
    *
    * ```ts
@@ -364,8 +366,6 @@ export class GateHistoryStore extends Context.Service<GateHistoryStore, GateHist
    * console.log(Layer.isLayer(GateHistoryStore.layerMemory(HistoryConfig.make({ window: 3 })))); // true
    * ```
    *
-   * - `config` — the window and retention, the defaults when omitted
-   *
    * @category layers
    */
   static readonly layerMemory = (config: HistoryConfig = HistoryConfig.make({})): Layer.Layer<GateHistoryStore> =>
@@ -374,6 +374,8 @@ export class GateHistoryStore extends Context.Service<GateHistoryStore, GateHist
   /**
    * Fill core's history slot from the store under a scope: a read answers
    * the report's labels and delta, and a store failure is a read failure.
+   *
+   * - `scope` — the branch, head and origin reports are read under
    *
    * **Example** (Read history from the store)
    *
@@ -385,8 +387,6 @@ export class GateHistoryStore extends Context.Service<GateHistoryStore, GateHist
    * const history = GateHistoryStore.historyLayer(HistoryScope.make({ branch: "feature/a" }));
    * console.log(Layer.isLayer(history)); // true
    * ```
-   *
-   * - `scope` — the branch, head and origin reports are read under
    *
    * @category layers
    */

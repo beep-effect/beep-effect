@@ -132,6 +132,9 @@ const fromMatch = (match: RegExpExecArray | null): O.Option<TsDiagnostic> =>
  * Parse one line in the compiler's pretty form,
  * `file:line:column - error TS2322: message`.
  *
+ * - `line` — one line of compiler output, colours already stripped
+ * - **Result** — the diagnostic when the line is in the pretty form, else none
+ *
  * **Example** (Parse a pretty line)
  *
  * ```ts
@@ -141,9 +144,6 @@ const fromMatch = (match: RegExpExecArray | null): O.Option<TsDiagnostic> =>
  * const parsed = parsePrettyDiagnostic("src/a.ts:3:7 - error TS2322: nope");
  * console.log(O.map(parsed, (diagnostic) => diagnostic.line)); // { _id: 'Option', _tag: 'Some', value: 3 }
  * ```
- *
- * - `line` — one line of compiler output, colours already stripped
- * - **Result** — the diagnostic when the line is in the pretty form, else none
  *
  * @category parsing
  */
@@ -159,6 +159,9 @@ export const parsePrettyDiagnostic = (line: string): O.Option<TsDiagnostic> => f
  * In the plain form the file runs to the final `(line,column):`, so a path
  * may contain parentheses.
  *
+ * - `line` — one line of compiler output, colours already stripped
+ * - **Result** — the diagnostic the line prints, in whichever form, or none for any other line
+ *
  * **Example** (Parse a plain line)
  *
  * ```ts
@@ -167,9 +170,6 @@ export const parsePrettyDiagnostic = (line: string): O.Option<TsDiagnostic> => f
  *
  * console.log(O.isSome(parseDiagnosticLine("src/a.ts(3,7): error TS2322: nope"))); // true
  * ```
- *
- * - `line` — one line of compiler output, colours already stripped
- * - **Result** — the diagnostic the line prints, in whichever form, or none for any other line
  *
  * @category parsing
  */

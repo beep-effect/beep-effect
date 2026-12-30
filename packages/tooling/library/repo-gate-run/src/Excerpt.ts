@@ -35,6 +35,9 @@ export const excerptBound: OutputBound = OutputBound.make({
  * A text cut to the excerpt bound, head and tail kept, or none for an empty
  * text.
  *
+ * - `text` — the whole output to excerpt
+ * - **Result** — the excerpt within the 8 KiB bound, or none when the text is empty
+ *
  * **Example** (Excerpt a short output)
  *
  * ```ts
@@ -43,9 +46,6 @@ export const excerptBound: OutputBound = OutputBound.make({
  *
  * console.log(O.getOrNull(boundedExcerpt("panic: boom"))); // panic: boom
  * ```
- *
- * - `text` — the whole output to excerpt
- * - **Result** — the excerpt within the 8 KiB bound, or none when the text is empty
  *
  * @category utilities
  */

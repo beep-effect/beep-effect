@@ -20,8 +20,6 @@
  * const program = WorkspacePatterns.read("/repo");
  * console.log(Effect.isEffect(program)); // true
  * ```
- *
- * @since 0.0.0
  */
 
 import * as A from "effect/Array"
@@ -52,7 +50,6 @@ const $I = $RepoWorkspacesId.create("WorkspacePatterns")
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const WorkspacePatternReadFailureKind = LiteralKit(["read", "invalidYaml", "invalidJson"]).pipe(
   $I.annoteSchema("WorkspacePatternReadFailureKind", {
@@ -63,7 +60,6 @@ export const WorkspacePatternReadFailureKind = LiteralKit(["read", "invalidYaml"
  * The failure-kind literals accepted by the workspace pattern reader.
  *
  * @category type-level
- * @since 0.0.0
  */
 export type WorkspacePatternReadFailureKind = typeof WorkspacePatternReadFailureKind.Type
 
@@ -89,7 +85,6 @@ export type WorkspacePatternReadFailureKind = typeof WorkspacePatternReadFailure
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class WorkspacePatternReadError extends S.TaggedError<
   WorkspacePatternReadError,
@@ -120,6 +115,8 @@ export class WorkspacePatternReadError extends S.TaggedError<
   /**
    * Renders the failing file and kind into a one-line message.
    *
+   * - **Result** — The one-line sentence a log or a thrown error shows.
+   *
    * **Example** (Render the failure message)
    *
    * ```ts
@@ -129,9 +126,7 @@ export class WorkspacePatternReadError extends S.TaggedError<
    * console.log(error.message) // Workspace patterns could not be read from /repo/pnpm-workspace.yaml (invalidYaml)
    * ```
    *
-   * @returns The one-line sentence a log or a thrown error shows.
    * @category formatting
-   * @since 0.0.0
    */
   override get message(): string {
     return `Workspace patterns could not be read from ${this.path} (${this.kind})`
@@ -186,7 +181,6 @@ const readConfigText = Effect.fnUntraced(function* (path: string) {
  * ```
  *
  * @category parsing
- * @since 0.0.0
  */
 export class WorkspacePatterns {
   /**
@@ -201,7 +195,6 @@ export class WorkspacePatterns {
    * ```
    *
    * @category predicates
-   * @since 0.0.0
    */
   static readonly isBounded = (pattern: string): boolean => {
     let size = 1
@@ -215,6 +208,9 @@ export class WorkspacePatterns {
   /**
    * The string entries of `value` when it is an array, else none.
    *
+   * - `value` — Any parsed configuration value.
+   * - **Result** — The string entries of an array, or none for anything else.
+   *
    * **Example** (Filter a mixed pattern array)
    *
    * ```ts
@@ -225,15 +221,15 @@ export class WorkspacePatterns {
    * console.log(O.isNone(WorkspacePatterns.stringsOf({ packages: [] }))); // true
    * ```
    *
-   * @param value - Any parsed configuration value.
-   * @returns The string entries of an array, or none for anything else.
    * @category filtering
-   * @since 0.0.0
    */
   static readonly stringsOf = stringsOf
 
   /**
    * Extracts the `packages:` list of a parsed `pnpm-workspace.yaml` document.
+   *
+   * - `document` — The parsed YAML document.
+   * - **Result** — The string entries of its `packages:` list, empty when there is none.
    *
    * **Example** (Read patterns from a parsed pnpm document)
    *
@@ -244,10 +240,7 @@ export class WorkspacePatterns {
    * console.log(WorkspacePatterns.fromPnpmWorkspace(null).length); // 0
    * ```
    *
-   * @param document - The parsed YAML document.
-   * @returns The string entries of its `packages:` list, empty when there is none.
    * @category parsing
-   * @since 0.0.0
    */
   static readonly fromPnpmWorkspace = (document: unknown): ReadonlyArray<string> => {
     if (!P.isObjectOrArray(document)) return []
@@ -256,6 +249,9 @@ export class WorkspacePatterns {
 
   /**
    * Extracts the `workspaces` field of a parsed root `package.json`, in either supported shape.
+   *
+   * - `manifest` — The parsed manifest.
+   * - **Result** — The declared patterns, empty when the field is absent or carries no string entries.
    *
    * **Example** (Read both manifest workspace shapes)
    *
@@ -267,10 +263,7 @@ export class WorkspacePatterns {
    * console.log(WorkspacePatterns.fromManifest({ workspaces: { catalog: {} } }).length); // 0
    * ```
    *
-   * @param manifest - The parsed manifest.
-   * @returns The declared patterns, empty when the field is absent or carries no string entries.
    * @category parsing
-   * @since 0.0.0
    */
   static readonly fromManifest = (manifest: unknown): ReadonlyArray<string> => {
     if (!P.isObjectOrArray(manifest)) return []
@@ -302,6 +295,9 @@ export class WorkspacePatterns {
    * slashes, or `./`) keeps its declared text, so it is still matched (or
    * refused) as written.
    *
+   * - `patterns` — The declared patterns.
+   * - **Result** — The normalized patterns in declaration order, a `/**` pattern followed by its base.
+   *
    * **Example** (Normalize declared patterns for matching)
    *
    * ```ts
@@ -313,10 +309,7 @@ export class WorkspacePatterns {
    * // apps/**,apps
    * ```
    *
-   * @param patterns - The declared patterns.
-   * @returns The normalized patterns in declaration order, a `/**` pattern followed by its base.
    * @category parsing
-   * @since 0.0.0
    */
   static readonly forMatching = (patterns: ReadonlyArray<string>): ReadonlyArray<string> =>
     A.flatMap(patterns, forMatchingOne)
@@ -335,6 +328,9 @@ export class WorkspacePatterns {
    * failure kind rather than silently yielding an empty list. `FileSystem` and `Path`
    * are required to execute the reader.
    *
+   * - `root` — The workspace root directory.
+   * - **Result** — The declared patterns, verbatim and in declaration order.
+   *
    * **Example** (Construct a workspace pattern read)
    *
    * ```ts
@@ -345,10 +341,7 @@ export class WorkspacePatterns {
    * console.log(Effect.isEffect(program)); // true
    * ```
    *
-   * @param root - The workspace root directory.
-   * @returns The declared patterns, verbatim and in declaration order.
    * @category parsing
-   * @since 0.0.0
    */
   static readonly read = Effect.fn("WorkspacePatterns.read")(function* (
     root: string

@@ -10,6 +10,9 @@ import { Str } from "@beep/utils"
 /**
  * Determines whether a repo-relative path can contain runnable JSDoc fences.
  *
+ * - `file` — Repo-relative POSIX path, such as `packages/<name>/src/<file>.ts`.
+ * - **Result** — `true` only for `.ts`/`.tsx` sources (not `.d.ts`) under a `packages/` or `apps/` `src/` directory, outside test fixtures, `node_modules`, and `.context`.
+ *
  * **Example** (Classify Doctest source paths)
  *
  * ```ts
@@ -18,9 +21,6 @@ import { Str } from "@beep/utils"
  * console.log(isDoctestSourcePath("packages/example/src/index.ts")) // true
  * console.log(isDoctestSourcePath("packages/example/src/index.d.ts")) // false
  * ```
- *
- * - `file` — Repo-relative POSIX path, such as `packages/<name>/src/<file>.ts`.
- * - **Result** — `true` only for `.ts`/`.tsx` sources (not `.d.ts`) under a `packages/` or `apps/` `src/` directory, outside test fixtures, `node_modules`, and `.context`.
  *
  * @category predicates
  */
@@ -68,6 +68,9 @@ export const doctestSourceMarker = "import.meta." + "vitest"
  * A source that spells the marker verbatim becomes a test file.
  * The caller supplies a name without double quotes.
  *
+ * - `name` — Example title placed in the fence's `name` attribute.
+ * - **Result** — Fence info string of the form `ts <marker> name="<name>"`.
+ *
  * **Example** (Render example metadata)
  *
  * ```ts
@@ -75,9 +78,6 @@ export const doctestSourceMarker = "import.meta." + "vitest"
  *
  * console.log(doctestFenceInfo("Add numbers").endsWith('name="Add numbers"')) // true
  * ```
- *
- * - `name` — Example title placed in the fence's `name` attribute.
- * - **Result** — Fence info string of the form `ts <marker> name="<name>"`.
  *
  * @category formatting
  */

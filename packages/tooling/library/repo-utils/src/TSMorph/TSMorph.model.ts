@@ -1138,6 +1138,9 @@ export class SymbolInit extends S.Opaque<SymbolInit, { readonly brand: unique sy
 /**
  * Builds a stable `SymbolId` from validated symbol identity parts.
  *
+ * - `parts` — Validated symbol identity parts containing the file path, qualified name, and declaration kind.
+ * - **Result** — Stable symbol identifier.
+ *
  * **Example** (Build stable symbol id)
  *
  * ```ts
@@ -1150,15 +1153,15 @@ export class SymbolInit extends S.Opaque<SymbolInit, { readonly brand: unique sy
  * console.log(symbolId) // src/User.ts::User#ClassDeclaration
  * ```
  *
- * - `parts` — Validated symbol identity parts containing the file path, qualified name, and declaration kind.
- * - **Result** — Stable symbol identifier.
- *
  * @category utilities
  */
 export const makeSymbolId = (parts: SymbolIdentityParts): SymbolId => SymbolId.fromParts(parts)
 
 /**
  * Builds a stable `ProjectScopeId` from validated scope identity parts.
+ *
+ * - `parts` — Validated scope identity parts containing the tsconfig path, scope mode, and reference policy.
+ * - **Result** — Stable project scope identifier.
  *
  * **Example** (Build project scope id)
  *
@@ -1177,15 +1180,15 @@ export const makeSymbolId = (parts: SymbolIdentityParts): SymbolId => SymbolId.f
  * console.log(scopeId) // tsconfig.json::semantic#workspaceOnly
  * ```
  *
- * - `parts` — Validated scope identity parts containing the tsconfig path, scope mode, and reference policy.
- * - **Result** — Stable project scope identifier.
- *
  * @category utilities
  */
 export const makeProjectScopeId = (parts: ProjectIdentityParts): ProjectScopeId => ProjectScopeId.fromParts(parts)
 
 /**
  * Builds a stable `ProjectCacheKey` from validated scope identity parts.
+ *
+ * - `parts` — Validated cache identity parts containing the tsconfig path, scope mode, and reference policy.
+ * - **Result** — Stable project cache key.
  *
  * **Example** (Build project cache key)
  *
@@ -1204,15 +1207,15 @@ export const makeProjectScopeId = (parts: ProjectIdentityParts): ProjectScopeId 
  * console.log(cacheKey) // tsconfig.json::syntax#followReferences
  * ```
  *
- * - `parts` — Validated cache identity parts containing the tsconfig path, scope mode, and reference policy.
- * - **Result** — Stable project cache key.
- *
  * @category utilities
  */
 export const makeProjectCacheKey = (parts: ProjectIdentityParts): ProjectCacheKey => ProjectCacheKey.fromParts(parts)
 
 /**
  * Normalizes symbol input by deriving missing identity and category fields.
+ *
+ * - `input` — Symbol fields to normalize into a `Symbol` instance.
+ * - **Result** — Normalized symbol instance.
  *
  * **Example** (Normalize symbol input)
  *
@@ -1261,9 +1264,6 @@ export const makeProjectCacheKey = (parts: ProjectIdentityParts): ProjectCacheKe
  * )
  * console.log(symbol.id) // src/User.ts::User#ClassDeclaration
  * ```
- *
- * - `input` — Symbol fields to normalize into a `Symbol` instance.
- * - **Result** — Normalized symbol instance.
  *
  * @category utilities
  */
@@ -1440,16 +1440,16 @@ export class TsMorphProjectInspectionRequest extends S.Opaque<
   /**
    * Request one package syntax project through its explicit test overlay.
    *
+   * - `repoRoot` — Absolute repository root the overlay path is resolved against.
+   * - `overlayPath` — Repository-relative tsconfig overlay whose compiler options scope the project.
+   * - `files` — Absolute source paths added explicitly; the overlay's own include list is not loaded.
+   * - **Result** — The decoded inspection request for a syntax-only, workspace-only package project.
+   *
    * **Example** (Select a package overlay)
    * ```ts
    * import { TsMorphProjectInspectionRequest } from "@beep/repo-utils/TSMorph/index"
    * console.log(TsMorphProjectInspectionRequest.packageSyntax("/repo", "packages/demo/tsconfig.test.json", []))
    * ```
-   *
-   * - `repoRoot` — Absolute repository root the overlay path is resolved against.
-   * - `overlayPath` — Repository-relative tsconfig overlay whose compiler options scope the project.
-   * - `files` — Absolute source paths added explicitly; the overlay's own include list is not loaded.
-   * - **Result** — The decoded inspection request for a syntax-only, workspace-only package project.
    *
    * @category constructors
    */
@@ -1871,6 +1871,8 @@ class TsMorphDiagnosticMessage extends TsMorphDiagnosticBase.extend<TsMorphDiagn
 ) {}
 
 /**
+ * - **Result** — Tagged union schema keyed by diagnostic category.
+ *
  * **Example** (Access schema identifier)
  *
  * ```ts
@@ -1878,8 +1880,6 @@ class TsMorphDiagnosticMessage extends TsMorphDiagnosticBase.extend<TsMorphDiagn
  * const identifier = TsMorphDiagnostic.ast.annotations?.identifier
  * console.log(identifier)
  * ```
- *
- * - **Result** — Tagged union schema keyed by diagnostic category.
  *
  * @category models
  */

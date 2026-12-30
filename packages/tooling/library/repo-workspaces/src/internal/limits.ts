@@ -20,9 +20,7 @@ import * as HashSet from "effect/HashSet"
  * console.log(MAX_ENUMERATION_DEPTH); // 32
  * ```
  *
- * @internal
  * @category constants
- * @since 0.0.0
  */
 export const MAX_ENUMERATION_DEPTH = 32
 
@@ -42,9 +40,7 @@ export const MAX_ENUMERATION_DEPTH = 32
  * console.log(MAX_ENUMERATION_ENTRIES); // 100000
  * ```
  *
- * @internal
  * @category constants
- * @since 0.0.0
  */
 export const MAX_ENUMERATION_ENTRIES = 100_000
 
@@ -68,8 +64,6 @@ export const MAX_ENUMERATION_ENTRIES = 100_000
  * console.log(HashSet.has(PRUNED_DIRECTORIES, "packages")); // false
  * ```
  *
- * @internal
  * @category constants
- * @since 0.0.0
  */
 export const PRUNED_DIRECTORIES: HashSet.HashSet<string> = HashSet.make(".git", "node_modules")

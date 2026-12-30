@@ -157,6 +157,9 @@ const firstRelativeDotPath = (value: unknown): O.Option<string> => {
  * If an export map only contains subpaths and no `"."` key, this returns
  * `Option.none`.
  *
+ * - `exportsField` — Package `exports` field value the root entry is resolved from.
+ * - **Result** — The resolved root export target path, or `Option.none` when only subpaths exist.
+ *
  * **Example** (Resolve root export target)
  *
  * ```ts
@@ -168,9 +171,6 @@ const firstRelativeDotPath = (value: unknown): O.Option<string> => {
  * })
  * console.log(O.getOrUndefined(target)) // "./dist/index.d.ts"
  * ```
- *
- * - `exportsField` — Package `exports` field value the root entry is resolved from.
- * - **Result** — The resolved root export target path, or `Option.none` when only subpaths exist.
  *
  * @category models
  */
@@ -218,6 +218,9 @@ export const resolveSubpathExportTarget: {
 /**
  * Resolve the wildcard export target from a package `exports` field.
  *
+ * - `exportsField` — Package `exports` field value the wildcard entry is resolved from.
+ * - **Result** — The resolved wildcard export target path, or `Option.none` when absent.
+ *
  * **Example** (Resolve wildcard export target)
  *
  * ```ts
@@ -226,9 +229,6 @@ export const resolveSubpathExportTarget: {
  * const wildcard = resolveWildcardExportTarget({ "./*": "./src/*.ts" })
  * console.log(O.getOrUndefined(wildcard)) // "./src/*.ts"
  * ```
- *
- * - `exportsField` — Package `exports` field value the wildcard entry is resolved from.
- * - **Result** — The resolved wildcard export target path, or `Option.none` when absent.
  *
  * @category models
  */
@@ -321,6 +321,9 @@ export const deriveWildcardAliasTargetFromExport: {
  * keys such as `./aggregates/*` + `/server` that only the package export map
  * can resolve.
  *
+ * - `exportTarget` — Wildcard export target path from a package `exports` field.
+ * - **Result** — `true` when the target's `*` names a `.ts`/`.tsx` file stem.
+ *
  * **Example** (Detect file-stem wildcards)
  *
  * ```ts
@@ -328,9 +331,6 @@ export const deriveWildcardAliasTargetFromExport: {
  * console.log(isFileStemWildcardExportTarget("./src/SchemaUtils/*.ts")) // true
  * console.log(isFileStemWildcardExportTarget("./src/aggregates/*" + "/index.ts")) // false
  * ```
- *
- * - `exportTarget` — Wildcard export target path from a package `exports` field.
- * - **Result** — `true` when the target's `*` names a `.ts`/`.tsx` file stem.
  *
  * @category validation
  */

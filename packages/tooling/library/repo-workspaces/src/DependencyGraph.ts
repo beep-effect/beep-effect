@@ -48,9 +48,7 @@ const $I = $RepoWorkspacesId.create("DependencyGraph")
  * console.log(error.cycle.join(", ")) // a, b
  * ```
  *
- * @public
  * @category errors
- * @since 0.0.0
  */
 export class CyclicDependencyError extends S.TaggedError<CyclicDependencyError, { readonly brand: unique symbol }>(
   $I`CyclicDependencyError`
@@ -70,6 +68,8 @@ export class CyclicDependencyError extends S.TaggedError<CyclicDependencyError, 
   /**
    * Renders the cycle members into a one-line message.
    *
+   * - **Result** — The one-line sentence a log or a thrown error shows.
+   *
    * **Example** (Render a cycle diagnostic)
    *
    * ```ts
@@ -79,9 +79,7 @@ export class CyclicDependencyError extends S.TaggedError<CyclicDependencyError, 
    * console.log(error.message) // Cyclic workspace dependencies among: a, b
    * ```
    *
-   * @returns The one-line sentence a log or a thrown error shows.
    * @category formatting
-   * @since 0.0.0
    */
   override get message(): string {
     return `Cyclic workspace dependencies among: ${A.join(this.cycle, ", ")}`
@@ -133,9 +131,7 @@ type Edges = typeof Edges.Type
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class DependencyGraph extends S.Class<DependencyGraph, { readonly brand: unique symbol }>($I`DependencyGraph`)(
   {
@@ -166,7 +162,6 @@ export class DependencyGraph extends S.Class<DependencyGraph, { readonly brand: 
    * ```
    *
    * @category utilities
-   * @since 0.0.0
    */
   #edges: Edges | undefined
 
@@ -177,6 +172,8 @@ export class DependencyGraph extends S.Class<DependencyGraph, { readonly brand: 
    *
    * Public accessors trigger index construction; schema encoding includes only the package list.
    *
+   * - **Result** — The edge indexes.
+   *
    * **Example** (Initialize indexes through a public accessor)
    *
    * ```ts
@@ -186,9 +183,7 @@ export class DependencyGraph extends S.Class<DependencyGraph, { readonly brand: 
    * console.log(graph.adjacency === graph.adjacency) // true
    * ```
    *
-   * @returns The edge indexes.
    * @category utilities
-   * @since 0.0.0
    */
   #index(): Edges {
     if (this.#edges !== undefined) return this.#edges
@@ -208,6 +203,8 @@ export class DependencyGraph extends S.Class<DependencyGraph, { readonly brand: 
   /**
    * Every workspace package name, sorted. Total.
    *
+   * - **Result** — The package names, sorted.
+   *
    * **Example** (List workspace names lexicographically)
    *
    * ```ts
@@ -226,9 +223,7 @@ export class DependencyGraph extends S.Class<DependencyGraph, { readonly brand: 
    * console.log(graph.names.join(", ")) // app, core
    * ```
    *
-   * @returns The package names, sorted.
    * @category getters
-   * @since 0.0.0
    */
   get names(): ReadonlyArray<string> {
     return A.sort(this.#index().order, Str.Order)
@@ -236,6 +231,8 @@ export class DependencyGraph extends S.Class<DependencyGraph, { readonly brand: 
 
   /**
    * The adjacency map: name → the names it depends on. Total.
+   *
+   * - **Result** — The forward adjacency map.
    *
    * **Example** (Read the direct edge index)
    *
@@ -256,9 +253,7 @@ export class DependencyGraph extends S.Class<DependencyGraph, { readonly brand: 
    * console.log(HashMap.size(graph.adjacency)) // 2
    * ```
    *
-   * @returns The forward adjacency map.
    * @category getters
-   * @since 0.0.0
    */
   get adjacency(): HashMap.HashMap<string, HashSet.HashSet<string>> {
     return this.#index().forward
@@ -271,6 +266,8 @@ export class DependencyGraph extends S.Class<DependencyGraph, { readonly brand: 
    *
    * An explicit-stack DFS with an on-stack set — never recursive, so a long
    * dependency chain cannot overflow.
+   *
+   * - **Result** — `true` when some package depends on itself through others.
    *
    * **Example** (Check an acyclic workspace graph)
    *
@@ -290,9 +287,7 @@ export class DependencyGraph extends S.Class<DependencyGraph, { readonly brand: 
    * console.log(graph.hasCycle) // false
    * ```
    *
-   * @returns `true` when some package depends on itself through others.
    * @category predicates
-   * @since 0.0.0
    */
   get hasCycle(): boolean {
     const { forward, order } = this.#index()
@@ -327,7 +322,6 @@ export class DependencyGraph extends S.Class<DependencyGraph, { readonly brand: 
    * ```
    *
    * @category queries
-   * @since 0.0.0
    */
   readonly dependenciesOf = Effect.fn("DependencyGraph.dependenciesOf")(
     (name: string): Effect.Effect<ReadonlyArray<string>, PackageNotFoundError> => {
@@ -361,7 +355,6 @@ export class DependencyGraph extends S.Class<DependencyGraph, { readonly brand: 
    * ```
    *
    * @category queries
-   * @since 0.0.0
    */
   readonly dependentsOf = Effect.fn("DependencyGraph.dependentsOf")(
     (name: string): Effect.Effect<ReadonlyArray<string>, PackageNotFoundError> => {
@@ -425,6 +418,8 @@ export class DependencyGraph extends S.Class<DependencyGraph, { readonly brand: 
    * them — the blast radius of a change. Sorted and de-duplicated; the given
    * names are included, whether or not the graph knows them.
    *
+   * - `names` — The changed package names.
+   *
    * **Example** (Include dependents and unknown changed names)
    *
    * ```ts
@@ -444,9 +439,7 @@ export class DependencyGraph extends S.Class<DependencyGraph, { readonly brand: 
    * console.log(Effect.runSync(graph.affectedBy(["core", "external"])).join(", ")) // app, core, external
    * ```
    *
-   * @param names - The changed package names.
    * @category queries
-   * @since 0.0.0
    */
   readonly affectedBy = Effect.fn("DependencyGraph.affectedBy")(
     (names: ReadonlyArray<string>): Effect.Effect<ReadonlyArray<string>, never> => {
@@ -493,7 +486,6 @@ export class DependencyGraph extends S.Class<DependencyGraph, { readonly brand: 
    * ```
    *
    * @category sequencing
-   * @since 0.0.0
    */
   readonly levels = Effect.fn("DependencyGraph.levels")(
     (): Effect.Effect<ReadonlyArray<ReadonlyArray<string>>, CyclicDependencyError> =>
@@ -529,7 +521,6 @@ export class DependencyGraph extends S.Class<DependencyGraph, { readonly brand: 
    * ```
    *
    * @category sequencing
-   * @since 0.0.0
    */
   readonly sort = Effect.fn("DependencyGraph.sort")((): Effect.Effect<ReadonlyArray<string>, CyclicDependencyError> =>
     this.levels().pipe(Effect.map((levels) => levels.flat()))
@@ -544,6 +535,8 @@ export class DependencyGraph extends S.Class<DependencyGraph, { readonly brand: 
    * Fails with `PackageNotFoundError` for a name the graph does not contain,
    * and with {@link CyclicDependencyError} when the subset's closure has a
    * cycle.
+   *
+   * - `names` — The packages to build; each must be a workspace package.
    *
    * **Example** (Include transitive dependencies in a subset build)
    *
@@ -564,9 +557,7 @@ export class DependencyGraph extends S.Class<DependencyGraph, { readonly brand: 
    * console.log(Effect.runSync(graph.sortSubset(["app"])).join(", ")) // core, app
    * ```
    *
-   * @param names - The packages to build; each must be a workspace package.
    * @category sequencing
-   * @since 0.0.0
    */
   readonly sortSubset = Effect.fn("DependencyGraph.sortSubset")(
     (
@@ -601,6 +592,8 @@ export class DependencyGraph extends S.Class<DependencyGraph, { readonly brand: 
    * emitted in sorted order — the output is deterministic regardless of
    * manifest key order.
    *
+   * - **Result** — The Mermaid source.
+   *
    * **Example** (Render the Mermaid flowchart header)
    *
    * ```ts
@@ -619,9 +612,7 @@ export class DependencyGraph extends S.Class<DependencyGraph, { readonly brand: 
    * console.log(graph.toMermaid().split("\n")[0]) // flowchart TD
    * ```
    *
-   * @returns The Mermaid source.
    * @category formatting
-   * @since 0.0.0
    */
   toMermaid(): string {
     return Graph.toMermaid(materialize(this.#index()).graph, { edgeLabel: () => "" })

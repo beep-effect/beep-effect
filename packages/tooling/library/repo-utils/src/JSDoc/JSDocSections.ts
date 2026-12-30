@@ -113,6 +113,9 @@ const lineStartBefore = (sourceText: string, index: number): number => {
 /**
  * Extracts complete line-leading JSDoc blocks while ignoring delimiters inside fenced examples.
  *
+ * - `sourceText` — Full TypeScript source text to scan.
+ * - **Result** — Each line-leading comment from its opening delimiter through its closing delimiter, in source order; an unterminated block runs to the end of the text.
+ *
  * **Example** (Extract one comment)
  *
  * ```ts
@@ -120,9 +123,6 @@ const lineStartBefore = (sourceText: string, index: number): number => {
  *
  * console.log(jsdocCommentsFromSource("/** Documentation. *" + "/\nexport const value = 1").length) // 1
  * ```
- *
- * - `sourceText` — Full TypeScript source text to scan.
- * - **Result** — Each line-leading comment from its opening delimiter through its closing delimiter, in source order; an unterminated block runs to the end of the text.
  *
  * @category parsing
  */
@@ -162,6 +162,9 @@ export const jsdocCommentsFromSource = (sourceText: string): ReadonlyArray<strin
 /**
  * Locates raw JSDoc blocks and their exact source offsets.
  *
+ * - `sourceText` — Full TypeScript source text to scan.
+ * - **Result** — Spans in source order whose `start` and `end` offsets slice `sourceText` back to each block's text.
+ *
  * **Example** (Locate a comment span)
  *
  * ```ts
@@ -169,9 +172,6 @@ export const jsdocCommentsFromSource = (sourceText: string): ReadonlyArray<strin
  *
  * console.log(rawJSDocSpans("/** Documentation. *" + "/")[0]?.start) // 0
  * ```
- *
- * - `sourceText` — Full TypeScript source text to scan.
- * - **Result** — Spans in source order whose `start` and `end` offsets slice `sourceText` back to each block's text.
  *
  * @category parsing
  */
@@ -248,6 +248,9 @@ const nodeNameReaders: ReadonlyArray<NodeNameReader> = [
 /**
  * Resolves the declaration-owned name used to anchor a JSDoc block.
  *
+ * - `node` — Declaration, member, or statement node that can carry a JSDoc block.
+ * - **Result** — The declared name, `"constructor"` for constructors, `"<default>"` for default and anonymous exports, or `None` for node kinds that do not own documentation.
+ *
  * **Example** (Resolve a variable statement name)
  *
  * ```ts
@@ -259,9 +262,6 @@ const nodeNameReaders: ReadonlyArray<NodeNameReader> = [
  * console.log(O.getOrElse(ownJSDocNodeName(source.getVariableStatementOrThrow("value")), () => "missing"))
  * // "value"
  * ```
- *
- * - `node` — Declaration, member, or statement node that can carry a JSDoc block.
- * - **Result** — The declared name, `"constructor"` for constructors, `"<default>"` for default and anonymous exports, or `None` for node kinds that do not own documentation.
  *
  * @category getters
  */
@@ -288,6 +288,9 @@ const recordBindingElementOwner = (node: Node, owners: MutableHashMap.MutableHas
 /**
  * Indexes JSDoc comment starts by the ts-morph node that owns each block.
  *
+ * - `sourceFile` — ts-morph source file whose descendants are walked.
+ * - **Result** — A fresh map from each JSDoc block's start offset to the outermost node that owns it; destructured binding elements are included.
+ *
  * **Example** (Index a documented declaration)
  *
  * ```ts
@@ -302,9 +305,6 @@ const recordBindingElementOwner = (node: Node, owners: MutableHashMap.MutableHas
  *
  * console.log(MutableHashMap.size(jsdocOwnersByStart(source)) > 0) // true
  * ```
- *
- * - `sourceFile` — ts-morph source file whose descendants are walked.
- * - **Result** — A fresh map from each JSDoc block's start offset to the outermost node that owns it; destructured binding elements are included.
  *
  * @category parsing
  */
@@ -483,6 +483,8 @@ export class ParseJSDocSectionsResult extends S.Opaque<ParseJSDocSectionsResult,
  * section heading quoted inside code is not read as a section. An unterminated
  * fence runs to the end of the comment.
  *
+ * - **Result** — Body lines up to the first block tag, plus every canonical section found in them; headings quoted inside fenced code are ignored.
+ *
  * **Example** (Parse an Example section)
  *
  * ```ts
@@ -493,8 +495,6 @@ export class ParseJSDocSectionsResult extends S.Opaque<ParseJSDocSectionsResult,
  * }))
  * console.log(parsed.sections[0]?.name) // "Details"
  * ```
- *
- * - **Result** — Body lines up to the first block tag, plus every canonical section found in them; headings quoted inside fenced code are ignored.
  *
  * @category parsing
  */
@@ -531,6 +531,9 @@ export const parseJSDocSections = ({ commentText }: ParseJSDocSectionsOptions): 
 /**
  * Joins a parsed section's body lines into one newline-separated string for content checks.
  *
+ * - `section` — Parsed section whose body lines are joined.
+ * - **Result** — The body lines joined with `\n`, without trimming or fence removal.
+ *
  * **Example** (Read a section body as text)
  *
  * ```ts
@@ -539,9 +542,6 @@ export const parseJSDocSections = ({ commentText }: ParseJSDocSectionsOptions): 
  * const section = JSDocSection.make({ name: "Details", lineOffset: 1, body: ["First line.", "Second line."] })
  * console.log(jsDocSectionBodyText(section)) // "First line.\nSecond line."
  * ```
- *
- * - `section` — Parsed section whose body lines are joined.
- * - **Result** — The body lines joined with `\n`, without trimming or fence removal.
  *
  * @category getters
  */

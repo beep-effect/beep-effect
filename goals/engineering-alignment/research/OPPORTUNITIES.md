@@ -233,6 +233,15 @@ its search depth all made `bun run beep quality nightly-models` print only
 `Nightly model verification failed.` Preserve the verifier's explanation
 so a missing report can be distinguished from a failed evidence check.
 
+## 2026-12-30 · Check private test imports with Fallow
+
+In #4196, tests and type checks passed with aliases in the test configuration
+and Vitest. Fallow still reported 24 findings. The package TypeScript alias
+cleared 14, including every unresolved import. Making the remaining unused
+exports local cleared ten more. Run the scoped check when changing export
+maps with private test imports, for example
+`bunx fallow dead-code --workspace @beep/repo-workspaces`.
+
 ## Practice Service test collection across runtimes
 
 On #4197, Bun ran the service claim test but the Node unit shard reported

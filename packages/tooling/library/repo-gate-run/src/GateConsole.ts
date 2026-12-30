@@ -358,6 +358,9 @@ export interface GateConsoleShape {
 /**
  * Build the console operations for some settings.
  *
+ * - `settings` — the audience, colour level, budget and pointer table to render with
+ * - **Result** — the render and progress operations for those settings
+ *
  * **Example** (Render a green agent console)
  *
  * ```ts
@@ -373,9 +376,6 @@ export interface GateConsoleShape {
  * const console_ = makeGateConsole(ConsoleSettings.make({ audience: "agent" }));
  * console.log(console_.render(ConsoleRequest.make({ report })).text); // test @beep/text: PASSED, 3/3 passed (10ms)
  * ```
- *
- * - `settings` — the audience, colour level, budget and pointer table to render with
- * - **Result** — the render and progress operations for those settings
  *
  * @category constructors
  */
@@ -420,6 +420,8 @@ export class GateConsole extends Context.Service<GateConsole, GateConsoleShape>(
   /**
    * The console for some settings.
    *
+   * - `settings` — for whom, at what colour, under which budget and pointer table
+   *
    * **Example** (Provide an agent console)
    *
    * ```ts
@@ -428,8 +430,6 @@ export class GateConsole extends Context.Service<GateConsole, GateConsoleShape>(
    *
    * console.log(Layer.isLayer(GateConsole.layer(ConsoleSettings.make({ audience: "agent" })))); // true
    * ```
-   *
-   * - `settings` — for whom, at what colour, under which budget and pointer table
    *
    * @category layers
    */

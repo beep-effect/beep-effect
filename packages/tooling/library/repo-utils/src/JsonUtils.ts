@@ -26,6 +26,9 @@ const prettyGetter = SchemaGetter.stringifyJson({ space: 2 })
  * using `SchemaGetter.stringifyJson`. Returns an Effect with `DomainError`
  * on serialization failure.
  *
+ * Wraps schema-backed JSON stringification in `Effect`; no filesystem,
+ * process, or project traversal side effects are performed.
+ *
  * **Example** (Map pretty JSON length)
  *
  * ```ts
@@ -34,9 +37,6 @@ const prettyGetter = SchemaGetter.stringifyJson({ space: 2 })
  * const program = Effect.map(jsonStringifyPretty({ ok: true }), (json) => json.length)
  * console.log(program)
  * ```
- *
- * Wraps schema-backed JSON stringification in `Effect`; no filesystem,
- * process, or project traversal side effects are performed.
  *
  * @category utilities
  */
@@ -51,6 +51,9 @@ export const jsonStringifyPretty: (value: unknown) => Effect.Effect<string, Doma
  * Parse a JSON string into an unknown value using `SchemaGetter.parseJson`.
  * For typed parsing, prefer `Schema.decodeUnknown(Schema.fromJsonString(MySchema))`.
  *
+ * Wraps schema-backed JSON parsing in `Effect`; no filesystem,
+ * process, or project traversal side effects are performed.
+ *
  * **Example** (Map parsed value type)
  *
  * ```ts
@@ -59,9 +62,6 @@ export const jsonStringifyPretty: (value: unknown) => Effect.Effect<string, Doma
  * const program = Effect.map(jsonParse("{\"ok\":true}"), (value) => typeof value)
  * console.log(program)
  * ```
- *
- * Wraps schema-backed JSON parsing in `Effect`; no filesystem,
- * process, or project traversal side effects are performed.
  *
  * @category utilities
  */
