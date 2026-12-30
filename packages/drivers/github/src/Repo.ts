@@ -40,9 +40,7 @@ const $I = $GithubId.create("Repo")
  * console.log(error.message) // not an owner/repo slug: "app"
  * ```
  *
- * @public
  * @category errors
- * @since 0.0.0
  */
 export class InvalidRepoRefError extends S.TaggedError<InvalidRepoRefError, { readonly brand: unique symbol }>(
   $I`InvalidRepoRefError`
@@ -51,8 +49,6 @@ export class InvalidRepoRefError extends S.TaggedError<InvalidRepoRefError, { re
   {
     /**
      * What was handed in.
-     *
-     * @since 0.0.0
      */
     input: S.String.pipe($I.annoteKey("InvalidRepoRefError.input", { description: "What was handed in." }))
   },
@@ -70,7 +66,6 @@ export class InvalidRepoRefError extends S.TaggedError<InvalidRepoRefError, { re
    * ```
    *
    * @category getters
-   * @since 0.0.0
    */
   override get message(): string {
     return `not an owner/repo slug: ${Result.getOrThrowWith(S.encodeUnknownResult(UnknownJson)(this.input), identity)}`
@@ -89,24 +84,18 @@ export class InvalidRepoRefError extends S.TaggedError<InvalidRepoRefError, { re
  * console.log(ref.slug) // acme/app
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class RepoRef extends S.Class<RepoRef, { readonly brand: unique symbol }>($I`RepoRef`)(
   {
     /**
      * The user or organization.
-     *
-     * @since 0.0.0
      */
     owner: S.NonEmptyString.check(S.isPattern(/^[^/]+$/u)).pipe(
       $I.annoteKey("RepoRef.owner", { description: "The user or organization." })
     ),
     /**
      * The repository name, without the owner.
-     *
-     * @since 0.0.0
      */
     repo: S.NonEmptyString.check(S.isPattern(/^[^/]+$/u)).pipe(
       $I.annoteKey("RepoRef.repo", { description: "The repository name, without the owner." })
@@ -133,7 +122,6 @@ export class RepoRef extends S.Class<RepoRef, { readonly brand: unique symbol }>
    * ```
    *
    * @category parsing
-   * @since 0.0.0
    */
   static parseResult(slug: string): Result.Result<RepoRef, InvalidRepoRefError> {
     const [owner, repo, ...extra] = Str.split(slug, "/")
@@ -156,7 +144,6 @@ export class RepoRef extends S.Class<RepoRef, { readonly brand: unique symbol }>
    * ```
    *
    * @category parsing
-   * @since 0.0.0
    */
   static readonly parse = Effect.fn("RepoRef.parse")((slug: string) => Effect.fromResult(RepoRef.parseResult(slug)))
 
@@ -172,7 +159,6 @@ export class RepoRef extends S.Class<RepoRef, { readonly brand: unique symbol }>
    * ```
    *
    * @category getters
-   * @since 0.0.0
    */
   get slug(): string {
     return `${this.owner}/${this.repo}`
@@ -219,9 +205,7 @@ export class RepoRef extends S.Class<RepoRef, { readonly brand: unique symbol }>
  * console.log(Effect.isEffect(syncAll)) // true
  * ```
  *
- * @public
  * @category services
- * @since 0.0.0
  */
 export class Repo extends Context.Service<Repo, RepoRef>()($I`Repo`) {
   /**
@@ -240,7 +224,6 @@ export class Repo extends Context.Service<Repo, RepoRef>()($I`Repo`) {
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layer = (ref: RepoRef): Layer.Layer<Repo> => Layer.succeed(Repo, ref)
 
@@ -258,7 +241,6 @@ export class Repo extends Context.Service<Repo, RepoRef>()($I`Repo`) {
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layerFromSlug = (slug: string): Layer.Layer<Repo, InvalidRepoRefError> =>
     Layer.effect(Repo, RepoRef.parse(slug))
@@ -283,7 +265,6 @@ export class Repo extends Context.Service<Repo, RepoRef>()($I`Repo`) {
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layerFromConfig = (
     options: { readonly name?: string | undefined } = {}
@@ -309,7 +290,6 @@ export class Repo extends Context.Service<Repo, RepoRef>()($I`Repo`) {
    * ```
    *
    * @category combinators
-   * @since 0.0.0
    */
   static readonly provide =
     (ref: RepoRef) =>

@@ -45,18 +45,14 @@ const $I = $GithubId.create("GitHubRepository")
  * hand-written projection, so every field GitHub documents is available with
  * its documented type.
  *
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export type RepositorySettings = Rest.Data<"GET /repos/{owner}/{repo}">
 
 /**
  * The fields `PATCH /repos/{owner}/{repo}` accepts, minus the coordinate.
  *
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export type RepositoryPatch = Omit<Rest.Params<"PATCH /repos/{owner}/{repo}">, "owner" | "repo">
 
@@ -70,18 +66,14 @@ export type RepositoryPatch = Omit<Rest.Params<"PATCH /repos/{owner}/{repo}">, "
  * console.log(S.is(OwnerType)("Organization")) // true
  * ```
  *
- * @public
  * @category schemas
- * @since 0.0.0
  */
 export const OwnerType = LiteralKit(["User", "Organization"]).pipe(
   $I.annoteSchema("OwnerType", { description: "Whether an account is a user or an organization." })
 )
 
 /**
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export type OwnerType = typeof OwnerType.Type
 
@@ -102,9 +94,7 @@ export type OwnerType = typeof OwnerType.Type
  * console.log(HashSet.has(SECURITY_ANALYSIS_STATUS_FIELDS, "secret_scanning")) // true
  * ```
  *
- * @public
  * @category constants
- * @since 0.0.0
  */
 export const SECURITY_ANALYSIS_STATUS_FIELDS: HashSet.HashSet<string> = HashSet.make(
   "advanced_security",
@@ -140,9 +130,7 @@ export const SECURITY_ANALYSIS_STATUS_FIELDS: HashSet.HashSet<string> = HashSet.
  * console.log(GRAPHQL_ONLY_SETTINGS.has_discussions) // hasDiscussionsEnabled
  * ```
  *
- * @public
  * @category constants
- * @since 0.0.0
  */
 export const GRAPHQL_ONLY_SETTINGS: Readonly<Record<string, string>> = {
   has_sponsorships: "hasSponsorshipsEnabled",
@@ -213,9 +201,7 @@ const securityEntry = (key: string, raw: unknown): O.Option<readonly [string, un
  * console.log(O.isNone(transformSecurityAndAnalysis({ delegated_bypass_reviewers: [] }))) // true
  * ```
  *
- * @public
  * @category normalization
- * @since 0.0.0
  */
 export const transformSecurityAndAnalysis = (value: unknown): O.Option<Record<string, unknown>> => {
   if (!P.isObjectOrArray(value)) return O.none()
@@ -297,9 +283,7 @@ const preparePatch = (patch: Record<string, unknown>): Record<string, unknown> =
  * console.log(applied.graphql[0]) // has_discussions
  * ```
  *
- * @public
  * @category schemas
- * @since 0.0.0
  */
 export class AppliedSettings extends S.Opaque<AppliedSettings, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -324,9 +308,7 @@ export class AppliedSettings extends S.Opaque<AppliedSettings, { readonly brand:
  * Read and update a repository's settings, and look up its default branch, node
  * id and owner type.
  *
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export interface GitHubRepositoryShape {
   /**
@@ -429,9 +411,7 @@ export interface GitHubRepositoryShape {
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
- * @public
  * @category services
- * @since 0.0.0
  */
 export class GitHubRepository extends Context.Service<GitHubRepository, GitHubRepositoryShape>()($I`GitHubRepository`) {
   /**
@@ -447,7 +427,6 @@ export class GitHubRepository extends Context.Service<GitHubRepository, GitHubRe
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layer: Layer.Layer<GitHubRepository, never, GitHubClient> = Layer.effect(
     this,
@@ -468,7 +447,6 @@ export class GitHubRepository extends Context.Service<GitHubRepository, GitHubRe
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly makeTest = (overrides: Partial<GitHubRepositoryShape> = {}): GitHubRepositoryShape => ({
     settings: overrides.settings ?? Effect.sync(() => unstubbed("settings")),
@@ -492,7 +470,6 @@ export class GitHubRepository extends Context.Service<GitHubRepository, GitHubRe
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layerTest = (overrides: Partial<GitHubRepositoryShape> = {}): Layer.Layer<GitHubRepository> =>
     Layer.succeed(GitHubRepository, GitHubRepository.makeTest(overrides))

@@ -45,18 +45,14 @@ const $I = $GithubId.create("ReviewThread")
  * console.log(S.is(DiffSide)("RIGHT")) // true
  * ```
  *
- * @public
  * @category schemas
- * @since 0.0.0
  */
 export const DiffSide = LiteralKit(["LEFT", "RIGHT"]).pipe(
   $I.annoteSchema("DiffSide", { description: "Which side of the diff a review thread is anchored to." })
 )
 
 /**
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export type DiffSide = typeof DiffSide.Type
 
@@ -76,9 +72,7 @@ export type DiffSide = typeof DiffSide.Type
  * console.log(actor.isBot) // true
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class ReviewThreadActor extends S.Opaque<ReviewThreadActor, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -120,9 +114,7 @@ export class ReviewThreadActor extends S.Opaque<ReviewThreadActor, { readonly br
  * console.log(comment.body) // nit: rename
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class ReviewThreadComment extends S.Opaque<ReviewThreadComment, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -188,9 +180,7 @@ export class ReviewThreadComment extends S.Opaque<ReviewThreadComment, { readonl
  * console.log(thread.isResolved) // false
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class ReviewThreadNode extends S.Opaque<ReviewThreadNode, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -250,9 +240,7 @@ export class ReviewThreadNode extends S.Opaque<ReviewThreadNode, { readonly bran
  * console.log(info.hasNextPage) // false
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class ReviewThreadPageInfo extends S.Opaque<ReviewThreadPageInfo, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -280,9 +268,7 @@ export class ReviewThreadPageInfo extends S.Opaque<ReviewThreadPageInfo, { reado
  * console.log(page.threads.length) // 0
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class ReviewThreadPage extends S.Opaque<ReviewThreadPage, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -314,9 +300,7 @@ export class ReviewThreadPage extends S.Opaque<ReviewThreadPage, { readonly bran
  * console.log(read.threads.length) // 0
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class ReviewThreads extends S.Opaque<ReviewThreads, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -576,12 +560,10 @@ const followUp: {
  * console.log(isOutstanding(thread, O.some("octocat"))) // true
  * ```
  *
- * @param thread - The thread to classify.
- * @param pullRequestAuthor - The pull request author's login, when known.
- * @returns `true` when the thread blocks a merge.
- * @public
+ * Pass the pull request author's login when known.
+ * Returns `true` when the thread blocks a merge.
+ *
  * @category predicates
- * @since 0.0.0
  */
 export const isOutstanding: {
   (thread: ReviewThreadNode, pullRequestAuthor: O.Option<string>): boolean
@@ -604,11 +586,9 @@ export const isOutstanding: {
  * console.log(outstanding(ReviewThreads.make({ pullRequestAuthor: O.none(), threads: [] }))) // 0
  * ```
  *
- * @param read - The threads and the pull request author, as `list` returns them.
- * @returns How many threads are outstanding.
- * @public
+ * Accepts the threads and author returned by `list`.
+ *
  * @category utilities
- * @since 0.0.0
  */
 export const outstanding = (read: ReviewThreads): number =>
   A.length(A.filter(read.threads, isOutstanding(read.pullRequestAuthor)))
@@ -616,9 +596,7 @@ export const outstanding = (read: ReviewThreads): number =>
 /**
  * List a pull request's review threads and reply to, resolve or unresolve one.
  *
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export interface ReviewThreadShape {
   /**
@@ -629,8 +607,6 @@ export interface ReviewThreadShape {
    * Walks every page of `reviewThreads(first: 100)`. Each thread carries its
    * first 100 comments; a thread with more is returned with
    * `commentsTruncated` and named in one warning per page.
-   *
-   * @since 0.0.0
    */
   readonly list: (pullNumber: number) => Effect.Effect<ReviewThreads, GitHubGraphQLError, Repo>
   /**
@@ -642,8 +618,6 @@ export interface ReviewThreadShape {
    * node id (`PullRequestInfo.nodeId`); it needs no `Repo`. Same walk and
    * truncation contract as `list`. A node that is not a pull request fails
    * with `kind: "notFound"`.
-   *
-   * @since 0.0.0
    */
   readonly listByNodeId: (pullRequestNodeId: string) => Effect.Effect<ReviewThreads, GitHubGraphQLError>
   /**
@@ -653,8 +627,6 @@ export interface ReviewThreadShape {
    *
    * A blank body (empty or whitespace only) is refused before any request is
    * made, as `kind: "rejected"`.
-   *
-   * @since 0.0.0
    */
   readonly reply: {
     (threadId: string, body: string): Effect.Effect<ReviewThreadComment, GitHubGraphQLError>
@@ -662,14 +634,10 @@ export interface ReviewThreadShape {
   }
   /**
    * Resolve a thread; answers with its new `isResolved`.
-   *
-   * @since 0.0.0
    */
   readonly resolve: (threadId: string) => Effect.Effect<boolean, GitHubGraphQLError>
   /**
    * Unresolve a thread; answers with its new `isResolved`.
-   *
-   * @since 0.0.0
    */
   readonly unresolve: (threadId: string) => Effect.Effect<boolean, GitHubGraphQLError>
 }
@@ -697,9 +665,7 @@ export interface ReviewThreadShape {
  * console.log(Effect.isEffect(gate(1))) // true
  * ```
  *
- * @public
  * @category services
- * @since 0.0.0
  */
 export class ReviewThread extends Context.Service<ReviewThread, ReviewThreadShape>()($I`ReviewThread`) {
   /**
@@ -715,7 +681,6 @@ export class ReviewThread extends Context.Service<ReviewThread, ReviewThreadShap
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layer: Layer.Layer<ReviewThread, never, GitHubClient> = Layer.effect(
     this,
@@ -736,7 +701,6 @@ export class ReviewThread extends Context.Service<ReviewThread, ReviewThreadShap
    * ```
    *
    * @category testing
-   * @since 0.0.0
    */
   static readonly makeTest = (overrides: Partial<ReviewThreadShape> = {}): ReviewThreadShape => ({
     list: overrides.list ?? (() => unstubbed("list")),
@@ -759,7 +723,6 @@ export class ReviewThread extends Context.Service<ReviewThread, ReviewThreadShap
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layerTest = (overrides: Partial<ReviewThreadShape> = {}): Layer.Layer<ReviewThread> =>
     Layer.succeed(ReviewThread, ReviewThread.makeTest(overrides))

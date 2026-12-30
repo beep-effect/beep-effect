@@ -26,8 +26,7 @@ import { $GithubId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
 import * as O from "@beep/utils/Option"
 
-import { GitHubRateLimitResource } from "./Resilience.ts"
-import { headerNumber, headerString, retryAfterMillisFrom } from "./internal/headers.ts"
+import { retryAfterMillisFrom } from "./internal/headers.ts"
 
 const $I = $GithubId.create("GitHubError")
 
@@ -59,9 +58,7 @@ const $I = $GithubId.create("GitHubError")
  * console.log(S.is(GitHubErrorKind)("notFound")) // true
  * ```
  *
- * @public
  * @category schemas
- * @since 0.0.0
  */
 export const GitHubErrorKind = LiteralKit([
   "notFound",
@@ -74,9 +71,7 @@ export const GitHubErrorKind = LiteralKit([
 ]).pipe($I.annoteSchema("GitHubErrorKind", { description: "Why a GitHub call failed, as a value you can branch on." }))
 
 /**
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export type GitHubErrorKind = typeof GitHubErrorKind.Type
 
@@ -109,9 +104,7 @@ export type GitHubErrorKind = typeof GitHubErrorKind.Type
  * console.log(S.is(GitHubValidationCode)("missing_field")) // true
  * ```
  *
- * @public
  * @category schemas
- * @since 0.0.0
  */
 export const GitHubValidationCode = LiteralKit([
   "missing",
@@ -127,9 +120,7 @@ export const GitHubValidationCode = LiteralKit([
 )
 
 /**
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export type GitHubValidationCode = typeof GitHubValidationCode.Type
 
@@ -152,9 +143,7 @@ export type GitHubValidationCode = typeof GitHubValidationCode.Type
  * console.log(entry.code) // future_code
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class GitHubValidationEntry extends S.Opaque<GitHubValidationEntry, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -201,9 +190,7 @@ export class GitHubValidationEntry extends S.Opaque<GitHubValidationEntry, { rea
  * console.log(error.kind) // notFound
  * ```
  *
- * @public
  * @category errors
- * @since 0.0.0
  */
 export class GitHubError extends S.TaggedError<GitHubError, { readonly brand: unique symbol }>($I`GitHubError`)(
   "GitHubError",
@@ -289,7 +276,6 @@ export class GitHubError extends S.TaggedError<GitHubError, { readonly brand: un
    * ```
    *
    * @category formatting
-   * @since 0.0.0
    */
   override get message(): string {
     return this.status === undefined
@@ -317,7 +303,6 @@ export class GitHubError extends S.TaggedError<GitHubError, { readonly brand: un
    * ```
    *
    * @category predicates
-   * @since 0.0.0
    */
   get retryable(): boolean {
     return this.kind === "transport" || this.kind === "rateLimited"
@@ -335,7 +320,6 @@ export class GitHubError extends S.TaggedError<GitHubError, { readonly brand: un
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly notFound: {
     (operation: string, subject: string): GitHubError
@@ -356,7 +340,6 @@ export class GitHubError extends S.TaggedError<GitHubError, { readonly brand: un
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly alreadyExists: {
     (operation: string, subject: string): GitHubError
@@ -382,7 +365,6 @@ export class GitHubError extends S.TaggedError<GitHubError, { readonly brand: un
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly rejected: {
     (operation: string, status: number, reason: string): GitHubError
@@ -403,7 +385,6 @@ export class GitHubError extends S.TaggedError<GitHubError, { readonly brand: un
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static decode(operation: string, reason: string, cause?: unknown): GitHubError {
     return GitHubError.make({
@@ -450,7 +431,6 @@ export class GitHubError extends S.TaggedError<GitHubError, { readonly brand: un
    * ```
    *
    * @category parsing
-   * @since 0.0.0
    */
   static readonly fromOctokit: {
     (operation: string, error: unknown, nowMillis: number): GitHubError
@@ -487,7 +467,6 @@ export class GitHubError extends S.TaggedError<GitHubError, { readonly brand: un
    * ```
    *
    * @category predicates
-   * @since 0.0.0
    */
   static hasKind(...kinds: ReadonlyArray<(typeof GitHubErrorKind.literals)[number]>): (error: GitHubError) => boolean {
     const set = HashSet.fromIterable<string>(kinds)
@@ -521,7 +500,6 @@ export class GitHubError extends S.TaggedError<GitHubError, { readonly brand: un
    * ```
    *
    * @category predicates
-   * @since 0.0.0
    */
   static hasValidationCode(
     ...codes: ReadonlyArray<(typeof GitHubValidationCode.literals)[number]>
@@ -648,7 +626,6 @@ const classify: {
  * words, such as `/git/refs` answering "Reference already exists".
  *
  * @category predicates
- * @since 0.0.0
  */
 const saysAlreadyExists = (facts: Throwable): boolean => {
   if (A.some(facts.validation, (entry) => entry.code === ALREADY_EXISTS_CODE)) return true
@@ -659,59 +636,3 @@ const saysAlreadyExists = (facts: Throwable): boolean => {
     (entry) => entry.message !== undefined && pipe(entry.message, Str.toLowerCase, Str.includes(ALREADY_EXISTS))
   )
 }
-
-/**
- * Re-exported for the client, which reads the same headers on the **success**
- * path to keep its rate-limit snapshot current.
- *
- * **Details**
- *
- * Answers `Option.none()` unless all three required headers are present and
- * numeric: a partial snapshot is never reported. `x-ratelimit-used` and
- * `x-ratelimit-resource` are optional and appear only when present; a resource
- * GitHub names but {@link GitHubRateLimitResource} does not list is dropped, so
- * it can never fail the snapshot decode.
- *
- * **Example** (Read a complete rate-limit snapshot)
- *
- * ```ts
- * import { readRateLimitHeaders } from "@beep/github/GitHubError";
- * import * as O from "effect/Option";
- *
- * const snapshot = readRateLimitHeaders({
- *   "x-ratelimit-remaining": "42", "x-ratelimit-limit": "5000", "x-ratelimit-reset": "100",
- *   "x-ratelimit-used": "4958", "x-ratelimit-resource": "core",
- * });
- * console.log(O.getOrUndefined(O.map(snapshot, (value) => value.resource))) // core
- * ```
- *
- * @internal
- * @category parsing
- * @since 0.0.0
- */
-export const readRateLimitHeaders = (
-  headers: Readonly<Record<string, unknown>> | undefined
-): O.Option<{
-  readonly remaining: number
-  readonly limit: number
-  readonly resetEpochSeconds: number
-  readonly used?: number
-  readonly resource?: GitHubRateLimitResource
-}> =>
-  O.map(
-    O.all({
-      remaining: O.fromUndefinedOr(headerNumber(headers, "x-ratelimit-remaining")),
-      limit: O.fromUndefinedOr(headerNumber(headers, "x-ratelimit-limit")),
-      resetEpochSeconds: O.fromUndefinedOr(headerNumber(headers, "x-ratelimit-reset"))
-    }),
-    (required) => ({
-      ...required,
-      ...O.getSomesStruct({
-        used: O.fromUndefinedOr(headerNumber(headers, "x-ratelimit-used")),
-        resource: O.filter(
-          O.fromUndefinedOr(headerString(headers, "x-ratelimit-resource")),
-          S.is(GitHubRateLimitResource)
-        )
-      })
-    })
-  )
