@@ -80,8 +80,13 @@ journal("SQLite journal recovery", (it) => {
     Effect.gen(function* () {
       const { sql, resume, open } = yield* setup(":memory:", new Uint8Array())
       yield* resume(1)
-      yield* open
+      const writer = yield* open
       yield* sql`DELETE FROM review_import`
+      const lock = LockBatch.make({ batchId: "A", lockedAt: 400 })
+      const refused = yield* Effect.flip(writer.send("close", lock))
+      expect(refused).toMatchObject({ reason: "Damaged" })
+      const actions = yield* sql`SELECT * FROM review_actions`
+      expect(actions).toEqual([])
       const changed = yield* Effect.flip(resume(1, "another"))
       expect(changed).toMatchObject({ reason: "CheckpointChanged" })
       const rows = yield* sql`SELECT * FROM review_import`
