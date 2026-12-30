@@ -55,7 +55,10 @@ A disagreement with a stored outcome stops recovery.
 For rollback, stop submissions and call `sealVerdictJournal`. A successful
 transaction permanently closes this destination to new writers. It returns
 the original bytes and appends accepted facts in commit order. Repeating the
-export is safe after a lost reply. Verify the result in a separate directory
+export is safe after a lost reply. To check the existing seal without taking
+ownership, call `readSealedVerdictExport` with the frozen source. An active
+journal returns `None`. Only a verified seal yields bytes and the last accepted
+position. Stop on any error or discrepancy. Verify the result in a separate directory
 with the old reader before allowing the old writer to append. Preserve the
 frozen original. The host never replaces a file or switches an application.
 

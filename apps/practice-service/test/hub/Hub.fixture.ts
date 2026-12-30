@@ -20,12 +20,17 @@ export const Platform = Layer.merge(BunFileSystem.layer, BunPath.layer)
 
 const decodeRawToolResponse = S.decodeEffect(S.fromJsonString(S.Unknown))
 
-/** Check the complete public error returned when a verdict append fails. */
-export const expectVerdictStoreUnavailable = Effect.fn("test.unavailable")(function* (response: CallToolResult) {
+/** Decode the only text block in a failed hub response. */
+export const hubError = Effect.fn("test.hubError")(function* (response: CallToolResult) {
   expect(response.isError).toBe(true)
   expect(response.content).toHaveLength(1)
   const content = yield* Effect.fromOption(A.findFirst(response.content, S.is(TextContent)))
-  const error = yield* decodeRawToolResponse(content.text)
+  return yield* decodeRawToolResponse(content.text)
+})
+
+/** Check the complete public error returned when a verdict append fails. */
+export const expectVerdictStoreUnavailable = Effect.fn("test.unavailable")(function* (response: CallToolResult) {
+  const error = yield* hubError(response)
   expect(error).toStrictEqual({
     code: "store-unavailable",
     message: "The review store failed to append (VerdictLogError)."

@@ -248,3 +248,11 @@ On #4197, Bun ran the service claim test but the Node unit shard reported
 `Received protocol 'bun:'` before collecting the suite. Share the rollback
 fixture that selects the SQLite driver at runtime and run the service suite
 under both runtimes when changing its imports.
+
+## Checking a seal with a read-only SQLite connection
+
+The Review host journal test returned `attempt to write a readonly database`
+when a writable client set `PRAGMA query_only` before inspection. Both drivers
+start writable transactions with `BEGIN IMMEDIATE`. Open the file again with
+`readonly: true` to test inspection in a deferred transaction and prove the
+seal survives a new connection.
