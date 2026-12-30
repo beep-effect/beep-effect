@@ -2,7 +2,6 @@
  * Declared schemas for the values an option record carries that no data schema describes: a number that may be
  * non-finite, a path-display callback and the links service.
  *
- * @internal
  * @packageDocumentation
  * @since 0.0.0
  */
@@ -10,9 +9,8 @@
 import * as P from "effect/Predicate"
 import * as S from "effect/Schema"
 
-import { $CliKitId } from "@beep/identity/packages"
-
 import type { CliLinksShape } from "../CliLinks.ts"
+import { $CliKitId } from "./CliKitId.ts"
 
 const $I = $CliKitId.create("internal/declared")
 
@@ -29,9 +27,7 @@ const $I = $CliKitId.create("internal/declared")
  * console.log(S.is(AnyNumber)(Number.POSITIVE_INFINITY)) // true
  * ```
  *
- * @internal
  * @category schemas
- * @since 0.0.0
  */
 export const AnyNumber = S.declare<number>(P.isNumber).pipe(
   $I.annoteSchema("AnyNumber", { description: "Any JavaScript number, the non-finite ones included." })
@@ -49,9 +45,7 @@ export const AnyNumber = S.declare<number>(P.isNumber).pipe(
  * console.log(S.is(DisplayPath)((absolute: string) => absolute)) // true
  * ```
  *
- * @internal
  * @category schemas
- * @since 0.0.0
  */
 export const DisplayPath = S.declare<(absolute: string) => string>((value): value is (absolute: string) => string =>
   P.isFunction(value)
@@ -67,9 +61,7 @@ export const DisplayPath = S.declare<(absolute: string) => string>((value): valu
  * console.log(S.is(LinksService)({ mode: "off" })) // false
  * ```
  *
- * @internal
  * @category schemas
- * @since 0.0.0
  */
 export const LinksService = S.declare<CliLinksShape>(
   (value): value is CliLinksShape =>

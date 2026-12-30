@@ -4,7 +4,7 @@ import * as LogLevel from "effect/LogLevel"
 import * as Logger from "effect/Logger"
 import * as References from "effect/References"
 
-import { $CliKitId } from "@beep/identity/packages"
+import { $CliKitId } from "./CliKitId.ts"
 
 const $I = $CliKitId.create("internal/diagnostics")
 
@@ -21,9 +21,7 @@ const $I = $CliKitId.create("internal/diagnostics")
  * console.log(Effect.runSync(Level)) // None
  * ```
  *
- * @internal
  * @category configuration
- * @since 0.0.0
  */
 export const Level: Context.Reference<LogLevel.LogLevel> = Context.Reference<LogLevel.LogLevel>($I`Level`, {
   defaultValue: () => "None"
@@ -53,9 +51,7 @@ export const Level: Context.Reference<LogLevel.LogLevel> = Context.Reference<Log
  * console.log(Effect.runSync(program)) // false
  * ```
  *
- * @internal
  * @category predicates
- * @since 0.0.0
  */
 export const passes: {
   (installed: LogLevel.LogLevel): (record: Logger.Options<unknown>) => boolean
@@ -87,8 +83,6 @@ export const passes: {
  * console.log(Effect.runSync(program)) // true
  * ```
  *
- * @internal
  * @category formatting
- * @since 0.0.0
  */
 export const formatNdjson = (record: Logger.Options<unknown>): string => Logger.formatJson.log(record)

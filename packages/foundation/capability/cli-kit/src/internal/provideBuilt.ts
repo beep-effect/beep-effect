@@ -5,7 +5,6 @@ import * as Layer from "effect/Layer"
 /**
  * Build a layer in a fresh scope before providing its context to the effect.
  * @category utils
- * @since 0.0.0
  */
 export const provideBuilt: {
   <A, E, R, Out, E2, In>(

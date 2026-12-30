@@ -19,7 +19,6 @@ const linkRunEnd = (flat: ReadonlyArray<Span.Encoded>, start: number): number =>
 /**
  * Flatten inline runs with a renderer-specific span and target suffix.
  * @category formatting
- * @since 0.0.0
  */
 export const inlineSpans: {
   (

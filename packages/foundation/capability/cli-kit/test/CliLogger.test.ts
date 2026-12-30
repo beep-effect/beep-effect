@@ -8,7 +8,8 @@ import * as Layer from "effect/Layer"
 import * as Logger from "effect/Logger"
 import * as References from "effect/References"
 
-import { CliLogger, makeCliLogger } from "@beep/cli-kit/CliLogger"
+import { CliLogger } from "@beep/cli-kit/CliLogger"
+import { makeCliLogger } from "@beep/cli-kit/internal/CliLogger"
 import { provideBuilt } from "@beep/cli-kit/internal/provideBuilt"
 
 const capturing = (): { readonly console: Console.Console; readonly out: string[]; readonly err: string[] } => {

@@ -3,9 +3,7 @@ import { pipe } from "effect/Function"
 import * as O from "effect/Option"
 import * as Str from "effect/String"
 
-// A lone surrogate makes `encodeURIComponent` throw, so it becomes U+FFFD first.
 const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g
-/** One code point outside printable ASCII; `encodeForOsc8` tests the string one code point at a time. */
 const NON_PRINTABLE_ASCII = /[^\x20-\x7e]/u
 
 /**
@@ -27,9 +25,7 @@ const NON_PRINTABLE_ASCII = /[^\x20-\x7e]/u
  * console.log(DRIVE.test("./src/main.ts")) // false
  * ```
  *
- * @internal
  * @category constants
- * @since 0.0.0
  */
 export const DRIVE = /^[A-Za-z]:[\\/]/
 
@@ -45,9 +41,7 @@ export const DRIVE = /^[A-Za-z]:[\\/]/
  * console.log(UNC.test("//server/share/main.ts")) // true
  * ```
  *
- * @internal
  * @category constants
- * @since 0.0.0
  */
 export const UNC = /^(?:\\\\|\/\/)/
 
@@ -62,9 +56,7 @@ export const UNC = /^(?:\\\\|\/\/)/
  * console.log(encodePath("/my project/main.ts")) // /my%20project/main.ts
  * ```
  *
- * @internal
  * @category encoding
- * @since 0.0.0
  */
 export const encodePath = (path: string): string =>
   pipe(
@@ -72,7 +64,6 @@ export const encodePath = (path: string): string =>
     Str.replace(LONE_SURROGATE, "�"),
     Str.split("/"),
     A.map((segment) =>
-      // The RFC 3986 sub-delims encodeURIComponent leaves bare, as their upper-case percent escapes.
       pipe(
         encodeURIComponent(segment),
         Str.replace(/!/g, "%21"),
@@ -103,9 +94,7 @@ export const encodePath = (path: string): string =>
  * console.log(O.getOrUndefined(fileUrlPath("//server/share/main.ts"))) // undefined
  * ```
  *
- * @internal
  * @category encoding
- * @since 0.0.0
  */
 export const fileUrlPath = (absolute: string): O.Option<string> => {
   if (UNC.test(absolute)) return O.none()
@@ -126,9 +115,7 @@ export const fileUrlPath = (absolute: string): O.Option<string> => {
  * console.log(encodeForOsc8("https://example.com/café")) // https://example.com/caf%C3%A9
  * ```
  *
- * @internal
  * @category encoding
- * @since 0.0.0
  */
 export const encodeForOsc8 = (url: string): string =>
   pipe(
