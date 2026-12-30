@@ -19,6 +19,7 @@ import * as Ref from "effect/Ref"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
+import { ReviewSubmission, SubmissionFailed, SubmissionReceipt } from "@beep/intake-domain"
 import { ReviewItem, ReviewItemId, isCurrentReviewItem } from "@beep/law-practice-domain"
 import { ReviewFilesConfig, makeReviewFilesLayer } from "@beep/law-practice-server/ReviewFiles"
 import {
@@ -39,7 +40,12 @@ import { LocalDate } from "@beep/schema/LocalDate"
 import { it } from "@beep/test-runner"
 
 import { pollCycle } from "@/docket/Cycle"
-import { DocketQuestionPublisher, DocketQuestionPublisherLive, questionInput } from "@/docket/Questions"
+import {
+  DocketQuestionPublisher,
+  DocketQuestionPublisherFromSubmission,
+  DocketQuestionPublisherLive,
+  questionInput
+} from "@/docket/Questions"
 
 import { CapturedLogs, CapturedLogsLayer } from "../support/Logs.ts"
 import { fixtureConfig } from "./support/Config.ts"
@@ -270,6 +276,33 @@ describe("@beep/practice-service docket review hub questions", () => {
   })
 
   it.layer(CapturedLogsLayer, { timeout: "10 seconds" })((it) => {
+    it.effect("logs a translation failure without mail details and retries the same request next cycle", () =>
+      Effect.gen(function* () {
+        const logs = yield* CapturedLogs
+        const attempts = yield* Ref.make(0)
+        const port = ReviewSubmission.of({
+          submit: Effect.fn("test.translate")(function* (requests) {
+            expect(A.map(requests, (request) => request.messageId)).toEqual(["m-review"])
+            const attempt = yield* Ref.updateAndGet(attempts, (n) => n + 1)
+            if (attempt === 1) return yield* SubmissionFailed.make({ stage: "translate" })
+            return SubmissionReceipt.make({ held: [] })
+          })
+        })
+        const services = yield* Layer.build(
+          DocketQuestionPublisherFromSubmission.pipe(Layer.provide(Layer.succeed(ReviewSubmission, port)))
+        )
+        const publisher = Context.get(services, DocketQuestionPublisher)
+        const state = DocketIntakeState.make({ ledger: { "m-review": needsReview } })
+        yield* publisher.publish(state)
+        yield* publisher.publish(state)
+        const calls = yield* Ref.get(attempts)
+        expect(calls).toBe(2)
+        const errors = yield* logs.named("docket intake questions were not raised")
+        expect(errors).toStrictEqual([
+          { level: "Error", parts: ["docket intake questions were not raised", { stage: "translate" }] }
+        ])
+      })
+    )
     it.effect(
       "logs the questions held behind an unresolved import, and a store that takes none, without failing",
       Effect.fnUntraced(function* () {

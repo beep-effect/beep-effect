@@ -164,6 +164,40 @@ export const questionInput = ({ outcome }: DocketLedgerRecord): DocketQuestionIn
       })
   })
 
+/** Publish ledger requests through the supplied Intake submission port.
+ *
+ * **Example** (Provide a submission layer)
+ *
+ * ```ts
+ * import { DocketQuestionPublisherFromSubmission } from "@/docket/Questions"
+ * import * as Layer from "effect/Layer"
+ *
+ * console.log(Layer.isLayer(DocketQuestionPublisherFromSubmission)) // true
+ * ```
+ *
+ * @category layers
+ */
+export const DocketQuestionPublisherFromSubmission = Layer.effect(
+  DocketQuestionPublisher,
+  Effect.gen(function* () {
+    const submission = yield* ReviewSubmission
+    return DocketQuestionPublisher.of({
+      publish: Effect.fn("DocketIntakeApp.publishQuestions")(
+        function* (state: DocketIntakeState) {
+          const events = A.filterMap(R.values(state.ledger), Filter.fromPredicateOption(requestFor))
+          const { held } = yield* submitReviews(events).pipe(Effect.provideService(ReviewSubmission, submission))
+          yield* Effect.logWarning("docket intake questions held behind unresolved review-item imports", {
+            held
+          }).pipe(Effect.when(Effect.succeed(A.isReadonlyArrayNonEmpty(held))))
+        },
+        Effect.catch(({ stage }) =>
+          stage === "store" ? Effect.void : Effect.logError("docket intake questions were not raised", { stage })
+        )
+      )
+    })
+  })
+)
+
 /**
  * The publisher over the review hub's item store.
  *
@@ -194,23 +228,4 @@ export const questionInput = ({ outcome }: DocketLedgerRecord): DocketQuestionIn
  * @category layers
  */
 export const DocketQuestionPublisherLive: Layer.Layer<DocketQuestionPublisher, never, Digest.Digest | ReviewItemStore> =
-  Layer.effect(
-    DocketQuestionPublisher,
-    Effect.gen(function* () {
-      const submission = yield* ReviewSubmission
-      return DocketQuestionPublisher.of({
-        publish: Effect.fn("DocketIntakeApp.publishQuestions")(
-          function* (state: DocketIntakeState) {
-            const events = A.filterMap(R.values(state.ledger), Filter.fromPredicateOption(requestFor))
-            const { held } = yield* submitReviews(events).pipe(Effect.provideService(ReviewSubmission, submission))
-            yield* Effect.logWarning("docket intake questions held behind unresolved review-item imports", {
-              held
-            }).pipe(Effect.when(Effect.succeed(A.isReadonlyArrayNonEmpty(held))))
-          },
-          Effect.catch(({ stage }) =>
-            stage === "store" ? Effect.void : Effect.logError("docket intake questions were not raised", { stage })
-          )
-        )
-      })
-    })
-  ).pipe(Layer.provide(ledgerSubmission))
+  DocketQuestionPublisherFromSubmission.pipe(Layer.provide(ledgerSubmission))
