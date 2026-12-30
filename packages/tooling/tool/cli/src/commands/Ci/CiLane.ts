@@ -2107,7 +2107,9 @@ type PartitionedLaneSelection = {
 }
 
 const requiresDomainTests = (laneId: PartitionedCiLane, options: CiLaneRunOptions, packages: ReadonlyArray<string>) =>
-  laneId === "test-unit" && options.affected && A.some(packages, Str.endsWith("-host"))
+  laneId === "test-unit" &&
+  options.affected &&
+  A.some(packages, (name) => /-(?:host|service|server|use-cases)$/.test(name))
 
 const selectCoveragePackages = Effect.fn("CiLane.selectCoveragePackages")(function* (
   repoRoot: string,

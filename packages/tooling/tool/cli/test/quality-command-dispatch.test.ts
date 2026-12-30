@@ -102,6 +102,9 @@ it.layer(CommandTestLayer, { timeout: "10 seconds" })("quality command dispatch"
       const exit = yield* Effect.exit(runQualityCommand(["nightly-models"]))
       assertTrue(Exit.isFailure(exit))
       expect(Cause.pretty(exit.cause)).toContain("Nightly model verification failed")
+      expect(Cause.squash(exit.cause)).toMatchObject({
+        message: expect.stringContaining("unsuccessful nightly report for intake")
+      })
       const violation = yield* Effect.exit(runQualityCommand(["verify-lock-violation"]))
       assertTrue(Exit.isFailure(violation))
       expect(Cause.pretty(violation.cause)).toContain("Lock violation could not be reproduced")

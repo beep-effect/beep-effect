@@ -2024,7 +2024,14 @@ const nightlyModelsCommand = Command.make("nightly-models", {}, () =>
     Effect.flatMap(verifyNightlyModelResults),
     Effect.flatMap(jsonStringifyPretty),
     Effect.flatMap(Console.log),
-    QualityScriptCommandError.mapError("Nightly model verification failed.")
+    Effect.mapError((error) =>
+      QualityScriptCommandError.new(
+        error,
+        error._tag === "QualityTaskConfigurationError"
+          ? `Nightly model verification failed. ${error.message}`
+          : "Nightly model verification failed."
+      )
+    )
   )
 ).pipe(Command.withDescription("Verify the three nightly domain reports and print the checked results"))
 
