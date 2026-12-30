@@ -19,12 +19,12 @@ import type * as HttpClientError from "effect/http/HttpClientError"
 import * as HttpClientRequest from "effect/http/HttpClientRequest"
 import type * as HttpClientResponse from "effect/http/HttpClientResponse"
 
-import { $SanityId } from "@beep/identity"
 import { URLStr } from "@beep/schema"
 import * as O from "@beep/utils/Option"
 
 import { SanityConfigInput } from "./Sanity.config.ts"
 import { SanityError, SanityErrorOptions } from "./Sanity.errors.ts"
+import { $SanityId } from "./internal/SanityId.ts"
 
 const $I = $SanityId.create("Sanity.service")
 

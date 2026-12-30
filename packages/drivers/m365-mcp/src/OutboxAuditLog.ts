@@ -31,7 +31,6 @@ import * as Str from "effect/String"
 import * as SecureRandom from "effect/crypto/SecureRandom"
 import * as Hex from "effect/encoding/Hex"
 
-import { $M365McpId } from "@beep/identity/packages"
 import { Line } from "@beep/jsonl/Line"
 import { M365DraftResponseKind } from "@beep/m365"
 import { LiteralKit } from "@beep/schema"
@@ -39,6 +38,7 @@ import { LiteralKit } from "@beep/schema"
 import { OutboxAttachmentDigest } from "./OutboxAttachmentSource.ts"
 import { OutboxBasisChangedField, basisField } from "./OutboxBasis.ts"
 import { OutboxSendMismatchField } from "./OutboxSendGuard.ts"
+import { $M365McpId } from "./internal/M365McpId.ts"
 import { emptyByDefault, replacedWhenPresent } from "./internal/OutboxFields.ts"
 
 const $I = $M365McpId.create("OutboxAuditLog")

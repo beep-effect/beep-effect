@@ -9,8 +9,7 @@
 import * as A from "effect/Array"
 import * as S from "effect/Schema"
 
-import { $ObservabilityId } from "@beep/identity/packages"
-
+import { $ObservabilityId } from "../internal/ObservabilityId.ts"
 import { SignalKind, TelemetryTier } from "./Catalog.literals.ts"
 import { AttributeKeyName, InstrumentName, MetricName, PackageName } from "./Catalog.names.ts"
 

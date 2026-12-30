@@ -24,7 +24,6 @@ import { PDFDocument } from "pdf-lib"
 
 import type { CommandFailedError, CommandOutputError } from "@beep/commands/Run"
 import { Run } from "@beep/commands/Run"
-import { $PdfToolsId } from "@beep/identity/packages"
 import { A, O, Str } from "@beep/utils"
 
 import { PdfToolsError } from "./PdfTools.errors.ts"
@@ -45,6 +44,7 @@ import {
   SvgToPdfRequest,
   SvgToPdfResult
 } from "./PdfTools.models.ts"
+import { $PdfToolsId } from "./internal/PdfToolsId.ts"
 import { inkCoverageOf } from "./internal/coverage.ts"
 import { measureP6 } from "./internal/ppm.ts"
 import { annotationsOf, structureOf } from "./internal/structure.ts"

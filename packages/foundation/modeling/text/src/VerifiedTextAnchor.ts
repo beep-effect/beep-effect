@@ -14,11 +14,11 @@ import * as S from "effect/Schema"
 import * as Str from "effect/String"
 import type * as Digest from "effect/crypto/Digest"
 
-import { $TextId } from "@beep/identity/packages"
 import { LiteralKit, Sha256HexFromBytes } from "@beep/schema"
 
 import { SourceTextDigest, SourceTextExtractor, SourceTextIdentity } from "./SourceTextIdentity.ts"
 import { TextAnchor, isUtf16Boundary } from "./TextAnchor.ts"
+import { $TextId } from "./internal/TextId.ts"
 
 const $I = $TextId.create("VerifiedTextAnchor")
 const decodeSha256HexFromBytes = S.decodeUnknownEffect(Sha256HexFromBytes)

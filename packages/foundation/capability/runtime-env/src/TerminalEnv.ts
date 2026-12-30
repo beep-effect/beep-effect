@@ -19,9 +19,8 @@ import * as Stdio from "effect/Stdio"
 import * as Struct from "effect/Struct"
 import * as Terminal from "effect/Terminal"
 
-import { $RuntimeEnvId } from "@beep/identity/packages"
-
 import { ColorLevel } from "./ColorLevel.ts"
+import { $RuntimeEnvId } from "./internal/RuntimeEnvId.ts"
 import { colorDepth, colorKeys } from "./internal/colorDepth.ts"
 import { readEnv } from "./internal/envRecord.ts"
 import { allKeys } from "./internal/keys.ts"

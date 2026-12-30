@@ -33,9 +33,9 @@ import * as Str from "effect/String"
 import * as Digest from "effect/crypto/Digest"
 import * as Hex from "effect/encoding/Hex"
 
-import { $JsoncId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
 
+import { $JsoncId } from "./internal/JsoncId.ts"
 import { MAX_NESTING_DEPTH } from "./internal/limits.ts"
 
 const $I = $JsoncId.create("JsoncFingerprint")
