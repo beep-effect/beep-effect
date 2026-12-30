@@ -14,16 +14,23 @@ import * as Effect from "effect/Effect"
 import * as FileSystem from "effect/FileSystem"
 import * as Layer from "effect/Layer"
 import * as O from "effect/Option"
+import * as R from "effect/Record"
 import * as Ref from "effect/Ref"
+import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { ReviewItemId, isCurrentReviewItem } from "@beep/law-practice-domain"
+import { ReviewSubmission, SubmissionFailed, SubmissionReceipt } from "@beep/intake-domain"
+import { ReviewItem, ReviewItemId, isCurrentReviewItem } from "@beep/law-practice-domain"
 import { ReviewFilesConfig, makeReviewFilesLayer } from "@beep/law-practice-server/ReviewFiles"
 import {
   DocketCandidateDate,
+  DocketCandidateDateSource,
   DocketIntakeState,
   DocketLedgerRecord,
   DocketNeedsReview,
+  DocketNeedsReviewReason,
+  DocketQuestions,
+  DocketQuestionsLive,
   DocketWrittenEntry,
   IntakeFailed
 } from "@beep/law-practice-use-cases/DocketIntake"
@@ -33,11 +40,18 @@ import { LocalDate } from "@beep/schema/LocalDate"
 import { it } from "@beep/test-runner"
 
 import { pollCycle } from "@/docket/Cycle"
-import { DocketQuestionPublisher, DocketQuestionPublisherLive, questionInput } from "@/docket/Questions"
+import {
+  DocketQuestionPublisher,
+  DocketQuestionPublisherFromSubmission,
+  DocketQuestionPublisherLive,
+  questionInput
+} from "@/docket/Questions"
 
 import { CapturedLogs, CapturedLogsLayer } from "../support/Logs.ts"
 import { fixtureConfig } from "./support/Config.ts"
 import { CryptoLayer, FilesLayer, PipelineHarness, PipelineLayer } from "./support/Pipeline.ts"
+
+const encodeItems = S.encodeEffect(S.Array(ReviewItem))
 
 const needsReview = DocketLedgerRecord.make({
   attempts: 1,
@@ -101,6 +115,57 @@ const publishInto = Effect.fnUntraced(function* (upsert: ReviewItemStoreShape["u
 const lineCount = (text: string) => A.length(A.filter(Str.split(text, "\n"), Str.isNonEmpty))
 
 describe("@beep/practice-service docket review hub questions", () => {
+  it.layer(DocketQuestionsLive.pipe(Layer.provideMerge(CryptoLayer)))((it) => {
+    it.effect("delivers one ordered batch with legacy identifiers, evidence and calendar writes", () =>
+      Effect.gen(function* () {
+        const legacy = yield* DocketQuestions
+        const failed = DocketLedgerRecord.make({
+          ...needsReview,
+          outcome: IntakeFailed.make({ messageId: "m-failed", stage: "review" })
+        })
+        const candidateDates = A.map(DocketCandidateDateSource.literals, (source, index) =>
+          DocketCandidateDate.make({ date: LocalDate.make({ year: 2032, month: 2, day: 29 - index }), source })
+        )
+        const reasons = A.map(DocketNeedsReviewReason.literals, (reason) =>
+          DocketLedgerRecord.make({
+            ...needsReview,
+            outcome: DocketNeedsReview.make({
+              messageId: `mail-${reason}`,
+              entry: DocketWrittenEntry.make({ eventId: `event-${reason}` }),
+              reason,
+              candidateDates,
+              flags: ["dates-differ", "matter-unverified"]
+            })
+          })
+        )
+        const records = [emailIdentifiedReview, failed, ...reasons, needsReview]
+        const expected = yield* Effect.forEach(records, (record) => legacy.raise(questionInput(record)), {
+          concurrency: 1
+        })
+        const batches = yield* Ref.make<ReadonlyArray<ReadonlyArray<ReviewItem>>>([])
+        const store = ReviewItemStore.of({
+          list: Effect.succeed([]),
+          repair: Effect.fn("test.unexpectedRepair")(() => Effect.die("Unexpected repair")),
+          upsert: Effect.fn("test.captureBatch")((items) => Ref.update(batches, A.append(items)).pipe(Effect.as([])))
+        })
+        const services = yield* Layer.build(
+          DocketQuestionPublisherLive.pipe(Layer.provide(Layer.succeed(ReviewItemStore, store)))
+        )
+        const state = DocketIntakeState.make({
+          ledger: R.fromIterableBy(records, (record) => record.outcome.messageId)
+        })
+        yield* Context.get(services, DocketQuestionPublisher).publish(state)
+        const actual = yield* Ref.get(batches)
+        expect(actual).toHaveLength(1)
+        const items = A.getUnsafe(actual, 0)
+        expect(items).toHaveLength(reasons.length + 2)
+        const batch = yield* encodeItems(items)
+        const prior = yield* encodeItems(A.getSomes(expected))
+        expect(batch).toStrictEqual(prior)
+      })
+    )
+  })
+
   it("maps a needs-review record's email, links, matter, docket and dates into the question input", () => {
     const input = questionInput(emailIdentifiedReview)
 
@@ -211,6 +276,33 @@ describe("@beep/practice-service docket review hub questions", () => {
   })
 
   it.layer(CapturedLogsLayer, { timeout: "10 seconds" })((it) => {
+    it.effect("logs a translation failure without mail details and retries the same request next cycle", () =>
+      Effect.gen(function* () {
+        const logs = yield* CapturedLogs
+        const attempts = yield* Ref.make(0)
+        const port = ReviewSubmission.of({
+          submit: Effect.fn("test.translate")(function* (requests) {
+            expect(A.map(requests, (request) => request.messageId)).toEqual(["m-review"])
+            const attempt = yield* Ref.updateAndGet(attempts, (n) => n + 1)
+            if (attempt === 1) return yield* SubmissionFailed.make({ stage: "translate" })
+            return SubmissionReceipt.make({ held: [] })
+          })
+        })
+        const services = yield* Layer.build(
+          DocketQuestionPublisherFromSubmission.pipe(Layer.provide(Layer.succeed(ReviewSubmission, port)))
+        )
+        const publisher = Context.get(services, DocketQuestionPublisher)
+        const state = DocketIntakeState.make({ ledger: { "m-review": needsReview } })
+        yield* publisher.publish(state)
+        yield* publisher.publish(state)
+        const calls = yield* Ref.get(attempts)
+        expect(calls).toBe(2)
+        const errors = yield* logs.named("docket intake questions were not raised")
+        expect(errors).toStrictEqual([
+          { level: "Error", parts: ["docket intake questions were not raised", { stage: "translate" }] }
+        ])
+      })
+    )
     it.effect(
       "logs the questions held behind an unresolved import, and a store that takes none, without failing",
       Effect.fnUntraced(function* () {

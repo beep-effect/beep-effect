@@ -6,11 +6,14 @@ import * as O from "effect/Option"
 
 import * as Domain from "@alchemy.run/domain"
 import { streamOf } from "@alchemy.run/domain/Aggregate"
+import * as InMemory from "@alchemy.run/domain/InMemory"
 import type * as Query from "@alchemy.run/domain/Query"
 
-import { Review, ReviewBatch, ReviewMemory } from "@beep/review-domain"
+import { Review, ReviewBatch } from "@beep/review-domain"
+import { ReviewLive } from "@beep/review-domain/Review.model"
 import type { OpenItems } from "@beep/review-domain/ReviewBatch/OpenItems.query"
 
+import { ReplayDrain } from "./VerdictJournal.host.ts"
 import { replayVerdictJournal } from "./VerdictWriter.host.ts"
 
 class SnapshotApi extends Domain.Api("SnapshotApi", {
@@ -72,7 +75,11 @@ const snapshot = Effect.fn("ReviewHost.snapshot")(function* (input: {
 export const readVerdictSnapshot = (input: Parameters<typeof snapshot>[0]) =>
   Effect.scoped(
     Effect.gen(function* () {
-      const model = yield* Layer.build(Layer.fresh(ReviewMemory))
-      return yield* Effect.provide(snapshot(input), model)
+      const platform = InMemory.make({ manual: true })
+      const model = yield* Layer.build(Layer.fresh(ReviewLive.pipe(Layer.provide(platform.layer))))
+      return yield* snapshot(input).pipe(
+        Effect.provideService(ReplayDrain, platform.control.drain),
+        Effect.provide(model)
+      )
     })
   )

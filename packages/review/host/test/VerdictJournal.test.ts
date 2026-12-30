@@ -13,6 +13,7 @@ import * as SqlClient from "effect/sql/SqlClient"
 
 import { Judgment, LockBatch, RecordVerdict, ReviewMemory } from "@beep/review-domain"
 import { openVerdictWriter, readVerdictSnapshot, resumeVerdictImport, sealVerdictJournal } from "@beep/review-host"
+import { replayVerdictJournal } from "@beep/review-host/VerdictWriter.host"
 
 const first = '{"batchId":"A","itemId":"x","verdict":"right","revision":7,"recordedAt":200}'
 const second = '{"batchId":"B","itemId":"x","verdict":"withdrawn","revision":1,"recordedAt":200}'
@@ -38,7 +39,8 @@ const setup = Effect.fn("test.setup")(function* (filename = ":memory:", input = 
       { itemId: "q", kind: "question" }
     ]
   }).pipe(Effect.provideService(SqlClient.SqlClient, sql))
-  return { sql, resume, open, seal, read }
+  const replay = replayVerdictJournal({ source, bytes: input }).pipe(Effect.provideService(SqlClient.SqlClient, sql))
+  return { sql, resume, open, seal, read, replay }
 })
 
 const journalFile = Effect.gen(function* () {
@@ -215,6 +217,93 @@ journal("SQLite writer recovery", (it) => {
 })
 
 journal("legacy rollback", (it) => {
+  it.effect("reads an unversioned journal without changing it and upgrades it on the next claim", () =>
+    Effect.gen(function* () {
+      const { resume, open, read, sql, seal } = yield* setup()
+      yield* resume(3)
+      const writer = yield* open
+      const lock = LockBatch.make({ batchId: "A", lockedAt: 400 })
+      const accepted = yield* writer.send("close", lock)
+      yield* sql`DROP TABLE review_writer_format`
+      const snapshot = yield* read
+      expect(snapshot.log).toHaveLength(4)
+      const before = yield* sql`SELECT name FROM sqlite_schema WHERE name='review_writer_format'`
+      expect(before).toEqual([])
+      const next = yield* open
+      const retry = yield* next.send("close", lock)
+      expect(retry).toEqual(accepted)
+      const format = yield* sql`SELECT version FROM review_writer_format`
+      expect(format).toEqual([{ version: 1 }])
+      const exported = yield* seal
+      yield* sql`DROP TABLE review_writer_format`
+      const refused = yield* Effect.flip(open)
+      expect(refused).toMatchObject({ reason: "Fenced" })
+      const repeated = yield* seal
+      expect(repeated).toEqual(exported)
+    })
+  )
+  it.effect("rejects unknown, ambiguous and empty writer formats without changing the journal", () =>
+    Effect.gen(function* () {
+      const { resume, open, read, sql, seal } = yield* setup()
+      yield* resume(3)
+      const writer = yield* open
+      const before = yield* sql`SELECT * FROM review_writer`
+      yield* sql`DROP TABLE review_writer_format`
+      yield* sql`CREATE TABLE review_writer_format (version INTEGER) STRICT`
+      yield* sql`INSERT INTO review_writer_format VALUES(2)`
+      const lock = LockBatch.make({ batchId: "A", lockedAt: 400 })
+      const send = yield* Effect.flip(writer.send("close", lock))
+      expect(send).toMatchObject({ reason: "Damaged" })
+      const snapshot = yield* Effect.flip(read)
+      expect(snapshot).toMatchObject({ reason: "Damaged" })
+      const claim = yield* Effect.flip(open)
+      expect(claim).toMatchObject({ reason: "Damaged" })
+      yield* sql`INSERT INTO review_writer_format VALUES(1)`
+      const ambiguous = yield* Effect.flip(seal)
+      expect(ambiguous).toMatchObject({ reason: "Damaged" })
+      yield* sql`DELETE FROM review_writer_format`
+      const missing = yield* Effect.flip(open)
+      expect(missing).toMatchObject({ reason: "Damaged" })
+      const after = yield* sql`SELECT * FROM review_writer`
+      expect(after).toEqual(before)
+      const actions = yield* sql`SELECT * FROM review_actions`
+      expect(actions).toEqual([])
+    })
+  )
+  it.effect("never reactivates a sealed journal whose writer record disappeared before any new action", () =>
+    Effect.gen(function* () {
+      const { resume, open, seal, sql } = yield* setup()
+      yield* resume(3)
+      const exported = yield* seal
+      expect(exported).toEqual(bytes)
+      yield* sql`DELETE FROM review_writer`
+      const refused = yield* Effect.flip(open)
+      expect(refused).toMatchObject({ reason: "Damaged" })
+      const retry = yield* Effect.flip(seal)
+      expect(retry).toMatchObject({ reason: "Damaged" })
+      const rows = yield* sql`SELECT id FROM review_writer`
+      expect(rows).toEqual([])
+    })
+  )
+  it.effect("refuses to recreate either missing writer table", () =>
+    Effect.gen(function* () {
+      const { resume, open, seal, sql } = yield* setup()
+      yield* resume(3)
+      yield* seal
+      yield* sql`DROP TABLE review_writer`
+      const missingWriter = yield* Effect.flip(open)
+      expect(missingWriter).toMatchObject({ reason: "Damaged" })
+      yield* sql`DROP TABLE review_actions`
+      const missingBoth = yield* Effect.flip(open)
+      expect(missingBoth).toMatchObject({ reason: "Damaged" })
+      const other = yield* setup()
+      yield* other.resume(3)
+      yield* other.seal
+      yield* other.sql`DROP TABLE review_actions`
+      const missingActions = yield* Effect.flip(other.seal)
+      expect(missingActions).toMatchObject({ reason: "Damaged" })
+    })
+  )
   it.effect("refuses a lost seal and leaves the old owner active after rollback", () =>
     Effect.gen(function* () {
       const { resume, open, seal, sql } = yield* setup()
@@ -282,6 +371,38 @@ journal("legacy rollback", (it) => {
 })
 
 journal("offline read parity", (it) => {
+  it.effect("rebuilds the same log with background delivery and a manually drained snapshot", () =>
+    Effect.gen(function* () {
+      const { resume, open, read, replay } = yield* setup()
+      yield* resume(3)
+      const writer = yield* open
+      yield* writer.send("lock", LockBatch.make({ batchId: "A", lockedAt: 500 }))
+      const model = yield* Layer.build(Layer.fresh(ReviewMemory))
+      const background = yield* Effect.provide(replay, model)
+      const snapshot = yield* read
+      expect(snapshot.log).toStrictEqual(background)
+      expect(snapshot.open).toEqual([])
+      expect(HashMap.get(snapshot.latest, "x")).toMatchObject(O.some({ position: 3, revision: 7 }))
+    })
+  )
+  it.effect("projects every tied pair in append order across imported and newly written streams", () =>
+    Effect.gen(function* () {
+      const { resume, open, read } = yield* setup()
+      yield* resume(3)
+      const writer = yield* open
+      for (const batchId of ["C", "D", "E", "F"]) {
+        const judgment = Judgment.make({ batchId, itemId: "x", recordedAt: 200, verdict: "right", note: O.none() })
+        yield* writer.send(batchId, RecordVerdict.make({ judgment }))
+        const withdrawal = Judgment.make({ ...judgment, batchId: "B", verdict: "withdrawn" })
+        yield* writer.send(`withdraw-${batchId}`, RecordVerdict.make({ judgment: withdrawal }))
+        const snapshot = yield* read
+        expect(snapshot.open).toEqual([{ itemId: "x", kind: "drawing" }])
+        expect(HashMap.get(snapshot.latest, "x")).toMatchObject(
+          O.some({ judgment: withdrawal, position: snapshot.log.length })
+        )
+      }
+    })
+  )
   it.effect("waits for the last projected judgment when a lock ends the only stream", () =>
     Effect.gen(function* () {
       const filename = yield* journalFile
