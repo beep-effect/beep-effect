@@ -46,3 +46,21 @@ checks the retention constant against both the literal `20` and its leaf type.
 Adding the six forbidden imports produced exactly three TS2307 diagnostics
 for the paths and three TS2305 diagnostics for the names in every project.
 These checks cover type resolution. They do not execute the bundles.
+
+## Runtime imports
+
+Bun 1.5.0 loaded each root and public leaf above from workspace source and
+again from isolated JavaScript output. Run `tsrs -p tsconfig.json` for each
+package and its six workspace dependencies with separate output and build
+info paths. Stage each output as `dist` with the publish export map. The
+normal declaration-only build alone does not produce these JavaScript files.
+
+Resolution selected `src/index.ts` and `dist/index.js` respectively. Sorted
+root export names matched for Codegen Kit (7), MCPB Kit (21) and Repo Gate
+Record (25). Each root value matched its public leaf by identity. Both runs
+constructed a generated module with path `demo.ts`, validated `linux-x64`
+and read a retention limit of 20.
+
+All three internal subpath imports failed in both runs. Loading the physical
+files directly confirmed the named helpers existed in both trees. None of
+the three names appeared on its package root.
