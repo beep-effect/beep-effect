@@ -35,6 +35,8 @@ permissions:
 
 env:
   # Classify the PR itself; HEAD remains the synthetic merge used for proof.
+  BEEP_CI_MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha }}
+  BEEP_CI_MERGE_GROUP_HEAD_SHA: ${{ github.event.merge_group.head_sha }}
   BEEP_CI_PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
   BEEP_CI_PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
 

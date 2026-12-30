@@ -65,8 +65,11 @@ describe("PullRequest merge queue", () => {
   const { base, script } = harness([
     { status: 200, body: { data: { enqueuePullRequest: { mergeQueueEntry: labQueuedWire } } } },
     { status: 200, body: { data: { enqueuePullRequest: { mergeQueueEntry: null } } } },
-    { status: 200, body: { data: { repository: { pullRequest: { mergeQueueEntry: labBuildingWire } } } } },
-    { status: 200, body: { data: { repository: { pullRequest: { mergeQueueEntry: null } } } } },
+    {
+      status: 200,
+      body: { data: { repository: { pullRequest: { id: info.nodeId, mergeQueueEntry: labBuildingWire } } } }
+    },
+    { status: 200, body: { data: { repository: { pullRequest: { id: info.nodeId, mergeQueueEntry: null } } } } },
     {
       status: 200,
       body: {
@@ -80,10 +83,23 @@ describe("PullRequest merge queue", () => {
         ]
       }
     },
+    { status: 200, body: { data: { repository: { pullRequest: { id: info.nodeId, mergeQueueEntry: null } } } } },
+    {
+      status: 200,
+      body: {
+        data: { repository: { pullRequest: { id: info.nodeId, mergeQueueEntry: { ...labQueuedWire, id: "MQE_2" } } } }
+      }
+    },
+    {
+      status: 200,
+      body: { data: { repository: { pullRequest: { id: info.nodeId, mergeQueueEntry: labBuildingWire } } } }
+    },
     { status: 200, body: { data: { dequeuePullRequest: { mergeQueueEntry: labQueuedWire } } } },
     {
       status: 200,
-      body: { data: { repository: { pullRequest: { mergeQueueEntry: { ...labQueuedWire, state: "SOON" } } } } }
+      body: {
+        data: { repository: { pullRequest: { id: info.nodeId, mergeQueueEntry: { ...labQueuedWire, state: "SOON" } } } }
+      }
     },
     {
       status: 200,
@@ -127,11 +143,18 @@ describe("PullRequest merge queue", () => {
         const missing = yield* Effect.flip(pulls.mergeQueueEntry(9999))
         assert.strictEqual(missing.kind, "notFound")
 
+        const absent = yield* pulls.dequeuePullRequest(queued)
+        assertNone(absent)
+        const replaced = yield* pulls.dequeuePullRequest(queued)
+        assertNone(replaced)
+        assert.strictEqual(script.calls.length, 7)
         const removed = yield* pulls.dequeuePullRequest(queued)
         assertSome(removed, queued)
-        const fifth = yield* sent(5)
-        assert.deepStrictEqual(fifth.variables, { id: "MQE_1" })
-        assert.match(String(fifth.query), /dequeuePullRequest/)
+        const lookup = yield* sent(7)
+        assert.deepStrictEqual(lookup.variables, { owner: "acme", name: "widget", number: 3061 })
+        const removal = yield* sent(8)
+        assert.deepStrictEqual(removal.variables, { id: info.nodeId })
+        assert.match(String(removal.query), /dequeuePullRequest/)
       })
     )
 

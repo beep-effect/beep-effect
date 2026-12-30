@@ -273,10 +273,11 @@ standing authority for procedural work and states what requires Benjamin.
   down-migration, backup of deleted state) before the change merges.
 - A started goal runs until `bun run beep goals done <slug>` passes: finish a
   phase and start the next. Do not stop at a phase boundary to ask permission.
-- The session that owns a PR merges it with
-  `bun run beep pr merge <n> --head <sha>` once all merge conditions hold (see
-  Quality Operator), without reporting “final” or asking first (R19). The
-  orchestrator merges only automatic version bumps and PRs whose owner is gone.
+- A PR merges with `bun run beep pr merge <n> --head <sha>` as soon as all merge
+  conditions hold (see Quality Operator), without a “final” report or a
+  question. The orchestrator merges every ready PR of this repository, whoever
+  owns it; an owner may merge its own first (operator 2026-12-30, amends R19).
+  To keep a PR open, use the label `owner-merge-hold`.
   Never use timers or bare `gh pr merge`. A failed or
   rate-limited read of the threads or the window is unknown, never clear.
 - Fix findings where they are found (operator 2026-10-24, R19): in review
@@ -311,8 +312,8 @@ standing authority for procedural work and states what requires Benjamin.
   that brings the old commits and deleted files back. Carry the branch over as
   the yeet skill describes.
 - Each session handles the threads, reds and conflicts of its own PRs. One
-  orchestrator session coordinates the rest: inherited reds, work without an
-  owner, and the operator's answers. Write to it only when something you
+  orchestrator session coordinates the rest: ready PRs, inherited reds, work
+  without an owner, and the operator's answers. Write to it only when something you
   cannot resolve blocks you, never for progress, “final” or a merge (R19).
   A PR that nothing moves is reported to its owner after 30 minutes, to the
   orchestrator after 60 and to the operator after two hours.

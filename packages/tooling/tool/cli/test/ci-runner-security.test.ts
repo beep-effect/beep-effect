@@ -612,7 +612,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
   // (never `pull_request_target`) is what keeps fork tokens read-only and
   // secrets out of fork runs.
   it.effect(
-    "runs the manifest-aware dependency review on every pull request with only a read token",
+    "runs the manifest-aware dependency review on pull requests and merge groups with only a read token",
     Effect.fnUntraced(function* () {
       const fs = yield* FileSystem.FileSystem
       const path = yield* Path.Path
@@ -621,6 +621,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       const workflow = parseWorkflowYaml(readFileString2)
       const decodedYamlRecord = yield* decodeYamlRecord(yamlAt(workflow, ["on"]))
       const triggers = R.keys(decodedYamlRecord)
+      expect(yamlAt(workflow, ["on", "merge_group", "types"])).toEqual(["checks_requested"])
       expect(triggers).toContain("pull_request")
       expect(triggers).not.toContain("pull_request_target")
       expect(yamlAt(workflow, ["permissions"])).toEqual({ contents: "read" })
@@ -632,15 +633,19 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       )
       const jobs = yield* workflowJobs(workflow)
       expect(jobs.security?.permissions).toEqual({ contents: "read", actions: "read" })
+      const scan = stepByName(jobSteps(jobs, "secrets"), "Gitleaks")
+      expect(scan.run).toContain('git merge-base --is-ancestor "$base_ref" HEAD')
+      expect(scan.run).toContain('git show "${base_ref}:.gitleaks.toml"')
+      expect(scan.run).toContain('log_opts="--diff-merges=first-parent $log_opts"')
       const review = stepByName(jobSteps(jobs, "security"), "Dependency review")
-      expect(review.if).toBe("github.event_name == 'pull_request'")
+      expect(review.if).toBe("github.event_name == 'pull_request' || github.event_name == 'merge_group'")
       expect(review.uses).toBeUndefined()
       expect(review.with).toBeUndefined()
       expect(review.env).toEqual({
         GH_TOKEN: "${{ github.token }}",
         GH_REPO: "${{ github.repository }}",
-        BASE_SHA: "${{ github.event.pull_request.base.sha }}",
-        HEAD_SHA: "${{ github.event.pull_request.head.sha }}"
+        BASE_SHA: "${{ github.event.merge_group.base_sha || github.event.pull_request.base.sha }}",
+        HEAD_SHA: "${{ github.event.merge_group.head_sha || github.event.pull_request.head.sha }}"
       })
       expect(review.run).toBe('bun run beep ci dependency-review --base "$BASE_SHA" --head "$HEAD_SHA"')
       const checkout = stepByName(jobSteps(jobs, "security"), "Checkout repository")
@@ -1061,6 +1066,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       git(["checkout", "-b", "fixture-main"])
       yield* fs.makeDirectory(path.join(tempRoot, "packages/example"), { recursive: true })
       yield* fs.writeFileString(path.join(tempRoot, "packages/example/index.ts"), "export {};\n")
+      yield* fs.writeFileString(path.join(tempRoot, ".gitleaks.toml"), "trusted")
       const base = commit("baseline")
       git(["checkout", "-b", "fixture-docs"])
       yield* fs.makeDirectory(path.join(tempRoot, "docs"))
@@ -1075,6 +1081,46 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       const docsProfile = yield* profile(base, docsHead)
       assert.strictEqual(docsProfile.docs_only, "true")
       assert.strictEqual(git(["rev-parse", "HEAD"]), mergeHead)
+      const groupProfile = yield* profile(base, mergeHead, "merge_group")
+      assert.deepStrictEqual(groupProfile, fullProfile)
+      const { workflow } = yield* readCredentialPolicySources()
+      const jobs = yield* workflowJobs(workflow)
+      const classify = stepRun(jobSteps(jobs, "change-profile"), "Classify pinned pull request diff")
+      const scan = stepRun(jobSteps(jobs, "secrets"), "Gitleaks")
+      const ambientPath = yield* Config.String("PATH")
+      const runGroup = (script: string, groupBase: string, groupHead: string) =>
+        Bun.spawnSync(["bash", "-c", script], {
+          cwd: tempRoot,
+          env: {
+            PATH: ambientPath,
+            TMPDIR: tempRoot,
+            GITHUB_EVENT_NAME: "merge_group",
+            GITHUB_SHA: mergeHead,
+            BEEP_CI_MERGE_GROUP_BASE_SHA: groupBase,
+            BEEP_CI_MERGE_GROUP_HEAD_SHA: groupHead
+          },
+          stderr: "pipe",
+          stdout: "pipe"
+        })
+      const classifyGroup = `beep() { echo "$@"; }
+${classify}`
+      assert.include(runGroup(classifyGroup, base, mergeHead).stdout.toString(), "ci change-profile")
+      const scanGroup = `docker() { echo "$@"; }
+${scan}`
+      for (const script of [classifyGroup, scanGroup]) {
+        assert.notStrictEqual(runGroup(script, base, docsHead).exitCode, 0)
+        assert.notStrictEqual(runGroup(script, mergeHead, mergeHead).exitCode, 0)
+        assert.notStrictEqual(runGroup(script, "", mergeHead).exitCode, 0)
+      }
+      yield* fs.writeFileString(path.join(tempRoot, ".gitleaks.toml"), "candidate")
+      const scanned = runGroup(scanGroup, base, mergeHead)
+      assert.strictEqual(scanned.exitCode, 0, scanned.stderr.toString())
+      assert.include(scanned.stdout.toString(), `--log-opts=--diff-merges=first-parent ${base}..HEAD`)
+      assert.include(scanned.stdout.toString(), "--config=/repo/.gitleaks.base.toml")
+      const config = yield* fs.readFileString(path.join(tempRoot, ".gitleaks.base.toml"))
+      assert.strictEqual(config, "trusted")
+      yield* fs.remove(path.join(tempRoot, ".gitleaks.base.toml"))
+      git(["restore", ".gitleaks.toml"])
       const pushProfile = yield* profile(base, docsHead, "push")
       assert.deepStrictEqual(pushProfile, fullProfile)
       const unknownRefs: ReadonlyArray<readonly [string, string]> = [
@@ -1142,6 +1188,14 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         assert.strictEqual(
           yamlAt(workflow, ["env", "BEEP_CI_PR_HEAD_SHA"]),
           "${{ github.event.pull_request.head.sha }}"
+        )
+        assert.strictEqual(
+          yamlAt(workflow, ["env", "BEEP_CI_MERGE_GROUP_BASE_SHA"]),
+          "${{ github.event.merge_group.base_sha }}"
+        )
+        assert.strictEqual(
+          yamlAt(workflow, ["env", "BEEP_CI_MERGE_GROUP_HEAD_SHA"]),
+          "${{ github.event.merge_group.head_sha }}"
         )
         assert.notInclude(source, 'beep ci change-profile "origin/')
         assert.notInclude(source, 'beep ci change-profile "$BEEP_COVERAGE_BASE_SHA"')

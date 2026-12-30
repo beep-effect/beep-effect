@@ -30,6 +30,9 @@ does not authorize a production switch, outbound actions or a data export.
   five seconds and peak memory under 1 GiB on representative edits.
 - [ ] Share affected-check selection with CI. Keep pre-push verification optional.
   Demonstrate that missing required checks prevent merging.
+- [ ] Verify queued merges on the exact candidate commit. Gate, Secret Scanning
+  and Security must report there. Demonstrate a successful merge, a refused
+  entry, a hold applied after admission and a reversible ruleset change.
 - [ ] Migrate all 131 baseline practice and shared source files by responsibility.
   Matters, Intake and Review have independent contracts, domains and hosts.
   Test access isolation, ambiguous references, review questions, deadlines and

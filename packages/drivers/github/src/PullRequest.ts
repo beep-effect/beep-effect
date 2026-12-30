@@ -355,13 +355,18 @@ const ReadQueueEntry = GraphQLDocument.make({
   document: `query ($owner: String!, $name: String!, $number: Int!) {
   repository(owner: $owner, name: $name) {
     pullRequest(number: $number) {
+      id
       mergeQueueEntry { ${QUEUE_ENTRY_FIELDS} }
     }
   }
 }`,
   response: S.Struct({
     repository: S.OptionFromNullOr(
-      S.Struct({ pullRequest: S.OptionFromNullOr(S.Struct({ mergeQueueEntry: S.OptionFromNullOr(WireQueueEntry) })) })
+      S.Struct({
+        pullRequest: S.OptionFromNullOr(
+          S.Struct({ id: S.NonEmptyString, mergeQueueEntry: S.OptionFromNullOr(WireQueueEntry) })
+        )
+      })
     )
   })
 })<{ readonly owner: string; readonly name: string; readonly number: number }>()
@@ -440,10 +445,10 @@ export interface PullRequestShape {
    *
    * **Details**
    *
-   * Takes the entry, as {@link PullRequestShape.mergeQueueEntry} or
-   * {@link PullRequestShape.enqueuePullRequest} returned it, because GitHub's
-   * mutation is keyed by the entry's id. Answers the entry GitHub reports back,
-   * if it reports one. Removing an entry rebuilds every group behind it, and
+   * Reads the pull request in the current repository and checks that its queue
+   * entry still matches the supplied entry. Returns None if that entry is gone
+   * or has been replaced. GitHub accepts the pull request node ID for removal
+   * and can return the removed entry. Removing an entry rebuilds every group behind it, and
    * the timeline records the removal with reason `manual`.
    *
    * **Gotchas**
@@ -1247,7 +1252,14 @@ const make = (client: GitHubClient["Service"]): PullRequestShape => {
 
     dequeuePullRequest: Effect.fn("PullRequest.dequeuePullRequest")(function* (entry: MergeQueueEntry) {
       yield* Effect.annotateCurrentSpan({ number: entry.pullRequestNumber, entry: entry.id })
-      const response = yield* client.graphql(DequeuePullRequest, { id: entry.id })
+      const { owner, repo } = yield* Repo
+      const current = yield* client.graphql(ReadQueueEntry, { owner, name: repo, number: entry.pullRequestNumber })
+      const pull = current.repository.pipe(
+        O.flatMap((repository) => repository.pullRequest),
+        O.filter(({ mergeQueueEntry }) => O.exists(mergeQueueEntry, (queued) => queued.id === entry.id))
+      )
+      if (O.isNone(pull)) return O.none()
+      const response = yield* client.graphql(DequeuePullRequest, { id: pull.value.id })
       return O.map(response.dequeuePullRequest.mergeQueueEntry, (wire) => entryOf(entry.pullRequestNumber, wire))
     }),
 

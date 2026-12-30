@@ -1,6 +1,8 @@
 name: Check
 
 on:
+  merge_group:
+    types: [checks_requested]
   pull_request:
     branches: [main]
     # The default types and `ready_for_review`: a draft runs no heavy lane, so
@@ -26,6 +28,8 @@ env:
   # producers and comparator resolve one base. Never bind coverage identity
   # or affected scope to a freshly fetched moving ref.
   # Classify the PR itself; HEAD remains the synthetic merge used for proof.
+  BEEP_CI_MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha }}
+  BEEP_CI_MERGE_GROUP_HEAD_SHA: ${{ github.event.merge_group.head_sha }}
   BEEP_CI_PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
   BEEP_CI_PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
 
@@ -87,7 +91,16 @@ jobs:
       - name: Classify pinned pull request diff
         id: profile
         shell: bash
-        run: beep ci change-profile
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == "merge_group" ]]; then
+            [[ "$BEEP_CI_MERGE_GROUP_BASE_SHA" =~ ^[0-9a-f]{40}$ ]]
+            [[ "$BEEP_CI_MERGE_GROUP_HEAD_SHA" == "$GITHUB_SHA" ]]
+            [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
+            [[ "$BEEP_CI_MERGE_GROUP_BASE_SHA" != "$GITHUB_SHA" ]]
+            git merge-base --is-ancestor "$BEEP_CI_MERGE_GROUP_BASE_SHA" HEAD
+          fi
+          beep ci change-profile
 
   heavy:
     name: Heavy
@@ -1640,7 +1653,7 @@ jobs:
         id: base
         shell: bash
         env:
-          BEFORE_SHA: ${{ github.event.before }}
+          BEFORE_SHA: ${{ github.event.merge_group.base_sha || github.event.before }}
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
@@ -1820,7 +1833,7 @@ jobs:
         id: range
         shell: bash
         env:
-          BEFORE_SHA: ${{ github.event.before }}
+          BEFORE_SHA: ${{ github.event.merge_group.base_sha || github.event.before }}
           PR_BASE_REF: ${{ github.event.pull_request.base.ref }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
@@ -1942,21 +1955,28 @@ jobs:
       - name: Gitleaks
         shell: bash
         env:
-          BEFORE_SHA: ${{ github.event.before }}
+          BEFORE_SHA: ${{ github.event.merge_group.base_sha || github.event.before }}
         run: |
           set -euo pipefail
 
           log_opts="-1"
           config_path=".gitleaks.toml"
-          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
-            log_opts="origin/${GITHUB_BASE_REF:-main}..HEAD"
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" || "$GITHUB_EVENT_NAME" == "merge_group" ]]; then
+            base_ref="origin/${GITHUB_BASE_REF:-main}"
+            if [[ "$GITHUB_EVENT_NAME" == "merge_group" ]]; then
+              base_ref="${BEEP_CI_MERGE_GROUP_BASE_SHA:?missing merge group base}"
+              [[ "$base_ref" =~ ^[0-9a-f]{40}$ && "$base_ref" != "$GITHUB_SHA" ]]
+              [[ "$BEEP_CI_MERGE_GROUP_HEAD_SHA" == "$GITHUB_SHA" && "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
+              git merge-base --is-ancestor "$base_ref" HEAD
+              git cat-file -e "${base_ref}:.gitleaks.toml"
+            fi
+            log_opts="${base_ref}..HEAD"
 
             # The secret-scanning gate must NOT trust a PR-controlled scanner
             # config: a PR could broaden the allowlist (or add .gitleaksignore
             # fingerprints) in the SAME change to hide a planted secret and still
             # pass the required check. For pull_request runs, scan with the base
             # branch's already-reviewed config + ignore file instead of the PR's.
-            base_ref="origin/${GITHUB_BASE_REF:-main}"
             if git cat-file -e "${base_ref}:.gitleaks.toml" 2>/dev/null; then
               git show "${base_ref}:.gitleaks.toml" > .gitleaks.base.toml
               config_path=".gitleaks.base.toml"
@@ -1981,13 +2001,16 @@ jobs:
           # loudly instead of pulling blobs one round trip at a time.
           if [[ "$log_opts" == "-1" ]]; then
             commits="$(git rev-parse HEAD)"
+          elif [[ "$GITHUB_EVENT_NAME" == "merge_group" ]]; then
+            commits="$(git rev-list "$log_opts")"
+            log_opts="--diff-merges=first-parent $log_opts"
           else
             commits="$(git rev-list --no-merges $log_opts)"
           fi
           # Empty commits print no diff-tree rows; the awk filters (not grep -v,
           # which exits 1 on no input under pipefail) keep that range alive.
           missing="$(printf '%s\n' "$commits" \
-            | xargs -r -n 1 git diff-tree -r --root --no-commit-id \
+            | xargs -r -n 1 git diff-tree -m -r --root --no-commit-id \
             | awk '{ print $3; print $4 }' | awk '!/^0+$/' | sort -u \
             | GIT_NO_LAZY_FETCH=1 git cat-file --batch-check \
             | awk '$2 == "missing" { print $1 }')"
@@ -2076,12 +2099,12 @@ jobs:
       # fails closed when the API cannot answer. Fork PRs run it the same way:
       # `pull_request` gives them a read-only token and no secrets.
       - name: Dependency review
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_SHA: ${{ github.event.merge_group.base_sha || github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.merge_group.head_sha || github.event.pull_request.head.sha }}
         run: bun run beep ci dependency-review --base "$BASE_SHA" --head "$HEAD_SHA"
 
       # Exercise the documented read permission with GITHUB_TOKEN on PRs too,
