@@ -143,6 +143,9 @@ const cyclePathFromComponent = (
  *
  * Returns an empty array when the graph is acyclic.
  *
+ * - `adjacencyList` — Package dependency adjacency list.
+ * - **Result** — Effect producing all detected cycle paths.
+ *
  * **Example** (Detect cycles on acyclic graph)
  *
  * ```typescript
@@ -155,9 +158,6 @@ const cyclePathFromComponent = (
  * const program = detectCycles(adj)
  * Effect.runPromise(program).then(console.log)
  * ```
- *
- * - `adjacencyList` — Package dependency adjacency list.
- * - **Result** — Effect producing all detected cycle paths.
  *
  * @category services
  */
@@ -237,6 +237,10 @@ const buildCyclePath = (
  *
  * Uses BFS traversal via the built-in `Graph.bfs`.
  *
+ * - `adjacencyList` — Package dependency adjacency list.
+ * - `pkg` — Package name whose dependency closure should be computed.
+ * - **Result** — Effect producing all transitively reachable dependencies.
+ *
  * **Example** (Transitive deps of one package)
  *
  * ```typescript
@@ -249,10 +253,6 @@ const buildCyclePath = (
  * const program = computeTransitiveClosure(adj, "app")
  * Effect.runPromise(program).then(console.log)
  * ```
- *
- * - `adjacencyList` — Package dependency adjacency list.
- * - `pkg` — Package name whose dependency closure should be computed.
- * - **Result** — Effect producing all transitively reachable dependencies.
  *
  * @category services
  */

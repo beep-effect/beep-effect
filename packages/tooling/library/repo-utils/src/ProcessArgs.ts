@@ -73,6 +73,9 @@ export const END_OF_OPTIONS = "--" as const
  *
  * Pure and total.
  *
+ * - `value` — Candidate argument value.
+ * - **Result** — `true` when the value is shaped like an option/flag.
+ *
  * **Example** (Detect option-like values)
  *
  * ```ts
@@ -80,9 +83,6 @@ export const END_OF_OPTIONS = "--" as const
  * console.log(isOptionLike("--privileged"))
  * console.log(isOptionLike("graphiti-mcp-falkordb-1"))
  * ```
- *
- * - `value` — Candidate argument value.
- * - **Result** — `true` when the value is shaped like an option/flag.
  *
  * @category predicates
  */
@@ -103,6 +103,12 @@ export const isOptionLike = (value: string): boolean => Str.isNonEmpty(value) &&
  * safe by position. Use {@link guardLiteralArg} instead when option-like data
  * must be rejected.
  *
+ * - `optionArgs` — Arguments that may legitimately contain options/flags
+ *   (e.g. `["compose", "-f", composeFile]`), emitted before the separator.
+ * - `dataArgs` — Data-derived positional arguments to protect, emitted after
+ *   the separator.
+ * - **Result** — A single argument vector with `--` inserted before the data args.
+ *
  * **Example** (Protect data args with separator)
  *
  * ```ts
@@ -111,12 +117,6 @@ export const isOptionLike = (value: string): boolean => Str.isNonEmpty(value) &&
  * const args = insertEndOfOptions(["restart"], ["graphiti-mcp-falkordb-1", "graphiti-mcp-graphiti-mcp-1"])
  * console.log(args)
  * ```
- *
- * - `optionArgs` — Arguments that may legitimately contain options/flags
- *   (e.g. `["compose", "-f", composeFile]`), emitted before the separator.
- * - `dataArgs` — Data-derived positional arguments to protect, emitted after
- *   the separator.
- * - **Result** — A single argument vector with `--` inserted before the data args.
  *
  * @category combinators
  */
@@ -147,14 +147,6 @@ export const insertEndOfOptions: {
  * that prefer to safely pass option-like values through as literals, use
  * {@link insertEndOfOptions} instead.
  *
- * **Example** (Reject option-like single arg)
- *
- * ```ts
- * import { guardLiteralArg } from "@beep/repo-utils/ProcessArgs"
- * const program = guardLiteralArg("graphiti-mcp-falkordb-1")
- * console.log(program)
- * ```
- *
  * - `value` — Candidate argument value.
  * - **Result** — An Effect that succeeds with the value when it is a safe literal, or
  *   fails with {@link OptionInjectionError} when it is option-like.
@@ -162,6 +154,14 @@ export const insertEndOfOptions: {
  * Performs in-memory argument validation only; no child process is
  * spawned and option-like values fail through the typed `OptionInjectionError`
  * channel.
+ *
+ * **Example** (Reject option-like single arg)
+ *
+ * ```ts
+ * import { guardLiteralArg } from "@beep/repo-utils/ProcessArgs"
+ * const program = guardLiteralArg("graphiti-mcp-falkordb-1")
+ * console.log(program)
+ * ```
  *
  * @category guards
  */

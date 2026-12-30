@@ -195,6 +195,9 @@ const firstSignatureLine = (text: string): string =>
 /**
  * Read the normalized JSDoc description text attached to a declaration.
  *
+ * - `node` — Declaration node that may carry JSDoc metadata.
+ * - **Result** — Normalized declaration description text when present.
+ *
  * **Example** (Read function docstring)
  *
  * ```ts
@@ -208,9 +211,6 @@ const firstSignatureLine = (text: string): string =>
  * const docstring = readDocstring(sourceFile.getFunctionOrThrow("readSourceText"))
  * console.log(docstring)
  * ```
- *
- * - `node` — Declaration node that may carry JSDoc metadata.
- * - **Result** — Normalized declaration description text when present.
  *
  * @category utilities
  */
@@ -232,6 +232,9 @@ export const readDocstring = (node: OutlineDeclaration): O.Option<string> => {
 /**
  * Read normalized decorator text attached to a declaration.
  *
+ * - `node` — Declaration node that may carry decorators.
+ * - **Result** — Normalized decorator source text in declaration order.
+ *
  * **Example** (Read class decorators)
  *
  * ```ts
@@ -246,9 +249,6 @@ export const readDocstring = (node: OutlineDeclaration): O.Option<string> => {
  * console.log(decorators)
  * ```
  *
- * - `node` — Declaration node that may carry decorators.
- * - **Result** — Normalized decorator source text in declaration order.
- *
  * @category utilities
  */
 export const readDecorators = (node: OutlineDeclaration): ReadonlyArray<string> =>
@@ -258,6 +258,9 @@ export const readDecorators = (node: OutlineDeclaration): ReadonlyArray<string> 
 
 /**
  * Read the first non-empty signature line for a declaration.
+ *
+ * - `node` — Declaration node to read.
+ * - **Result** — First non-empty line from the declaration source text.
  *
  * **Example** (Read function signature)
  *
@@ -272,9 +275,6 @@ export const readDecorators = (node: OutlineDeclaration): ReadonlyArray<string> 
  * const signature = readSignature(sourceFile.getFunctionOrThrow("readSourceText"))
  * console.log(signature)
  * ```
- *
- * - `node` — Declaration node to read.
- * - **Result** — First non-empty line from the declaration source text.
  *
  * @category utilities
  */
@@ -292,6 +292,9 @@ export const readSignature = (node: OutlineDeclaration): string => {
 /**
  * Derive the normalized summary text for a declaration.
  *
+ * - `docstring` — Optional normalized JSDoc description text.
+ * - **Result** — Stable summary text used by the public symbol model.
+ *
  * **Example** (Summarize optional docstring)
  *
  * ```ts
@@ -302,15 +305,17 @@ export const readSignature = (node: OutlineDeclaration): string => {
  * console.log(summary)
  * ```
  *
- * - `docstring` — Optional normalized JSDoc description text.
- * - **Result** — Stable summary text used by the public symbol model.
- *
  * @category utilities
  */
 export const makeSummary = (docstring: O.Option<string>): O.Option<string> => docstring
 
 /**
  * Build stable symbol keywords from normalized declaration metadata.
+ *
+ * - `name` — Symbol display name.
+ * - `qualifiedName` — Fully qualified symbol path.
+ * - `kind` — Public symbol kind literal.
+ * - **Result** — Stable keyword set used by the public symbol model.
  *
  * **Example** (Build symbol keywords)
  *
@@ -322,11 +327,6 @@ export const makeSummary = (docstring: O.Option<string>): O.Option<string> => do
  * })
  * console.log(keywords)
  * ```
- *
- * - `name` — Symbol display name.
- * - `qualifiedName` — Fully qualified symbol path.
- * - `kind` — Public symbol kind literal.
- * - **Result** — Stable keyword set used by the public symbol model.
  *
  * @category utilities
  */
@@ -358,6 +358,10 @@ export const makeKeywords: {
 /**
  * Build deterministic lowercased search text for a normalized symbol entry.
  *
+ * - `symbol` — Public normalized symbol metadata.
+ * - `sourceText` — Extracted declaration source text.
+ * - **Result** — Lowercased search corpus for symbol lookup and filtering.
+ *
  * **Example** (Build symbol search text)
  *
  * ```ts
@@ -388,10 +392,6 @@ export const makeKeywords: {
  * const searchText = makeScopeSymbolSearchText(symbol, sourceText)
  * console.log(searchText.includes("application user"))
  * ```
- *
- * - `symbol` — Public normalized symbol metadata.
- * - `sourceText` — Extracted declaration source text.
- * - **Result** — Lowercased search corpus for symbol lookup and filtering.
  *
  * @category utilities
  */
@@ -433,6 +433,9 @@ const flattenDiagnosticMessageTextMatcher = Match.type<string | DiagnosticMessag
 /**
  * Flatten a TypeScript diagnostic message chain into normalized text.
  *
+ * - `message` — Diagnostic string or nested TypeScript message chain.
+ * - **Result** — Normalized multi-line diagnostic text.
+ *
  * **Example** (Flatten diagnostic message)
  *
  * ```ts
@@ -441,9 +444,6 @@ const flattenDiagnosticMessageTextMatcher = Match.type<string | DiagnosticMessag
  * const message = flattenDiagnosticMessageText("TS2304: Cannot find name 'x'.")
  * console.log(message)
  * ```
- *
- * - `message` — Diagnostic string or nested TypeScript message chain.
- * - **Result** — Normalized multi-line diagnostic text.
  *
  * @category utilities
  */
@@ -465,6 +465,9 @@ const normalizeDiagnosticCategoryMatcher = Match.type<DiagnosticCategory>().pipe
 /**
  * Normalize TypeScript diagnostic categories into the public service literal domain.
  *
+ * - `category` — Raw TypeScript diagnostic category.
+ * - **Result** — Public service diagnostic category literal.
+ *
  * **Example** (Normalize error category)
  *
  * ```ts
@@ -474,9 +477,6 @@ const normalizeDiagnosticCategoryMatcher = Match.type<DiagnosticCategory>().pipe
  * const category = normalizeDiagnosticCategory(DiagnosticCategory.Error)
  * console.log(category)
  * ```
- *
- * - `category` — Raw TypeScript diagnostic category.
- * - **Result** — Public service diagnostic category literal.
  *
  * @category utilities
  */
@@ -527,6 +527,9 @@ export class NamedDeclaration extends S.Opaque<NamedDeclaration, { readonly bran
 /**
  * Read the normalized name and kind for a supported declaration node.
  *
+ * - `declaration` — Supported declaration node to inspect.
+ * - **Result** — Normalized declaration name and public kind when available.
+ *
  * **Example** (Read interface declaration name)
  *
  * ```ts
@@ -540,9 +543,6 @@ export class NamedDeclaration extends S.Opaque<NamedDeclaration, { readonly bran
  * const declaration = getDeclarationName(sourceFile.getInterfaceOrThrow("SearchSymbolsRequest"))
  * console.log(declaration)
  * ```
- *
- * - `declaration` — Supported declaration node to inspect.
- * - **Result** — Normalized declaration name and public kind when available.
  *
  * @category utilities
  */
@@ -585,6 +585,10 @@ export const getDeclarationName = (declaration: OutlineDeclaration): O.Option<Na
 /**
  * Extend a parent symbol qualified name with one child declaration segment.
  *
+ * - `parentSymbol` — Parent symbol, when the declaration is nested.
+ * - `name` — Child declaration name segment.
+ * - **Result** — Qualified symbol name anchored to the nearest parent symbol.
+ *
  * **Example** (Qualify root declaration name)
  *
  * ```ts
@@ -594,10 +598,6 @@ export const getDeclarationName = (declaration: OutlineDeclaration): O.Option<Na
  * const qualifiedName = pipeQualifiedName(O.none(), "SearchSymbolsRequest")
  * console.log(qualifiedName)
  * ```
- *
- * - `parentSymbol` — Parent symbol, when the declaration is nested.
- * - `name` — Child declaration name segment.
- * - **Result** — Qualified symbol name anchored to the nearest parent symbol.
  *
  * @category utilities
  */

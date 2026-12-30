@@ -50,6 +50,9 @@ const hostAndPath = (canonical: string): boolean => /^[^/]+\/.*[^/]$/u.test(cano
  * The canonical `host/path` of a git remote URL, or none when it names no
  * host and path.
  *
+ * - `url` — the remote URL as git prints it
+ * - **Result** — the lower-cased host and path without scheme, user or `.git`
+ *
  * **Example** (An SSH remote)
  *
  * ```ts
@@ -58,9 +61,6 @@ const hostAndPath = (canonical: string): boolean => /^[^/]+\/.*[^/]$/u.test(cano
  *
  * console.log(O.getOrNull(canonicalGitUrl("git@github.com:Acme/App.git"))); // github.com/acme/app
  * ```
- *
- * - `url` — the remote URL as git prints it
- * - **Result** — the lower-cased host and path without scheme, user or `.git`
  *
  * @category utilities
  */
@@ -81,6 +81,9 @@ export const canonicalGitUrl: (url: string) => O.Option<string> = flow(
  *
  * A `_` of the URL is written as `_u`, so no two canonical URLs share a key.
  *
+ * - `url` — the `origin` remote URL
+ * - **Result** — the key, or none when the URL names no host and path
+ *
  * **Example** (An HTTPS remote with credentials)
  *
  * ```ts
@@ -89,9 +92,6 @@ export const canonicalGitUrl: (url: string) => O.Option<string> = flow(
  *
  * console.log(O.getOrNull(repositoryKeyFromOrigin("https://token@github.com/acme/app.git"))); // github.com__acme__app
  * ```
- *
- * - `url` — the `origin` remote URL
- * - **Result** — the key, or none when the URL names no host and path
  *
  * @category utilities
  */
@@ -105,6 +105,9 @@ export const repositoryKeyFromOrigin: (url: string) => O.Option<string> = flow(
  * first 16 hex digits of the SHA-256 of the real path of its git common
  * directory.
  *
+ * - `commonDir` — the real path of the repository's git common directory
+ * - **Result** — the key, computed with the `Digest` service
+ *
  * **Example** (A local repository)
  *
  * ```ts
@@ -117,9 +120,6 @@ export const repositoryKeyFromOrigin: (url: string) => O.Option<string> = flow(
  * );
  * console.log(key.startsWith("local__")); // true
  * ```
- *
- * - `commonDir` — the real path of the repository's git common directory
- * - **Result** — the key, computed with the `Digest` service
  *
  * @category utilities
  */
@@ -147,6 +147,9 @@ export const STORE_DIRECTORY = "gate-history"
 /**
  * The store file's name for a repository key.
  *
+ * - `repositoryKey` — the key {@link repositoryKeyFromOrigin} or {@link repositoryKeyFromCommonDir} produced
+ * - **Result** — the file name under {@link STORE_DIRECTORY}
+ *
  * **Example** (A file name)
  *
  * ```ts
@@ -154,9 +157,6 @@ export const STORE_DIRECTORY = "gate-history"
  *
  * console.log(storeFileName("github.com__acme__app")); // github.com__acme__app.sqlite
  * ```
- *
- * - `repositoryKey` — the key {@link repositoryKeyFromOrigin} or {@link repositoryKeyFromCommonDir} produced
- * - **Result** — the file name under {@link STORE_DIRECTORY}
  *
  * @category utilities
  */

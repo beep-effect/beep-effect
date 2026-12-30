@@ -228,6 +228,9 @@ const runEvents = (input: {
  * excerpt of the output, under the recorder's 8 KiB bound; an empty output
  * carries none, so the recorder's excerpt of the raw log is used instead.
  *
+ * - `compiler` — the finished compiler run: its exit code, output and units checked
+ * - **Result** — the run's events, one item per diagnostic line the compiler printed
+ *
  * **Example** (Read one diagnostic)
  *
  * ```ts
@@ -240,9 +243,6 @@ const runEvents = (input: {
  * const events = compilerEvents(CompilerRun.make({ run, exitCode: 2, output: "src/a.ts(3,7): error TS2322: nope\n" }));
  * console.log(events.map((event) => event._tag).join(",")); // RunStarted,UnitQueued,ItemFinished,RunFinished
  * ```
- *
- * - `compiler` — the finished compiler run: its exit code, output and units checked
- * - **Result** — the run's events, one item per diagnostic line the compiler printed
  *
  * @category adapters
  */
@@ -274,6 +274,9 @@ export const compilerEvents = (compiler: CompilerRun): ReadonlyArray<GateEvent> 
  * A probe finding has no location, so each item is keyed on its reference
  * to stay distinct, with the package's project file as its unit.
  *
+ * - `probe` — the run and every referenced project with no declaration index
+ * - **Result** — the run's events, one TS6305 item per missing declaration index
+ *
  * **Example** (Fold an unbuilt upstream)
  *
  * ```ts
@@ -288,9 +291,6 @@ export const compilerEvents = (compiler: CompilerRun): ReadonlyArray<GateEvent> 
  * );
  * console.log(events.length); // 4
  * ```
- *
- * - `probe` — the run and every referenced project with no declaration index
- * - **Result** — the run's events, one TS6305 item per missing declaration index
  *
  * @category adapters
  */

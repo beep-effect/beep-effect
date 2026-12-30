@@ -101,6 +101,9 @@ const writtenLine = (omissions: ReadonlyArray<Omission>): O.Option<string> => {
  * and raw log together, one for the history read, and one for a missing
  * main baseline.
  *
+ * - `omissions` — what the run could not write or read, and why
+ * - **Result** — at most three lines: the record and log, the history read, the main baseline
+ *
  * **Example** (Name a failed write)
  *
  * ```ts
@@ -112,9 +115,6 @@ const writtenLine = (omissions: ReadonlyArray<Omission>): O.Option<string> => {
  * ]));
  * // ["record and raw log unavailable: disk full"]
  * ```
- *
- * - `omissions` — what the run could not write or read, and why
- * - **Result** — at most three lines: the record and log, the history read, the main baseline
  *
  * @category projections
  */

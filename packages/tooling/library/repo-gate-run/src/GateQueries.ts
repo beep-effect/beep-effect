@@ -270,6 +270,9 @@ const field = (label: string, value: O.Option<string>): ReadonlyArray<string> =>
  * label, signature, attempts and duration, and its whole message, diff and
  * stack, unbounded.
  *
+ * - `item` — the recorded item to show
+ * - **Result** — every field the item carries, with its message, diff and stack whole
+ *
  * **Example** (Show a passed item)
  *
  * ```ts
@@ -283,9 +286,6 @@ const field = (label: string, value: O.Option<string>): ReadonlyArray<string> =>
  * });
  * console.log(itemLines(item)[1]); // outcome: passed
  * ```
- *
- * - `item` — the recorded item to show
- * - **Result** — every field the item carries, with its message, diff and stack whole
  *
  * @category projections
  */
@@ -325,6 +325,9 @@ export const itemLines = (item: Item): ReadonlyArray<string> => [
  * the console lists them. An item selector's position counts among these, so
  * skipped and passed items never shift a position.
  *
+ * - `record` — The run's record.
+ * - **Result** — Its failed and warned items; a position selector counts from 1 among them.
+ *
  * **Example** (List a run with no items)
  *
  * ```ts
@@ -340,9 +343,6 @@ export const itemLines = (item: Item): ReadonlyArray<string> => [
  * });
  * console.log(listedItems(GateRecord.make({ generatedAt: DateTime.makeUnsafe(0), report })).length); // 0
  * ```
- *
- * - `record` — The run's record.
- * - **Result** — Its failed and warned items; a position selector counts from 1 among them.
  *
  * @category utilities
  */

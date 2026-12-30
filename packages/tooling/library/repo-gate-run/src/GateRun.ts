@@ -169,6 +169,10 @@ const statedRun = (request: GateRunRequest, startedAt: DateTime.Utc) => ({
  * The run entry falls back to it when a run's events, even completed, do not
  * reduce, so a console prints whatever the events held.
  *
+ * - `request` — the finished run whose events did not reduce
+ * - `startedAt` — when the entry settled the run, the report's start
+ * - **Result** — an errored report with no item, of the request's gate and subject
+ *
  * **Example** (State a report from the request)
  *
  * ```ts
@@ -184,10 +188,6 @@ const statedRun = (request: GateRunRequest, startedAt: DateTime.Utc) => ({
  * });
  * console.log(fallbackReport(request, DateTime.makeUnsafe(0)).reason); // errored
  * ```
- *
- * - `request` — the finished run whose events did not reduce
- * - `startedAt` — when the entry settled the run, the report's start
- * - **Result** — an errored report with no item, of the request's gate and subject
  *
  * @category constructors
  */
