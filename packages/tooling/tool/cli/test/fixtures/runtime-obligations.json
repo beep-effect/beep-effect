@@ -36,6 +36,7 @@
     "@beep/m365-mcp",
     "@beep/matters-contract",
     "@beep/matters-domain",
+    "@beep/matters-host",
     "@beep/mcp-kit",
     "@beep/mcpb-kit",
     "@beep/observability",

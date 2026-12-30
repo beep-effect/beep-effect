@@ -213,6 +213,7 @@
     "packages/intake/domain",
     "packages/intake/host",
     "packages/matters/contract",
-    "packages/matters/domain"
+    "packages/matters/domain",
+    "packages/matters/host"
   ]
 }

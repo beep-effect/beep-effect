@@ -854,6 +854,12 @@
       "@beep/matters-domain/*": [
         "./packages/matters/domain/src/*"
       ],
+      "@beep/matters-host": [
+        "./packages/matters/host/src/index.ts"
+      ],
+      "@beep/matters-host/*": [
+        "./packages/matters/host/src/*"
+      ],
       "@beep/commands/Redaction": [
         "./packages/drivers/commands/src/Redaction.ts"
       ],

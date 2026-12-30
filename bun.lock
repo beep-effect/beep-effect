@@ -861,6 +861,7 @@
         "@beep/m365": "workspace:^",
         "@beep/matters-contract": "workspace:^",
         "@beep/matters-domain": "workspace:^",
+        "@beep/matters-host": "workspace:^",
         "@beep/mcp-kit": "workspace:^",
         "@beep/pglite": "workspace:^",
         "@beep/schema": "workspace:^",
@@ -926,6 +927,21 @@
       },
       "devDependencies": {
         "@beep/test-runner": "workspace:^",
+        "@effect/vitest": "catalog:",
+        "@types/node": "catalog:",
+        "bun-types": "catalog:",
+      },
+    },
+    "packages/matters/host": {
+      "name": "@beep/matters-host",
+      "version": "0.0.0",
+      "dependencies": {
+        "@beep/duckdb": "workspace:^",
+        "@beep/identity": "workspace:^",
+        "@beep/matters-contract": "workspace:^",
+        "effect": "catalog:",
+      },
+      "devDependencies": {
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
         "bun-types": "catalog:",
@@ -1781,6 +1797,8 @@
     "@beep/matters-contract": ["@beep/matters-contract@workspace:packages/matters/contract"],
 
     "@beep/matters-domain": ["@beep/matters-domain@workspace:packages/matters/domain"],
+
+    "@beep/matters-host": ["@beep/matters-host@workspace:packages/matters/host"],
 
     "@beep/mcp-kit": ["@beep/mcp-kit@workspace:packages/foundation/capability/mcp-kit"],
 
