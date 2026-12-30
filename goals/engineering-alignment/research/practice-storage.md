@@ -123,8 +123,15 @@ They exercise the replacement writer without switching practice data.
   must refuse to open a writer with `Fenced` before any second seal. The
   export matches the original bytes. All 14 cases passed with each parent.
 - [Original queue rollback](../../../apps/practice-service/test/VerdictRollback.test.ts)
-  compares each prefix of an interleaved history and keeps the old queue
-  usable after a partial import. It opens the sealed export with the old
+  compares eight prefixes from empty through six judgments and one lock.
+  At each prefix, compare the active snapshot with a fresh projection built
+  after sealing, closing and reopening SQLite read-only. Check the ordered
+  events, notes, revisions and open items against the file queue and compare
+  the exported bytes with the input. The lock at time 550 must leave the
+  previous judgment in the item index. A later judgment in the other batch
+  still changes that index.
+  The old queue remains usable after a partial import. The test opens the
+  sealed export with the old
   reader and appends through the old writer. A fresh connection to the
   sealed journal must refuse to open a writer with `Fenced`. Sealing again
   must return the same bytes as the first export. The test then reopens
@@ -187,12 +194,32 @@ then starts the service against the same temporary directory with only the
 hub enabled. All three clients must receive the exact storage error above
 while the claim remains intact. Sealing also fences the SQLite writer.
 
+The fixture first checks the durable seal against the position immediately
+before the accepted withdrawal. The mismatch keeps the claim in place.
+The restarted client still receives the storage error and the file stays
+unchanged. Retry reconciliation with the position from the acceptance
+receipt and compare the installed bytes and legacy reader count.
+
 Once the fixture releases the claim, the second client retries successfully.
 The file must contain the original revision 7, the exported withdrawal at
 revision 8 and its lock at revision 9. The lock preserves the withdrawal's
 recording time. The service releases its claim after appending.
 Another fresh Bun process must report that batch A is locked and leave
 the file byte for byte unchanged.
+
+## Competing hubs after release
+
+Two separate Bun processes start authenticated hubs against one synthetic
+directory. Both must refuse a lock while the handoff claim is held.
+After reconciliation, race both requests. Exactly one must succeed.
+The other sees either a busy store or the committed lock. Check that only
+revision 8 follows the original revision 7. A third process must see the
+lock, leave the bytes unchanged and leave no claim behind.
+
+From the Practice Service workspace, run
+`bunx vitest run test/Serve.test.ts test/VerdictRollback.test.ts test/hub/Hub.test.ts`
+and repeat with `bunx --bun vitest run` and the same paths. All 22 tests
+passed under each parent runtime.
 
 ## Restart at the replacement boundary
 
@@ -205,13 +232,23 @@ It preserves a torn copy and rebuilds staging from the sealed export.
 A fresh journal writer must be fenced, and the old queue must refuse a
 write to the open batch.
 
-Sealing again must reproduce the original export byte for byte. Compare
+Both processes reopen SQLite read-only. They must recover the original
+export byte for byte without repeating the seal or claiming ownership.
+The last accepted position is three, including the imported row. Compare
 the staged file before renaming it or verify the installed file if the
 rename already happened. Before releasing the claim, the old reader must
 recover the original judgment, the new lock and the withdrawal in order,
 and show the item as open. After release, the locked batch still refuses
 writes and the other batch accepts revision 2. Reopen the file queue to
 verify the result and compare the backup with the original bytes.
+
+The release check compares the installed bytes, the last accepted position,
+the decoded row count and the claim contents. Exercise an active journal,
+a stale position, an omitted suffix, two swapped rows and a foreign claim.
+Each refusal leaves the claim intact. A missing claim fails the read.
+The fixture assumes exclusive control of the directory. Reading a claim
+and removing it in separate operations cannot protect against replacement
+by another process between those operations.
 
 ## Remaining verification
 

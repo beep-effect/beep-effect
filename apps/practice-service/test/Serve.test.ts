@@ -71,7 +71,7 @@ import {
 } from "./support/HubServer.ts"
 import { interruptReplacement } from "./support/InterruptReplacement.ts"
 import { CapturedLogs, CapturedLogsLayer } from "./support/Logs.ts"
-import { journal, snapshot } from "./support/VerdictJournal.ts"
+import { journal, releaseVerifiedHistory, snapshot } from "./support/VerdictJournal.ts"
 
 const FIVE_MINUTES = 300_000
 const HALF_A_MINUTE = 30_000
@@ -162,16 +162,23 @@ const connectAt = Effect.fn("test.connectAt")(function* (url: string) {
 
 const connectHub = Effect.flatMap(endpoint, connectAt)
 
+const isLocked = S.is(S.Struct({ code: S.Literal("locked") }))
 const decodeHubUrl = S.decodeEffect(S.String.check(S.isPattern(/^http:\/\/127\.0\.0\.1:[1-9][0-9]{0,4}\/mcp$/)))
 const coldHubFile = NodeURL.fileURLToPath(new URL("./support/ColdHub.child.ts", import.meta.url))
-const coldLock = Effect.fn("test.coldLock")(function* (cwd: string) {
+const coldHub = Effect.fn("test.coldHub")(function* (cwd: string) {
   const child = yield* ChildProcess.make("bun", [coldHubFile], { cwd, stdout: "pipe", stderr: "inherit" })
   const marker = yield* child.stdout.pipe(Stream.decodeText(), Stream.splitLines, Stream.runHead)
   const line = yield* Effect.fromOption(marker)
   const url = yield* decodeHubUrl(line)
   const { rpc } = yield* connectAt(url)
-  return yield* rpc["tools/call"]({ name: "review_lock_batch", arguments: { batchId: "A" } })
-}, Effect.scoped)
+  return { lock: rpc["tools/call"]({ name: "review_lock_batch", arguments: { batchId: "A" } }) }
+})
+
+const coldLock = (cwd: string) =>
+  coldHub(cwd).pipe(
+    Effect.flatMap(({ lock }) => lock),
+    Effect.scoped
+  )
 
 const openItemIds = Effect.gen(function* () {
   const { rpc } = yield* connectHub
@@ -274,6 +281,50 @@ describe("@beep/practice-service serve", () => {
       timeout: "20 seconds"
     }
   )((it) => {
+    it.effect("allows exactly one of two running hubs to lock the restored batch after rollback", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem
+        const path = yield* Path.Path
+        const dir = yield* fs.makeTempDirectoryScoped()
+        const file = path.join(dir, "verdicts.jsonl")
+        const claim = path.join(dir, "verdicts.jsonl.lock")
+        const history = '{"itemId":"kg-answer:1","batchId":"A","verdict":"right","revision":7,"recordedAt":200}\n'
+        const input = yield* snapshot(new TextEncoder().encode(history))
+        yield* fs.writeFileString(claim, "synthetic handover", { flag: "wx" })
+        yield* fs.writeFile(path.join(dir, "frozen.jsonl"), input.bytes)
+        const output = yield* Effect.gen(function* () {
+          yield* resumeVerdictImport({ ...input, limit: 1 })
+          return yield* sealVerdictJournal(input)
+        }).pipe(journal(path.join(dir, "candidate.sqlite")), Effect.scoped)
+        yield* fs.writeFile(file, output)
+        const first = yield* coldHub(dir)
+        const second = yield* coldHub(dir)
+        const blocked = yield* Effect.all([first.lock, second.lock], { concurrency: 2 })
+        yield* Effect.forEach(blocked, expectVerdictStoreUnavailable, { concurrency: 1, discard: true })
+        yield* releaseVerifiedHistory(dir, 1)
+        const replies = yield* Effect.all([first.lock, second.lock], { concurrency: 2 })
+        expect(A.filter(replies, (reply) => reply.isError === false)).toHaveLength(1)
+        const refused = yield* Effect.fromOption(A.findFirst(replies, (reply) => reply.isError === true))
+        const failure = yield* hubError(refused)
+        if (isLocked(failure)) {
+          expect(failure).toStrictEqual({ code: "locked", message: "Review batch A is locked." })
+        } else {
+          yield* expectVerdictStoreUnavailable(refused)
+        }
+        const saved = yield* fs.readFileString(file)
+        expect(Str.startsWith(history)(saved)).toBe(true)
+        expect(Str.slice(history.length)(saved)).toMatch(
+          /^\{"itemId":"kg-answer:1","batchId":"A","verdict":"right","revision":8,"recordedAt":200,"lockedAt":[1-9][0-9]*\}\n$/
+        )
+        const retry = yield* Effect.flatMap(coldLock(dir), hubError)
+        expect(retry).toStrictEqual({ code: "locked", message: "Review batch A is locked." })
+        const reopened = yield* fs.readFileString(file)
+        const held = yield* fs.exists(claim)
+        expect(reopened).toBe(saved)
+        expect(held).toBe(false)
+      })
+    )
+
     it.effect("honors a claim across bind retry and service restart before locking the restored revision", () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem
@@ -304,7 +355,7 @@ describe("@beep/practice-service serve", () => {
         const original = yield* fs.readFile(file)
         yield* fs.writeFile(path.join(dir, "frozen.jsonl"), original, { flag: "wx" })
         const input = yield* snapshot(new Uint8Array(original))
-        const sealed = yield* Effect.gen(function* () {
+        const { sealed, position } = yield* Effect.gen(function* () {
           yield* resumeVerdictImport({ ...input, limit: 1 })
           const writer = yield* openVerdictWriter(input)
           const judgment = Judgment.make({
@@ -322,7 +373,8 @@ describe("@beep/practice-service serve", () => {
           const output = yield* sealVerdictJournal(input)
           const stale = yield* Effect.flip(writer.send("late", command))
           expect(stale).toMatchObject({ _tag: "VerdictWriterError", reason: "Fenced" })
-          return output
+          if (receipt._tag !== "Accepted") return yield* Effect.die("Withdrawal was refused")
+          return { sealed: output, position: receipt.position }
         }).pipe(journal(path.join(dir, "candidate.sqlite")), Effect.scoped)
         const frozen = yield* fs.readFileString(file)
         expect(frozen).toBe(history)
@@ -349,7 +401,13 @@ describe("@beep/practice-service serve", () => {
         expect(restored).toBe(
           `${history}{"itemId":"kg-answer:1","batchId":"A","verdict":"withdrawn","recordedAt":400,"revision":8}\n`
         )
-        yield* fs.remove(claim)
+        const stalePosition = yield* Effect.flip(releaseVerifiedHistory(dir, position - 1))
+        expect(stalePosition).toBe("Position")
+        const blockedAfterMismatch = yield* retry
+        yield* expectVerdictStoreUnavailable(blockedAfterMismatch)
+        const unchanged = yield* fs.readFileString(file)
+        expect(unchanged).toBe(restored)
+        yield* releaseVerifiedHistory(dir, position)
         const accepted = yield* retry
         expect(accepted.isError).toBe(false)
         const saved = yield* fs.readFileString(file)
