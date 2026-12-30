@@ -3374,15 +3374,15 @@
     },
     "@beep/law-practice-domain": {
       "path": "packages/law-practice/domain",
-      "lines": 97.44,
-      "statements": 93.96,
-      "branches": 89.72,
-      "functions": 96.89,
+      "lines": 100,
+      "statements": 100,
+      "branches": 100,
+      "functions": 100,
       "uncovered": {
-        "lines": 233,
-        "statements": 667,
-        "branches": 763,
-        "functions": 96
+        "lines": 0,
+        "statements": 0,
+        "branches": 0,
+        "functions": 0
       },
       "files": {
         "packages/law-practice/domain/src/index.ts": {
@@ -3410,30 +3410,6 @@
           }
         },
         "packages/law-practice/domain/src/values/AnswerRow/index.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/law-practice/domain/src/values/CalendarDate/CalendarDate.model.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/law-practice/domain/src/values/CalendarDate/index.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -3530,6 +3506,30 @@
           }
         },
         "packages/law-practice/domain/src/values/KgNodeKind/index.ts": {
+          "lines": 100,
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "uncovered": {
+            "lines": 0,
+            "statements": 0,
+            "branches": 0,
+            "functions": 0
+          }
+        },
+        "packages/law-practice/domain/src/values/MatterScope/MatterScope.model.ts": {
+          "lines": 100,
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "uncovered": {
+            "lines": 0,
+            "statements": 0,
+            "branches": 0,
+            "functions": 0
+          }
+        },
+        "packages/law-practice/domain/src/values/MatterScope/index.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -10681,6 +10681,18 @@
             "functions": 0
           }
         },
+        "packages/shared/domain/src/values/CalendarDate.schema.ts": {
+          "lines": 100,
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "uncovered": {
+            "lines": 0,
+            "statements": 0,
+            "branches": 0,
+            "functions": 0
+          }
+        },
         "packages/shared/domain/src/values/CandidateClaimId.id.ts": {
           "lines": 100,
           "statements": 100,
@@ -10729,7 +10741,31 @@
             "functions": 0
           }
         },
+        "packages/shared/domain/src/values/KgAttributionSource.schema.ts": {
+          "lines": 100,
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "uncovered": {
+            "lines": 0,
+            "statements": 0,
+            "branches": 0,
+            "functions": 0
+          }
+        },
         "packages/shared/domain/src/values/MatterId.id.ts": {
+          "lines": 100,
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "uncovered": {
+            "lines": 0,
+            "statements": 0,
+            "branches": 0,
+            "functions": 0
+          }
+        },
+        "packages/shared/domain/src/values/PracticeKgEpistemicStatus.schema.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,

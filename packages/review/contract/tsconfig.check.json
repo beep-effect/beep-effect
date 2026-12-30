@@ -7,6 +7,9 @@
     },
     {
       "path": "../../foundation/modeling/text/tsconfig.json"
+    },
+    {
+      "path": "../../shared/domain/tsconfig.json"
     }
   ],
   "compilerOptions": {

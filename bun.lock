@@ -805,6 +805,7 @@
       "dependencies": {
         "@alchemy.run/domain": "catalog:",
         "@beep/schema": "workspace:^",
+        "@beep/shared-domain": "workspace:^",
         "effect": "catalog:",
       },
       "devDependencies": {
@@ -933,6 +934,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@beep/schema": "workspace:^",
+        "@beep/shared-domain": "workspace:^",
         "@beep/text": "workspace:^",
         "effect": "catalog:",
       },

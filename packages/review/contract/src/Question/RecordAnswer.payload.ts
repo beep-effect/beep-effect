@@ -2,7 +2,7 @@ import * as Effect from "effect/Effect"
 import * as S from "effect/Schema"
 
 import { LiteralKit } from "@beep/schema/LiteralKit"
-import { LocalDateFromString } from "@beep/schema/LocalDate"
+import { CalendarDate } from "@beep/shared-domain"
 
 const AnswerState = LiteralKit(["decided", "pending-on-client", "keep-reminding", "withdrawn"])
 const fields = {
@@ -29,7 +29,7 @@ export const QuestionOptionId = S.NonEmptyString.check(S.isPattern(/^[a-z0-9]+(?
  */
 export const RecordAnswer = AnswerState.toTaggedUnion("state")({
   decided: { ...fields, optionId: QuestionOptionId },
-  "pending-on-client": { ...fields, resurfaceOn: LocalDateFromString },
+  "pending-on-client": { ...fields, resurfaceOn: CalendarDate },
   "keep-reminding": fields,
   withdrawn: fields
 }).pipe(S.toTaggedUnion("state"))
