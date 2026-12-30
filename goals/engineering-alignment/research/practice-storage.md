@@ -94,17 +94,41 @@ batch must refuse a lock. All three refusals leave the bytes unchanged.
 These cases establish old-reader behavior only. Import policy must still
 account for inconsistent input before activation.
 
-## Evidence still required before switching writers
+## Synthetic recovery and rollback evidence
 
-- Import a frozen synthetic snapshot into fresh local history. Bind retries to
-  source identity, range and content. Refuse changed retries. Account for every
-  row and byte, including duplicates, blanks, malformed rows and incomplete tails.
-- Rebuild from empty, then deliver repeated, delayed and reordered events.
-  Compare every prefix, latest judgments, first locks, revisions and open lists.
-  Commit a global position with each accepted write and check read visibility.
-- Race independent processes and fence a stale writer. Interrupt before commit,
-  after commit before reply and during projection. Reconcile each acknowledged
-  action, including retries, with exactly one accepted record.
-- Test failed import recovery separately. Freeze the new writer, export through
-  its last accepted position including later writes, read with the old service,
-  reconcile and restart one old writer. Refuse activation on any discrepancy.
+The following checks use temporary directories and synthetic histories.
+They exercise the replacement writer without switching practice data.
+
+- [Frozen import](../../../packages/review/host/test/VerdictImport.test.ts)
+  checks byte ranges across UTF-8 notes, CRLF and blank lines. It refuses
+  changed retries, invalid UTF-8, malformed rows and an unterminated tail.
+- [Journal replay](../../../packages/review/host/test/VerdictJournal.test.ts)
+  checks committed prefixes, concurrent retries, fencing, tied timestamps
+  and visibility after projection. A failed insert rolls back the chunk.
+- [Process recovery](../../../packages/review/host/test/integration/VerdictRecovery.test.ts)
+  interrupts import, commit, projection and sealing. A competing writer
+  must time out while the child holds the transaction. When the child
+  commits a withdrawal first, the next lock copies it at revision 9 and
+  position 3. A new connection gets the same receipt on retry. A later
+  judgment fails and leaves the position at 3. The opposite order
+  exercises the child's lock winning first.
+- [Original queue rollback](../../../apps/practice-service/test/VerdictRollback.test.ts)
+  compares each prefix of an interleaved history and keeps the old queue
+  usable after a partial import. It opens the sealed export with the old
+  reader, appends through the old writer, reimports into a second journal
+  and checks the original byte prefix and subsequent revision numbering.
+
+Run `bun run beep:test` and `bun run beep:test:integration` in the Review
+host package. Repeat the integration file with Node running Vitest.
+Both parent runtimes start a Bun child. In Practice Service, run
+`bunx --bun vitest run test/VerdictRollback.test.ts`. At `559c9a2a3af`,
+31 host unit tests, ten recovery cases under each parent and three
+rollback cases passed.
+
+## Remaining verification
+
+Check the application boundary separately. The tests construct the
+writer directly. They do not establish that the running service selects
+one writer, refuses activation on every reconciliation discrepancy or
+restores exclusive file ownership after a failed handover. Exercise those
+conditions with synthetic state before treating the migration as complete.
