@@ -32,7 +32,6 @@ import { ArtifactReference, deriveArtifactId } from "@beep/file-processing/Artif
 import { ArchiveExportResult } from "@beep/file-processing/Extraction"
 import type { ExportArchiveOperation } from "@beep/file-processing/Operation"
 import { FileProcessingOperationError } from "@beep/file-processing/Operation"
-import { $LibpffId } from "@beep/identity"
 import { LiteralKit, SchemaUtils } from "@beep/schema"
 import { PosixPath } from "@beep/schema/PosixPath"
 import { A, O, R, Str, Struct } from "@beep/utils"
@@ -48,6 +47,7 @@ import { LIBPFF_ENGINE_NAME, libpffOperationError } from "./Libpff.error-transla
 import type { LibpffError } from "./Libpff.errors.ts"
 import { LibpffErrorOptions, makeLibpffError } from "./Libpff.errors.ts"
 import { PFFEXPORT_MESSAGES_SUFFIX, PffexportMessageRecord } from "./Libpff.messages.ts"
+import { $LibpffId } from "./internal/LibpffId.ts"
 
 const PosInt = S.Int.check(S.isGreaterThan(0, { message: "Expected a positive integer" })).annotate({
   title: "PosInt",

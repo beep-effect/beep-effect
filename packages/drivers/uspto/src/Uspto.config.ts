@@ -12,8 +12,9 @@ import * as S from "effect/Schema"
 import * as SchemaTransformation from "effect/SchemaTransformation"
 import * as Str from "effect/String"
 
-import { $UsptoId } from "@beep/identity"
 import { URLStr } from "@beep/schema"
+
+import { $UsptoId } from "./internal/UsptoId.ts"
 
 const $I = $UsptoId.create("Uspto.config")
 

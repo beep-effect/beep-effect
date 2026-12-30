@@ -14,9 +14,10 @@ import * as S from "effect/Schema"
 import * as HttpClientError from "effect/http/HttpClientError"
 import * as HttpStatus from "effect/http/HttpStatus"
 
-import { $M365Id } from "@beep/identity"
 import { LiteralKit } from "@beep/schema"
 import { O } from "@beep/utils"
+
+import { $M365Id } from "./internal/M365Id.ts"
 
 const $I = $M365Id.create("M365.errors")
 

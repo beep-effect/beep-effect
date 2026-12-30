@@ -159,7 +159,7 @@ const forced = (value: string): ColorLevel =>
  * **Example** (Force truecolor on a non-TTY stream)
  *
  * ```ts
- * import { colorDepth } from "@beep/runtime-env/internal/colorDepth";
+ * import { colorDepth } from "./colorDepth.ts";
  *
  * console.log(colorDepth({ FORCE_COLOR: "3", NO_COLOR: "1" }, false)) // truecolor
  * ```
@@ -180,7 +180,7 @@ export const colorDepth: {
  * **Example** (Include the Windows platform signal)
  *
  * ```ts
- * import { colorKeys } from "@beep/runtime-env/internal/colorDepth";
+ * import { colorKeys } from "./colorDepth.ts";
  * import * as A from "effect/Array";
  *
  * console.log(A.contains(colorKeys, "OS")) // true

@@ -21,14 +21,22 @@
   "sideEffects": [],
   "exports": {
     ".": "./src/index.ts",
-    "./*": "./src/*.ts",
+    "./Uspto.config": "./src/Uspto.config.ts",
+    "./Uspto.errors": "./src/Uspto.errors.ts",
+    "./Uspto.models": "./src/Uspto.models.ts",
+    "./Uspto.service": "./src/Uspto.service.ts",
+    "./index": "./src/index.ts",
     "./internal/*": null,
     "./package.json": "./package.json"
   },
   "publishConfig": {
     "exports": {
       ".": "./dist/index.js",
-      "./*": "./dist/*.js",
+      "./Uspto.config": "./dist/Uspto.config.js",
+      "./Uspto.errors": "./dist/Uspto.errors.js",
+      "./Uspto.models": "./dist/Uspto.models.js",
+      "./Uspto.service": "./dist/Uspto.service.js",
+      "./index": "./dist/index.js",
       "./internal/*": null,
       "./package.json": "./package.json"
     },

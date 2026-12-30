@@ -22,7 +22,6 @@ import * as S from "effect/Schema"
 import * as Tool from "effect/ai/Tool"
 import * as Toolkit from "effect/ai/Toolkit"
 
-import { $M365McpId } from "@beep/identity/packages"
 import {
   GraphBodyContentType,
   GraphPathSegment,
@@ -39,6 +38,7 @@ import { OutboxAttachmentDigest } from "./OutboxAttachmentSource.ts"
 import { OutboxDraftClosedReason, OutboxSendOutcome } from "./OutboxAuditLog.ts"
 import { OutboxBasisPin, OutboxBasisPinRef, OutboxBasisReport, OutboxBasisVerdict } from "./OutboxBasis.ts"
 import { OutboxSendExpectation, OutboxSendMismatchField } from "./OutboxSendGuard.ts"
+import { $M365McpId } from "./internal/M365McpId.ts"
 import { emptyByDefault, replacedWhenPresent } from "./internal/OutboxFields.ts"
 
 const $I = $M365McpId.create("OutboxTools")

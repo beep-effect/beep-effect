@@ -3,6 +3,7 @@
   "extends": "../../../../tsconfig.base.json",
   "include": ["src", "test"],
   "compilerOptions": {
+    "paths": { "@beep/repo-gate-run/internal/RepoGateRunId": ["./src/internal/RepoGateRunId.ts"] },
     "composite": false,
     "declaration": false,
     "declarationMap": false,

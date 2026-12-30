@@ -21,14 +21,20 @@
   "sideEffects": [],
   "exports": {
     ".": "./src/index.ts",
-    "./*": "./src/*.ts",
+    "./PdfTools.errors": "./src/PdfTools.errors.ts",
+    "./PdfTools.models": "./src/PdfTools.models.ts",
+    "./PdfTools.service": "./src/PdfTools.service.ts",
+    "./index": "./src/index.ts",
     "./internal/*": null,
     "./package.json": "./package.json"
   },
   "publishConfig": {
     "exports": {
       ".": "./dist/index.js",
-      "./*": "./dist/*.js",
+      "./PdfTools.errors": "./dist/PdfTools.errors.js",
+      "./PdfTools.models": "./dist/PdfTools.models.js",
+      "./PdfTools.service": "./dist/PdfTools.service.js",
+      "./index": "./dist/index.js",
       "./internal/*": null,
       "./package.json": "./package.json"
     },

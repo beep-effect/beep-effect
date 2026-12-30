@@ -16,10 +16,10 @@ import * as SchemaGetter from "effect/SchemaGetter"
 import * as SchemaIssue from "effect/SchemaIssue"
 import * as Str from "effect/String"
 
-import { $M365Id } from "@beep/identity"
 import { LiteralKit } from "@beep/schema"
 
 import { GraphPathSegment } from "./M365.service.ts"
+import { $M365Id } from "./internal/M365Id.ts"
 
 const $I = $M365Id.create("M365.links")
 
