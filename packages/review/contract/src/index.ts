@@ -3,3 +3,5 @@ export { BoxFileId, PageCrop, PageCropMimeType, SourceRef } from "./values/Sourc
 export { BatchId, EpochMillis, Judgment } from "./values/Judgment.value.ts"
 export { QuestionOptionId, RecordAnswer } from "./Question/RecordAnswer.payload.ts"
 export { OptionWrite, QuestionOption, QuestionOptionIds, QuestionOptions } from "./values/QuestionOptions.value.ts"
+export { SubmitQuestion } from "./Question/SubmitQuestion.payload.ts"
+export { QuestionReceipt, ReviewSubmission, SubmissionUnavailable } from "./Queue/ReviewSubmission.port.ts"
