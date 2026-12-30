@@ -29,7 +29,6 @@ const $I = $SharedDomainId.create("entity/EntityId")
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const EntityIdValue = S.Int.check(
   S.isGreaterThan(0, { message: "Expected a positive integer" }),
@@ -62,6 +61,5 @@ export const EntityIdValue = S.Int.check(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type EntityIdValue = typeof EntityIdValue.Type
