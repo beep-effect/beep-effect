@@ -9,9 +9,11 @@ const $I = $IntakeContractId.create("Docket/IntakeStatus.read")
  * **Example** (Select one provider message)
  *
  * ```ts
+ * import { strictEqual } from "node:assert"
  * import { IntakeStatusRequest } from "@beep/intake-contract"
  *
  * const request = IntakeStatusRequest.make({ messageId: "mail-1" })
+ * strictEqual(request.messageId, "mail-1")
  * ```
  *
  * @category schemas
@@ -24,10 +26,12 @@ export const IntakeStatusRequest = S.Struct({ messageId: S.NonEmptyString }).pip
  * **Example** (Recognize a retry)
  *
  * ```ts
+ * import { strictEqual } from "node:assert"
  * import { IntakeStatus } from "@beep/intake-contract"
  * import * as S from "effect/Schema"
  *
  * const status = S.decodeUnknownSync(IntakeStatus)("retry")
+ * strictEqual(status, "retry")
  * ```
  *
  * @category schemas
