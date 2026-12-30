@@ -108,6 +108,7 @@ const domainFactory = (domain: ReturnType<typeof bindingsFrom>, callee: ESTree.C
     : factoryName(domain, callee)
 
 const domainBlocks: ReadonlyArray<string> = [
+  "RequestContext",
   "Aggregate",
   "Decision",
   "View",
@@ -185,6 +186,12 @@ export default defineRule({
     if (/\.(?:test|spec|d)$/u.test(base)) return {}
     const parts = Str.split(base, ".")
     const kind = parts.length > 1 ? A.lastNonEmpty(parts) : ""
+    const domainPlacement = (maker: string) => {
+      if (!A.contains(domainBlocks, maker)) return undefined
+      const suffix = maker === "RequestContext" ? "context" : Str.toLowerCase(maker)
+      if (kind === suffix && layer === "domain") return undefined
+      return `Move the ${maker} to a domain .${suffix}.${extension} file.`
+    }
     const misplacedBlock = (maker: string, tag: string, hostsEvents: boolean) => {
       switch (maker) {
         case "Command":
@@ -193,16 +200,8 @@ export default defineRule({
           return hostsEvents ? undefined : `Move the event to events/${tag}.event.${extension}.`
         case "ExternalSystem":
           return kind === "external" ? undefined : `Move the ExternalSystem to an .external.${extension} file.`
-        case "RequestContext":
-          return kind === "context" && layer === "domain"
-            ? undefined
-            : `Move the RequestContext to a domain .context.${extension} file.`
-        default: {
-          if (!A.contains(domainBlocks, maker)) return undefined
-          const suffix = Str.toLowerCase(maker)
-          if (kind === suffix && layer === "domain") return undefined
-          return `Move the ${maker} to a domain .${suffix}.${extension} file.`
-        }
+        default:
+          return domainPlacement(maker)
       }
     }
 
