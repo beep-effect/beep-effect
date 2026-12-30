@@ -809,8 +809,11 @@
   "@beep/intake-contract": [
     "./packages/intake/contract/src/index.ts"
   ],
-  "@beep/intake-contract/*": [
-    "./packages/intake/contract/src/*"
+  "@beep/intake-contract/Docket/IntakeStatus.read": [
+    "./packages/intake/contract/src/Docket/IntakeStatus.read.ts"
+  ],
+  "@beep/intake-contract/index": [
+    "./packages/intake/contract/src/index.ts"
   ],
   "@beep/infra-cost-controls": [
     "./packages/tooling/infra/cost-controls/src/index.ts"
@@ -1154,8 +1157,11 @@
   "@beep/matters-host": [
     "./packages/matters/host/src/index.ts"
   ],
-  "@beep/matters-host/*": [
-    "./packages/matters/host/src/*"
+  "@beep/matters-host/Lookup/DocumentMentions.adapter": [
+    "./packages/matters/host/src/Lookup/DocumentMentions.adapter.ts"
+  ],
+  "@beep/matters-host/index": [
+    "./packages/matters/host/src/index.ts"
   ],
   "@beep/commands/Redaction": [
     "./packages/drivers/commands/src/Redaction.ts"
