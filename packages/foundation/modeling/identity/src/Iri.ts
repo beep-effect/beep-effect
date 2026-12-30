@@ -1,6 +1,15 @@
 /**
  * RFC 3987 IRI schema and its parser.
  *
+ * **Details**
+ *
+ * The parser checks the generic syntax in section 2.2 and rejects the bidi
+ * formatting characters in section 4.1. Callers handle mapping to URIs,
+ * presentation, normalization, comparison and transport security.
+ *
+ * The syntax check supplies a constructive generator. Adding a second
+ * pattern for trimming would reject most generated strings.
+ *
  * @packageDocumentation
  * @since 0.0.0
  */
@@ -15,22 +24,6 @@ import { $IdentityId } from "./packages.ts"
 
 const $I = $IdentityId.create("Iri")
 
-/**
- * RFC 3987 coverage notes:
- *
- * - The schemas below encode the generic RFC 3987 section 2.2 syntax directly.
- * - RFC 3987 section 4.1's bidi-formatting prohibition is also enforced because
- *   those characters are directly checkable at the code-point level.
- * - Section 3 IRI-to-URI mapping is intentionally not performed here because it
- *   depends on source encoding, UTF-8 percent-encoding, and scheme-specific
- *   `ireg-name` handling.
- * - The remaining guidance in sections 4, 5, 6, and 8 covers bidi presentation,
- *   normalization/comparison, transport/runtime constraints, and security
- *   behavior. Those requirements are caller-visible but are not pure syntax
- *   checks, so they remain documented rather than being silently baked into
- *   schema decoding.
- */
-
 type ParseEnd = number | undefined
 type CodePointPredicate = (codePoint: number) => boolean
 
@@ -42,15 +35,7 @@ const PERCENT = 0x25
 const QUESTION_MARK = 0x3f
 const AT = 0x40
 
-const forbiddenBidiFormattingCodePoints = [
-  0x200e, // LEFT-TO-RIGHT MARK
-  0x200f, // RIGHT-TO-LEFT MARK
-  0x202a, // LEFT-TO-RIGHT EMBEDDING
-  0x202b, // RIGHT-TO-LEFT EMBEDDING
-  0x202c, // POP DIRECTIONAL FORMATTING
-  0x202d, // LEFT-TO-RIGHT OVERRIDE
-  0x202e // RIGHT-TO-LEFT OVERRIDE
-] as const
+const forbiddenBidiFormattingCodePoints = [0x200e, 0x200f, 0x202a, 0x202b, 0x202c, 0x202d, 0x202e] as const
 
 const ucscharRanges = [
   [0x00a0, 0xd7ff],
@@ -563,8 +548,6 @@ const iriChecks = S.makeFilterGroup(
         title: "IRI Trimmed",
         description: "An RFC 3987 IRI without leading or trailing whitespace.",
         message: "IRI values must not contain leading or trailing whitespace",
-        // The syntax check supplies a constructive IRI pattern. The generic trimmed
-        // pattern would also be sampled, then mostly rejected by the syntax check.
         arbitraryConstraint: {}
       })
     ),
