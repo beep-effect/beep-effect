@@ -385,6 +385,28 @@ journal("legacy rollback", (it) => {
       expect(output).toEqual(bytes)
     })
   )
+  it.effect("distinguishes a sealed empty journal from a missing or active writer", () =>
+    Effect.gen(function* () {
+      const filename = yield* journalFile
+      const empty = new Uint8Array()
+      const { sql, resume, open, seal } = yield* setup(filename, empty)
+      const inspect = Effect.scoped(Effect.flatMap(setup(filename, empty, true), (connection) => connection.inspect))
+      yield* resume(1)
+      const unclaimed = yield* Effect.flip(inspect)
+      expect(unclaimed).toMatchObject({ _tag: "VerdictWriterError", reason: "Damaged" })
+      yield* open
+      const active = yield* inspect
+      expect(active).toEqual(O.none())
+      yield* seal
+      const recovered = yield* inspect
+      expect(recovered).toEqual(O.some({ position: 0, bytes: empty }))
+      yield* sql`DELETE FROM review_writer`
+      const missing = yield* Effect.flip(inspect)
+      expect(missing).toMatchObject({ _tag: "VerdictWriterError", reason: "Damaged" })
+      const remaining = yield* sql`SELECT id FROM review_writer`
+      expect(remaining).toEqual([])
+    })
+  )
   it.effect("inspects a seal without claiming an active writer or changing a sealed owner", () =>
     Effect.gen(function* () {
       const filename = yield* journalFile
