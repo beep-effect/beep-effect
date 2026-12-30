@@ -9,9 +9,10 @@ import * as Effect from "effect/Effect"
 import { dual } from "effect/Function"
 import * as S from "effect/Schema"
 
-import { $LibpffId } from "@beep/identity"
 import { LiteralKit, SchemaUtils } from "@beep/schema"
 import { O, Str } from "@beep/utils"
+
+import { $LibpffId } from "./internal/LibpffId.ts"
 
 const $I = $LibpffId.create("Libpff.errors")
 const LibpffErrorReasonBase = LiteralKit(["config", "engine-unavailable", "output-limit", "process", "timeout"])

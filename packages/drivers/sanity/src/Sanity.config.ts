@@ -11,8 +11,9 @@ import * as R from "effect/Record"
 import * as S from "effect/Schema"
 import * as SchemaTransformation from "effect/SchemaTransformation"
 
-import { $SanityId } from "@beep/identity"
 import { Str } from "@beep/utils"
+
+import { $SanityId } from "./internal/SanityId.ts"
 
 const $I = $SanityId.create("Sanity.config")
 

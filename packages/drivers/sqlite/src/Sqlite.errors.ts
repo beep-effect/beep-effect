@@ -7,9 +7,10 @@
 
 import * as S from "effect/Schema"
 
-import { $SqliteId } from "@beep/identity"
 import { defectDiagnostics, optionalDefectMessage } from "@beep/schema/SchemaUtils/defectDiagnostics"
 import { optionalDefect } from "@beep/schema/SchemaUtils/optionalDefect"
+
+import { $SqliteId } from "./internal/SqliteId.ts"
 
 const $I = $SqliteId.create("Sqlite.errors")
 

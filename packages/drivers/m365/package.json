@@ -21,14 +21,28 @@
   "sideEffects": [],
   "exports": {
     ".": "./src/index.ts",
-    "./*": "./src/*.ts",
+    "./M365.auth": "./src/M365.auth.ts",
+    "./M365.config": "./src/M365.config.ts",
+    "./M365.env": "./src/M365.env.ts",
+    "./M365.errors": "./src/M365.errors.ts",
+    "./M365.links": "./src/M365.links.ts",
+    "./M365.schemas": "./src/M365.schemas.ts",
+    "./M365.service": "./src/M365.service.ts",
+    "./index": "./src/index.ts",
     "./internal/*": null,
     "./package.json": "./package.json"
   },
   "publishConfig": {
     "exports": {
       ".": "./dist/index.js",
-      "./*": "./dist/*.js",
+      "./M365.auth": "./dist/M365.auth.js",
+      "./M365.config": "./dist/M365.config.js",
+      "./M365.env": "./dist/M365.env.js",
+      "./M365.errors": "./dist/M365.errors.js",
+      "./M365.links": "./dist/M365.links.js",
+      "./M365.schemas": "./dist/M365.schemas.js",
+      "./M365.service": "./dist/M365.service.js",
+      "./index": "./dist/index.js",
       "./internal/*": null,
       "./package.json": "./package.json"
     },

@@ -8,9 +8,10 @@
 import * as S from "effect/Schema"
 import type * as SchemaAST from "effect/SchemaAST"
 
-import { $ChalkId } from "@beep/identity/packages"
 import type { LiteralKit as LiteralKitSchema } from "@beep/schema"
 import { LiteralKit, SchemaUtils } from "@beep/schema"
+
+import { $ChalkId } from "./ChalkId.ts"
 
 const $I = $ChalkId.create("Domain")
 
@@ -25,21 +26,7 @@ const withLiteralKitHelpers =
       toTaggedUnion: kit.toTaggedUnion
     }))
 
-/**
- * Supported numeric color support levels.
- *
- * **Example** (Access truecolor level value)
- *
- * ```ts
- * import { colorSupportLevelValues } from "@beep/chalk/Chalk"
- *
- * const truecolorLevel = colorSupportLevelValues[3]
- * console.log(truecolorLevel)
- * ```
- *
- * @category constants
- */
-export const colorSupportLevelValues = [0, 1, 2, 3] as const
+const colorSupportLevelValues = [0, 1, 2, 3] as const
 
 /**
  * Supported modifier style names.
@@ -153,35 +140,11 @@ export const backgroundColorNameValues = [
  */
 export const colorNameValues = [...foregroundColorNameValues, ...backgroundColorNameValues] as const
 
-/**
- * Supported Chalk style names.
- *
- * **Example** (Read first style name)
- *
- * ```ts
- * import { styleNameValues } from "@beep/chalk/internal/ChalkSchema"
- *
- * const firstStyle = styleNameValues[0]
- * console.log(firstStyle)
- * ```
- *
- * @category constants
- */
-export const styleNameValues = [...modifierNameValues, ...colorNameValues] as const
+const styleNameValues = [...modifierNameValues, ...colorNameValues] as const
 
-/**
- * ANSI color model names used by dynamic Chalk builders.
- *
- * @category constants
- */
-export const colorModelNameValues = ["rgb", "hex", "ansi256"] as const
+const colorModelNameValues = ["rgb", "hex", "ansi256"] as const
 
-/**
- * ANSI render levels used by terminal capability detection.
- *
- * @category constants
- */
-export const ansiRenderLevelValues = ["ansi", "ansi256", "ansi16m"] as const
+const ansiRenderLevelValues = ["ansi", "ansi256", "ansi16m"] as const
 
 /**
  * ANSI style channels for foreground and background color tables.

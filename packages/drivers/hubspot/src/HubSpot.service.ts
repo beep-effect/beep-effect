@@ -18,11 +18,11 @@ import type * as HttpClientError from "effect/http/HttpClientError"
 import * as HttpClientRequest from "effect/http/HttpClientRequest"
 import type * as HttpClientResponse from "effect/http/HttpClientResponse"
 
-import { $HubspotId } from "@beep/identity"
 import { O, Str } from "@beep/utils"
 
 import { HubSpotAccountId, HubSpotBaseUrl, HubSpotConfigInput, HubSpotUrl } from "./HubSpot.config.ts"
 import { HubSpotError, HubSpotErrorOptions } from "./HubSpot.errors.ts"
+import { $HubspotId } from "./internal/HubspotId.ts"
 
 const decodeHubSpotAccountId = S.decodeEffect(HubSpotAccountId)
 const decodeHubSpotBaseUrl = S.decodeEffect(HubSpotBaseUrl)

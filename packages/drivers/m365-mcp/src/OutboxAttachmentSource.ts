@@ -26,8 +26,9 @@ import * as Hex from "effect/encoding/Hex"
 
 import { lookup as lookupMimeType } from "mime-types"
 
-import { $M365McpId } from "@beep/identity/packages"
 import { LiteralKit, Sha256Hex } from "@beep/schema"
+
+import { $M365McpId } from "./internal/M365McpId.ts"
 
 const $I = $M365McpId.create("OutboxAttachmentSource")
 

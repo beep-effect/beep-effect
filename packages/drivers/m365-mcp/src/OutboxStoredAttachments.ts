@@ -21,7 +21,6 @@ import * as S from "effect/Schema"
 import * as Digest from "effect/crypto/Digest"
 import * as Hex from "effect/encoding/Hex"
 
-import { $M365McpId } from "@beep/identity/packages"
 import type { GraphAttachment, M365Error } from "@beep/m365"
 import {
   GraphPathSegment,
@@ -32,6 +31,7 @@ import {
 import { LiteralKit, Sha256Hex } from "@beep/schema"
 
 import { OutboxAttachmentDigest } from "./OutboxAttachmentSource.ts"
+import { $M365McpId } from "./internal/M365McpId.ts"
 
 const $I = $M365McpId.create("OutboxStoredAttachments")
 

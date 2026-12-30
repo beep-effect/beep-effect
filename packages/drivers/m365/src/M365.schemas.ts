@@ -11,8 +11,9 @@
 import * as Effect from "effect/Effect"
 import * as S from "effect/Schema"
 
-import { $M365Id } from "@beep/identity"
 import { LiteralKit } from "@beep/schema"
+
+import { $M365Id } from "./internal/M365Id.ts"
 
 const $I = $M365Id.create("M365.schemas")
 
