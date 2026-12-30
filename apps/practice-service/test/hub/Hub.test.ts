@@ -33,7 +33,7 @@ import { it } from "@beep/test-runner"
 
 import { TAILSCALE_LOGIN_HEADER, makeReviewHubLayer } from "@/hub/Layer"
 
-import { Platform } from "./Hub.fixture.ts"
+import { Platform, expectVerdictStoreUnavailable } from "./Hub.fixture.ts"
 
 const API_TOKEN = Redacted.make("synthetic-test-token-with-32-characters")
 const ATTORNEY = "attorney@example.test"
@@ -70,7 +70,6 @@ const connectAs = Effect.fnUntraced(function* (login: string) {
 })
 
 const decodeOpenItems = S.decodeUnknownEffect(OpenItems)
-const decodeRawToolResponse = S.decodeEffect(S.fromJsonString(S.Unknown))
 const decodeToolError = S.decodeUnknownEffect(S.fromJsonString(ReviewHubToolError))
 
 const codeOf = (result: CallToolResult) =>
@@ -117,19 +116,9 @@ describe("@beep/practice-service review hub", () => {
           })
           const lock = rpc["tools/call"]({ name: "review_lock_batch", arguments: { batchId } })
           const hold = fs.writeFileString(claim, "synthetic owner", { flag: "wx" })
-          const unavailable = Effect.fn("test.unavailable")(function* (response: CallToolResult) {
-            expect(response.isError).toBe(true)
-            expect(response.content).toHaveLength(1)
-            const content = yield* Effect.fromOption(A.findFirst(response.content, S.is(TextContent)))
-            const error = yield* decodeRawToolResponse(content.text)
-            expect(error).toStrictEqual({
-              code: "store-unavailable",
-              message: "The review store failed to append (VerdictLogError)."
-            })
-          })
           yield* hold
           const denied = yield* record
-          yield* unavailable(denied)
+          yield* expectVerdictStoreUnavailable(denied)
           const open = yield* rpc["tools/call"]({ name: "review_open_items", arguments: { today: "2026-10-14" } })
           const result = yield* decodeOpenItems(open.structuredContent)
           expect(result.items).toMatchObject([{ itemId: finding.itemId }])
@@ -140,7 +129,7 @@ describe("@beep/practice-service review hub", () => {
           expect(accepted.isError).toBe(false)
           yield* hold
           const refused = yield* lock
-          yield* unavailable(refused)
+          yield* expectVerdictStoreUnavailable(refused)
           const held = yield* fs.readFileString(claim)
           expect(held).toBe("synthetic owner")
           const saved = yield* log.rows
