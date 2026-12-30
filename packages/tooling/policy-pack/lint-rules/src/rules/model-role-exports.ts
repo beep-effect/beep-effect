@@ -107,10 +107,9 @@ const domainFactory = (domain: ReturnType<typeof bindingsFrom>, callee: ESTree.C
     ? O.filter(factoryName(domain, callee.callee), (name) => name === "RequestContext")
     : factoryName(domain, callee)
 
-const domainBlocks: ReadonlyArray<string> = [
+const singleBlocks: ReadonlyArray<string> = [
+  "Api",
   "RequestContext",
-  "Aggregate",
-  "Decision",
   "View",
   "Query",
   "Projection",
@@ -118,11 +117,12 @@ const domainBlocks: ReadonlyArray<string> = [
   "Policy",
   "Saga",
   "Rewrite",
-  "Compaction",
-  "Model"
+  "Compaction"
 ]
 
-const incompatibleDeciderBlocks = ["Api", "Relation"]
+const domainBlocks = [...singleBlocks, "Aggregate", "Decision", "Model"]
+const sliceBlocks = [...domainBlocks, "ExternalSystem", "Command", "Event", "Relation", "Rejection"]
+const suffixFor = (maker: string) => (maker === "RequestContext" ? "context" : Str.toLowerCase(maker))
 
 const moduleBlocks = (body: ESTree.Program["body"]) => {
   const domain = bindingsFrom(body, "@alchemy.run/domain")
@@ -142,6 +142,25 @@ const moduleBlocks = (body: ESTree.Program["body"]) => {
 
 type Block = ReturnType<typeof moduleBlocks>[number]
 
+const singleBlockErrors = (kind: string, blocks: ReadonlyArray<Block>, program: ESTree.Program) => {
+  const expected =
+    kind === "external" ? O.some("ExternalSystem") : A.findFirst(singleBlocks, (maker) => suffixFor(maker) === kind)
+  if (O.isNone(expected)) return []
+  const owner = expected.value
+  const declarations = A.filter(blocks, ({ maker }) => maker === owner)
+  const message = `Declare exactly one Domain.${owner} in a .${kind} file.`
+  const errors: Array<{ node: ESTree.Program | Block["node"]; message: string }> = A.matchLeft(declarations, {
+    onEmpty: () => [{ node: program, message }],
+    onNonEmpty: (_, duplicates) => A.map(duplicates, ({ node }) => ({ node, message }))
+  })
+  A.forEach(blocks, ({ node, maker }) => {
+    if (maker === "Rejection" && owner === "Saga") return
+    if (A.contains(["Context.Service", "Relation", "Rejection"], maker))
+      errors.push({ node, message: `Move ${maker} out of the .${kind} file.` })
+  })
+  return errors
+}
+
 const deciderError = (owner: string | undefined, first: O.Option<Block>, block: Block) => {
   if (owner === undefined) return undefined
   const { maker } = block
@@ -149,7 +168,7 @@ const deciderError = (owner: string | undefined, first: O.Option<Block>, block: 
   if (maker === "Rejection" && O.isNone(first))
     return "Move this rejection to a .rejection.ts file or beside its decider."
   if (maker === "Context.Service") return "Move the Context.Service port to its own .port.ts file."
-  if (A.contains(incompatibleDeciderBlocks, maker)) return `Move Domain.${maker} out of this ${owner} file.`
+  if (maker === "Relation") return `Move Domain.${maker} out of this ${owner} file.`
   return undefined
 }
 
@@ -177,18 +196,31 @@ export default defineRule({
   meta: { type: "problem", docs: { description: "Check Alchemy block placement and command and event exports" } },
   create(context) {
     const file = toRepoPath(context.filename, context.cwd)
-    const match = /(?:^|\/)packages\/[^/]+\/(domain|contract)\/src\/.+\.(?:[cm]?ts|tsx)$/u.exec(file)
+    const match = /(?:^|\/)packages\/[^/]+\/(domain|contract|host|web|local)\/src\/.+\.(?:[cm]?ts|tsx)$/u.exec(file)
     if (match === null) return {}
     const [, layer] = match
     const filename = A.lastNonEmpty(Str.split(file, "/"))
     const extension = A.lastNonEmpty(Str.split(filename, "."))
     const base = Str.slice(0, -(extension.length + 1))(filename)
     if (/\.(?:test|spec|d)$/u.test(base)) return {}
+    if (A.contains(["host", "web", "local"], layer)) {
+      return {
+        Program(program) {
+          for (const { maker, node } of moduleBlocks(program.body)) {
+            if (A.contains(sliceBlocks, maker))
+              context.report({
+                node,
+                message: `Move Domain.${maker} to its owning domain or contract module.`
+              })
+          }
+        }
+      }
+    }
     const parts = Str.split(base, ".")
     const kind = parts.length > 1 ? A.lastNonEmpty(parts) : ""
     const domainPlacement = (maker: string) => {
       if (!A.contains(domainBlocks, maker)) return undefined
-      const suffix = maker === "RequestContext" ? "context" : Str.toLowerCase(maker)
+      const suffix = suffixFor(maker)
       if (kind === suffix && layer === "domain") return undefined
       return `Move the ${maker} to a domain .${suffix}.${extension} file.`
     }
@@ -209,6 +241,7 @@ export default defineRule({
       return {
         Program(program) {
           const blocks = moduleBlocks(program.body)
+          A.forEach(singleBlockErrors(kind, blocks, program), (error) => context.report(error))
           const hostsEvents =
             layer === "domain" &&
             A.some(
