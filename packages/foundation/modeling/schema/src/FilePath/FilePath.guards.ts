@@ -28,7 +28,6 @@ import { $I, usesUnsupportedWindowsNamespacePrefix } from "./FilePath.shared.ts"
  * ```
  *
  * @category guards
- * @since 0.0.0
  */
 export const HasNullByte = S.String.check(
   S.isIncluding(
@@ -60,7 +59,6 @@ export const HasNullByte = S.String.check(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type HasNullByte = typeof HasNullByte.Type
 
@@ -79,7 +77,6 @@ export type HasNullByte = typeof HasNullByte.Type
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const SupportedWindowsNamespace = S.NonEmptyString.check(
   S.makeFilter(
@@ -111,7 +108,6 @@ export const SupportedWindowsNamespace = S.NonEmptyString.check(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type SupportedWindowsNamespace = typeof SupportedWindowsNamespace.Type
 
@@ -129,7 +125,6 @@ export type SupportedWindowsNamespace = typeof SupportedWindowsNamespace.Type
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const UsesPosixSeparator = S.String.check(
   S.isIncluding(
@@ -161,7 +156,6 @@ export const UsesPosixSeparator = S.String.check(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type UsesPosixSeparator = typeof UsesPosixSeparator.Type
 
@@ -179,7 +173,6 @@ export type UsesPosixSeparator = typeof UsesPosixSeparator.Type
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const UsesWindowsSeparator = S.String.check(
   S.makeFilter(
@@ -211,7 +204,6 @@ export const UsesWindowsSeparator = S.String.check(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type UsesWindowsSeparator = typeof UsesWindowsSeparator.Type
 
@@ -229,7 +221,6 @@ export type UsesWindowsSeparator = typeof UsesWindowsSeparator.Type
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const EndsWithSeparator = S.String.check(
   S.makeFilter(
@@ -261,6 +252,5 @@ export const EndsWithSeparator = S.String.check(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type EndsWithSeparator = typeof EndsWithSeparator.Type

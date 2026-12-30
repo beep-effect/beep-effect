@@ -25,9 +25,7 @@ import { $SchemaId } from "../internal/SchemaId.ts"
  * console.log(identifier)
  * ```
  *
- * @internal
  * @category symbols
- * @since 0.0.0
  */
 export const $I = $SchemaId.create("FilePath")
 
@@ -42,9 +40,7 @@ export const $I = $SchemaId.create("FilePath")
  * console.log(windowsDrivePrefixRegExp.test("C:\\Users"))
  * ```
  *
- * @internal
  * @category symbols
- * @since 0.0.0
  */
 export const windowsDrivePrefixRegExp = /^[A-Za-z]:/
 /**
@@ -58,9 +54,7 @@ export const windowsDrivePrefixRegExp = /^[A-Za-z]:/
  * console.log(windowsDriveRootRegExp.test("C:\\"))
  * ```
  *
- * @internal
  * @category symbols
- * @since 0.0.0
  */
 export const windowsDriveRootRegExp = /^[A-Za-z]:[\\/]?$/
 /**
@@ -74,9 +68,7 @@ export const windowsDriveRootRegExp = /^[A-Za-z]:[\\/]?$/
  * console.log(windowsUncPrefixRegExp.test("\\\\server\\share"))
  * ```
  *
- * @internal
  * @category symbols
- * @since 0.0.0
  */
 export const windowsUncPrefixRegExp = /^\\\\/
 /**
@@ -90,9 +82,7 @@ export const windowsUncPrefixRegExp = /^\\\\/
  * console.log(windowsUncRootRegExp.test("\\\\server\\share"))
  * ```
  *
- * @internal
  * @category symbols
- * @since 0.0.0
  */
 export const windowsUncRootRegExp = /^\\\\[^\\/]+\\[^\\/]+$/
 /**
@@ -106,9 +96,7 @@ export const windowsUncRootRegExp = /^\\\\[^\\/]+\\[^\\/]+$/
  * console.log(windowsSegmentWithoutSeparatorsRegExp.test("documents"))
  * ```
  *
- * @internal
  * @category symbols
- * @since 0.0.0
  */
 export const windowsSegmentWithoutSeparatorsRegExp = /^[^\\/]+$/
 /**
@@ -123,9 +111,7 @@ export const windowsSegmentWithoutSeparatorsRegExp = /^[^\\/]+$/
  * console.log(windowsInvalidSegmentCharacterRegExp.test("documents"))
  * ```
  *
- * @internal
  * @category symbols
- * @since 0.0.0
  */
 export const windowsInvalidSegmentCharacterRegExp = /^[^<>:"|?*]+$/
 /**
@@ -140,9 +126,7 @@ export const windowsInvalidSegmentCharacterRegExp = /^[^<>:"|?*]+$/
  * console.log(windowsInvalidTrailingSegmentRegExp.test("documents"))
  * ```
  *
- * @internal
  * @category symbols
- * @since 0.0.0
  */
 export const windowsInvalidTrailingSegmentRegExp = /^(?!.*[ .]$).+$/
 
@@ -163,9 +147,7 @@ const matchesPattern =
  * console.log(segments)
  * ```
  *
- * @internal
  * @category symbols
- * @since 0.0.0
  */
 export const splitNonEmpty = (separator: string | RegExp) => flow(Str.split(separator), A.filter(Str.isNonEmpty))
 
@@ -181,9 +163,7 @@ export const splitNonEmpty = (separator: string | RegExp) => flow(Str.split(sepa
  * console.log(usesUnsupportedWindowsNamespacePrefix("\\\\?\\C:\\Users"))
  * ```
  *
- * @internal
  * @category schemas
- * @since 0.0.0
  */
 export const usesUnsupportedWindowsNamespacePrefix = Match.type<string>().pipe(
   Match.whenOr(Str.startsWith("\\\\?\\"), Str.startsWith("\\\\.\\"), thunkTrue),
@@ -201,8 +181,6 @@ export const usesUnsupportedWindowsNamespacePrefix = Match.type<string>().pipe(
  * console.log(isWindowsDrivePrefix("C:\\Users"))
  * ```
  *
- * @internal
  * @category symbols
- * @since 0.0.0
  */
 export const isWindowsDrivePrefix = matchesPattern(windowsDrivePrefixRegExp)

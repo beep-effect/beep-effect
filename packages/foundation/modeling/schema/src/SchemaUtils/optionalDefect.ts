@@ -30,10 +30,11 @@ import { alwaysEquivalent } from "./toEquivalence.ts"
  * O.isNone(Failure.make({}).cause) // => true
  * ```
  *
- * @param description - Field description attached to the property key.
- * @returns The optional defect field schema.
+ * - `description` — Field description attached to the property key.
+ *
+ * Returns the optional defect field schema.
+ *
  * @category utilities
- * @since 0.0.0
  */
 export const optionalDefect = (description: string) =>
   S.OptionFromOptionalKey(S.Defect({ includeStack: true }))

@@ -66,7 +66,6 @@ const decodeMarkdownText = Effect.fn("Markdown.decodeMarkdownText")(function* (c
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const Markdown = S.String.pipe(
   S.decodeTo(MarkdownBrand, {
@@ -93,6 +92,5 @@ export const Markdown = S.String.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type Markdown = typeof Markdown.Type

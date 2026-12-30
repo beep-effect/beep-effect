@@ -48,7 +48,6 @@ const PATHS_WITH_OLD_COMMENTS = [
   "packages/foundation/modeling/identity/**",
   "packages/foundation/modeling/rdf/**",
   "packages/foundation/modeling/sbom/**",
-  "packages/foundation/modeling/schema/**",
   "packages/foundation/modeling/utils/**",
   "packages/foundation/ui-system/ui/**",
   "packages/tooling/infra/ci-runners/**",

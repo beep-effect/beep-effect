@@ -7,6 +7,5 @@
 
 /**
  * @category schemas
- * @since 0.0.0
  */
 export * from "./Fn.schema.ts"

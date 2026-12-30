@@ -77,10 +77,11 @@ const miscTypes = R.filter(mimeDb, (_, mimeType) => !A.some(namedKinds, (prefix)
  * extensions // => ["txt", "md", "markdown"]
  * ```
  *
- * @param mime - The mime-type dictionary whose extensions should be collected.
- * @returns A deduplicated non-empty list of extensions.
+ * - `mime` — The mime-type dictionary whose extensions should be collected.
+ *
+ * Returns a deduplicated non-empty list of extensions.
+ *
  * @category utilities
- * @since 0.0.0
  */
 export const extractMimeExtensions = <const T extends MimeTypeProperty>(
   mime: T
@@ -108,7 +109,6 @@ export const extractMimeExtensions = <const T extends MimeTypeProperty>(
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const ApplicationFileExtension = pipe(
   typesOf("application/"),
@@ -133,7 +133,6 @@ export const ApplicationFileExtension = pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type ApplicationFileExtension = typeof ApplicationFileExtension.Type
 
@@ -160,7 +159,6 @@ const VideoFileExtension = pipe(
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const TextFileExtension = pipe(
   typesOf("text/"),
@@ -185,7 +183,6 @@ export const TextFileExtension = pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type TextFileExtension = typeof TextFileExtension.Type
 
@@ -212,7 +209,6 @@ const ImageFileExtension = pipe(
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const AudioFileExtension = pipe(
   typesOf("audio/"),
@@ -237,7 +233,6 @@ export const AudioFileExtension = pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type AudioFileExtension = typeof AudioFileExtension.Type
 
@@ -255,7 +250,6 @@ export type AudioFileExtension = typeof AudioFileExtension.Type
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const MiscFileExtension = pipe(
   miscTypes,
@@ -280,7 +274,6 @@ export const MiscFileExtension = pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type MiscFileExtension = typeof MiscFileExtension.Type
 
@@ -298,7 +291,6 @@ export type MiscFileExtension = typeof MiscFileExtension.Type
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const FileExtension = LiteralKit([
   ...ApplicationFileExtension.literals,
@@ -327,6 +319,5 @@ export const FileExtension = LiteralKit([
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type FileExtension = typeof FileExtension.Type

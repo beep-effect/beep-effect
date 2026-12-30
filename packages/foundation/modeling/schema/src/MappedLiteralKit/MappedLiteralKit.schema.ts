@@ -55,19 +55,10 @@ type NonEmptyOf<U> = readonly [U, ...Array<U>]
 
 type FromLiteral<M extends MappedPairs> = FromLiterals<M>[number]
 
-/**
- * The pairs of `M` whose from-side literal is one of `F`.
- */
 type PairsFrom<M extends MappedPairs, F extends LiteralValue> = Extract<M[number], readonly [F, LiteralValue]>
 
-/**
- * The pairs of `M` whose from-side literal is none of `F`.
- */
 type PairsExcept<M extends MappedPairs, F extends LiteralValue> = Exclude<M[number], readonly [F, LiteralValue]>
 
-/**
- * Collapses the `omit` argument to `never` when it would drop every pair.
- */
 type NonEmptyPairComplement<M extends MappedPairs, Dropped extends ReadonlyArray<FromLiteral<M>>> = [
   PairsExcept<M, Dropped[number]>
 ] extends [never]
@@ -99,7 +90,6 @@ type TransformedLiteralsSchema<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export interface DirectionalKit<
   From extends Literals,
@@ -129,7 +119,6 @@ export interface DirectionalKit<
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class MappedLiteralDuplicateError extends S.TaggedError<
   MappedLiteralDuplicateError,
@@ -276,19 +265,10 @@ const makeDirectionalKit = <
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 type ForwardDirectionalKit<M extends MappedPairs> = DirectionalKit<FromLiterals<M>, ToLiterals<M>, ForwardEnumMap<M>>
 type ReverseDirectionalKit<M extends MappedPairs> = DirectionalKit<ToLiterals<M>, FromLiterals<M>, ReverseEnumMap<M>>
 
-/**
- * Runtime type for the value returned by the {@link MappedLiteralKit}
- * constructor. Contains `From` and `To` directional helpers and the original
- * `Pairs`.
- *
- * @category models
- * @since 0.0.0
- */
 type MappedLiteralKitBase<M extends MappedPairs> = ForwardDirectionalKit<M> & {
   readonly From: ForwardDirectionalKit<M>
   readonly To: ReverseDirectionalKit<M>
@@ -302,7 +282,6 @@ type MappedLiteralKitBase<M extends MappedPairs> = ForwardDirectionalKit<M> & {
 }
 
 /**
- * @since 0.0.0
  */
 /**
  * Runtime mapped literal kit returned by {@link MappedLiteralKit}.
@@ -318,7 +297,6 @@ type MappedLiteralKitBase<M extends MappedPairs> = ForwardDirectionalKit<M> & {
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export interface MappedLiteralKit<M extends MappedPairs> extends MappedLiteralKitBase<M> {
   annotate(annotations: S.Annotations.Bottom<this["Type"], this["~type.parameters"]>): MappedLiteralKit<M>
@@ -352,7 +330,6 @@ export interface MappedLiteralKit<M extends MappedPairs> extends MappedLiteralKi
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export function MappedLiteralKit<const M extends MappedPairs>(mappings: M): MappedLiteralKit<M> {
   validateMappings(mappings)

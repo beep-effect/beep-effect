@@ -14,8 +14,7 @@ import * as SchemaUtils from "./SchemaUtils/index.ts"
 import { $SchemaId } from "./internal/SchemaId.ts"
 
 const decodeURLFromStringOption = S.decodeOption(S.URLFromString)
-// URL is deferred to an operator ruling (SPEC goal-time row 2026-09-29); the inner brand keeps
-// URLStr's decoded type identical to the retired String concept's until then.
+
 const NonEmptyTrimmedStr = S.Trim.check(S.isNonEmpty({ message: "String must not be empty" })).pipe(
   S.brand("NonEmptyTrimmedStr")
 )
@@ -35,6 +34,7 @@ const urlStr = Brand.check<URLStr>(filterURLStr)
 
 /**
  * A branded schema for URL-encoded strings validated against `new URL()`.
+ * The decoded value retains the `NonEmptyTrimmedStr` brand for existing callers.
  *
  * **Example** (Decode URL-encoded string)
  *
@@ -47,7 +47,6 @@ const urlStr = Brand.check<URLStr>(filterURLStr)
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const URLStr = NonEmptyTrimmedStr.pipe(
   S.check(filterURLStr),
@@ -76,6 +75,5 @@ export const URLStr = NonEmptyTrimmedStr.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type URLStr = Brand.Branded<NonEmptyTrimmedStr, "URLStr">

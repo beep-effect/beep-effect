@@ -21,11 +21,6 @@ import { deriveKeys, literalKey, literalKitBuilders, makeMatch, makeMatchOrElse 
 
 type Literals = A.NonEmptyReadonlyArray<SchemaAST.LiteralValue>
 
-/**
- * The tuple shape the kit interface is generic over. It admits the empty
- * tuple so the inherited `pick` signature stays compatible with upstream;
- * the constructor and the subset helpers require a non-empty tuple.
- */
 type LiteralTuple = ReadonlyArray<SchemaAST.LiteralValue>
 
 type SingletonMember<M extends SchemaAST.LiteralValue> =
@@ -46,9 +41,6 @@ type AnyOfFn<Value extends SchemaAST.LiteralValue> = {
   (members: ReadonlyArray<Value>): (value: Value) => boolean
 }
 
-/**
- * Collapses an argument to `never` unless it is a non-empty tuple type.
- */
 type NonEmptyTuple<T extends ReadonlyArray<unknown>> = T extends readonly [unknown, ...ReadonlyArray<unknown>]
   ? unknown
   : never
@@ -75,7 +67,6 @@ type NonEmptyTuple<T extends ReadonlyArray<unknown>> = T extends readonly [unkno
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type LiteralToKey<L extends SchemaAST.LiteralValue> = L extends boolean
   ? L extends true
@@ -103,42 +94,20 @@ type PartialMatchCases<L extends LiteralTuple> = {
   readonly [K in L[number] as LiteralToKey<K>]?: (value: K) => unknown
 }
 
-/**
- * Valid keys for a cases object derived from the literal set.
- */
 type MatchKeys<L extends LiteralTuple> = LiteralToKey<L[number]>
 
-/**
- * Rejects keys that name no member of the kit.
- */
 type NoExcessCases<L extends LiteralTuple, Cases> = {
   readonly [K in Exclude<keyof Cases, MatchKeys<L>>]: never
 }
 
-/**
- * Extract the union of return types from a cases object.
- *
- * `(...args: never) => infer R` accepts every handler arity under strict
- * function types; constraining the parameters to `ReadonlyArray<unknown>`
- * rejected unary handlers and collapsed their contribution to `never`. `-?`
- * and `NonNullable` keep an optional handler's return type instead of
- * replacing it with `undefined`.
- */
 type MatchReturn<Cases> = {
   [K in keyof Cases]-?: NonNullable<Cases[K]> extends (...args: never) => infer R ? R : never
 }[keyof Cases]
 
-/**
- * The keys a cases object is guaranteed to carry. An optional key may be
- * absent at runtime, so its member still reaches `orElse`.
- */
 type RequiredCaseKeys<Cases> = {
   [K in keyof Cases]-?: {} extends Pick<Cases, K> ? never : K
 }[keyof Cases]
 
-/**
- * The members a partial cases object handles, read back from its required keys.
- */
 type HandledLiteral<K, Cases> = K extends SchemaAST.LiteralValue
   ? LiteralToKey<K> extends RequiredCaseKeys<Cases>
     ? K
@@ -175,10 +144,6 @@ type NonEmptyOf<U> = readonly [U, ...Array<U>]
 
 type Complement<L extends LiteralTuple, Dropped extends ReadonlyArray<L[number]>> = Exclude<L[number], Dropped[number]>
 
-/**
- * Collapses the `omit` argument to `never` when it would drop every member, so
- * the call itself fails to compile.
- */
 type NonEmptyComplement<L extends LiteralTuple, Dropped extends ReadonlyArray<L[number]>> = [
   Complement<L, Dropped>
 ] extends [never]
@@ -240,10 +205,6 @@ type ToTaggedUnionFn<L extends PropertyKeyLiteralArray> = <const Tag extends str
   cases: Cases & NoTagCollision<Tag, Cases> & NoExcessCases<L, Cases>
 ) => S.toTaggedUnion<Tag, TaggedUnionMembers<L, Tag, Cases>>
 
-// ============================================================================
-// Utility Functions
-// ============================================================================
-
 /**
  * Converts a literal value to its string key at runtime using the
  * {@link LiteralToKey} mapping rules.
@@ -258,16 +219,10 @@ type ToTaggedUnionFn<L extends PropertyKeyLiteralArray> = <const Tag extends str
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const matchLiteral = <L extends SchemaAST.LiteralValue>(literal: L): LiteralToKey<L> =>
   literalKey(literal) as LiteralToKey<L>
 
-/**
- * The helpers {@link LiteralKit} attaches on top of upstream `Schema.Literals`.
- * The constructor builds its statics against this type, so a helper that
- * drifts from the interface is a compile error at the definition site.
- */
 type LiteralKitHelpers<L extends LiteralTuple> = Pick<
   LiteralKit<L>,
   "Enum" | "is" | "anyOf" | "match" | "matchOrElse" | "pick" | "omit" | "toTaggedUnion"
@@ -305,7 +260,6 @@ type LiteralKitHelpers<L extends LiteralTuple> = Pick<
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export interface LiteralKit<L extends LiteralTuple> extends S.Literals<L> {
   readonly anyOf: AnyOfFn<L[number]>
@@ -405,7 +359,6 @@ export interface LiteralKit<L extends LiteralTuple> extends S.Literals<L> {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export function LiteralKit<const L extends Literals>(literals: L): LiteralKit<L> {
   const keys = deriveKeys(literals)
@@ -435,8 +388,6 @@ export function LiteralKit<const L extends Literals>(literals: L): LiteralKit<L>
       )
     }
 
-  // The subset helpers construct a fresh kit over the kept literals; their
-  // precise types live on the interface and the runtime shape is the loose one.
   const pick = (picked: Literals): LiteralKit<Literals> =>
     A.isReadonlyArrayNonEmpty(picked)
       ? LiteralKit<Literals>(picked)

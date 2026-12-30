@@ -1,7 +1,5 @@
 /**
  * Specification-backed invariant models and enforcement evidence.
- *
- * @since 0.0.0
  */
 
 import * as A from "effect/Array"
@@ -29,7 +27,6 @@ const $I = $SchemaId.create("Conformance/invariant")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const RequirementStrength = LiteralKit(["must", "mustNot", "should", "shouldNot", "may"]).pipe(
   $I.annoteSchema("RequirementStrength", {
@@ -42,7 +39,6 @@ export const RequirementStrength = LiteralKit(["must", "mustNot", "should", "sho
  *
  * @see {@link RequirementStrength} for membership helpers and decoding.
  * @category models
- * @since 0.0.0
  */
 export type RequirementStrength = typeof RequirementStrength.Type
 
@@ -58,7 +54,6 @@ export type RequirementStrength = typeof RequirementStrength.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const InvariantScope = LiteralKit([
   "value",
@@ -80,7 +75,6 @@ export const InvariantScope = LiteralKit([
  *
  * @see {@link InvariantScope} for membership helpers and decoding.
  * @category models
- * @since 0.0.0
  */
 export type InvariantScope = typeof InvariantScope.Type
 
@@ -96,7 +90,6 @@ export type InvariantScope = typeof InvariantScope.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const InvariantDecidability = LiteralKit([
   "typeLevel",
@@ -115,7 +108,6 @@ export const InvariantDecidability = LiteralKit([
  *
  * @see {@link InvariantDecidability} for membership helpers and decoding.
  * @category models
- * @since 0.0.0
  */
 export type InvariantDecidability = typeof InvariantDecidability.Type
 
@@ -143,7 +135,6 @@ const InvariantEnforcementKind = LiteralKit([
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class TypeLevelEnforcement extends S.Opaque<TypeLevelEnforcement, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -187,7 +178,6 @@ const RuntimeValidatorIdentifier = S.String.check(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class RuntimeEnforcement extends S.Opaque<RuntimeEnforcement, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -214,7 +204,6 @@ export class RuntimeEnforcement extends S.Opaque<RuntimeEnforcement, { readonly 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class StaticAnalysisEnforcement extends S.Opaque<StaticAnalysisEnforcement, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -242,7 +231,6 @@ export class StaticAnalysisEnforcement extends S.Opaque<StaticAnalysisEnforcemen
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class TestEnforcement extends S.Opaque<TestEnforcement, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -272,7 +260,6 @@ export class TestEnforcement extends S.Opaque<TestEnforcement, { readonly brand:
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DocumentedEnforcement extends S.Opaque<DocumentedEnforcement, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -308,7 +295,6 @@ export class DocumentedEnforcement extends S.Opaque<DocumentedEnforcement, { rea
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class NotEnforced extends S.Opaque<NotEnforced, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -346,7 +332,6 @@ export class NotEnforced extends S.Opaque<NotEnforced, { readonly brand: unique 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const InvariantEnforcement = InvariantEnforcementKind.mapMembers(
   Tuple.evolve([
@@ -372,7 +357,6 @@ export const InvariantEnforcement = InvariantEnforcementKind.mapMembers(
  *
  * @see {@link InvariantEnforcement} for constructors and exhaustive matching.
  * @category models
- * @since 0.0.0
  */
 export type InvariantEnforcement = typeof InvariantEnforcement.Type
 
@@ -466,9 +450,9 @@ const InvariantDescriptorValue = InvariantDescriptorFields.check(InvariantDescri
  * Result.isSuccess(result) // => true
  * ```
  *
- * @invariant Test identifiers, exact references, and enforcement evidence are unique and coherent with decidability.
+ * Test identifiers, exact references, and enforcement evidence are unique and coherent with decidability.
+ *
  * @category models
- * @since 0.0.0
  */
 export class InvariantDescriptor extends S.Opaque<InvariantDescriptor, { readonly brand: unique symbol }>()(
   InvariantDescriptorValue.pipe(

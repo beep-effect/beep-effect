@@ -364,7 +364,6 @@ const config: OxlintConfig = {
         "packages/foundation/capability/runtime-env/**",
         "packages/foundation/modeling/github-commands/**",
         "packages/foundation/modeling/identity/**",
-        "packages/foundation/modeling/schema/**",
         "packages/foundation/modeling/utils/**",
         "packages/foundation/ui-system/ui/**",
         "packages/tooling/infra/ci-runners/**",
@@ -435,10 +434,7 @@ const config: OxlintConfig = {
       rules: { "import/no-empty-named-blocks": "off" }
     },
     {
-      files: [
-        "packages/foundation/modeling/schema/src/internal/email.ts",
-        "packages/drivers/m365-mcp/src/OutboxAttachmentSource.ts"
-      ],
+      files: ["packages/drivers/m365-mcp/src/OutboxAttachmentSource.ts"],
       rules: { "typescript/no-inferrable-types": "off" }
     },
     {

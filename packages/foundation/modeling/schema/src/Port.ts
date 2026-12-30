@@ -47,9 +47,9 @@ const PortRange = S.isBetween(
  * port // => 443
  * ```
  *
- * @invariant Port values are integers from 1 through 65535.
+ * Port values are integers from 1 through 65535.
+ *
  * @category validation
- * @since 0.0.0
  */
 export const Port = S.Int.check(PortRange).pipe(
   S.brand("Port"),
@@ -76,6 +76,5 @@ export const Port = S.Int.check(PortRange).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type Port = typeof Port.Type

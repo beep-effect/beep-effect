@@ -78,15 +78,13 @@ const defineStaticDescriptor = (target: object, key: string, descriptor: Propert
  * **Example** (Install a static descriptor)
  *
  * ```ts
- * import { staticDescriptorInstaller } from "@beep/schema/SchemaUtils/internal/staticDescriptors"
+ * import { staticDescriptorInstaller } from "./staticDescriptors.ts"
  *
  * const target = staticDescriptorInstaller.install({}, { isReady: true })
  * console.log(target.isReady) // true
  * ```
  *
- * @internal
  * @category utilities
- * @since 0.0.0
  */
 export const staticDescriptorInstaller = {
   install<Target extends object, Statics extends Record<string, unknown>>(

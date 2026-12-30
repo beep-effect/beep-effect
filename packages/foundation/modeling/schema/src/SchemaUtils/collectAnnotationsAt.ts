@@ -103,7 +103,6 @@ const visitStructure = (ast: SchemaAST.AST, visit: (ast: SchemaAST.AST) => void)
     Suspend: ({ thunk }) => visit(thunk())
   })(ast)
 
-// Structural children first, then the targets of every encoding link.
 const visitChildren = (ast: SchemaAST.AST, visit: (ast: SchemaAST.AST) => void): void => {
   visitStructure(ast, visit)
   if (ast.encoding !== undefined) {
@@ -139,13 +138,14 @@ const visitChildren = (ast: SchemaAST.AST, visit: (ast: SchemaAST.AST) => void):
  * collectAnnotationsAt(Root, "profile") // => ["root", "child"]
  * ```
  *
- * @param schema - Schema whose public AST graph is traversed.
- * @param key - Annotation key resolved at each AST node.
- * @returns Unchecked annotation values in stable root-first traversal order.
- * @throws When evaluation of a user-supplied `Suspend` thunk throws.
- * @invariant Each AST identity and each nested check identity is traversed at most once per owning location.
+ * - `schema` — Schema whose public AST graph is traversed.
+ * - `key` — Annotation key resolved at each AST node.
+ *
+ * Returns unchecked annotation values in stable root-first traversal order.
+ * Propagates exceptions from user-supplied `Suspend` thunks.
+ * Each AST identity and each nested check identity is traversed at most once per owning location.
+ *
  * @category getters
- * @since 0.0.0
  */
 export const collectAnnotationsAt: {
   (key: string): (schema: S.Top) => ReadonlyArray<unknown>
