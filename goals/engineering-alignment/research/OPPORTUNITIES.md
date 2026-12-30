@@ -211,3 +211,17 @@ name. A fresh checkout between jobs could give the same name two different
 commits. The same argument appeared in lint, property and heavy jobs. Use
 the event base for affected lanes and compare the selected owners before and
 after moving the remote ref in the Git fixture.
+
+## Missing evidence in edit timing
+
+The original `edit-feedback.bench.sh` checked an existing file and accepted
+empty post-write output. A hook that skipped lint could appear fast. Require
+a diagnostic tied to bytes written during each timed sample. A silent hook
+now fails the first sample.
+
+## Misattributed edit diagnostics
+
+The edit fixture accepted a one-file report naming another path and rendered
+missing coordinates as `null`. The wrong-file fixture failed before the fix.
+Validate a single report against the requested path and positive locations
+before summarizing any findings. Tell the reader when the summary omits rows.

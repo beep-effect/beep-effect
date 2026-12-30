@@ -33,9 +33,16 @@ case "$relative" in
   *) exit 0 ;;
 esac
 case "/$relative" in
-  */../*|*/./*|*//*|*/node_modules/*|*/generated/*|*/fixtures/*|*/dist/*|*/build/*|*/public/*|*/__golden__/*|*.gen.*|*.generated.*|*.d.ts)
+  */../*|*/./*|*//*|*/coverage/*|*/node_modules/*|*/generated/*|*/fixtures/*|*/dist/*|*/build/*|*/public/*|*/__golden__/*|*.gen.*|*.generated.*|*.d.ts)
     report "Edit feedback skipped. Path is outside the owned source set." ;;
 esac
+exclusions=$(jq -er '.ignorePatterns | select(type == "array" and all(.[]; type == "string")) | .[]' .oxfmtrc.json) ||
+  report "Edit feedback incomplete. Cannot read formatter exclusions."
+while IFS= read -r pattern; do
+  case "$relative" in
+    ${pattern#/}) report "Edit feedback skipped. Path is outside the owned source set." ;;
+  esac
+done <<<"$exclusions"
 target="$root/$relative"
 [[ $(realpath -m -- "$target") == "$target" ]] || report "Edit feedback skipped a redirected path."
 scratch=$(mktemp -d)
@@ -87,10 +94,20 @@ status=0
 result=$(node_modules/.bin/oxlint --threads=2 -c oxlint.config.ts --format=json -- "$relative" 2>/dev/null) || status=$?
 after=$(revision) || report "Edit feedback stale. File removed or replaced."
 [[ $before == "$after" ]] || report "Edit feedback stale. File changed during lint."
-[[ $status -le 1 ]] && jq -e --argjson status "$status" \
-  '.number_of_files == 1 and (.diagnostics | type == "array") and ($status == 0 or (.diagnostics | length > 0))' \
-  <<<"$result" >/dev/null || report "Edit feedback incomplete. Run oxlint on the edited file."
-summary=$(jq -r '.diagnostics[:6][] | "\(.filename):\(.labels[0].span.line):\(.labels[0].span.column) \(.code // "syntax") \(.message) \(.help // "")"' <<<"$result")
+[[ $status -le 1 ]] && summary=$(jq -rs --argjson status "$status" --arg file "$relative" '
+  def position: type == "number" and . >= 1 and . == floor;
+  if length == 1 and (.[0] |
+    .number_of_files == 1 and (.diagnostics | type == "array") and
+    ($status == 0 or (.diagnostics | length > 0)) and
+    all(.diagnostics[];
+      .filename == $file and (.message | type == "string" and length > 0) and
+      (.labels[0].span | (.line | position) and (.column | position))))
+  then
+    .[0].diagnostics |
+    (.[:6][] | "\(.filename):\(.labels[0].span.line):\(.labels[0].span.column) \(.code // "syntax") \(.message) \(.help // "")"),
+    (if length > 6 then "Showing 6 of \(length). Run oxlint on the edited file for all findings." else empty end)
+  else error("Invalid lint report") end
+' <<<"$result" 2>/dev/null) || report "Edit feedback incomplete. Run oxlint on the edited file."
 if [[ -n $format_note || -n $summary ]]; then
   report "${format_note:+$format_note$'\n'}$summary"
 fi

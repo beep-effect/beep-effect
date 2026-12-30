@@ -264,6 +264,10 @@ jobs:
             bun run beep ci lane repo-sanity --docs-only
           fi
 
+      - name: Check edit feedback safety
+        if: env.BEEP_CI_LANE_ID == 'repo-sanity' && steps.lane-gate.outputs.should_run == 'true'
+        run: .claude/hooks/edit-feedback.test.sh
+
       - name: Run verification lane
         if: steps.lane-gate.outputs.should_run == 'true'
         run: |
