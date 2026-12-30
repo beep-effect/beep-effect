@@ -27,7 +27,6 @@ import * as McpProtocol from "effect/ai/McpProtocol"
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const VERSION = "0.0.0" as const
 
@@ -45,7 +44,6 @@ export const VERSION = "0.0.0" as const
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const MCP_PROTOCOL_VERSION = McpProtocol.v2026_07_28.protocolVersion
 
@@ -77,7 +75,6 @@ export const MCP_PROTOCOL_VERSION = McpProtocol.v2026_07_28.protocolVersion
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const statelessMcpProtocols: Arr.NonEmptyReadonlyArray<McpProtocol.ProtocolAdapter> = [McpProtocol.v2026_07_28]
 
@@ -114,7 +111,6 @@ export const statelessMcpProtocols: Arr.NonEmptyReadonlyArray<McpProtocol.Protoc
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const handshakeMcpProtocols: Arr.NonEmptyReadonlyArray<McpProtocol.ProtocolAdapter> = [
   McpProtocol.v2026_07_28,

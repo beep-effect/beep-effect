@@ -26,8 +26,9 @@ import * as O from "effect/Option"
 import type * as Redacted from "effect/Redacted"
 import * as S from "effect/Schema"
 
-import { $McpKitId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
+
+import { $McpKitId } from "./internal/McpKitId.ts"
 
 const $I = $McpKitId.create("SourceAuth")
 
@@ -53,7 +54,6 @@ const $I = $McpKitId.create("SourceAuth")
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const SourceAuthGate = LiteralKit(["none", "soft", "hard"]).pipe(
   $I.annoteSchema("SourceAuthGate", {
@@ -73,7 +73,6 @@ export const SourceAuthGate = LiteralKit(["none", "soft", "hard"]).pipe(
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export type SourceAuthGate = typeof SourceAuthGate.Type
 
@@ -94,7 +93,6 @@ export type SourceAuthGate = typeof SourceAuthGate.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class SourceAuthRegistration extends S.Opaque<SourceAuthRegistration, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -144,7 +142,6 @@ export class SourceAuthRegistration extends S.Opaque<SourceAuthRegistration, { r
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const resolveSourceCredential = (
   registration: SourceAuthRegistration
@@ -173,7 +170,6 @@ export const resolveSourceCredential = (
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type SourceAuthDecision = Data.TaggedEnum<{
   readonly Mount: { readonly credential: O.Option<Redacted.Redacted<string>> }
@@ -194,7 +190,6 @@ export type SourceAuthDecision = Data.TaggedEnum<{
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const SourceAuthDecision = Data.taggedEnum<SourceAuthDecision>()
 
@@ -223,7 +218,6 @@ export const SourceAuthDecision = Data.taggedEnum<SourceAuthDecision>()
  * ```
  *
  * @category combinators
- * @since 0.0.0
  */
 export const decideSourceAuthMount = Effect.fn("decideSourceAuthMount")(function* (
   registration: SourceAuthRegistration
