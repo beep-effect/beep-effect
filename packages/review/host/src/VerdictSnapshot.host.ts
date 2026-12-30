@@ -4,25 +4,17 @@ import * as HashMap from "effect/HashMap"
 import * as Layer from "effect/Layer"
 import * as O from "effect/Option"
 
-import * as Domain from "@alchemy.run/domain"
 import { streamOf } from "@alchemy.run/domain/Aggregate"
 import * as InMemory from "@alchemy.run/domain/InMemory"
 import type * as Query from "@alchemy.run/domain/Query"
 
-import { Review, ReviewBatch } from "@beep/review-domain"
+import { ReviewBatch } from "@beep/review-domain"
 import { ReviewLive } from "@beep/review-domain/Review.model"
 import type { OpenItems } from "@beep/review-domain/ReviewBatch/OpenItems.query"
+import { SnapshotApi } from "@beep/review-domain/Snapshot.api"
 
 import { ReplayDrain } from "./VerdictJournal.host.ts"
 import { replayVerdictJournal } from "./VerdictWriter.host.ts"
-
-class SnapshotApi extends Domain.Api("SnapshotApi", {
-  model: Review,
-  commands: [],
-  queries: ["OpenItems", "LatestByItem"],
-  streams: [],
-  views: []
-}) {}
 
 const snapshot = Effect.fn("ReviewHost.snapshot")(function* (input: {
   readonly source: unknown
