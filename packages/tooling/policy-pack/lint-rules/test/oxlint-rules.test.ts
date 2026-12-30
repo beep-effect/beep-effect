@@ -43,10 +43,7 @@ const PATHS_WITH_OLD_COMMENTS = [
   "packages/law-practice/domain/**",
   "packages/tooling/infra/ci-runners/**",
   "packages/tooling/library/alchemy-github-runners/**",
-  "packages/tooling/tool/cli/**",
-  "tools/tsgo-shim/**",
-  "vitest.setup.ts",
-  "vitest.shared.ts"
+  "packages/tooling/tool/cli/**"
 ]
 
 const ReportedNode = S.Struct({ node: S.Unknown })

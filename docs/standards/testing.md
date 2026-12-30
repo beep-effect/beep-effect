@@ -42,6 +42,25 @@ Keep properties reproducible and retain the smallest counterexample. Pin
 canonical values independently of the implementation. Do not compute an
 expected digest by calling the code under test.
 
+## Shared Vitest workers
+
+Vitest passes an explicit argument list to forked workers. On Node versions
+below 24 the shared config passes the Float16Array flag even if the parent
+already has it. The setup reads the property seed with its own configuration
+provider so tests can still stub the environment before the default provider
+takes its first snapshot.
+
+In a browser worker, Node 26 can expose a non-enumerable local storage getter
+without backing storage. The setup checks the descriptor without invoking the
+getter and supplies isolated in-memory storage before app modules load.
+
+The Node adapter for Bun servers reserves ports 20000 through 31999 across
+workers because callers read the port before the asynchronous bind completes.
+A reservation lasts until shutdown or process exit. A reclaimer keeps a hard
+link to the inspected lock until it publishes the replacement. On readers
+without Bun's batched read method, the adapter returns a single chunk per
+batch and leaves locking and cancellation on the original reader.
+
 ## Verification
 
 Run focused tests from the package, then

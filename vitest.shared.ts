@@ -459,9 +459,6 @@ const config: ViteUserConfig = {
       ...(vitestDoctestActive ? ["**/test/fixtures/**", "**/*.d.ts"] : [])
     ],
     setupFiles: [setupFileUrl.protocol === "file:" ? NodeURL.fileURLToPath(setupFileUrl) : setupFileUrl.pathname],
-    // The predicate is version-based, not capability-based: vitest hands the
-    // pool an explicit execArgv (overriding fork inheritance), so a flagged
-    // main process with an unflagged worker list would strand the workers.
     execArgv:
       process.versions.bun === undefined && Number(Str.split(process.versions.node, ".")[0]) < 24
         ? ["--js-float16array"]

@@ -365,10 +365,7 @@ const config: OxlintConfig = {
         "packages/law-practice/domain/**",
         "packages/tooling/infra/ci-runners/**",
         "packages/tooling/library/alchemy-github-runners/**",
-        "packages/tooling/tool/cli/**",
-        "tools/tsgo-shim/**",
-        "vitest.setup.ts",
-        "vitest.shared.ts"
+        "packages/tooling/tool/cli/**"
       ],
       rules: { "beep/no-comments": "warn" }
     },
