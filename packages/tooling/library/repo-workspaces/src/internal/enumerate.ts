@@ -109,26 +109,22 @@ type EnumerationFailure = typeof EnumerationFailure.Type
 
 class EnumerateOptions extends S.Opaque<EnumerateOptions, { readonly brand: unique symbol }>()(
   S.Struct({
-    /** Descent cap below a wildcard's enumeration prefix. Defaults to 32 at use. */
     maxDepth: S.optionalKey(S.declare(P.isNumber)).pipe(
       $I.annoteKey("EnumerateOptions.maxDepth", {
         description: "An optional numeric descent cap, validated and defaulted only by enumeration."
       })
     ),
-    /** Skip directories whose real path leaves the root's real path. Defaults to `false`. */
     containWithinRoot: S.optionalKey(S.Boolean).pipe(
       $I.annoteKey("EnumerateOptions.containWithinRoot", {
         description: "Whether directories whose real path leaves the root are skipped before they are read."
       })
     ),
-    /** Let a wildcard whose enumeration base is absent select nothing instead of failing. Defaults to `false`. */
     skipMissingBaseDirs: S.optionalKey(S.Boolean).pipe(
       $I.annoteKey("EnumerateOptions.skipMissingBaseDirs", {
         description:
           "Whether a wildcard whose enumeration base directory is absent selects nothing instead of failing, as a filesystem glob does: git keeps no empty directory, so a base whose last member was deleted is absent from a fresh checkout."
       })
     ),
-    /** Directory names that hold no member at any depth. Defaults to none. */
     skipDirectoryNames: S.String.pipe(
       S.Array,
       S.optionalKey,
