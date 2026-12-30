@@ -146,6 +146,7 @@ const READY: PrAnswers = {
   [RULES]: [
     { body: [{ type: "required_status_checks", parameters: { required_status_checks: [{ context: "Lint" }] } }] }
   ],
+  "GET {repo}/issues": [{ body: [] }],
   [TIMELINE]: [timeline(PARENT)],
   [THREADS]: [openThreads(0)],
   [MERGE]: [{ body: { status: "merged", details: { message: "Pull request was merged.", sha: MERGED } } }]
