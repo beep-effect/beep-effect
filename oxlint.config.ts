@@ -368,7 +368,6 @@ const config: OxlintConfig = {
         "packages/foundation/capability/technical-drawing/**",
         "packages/foundation/modeling/github-commands/**",
         "packages/foundation/modeling/identity/**",
-        "packages/foundation/modeling/schema/**",
         "packages/foundation/modeling/utils/**",
         "packages/foundation/ui-system/ui/**",
         "packages/law-practice/domain/**",
@@ -441,7 +440,6 @@ const config: OxlintConfig = {
     },
     {
       files: [
-        "packages/foundation/modeling/schema/src/internal/email.ts",
         "packages/tooling/library/repo-workspaces/src/internal/enumerate.ts",
         "packages/foundation/capability/cli-kit/src/internal/displayWidth.ts",
         "packages/tooling/tool/cli/src/commands/Ci/CiOperational.schemas.ts",

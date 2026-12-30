@@ -153,10 +153,6 @@ export const Annotation = AnnotationFields.check(AnnotationConsistency).pipe(
  */
 export type Annotation = typeof Annotation.Type
 
-// Effect schema annotations participate in the type of every schema used to
-// define Annotation, so referring to Annotation here creates a circular type.
-// The nominal carrier keeps direct attachment helper-only without duplicating
-// the complete decoded registry shape.
 type ValidatedConformanceAnnotation = Brand.Brand<"@beep/schema/Conformance/Annotation">
 
 declare module "effect/Schema" {

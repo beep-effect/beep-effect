@@ -24,7 +24,8 @@
  * gap, callers may pass `options.resolve` to {@link assertAllowedRemoteHost} /
  * {@link assertAllowedRemoteUrl}; every resolved A/AAAA address is then run
  * through the same internal-range classifier and the request is rejected if any
- * resolved address is internal.
+ * resolved address is internal. An allowlisted hostname skips resolution.
+ * Resolvers must fail with `BlockedHostError` if they cannot evaluate a name.
  *
  * Resolution is opt-in by injection so this foundation schema package stays free
  * of direct `node:dns` I/O (driver packages provide the resolver). Even with a
@@ -52,17 +53,6 @@ import { $SchemaId } from "./internal/SchemaId.ts"
 
 const $I = $SchemaId.create("SafeRemoteHost")
 
-// Options accepted by the SSRF guard predicate and assertions: an optional
-// `allowlist` of hostnames permitted even when they resolve to internal space
-// (matched case-insensitively against the normalized hostname), plus an optional
-// `resolve` hook injected by callers to resolve a hostname to its A/AAAA
-// addresses for post-resolution classification. Inlined at each call site rather
-// than exported as a pure-data interface, per schema-first.
-
-// Opt-in DNS resolver: a hostname-to-addresses Effect supplied by driver
-// packages so this foundation schema stays free of direct `node:dns` I/O. The
-// resolver must surface a `BlockedHostError` (fail-closed) when resolution
-// fails, so the guard never proceeds on a name it could not evaluate.
 type RemoteHostResolver = (hostname: string) => Effect.Effect<ReadonlyArray<string>, BlockedHostError>
 
 /**
@@ -121,18 +111,10 @@ export class BlockedHostError extends S.TaggedError<BlockedHostError, { readonly
   })
 ) {}
 
-/**
- * Normalize a hostname for comparison: lowercase and strip the surrounding
- * brackets that wrap IPv6 literals (e.g. `[::1]` becomes `::1`).
- */
-// Trailing dots are stripped because WHATWG hostname parsing keeps the FQDN form
-// (`localhost.`) while DNS resolves it to the same host.
 const normalizeHost = (hostname: string): string =>
+  // hazard: DNS treats localhost and localhost. as the same host even when URL parsing retains the dot.
   pipe(Str.toLowerCase(hostname), Str.replace(/^\[|\]$/g, ""), Str.replace(/\.+$/, ""))
 
-/**
- * Report whether a normalized host is present in an optional allowlist.
- */
 const isAllowlisted = (host: string, allowlist: ReadonlyArray<string> | undefined): boolean =>
   pipe(
     O.fromNullishOr(allowlist),
@@ -141,12 +123,6 @@ const isAllowlisted = (host: string, allowlist: ReadonlyArray<string> | undefine
     O.getOrElse(() => false)
   )
 
-/**
- * Classify a bare IPv4 dotted-quad host as loopback, link-local, RFC1918
- * private, or cloud-metadata space. Shared by the direct-IPv4 path and by the
- * IPv4 embedded in an IPv4-mapped IPv6 address (see {@link extractMappedIpv4}),
- * so a mapped address can never reach a range that its bare form would block.
- */
 const isInternalIpv4 = (host: string): boolean =>
   Str.startsWith("127.")(host) ||
   Str.startsWith("169.254.")(host) ||
@@ -154,18 +130,8 @@ const isInternalIpv4 = (host: string): boolean =>
   Str.startsWith("192.168.")(host) ||
   isPrivate172(host)
 
-/**
- * Decode the IPv4 embedded in an IPv4-mapped IPv6 host into dotted-decimal form.
- *
- * `new URL(...).hostname` normalizes IPv4-mapped IPv6 to compressed *hex*
- * (`::ffff:192.168.1.1` becomes `::ffff:c0a8:101`), so a dotted-prefix check
- * never fires for URL-parsed input — that gap let `http://[::ffff:c0a8:101]/`
- * reach `192.168.1.1`. Both the hex suffix (`::ffff:hhhh:hhhh`) and the dotted
- * suffix (`::ffff:a.b.c.d`, reachable for raw-host callers) are decoded so mapped
- * RFC1918/loopback/link-local space classifies identically to its bare IPv4
- * form. Returns none for non-mapped hosts.
- */
 const extractMappedIpv4 = (host: string): O.Option<string> =>
+  // hazard: URL parsing converts mapped IPv4 addresses to hex while raw hosts may use dotted decimal.
   pipe(
     Str.match(/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/)(host),
     O.flatMap((groups) => O.all([A.get(groups, 1), A.get(groups, 2)])),
@@ -192,11 +158,6 @@ const isInternalHost = (host: string): boolean =>
   isInternalIpv4(host) ||
   isInternalIpv6(host)
 
-/**
- * RFC1918 `172.16.0.0/12` covers `172.16.` through `172.31.`; check the second
- * octet explicitly rather than with a broad `172.` prefix that would also block
- * public `172.x` addresses.
- */
 const parsePrivate172SecondOctet = (host: string): O.Option<number> =>
   pipe(
     Str.match(/^172\.(\d{1,3})\./)(host),
@@ -208,16 +169,6 @@ const parsePrivate172SecondOctet = (host: string): O.Option<number> =>
 
 const isPrivate172 = (host: string): boolean => O.isSome(parsePrivate172SecondOctet(host))
 
-/**
- * Resolve a hostname through the injected resolver and reject if ANY resolved
- * A/AAAA address classifies as internal network space.
- *
- * Skipped entirely when no resolver is supplied (back-compat: literal-host
- * classification only) or when the literal host is allowlisted (an explicit
- * operator trust decision overrides post-resolution blocking). Resolved
- * addresses are normalized before classification so IPv6 forms match the same
- * ranges as the literal-host path.
- */
 const assertResolvedAddressesAllowed: (
   hostname: string,
   url: O.Option<string>,
@@ -227,8 +178,7 @@ const assertResolvedAddressesAllowed: (
   }
 ) => Effect.Effect<void, BlockedHostError> = Effect.fnUntraced(function* (hostname, url, options) {
   const host = normalizeHost(hostname)
-  // No resolver -> literal-host classification only (back-compat). Allowlisted
-  // literal hosts are explicitly trusted and skip resolution-based blocking.
+
   if (options.resolve === undefined || isAllowlisted(host, options.allowlist)) {
     return
   }

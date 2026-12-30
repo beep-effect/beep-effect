@@ -11,13 +11,6 @@ import * as R from "effect/Record"
 
 import { staticDescriptorInstaller } from "./internal/staticDescriptors.ts"
 
-/**
- * The schema object returned by {@link withStatics}: the original schema with
- * its companion statics attached.
- *
- * Spelled as a named alias (rather than an inline `Schema & Statics`) so the
- * pipeable-signature analysis can relate the data-first and data-last returns.
- */
 type WithStatics<Schema extends object, Statics extends Record<string, unknown>> = Schema & Statics
 
 const attachStatics = <S extends object, M extends Record<string, unknown>>(

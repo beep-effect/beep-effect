@@ -12,34 +12,12 @@ import { $SchemaId } from "./SchemaId.ts"
 
 const $I = $SchemaId.create("Email")
 
-// --- Regex ---
-
-/**
- * Regular expression used by the internal email schema.
- *
- * **Example** (Test email regex)
- *
- * ```ts
- * import { emailRegex } from "@beep/schema/internal/email"
- *
- * const matchesEmail = emailRegex.test("admin@example.com")
- *
- * console.log(matchesEmail)
- * ```
- *
- * @category utilities
- */
-const emailRegex: RegExp =
-  /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}$/
-
-// --- Normalization base ---
+const emailRegex = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}$/
 
 const NormalizedString = S.NonEmptyString.pipe(
   S.decode(SchemaTransformation.trim()),
   S.decode(SchemaTransformation.toLowerCase())
 )
-
-// --- Filter group ---
 
 const emailChecks = S.makeFilterGroup([
   S.isNonEmpty({ message: "Email cannot be empty" }),
@@ -49,11 +27,7 @@ const emailChecks = S.makeFilterGroup([
   S.isPattern(emailRegex, { message: "Invalid email format" })
 ])
 
-// --- Branded Email ---
-
 const EmailBranded = NormalizedString.check(emailChecks).pipe(S.brand("Email"))
-
-// --- Public non-redacted schema: branded + annotated ---
 
 /**
  * Internal normalized, branded, non-redacted email string schema.
@@ -62,10 +36,19 @@ const EmailBranded = NormalizedString.check(emailChecks).pipe(S.brand("Email"))
  *
  * ```ts
  * import * as S from "effect/Schema"
- * import { EmailString } from "@beep/schema/internal/email"
+ * import { EmailString } from "@beep/schema/Email"
  *
  * const email = S.decodeUnknownSync(EmailString)("Admin@Example.COM")
  * console.log(email) // "admin@example.com"
+ * ```
+ *
+ * **Example** (Check an email address)
+ *
+ * ```ts
+ * import * as S from "effect/Schema"
+ * import { EmailString } from "@beep/schema/Email"
+ *
+ * console.log(S.is(EmailString)("admin@example.com")) // true
  * ```
  *
  * @category constructors

@@ -155,7 +155,6 @@ const encodeLocalDateFromString = (localDate: {
   readonly month: number
   readonly day: number
 }) => {
-  // Format as ISO 8601 date string (YYYY-MM-DD)
   const y = Str.padStart(4, "0")(String(localDate.year))
   const m = Str.padStart(2, "0")(String(localDate.month))
   const d = Str.padStart(2, "0")(String(localDate.day))

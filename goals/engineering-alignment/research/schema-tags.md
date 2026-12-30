@@ -15,4 +15,19 @@ utility leaves and rejected all three private paths.
 The package type check, 321 unit tests, 86 doctests and
 `bun run beep quality package-verify @beep/schema` passed.
 `bun run beep lint schema-topology` and `bun run beep tsconfig-sync --check`
-passed. The separate comment and negative type test migration remains open.
+passed.
+
+## Strict comment checks
+
+After the tag pass, Oxlint reported 66 comment warnings. Removing the
+package warning override and the email inference exception left zero
+warnings or errors. A temporary source probe produced errors for both
+a prose comment and a redundant RegExp annotation. The private regex
+example now checks an address through EmailString and both email examples
+import its public path.
+
+Both declaration sets matched the tag pass byte for byte excluding maps.
+The type check, 321 unit tests, 86 doctests and package verification passed
+again. The repo CLI negative-types test passed with paired positive cases,
+diagnostic locations, codes and reasons. Schema source and tests contain
+no inline TypeScript, Oxlint or Fallow suppressions.

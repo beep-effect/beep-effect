@@ -79,16 +79,8 @@ export const deriveKeys = (literals: Literals): Keys => A.map(literals, literalK
 const unhandled = (literals: Literals, key: string, value: LiteralValue): never =>
   defect(LiteralKitUnhandledCaseError.make({ key: String(key), value, literals }))
 
-/**
- * Dispatches `value` to its case by helper key, through an own-property lookup
- * so prototype members never match. A miss goes to `orElse` when present and
- * otherwise throws {@link LiteralKitUnhandledCaseError}.
- */
-// The hit path is one own-property check and one call; `orElse` is consulted
-// only on a miss, so a total `match` allocates nothing per dispatch.
 const dispatch = (literals: Literals, cases: Cases, value: LiteralValue, orElse: O.Option<Handler>): unknown => {
-  // Only a value of a literal type is keyed: `String(null)` is `"null"`, which
-  // could otherwise reach a `"null"` member's case.
+  // hazard: Stringifying null before checking its type can dispatch to the string member "null".
   const keyer = literalKeyByType[typeof value]
   const key = keyer === undefined ? String(value) : keyer(value)
   if (keyer !== undefined && R.has(cases, key)) {

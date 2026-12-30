@@ -55,19 +55,10 @@ type NonEmptyOf<U> = readonly [U, ...Array<U>]
 
 type FromLiteral<M extends MappedPairs> = FromLiterals<M>[number]
 
-/**
- * The pairs of `M` whose from-side literal is one of `F`.
- */
 type PairsFrom<M extends MappedPairs, F extends LiteralValue> = Extract<M[number], readonly [F, LiteralValue]>
 
-/**
- * The pairs of `M` whose from-side literal is none of `F`.
- */
 type PairsExcept<M extends MappedPairs, F extends LiteralValue> = Exclude<M[number], readonly [F, LiteralValue]>
 
-/**
- * Collapses the `omit` argument to `never` when it would drop every pair.
- */
 type NonEmptyPairComplement<M extends MappedPairs, Dropped extends ReadonlyArray<FromLiteral<M>>> = [
   PairsExcept<M, Dropped[number]>
 ] extends [never]
@@ -278,13 +269,6 @@ const makeDirectionalKit = <
 type ForwardDirectionalKit<M extends MappedPairs> = DirectionalKit<FromLiterals<M>, ToLiterals<M>, ForwardEnumMap<M>>
 type ReverseDirectionalKit<M extends MappedPairs> = DirectionalKit<ToLiterals<M>, FromLiterals<M>, ReverseEnumMap<M>>
 
-/**
- * Runtime type for the value returned by the {@link MappedLiteralKit}
- * constructor. Contains `From` and `To` directional helpers and the original
- * `Pairs`.
- *
- * @category models
- */
 type MappedLiteralKitBase<M extends MappedPairs> = ForwardDirectionalKit<M> & {
   readonly From: ForwardDirectionalKit<M>
   readonly To: ReverseDirectionalKit<M>

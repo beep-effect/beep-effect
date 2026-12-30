@@ -27,9 +27,6 @@ export interface LiteralKitStatics<
   L extends A.NonEmptyReadonlyArray<SchemaAST.LiteralValue>
 > extends LiteralKitStaticsRecord<L> {}
 
-// `withStatics` takes a record type, and an interface has no implicit index
-// signature, so the implementation builds the alias and the signature names
-// the interface.
 type LiteralKitStaticsRecord<L extends A.NonEmptyReadonlyArray<SchemaAST.LiteralValue>> = Pick<
   LiteralKitSchema<L>,
   "is" | "anyOf" | "Enum" | "match" | "matchOrElse" | "toTaggedUnion"

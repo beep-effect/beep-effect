@@ -33,19 +33,8 @@ type MarkdownParserOptions = {
   readonly loadMarkdownGfm: MarkdownGfmModuleLoader
 }
 
-/**
- * Renders a Markdown document into a `Result` carrying the rendered HTML.
- *
- * Named (rather than spelled inline) so the pipeable-signature analysis can
- * relate the data-first and data-last returns of
- * {@link makeParseMarkdownForSchema}.
- */
 type MarkdownSchemaParser = (input: string) => MarkdownParseResult
 
-/**
- * The runtime-application step of the data-last
- * {@link makeParseMarkdownForSchema} form.
- */
 type MarkdownSchemaParserForRuntime = (runtime: MarkdownRuntime) => MarkdownSchemaParser
 
 /**

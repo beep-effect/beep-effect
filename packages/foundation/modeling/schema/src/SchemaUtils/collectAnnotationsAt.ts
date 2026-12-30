@@ -103,7 +103,6 @@ const visitStructure = (ast: SchemaAST.AST, visit: (ast: SchemaAST.AST) => void)
     Suspend: ({ thunk }) => visit(thunk())
   })(ast)
 
-// Structural children first, then the targets of every encoding link.
 const visitChildren = (ast: SchemaAST.AST, visit: (ast: SchemaAST.AST) => void): void => {
   visitStructure(ast, visit)
   if (ast.encoding !== undefined) {
