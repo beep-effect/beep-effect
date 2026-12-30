@@ -65,7 +65,7 @@ import type {
 import { GithubCheckFailurePolicy, GithubCheckMode } from "./Quality.schemas.ts"
 import type { QualityTaskConfigurationError, QualityTaskFailed, QualityTaskGroupFailed } from "./Tasks.ts"
 import { runQualityTaskGithubCheckLaneWaves, runQualityTaskStreamingStepGroup } from "./Tasks.ts"
-import { verifyLockViolation, verifyNightlyModelResults } from "./internal/CoverageArtifacts.ts"
+import { verifyLockRepair, verifyLockViolation, verifyNightlyModelResults } from "./internal/CoverageArtifacts.ts"
 import {
   githubCheckCheapGateLanes,
   githubCheckFallowLanes,
@@ -2023,6 +2023,15 @@ const lockViolationCommand = Command.make("verify-lock-violation", {}, () =>
   )
 ).pipe(Command.withDescription("Check a failed nightly Review report against its isolated replay"))
 
+const lockRepairCommand = Command.make("verify-lock-repair", {}, () =>
+  findRepoRoot().pipe(
+    Effect.flatMap(verifyLockRepair),
+    Effect.flatMap(jsonStringifyPretty),
+    Effect.flatMap(Console.log),
+    QualityScriptCommandError.mapError("Lock repair could not be verified.")
+  )
+).pipe(Command.withDescription("Compare isolated failing and repaired Review lock replays"))
+
 const nightlyModelsCommand = Command.make("nightly-models", {}, () =>
   findRepoRoot().pipe(
     Effect.flatMap(verifyNightlyModelResults),
@@ -2081,6 +2090,7 @@ export const qualityCommand = Command.make("quality", {}, () =>
     "- bun run beep quality package-verify @beep/repo-cli",
     "- bun run beep quality nightly-models",
     "- bun run beep quality verify-lock-violation",
+    "- bun run beep quality verify-lock-repair",
     "- bun run beep quality catalog-usage",
     "- bun run beep quality fallow audit --advisory"
   ])
@@ -2097,6 +2107,7 @@ export const qualityCommand = Command.make("quality", {}, () =>
     packageVerifyCommand,
     nightlyModelsCommand,
     lockViolationCommand,
+    lockRepairCommand,
     catalogUsageCommand,
     qualityFallowCommand
   ])

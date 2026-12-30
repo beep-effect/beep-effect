@@ -963,6 +963,48 @@ export const verifyLockViolation = Effect.fn("CoverageArtifacts.verifyLockViolat
 })
 
 /**
+ * Require an isolated forbidden write and the exact same command sequence refused on the candidate.
+ *
+ * **Details**
+ *
+ * The caller binds the two reports to Git revisions. Both traces must match the fixed regression
+ * schedule, including the timestamps and the verdict after the lock.
+ *
+ * **Example** (Prepare the paired report check)
+ *
+ * ```ts
+ * import { verifyLockRepair } from "@beep/repo-cli/test/Quality"
+ * import * as Effect from "effect/Effect"
+ *
+ * console.log(Effect.isEffect(verifyLockRepair("."))) // true
+ * ```
+ *
+ * @category validation
+ */
+export const verifyLockRepair = Effect.fn("CoverageArtifacts.verifyLockRepair")(function* (root: string) {
+  const replay = yield* failedLockReplay(root, "replay")
+  const report = yield* readText(root, ".beep/model-nightly/candidate.json").pipe(
+    Effect.flatMap(decodeResults),
+    mapError("expected a successful candidate replay.")
+  )
+  if (!P.isTupleOf(report.testResults, 1)) {
+    return yield* configurationError("expected one candidate replay file.")
+  }
+  const [file] = report.testResults
+  const path = yield* relativeFile(root, file.name)
+  const tests = file.assertionResults ?? []
+  const active = A.filter(tests, (test) => test.status !== "skipped")
+  const named = A.filter(tests, (test) => test.title === lockReplayTitle)
+  if (path !== reviewBatchFile || active.length !== 1 || named.length !== 1 || named[0]?.status !== "passed") {
+    return yield* configurationError("expected one isolated passing ReviewBatch lock replay.")
+  }
+  const candidate = yield* S.decodeUnknownEffect(LockReplay, { onExcessProperty: "error" })(
+    named[0].meta?.lockReplay
+  ).pipe(mapError("expected the candidate to reject the recorded verdict after lock."))
+  return { replay, candidate }
+})
+
+/**
  * Read the complete nightly model reports and return only validated assertion evidence.
  *
  * **Example** (Check the nightly report reader)
