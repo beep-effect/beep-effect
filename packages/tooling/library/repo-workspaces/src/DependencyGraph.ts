@@ -406,12 +406,9 @@ export class DependencyGraph extends S.Class<DependencyGraph, { readonly brand: 
     (consumer: string, dependency: string): Effect.Effect<O.Option<ReadonlyArray<string>>, PackageNotFoundError> => {
       const { graph, names } = materialize(this.#index())
       const endpoint = (name: string) =>
-        O.match(
+        Effect.fromOption(
           Graph.findNode(graph, (candidate) => candidate === name),
-          {
-            onNone: () => Effect.fail(PackageNotFoundError.make({ packageName: name, available: names })),
-            onSome: Effect.succeed
-          }
+          () => PackageNotFoundError.make({ packageName: name, available: names })
         )
       return Effect.gen(function* () {
         const source = yield* endpoint(consumer)
