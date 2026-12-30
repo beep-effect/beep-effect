@@ -1,5 +1,5 @@
 import * as A from "effect/Array"
-import { flow, pipe } from "effect/Function"
+import { flow, identity, pipe } from "effect/Function"
 import * as O from "effect/Option"
 import * as Order from "effect/Order"
 import * as Str from "effect/String"
@@ -188,3 +188,32 @@ export const extractPracticeKgPathEvidence = (path: string): PracticeKgPathEvide
     familyKeys: distinctSorted(A.isReadonlyArrayNonEmpty(keyed) ? keyed : clientFamilyKeys(client, dockets))
   })
 }
+
+const formsForReference = (reference: string): ReadonlyArray<string> =>
+  A.match(extractPracticeKgReferences(reference), {
+    onEmpty: () =>
+      Str.isEmpty(reference)
+      || A.isReadonlyArrayNonEmpty(extractPracticeKgPathEvidence(reference).attorneyMatterNumbers)
+        ? []
+        : [reference],
+    onNonEmpty: identity
+  })
+
+/**
+ * Select distinct lookup forms in input order. Preserve opaque references for
+ * direct lookup, but never interpret an attorney's own matter number as a family.
+ *
+ * **Example** (Extract a docket from a filing reference)
+ *
+ * ```ts
+ * import { matterLookupForms } from "@beep/matters-domain"
+ *
+ * const forms = matterLookupForms(["FA-77 / 0000.00001US01", "0000.01234"])
+ * ```
+ *
+ * @category parsers
+ */
+export const matterLookupForms: (references: ReadonlyArray<string>) => ReadonlyArray<string> = flow(
+  A.flatMap(flow(Str.trim, formsForReference)),
+  A.dedupe
+)

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest"
 
-import { extractPracticeKgPathEvidence, extractPracticeKgReferences } from "@beep/matters-domain"
+import { extractPracticeKgPathEvidence, extractPracticeKgReferences, matterLookupForms } from "@beep/matters-domain"
 
 describe("Matter references", () => {
   it("infers a family from the client folder only without an explicit key", () => {
@@ -35,6 +35,19 @@ describe("Matter references", () => {
       "20001US01",
       "87/654,321",
       "US 12,345,678"
+    ])
+  })
+})
+
+describe("Matter lookup forms", () => {
+  it("drops blanks and attorney numbers while retaining an opaque lookup once", () => {
+    expect(matterLookupForms([" ", "0000.01234", " Agent-Key ", "Agent-Key"])).toEqual(["Agent-Key"])
+  })
+
+  it("uses extracted forms before fallback and preserves the first occurrence across references", () => {
+    expect(matterLookupForms(["FA-77 / 0000.00001wo01-ca1", "0000.00001US01", "0000.00001WO01-CA1"])).toEqual([
+      "0000.00001WO01-CA1",
+      "0000.00001US01"
     ])
   })
 })
