@@ -34,7 +34,6 @@ const PATHS_WITH_IMPORT_RULES_ONLY = ["**/.claude/**", "**/generated/**", "**/*.
 
 const PATHS_WITH_OLD_COMMENTS = [
   "apps/oip-web/**",
-  "apps/practice-kg-mcp/**",
   "packages/drivers/github/**",
   "packages/drivers/github-actions/**",
   "packages/drivers/occt/**",
@@ -52,7 +51,6 @@ const PATHS_WITH_OLD_COMMENTS = [
   "packages/foundation/modeling/schema/**",
   "packages/foundation/modeling/utils/**",
   "packages/foundation/ui-system/ui/**",
-  "packages/law-practice/domain/**",
   "packages/tooling/infra/ci-runners/**",
   "packages/tooling/library/alchemy-aws-extras/**",
   "packages/tooling/library/alchemy-github-runners/**",

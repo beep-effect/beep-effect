@@ -356,7 +356,6 @@ const config: OxlintConfig = {
     {
       files: [
         "apps/oip-web/**",
-        "apps/practice-kg-mcp/**",
         "packages/drivers/github/**",
         "packages/drivers/github-actions/**",
         "packages/drivers/occt/**",
@@ -368,7 +367,6 @@ const config: OxlintConfig = {
         "packages/foundation/modeling/schema/**",
         "packages/foundation/modeling/utils/**",
         "packages/foundation/ui-system/ui/**",
-        "packages/law-practice/domain/**",
         "packages/tooling/infra/ci-runners/**",
         "packages/tooling/library/alchemy-aws-extras/**",
         "packages/tooling/library/alchemy-github-runners/**",

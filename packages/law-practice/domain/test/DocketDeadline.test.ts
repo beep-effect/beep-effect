@@ -31,7 +31,6 @@ import { fcRuns } from "@beep/test-runner/FastCheckRuns"
 
 const EPOCH = LocalDate.make({ year: 2026, month: 1, day: 1 })
 
-// Every generated date is a real calendar day: an offset from a fixed day, never a free year/month/day triple.
 const DayOffset = S.Int.check(S.isBetween({ maximum: 20_000, minimum: -20_000 }))
 const Months = S.Int.check(S.isBetween({ maximum: 60, minimum: 1 }))
 const Days = S.Int.check(S.isBetween({ maximum: 3660, minimum: 1 }))

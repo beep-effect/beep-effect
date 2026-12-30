@@ -67,9 +67,7 @@ const serve = Effect.fnUntraced(function* (flags: BundleFlags) {
     const context = yield* loadPracticeKgBundleContext(resolved.bundleDir, resolved.corpusRoot)
     return yield* Layer.launch(makePracticeKgHostLayer(context))
   }).pipe(
-    // The message names bundle paths, and Claude Desktop keeps stderr, so
-    // the refusal is logged as a shape-only line; `--self-check` prints the
-    // full refusal for the operator.
+    // hazard: Desktop retains stderr, so logging the refusal message exposes bundle paths.
     Effect.catchTag("PracticeKgHostError", (error) =>
       Effect.logError(error).pipe(Effect.andThen(SelfCheckFailure.make({ cause: error, message: error.message })))
     )
