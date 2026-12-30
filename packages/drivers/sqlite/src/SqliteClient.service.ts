@@ -38,7 +38,6 @@ import { SqliteError } from "./Sqlite.errors.ts"
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const make = (
   options: Sqlite.SqliteClientConfig

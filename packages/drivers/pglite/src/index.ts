@@ -23,7 +23,6 @@
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export * from "./Pglite.errors.ts"
 /**
@@ -39,6 +38,5 @@ export * from "./Pglite.errors.ts"
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export * from "./PgliteClient.service.ts"

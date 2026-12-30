@@ -72,7 +72,6 @@ const SanityErrorReasonBase = LiteralKit([
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export const SanityErrorReason = SanityErrorReasonBase.pipe(
   $I.annoteSchema("SanityErrorReason", {
@@ -93,7 +92,6 @@ export const SanityErrorReason = SanityErrorReasonBase.pipe(
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export type SanityErrorReason = typeof SanityErrorReason.Type
 
@@ -115,7 +113,6 @@ export type SanityErrorReason = typeof SanityErrorReason.Type
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class SanityError extends S.TaggedError<SanityError, { readonly brand: unique symbol }>($I`SanityError`)(
   "SanityError",
@@ -154,7 +151,6 @@ export class SanityError extends S.TaggedError<SanityError, { readonly brand: un
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly fromReason = (
     reason: SanityErrorReason,
@@ -187,7 +183,6 @@ export class SanityError extends S.TaggedError<SanityError, { readonly brand: un
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class SanityErrorOptions extends S.Opaque<SanityErrorOptions, { readonly brand: unique symbol }>()(
   S.Struct({
