@@ -14,11 +14,11 @@ import * as SchemaGetter from "effect/SchemaGetter"
 import * as Tuple from "effect/Tuple"
 import type * as Digest from "effect/crypto/Digest"
 
-import { $RepoUtilsId } from "@beep/identity/packages"
 import { FilePath, LiteralKit, SchemaUtils, Sha256Hex, Sha256HexFromBytes } from "@beep/schema"
 import { Str } from "@beep/utils"
 
 import { TSSyntaxKind } from "../TypeScript/index.ts"
+import { $RepoUtilsId } from "../internal/RepoUtilsId.ts"
 
 const $I = $RepoUtilsId.create("TSMorph/TSMorph.model")
 const TS_CONFIG_FILE_PATTERN = /(?:^|[\\/])tsconfig(?:\.[^\\/]+)?\.json$/

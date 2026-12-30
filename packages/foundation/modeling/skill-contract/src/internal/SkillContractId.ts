@@ -13,9 +13,9 @@ import { $BeepId } from "@beep/identity/Root"
  * **Example** (Identify IsoDateTimeString)
  *
  * ```ts
- * import { $BeepId } from "@beep/identity/Root"
+ * import { $SkillContractId } from "./SkillContractId.ts"
  *
- * const id = $BeepId.create("skill-contract").create("IsoDateTimeString")
+ * const id = $SkillContractId.create("IsoDateTimeString")
  * console.log(id.make("IsoDateTimeString"))
  * // "@beep/skill-contract/IsoDateTimeString/IsoDateTimeString"
  * ```

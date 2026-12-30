@@ -264,3 +264,11 @@ The domain naming rule rejected `LawPracticeDomainId.ts`, while
 nested domain workspace now checks the accepted location, an alternate
 filename and a foreign slug. Include a nested workspace when testing new
 package layout rules.
+## Coverage can drift while package tests stay green
+
+At `af0154a773f`, package-local `bun run coverage` passed but Chalk branch
+coverage was 80.88% against 82.71%. Runtime Env function coverage was 99.43%
+against 99.44% and statement coverage was 99.71% against 99.72%. Compare
+the four summary percentages with the committed ledger before opening a
+migration PR. Exercising grayscale hex conversion and both public call forms
+of `ColorLevel.fromEnv` brought those metrics above their floors.

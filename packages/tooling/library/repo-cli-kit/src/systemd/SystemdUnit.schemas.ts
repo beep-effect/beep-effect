@@ -5,8 +5,9 @@
  * @since 0.0.0
  */
 
-import { $RepoCliKitId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
+
+import { $RepoCliKitId } from "../internal/RepoCliKitId.ts"
 
 const $I = $RepoCliKitId.create("systemd/SystemdUnit.schemas")
 

@@ -19,10 +19,6 @@ import * as Context from "effect/Context"
 import { constant } from "effect/Function"
 import * as O from "effect/Option"
 
-import { $RepoUtilsId } from "@beep/identity"
-
-const $I = $RepoUtilsId.create("HostProcess")
-
 const hostProcess = O.fromUndefinedOr<{ readonly platform?: string; readonly arch?: string }>(globalThis.process)
 
 const hostPlatform = O.flatMapNullishOr(hostProcess, (host) => host.platform)
@@ -89,7 +85,7 @@ export const currentHostArchitecture: string = O.getOrElse(hostArchitecture, con
  *
  * @category services
  */
-export const HostProcessPlatform = Context.Reference<string>($I`HostProcessPlatform`, {
+export const HostProcessPlatform = Context.Reference<string>("@beep/repo-utils/HostProcess/HostProcessPlatform", {
   defaultValue: () => currentHostPlatform
 })
 
@@ -112,6 +108,9 @@ export const HostProcessPlatform = Context.Reference<string>($I`HostProcessPlatf
  *
  * @category services
  */
-export const HostProcessArchitecture = Context.Reference<string>($I`HostProcessArchitecture`, {
-  defaultValue: () => currentHostArchitecture
-})
+export const HostProcessArchitecture = Context.Reference<string>(
+  "@beep/repo-utils/HostProcess/HostProcessArchitecture",
+  {
+    defaultValue: () => currentHostArchitecture
+  }
+)

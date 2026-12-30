@@ -32,8 +32,9 @@ import * as S from "effect/Schema"
 import * as Str from "effect/String"
 import * as Yaml from "effect/encoding/Yaml"
 
-import { $RepoWorkspacesId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
+
+import { $RepoWorkspacesId } from "./internal/RepoWorkspacesId.ts"
 
 const $I = $RepoWorkspacesId.create("WorkspacePatterns")
 
