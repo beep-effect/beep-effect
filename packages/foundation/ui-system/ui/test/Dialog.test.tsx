@@ -41,6 +41,13 @@ describe("Shared Dialog", { concurrent: false }, () => {
       const trigger = screen.getByRole("button", { name: "Edit" })
       yield* Effect.promise(() => user.click(trigger))
       const dialog = screen.getByRole("dialog", { name: "Preferences", description: "Choose a color scheme" })
+      const backdrop = document.querySelector('[data-slot="dialog-backdrop"]')
+      for (const surface of [dialog, backdrop]) {
+        expect(surface?.classList.contains("motion-safe:data-open:animate-in")).toBe(true)
+        expect(surface?.classList.contains("motion-safe:data-closed:animate-out")).toBe(true)
+        expect(surface?.classList.contains("data-open:animate-in")).toBe(false)
+        expect(surface?.classList.contains("data-closed:animate-out")).toBe(false)
+      }
       expect(dialog.getAttribute("aria-modal")).toBe("true")
       expect(screen.getAllByRole("button", { name: "Close" })).toHaveLength(1)
       yield* Effect.promise(() => waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true)))
