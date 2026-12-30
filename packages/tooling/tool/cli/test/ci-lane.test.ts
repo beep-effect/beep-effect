@@ -39,6 +39,7 @@ import {
   CI_LANE_PARTITIONS,
   CiLaneId,
   CiLanePartition,
+  CiLanePartitionId,
   CiLanePartitionShard,
   CiLanePartitionStepRequest,
   CiLaneRunOptions,
@@ -1983,9 +1984,11 @@ it.layer(Layer.mergeAll(PartitionLaneLayer, NodeStdio.layer, NodeTerminal.layer)
         )
         expect(pipe(commands, Str.split("\n"), A.filter(Str.isNonEmpty))).toHaveLength(1)
         expect(commands).toContain("--dry-run=json")
-        const output = yield* consoleOutput
-        expect(output).toContain('"repo-cli-1"')
-        expect(output).toContain('"law-practice"')
+        const output = O.getOrThrow(A.last(yield* TestConsole.logLines))
+        const ids = yield* S.decodeUnknownEffect(S.fromJsonString(S.NonEmptyArray(CiLanePartitionId)))(output)
+        const units = A.filter(CI_LANE_PARTITIONS, (partition) => partition.lane === "test-unit")
+        expect(A.dedupe(ids)).toEqual(ids)
+        expect(A.map(units, (partition) => partition.id)).toEqual(expect.arrayContaining(ids))
       })
     )
 
