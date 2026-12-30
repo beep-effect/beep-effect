@@ -114,9 +114,19 @@ it.layer(IntakeMemory)("Message assessment", (it) => {
 it.layer(NodeServices.layer)("Docket safety", (it) => {
   it.effect(
     "proves completed messages cannot change and every attempt leaves the initial state",
-    () =>
+    ({ task }) =>
       Effect.gen(function* () {
         const proof = yield* Prove.report(Docket, { source })
+        Object.assign(task.meta, {
+          modelProof: {
+            model: proof.aggregate,
+            engine: "Prove.report",
+            proved: Prove.proved(proof),
+            commands: A.map(proof.commands, ({ command, paths, schema }) => ({ command, paths, schema: schema._tag })),
+            invariants: A.map(proof.invariants, (rule) => rule.name),
+            transitions: A.map(proof.transitions, (rule) => rule.name)
+          }
+        })
         expect(Prove.proved(proof), Prove.render(proof)).toBe(true)
         expect(A.map(proof.transitions, (rule) => rule.name)).toEqual([
           "NoWritesAfterSettlement",

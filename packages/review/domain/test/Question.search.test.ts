@@ -15,6 +15,8 @@ import * as AnswerQuestion from "@beep/review-domain/Question/commands/AnswerQue
 import * as AnswerRecorded from "@beep/review-domain/Question/events/AnswerRecorded.event"
 import { LocalDateFromString } from "@beep/schema/LocalDate"
 
+import { proofResult } from "./fixtures/ProofResult.fixture.ts"
+
 const itemId = "q"
 const available = ["first", "second", "third", "fourth", "fifth"]
 const decision = (optionId: string) => RecordAnswer.cases.decided.make({ itemId, optionId })
@@ -87,10 +89,11 @@ it.effect(
 it.layer(NodeServices.layer)("Question safety", (it) => {
   it.effect(
     "proves the revision bounds across all allowed option counts",
-    () =>
+    ({ task }) =>
       Effect.gen(function* () {
         const source = new URL("../src/Question/Question.aggregate.ts", import.meta.url)
         const proof = yield* Prove.report(Question, { source })
+        Object.assign(task.meta, { modelProof: proofResult(proof) })
         expect(Prove.proved(proof), Prove.render(proof)).toBe(true)
         expect(A.map(proof.invariants, (rule) => rule.name)).toEqual(["LatestWithinMaximum"])
         expect(A.map(proof.transitions, (rule) => rule.name)).toEqual(["MaximumNeverDecreases"])

@@ -23,6 +23,7 @@ import {
 } from "@beep/review-domain"
 import { advance, nextRevision } from "@beep/review-domain/ReviewBatch/ReviewBatch.state"
 
+import { proofResult } from "./fixtures/ProofResult.fixture.ts"
 import { RevisionStep } from "./fixtures/RevisionStep.aggregate.ts"
 
 const makeClient = Layer.build(ReviewMemory).pipe(Effect.map((services) => Context.get(services, ReviewBatch)))
@@ -128,10 +129,11 @@ it.effect("accepts both UTC millisecond limits and refuses fractions and impossi
 it.layer(NodeServices.layer)("ReviewBatch exploration", (it) => {
   it.effect(
     "proves revision maxima and safe allocation with one prior counter",
-    () =>
+    ({ task }) =>
       Effect.gen(function* () {
         const source = new URL("./fixtures/RevisionStep.aggregate.ts", import.meta.url)
         const proof = yield* Prove.report(RevisionStep, { source })
+        Object.assign(task.meta, { modelProof: proofResult(proof) })
         expect(Prove.proved(proof), Prove.render(proof)).toBe(true)
         expect(A.map(proof.transitions, (rule) => rule.name)).toEqual([
           "KeepsMaximum",
@@ -143,10 +145,11 @@ it.layer(NodeServices.layer)("ReviewBatch exploration", (it) => {
   )
   it.effect(
     "proves lock safety independently of the pure revision operations",
-    () =>
+    ({ task }) =>
       Effect.gen(function* () {
         const source = new URL("../src/ReviewBatch/ReviewBatch.aggregate.ts", import.meta.url)
         const proof = yield* Prove.report(ReviewBatch, { source, opaque: [nextRevision, advance] })
+        Object.assign(task.meta, { modelProof: proofResult(proof) })
         expect(Prove.proved(proof), Prove.render(proof)).toBe(true)
         expect(A.map(proof.invariants, (rule) => rule.name)).toEqual(["LockRequiresJudgment"])
         expect(A.map(proof.transitions, (rule) => rule.name)).toEqual(["NoWritesAfterLock"])
