@@ -9,6 +9,10 @@ ordered Review choices. The identifier combines the reason with the first
 32 hexadecimal digits of the message ID’s SHA-256 digest. Existing answers
 depend on this exact format.
 
+`questionEvidence` renders the question and the ordered facts. Document
+references belong to the dated facts only. Older ledger records can lack
+mail, calendar and matter context.
+
 ## Boundaries
 
 This adapter validates the proposed choices against the Review contract.
