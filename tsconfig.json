@@ -510,9 +510,41 @@
       "@beep/test-runner": [
         "./packages/tooling/test-kit/test-runner/src/index.ts"
       ],
-      "@beep/test-runner/*": ["./packages/tooling/test-kit/test-runner/src/*"],
+      "@beep/test-runner/FastCheckRuns": [
+        "./packages/tooling/test-kit/test-runner/src/FastCheckRuns.ts"
+      ],
+      "@beep/test-runner/ImportGraph": [
+        "./packages/tooling/test-kit/test-runner/src/ImportGraph.ts"
+      ],
+      "@beep/test-runner/Layer": [
+        "./packages/tooling/test-kit/test-runner/src/Layer.ts"
+      ],
+      "@beep/test-runner/MemoryFileSystem": [
+        "./packages/tooling/test-kit/test-runner/src/MemoryFileSystem.ts"
+      ],
+      "@beep/test-runner/PropertySelection": [
+        "./packages/tooling/test-kit/test-runner/src/PropertySelection.ts"
+      ],
+      "@beep/test-runner/Registration": [
+        "./packages/tooling/test-kit/test-runner/src/Registration.ts"
+      ],
+      "@beep/test-runner/Schema": [
+        "./packages/tooling/test-kit/test-runner/src/Schema.ts"
+      ],
+      "@beep/test-runner/Vitest": [
+        "./packages/tooling/test-kit/test-runner/src/Vitest.ts"
+      ],
+      "@beep/test-runner/Vitest.errors": [
+        "./packages/tooling/test-kit/test-runner/src/Vitest.errors.ts"
+      ],
+      "@beep/test-runner/index": [
+        "./packages/tooling/test-kit/test-runner/src/index.ts"
+      ],
       "@beep/test-runner/test/Vitest": [
         "./packages/tooling/test-kit/test-runner/src/test/Vitest.test-kit.ts"
+      ],
+      "@beep/test-runner/throwInTest": [
+        "./packages/tooling/test-kit/test-runner/src/throwInTest.ts"
       ],
       "@beep/law-practice-domain/values/DocketDeadline": [
         "./packages/law-practice/domain/src/values/DocketDeadline/index.ts"
@@ -1028,11 +1060,11 @@
       "@beep/repo-gate-vitest": [
         "./packages/tooling/test-kit/repo-gate-vitest/src/index.ts"
       ],
-      "@beep/repo-gate-vitest/*": [
-        "./packages/tooling/test-kit/repo-gate-vitest/src/*"
+      "@beep/repo-gate-vitest/Vitest.reporter": [
+        "./packages/tooling/test-kit/repo-gate-vitest/src/Vitest.reporter.ts"
       ],
-      "@beep/repo-gate-vitest/internal/*": [
-        "./packages/tooling/test-kit/repo-gate-vitest/src/internal/*"
+      "@beep/repo-gate-vitest/index": [
+        "./packages/tooling/test-kit/repo-gate-vitest/src/index.ts"
       ],
       "@beep/schema/CanonicalHashSet": [
         "./packages/foundation/modeling/schema/src/CanonicalHashSet.ts"
@@ -1108,24 +1140,6 @@
       ],
       "@beep/corpus-restore/test/CorpusRestore": [
         "./packages/tooling/tool/corpus-restore/src/test/CorpusRestore.test-kit.ts"
-      ],
-      "@beep/test-runner/internal/errno": [
-        "./packages/tooling/test-kit/test-runner/src/internal/errno.ts"
-      ],
-      "@beep/test-runner/internal/faults": [
-        "./packages/tooling/test-kit/test-runner/src/internal/faults.ts"
-      ],
-      "@beep/test-runner/internal/ports": [
-        "./packages/tooling/test-kit/test-runner/src/internal/ports.ts"
-      ],
-      "@beep/test-runner/internal/seed": [
-        "./packages/tooling/test-kit/test-runner/src/internal/seed.ts"
-      ],
-      "@beep/test-runner/internal/view": [
-        "./packages/tooling/test-kit/test-runner/src/internal/view.ts"
-      ],
-      "@beep/test-runner/internal/volume": [
-        "./packages/tooling/test-kit/test-runner/src/internal/volume.ts"
       ],
       "@beep/shared-domain/identity/Epistemic/CandidateClaimId": [
         "./packages/shared/domain/src/values/CandidateClaimId.id.ts"

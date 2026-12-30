@@ -244,7 +244,7 @@ const seedEntry = Effect.fnUntraced(function* (
  * ```ts
  * import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
  * import * as Effect from "effect/Effect";
- * import { seedVolume } from "@beep/test-runner/internal/seed";
+ * import { seedVolume } from "./seed.ts";
  *
  * const handle = MemoryFileSystem.makeSync();
  * Effect.runSync(seedVolume(handle.fileSystem, { "/nested/hello.txt": "hello" }));
@@ -281,7 +281,7 @@ export const seedVolume: {
  * **Example** (Normalize a relative path)
  *
  * ```ts
- * import { normalizeAbsolute } from "@beep/test-runner/internal/seed";
+ * import { normalizeAbsolute } from "./seed.ts";
  *
  * console.log(normalizeAbsolute("a//b/../c")) // /a/c
  * ```
@@ -309,7 +309,7 @@ export const normalizeAbsolute = (path: string): string => {
  *
  * ```ts
  * import * as S from "effect/Schema";
- * import { SeedRootError } from "@beep/test-runner/internal/seed";
+ * import { SeedRootError } from "./seed.ts";
  *
  * console.log(S.is(SeedRootError)({ description: 'root must be absolute, got "repo"', subject: "repo" })); // true
  * ```
@@ -357,7 +357,7 @@ const SeedReference = S.declare((u: unknown): u is MemoryFileSystemSeed => isSee
  *
  * ```ts
  * import * as S from "effect/Schema";
- * import { AppliedSeed } from "@beep/test-runner/internal/seed";
+ * import { AppliedSeed } from "./seed.ts";
  *
  * console.log(S.is(AppliedSeed)({ seed: { "/hello.txt": "hello" }, root: undefined })); // true
  * ```
@@ -391,7 +391,7 @@ export class AppliedSeed extends S.Opaque<AppliedSeed, { readonly brand: unique 
  *
  * ```ts
  * import * as Result from "effect/Result";
- * import { applyRoot } from "@beep/test-runner/internal/seed";
+ * import { applyRoot } from "./seed.ts";
  *
  * const applied = applyRoot({ "../extra/a.ts": "hello" }, "/ws/repo");
  * console.log(Result.isSuccess(applied) ? applied.success.seed["/ws/extra/a.ts"] : applied.failure.subject) // hello
@@ -435,7 +435,7 @@ export const applyRoot: {
  * ```ts
  * import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
  * import * as Effect from "effect/Effect";
- * import { seedWith } from "@beep/test-runner/internal/seed";
+ * import { seedWith } from "./seed.ts";
  *
  * const handle = MemoryFileSystem.makeSync();
  * Effect.runSync(seedWith(handle.fileSystem, { "hello.txt": "hello" }, { root: "/repo" }));

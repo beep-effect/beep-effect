@@ -14,7 +14,7 @@ import { fallbackErrnoForTag, nodeErrno } from "./errno.ts"
  * **Example** (Recognize a symbolic link kind)
  *
  * ```ts
- * import { StatKind } from "@beep/test-runner/internal/ports";
+ * import { StatKind } from "./ports.ts";
  *
  * console.log(StatKind.make("symlink") === "symlink") // true
  * ```
@@ -90,7 +90,7 @@ const methodSyscall: { readonly [method: string]: string | undefined } = {
  * **Example** (Translate a removal syscall)
  *
  * ```ts
- * import { syscallForMethod } from "@beep/test-runner/internal/ports";
+ * import { syscallForMethod } from "./ports.ts";
  *
  * console.log(syscallForMethod("remove")) // lstat
  * ```
@@ -115,7 +115,7 @@ export const syscallForMethod = (method: string): string => methodSyscall[method
  *
  * ```ts
  * import * as Effect from "effect/Effect";
- * import { runNode } from "@beep/test-runner/internal/ports";
+ * import { runNode } from "./ports.ts";
  *
  * const value = runNode(Effect.succeed("hello"), () => ({ syscall: "open", path: "/hello.txt" }));
  * console.log(value) // hello
