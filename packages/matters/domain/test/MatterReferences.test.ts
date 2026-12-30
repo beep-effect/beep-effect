@@ -3,23 +3,28 @@ import { describe, expect, it } from "@effect/vitest"
 import { extractPracticeKgPathEvidence, extractPracticeKgReferences } from "@beep/matters-domain"
 
 describe("Matter references", () => {
-  it("keeps a cited file name from changing the folder's family or matter number", () => {
+  it("infers a family from the client folder only without an explicit key", () => {
+    const evidence = extractPracticeKgPathEvidence("Clients/Example 11111/20001US01/Filing.pdf")
+    expect(evidence.familyKeys).toEqual(["11111.20001"])
+  })
+
+  it("keeps a conflicting citation separate from the folder docket", () => {
     const path = "Clients/Example 11111/20001US01 - 11111.00053/see 22222.20003WO01 - 22222.00001.pdf"
     expect(extractPracticeKgPathEvidence(path)).toEqual({
-      attorneyMatterNumbers: ["11111.00053"],
+      attorneyMatterNumbers: ["11111.00053", "22222.00001"],
       clientNumber: "11111",
       dockets: ["20001US01"],
-      familyKeys: ["11111.20001"]
+      familyKeys: ["22222.20003"]
     })
   })
 
-  it("prefers an explicitly keyed docket folder even without a client folder", () => {
+  it("retains both explicit keys when a file cites another family", () => {
     const evidence = extractPracticeKgPathEvidence("Files\\33333.20002EP01\\see 22222.20003WO01.pdf")
     expect(evidence.clientNumber).toBeNull()
-    expect(evidence.familyKeys).toEqual(["33333.20002"])
+    expect(evidence.familyKeys).toEqual(["22222.20003", "33333.20002"])
   })
 
-  it("falls back to a keyed file name only when folders lack a docket", () => {
+  it("reads a keyed file name when folders lack a docket", () => {
     const evidence = extractPracticeKgPathEvidence("Clients/Example 11111/Misc/22222.20003WO01.pdf")
     expect(evidence.familyKeys).toEqual(["22222.20003"])
     expect(extractPracticeKgPathEvidence("Misc/20003WO01.pdf").familyKeys).toEqual([])

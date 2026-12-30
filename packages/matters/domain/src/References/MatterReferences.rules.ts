@@ -157,10 +157,9 @@ const clientFamilyKeys = (client: O.Option<string>, dockets: ReadonlyArray<strin
  *
  * **Details**
  *
- * Accepts `/` or `\\` separators. A client-keyed docket in the selected text
- * decides the matter key by itself; only when the path has none is the client
- * folder's number joined to the bare dockets. The file name is ignored when a
- * folder already names a docket, because file names often cite other matters.
+ * Prefer folder dockets. Keep explicit keys and attorney numbers from the
+ * whole path so that a conflicting citation can prevent client attribution.
+ * Only infer keys from the client folder when there is no explicit key.
  *
  * **Example** (Read a matter folder path)
  *
@@ -179,12 +178,11 @@ export const extractPracticeKgPathEvidence = (path: string): PracticeKgPathEvide
   const folders = A.join(folderSegments, "/")
   const folderDockets = bareDocketsOf(folders)
   const hasFolderDocket = A.isReadonlyArrayNonEmpty(folderDockets)
-  const evidence = hasFolderDocket ? folders : path
   const dockets = hasFolderDocket ? folderDockets : bareDocketsOf(path)
   const client = A.findFirst(folderSegments, clientOfFolder)
-  const keyed = keyedFamilyKeys(evidence)
+  const keyed = keyedFamilyKeys(path)
   return PracticeKgPathEvidence.make({
-    attorneyMatterNumbers: distinctSorted(matchesOf(attorneyMatterNumberPattern, evidence)),
+    attorneyMatterNumbers: distinctSorted(matchesOf(attorneyMatterNumberPattern, path)),
     clientNumber: O.getOrNull(client),
     dockets: distinctSorted(dockets),
     familyKeys: distinctSorted(A.isReadonlyArrayNonEmpty(keyed) ? keyed : clientFamilyKeys(client, dockets))

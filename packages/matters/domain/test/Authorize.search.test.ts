@@ -1,0 +1,60 @@
+import { expect, it } from "@effect/vitest"
+import * as A from "effect/Array"
+import * as Effect from "effect/Effect"
+import * as HashSet from "effect/HashSet"
+
+import { Target, WallPolicy, openMatterWall } from "@beep/matters-domain"
+import { MatterId } from "@beep/shared-domain/identity/LawPractice"
+import { UserId } from "@beep/shared-domain/identity/Shared"
+
+const first = MatterId.make(11)
+const second = MatterId.make(22)
+const alice = UserId.make(1)
+const bob = UserId.make(2)
+const subsets = [[], [first], [second], [first, second]]
+const choices = [undefined, first, second]
+const keys = A.map(A.cartesian(choices, choices), ([scope, family], index) => ({ key: `key-${index}`, scope, family }))
+const bindings = (namespace: "scope" | "family") =>
+  A.flatMap(keys, (row): Array<readonly [string, MatterId]> => {
+    const matter = row[namespace]
+    return matter === undefined ? [] : [[row.key, matter]]
+  })
+
+const grants = (principal: UserId, matters: ReadonlyArray<MatterId>) =>
+  A.map(matters, (matter) => ({ principal, matters: HashSet.make(matter) }))
+
+const expected = (matter: MatterId | undefined, staffed: ReadonlyArray<MatterId>) => {
+  if (matter === undefined) return { _tag: "Denied", reason: "unbound-scope" }
+  return A.contains(staffed, matter) ? { _tag: "Granted", matter } : { _tag: "Denied", reason: "not-staffed" }
+}
+
+it.effect("checks both namespaces for every pair of two-matter staffing subsets", () =>
+  Effect.gen(function* () {
+    let reads = 0
+    for (const [left, right] of A.cartesian(subsets, subsets)) {
+      const wall = yield* openMatterWall(
+        WallPolicy.make({
+          scopes: bindings("scope"),
+          families: bindings("family"),
+          grants: [...grants(alice, left), ...grants(bob, right)]
+        })
+      )
+      for (const { principal, staffed } of [
+        { principal: alice, staffed: left },
+        { principal: bob, staffed: right }
+      ]) {
+        const bulk = wall.staffedOn(principal)
+        expect(HashSet.size(bulk)).toBe(A.length(staffed))
+        for (const matter of staffed) expect(HashSet.has(bulk, matter)).toBe(true)
+        for (const { key, scope, family } of keys) {
+          const scoped = yield* wall.authorize({ principal, target: Target.cases.Scope.make({ key }) })
+          const related = yield* wall.authorize({ principal, target: Target.cases.Family.make({ key }) })
+          expect(scoped).toEqual(expected(scope, staffed))
+          expect(related).toEqual(expected(family, staffed))
+          reads += 2
+        }
+      }
+    }
+    expect(reads).toBe(576)
+  })
+)

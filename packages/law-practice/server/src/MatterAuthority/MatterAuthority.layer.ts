@@ -21,6 +21,7 @@ import { LawPrincipalId, MatterGrant, MatterScope } from "@beep/law-practice-dom
 import { GrantedScopes, LawPrincipal, MatterAccess, MatterAuthority } from "@beep/law-practice-use-cases/MatterWall"
 import { Target, WallPolicy, bindsOneMatterPerKey, openMatterWall } from "@beep/matters-domain"
 import type * as LawPractice from "@beep/shared-domain/identity/LawPractice"
+import type { UserId } from "@beep/shared-domain/identity/Shared"
 
 const $I = $LawPracticeServerId.create("MatterAuthority/MatterAuthority.layer")
 
@@ -205,23 +206,18 @@ const makeMatterAuthority = Effect.fn("MatterAuthority.make")(function* (config:
       grants: config.grants
     })
   )
-  const answered = (access: MatterAccessKind, answer: MatterAccess) =>
-    Effect.as(Effect.annotateCurrentSpan(accessAttributes(access, answer)), answer)
+  const authorize = (principal: UserId, access: MatterAccessKind, target: typeof Target.Type) =>
+    wall.authorize({ principal, target }).pipe(
+      Effect.catchTag("RpcClientError", Effect.die),
+      Effect.tap((answer) => Effect.annotateCurrentSpan(accessAttributes(access, answer)))
+    )
   return MatterAuthority.of({
-    authorize: Effect.fn("MatterAuthority.authorize")(function* (request) {
-      const answer = yield* wall.authorize({
-        principal: request.principal,
-        target: Target.cases.Scope.make({ key: request.scope })
-      })
-      return yield* answered(request.access, answer)
-    }),
-    authorizeFamily: Effect.fn("MatterAuthority.authorizeFamily")(function* (request) {
-      const answer = yield* wall.authorize({
-        principal: request.principal,
-        target: Target.cases.Family.make({ key: familySpelling(request.family) })
-      })
-      return yield* answered(request.access, answer)
-    }),
+    authorize: Effect.fn("MatterAuthority.authorize")((request) =>
+      authorize(request.principal, request.access, Target.cases.Scope.make({ key: request.scope }))
+    ),
+    authorizeFamily: Effect.fn("MatterAuthority.authorizeFamily")((request) =>
+      authorize(request.principal, request.access, Target.cases.Family.make({ key: familySpelling(request.family) }))
+    ),
     grantedScopes: Effect.fn("MatterAuthority.grantedScopes")(function* (principal) {
       const matters = wall.staffedOn(principal)
       const granted = A.filter(config.scopes, (scope) => HashSet.has(matters, scope.matter))

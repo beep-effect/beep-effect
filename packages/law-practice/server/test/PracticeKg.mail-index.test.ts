@@ -191,6 +191,24 @@ describe("practice KG mail index", () => {
     ])
   })
 
+  it("counts distinct families and keeps unknown references out of the unreferenced total", () => {
+    const result = attributePracticeKgMailIndexRows(matterTables)([
+      row("extract", "same", undefined, { subject: "11111.12345US application 16/000,001" }),
+      row("extract", "shared", undefined, { subject: "23456US" }),
+      row("extract", "unknown", undefined, { subject: "33333.20001US01" }),
+      row("extract", "weak", undefined, { subject: "11111" })
+    ])
+    expect(result.counts).toMatchObject({
+      distinctMessages: 4,
+      attributedMessages: 1,
+      ambiguousMessages: 1,
+      unreferencedMessages: 1
+    })
+    expect(A.map(result.attributions, (hit) => [hit.digest, hit.familyKey])).toStrictEqual([
+      ["mail:extract/same", "11111.12345"]
+    ])
+  })
+
   it("places distinct messages by subject, reads participants from either header set, and counts the rest", () => {
     const result = attributePracticeKgMailIndexRows(matterTables)(rows)
     expect(result.counts, "a re-exported copy in the newer tree is one message, and its first row wins").toStrictEqual(

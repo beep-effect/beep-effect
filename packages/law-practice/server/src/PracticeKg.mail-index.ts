@@ -18,8 +18,8 @@ import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
 import { $LawPracticeServerId } from "@beep/identity/packages"
-import { extractPracticeKgReferences } from "@beep/law-practice-use-cases/server"
 import { rfc5322DateFromOutlookTimestamp } from "@beep/libpff"
+import { resolveMatterSubject } from "@beep/matters-domain"
 
 import type { PracticeKgEmailParticipant } from "./PracticeKg.correspondents.ts"
 import {
@@ -29,7 +29,7 @@ import {
 } from "./PracticeKg.correspondents.ts"
 import { PracticeKgProjectionError } from "./PracticeKg.errors.ts"
 import { PracticeKgDocumentAttribution } from "./PracticeKg.families.ts"
-import { PracticeKgMatterTables, matchPracticeKgMatterReferences } from "./PracticeKg.matters.ts"
+import { PracticeKgMatterTables } from "./PracticeKg.matters.ts"
 import { readJsonlLines } from "./internal/Jsonl.ts"
 
 const $I = $LawPracticeServerId.create("PracticeKg.mail-index")
@@ -452,11 +452,10 @@ const attributionOf = (digest: string, familyKey: string): PracticeKgDocumentAtt
 
 type Placed = {
   readonly createdAt: string | null
-  readonly familyKeys: ReadonlyArray<string>
+  readonly match: ReturnType<ReturnType<typeof resolveMatterSubject>>
   readonly key: string
   readonly messageId: O.Option<string>
   readonly parsed: ParsedParticipants
-  readonly referenced: boolean
 }
 
 type Attributed = Placed & { readonly familyKey: string }
@@ -464,9 +463,7 @@ type Attributed = Placed & { readonly familyKey: string }
 const byKey = Order.mapInput(Order.String, (placed: Attributed) => placed.key)
 
 const attributedOf = (placed: Placed): O.Option<Attributed> =>
-  A.length(placed.familyKeys) === 1
-    ? O.map(A.head(placed.familyKeys), (familyKey) => ({ ...placed, familyKey }))
-    : O.none()
+  placed.match._tag === "Unique" ? O.some({ ...placed, familyKey: placed.match.familyKey }) : O.none()
 
 const natural = (value: number): number => S.Natural.make(value)
 
@@ -509,7 +506,7 @@ const natural = (value: number): number => S.Natural.make(value)
 export const attributePracticeKgMailIndexRows = (
   tables: PracticeKgMatterTables
 ): ((rows: ReadonlyArray<PracticeKgMailIndexRow>) => PracticeKgMailIndexMessages) => {
-  const match = matchPracticeKgMatterReferences(tables)
+  const resolve = resolveMatterSubject(tables)
   return (rows) => {
     const seen = MutableHashSet.empty<string>()
     const distinct = A.filter(rows, (row) => {
@@ -518,17 +515,13 @@ export const attributePracticeKgMailIndexRows = (
       MutableHashSet.add(seen, key)
       return fresh
     })
-    const placed = A.map(distinct, (row): Placed => {
-      const references = extractPracticeKgReferences(subjectOf(row))
-      return {
-        createdAt: createdAtOf(row),
-        familyKeys: A.dedupe(A.map(match(references), (hit) => hit.familyKey)),
-        key: messageKeyOf(row),
-        messageId: messageIdOf(row),
-        parsed: participantsOfRow(row),
-        referenced: A.isReadonlyArrayNonEmpty(references)
-      }
-    })
+    const placed = A.map(distinct, (row): Placed => ({
+      createdAt: createdAtOf(row),
+      match: resolve(subjectOf(row)),
+      key: messageKeyOf(row),
+      messageId: messageIdOf(row),
+      parsed: participantsOfRow(row)
+    }))
     const attributed = A.sort(A.getSomes(A.map(placed, attributedOf)), byKey)
     const messages = A.map(attributed, (message) =>
       PracticeKgEmailMessage.make({
@@ -544,15 +537,15 @@ export const attributePracticeKgMailIndexRows = (
     return PracticeKgMailIndexMessages.make({
       attributions: A.map(attributed, (message) => attributionOf(message.key, message.familyKey)),
       counts: PracticeKgMailIndexCounts.make({
-        ambiguousMessages: natural(A.length(A.filter(placed, (message) => A.length(message.familyKeys) > 1))),
+        ambiguousMessages: natural(A.countBy(placed, (message) => message.match._tag === "Ambiguous")),
         attributedMessages: natural(A.length(attributed)),
         attributedWithoutAddress: natural(
-          A.length(A.filter(attributed, (message) => !A.isReadonlyArrayNonEmpty(message.parsed.participants)))
+          A.countBy(attributed, (message) => A.isReadonlyArrayEmpty(message.parsed.participants))
         ),
         distinctMessages: natural(A.length(distinct)),
         exchangeAddressesDropped: natural(A.reduce(attributed, 0, (total, message) => total + message.parsed.dropped)),
         rows: natural(A.length(rows)),
-        unreferencedMessages: natural(A.length(A.filter(placed, (message) => !message.referenced)))
+        unreferencedMessages: natural(A.countBy(placed, (message) => message.match._tag === "Unreferenced"))
       }),
       messages
     })

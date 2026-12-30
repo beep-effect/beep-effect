@@ -21,6 +21,9 @@
       "path": "../domain/tsconfig.json"
     },
     {
+      "path": "../../matters/contract/tsconfig.json"
+    },
+    {
       "path": "../../matters/domain/tsconfig.json"
     },
     {

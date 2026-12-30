@@ -17,7 +17,7 @@ import * as S from "effect/Schema"
 
 import { DuckDb, DuckDbConnectionOptions } from "@beep/duckdb"
 import { $LawPracticeServerId } from "@beep/identity/packages"
-import { PracticeKgMatterLookup, PracticeKgMatterLookupError } from "@beep/law-practice-use-cases/server"
+import { PracticeKgMatterLookup, PracticeKgMatterLookupError } from "@beep/matters-contract"
 import { SchemaUtils } from "@beep/schema"
 
 import { PracticeKgBundle, PracticeKgBundleContext } from "./PracticeKg.host.ts"

@@ -88,3 +88,25 @@ and exactly five lets the verifier check both branches. Keep the concrete
 search alongside the proof. Generated uppercase choice IDs fail the real
 lowercase schema and the solver cannot construct every calendar day.
 A passing symbolic result alone does not verify executable examples.
+
+## 2026-12-29 · Check runtime obligations when adding a workspace
+
+On #4116, the CLI coverage test found that the new Matters contract ran
+under both Bun and Node but was missing from `test/fixtures/runtime-obligations.json`.
+This stopped the coverage job before it compared results. Have
+`beep create-package` prompt for a review of runtime obligations and run
+the focused assertion against the generated workspace before publishing.
+
+## 2026-12-29 · Check the consuming authority when moving a query
+
+The focused access tests passed, but package verification for the practice
+server reported TS2322 on both reads. Alchemy's in-process client adds
+RpcClientError to the query even when its handler cannot fail. Check the
+consumer's error channel alongside the domain package before moving a port.
+
+## 2026-12-29 · Include catalog attribution in path parser checks
+
+The focused parser tests passed while the server audit failed at
+`PracticeKg.families.test.ts`. Ignoring a filename citation changed an
+unresolved client to the folder client. Run the folded-row attribution
+fixtures alongside the parser tests whenever changing evidence precedence.

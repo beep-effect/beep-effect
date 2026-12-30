@@ -54,6 +54,7 @@
     "@beep/law-practice-use-cases": "workspace:^",
     "@beep/libpff": "workspace:^",
     "@beep/m365": "workspace:^",
+    "@beep/matters-contract": "workspace:^",
     "@beep/matters-domain": "workspace:^",
     "@beep/mcp-kit": "workspace:^",
     "@beep/pglite": "workspace:^",

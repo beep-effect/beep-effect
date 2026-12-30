@@ -34,6 +34,7 @@
     "@beep/lint-rules",
     "@beep/m365",
     "@beep/m365-mcp",
+    "@beep/matters-contract",
     "@beep/matters-domain",
     "@beep/mcp-kit",
     "@beep/mcpb-kit",

@@ -7,3 +7,10 @@ export {
   practiceKgDocketCountryCodes
 } from "./References/MatterReferences.rules.ts"
 export { PracticeKgPathEvidence } from "./References/values/PracticeKgPathEvidence.value.ts"
+export {
+  classifyMatterMatches,
+  normalizeMatterReference,
+  storedPatentDigits
+} from "./References/LookupReference.rules.ts"
+export { matchPracticeKgMatterReferences, resolveMatterSubject } from "./References/MatchReferences.rules.ts"
+export { PracticeKgMatterReferenceHit } from "./References/values/PracticeKgMatterReferenceHit.value.ts"

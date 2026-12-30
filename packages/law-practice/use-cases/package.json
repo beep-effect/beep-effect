@@ -54,6 +54,7 @@
   "dependencies": {
     "@beep/identity": "workspace:^",
     "@beep/law-practice-domain": "workspace:^",
+    "@beep/matters-contract": "workspace:^",
     "@beep/matters-domain": "workspace:^",
     "@beep/mcp-kit": "workspace:^",
     "@beep/schema": "workspace:^",

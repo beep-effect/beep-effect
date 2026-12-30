@@ -821,6 +821,12 @@
   "@beep/intake-host/*": [
     "./packages/intake/host/src/*"
   ],
+  "@beep/matters-contract": [
+    "./packages/matters/contract/src/index.ts"
+  ],
+  "@beep/matters-contract/*": [
+    "./packages/matters/contract/src/*"
+  ],
   "@beep/matters-domain": [
     "./packages/matters/domain/src/index.ts"
   ],

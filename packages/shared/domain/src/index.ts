@@ -80,3 +80,5 @@ export * as Shared from "./identity/Shared/index.ts"
  * @since 0.0.0
  */
 export * as ClaimLifecycle from "./values/ClaimLifecycle/index.ts"
+export { KgAttributionSource } from "./values/KgAttributionSource.schema.ts"
+export { PracticeKgEpistemicStatus } from "./values/PracticeKgEpistemicStatus.schema.ts"
