@@ -13,7 +13,7 @@
 
 import * as A from "effect/Array"
 import * as Effect from "effect/Effect"
-import { pipe } from "effect/Function"
+import { constant, pipe } from "effect/Function"
 import * as Graph from "effect/Graph"
 import * as HashMap from "effect/HashMap"
 import * as HashSet from "effect/HashSet"
@@ -369,6 +369,54 @@ export class DependencyGraph extends S.Class<DependencyGraph, { readonly brand: 
       return O.isNone(dependents)
         ? Effect.fail(PackageNotFoundError.make({ packageName: name, available: this.names }))
         : Effect.succeed(A.sort(A.fromIterable(dependents.value), Str.Order))
+    }
+  )
+
+  /**
+   * Return a shortest path from a consumer to a dependency, including both endpoints.
+   *
+   * **Details**
+   *
+   * A package reaches itself. Two known packages with no directed path give
+   * `None`. An unknown endpoint fails with `PackageNotFoundError` so callers
+   * can distinguish incomplete workspace information from independence.
+   *
+   * **Example** (Explain a transitive dependency)
+   *
+   * ```ts
+   * import { DependencyGraph, WorkspacePackage } from "@beep/repo-workspaces"
+   * import * as Effect from "effect/Effect"
+   * import * as O from "effect/Option"
+   *
+   * const pkg = (name: string, dependencies: Record<string, string> = {}) =>
+   *   WorkspacePackage.make({
+   *     name, dependencies, path: "/repo/" + name, relativePath: name,
+   *     packageJsonPath: "/repo/" + name + "/package.json", workspaceRoot: "/repo"
+   *   })
+   * const graph = DependencyGraph.make({
+   *   packages: [pkg("app", { host: "workspace:*" }), pkg("host", { domain: "workspace:*" }), pkg("domain")]
+   * })
+   * const route = Effect.runSync(graph.dependencyPath("app", "domain"))
+   * console.log(O.getOrThrow(route).join(" -> ")) // app -> host -> domain
+   * ```
+   *
+   * @category queries
+   */
+  readonly dependencyPath = Effect.fn("DependencyGraph.dependencyPath")(
+    (consumer: string, dependency: string): Effect.Effect<O.Option<ReadonlyArray<string>>, PackageNotFoundError> => {
+      const { graph, names } = materialize(this.#index())
+      const endpoint = (name: string) =>
+        Effect.fromOption(
+          Graph.findNode(graph, (candidate) => candidate === name),
+          () => PackageNotFoundError.make({ packageName: name, available: names })
+        )
+      return Effect.gen(function* () {
+        const source = yield* endpoint(consumer)
+        const target = yield* endpoint(dependency)
+        return O.map(Graph.dijkstra(graph, { source, target, cost: constant(1) }), ({ path }) =>
+          A.map(path, (index) => O.getOrThrow(A.get(names, index)))
+        )
+      })
     }
   )
 
