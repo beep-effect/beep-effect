@@ -1,4 +1,3 @@
-import * as A from "effect/Array"
 import { dual } from "effect/Function"
 import * as Num from "effect/Number"
 import * as R from "effect/Result"
@@ -6,7 +5,7 @@ import * as S from "effect/Schema"
 
 import * as Domain from "@alchemy.run/domain"
 
-import { EpochMillis, QuestionOptionId, RecordAnswer } from "@beep/review-contract"
+import { EpochMillis, QuestionOptionIds, RecordAnswer } from "@beep/review-contract"
 
 import { validateAnswer } from "../AnswerQuestion.rules.ts"
 import { AnswerRevisionExhausted } from "../AnswerRevisionExhausted.rejection.ts"
@@ -15,21 +14,15 @@ import { QuestionNotFound } from "../QuestionNotFound.rejection.ts"
 import { UnknownQuestionOption } from "../UnknownQuestionOption.rejection.ts"
 import * as AnswerRecorded from "../events/AnswerRecorded.event.ts"
 
-const ids = S.Array(QuestionOptionId)
-const options = S.Union([
-  ids.check(S.isMinLength(2), S.isMaxLength(4)),
-  ids.check(S.isMinLength(5), S.isMaxLength(5))
-]).check(
-  S.makeFilter((choices) => A.length(A.dedupe(choices)) === A.length(choices), {
-    message: "Expected distinct question options."
-  })
-)
-
 /** The trusted host supplies the authorized question and clock. Only the answer comes from the submitter.
  * @category commands
  */
 export class Command extends Domain.Command("AnswerQuestion", {
-  input: { question: S.Struct({ itemId: S.NonEmptyString, options }), answer: RecordAnswer, recordedAt: EpochMillis },
+  input: {
+    question: S.Struct({ itemId: S.NonEmptyString, options: QuestionOptionIds }),
+    answer: RecordAnswer,
+    recordedAt: EpochMillis
+  },
   events: [AnswerRecorded.Event],
   rejects: [QuestionNotFound, UnknownQuestionOption, AnswerRevisionExhausted]
 }) {}
