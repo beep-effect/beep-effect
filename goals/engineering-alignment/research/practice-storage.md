@@ -182,14 +182,17 @@ lock before import, after the journal accepts a withdrawal and after the
 replacement process publishes the sealed file and dies by SIGKILL.
 The fixture then interrupts the service fiber and starts the service again
 in the same process with a fresh HTTP server on a different port. A second
-authenticated client requests the same lock there. Both clients must receive
-the exact storage error above while the claim remains intact. Sealing also
-fences the SQLite writer.
+authenticated client requests the same lock there. A separate Bun process
+then starts the service against the same temporary directory with only the
+hub enabled. All three clients must receive the exact storage error above
+while the claim remains intact. Sealing also fences the SQLite writer.
 
 Once the fixture releases the claim, the second client retries successfully.
 The file must contain the original revision 7, the exported withdrawal at
 revision 8 and its lock at revision 9. The lock preserves the withdrawal's
 recording time. The service releases its claim after appending.
+Another fresh Bun process must report that batch A is locked and leave
+the file byte for byte unchanged.
 
 ## Restart at the replacement boundary
 
@@ -213,7 +216,6 @@ verify the result and compare the backup with the original bytes.
 ## Remaining verification
 
 The fixture coordinates both stores directly. The running service still
-uses the file queue. Verify writer selection at the service boundary,
-refusal on each reconciliation discrepancy and a cold process restart
-after an interrupted replacement. The synthetic rename alone does not prove durability
-across power loss.
+uses the file queue. Verify writer selection at the service boundary
+and refusal on each reconciliation discrepancy. The synthetic rename alone
+does not prove durability across power loss.

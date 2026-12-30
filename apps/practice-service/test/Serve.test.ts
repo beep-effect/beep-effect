@@ -5,8 +5,9 @@
  * synthetic.
  */
 
+import * as NodeURL from "node:url"
+
 import * as BunChildProcessSpawner from "@effect/platform-bun/BunChildProcessSpawner"
-import * as BunHttpServer from "@effect/platform-bun/BunHttpServer"
 import { describe, expect } from "@effect/vitest"
 import * as A from "effect/Array"
 import * as ConfigProvider from "effect/ConfigProvider"
@@ -14,18 +15,17 @@ import * as Effect from "effect/Effect"
 import * as Fiber from "effect/Fiber"
 import * as FileSystem from "effect/FileSystem"
 import * as Layer from "effect/Layer"
-import * as Match from "effect/Match"
 import * as O from "effect/Option"
 import * as Path from "effect/Path"
 import * as Ref from "effect/Ref"
 import * as Runtime from "effect/Runtime"
 import * as S from "effect/Schema"
+import * as Stream from "effect/Stream"
 import * as Str from "effect/String"
 import * as Digest from "effect/crypto/Digest"
 import * as FetchHttpClient from "effect/http/FetchHttpClient"
 import * as HttpClient from "effect/http/HttpClient"
-import * as HttpRouter from "effect/http/HttpRouter"
-import * as HttpServer from "effect/http/HttpServer"
+import * as ChildProcess from "effect/process/ChildProcess"
 import * as Reactivity from "effect/reactivity/Reactivity"
 import * as TestClock from "effect/testing/TestClock"
 
@@ -46,7 +46,7 @@ import { it } from "@beep/test-runner"
 
 import { serve } from "@/Serve"
 import type { ReviewHubConfig } from "@/hub/Config"
-import { TAILSCALE_LOGIN_HEADER, makeReviewHubLayer } from "@/hub/Layer"
+import { TAILSCALE_LOGIN_HEADER } from "@/hub/Layer"
 
 import { FIXTURE_THUMBPRINT, fixtureEnv } from "./docket/support/Config.ts"
 import { FakeM365, FakeM365Layer } from "./docket/support/FakeM365.ts"
@@ -58,27 +58,26 @@ import {
   dryRunPipelineLayer
 } from "./docket/support/Pipeline.ts"
 import { readStatus } from "./docket/support/StatusFile.ts"
-import { Platform, expectVerdictStoreUnavailable } from "./hub/Hub.fixture.ts"
+import { Platform, expectVerdictStoreUnavailable, hubError } from "./hub/Hub.fixture.ts"
 import { asleepUntil, eventually } from "./support/Eventually.ts"
+import {
+  API_TOKEN,
+  ATTORNEY,
+  dataDirectoryEnv,
+  endpoint,
+  hubEnv,
+  hubOnTestServer,
+  testServer
+} from "./support/HubServer.ts"
 import { interruptReplacement } from "./support/InterruptReplacement.ts"
 import { CapturedLogs, CapturedLogsLayer } from "./support/Logs.ts"
 import { journal, snapshot } from "./support/VerdictJournal.ts"
 
-const API_TOKEN = "synthetic-test-token-with-32-characters"
-const ATTORNEY = "attorney@example.test"
 const FIVE_MINUTES = 300_000
 const HALF_A_MINUTE = 30_000
 const NOTHING_SERVED = 503
 const LOOP_STOPPED = "practice service loop stopped"
 const DOCKET_STOPPED = { level: "Error", parts: [LOOP_STOPPED, { loop: "docket-intake" }] }
-
-const dataDirectoryEnv = { PRACTICE_REVIEW_HUB_DATA_DIR: "/fixture/review-hub" }
-
-const hubEnv = {
-  ...dataDirectoryEnv,
-  PRACTICE_REVIEW_HUB_ALLOWED_LOGINS: ATTORNEY,
-  PRACTICE_REVIEW_HUB_API_TOKEN: API_TOKEN
-}
 
 const docketEnv = { ...fixtureEnv, PRACTICE_SERVICE_DOCKET_INTAKE: "true" }
 
@@ -94,8 +93,6 @@ const noticeEnv = {
   PRACTICE_SERVICE_NOTICE: "true"
 }
 
-const testServer = BunHttpServer.layerServer({ disablePreemptiveShutdown: true, hostname: "127.0.0.1", port: 0 })
-
 const serveLayer = (env: Readonly<Record<string, string>>) =>
   Layer.mergeAll(
     PipelineLayer,
@@ -107,12 +104,6 @@ const serveLayer = (env: Readonly<Record<string, string>>) =>
     testServer,
     ConfigProvider.layer(ConfigProvider.fromUnknown(env))
   )
-
-const hubOnTestServer = (config: ReviewHubConfig) =>
-  HttpRouter.serve(makeReviewHubLayer(config.allowedLogins, config.apiToken), {
-    disableListenLog: true,
-    disableLogger: true
-  })
 
 const retryingHub = (starts: Ref.Ref<number>) => {
   const firstStartFails = Ref.updateAndGet(starts, (count) => count + 1).pipe(
@@ -150,23 +141,14 @@ const needsReview = DocketLedgerRecord.make({
   receivedAt: "2030-01-09T09:00:00.000Z"
 })
 
-const endpoint = Effect.map(HttpServer.HttpServer, (server) =>
-  Match.value(server.address).pipe(
-    Match.tag("InetAddressV4", "InetAddressV6", ({ port }) => `http://127.0.0.1:${port}/mcp`),
-    Match.orElse(() => "http://127.0.0.1:0/mcp")
-  )
-)
-
-const hubAnswers = Effect.gen(function* () {
-  const url = yield* endpoint
-  yield* eventually(Effect.map(HttpClient.get(url), ({ status }) => status !== NOTHING_SERVED))
-})
+const waitForHub = (url: string) =>
+  eventually(Effect.map(HttpClient.get(url), ({ status }) => status !== NOTHING_SERVED))
+const hubAnswers = Effect.flatMap(endpoint, waitForHub)
 
 const decodeOpenItems = S.decodeUnknownEffect(OpenItems)
 
-const connectHub = Effect.gen(function* () {
-  yield* hubAnswers
-  const url = yield* endpoint
+const connectAt = Effect.fn("test.connectAt")(function* (url: string) {
+  yield* waitForHub(url)
   const protocol = yield* Layer.build(
     layerProtocolHttp(
       McpHttpProtocolOptions.make({
@@ -177,6 +159,19 @@ const connectHub = Effect.gen(function* () {
   )
   return yield* connect.pipe(Effect.provideContext(protocol))
 })
+
+const connectHub = Effect.flatMap(endpoint, connectAt)
+
+const decodeHubUrl = S.decodeEffect(S.String.check(S.isPattern(/^http:\/\/127\.0\.0\.1:[1-9][0-9]{0,4}\/mcp$/)))
+const coldHubFile = NodeURL.fileURLToPath(new URL("./support/ColdHub.child.ts", import.meta.url))
+const coldLock = Effect.fn("test.coldLock")(function* (cwd: string) {
+  const child = yield* ChildProcess.make("bun", [coldHubFile], { cwd, stdout: "pipe", stderr: "inherit" })
+  const marker = yield* child.stdout.pipe(Stream.decodeText(), Stream.splitLines, Stream.runHead)
+  const line = yield* Effect.fromOption(marker)
+  const url = yield* decodeHubUrl(line)
+  const { rpc } = yield* connectAt(url)
+  return yield* rpc["tools/call"]({ name: "review_lock_batch", arguments: { batchId: "A" } })
+}, Effect.scoped)
 
 const openItemIds = Effect.gen(function* () {
   const { rpc } = yield* connectHub
@@ -346,6 +341,8 @@ describe("@beep/practice-service serve", () => {
         const retry = reconnected.rpc["tools/call"]({ name: "review_lock_batch", arguments: { batchId: "A" } })
         const deniedAgain = yield* retry
         yield* expectVerdictStoreUnavailable(deniedAgain)
+        const coldDenied = yield* coldLock(dir)
+        yield* expectVerdictStoreUnavailable(coldDenied)
         const retained = yield* fs.readFileString(claim)
         expect(retained).toBe("synthetic handover")
         const restored = yield* fs.readFileString(file)
@@ -359,6 +356,11 @@ describe("@beep/practice-service serve", () => {
         expect(saved).toBe(
           `${restored}{"itemId":"kg-answer:1","batchId":"A","verdict":"withdrawn","revision":9,"recordedAt":400,"lockedAt":30000}\n`
         )
+        const coldRetry = yield* coldLock(dir)
+        const locked = yield* hubError(coldRetry)
+        expect(locked).toStrictEqual({ code: "locked", message: "Review batch A is locked." })
+        const reopened = yield* fs.readFileString(file)
+        expect(reopened).toBe(saved)
         const released = yield* fs.exists(claim)
         expect(released).toBe(false)
         const attempts = yield* Ref.get(starts)
