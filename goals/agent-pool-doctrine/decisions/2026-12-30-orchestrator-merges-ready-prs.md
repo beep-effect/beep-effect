@@ -16,7 +16,11 @@ He chose "Orchestrator merges all (Recommended)":
 - A PR with the label `owner-merge-hold`, a draft and a PR with an open review thread stay open.
 - The gate does not change: `bun run beep pr merge <n> --head <sha>` decides, and nothing overrides a hold.
 
-This amends R19.1 only. R19.2 to R19.5 stay as they are in
+The option read "Same as inventory-import". There the orchestrator watches each open PR until it merges, so it does that
+here too.
+
+This amends R19.1, and the part of R19.3 that kept the orchestrator from watching a PR with an active owner. Owners still
+write to it only about a blocker. R19.2, R19.4 and R19.5 stay as they are in
 `goals/agent-pool-doctrine/history/2026-12-25-owners-merge.md`. PRs of one goal still merge one at a time, and the
 siblings merge `main` in between (B4 of 2026-11-05).
 
