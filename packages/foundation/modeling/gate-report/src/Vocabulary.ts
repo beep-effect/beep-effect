@@ -39,7 +39,6 @@ const $I = $GateReportId.create("Vocabulary")
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const ItemOutcome = LiteralKit(["passed", "failed", "warned", "skipped"]).pipe(
   $I.annoteSchema("ItemOutcome", {
@@ -49,7 +48,6 @@ export const ItemOutcome = LiteralKit(["passed", "failed", "warned", "skipped"])
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type ItemOutcome = typeof ItemOutcome.Type
 
@@ -70,7 +68,6 @@ export type ItemOutcome = typeof ItemOutcome.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const RunReason = LiteralKit(["passed", "failed", "errored", "cancelled"]).pipe(
   $I.annoteSchema("RunReason", {
@@ -80,7 +77,6 @@ export const RunReason = LiteralKit(["passed", "failed", "errored", "cancelled"]
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type RunReason = typeof RunReason.Type
 
@@ -109,10 +105,9 @@ const reasonOrder: Order.Order<RunReason> = Order.mapInput(Order.Number, (reason
  * console.log(worstReason([])); // passed
  * ```
  *
- * @param reasons - The reasons of the runs folded together.
- * @returns The worst of them, or `passed` when there is none.
+ * Returns the worst reason across the combined runs, or `passed` for an empty collection.
+ *
  * @category domain-logic
- * @since 0.0.0
  */
 export const worstReason = (reasons: ReadonlyArray<RunReason>): RunReason =>
   A.reduce(reasons, "passed" as RunReason, Order.max(reasonOrder))
@@ -134,7 +129,6 @@ export const worstReason = (reasons: ReadonlyArray<RunReason>): RunReason =>
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const RunOutcome = LiteralKit([
   "all-pass",
@@ -150,7 +144,6 @@ export const RunOutcome = LiteralKit([
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type RunOutcome = typeof RunOutcome.Type
 
@@ -171,7 +164,6 @@ export type RunOutcome = typeof RunOutcome.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const RunShape = LiteralKit(["item", "unit", "package", "workspace"]).pipe(
   $I.annoteSchema("RunShape", {
@@ -181,7 +173,6 @@ export const RunShape = LiteralKit(["item", "unit", "package", "workspace"]).pip
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type RunShape = typeof RunShape.Type
 
@@ -200,7 +191,6 @@ export type RunShape = typeof RunShape.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const FailureKind = LiteralKit(["assertion", "timeout", "load", "hook", "unhandled"]).pipe(
   $I.annoteSchema("FailureKind", {
@@ -210,7 +200,6 @@ export const FailureKind = LiteralKit(["assertion", "timeout", "load", "hook", "
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type FailureKind = typeof FailureKind.Type
 
@@ -231,7 +220,6 @@ export type FailureKind = typeof FailureKind.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const HistoryLabel = LiteralKit(["introduced-on-lane", "red-on-main", "persistent", "flaky", "recovered"]).pipe(
   $I.annoteSchema("HistoryLabel", {
@@ -241,7 +229,6 @@ export const HistoryLabel = LiteralKit(["introduced-on-lane", "red-on-main", "pe
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type HistoryLabel = typeof HistoryLabel.Type
 
@@ -255,7 +242,6 @@ export type HistoryLabel = typeof HistoryLabel.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const ItemKind = LiteralKit(["test", "diagnostic", "step"]).pipe(
   $I.annoteSchema("ItemKind", {
@@ -265,7 +251,6 @@ export const ItemKind = LiteralKit(["test", "diagnostic", "step"]).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type ItemKind = typeof ItemKind.Type
 
@@ -281,7 +266,6 @@ export type ItemKind = typeof ItemKind.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const UnitKind = LiteralKit(["package", "file", "job"]).pipe(
   $I.annoteSchema("UnitKind", {
@@ -291,7 +275,6 @@ export const UnitKind = LiteralKit(["package", "file", "job"]).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type UnitKind = typeof UnitKind.Type
 
@@ -307,7 +290,6 @@ export type UnitKind = typeof UnitKind.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const Severity = LiteralKit(["error", "warning", "note"]).pipe(
   $I.annoteSchema("Severity", {
@@ -317,7 +299,6 @@ export const Severity = LiteralKit(["error", "warning", "note"]).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type Severity = typeof Severity.Type
 
@@ -331,7 +312,6 @@ export type Severity = typeof Severity.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const CoverageMetric = LiteralKit(["lines", "branches", "functions", "statements"]).pipe(
   $I.annoteSchema("CoverageMetric", {
@@ -341,7 +321,6 @@ export const CoverageMetric = LiteralKit(["lines", "branches", "functions", "sta
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type CoverageMetric = typeof CoverageMetric.Type
 
@@ -355,7 +334,6 @@ export type CoverageMetric = typeof CoverageMetric.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const OutputStream = LiteralKit(["stdout", "stderr"]).pipe(
   $I.annoteSchema("OutputStream", {
@@ -365,6 +343,5 @@ export const OutputStream = LiteralKit(["stdout", "stderr"]).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type OutputStream = typeof OutputStream.Type

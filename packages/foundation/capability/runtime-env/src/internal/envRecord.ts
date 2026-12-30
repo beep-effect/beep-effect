@@ -36,7 +36,6 @@ const isNonEmpty = (value: string | undefined): value is string => value !== und
  * ```
  *
  * @category normalization
- * @since 0.0.0
  */
 export const normalizeEnv = (record: Env): Env =>
   R.fromEntries(A.filter(R.toEntries(record), ([, value]) => isNonEmpty(value)))
@@ -61,7 +60,6 @@ export const normalizeEnv = (record: Env): Env =>
  * ```
  *
  * @category parsing
- * @since 0.0.0
  */
 export const readEnv = (keys: ReadonlyArray<string>): Effect.Effect<Env> =>
   Effect.forEach(
@@ -98,7 +96,6 @@ export const readEnv = (keys: ReadonlyArray<string>): Effect.Effect<Env> =>
  * ```
  *
  * @category guards
- * @since 0.0.0
  */
 export const isConfigProvider = (
   source: Env | ConfigProvider.ConfigProvider

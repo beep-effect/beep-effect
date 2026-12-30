@@ -40,9 +40,7 @@ const $I = $XdgId.create("Xdg")
  * console.log(S.is(XdgPlatform)("win32")); // true
  * ```
  *
- * @public
  * @category schemas
- * @since 0.0.0
  */
 export const XdgPlatform = LiteralKit([
   "aix",
@@ -61,9 +59,7 @@ export const XdgPlatform = LiteralKit([
 /**
  * The decoded form of {@link (XdgPlatform:variable)}.
  *
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export type XdgPlatform = typeof XdgPlatform.Type
 
@@ -90,9 +86,7 @@ export type XdgPlatform = typeof XdgPlatform.Type
  * console.log(platform); // win32
  * ```
  *
- * @public
  * @category services
- * @since 0.0.0
  */
 export const currentPlatform: Effect.Effect<XdgPlatform> = Effect.map(
   HostProcessPlatform,
@@ -116,9 +110,7 @@ export const currentPlatform: Effect.Effect<XdgPlatform> = Effect.map(
  * console.log(error.message); // The HOME environment variable is not set to an absolute path
  * ```
  *
- * @public
  * @category errors
- * @since 0.0.0
  */
 export class XdgEnvError extends S.TaggedError<XdgEnvError, { readonly brand: unique symbol }>($I`XdgEnvError`)(
   "XdgEnvError",
@@ -149,8 +141,6 @@ export class XdgEnvError extends S.TaggedError<XdgEnvError, { readonly brand: un
    * const error = XdgEnvError.make({ variable: "HOME", cause: "missing environment value" });
    * console.log(error.message); // The HOME environment variable is not set to an absolute path
    * ```
-   *
-   * @since 0.0.0
    */
   override get message(): string {
     return `The ${this.variable} environment variable is not set to an absolute path`
@@ -178,9 +168,7 @@ export class XdgEnvError extends S.TaggedError<XdgEnvError, { readonly brand: un
  * console.log(paths.configDirs.join(":")); // /etc/xdg
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class XdgPaths extends S.Opaque<XdgPaths, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -261,9 +249,7 @@ const splitDirs: {
  * console.log(home); // /home/test
  * ```
  *
- * @public
  * @category services
- * @since 0.0.0
  */
 export class Xdg extends Context.Service<Xdg, XdgPaths>()($I`Xdg`) {
   /**
@@ -302,7 +288,6 @@ export class Xdg extends Context.Service<Xdg, XdgPaths>()($I`Xdg`) {
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layer: Layer.Layer<Xdg, XdgEnvError> = Layer.effect(
     Xdg,
@@ -367,7 +352,6 @@ export class Xdg extends Context.Service<Xdg, XdgPaths>()($I`Xdg`) {
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   static layerFrom(paths: XdgPaths): Layer.Layer<Xdg> {
     return Layer.succeed(Xdg, paths)

@@ -187,7 +187,6 @@ const forced = (value: string): ColorLevel =>
  * ```
  *
  * @category parsing
- * @since 0.0.0
  */
 export const colorDepth: {
   (isTTY: boolean): (env: Env) => ColorLevel
@@ -210,7 +209,6 @@ export const colorDepth: {
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const colorKeys: ReadonlyArray<string> = [
   "FORCE_COLOR",

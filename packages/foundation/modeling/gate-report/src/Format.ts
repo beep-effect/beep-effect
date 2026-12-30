@@ -23,7 +23,6 @@ import { ItemKind } from "./Vocabulary.ts"
  * ```
  *
  * @category formatting
- * @since 0.0.0
  */
 export const plural = (input: { readonly count: number; readonly one: string; readonly other: string }): string =>
   `${input.count} ${input.count === 1 ? input.one : input.other}`
@@ -59,7 +58,6 @@ const secondsOrMinutes = (ms: number): string => {
  * ```
  *
  * @category formatting
- * @since 0.0.0
  */
 export const formatDuration = (ms: number): string => {
   const rounded = Math.round(ms)
@@ -81,7 +79,6 @@ const UNITS = ["B", "KB", "MB", "GB"] as const
  * ```
  *
  * @category formatting
- * @since 0.0.0
  */
 export const formatBytes = (bytes: number): string => {
   const exponent = Math.min(UNITS.length - 1, bytes < 1024 ? 0 : Math.floor(Math.log(bytes) / Math.log(1024)))
@@ -148,7 +145,6 @@ const stepParts = (totals: Totals): ReadonlyArray<string> =>
  * ```
  *
  * @category formatting
- * @since 0.0.0
  */
 export const formatCounts = (input: { readonly totals: Totals; readonly itemKind: ItemKind }): string =>
   A.join(

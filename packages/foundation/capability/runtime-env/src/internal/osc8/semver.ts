@@ -43,9 +43,10 @@ const components = (version: string): O.Option<ReadonlyArray<number>> =>
  * console.log(compareSemver("unknown", "3.1.0")) // 0
  * ```
  *
- * @returns Negative if `a` is less than `b`, positive if `a` is greater than `b`, 0 if equal or malformed.
+ * Returns a negative number when `a` precedes `b`, a positive number when it follows, and zero for
+ * equal or malformed versions.
+ *
  * @category utilities
- * @since 0.0.0
  */
 export const compareSemver: {
   (b: string): (a: string) => number
@@ -81,7 +82,6 @@ export const compareSemver: {
  * ```
  *
  * @category parsing
- * @since 0.0.0
  */
 export const parseVteVersion = (raw: string | undefined): O.Option<string> =>
   O.map(
@@ -113,6 +113,5 @@ export const parseVteVersion = (raw: string | undefined): O.Option<string> =>
  *
  * @see {@link parseVteVersion} for the shared parser and its permissive input handling.
  * @category parsing
- * @since 0.0.0
  */
 export const parseKonsoleVersion = parseVteVersion

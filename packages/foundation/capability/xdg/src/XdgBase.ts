@@ -30,9 +30,7 @@ const $I = $XdgId.create("XdgBase")
  * console.log(S.is(XdgBaseKind)("state")); // true
  * ```
  *
- * @public
  * @category schemas
- * @since 0.0.0
  */
 export const XdgBaseKind = LiteralKit(["config", "data", "cache", "state", "runtime"]).pipe(
   $I.annoteSchema("XdgBaseKind", {
@@ -43,9 +41,7 @@ export const XdgBaseKind = LiteralKit(["config", "data", "cache", "state", "runt
 /**
  * The decoded form of {@link (XdgBaseKind:variable)}.
  *
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export type XdgBaseKind = typeof XdgBaseKind.Type
 
@@ -138,9 +134,7 @@ const require = (kind: XdgBaseKind): Config.Config<string> =>
  * console.log(O.getOrElse(state, () => "absent")); // /home/ada/.local/state
  * ```
  *
- * @public
  * @category utilities
- * @since 0.0.0
  */
 export abstract class XdgBase {
   /**
@@ -155,7 +149,6 @@ export abstract class XdgBase {
    * ```
    *
    * @category utilities
-   * @since 0.0.0
    */
   static readonly variable: (kind: XdgBaseKind) => string = variableOf
 
@@ -181,7 +174,6 @@ export abstract class XdgBase {
    * ```
    *
    * @category utilities
-   * @since 0.0.0
    */
   static readonly resolve = resolve
 
@@ -208,7 +200,6 @@ export abstract class XdgBase {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly dir = dir
 
@@ -234,7 +225,6 @@ export abstract class XdgBase {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly require = require
 }

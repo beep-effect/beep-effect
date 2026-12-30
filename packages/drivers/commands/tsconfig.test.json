@@ -11,17 +11,12 @@
     "outDir": "dist-test",
     "rootDir": ".",
     "sourceMap": false,
-    "types": ["node", "bun-types"]
+    "types": ["node", "bun-types"],
+    "paths": { "@beep/commands/internal/capture": ["./src/internal/capture.ts"] }
   },
   "references": [
-    {
-      "path": "../../foundation/modeling/identity/tsconfig.json"
-    },
-    {
-      "path": "../../foundation/modeling/schema/tsconfig.json"
-    },
-    {
-      "path": "../../tooling/test-kit/test-runner/tsconfig.json"
-    }
+    { "path": "../../foundation/modeling/identity/tsconfig.json" },
+    { "path": "../../foundation/modeling/schema/tsconfig.json" },
+    { "path": "../../tooling/test-kit/test-runner/tsconfig.json" }
   ]
 }

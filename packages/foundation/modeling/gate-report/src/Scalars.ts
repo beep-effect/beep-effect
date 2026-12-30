@@ -29,7 +29,6 @@ const isBetweenDateTime = S.makeIsBetween({ order: DateTime.Order })
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const Count = S.Int.check(S.isGreaterThanOrEqualTo(0)).pipe(
   $I.annoteSchema("Count", {
@@ -39,7 +38,6 @@ export const Count = S.Int.check(S.isGreaterThanOrEqualTo(0)).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type Count = typeof Count.Type
 
@@ -54,7 +52,6 @@ export type Count = typeof Count.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const DurationMs = S.Finite.check(S.isGreaterThanOrEqualTo(0)).pipe(
   $I.annoteSchema("DurationMs", {
@@ -64,7 +61,6 @@ export const DurationMs = S.Finite.check(S.isGreaterThanOrEqualTo(0)).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type DurationMs = typeof DurationMs.Type
 
@@ -80,7 +76,6 @@ export type DurationMs = typeof DurationMs.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const Position = S.Int.check(S.isGreaterThanOrEqualTo(1)).pipe(
   $I.annoteSchema("Position", {
@@ -90,7 +85,6 @@ export const Position = S.Int.check(S.isGreaterThanOrEqualTo(1)).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type Position = typeof Position.Type
 
@@ -108,7 +102,6 @@ export type Position = typeof Position.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const Text = S.NonEmptyString.pipe(
   $I.annoteSchema("Text", {
@@ -118,7 +111,6 @@ export const Text = S.NonEmptyString.pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type Text = typeof Text.Type
 
@@ -140,7 +132,6 @@ export type Text = typeof Text.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const IsoInstant = S.String.check(
   S.isPattern(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/u, {
@@ -167,6 +158,5 @@ export const IsoInstant = S.String.check(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type IsoInstant = typeof IsoInstant.Type

@@ -37,9 +37,7 @@ const $I = $GithubActionsId.create("ActionOutputs")
  * console.log(error._tag) // RunnerFileUnavailableError
  * ```
  *
- * @public
  * @category errors
- * @since 0.0.0
  */
 export class RunnerFileUnavailableError extends S.TaggedError<
   RunnerFileUnavailableError,
@@ -77,7 +75,6 @@ export class RunnerFileUnavailableError extends S.TaggedError<
    * ```
    *
    * @category getters
-   * @since 0.0.0
    */
   override get message(): string {
     return `Runner file "${this.file}" is not available; is this running on a GitHub runner?`
@@ -94,9 +91,7 @@ export class RunnerFileUnavailableError extends S.TaggedError<
  * console.log(error._tag) // RunnerFileWriteError
  * ```
  *
- * @public
  * @category errors
- * @since 0.0.0
  */
 export class RunnerFileWriteError extends S.TaggedError<RunnerFileWriteError, { readonly brand: unique symbol }>(
   $I`RunnerFileWriteError`
@@ -131,7 +126,6 @@ export class RunnerFileWriteError extends S.TaggedError<RunnerFileWriteError, { 
    * ```
    *
    * @category getters
-   * @since 0.0.0
    */
   override get message(): string {
     return `Failed to write to runner file "${this.file}"`
@@ -148,9 +142,7 @@ export class RunnerFileWriteError extends S.TaggedError<RunnerFileWriteError, { 
  * console.log(error._tag) // InvalidOutputNameError
  * ```
  *
- * @public
  * @category errors
- * @since 0.0.0
  */
 export class InvalidOutputNameError extends S.TaggedError<InvalidOutputNameError, { readonly brand: unique symbol }>(
   $I`InvalidOutputNameError`
@@ -189,7 +181,6 @@ export class InvalidOutputNameError extends S.TaggedError<InvalidOutputNameError
    * ```
    *
    * @category getters
-   * @since 0.0.0
    */
   override get message(): string {
     return `"${this.outputName}" is not a usable output name`
@@ -206,9 +197,7 @@ export class InvalidOutputNameError extends S.TaggedError<InvalidOutputNameError
  * console.log(error._tag) // OutputEncodeError
  * ```
  *
- * @public
  * @category errors
- * @since 0.0.0
  */
 export class OutputEncodeError extends S.TaggedError<OutputEncodeError, { readonly brand: unique symbol }>(
   $I`OutputEncodeError`
@@ -243,7 +232,6 @@ export class OutputEncodeError extends S.TaggedError<OutputEncodeError, { readon
    * ```
    *
    * @category getters
-   * @since 0.0.0
    */
   override get message(): string {
     return `Failed to encode the value for "${this.outputName}"`
@@ -260,9 +248,7 @@ export class OutputEncodeError extends S.TaggedError<OutputEncodeError, { readon
  * console.log(error._tag) // DetachedOutputError
  * ```
  *
- * @public
  * @category errors
- * @since 0.0.0
  */
 export class DetachedOutputError extends S.TaggedError<DetachedOutputError, { readonly brand: unique symbol }>(
   $I`DetachedOutputError`
@@ -303,7 +289,6 @@ export class DetachedOutputError extends S.TaggedError<DetachedOutputError, { re
    * ```
    *
    * @category getters
-   * @since 0.0.0
    */
   override get message(): string {
     return `Runner file "${this.file}" cannot be reached from a detached worker — it configures the parent job's later steps, and a worker has none and may outlive the job. Publish this from the parent process instead.`
@@ -320,9 +305,7 @@ export class DetachedOutputError extends S.TaggedError<DetachedOutputError, { re
  * the members that name one, so a value short a field is a compile error rather
  * than a message reading `"undefined"`.
  *
- * @public
  * @category errors
- * @since 0.0.0
  */
 export type ActionOutputError =
   | RunnerFileUnavailableError
@@ -416,9 +399,7 @@ const encodeJson: {
  * console.log(entry.value) // 1.2.3
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class RecordedOutput extends S.Opaque<RecordedOutput, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -443,14 +424,12 @@ export class RecordedOutput extends S.Opaque<RecordedOutput, { readonly brand: u
 
 /**
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace RecordedOutput {
   /**
    * The plain object a {@link RecordedOutput} decodes from and encodes to.
    *
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof RecordedOutput.Encoded
 }
@@ -458,9 +437,7 @@ export declare namespace RecordedOutput {
 /**
  * The member names a {@link RecordedOutput} can carry.
  *
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export type RecordedOutputMember = RecordedOutput["member"]
 
@@ -468,9 +445,7 @@ export type RecordedOutputMember = RecordedOutput["member"]
  * What {@link ActionOutputs.recording} returns: the layer to provide and the
  * journal it fills.
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export interface RecordingOutputs {
   /** A snapshot of every recorded call so far, in call order. */
@@ -484,9 +459,7 @@ export interface RecordingOutputs {
  * variables, `PATH` additions, the job summary, masking and failure
  * annotations.
  *
- * @public
  * @category services
- * @since 0.0.0
  */
 export interface ActionOutputsShape {
   /**
@@ -604,9 +577,7 @@ const dies = unstubbed("ActionOutputs.makeTest")
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
- * @public
  * @category services
- * @since 0.0.0
  */
 export class ActionOutputs extends Context.Service<ActionOutputs, ActionOutputsShape>()($I`ActionOutputs`) {
   /**
@@ -623,7 +594,6 @@ export class ActionOutputs extends Context.Service<ActionOutputs, ActionOutputsS
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layer: Layer.Layer<ActionOutputs, never, ActionEnvironment | FileSystem.FileSystem> = Layer.effect(
     this,
@@ -682,7 +652,6 @@ export class ActionOutputs extends Context.Service<ActionOutputs, ActionOutputsS
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layerDetached: Layer.Layer<ActionOutputs> = Layer.succeed(this, {
     set: dual(2, (name: string, _value: string): Effect.Effect<void, ActionOutputError> =>
@@ -728,7 +697,6 @@ export class ActionOutputs extends Context.Service<ActionOutputs, ActionOutputsS
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly makeTest = (overrides: Partial<ActionOutputsShape> = {}): ActionOutputsShape => {
     const setJson: ActionOutputsShape["setJson"] =
@@ -771,7 +739,6 @@ export class ActionOutputs extends Context.Service<ActionOutputs, ActionOutputsS
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layerTest = (overrides: Partial<ActionOutputsShape> = {}): Layer.Layer<ActionOutputs> =>
     Layer.succeed(ActionOutputs, ActionOutputs.makeTest(overrides))
@@ -819,7 +786,6 @@ export class ActionOutputs extends Context.Service<ActionOutputs, ActionOutputsS
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly recording = (): RecordingOutputs => {
     const entries: Array<RecordedOutput> = []

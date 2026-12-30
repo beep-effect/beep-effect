@@ -110,11 +110,10 @@ const merge = (earlier: GateReport, later: GateReport): GateReport => {
  * console.log(merged.runId, merged.durationMs, merged.totals.collected); // r1 15 2
  * ```
  *
- * @param earlier - The report the invocation's earlier runs left.
- * @param later - The report of the run that just finished.
- * @returns One report of both runs.
+ * Pass the accumulated report as `earlier` and the run that just finished as `later`. The result
+ * includes both.
+ *
  * @category combinators
- * @since 0.0.0
  */
 export const mergeReports: {
   (later: GateReport): (earlier: GateReport) => GateReport

@@ -38,7 +38,6 @@ const $I = $GateReportId.create("ConsoleDocument")
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class ConsoleBudget extends S.Opaque<ConsoleBudget, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -79,7 +78,6 @@ export class ConsoleBudget extends S.Opaque<ConsoleBudget, { readonly brand: uni
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class GatePointers extends S.Opaque<GatePointers, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -112,7 +110,6 @@ export class GatePointers extends S.Opaque<GatePointers, { readonly brand: uniqu
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const PointerTable = S.Record(S.String, GatePointers).pipe(
   $I.annoteSchema("PointerTable", {
@@ -122,7 +119,6 @@ export const PointerTable = S.Record(S.String, GatePointers).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type PointerTable = typeof PointerTable.Type
 
@@ -144,7 +140,6 @@ export type PointerTable = typeof PointerTable.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class RunDelta extends S.Opaque<RunDelta, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -174,7 +169,6 @@ export class RunDelta extends S.Opaque<RunDelta, { readonly brand: unique symbol
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class RecordPaths extends S.Opaque<RecordPaths, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -199,7 +193,6 @@ export class RecordPaths extends S.Opaque<RecordPaths, { readonly brand: unique 
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class VerdictLine extends S.Opaque<VerdictLine, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -233,7 +226,6 @@ export class VerdictLine extends S.Opaque<VerdictLine, { readonly brand: unique 
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class FailureEntry extends S.Opaque<FailureEntry, { readonly brand: unique symbol }>()(
   S.TaggedStruct("FailureEntry", {
@@ -266,7 +258,6 @@ export class FailureEntry extends S.Opaque<FailureEntry, { readonly brand: uniqu
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class NoteEntry extends S.Opaque<NoteEntry, { readonly brand: unique symbol }>()(
   S.TaggedStruct("NoteEntry", {
@@ -288,7 +279,6 @@ export class NoteEntry extends S.Opaque<NoteEntry, { readonly brand: unique symb
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const ConsoleEntry = S.Union([FailureEntry, NoteEntry]).pipe(
   S.toTaggedUnion("_tag"),
@@ -299,7 +289,6 @@ export const ConsoleEntry = S.Union([FailureEntry, NoteEntry]).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type ConsoleEntry = typeof ConsoleEntry.Type
 
@@ -317,7 +306,6 @@ export type ConsoleEntry = typeof ConsoleEntry.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class FoldLine extends S.Opaque<FoldLine, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -342,7 +330,6 @@ export class FoldLine extends S.Opaque<FoldLine, { readonly brand: unique symbol
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class CapLine extends S.Opaque<CapLine, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -364,7 +351,6 @@ export class CapLine extends S.Opaque<CapLine, { readonly brand: unique symbol }
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class PointerLine extends S.Opaque<PointerLine, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -401,7 +387,6 @@ export class PointerLine extends S.Opaque<PointerLine, { readonly brand: unique 
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class ConsoleDocument extends S.Opaque<ConsoleDocument, { readonly brand: unique symbol }>()(
   S.Struct({

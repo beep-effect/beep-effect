@@ -44,7 +44,6 @@ const win32Absolute = /^(?:[A-Za-z]:[\\/]|[\\/]{2})/
  * ```
  *
  * @category predicates
- * @since 0.0.0
  */
 export const isAbsolutePosix = (value: string): boolean => posixAbsolute.test(value)
 
@@ -67,7 +66,6 @@ export const isAbsolutePosix = (value: string): boolean => posixAbsolute.test(va
  * ```
  *
  * @category predicates
- * @since 0.0.0
  */
 export const isAbsoluteWin32 = (value: string): boolean => win32Absolute.test(value)
 
@@ -86,7 +84,6 @@ const absolutePathPattern = new RegExp(`${posixAbsolute.source}|${win32Absolute.
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const AbsolutePosixPath = S.String.check(
   S.isPattern(
@@ -112,7 +109,6 @@ export const AbsolutePosixPath = S.String.check(
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const AbsolutePath = S.String.check(
   S.isPattern(
