@@ -36,6 +36,8 @@ env:
   # Event facts only, as in check.yml: the shard passes --event-base, which the
   # CLI resolves from GITHUB_SHA and the event payload (fixed across jobs and
   # partial reruns), so routed and hosted shards diff against one base.
+  BEEP_CI_MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha }}
+  BEEP_CI_MERGE_GROUP_HEAD_SHA: ${{ github.event.merge_group.head_sha }}
   BEEP_CI_PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
   BEEP_CI_PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
 

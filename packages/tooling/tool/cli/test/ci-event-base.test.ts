@@ -251,6 +251,53 @@ const plannedOwners = (root: string, base: string) =>
 const LiveLayer = Layer.merge(NodeCommandTestLayer, TestConsole.layer)
 
 it.layer(LiveLayer, { timeout: "120 seconds" })("event base over a real merge checkout", (it) => {
+  it.effect("plans all queued packages from the pinned group base even when the first parent is newer", () =>
+    Effect.gen(function* () {
+      const { root, merge, m1, m2, head } = yield* fixture()
+      const env = {
+        ...pullRequestEnvironment(merge, m2, head),
+        GITHUB_EVENT_NAME: "merge_group",
+        BEEP_CI_MERGE_GROUP_BASE_SHA: m1,
+        BEEP_CI_MERGE_GROUP_HEAD_SHA: merge
+      }
+      const base = yield* resolveCiEventBaseAt(root).pipe(withEnvironment(env))
+      expect(base._tag).toBe("merge-group-base")
+      expect(renderCiEventBase(base)).toContain("merge_group.base_sha")
+      const planned = yield* plannedOwners(root, base.sha)
+      expect(planned).toEqual({
+        scoped: true,
+        owners: ["@beep/bar", "@beep/foo"],
+        baseSha: m1
+      })
+    })
+  )
+
+  it.effect("rejects missing, stale, identical and unrelated merge group facts without a PR fallback", () =>
+    Effect.gen(function* () {
+      const { root, git, merge, m1, m2, head } = yield* fixture()
+      const moved = yield* git("commit-tree", `${m2}^{tree}`, "-p", m2, "-m", "later main")
+      const env = {
+        ...pullRequestEnvironment(merge, m2, head),
+        GITHUB_EVENT_NAME: "merge_group",
+        BEEP_CI_MERGE_GROUP_BASE_SHA: m1,
+        BEEP_CI_MERGE_GROUP_HEAD_SHA: merge
+      }
+      for (const sha of ["", "main", merge, moved, Str.repeat(40)("0")]) {
+        const error = yield* resolveCiEventBaseAt(root).pipe(
+          withEnvironment({ ...env, BEEP_CI_MERGE_GROUP_BASE_SHA: sha }),
+          Effect.flip
+        )
+        expect(error.message).toContain("merge_group.base_sha")
+      }
+      for (const sha of ["", head]) {
+        for (const key of ["GITHUB_SHA", "BEEP_CI_MERGE_GROUP_HEAD_SHA"]) {
+          const error = yield* resolveCiEventBaseAt(root).pipe(withEnvironment({ ...env, [key]: sha }), Effect.flip)
+          expect(error.message).toContain("merge_group.head_sha")
+        }
+      }
+    })
+  )
+
   it.effect("plans only the pull request's own package after it merged a global-input change from main", () =>
     Effect.gen(function* () {
       const { root, m0, m2, head, merge } = yield* fixture()
