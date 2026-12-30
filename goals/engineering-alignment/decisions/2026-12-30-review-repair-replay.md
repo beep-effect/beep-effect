@@ -5,7 +5,8 @@ reversal: "Replace the dispatch and run lookup together. Retain open findings an
 ---
 
 Run **Review Lock Repair** from main for each affected open nightly finding.
-Use the issue number, the recorded failing commit and the full candidate commit.
+Use the default `repair` phase, the issue number, the recorded failing commit
+and the full candidate commit.
 Merge the current main into the candidate first. This makes its tree the one
 under review. A changed base or candidate requires a new dispatch.
 
@@ -22,7 +23,10 @@ dispatch for each affected finding to have succeeded. It examines up to 100
 dispatches on that base. Dispatch again if the evidence has aged out.
 The ordinary merge checks still apply.
 
-Keep the issue open through the merge. Run the same dispatch again with the
-landed main commit as the candidate. After verifying that the issue still
+Keep the issue open through the merge. Dispatch the `landed` phase with the
+exact landed commit as the candidate. It must follow the failing revision and
+be reachable from the dispatch commit on main, even if main has advanced.
+The distinct run title keeps closing evidence out of the pre-merge gate.
+After verifying that the issue still
 describes the same revision and schedule, record the successful landed run
 on the issue and close it. A failed run or infrastructure error leaves it open.

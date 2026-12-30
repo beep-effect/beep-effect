@@ -46,6 +46,7 @@ it.effect("refuses foreign runs and superseded passes regardless of response ord
     for (const workflow_runs of [
       [],
       [{ ...success, path: "other.yml" }],
+      [{ ...success, display_title: `Review landed #7 ${revision} ${head}` }],
       [{ ...success, event: "pull_request" }],
       [{ ...success, head_branch: "feature" }],
       [{ ...success, head_sha: revision }],

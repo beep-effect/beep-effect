@@ -1,9 +1,15 @@
 name: Review Lock Repair
-run-name: "Review repair #${{ inputs.finding }} ${{ inputs.revision }} ${{ inputs.candidate }}"
+run-name: "Review ${{ inputs.phase }} #${{ inputs.finding }} ${{ inputs.revision }} ${{ inputs.candidate }}"
 
 on:
   workflow_dispatch:
     inputs:
+      phase:
+        description: Check a proposed repair or verify a landed commit
+        type: choice
+        options: [repair, landed]
+        default: repair
+        required: true
       finding:
         description: Open nightly finding number
         required: true
@@ -13,7 +19,7 @@ on:
         required: true
         type: string
       candidate:
-        description: Full PR head including current main, or main itself after landing
+        description: Full PR head including current main, or the landed repair commit
         required: true
         type: string
 
@@ -21,6 +27,7 @@ permissions:
   contents: read
 
 env:
+  PHASE: ${{ inputs.phase }}
   FINDING: ${{ inputs.finding }}
   REVISION: ${{ inputs.revision }}
   CANDIDATE: ${{ inputs.candidate }}

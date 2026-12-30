@@ -37,3 +37,12 @@ the same item at 500. Both successful comparisons used that full schedule.
 The local run called the command's `verifyLockRepair` function with separate
 report directories. The setup failure also exited with code 1, so the exit
 code alone would have mistaken a runner problem for a counterexample.
+
+## Dispatch after main advances
+
+The workflow test advances synthetic main by one more commit after the
+repair. It executes the action's revision check against that checkout.
+The exact repair passes in `landed` mode and fails in `repair` mode.
+Closing runs also fail for a candidate before the failure, the failing
+commit itself or a commit ahead of main. The merge reader rejects a
+successful `Review landed` run even when all three identifiers match.

@@ -33,6 +33,7 @@ it.layer(Layer.merge(NodeServices.layer, NodeCrypto.layer))("Review repair workf
         runRepoCommandCapture("bash", ["-c", script], root, {
           GITHUB_REF: "refs/heads/main",
           FINDING: "7",
+          PHASE: "repair",
           GITHUB_SHA: base,
           REVISION: revision,
           CANDIDATE: candidate,
@@ -40,9 +41,12 @@ it.layer(Layer.merge(NodeServices.layer, NodeCrypto.layer))("Review repair workf
         })
       const repair = yield* check({})
       expect(repair.exitCode, repair.output).toBe(0)
-      const landed = yield* check({ CANDIDATE: base })
+      const landed = yield* check({ PHASE: "landed", CANDIDATE: base })
       expect(landed.exitCode).toBe(0)
       for (const change of [
+        { PHASE: "unknown" },
+        { PHASE: "landed" },
+        { PHASE: "landed", CANDIDATE: revision },
         { CANDIDATE: revision },
         { CANDIDATE: "HEAD" },
         { REVISION: candidate },
@@ -56,6 +60,12 @@ it.layer(Layer.merge(NodeServices.layer, NodeCrypto.layer))("Review repair workf
       const restore = yamlAt(action, ["runs", "steps", 4, "run"])
       assertTrue(P.isString(restore))
       yield* git(root, ["update-ref", "HEAD", changed])
+      const closing = yield* check({ PHASE: "landed", GITHUB_SHA: changed })
+      expect(closing.exitCode, closing.output).toBe(0)
+      const stale = yield* check({ GITHUB_SHA: changed })
+      expect(stale.exitCode).not.toBe(0)
+      const earlier = yield* check({ PHASE: "landed", GITHUB_SHA: changed, REVISION: candidate, CANDIDATE: base })
+      expect(earlier.exitCode).not.toBe(0)
       yield* git(root, ["read-tree", "--reset", "-u", changed])
       const pin = () => runRepoCommandCapture("bash", ["-c", restore], root, { TARGET: changed, REVISION: revision })
       const restored = yield* pin()
@@ -77,8 +87,10 @@ it.layer(Layer.merge(NodeServices.layer, NodeCrypto.layer))("Review repair workf
       const source = yield* fs.readFileString(`${repo}/.github/workflows/review-lock-repair.yml`)
       const workflow = parseWorkflowYaml(source)
       expect(yamlAt(workflow, ["run-name"])).toBe(
-        "Review repair #${{ inputs.finding }} ${{ inputs.revision }} ${{ inputs.candidate }}"
+        "Review ${{ inputs.phase }} #${{ inputs.finding }} ${{ inputs.revision }} ${{ inputs.candidate }}"
       )
+      expect(yamlAt(workflow, ["env", "PHASE"])).toBe("${{ inputs.phase }}")
+      expect(yamlAt(workflow, ["on", "workflow_dispatch", "inputs", "phase", "default"])).toBe("repair")
       expect(yamlAt(workflow, ["permissions"])).toEqual({ contents: "read" })
       for (const job of ["reproduce", "candidate", "verify"]) {
         expect(yamlAt(workflow, ["jobs", job, "permissions"])).toBeUndefined()

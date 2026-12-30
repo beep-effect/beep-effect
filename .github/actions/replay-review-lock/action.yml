@@ -17,7 +17,15 @@ runs:
         test "$(git rev-parse --verify "$REVISION^{commit}")" = "$REVISION"
         test "$(git rev-parse --verify "$CANDIDATE^{commit}")" = "$CANDIDATE"
         git merge-base --is-ancestor "$REVISION" "$GITHUB_SHA"
-        git merge-base --is-ancestor "$GITHUB_SHA" "$CANDIDATE"
+        case "$PHASE" in
+          repair) git merge-base --is-ancestor "$GITHUB_SHA" "$CANDIDATE" ;;
+          landed)
+            test "$REVISION" != "$CANDIDATE"
+            git merge-base --is-ancestor "$REVISION" "$CANDIDATE"
+            git merge-base --is-ancestor "$CANDIDATE" "$GITHUB_SHA"
+            ;;
+          *) exit 1 ;;
+        esac
     - uses: ./.github/actions/setup-bun
     - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
