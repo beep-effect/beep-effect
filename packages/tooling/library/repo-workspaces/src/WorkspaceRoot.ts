@@ -45,9 +45,7 @@ const JsonValue = S.fromJsonString(S.Unknown)
  * console.log(WORKSPACE_MARKERS.join(", ")) // pnpm-workspace.yaml, package.json
  * ```
  *
- * @public
  * @category constants
- * @since 0.0.0
  */
 export const WORKSPACE_MARKERS: ReadonlyArray<string> = ["pnpm-workspace.yaml", "package.json"]
 
@@ -69,9 +67,7 @@ const PACKAGE_JSON_MARKER_PROSE = 'package.json with a "workspaces" field'
  * console.log(S.is(FindWorkspaceRootOptions)({ stopAt: "/repo", maxDepth: 4 })) // true
  * ```
  *
- * @public
  * @category configuration
- * @since 0.0.0
  */
 export class FindWorkspaceRootOptions extends S.Opaque<FindWorkspaceRootOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -85,8 +81,6 @@ export class FindWorkspaceRootOptions extends S.Opaque<FindWorkspaceRootOptions,
      * Resolved to an absolute path before comparison, exactly as `cwd` is — a
      * relative or non-normalized ceiling that never string-matched an ancestor
      * would reintroduce the unbounded ascent it was passed to prevent.
-     *
-     * @since 0.0.0
      */
     stopAt: S.optionalKey(S.String).pipe(
       $I.annoteKey("FindWorkspaceRootOptions.stopAt", { description: "Inclusive ceiling for the root ascent." })
@@ -99,9 +93,7 @@ export class FindWorkspaceRootOptions extends S.Opaque<FindWorkspaceRootOptions,
      * A non-integer or non-positive value is a **defect**, not a typed failure —
      * it is developer wiring.
      *
-     * @defaultValue 256
-     *
-     * @since 0.0.0
+     * @default 256
      */
     maxDepth: S.optionalKey(
       S.declare(P.isNumber).pipe(
@@ -125,14 +117,12 @@ export class FindWorkspaceRootOptions extends S.Opaque<FindWorkspaceRootOptions,
 
 /**
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace FindWorkspaceRootOptions {
   /**
    * The plain, unbranded encoded shape of a {@link FindWorkspaceRootOptions}.
    *
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof FindWorkspaceRootOptions.Encoded
 }
@@ -156,9 +146,7 @@ export declare namespace FindWorkspaceRootOptions {
  * console.log(error.message) // No workspace root above /repo/packages/app up to /repo (looked for pnpm-workspace.yaml, package.json with a "workspaces" field)
  * ```
  *
- * @public
  * @category errors
- * @since 0.0.0
  */
 export class WorkspaceRootNotFoundError extends S.TaggedError<
   WorkspaceRootNotFoundError,
@@ -168,16 +156,12 @@ export class WorkspaceRootNotFoundError extends S.TaggedError<
   {
     /**
      * The directory the ascent started from.
-     *
-     * @since 0.0.0
      */
     searchPath: S.String.pipe(
       $I.annoteKey("WorkspaceRootNotFoundError.searchPath", { description: "The directory the ascent started from." })
     ),
     /**
      * The marker filenames probed at each ancestor.
-     *
-     * @since 0.0.0
      */
     markers: S.Array(S.String).pipe(
       $I.annoteKey("WorkspaceRootNotFoundError.markers", {
@@ -193,8 +177,6 @@ export class WorkspaceRootNotFoundError extends S.TaggedError<
      * lets a caller tell "there is no workspace root anywhere above me" from
      * "there is none below the ceiling I set" — two failures that otherwise
      * render identically.
-     *
-     * @since 0.0.0
      */
     stopAt: S.optionalKey(S.String).pipe(
       $I.annoteKey("WorkspaceRootNotFoundError.stopAt", {
@@ -209,6 +191,8 @@ export class WorkspaceRootNotFoundError extends S.TaggedError<
   /**
    * Renders the search path, probed markers and any ceiling into a one-line message.
    *
+   * - **Result** — The one-line sentence a log or a thrown error shows.
+   *
    * **Example** (Render an unbounded root search failure)
    *
    * ```ts
@@ -218,9 +202,7 @@ export class WorkspaceRootNotFoundError extends S.TaggedError<
    * console.log(error.message) // No workspace root above /repo (looked for pnpm-workspace.yaml, package.json with a "workspaces" field)
    * ```
    *
-   * @returns The one-line sentence a log or a thrown error shows.
    * @category getters
-   * @since 0.0.0
    */
   override get message(): string {
     const bound = this.stopAt === undefined ? "" : ` up to ${this.stopAt}`
@@ -269,21 +251,17 @@ const isWorkspaceRoot = Effect.fn("WorkspaceRoot.isWorkspaceRoot")(function* (
  * the contract rather than re-deriving it, exactly as `WorkspaceDiscoveryShape`
  * does. Prefer {@link WorkspaceRoot.layerTest} to hand-rolling one.
  *
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export interface WorkspaceRootShape {
   /**
    * The nearest workspace root at or above `cwd`.
    *
-   * @param cwd - The directory to start the ascent from; resolved to an
+   * - `cwd` — The directory to start the ascent from; resolved to an
    *   absolute path first.
-   * @param options - Optional ascent bounds. Unbounded by default, which
+   * - `options` — Optional ascent bounds. Unbounded by default, which
    *   walks to the filesystem root and can therefore resolve to an enclosing
    *   repository's root; pass `stopAt` when the caller knows the ceiling.
-   *
-   * @since 0.0.0
    */
   readonly find: {
     (cwd: string, options?: FindWorkspaceRootOptions.Encoded): Effect.Effect<string, WorkspaceRootNotFoundError>
@@ -332,9 +310,7 @@ const isAtOrBelow: {
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
- * @public
  * @category services
- * @since 0.0.0
  */
 export class WorkspaceRoot extends Context.Service<WorkspaceRoot, WorkspaceRootShape>()($I`WorkspaceRoot`) {
   /**
@@ -350,7 +326,6 @@ export class WorkspaceRoot extends Context.Service<WorkspaceRoot, WorkspaceRootS
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly make: Effect.Effect<WorkspaceRootShape, never, FileSystem.FileSystem | Path.Path> = Effect.gen(
     function* () {
@@ -424,7 +399,6 @@ export class WorkspaceRoot extends Context.Service<WorkspaceRoot, WorkspaceRootS
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layer: Layer.Layer<WorkspaceRoot, never, FileSystem.FileSystem | Path.Path> = Layer.effect(
     WorkspaceRoot,
@@ -456,6 +430,8 @@ export class WorkspaceRoot extends Context.Service<WorkspaceRoot, WorkspaceRootS
    * no depth to cap, and pretending otherwise would encode a fiction. A suite
    * exercising the depth guard wants the live service over a fixture tree.
    *
+   * - `root` — The root every unbounded `find` resolves to.
+   *
    * **Example** (Resolve a root with the filesystem-free double)
    *
    * ```ts
@@ -470,9 +446,7 @@ export class WorkspaceRoot extends Context.Service<WorkspaceRoot, WorkspaceRootS
    * console.log(Effect.runSync(program)) // /repo
    * ```
    *
-   * @param root - The root every unbounded `find` resolves to.
    * @category constructors
-   * @since 0.0.0
    */
   static readonly makeTest = Effect.fn("WorkspaceRoot.makeTest")(function* (
     root: string
@@ -535,7 +509,6 @@ export class WorkspaceRoot extends Context.Service<WorkspaceRoot, WorkspaceRootS
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layerTest = (root: string): Layer.Layer<WorkspaceRoot> =>
     Layer.effect(WorkspaceRoot, WorkspaceRoot.makeTest(root)).pipe(Layer.provide(Path.layer))

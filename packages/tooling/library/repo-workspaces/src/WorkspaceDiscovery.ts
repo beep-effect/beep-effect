@@ -118,9 +118,7 @@ class WorkspaceDiscoveryCause extends S.TaggedError<WorkspaceDiscoveryCause, { r
  * console.log(error.message) // Workspace discovery failed at /repo/package.json (missingName)
  * ```
  *
- * @public
  * @category errors
- * @since 0.0.0
  */
 export class WorkspaceDiscoveryError extends S.TaggedError<WorkspaceDiscoveryError, { readonly brand: unique symbol }>(
   $I`WorkspaceDiscoveryError`
@@ -150,6 +148,8 @@ export class WorkspaceDiscoveryError extends S.TaggedError<WorkspaceDiscoveryErr
   /**
    * Renders the failing file and kind into a one-line message.
    *
+   * - **Result** — The one-line sentence a log or a thrown error shows.
+   *
    * **Example** (Render the failure message)
    *
    * ```ts
@@ -159,9 +159,7 @@ export class WorkspaceDiscoveryError extends S.TaggedError<WorkspaceDiscoveryErr
    * console.log(error.message) // Workspace discovery failed at /repo/package.json (missingName)
    * ```
    *
-   * @returns The one-line sentence a log or a thrown error shows.
    * @category formatting
-   * @since 0.0.0
    */
   override get message(): string {
     return `Workspace discovery failed at ${this.path} (${this.kind})`
@@ -178,9 +176,7 @@ export class WorkspaceDiscoveryError extends S.TaggedError<WorkspaceDiscoveryErr
  * console.log(error.message) // Workspace pattern "packages/*" could not be enumerated (missingBaseDir: packages)
  * ```
  *
- * @public
  * @category errors
- * @since 0.0.0
  */
 export class WorkspacePatternError extends S.TaggedError<WorkspacePatternError, { readonly brand: unique symbol }>(
   $I`WorkspacePatternError`
@@ -216,6 +212,8 @@ export class WorkspacePatternError extends S.TaggedError<WorkspacePatternError, 
   /**
    * Renders the pattern and failure kind into a one-line message.
    *
+   * - **Result** — The one-line sentence a log or a thrown error shows.
+   *
    * **Example** (Render the failure message)
    *
    * ```ts
@@ -225,9 +223,7 @@ export class WorkspacePatternError extends S.TaggedError<WorkspacePatternError, 
    * console.log(error.message) // Workspace pattern "packages/*" could not be enumerated (missingBaseDir: packages)
    * ```
    *
-   * @returns The one-line sentence a log or a thrown error shows.
    * @category formatting
-   * @since 0.0.0
    */
   override get message(): string {
     return `Workspace pattern "${this.pattern}" could not be enumerated (${this.kind}: ${this.detail})`
@@ -249,9 +245,7 @@ export class WorkspacePatternError extends S.TaggedError<WorkspacePatternError, 
  * console.log(error.message) // No workspace package named "@app/missing"
  * ```
  *
- * @public
  * @category errors
- * @since 0.0.0
  */
 export class PackageNotFoundError extends S.TaggedError<PackageNotFoundError, { readonly brand: unique symbol }>(
   $I`PackageNotFoundError`
@@ -274,6 +268,8 @@ export class PackageNotFoundError extends S.TaggedError<PackageNotFoundError, { 
   /**
    * Renders the requested name into a one-line message.
    *
+   * - **Result** — The one-line sentence a log or a thrown error shows.
+   *
    * **Example** (Render the failure message)
    *
    * ```ts
@@ -283,9 +279,7 @@ export class PackageNotFoundError extends S.TaggedError<PackageNotFoundError, { 
    * console.log(error.message) // No workspace package named "@app/missing"
    * ```
    *
-   * @returns The one-line sentence a log or a thrown error shows.
    * @category formatting
-   * @since 0.0.0
    */
   override get message(): string {
     return `No workspace package named "${this.packageName}"`
@@ -302,9 +296,7 @@ export class PackageNotFoundError extends S.TaggedError<PackageNotFoundError, { 
  * console.log(info.patterns.join(", ")) // packages/*
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class WorkspaceInfo extends S.Opaque<WorkspaceInfo, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -324,14 +316,12 @@ export class WorkspaceInfo extends S.Opaque<WorkspaceInfo, { readonly brand: uni
 
 /**
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace WorkspaceInfo {
   /**
    * The plain, unbranded encoded shape of a {@link WorkspaceInfo}.
    *
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof WorkspaceInfo.Encoded
 }
@@ -340,9 +330,7 @@ export declare namespace WorkspaceInfo {
  * Every failure `WorkspaceDiscovery.getPackage` can surface: the discovery
  * failures plus a name that matches no member.
  *
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export type WorkspaceLookupFailure =
   | WorkspaceRootNotFoundError
@@ -354,9 +342,7 @@ export type WorkspaceLookupFailure =
  * The error channel of the discovery methods that do not look a package up by
  * name — everything except `getPackage`.
  *
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export type WorkspaceDiscoveryFailure = Exclude<WorkspaceLookupFailure, PackageNotFoundError>
 
@@ -375,16 +361,14 @@ const DiscoveryDepth = S.declare(P.isNumber).pipe(
  * console.log(S.is(WorkspaceDiscoveryOptions)(null)) // false
  * ```
  *
- * @public
  * @category configuration
- * @since 0.0.0
  */
 export class WorkspaceDiscoveryOptions extends S.Opaque<WorkspaceDiscoveryOptions, { readonly brand: unique symbol }>()(
   S.Struct({
     /**
      * The directory the workspace root is resolved from.
      *
-     * @defaultValue `process.cwd()`, read lazily on first use — so a
+     * @default `process.cwd()`, read lazily on first use — so a
      *   `process.chdir` between providing the layer and the first call is
      *   honoured.
      */
@@ -411,7 +395,7 @@ export class WorkspaceDiscoveryOptions extends S.Opaque<WorkspaceDiscoveryOption
      * directory the caller names, which a single layer-level ceiling cannot
      * sensibly bound, so they ascend unbounded.
      *
-     * @defaultValue no ceiling — the ascent runs to the filesystem root.
+     * @default no ceiling — the ascent runs to the filesystem root.
      */
     stopAt: S.optionalKey(S.String).pipe(
       $I.annoteKey("WorkspaceDiscoveryOptions.stopAt", {
@@ -439,7 +423,7 @@ export class WorkspaceDiscoveryOptions extends S.Opaque<WorkspaceDiscoveryOption
      * through a link that stays inside the root is still discovered, at its
      * link path.
      *
-     * @defaultValue `false`.
+     * @default `false`.
      */
     containWithinRoot: S.optionalKey(S.Boolean).pipe(
       $I.annoteKey("WorkspaceDiscoveryOptions.containWithinRoot", {
@@ -462,7 +446,7 @@ export class WorkspaceDiscoveryOptions extends S.Opaque<WorkspaceDiscoveryOption
      * fails for any reason but `NotFound` (an `unreadableDirectory`
      * {@link WorkspacePatternError}): an unreadable base is not an absent one.
      *
-     * @defaultValue `false`.
+     * @default `false`.
      */
     skipMissingBaseDirs: S.optionalKey(S.Boolean).pipe(
       $I.annoteKey("WorkspaceDiscoveryOptions.skipMissingBaseDirs", {
@@ -481,7 +465,7 @@ export class WorkspaceDiscoveryOptions extends S.Opaque<WorkspaceDiscoveryOption
      * fail discovery with the manifest it holds. `node_modules` and `.git` are
      * never descended into whatever this list says.
      *
-     * @defaultValue no names — every directory a pattern selects is read.
+     * @default no names — every directory a pattern selects is read.
      */
     skipDirectoryNames: S.String.pipe(
       S.Array,
@@ -499,14 +483,12 @@ export class WorkspaceDiscoveryOptions extends S.Opaque<WorkspaceDiscoveryOption
 
 /**
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace WorkspaceDiscoveryOptions {
   /**
    * The plain, unbranded encoded shape of a {@link WorkspaceDiscoveryOptions}.
    *
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof WorkspaceDiscoveryOptions.Encoded
 }
@@ -514,9 +496,7 @@ export declare namespace WorkspaceDiscoveryOptions {
 /**
  * The {@link WorkspaceDiscovery} service shape.
  *
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export interface WorkspaceDiscoveryShape {
   /** A single package by name. */
@@ -562,7 +542,7 @@ export interface WorkspaceDiscoveryShape {
    * discovery. The memo holds one entry per distinct root for the layer's
    * lifetime; {@link WorkspaceDiscoveryShape.refresh} drops all of them.
    *
-   * @param directory - Absolute path to the workspace root, or to any
+   * - `directory` — Absolute path to the workspace root, or to any
    *   directory inside it.
    */
   readonly listPackagesIn: (
@@ -590,7 +570,7 @@ export interface WorkspaceDiscoveryShape {
    * that would rather treat it as a no-op writes `Effect.ignore`. Refreshing a
    * root that HAS no memo is an ordinary no-op and not an error.
    *
-   * @param directory - Absolute path to the workspace root, or to any
+   * - `directory` — Absolute path to the workspace root, or to any
    *   directory inside it.
    */
   readonly refreshIn: (directory: string) => Effect.Effect<void, WorkspaceRootNotFoundError>
@@ -630,9 +610,7 @@ export interface WorkspaceDiscoveryShape {
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
- * @public
  * @category services
- * @since 0.0.0
  */
 export class WorkspaceDiscovery extends Context.Service<WorkspaceDiscovery, WorkspaceDiscoveryShape>()(
   $I`WorkspaceDiscovery`
@@ -652,7 +630,6 @@ export class WorkspaceDiscovery extends Context.Service<WorkspaceDiscovery, Work
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly make = Effect.fn("WorkspaceDiscovery.make")(function* (
     options?: WorkspaceDiscoveryOptions.Encoded
@@ -978,6 +955,8 @@ export class WorkspaceDiscovery extends Context.Service<WorkspaceDiscovery, Work
    * layers memoize by reference — bind the result to a `const` and reuse it
    * rather than calling `layer(...)` at each composition site.
    *
+   * - `options` — Root resolution and enumeration bounds.
+   *
    * **Example** (Build a reusable discovery layer)
    *
    * ```ts
@@ -988,9 +967,7 @@ export class WorkspaceDiscovery extends Context.Service<WorkspaceDiscovery, Work
    * console.log(Layer.isLayer(LiveDiscovery)) // true
    * ```
    *
-   * @param options - Root resolution and enumeration bounds.
    * @category layers
-   * @since 0.0.0
    */
   static readonly layer = (
     options?: WorkspaceDiscoveryOptions.Encoded
@@ -1049,7 +1026,6 @@ export class WorkspaceDiscovery extends Context.Service<WorkspaceDiscovery, Work
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly makeTest = (overrides: Partial<WorkspaceDiscoveryShape> = {}): WorkspaceDiscoveryShape => {
     const listPackages = overrides.listPackages ?? Effect.succeed([])
@@ -1138,7 +1114,6 @@ export class WorkspaceDiscovery extends Context.Service<WorkspaceDiscovery, Work
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layerTest = (overrides: Partial<WorkspaceDiscoveryShape> = {}): Layer.Layer<WorkspaceDiscovery> =>
     Layer.succeed(WorkspaceDiscovery, WorkspaceDiscovery.makeTest(overrides))

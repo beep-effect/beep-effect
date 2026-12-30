@@ -31,6 +31,10 @@ const IGNORED_TSCONFIG_DIRS = ["**/ci-runners/sdks/**"]
  *
  * The root directory is indexed under `"@beep/root"`.
  *
+ * - `rootDir` — Absolute path to the monorepo root directory.
+ * - `workspaceDirs` — Each workspace package's absolute directory, keyed by package name.
+ * - **Result** — A HashMap mapping package names to arrays of tsconfig file paths.
+ *
  * **Example** (Collect workspace tsconfig paths)
  *
  * ```typescript
@@ -41,10 +45,6 @@ const IGNORED_TSCONFIG_DIRS = ["**/ci-runners/sdks/**"]
  * const program = collectTsConfigPaths("/repo", HashMap.make(["@beep/utils", "/repo/packages/utils"]))
  * console.log(Effect.isEffect(program)) // true
  * ```
- *
- * - `rootDir` — Absolute path to the monorepo root directory.
- * - `workspaceDirs` — Each workspace package's absolute directory, keyed by package name.
- * - **Result** — A HashMap mapping package names to arrays of tsconfig file paths.
  *
  * @category utilities
  */

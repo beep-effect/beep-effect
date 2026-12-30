@@ -50,6 +50,9 @@ const findMarkedAncestor = Effect.fn(function* (start: string) {
  * returned directory is normalized (no trailing separator). A relative start
  * ascends to `.` and stops there; it never jumps to the filesystem root.
  *
+ * - `startFrom` — Optional starting directory. Defaults to `process.cwd()`.
+ * - **Result** — An Effect that succeeds with the absolute path of the repo root.
+ *
  * **Example** (Find root from cwd)
  *
  * ```typescript
@@ -59,9 +62,6 @@ const findMarkedAncestor = Effect.fn(function* (start: string) {
  * const program = findRepoRoot()
  * console.log(program)
  * ```
- *
- * - `startFrom` — Optional starting directory. Defaults to `process.cwd()`.
- * - **Result** — An Effect that succeeds with the absolute path of the repo root.
  *
  * @category utilities
  */

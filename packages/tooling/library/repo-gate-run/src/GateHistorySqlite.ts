@@ -139,6 +139,9 @@ const messageOf = (error: unknown): string => {
  * database (directly, or as the cause of a driver error) is `open-busy`,
  * anything else takes the operation's reason; the message is kept.
  *
+ * - `reason` — the reason when the failure is not contention
+ * - **Result** — a function from the driver's failure to a `GateHistoryError`
+ *
  * **Example** (A failed write)
  *
  * ```ts
@@ -146,9 +149,6 @@ const messageOf = (error: unknown): string => {
  *
  * console.log(translateStoreError("write-failed")(new Error("disk I/O error")).reason); // write-failed
  * ```
- *
- * - `reason` — the reason when the failure is not contention
- * - **Result** — a function from the driver's failure to a `GateHistoryError`
  *
  * @category errors
  */
@@ -645,6 +645,9 @@ const makeStore = Effect.fnUntraced(function* (options: GateHistorySqliteOptions
  * read is capped at the read deadline (`deadlineMs`); only a write, which
  * runs after the console was printed, gets the longer `busyTimeoutMs`.
  *
+ * - `options` — the database file and the history configuration
+ * - **Result** — a layer providing the history store
+ *
  * **Example** (Provide the store)
  *
  * ```ts
@@ -654,9 +657,6 @@ const makeStore = Effect.fnUntraced(function* (options: GateHistorySqliteOptions
  * const store = layerSqlite(GateHistorySqliteOptions.make({ filename: ":memory:" }));
  * console.log(Layer.isLayer(store)); // true
  * ```
- *
- * - `options` — the database file and the history configuration
- * - **Result** — a layer providing the history store
  *
  * @category layers
  */

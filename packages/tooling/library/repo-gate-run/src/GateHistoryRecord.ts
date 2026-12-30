@@ -520,6 +520,9 @@ export class KnownKey extends S.Opaque<KnownKey, { readonly brand: unique symbol
  * Whether a run says which known items passed by not reporting them: a whole
  * diagnostic run does, a test run and a partial run do not.
  *
+ * - `record` — the run being recorded
+ * - **Result** — whether an absent known key counts as passed
+ *
  * **Example** (A test run)
  *
  * ```ts
@@ -532,9 +535,6 @@ export class KnownKey extends S.Opaque<KnownKey, { readonly brand: unique symbol
  * });
  * console.log(observesAbsence(run)); // false
  * ```
- *
- * - `record` — the run being recorded
- * - **Result** — whether an absent known key counts as passed
  *
  * @category predicates
  */
@@ -552,6 +552,10 @@ export const observesAbsence = (record: HistoryRunRecord): boolean =>
  * deciding it (a warning) is present, not passed. Test runs record every item,
  * and partial runs only some, so both are returned unchanged.
  *
+ * - `record` — the run being recorded
+ * - `known` — the keys the store holds in the run's units
+ * - **Result** — the run with a passed entry for each absent known key
+ *
  * **Example** (A diagnostic that went away)
  *
  * ```ts
@@ -565,10 +569,6 @@ export const observesAbsence = (record: HistoryRunRecord): boolean =>
  * const known = [KnownKey.make({ fingerprint: "d", unit: "@beep/text", title: "TS2322" })];
  * console.log(withAbsentPassed(run, known).entries[0]?.outcome); // passed
  * ```
- *
- * - `record` — the run being recorded
- * - `known` — the keys the store holds in the run's units
- * - **Result** — the run with a passed entry for each absent known key
  *
  * @category utilities
  */
@@ -606,6 +606,10 @@ const entriesOf =
  * A report with the scope's branch and head filled in where the report does
  * not name its own.
  *
+ * - `report` — the report to place
+ * - `scope` — the branch and head to use when the report names none
+ * - **Result** — the report with a branch and, when known, a head
+ *
  * **Example** (Place a report on a branch)
  *
  * ```ts
@@ -621,10 +625,6 @@ const entriesOf =
  * });
  * console.log(O.getOrNull(scopedReport(report, HistoryScope.make({ branch: "feature/a" })).branch)); // feature/a
  * ```
- *
- * - `report` — the report to place
- * - `scope` — the branch and head to use when the report names none
- * - **Result** — the report with a branch and, when known, a head
  *
  * @category utilities
  */
@@ -642,6 +642,10 @@ export const scopedReport: {
 /**
  * The run record of a report under a scope.
  *
+ * - `report` — the run to record
+ * - `scope` — the branch, head and origin when the report does not name them
+ * - **Result** — the record the store keeps for the run
+ *
  * **Example** (Record a report)
  *
  * ```ts
@@ -656,10 +660,6 @@ export const scopedReport: {
  * });
  * console.log(runRecordOf(report, HistoryScope.make({ branch: "feature/a" })).branch); // feature/a
  * ```
- *
- * - `report` — the run to record
- * - `scope` — the branch, head and origin when the report does not name them
- * - **Result** — the record the store keeps for the run
  *
  * @category constructors
  */
