@@ -280,6 +280,8 @@ const isAtOrBelow: {
 
 /**
  * Locates the workspace root by ascending from a starting directory.
+ * With `stopAt`, a search that finds no marker through that directory fails
+ * with `WorkspaceRootNotFoundError` before reaching its parent.
  *
  * **Example** (Find the workspace root from a package directory)
  *
@@ -295,9 +297,6 @@ const isAtOrBelow: {
  * ```
  *
  * **Example** (Bound root discovery to a fixture directory)
- *
- * Bounded: an unmarked fixture directory fails typed instead of escaping into
- * the enclosing repository.
  *
  * ```ts
  * import { WorkspaceRoot } from "@beep/repo-workspaces/WorkspaceRoot";
