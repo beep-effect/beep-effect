@@ -49,6 +49,7 @@ const EFFECT_MODULE_SOURCES = HashSet.fromIterable(["effect/Effect"])
 const MANAGED_RUNTIME_NAMED_SOURCES = HashSet.fromIterable(["effect", "effect/ManagedRuntime"])
 const MANAGED_RUNTIME_MODULE_SOURCES = HashSet.fromIterable(["effect/ManagedRuntime"])
 const EFFECT_ROOT_SOURCE = "effect"
+const PIPE_SOURCES = HashSet.make("effect/Function", EFFECT_ROOT_SOURCE)
 
 /**
  * Compatibility export for callers that inspected manual runtime allowances.
@@ -211,8 +212,7 @@ export default defineRule({
     const isNamed = (imported: string, expected: string, sources: HashSet.HashSet<string>, source: string): boolean =>
       imported === expected && HashSet.has(sources, source)
     const recordNamed = (imported: string, local: string, source: string) => {
-      if (imported === "pipe" && (source === "effect/Function" || source === EFFECT_ROOT_SOURCE))
-        MutableHashSet.add(pipes, local)
+      if (isNamed(imported, "pipe", PIPE_SOURCES, source)) MutableHashSet.add(pipes, local)
       else if (isNamed(imported, "Effect", EFFECT_NAMED_SOURCES, source)) MutableHashSet.add(effectIdentifiers, local)
       else if (isNamed(imported, "ManagedRuntime", MANAGED_RUNTIME_NAMED_SOURCES, source)) {
         MutableHashSet.add(managedRuntimeIdentifiers, local)
@@ -226,6 +226,21 @@ export default defineRule({
       if (HashSet.has(EFFECT_MODULE_SOURCES, source)) MutableHashSet.add(effectIdentifiers, local)
       else if (HashSet.has(MANAGED_RUNTIME_MODULE_SOURCES, source)) MutableHashSet.add(managedRuntimeIdentifiers, local)
       else if (source === EFFECT_ROOT_SOURCE) MutableHashSet.add(effectRootNamespaces, local)
+    }
+
+    const pipelineOffset = (callee: AstNode, imported: (name: string) => boolean): O.Option<number> => {
+      const member = unwrapMemberExpression(callee)
+      if (O.isNone(member)) {
+        const name = O.flatMap(unwrapExpression(callee), identifierName)
+        return O.exists(name, (id) => MutableHashSet.has(pipes, id) && imported(id)) ? O.some(1) : O.none()
+      }
+      if (!O.contains(getPropertyName(member.value.property), "pipe")) return O.none()
+      const namespace = O.flatMap(member.value.object, identifierName).pipe(
+        O.filter(imported),
+        O.flatMap((name) => MutableHashMap.get(namespaces, name))
+      )
+      if (O.isNone(namespace)) return O.some(0)
+      return HashSet.has(PIPE_SOURCES, namespace.value) ? O.some(1) : O.none()
     }
 
     const recordBinding = (source: string, binding: ImportBinding) =>
@@ -258,20 +273,8 @@ export default defineRule({
           })
         }
         reportRunner(node.callee)
-        const member = unwrapMemberExpression(node.callee)
-        if (O.isSome(member)) {
-          if (!O.contains(getPropertyName(member.value.property), "pipe")) return
-          const namespace = O.flatMap(O.flatMap(member.value.object, identifierName), (name) =>
-            MutableHashMap.get(namespaces, name)
-          )
-          if (O.isNone(namespace)) return A.forEach(node.arguments, reportRunner)
-          if (namespace.value !== "effect/Function" && namespace.value !== EFFECT_ROOT_SOURCE) return
-          if (!O.exists(rootIdentifierName(node.callee), imported)) return
-        } else {
-          const name = O.flatMap(unwrapExpression(node.callee), identifierName)
-          if (O.isNone(name) || !MutableHashSet.has(pipes, name.value) || !imported(name.value)) return
-        }
-        A.forEach(A.drop(node.arguments, 1), reportRunner)
+        const offset = pipelineOffset(node.callee, imported)
+        if (O.isSome(offset)) A.forEach(A.drop(node.arguments, offset.value), reportRunner)
       }
     }
   }

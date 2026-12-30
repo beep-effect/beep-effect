@@ -1201,7 +1201,7 @@ export const OXLINT_SOURCES: {
     invalid: [
       {
         scenario: "Effect runners used as pipeline steps, including aliases and computed members.",
-        count: 4,
+        count: 5,
         filename: "pipeline.test.ts",
         source: lines(
           'import * as E from "effect/Effect";',
@@ -1211,6 +1211,7 @@ export const OXLINT_SOURCES: {
           'program["pipe"](transform, E.runSyncExit);',
           'import * as F from "effect/Function";',
           "F.pipe(program, E.runFork);",
+          "export const execute = (F: E.Effect<number>) => F.pipe(E.runSync);",
           "chain(program, transform, run);"
         )
       },
