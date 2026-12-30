@@ -105,6 +105,9 @@ it.layer(CommandTestLayer, { timeout: "10 seconds" })("quality command dispatch"
       const violation = yield* Effect.exit(runQualityCommand(["verify-lock-violation"]))
       assertTrue(Exit.isFailure(violation))
       expect(Cause.pretty(violation.cause)).toContain("Lock violation could not be reproduced")
+      const repair = yield* Effect.exit(runQualityCommand(["verify-lock-repair"]))
+      assertTrue(Exit.isFailure(repair))
+      expect(Cause.pretty(repair.cause)).toContain("Lock repair could not be verified")
     }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
   )
 
