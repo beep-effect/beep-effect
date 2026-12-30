@@ -306,6 +306,42 @@ export const OXLINT_SOURCES: {
   },
   "model-role-exports": {
     valid: [
+      {
+        filename: "packages/review/host/src/Queue.adapter.ts",
+        source: lines(domainImport, "declare const make: Factory", "const [item] = D", "class Local extends make() {}"),
+        count: 0
+      },
+      {
+        filename: commandFile,
+        source: lines(
+          domainImport,
+          "const { Command: make, ...other } = D",
+          'export class Command extends make("RecordVerdict", {}) {}',
+          decide
+        ),
+        count: 0
+      },
+      {
+        filename: "packages/review/host/src/Queue.adapter.ts",
+        source: lines(domainImport, "const { [Command]: make } = D", 'class Local extends make("Local", {}) {}'),
+        count: 0
+      },
+      {
+        filename: commandFile,
+        source: lines(
+          domainImport,
+          "const Domain = D",
+          'const make = Domain["Command"]',
+          'export class Command extends make("RecordVerdict", {}) {}',
+          decide
+        ),
+        count: 0
+      },
+      {
+        filename: "packages/review/host/src/Queue.adapter.ts",
+        source: lines(domainImport, "const make = Other.Command", 'class Local extends make("Local", {}) {}'),
+        count: 0
+      },
       ...A.map(placedBlocks, ([maker, suffix]) => ({
         filename: `packages/review/domain/src/Batch/Batch.${suffix}.ts`,
         source: lines(domainImport, `class Batch extends D.${maker}("Batch", {}) {}`),
@@ -418,6 +454,22 @@ export const OXLINT_SOURCES: {
       }
     ],
     invalid: [
+      {
+        filename: "packages/review/host/src/Queue.adapter.ts",
+        source: lines(domainImport, "const make = D.Command", 'class Local extends make("Local", {}) {}'),
+        count: 1
+      },
+      {
+        filename: commandFile,
+        source: lines(
+          verdictCommand,
+          decide,
+          'import { Service as Port } from "effect/Context"',
+          "export const make = Port",
+          'class Store extends make<Store, {}>()("Store") {}'
+        ),
+        count: 1
+      },
       ...A.map(placedBlocks, ([maker]) => ({
         filename: "packages/review/domain/src/Batch/Batch.value.ts",
         scenario: `misplaced ${maker}`,
