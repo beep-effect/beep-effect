@@ -4,6 +4,7 @@ import * as NodeServices from "@effect/platform-node/NodeServices"
 import { expect, it } from "@effect/vitest"
 import * as Effect from "effect/Effect"
 import * as FileSystem from "effect/FileSystem"
+import * as HashMap from "effect/HashMap"
 import * as Layer from "effect/Layer"
 import * as O from "effect/Option"
 import * as Path from "effect/Path"
@@ -104,7 +105,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, Reactivity.layer, Digest.layerWebCry
     30000
   )
 
-  for (const phase of ["before-commit", "after-commit"]) {
+  for (const phase of ["before-commit", "after-commit", "during-projection"]) {
     it.effect(
       `recovers exactly one withdrawal after a ${phase} crash`,
       () =>
@@ -119,6 +120,13 @@ it.layer(Layer.mergeAll(NodeServices.layer, Reactivity.layer, Digest.layerWebCry
             Effect.provideService(SqlClient.SqlClient, sql)
           )
           const initial = yield* read
+          const committed = phase !== "before-commit"
+          expect(HashMap.get(initial.latest, "x")).toMatchObject(
+            O.some({
+              revision: committed ? 8 : 7,
+              judgment: { verdict: committed ? "withdrawn" : "right", recordedAt: 200 }
+            })
+          )
           expect(initial.log).toHaveLength(phase === "before-commit" ? 1 : 2)
           expect(initial.open).toEqual(phase === "before-commit" ? [] : [{ itemId: "x", kind: "drawing" }])
           const writer = yield* openVerdictWriter(input).pipe(Effect.provideService(SqlClient.SqlClient, sql))
@@ -128,6 +136,8 @@ it.layer(Layer.mergeAll(NodeServices.layer, Reactivity.layer, Digest.layerWebCry
           expect(retry).toEqual(receipt)
           const recovered = yield* read
           expect(recovered.log).toHaveLength(2)
+          expect(HashMap.get(recovered.latest, "x")).toMatchObject(O.some({ revision: 8, judgment: action.judgment }))
+          if (committed) expect(recovered).toEqual(initial)
           expect(recovered.open).toEqual([{ itemId: "x", kind: "drawing" }])
           const counters = yield* sql`SELECT attempts, position FROM review_writer`
           expect(counters).toEqual([{ attempts: 1, position: 2 }])

@@ -1,6 +1,7 @@
 import * as NodeStdio from "@effect/platform-node/NodeStdio"
 import * as Console from "effect/Console"
 import * as Effect from "effect/Effect"
+import * as HashMap from "effect/HashMap"
 import * as Layer from "effect/Layer"
 import * as O from "effect/Option"
 import * as Stdio from "effect/Stdio"
@@ -11,8 +12,18 @@ import * as Reactivity from "effect/reactivity/Reactivity"
 import * as SqlClient from "effect/sql/SqlClient"
 import * as Statement from "effect/sql/Statement"
 
-import { LockBatch } from "@beep/review-domain"
+import * as Domain from "@alchemy.run/domain"
+
+import { LockBatch, Review } from "@beep/review-domain"
+import { CurrentAnswersLive } from "@beep/review-domain/Question/CurrentAnswers.query"
+import { QuestionsDueLive } from "@beep/review-domain/Question/QuestionsDue.query"
+import { LatestByItemLive } from "@beep/review-domain/ReviewBatch/LatestByItem.query"
+import { LatestVerdictsLive } from "@beep/review-domain/ReviewBatch/LatestVerdicts.projection"
+import { OpenItemsLive } from "@beep/review-domain/ReviewBatch/OpenItems.query"
+import { VerdictRowsMemory } from "@beep/review-domain/ReviewBatch/VerdictRows.memory"
+import { VerdictRows } from "@beep/review-domain/ReviewBatch/VerdictRows.port"
 import { openVerdictWriter } from "@beep/review-host"
+import { replayVerdictJournal } from "@beep/review-host/VerdictWriter.host"
 import { make } from "@beep/sqlite"
 
 import { action, frozen } from "./Writer.fixture.ts"
@@ -22,6 +33,29 @@ const pause = (marker: string) =>
     Effect.andThen(Effect.sleep("1 minute")),
     Effect.andThen(Effect.die("Parent did not stop writer"))
   )
+
+const interruptedProjection = LatestVerdictsLive.pipe(
+  Layer.updateService(VerdictRows, (index) =>
+    VerdictRows.of({
+      latest: index.latest,
+      applyBatch: (rows) =>
+        Effect.gen(function* () {
+          yield* index.applyBatch(rows)
+          const latest = yield* index.latest
+          const item = HashMap.get(latest, "x")
+          if (O.isSome(item) && item.value.revision === 8 && item.value.judgment.verdict === "withdrawn") {
+            yield* pause("during-projection")
+          }
+        })
+    })
+  )
+)
+
+const interruptedReview = Review.layer(
+  Layer.mergeAll(interruptedProjection, OpenItemsLive, LatestByItemLive, CurrentAnswersLive, QuestionsDueLive).pipe(
+    Layer.provide(VerdictRowsMemory)
+  )
+).pipe(Layer.provide(Domain.InMemory))
 
 const hold = Effect.gen(function* () {
   const io = yield* Stdio.Stdio
@@ -40,7 +74,8 @@ const intercept =
 const run = Effect.gen(function* () {
   const mode = process.argv[2]
   const competing = mode === "hold-lock" || mode === "hold-withdraw"
-  if (!competing && mode !== "before-commit" && mode !== "after-commit") return yield* Effect.die("Missing checkpoint")
+  const committed = mode === "after-commit" || mode === "during-projection"
+  if (!competing && mode !== "before-commit" && !committed) return yield* Effect.die("Missing checkpoint")
   const sql = yield* make({ filename: "synthetic.sqlite" })
   const input = yield* frozen
   const writer = yield* openVerdictWriter(input).pipe(Effect.provideService(SqlClient.SqlClient, sql))
@@ -49,11 +84,18 @@ const run = Effect.gen(function* () {
       ? writer.send("lock", LockBatch.make({ batchId: "A", lockedAt: 300 }))
       : writer.send("withdraw", action)
   const checkpoint = competing ? hold : pause("before-commit")
-  const result = yield* mode === "after-commit"
+  const result = yield* committed
     ? send
     : Effect.provideService(send, Statement.CurrentTransformer, intercept(checkpoint))
   if (result._tag !== "Accepted") return yield* Effect.die("Expected an accepted action")
   if (mode === "after-commit") return yield* pause("after-commit")
+  if (mode === "during-projection") {
+    yield* replayVerdictJournal(input).pipe(
+      Effect.andThen(Effect.never),
+      Effect.provide(interruptedReview),
+      Effect.provideService(SqlClient.SqlClient, sql)
+    )
+  }
 })
 
 await Effect.runPromise(run.pipe(Effect.scoped, Effect.provide(Layer.merge(Reactivity.layer, Digest.layerWebCrypto))))
