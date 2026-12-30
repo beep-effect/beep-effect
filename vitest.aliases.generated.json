@@ -41,8 +41,11 @@
   "@beep/chalk": [
     "./packages/foundation/capability/chalk/src/index.ts"
   ],
-  "@beep/chalk/*": [
-    "./packages/foundation/capability/chalk/src/*"
+  "@beep/chalk/Chalk": [
+    "./packages/foundation/capability/chalk/src/Chalk.ts"
+  ],
+  "@beep/chalk/index": [
+    "./packages/foundation/capability/chalk/src/index.ts"
   ],
   "@beep/law-practice-domain": [
     "./packages/law-practice/domain/src/index.ts"
@@ -353,9 +356,6 @@
   "@beep/repo-cli/commands/Goals": [
     "./packages/tooling/tool/cli/src/commands/Goals/index.ts"
   ],
-  "@beep/chalk/internal/*": [
-    "./packages/foundation/capability/chalk/src/internal/*"
-  ],
   "@beep/repo-cli/commands/*": [
     "./packages/tooling/tool/cli/src/commands/*"
   ],
@@ -503,17 +503,41 @@
   "@beep/runtime-env": [
     "./packages/foundation/capability/runtime-env/src/index.ts"
   ],
-  "@beep/runtime-env/*": [
-    "./packages/foundation/capability/runtime-env/src/*"
+  "@beep/runtime-env/Audience": [
+    "./packages/foundation/capability/runtime-env/src/Audience.ts"
   ],
-  "@beep/runtime-env/internal/*": [
-    "./packages/foundation/capability/runtime-env/src/internal/*"
+  "@beep/runtime-env/ColorLevel": [
+    "./packages/foundation/capability/runtime-env/src/ColorLevel.ts"
+  ],
+  "@beep/runtime-env/RuntimeEnv": [
+    "./packages/foundation/capability/runtime-env/src/RuntimeEnv.ts"
+  ],
+  "@beep/runtime-env/TerminalEnv": [
+    "./packages/foundation/capability/runtime-env/src/TerminalEnv.ts"
+  ],
+  "@beep/runtime-env/index": [
+    "./packages/foundation/capability/runtime-env/src/index.ts"
   ],
   "@beep/xdg": [
     "./packages/foundation/capability/xdg/src/index.ts"
   ],
-  "@beep/xdg/*": [
-    "./packages/foundation/capability/xdg/src/*"
+  "@beep/xdg/Absolute": [
+    "./packages/foundation/capability/xdg/src/Absolute.ts"
+  ],
+  "@beep/xdg/AppDirs": [
+    "./packages/foundation/capability/xdg/src/AppDirs.ts"
+  ],
+  "@beep/xdg/NativeDirs": [
+    "./packages/foundation/capability/xdg/src/NativeDirs.ts"
+  ],
+  "@beep/xdg/Xdg": [
+    "./packages/foundation/capability/xdg/src/Xdg.ts"
+  ],
+  "@beep/xdg/XdgBase": [
+    "./packages/foundation/capability/xdg/src/XdgBase.ts"
+  ],
+  "@beep/xdg/index": [
+    "./packages/foundation/capability/xdg/src/index.ts"
   ],
   "@beep/cli-kit": [
     "./packages/foundation/capability/cli-kit/src/index.ts"
@@ -772,9 +796,6 @@
   ],
   "@beep/repo-cli/commands/IdiomHints": [
     "./packages/tooling/tool/cli/src/commands/IdiomHints/index.ts"
-  ],
-  "@beep/xdg/internal/*": [
-    "./packages/foundation/capability/xdg/src/internal/*"
   ],
   "@beep/corpus-restore": [
     "./packages/tooling/tool/corpus-restore/src/index.ts"

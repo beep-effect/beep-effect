@@ -17,8 +17,7 @@ import * as Layer from "effect/Layer"
 import * as O from "effect/Option"
 import * as S from "effect/Schema"
 
-import { $RuntimeEnvId } from "@beep/identity/packages"
-
+import { $RuntimeEnvId } from "./internal/RuntimeEnvId.ts"
 import { CiName, detectAgent, detectCi } from "./internal/agentCi.ts"
 import { isConfigProvider, normalizeEnv, readEnv } from "./internal/envRecord.ts"
 import { allKeys } from "./internal/keys.ts"

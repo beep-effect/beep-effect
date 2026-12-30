@@ -11,9 +11,9 @@ import * as O from "effect/Option"
 import * as R from "effect/Record"
 import * as S from "effect/Schema"
 
-import { $ChalkId } from "@beep/identity/packages"
 import { A, Str } from "@beep/utils"
 
+import { $ChalkId } from "./ChalkId.ts"
 import type { BackgroundColorName, StyleChannel, StyleName } from "./ChalkSchema.ts"
 import { AnsiRenderLevel, ColorModelName, ForegroundColorName, ModifierName } from "./ChalkSchema.ts"
 

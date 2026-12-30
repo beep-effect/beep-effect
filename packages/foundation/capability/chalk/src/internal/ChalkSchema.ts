@@ -8,9 +8,10 @@
 import * as S from "effect/Schema"
 import type * as SchemaAST from "effect/SchemaAST"
 
-import { $ChalkId } from "@beep/identity/packages"
 import type { LiteralKit as LiteralKitSchema } from "@beep/schema"
 import { LiteralKit, SchemaUtils } from "@beep/schema"
+
+import { $ChalkId } from "./ChalkId.ts"
 
 const $I = $ChalkId.create("Domain")
 
@@ -159,7 +160,7 @@ export const colorNameValues = [...foregroundColorNameValues, ...backgroundColor
  * **Example** (Read first style name)
  *
  * ```ts
- * import { styleNameValues } from "@beep/chalk/internal/ChalkSchema"
+ * import { styleNameValues } from "./ChalkSchema.ts"
  *
  * const firstStyle = styleNameValues[0]
  * console.log(firstStyle)

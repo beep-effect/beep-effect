@@ -18,7 +18,6 @@ import * as Path from "effect/Path"
 import * as Result from "effect/Result"
 import * as S from "effect/Schema"
 
-import { $XdgId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
 import { getSomesStruct } from "@beep/utils/Option"
 
@@ -26,6 +25,7 @@ import { AbsolutePath } from "./Absolute.ts"
 import { NativeDirs } from "./NativeDirs.ts"
 import type { XdgPaths, XdgPlatform } from "./Xdg.ts"
 import { Xdg, currentPlatform } from "./Xdg.ts"
+import { $XdgId } from "./internal/XdgId.ts"
 
 const UnknownJson = S.fromJsonString(S.Unknown)
 

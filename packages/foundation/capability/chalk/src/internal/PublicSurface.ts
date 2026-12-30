@@ -8,8 +8,7 @@
 import { dual } from "effect/Function"
 import * as S from "effect/Schema"
 
-import { $ChalkId } from "@beep/identity/packages"
-
+import { $ChalkId } from "./ChalkId.ts"
 import type { ColorSupportLevel } from "./ChalkSchema.ts"
 
 const $I = $ChalkId.create("Domain")

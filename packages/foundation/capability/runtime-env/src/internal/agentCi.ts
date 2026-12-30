@@ -17,9 +17,9 @@ import * as P from "effect/Predicate"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $RuntimeEnvId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
 
+import { $RuntimeEnvId } from "./RuntimeEnvId.ts"
 import type { Env } from "./types.ts"
 
 const $I = $RuntimeEnvId.create("internal/agentCi")
@@ -32,7 +32,7 @@ const CiNameBase = LiteralKit(["github-actions", "generic"])
  * **Example** (Validate a CI provider name)
  *
  * ```ts
- * import { CiName } from "@beep/runtime-env/internal/agentCi";
+ * import { CiName } from "./agentCi.ts";
  * import * as S from "effect/Schema";
  *
  * console.log(S.is(CiName)("github-actions")) // true
@@ -171,7 +171,7 @@ const tableAgent = (env: Env): O.Option<string> =>
  * **Example** (Normalize an explicit agent family)
  *
  * ```ts
- * import { detectAgent } from "@beep/runtime-env/internal/agentCi";
+ * import { detectAgent } from "./agentCi.ts";
  * import * as O from "effect/Option";
  *
  * console.log(O.getOrNull(detectAgent({ AI_AGENT: "CLAUDE-code_2-1-285_agent" }))) // claude
@@ -204,7 +204,7 @@ const isTruthy = (value: string | undefined): boolean => isSet(value) && !isCiFa
  * **Example** (Prefer an explicit CI provider signal)
  *
  * ```ts
- * import { detectCi } from "@beep/runtime-env/internal/agentCi";
+ * import { detectCi } from "./agentCi.ts";
  * import * as O from "effect/Option";
  *
  * console.log(O.getOrNull(detectCi({ GITHUB_ACTIONS: "true", CI: "false" }))) // github-actions
@@ -224,7 +224,7 @@ export const detectCi = (env: Env): O.Option<CiName> => {
  * **Example** (Locate the explicit agent override key)
  *
  * ```ts
- * import { agentCiKeys } from "@beep/runtime-env/internal/agentCi";
+ * import { agentCiKeys } from "./agentCi.ts";
  * import * as A from "effect/Array";
  *
  * console.log(A.contains(agentCiKeys, "AI_AGENT")) // true

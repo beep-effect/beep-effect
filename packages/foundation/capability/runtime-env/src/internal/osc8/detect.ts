@@ -17,9 +17,9 @@ import * as O from "effect/Option"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $RuntimeEnvId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
 
+import { $RuntimeEnvId } from "../RuntimeEnvId.ts"
 import { Env } from "../types.ts"
 import { envIsTruthy } from "./env.ts"
 import { compareSemver } from "./semver.ts"
@@ -33,7 +33,7 @@ const $I = $RuntimeEnvId.create("internal/osc8/detect")
  * **Example** (Validate a detection reason)
  *
  * ```ts
- * import { Osc8Reason } from "@beep/runtime-env/internal/osc8/detect";
+ * import { Osc8Reason } from "./detect.ts";
  * import * as S from "effect/Schema";
  *
  * console.log(S.is(Osc8Reason)("not-a-tty")) // true
@@ -63,7 +63,7 @@ export type Osc8Reason = typeof Osc8Reason.Type
  * **Example** (Validate a hyperlink override)
  *
  * ```ts
- * import { Osc8Override } from "@beep/runtime-env/internal/osc8/detect";
+ * import { Osc8Override } from "./detect.ts";
  * import * as S from "effect/Schema";
  * console.log(S.is(Osc8Override)("force-hyperlink")) // true
  * console.log(S.is(Osc8Override)("unknown")) // false
@@ -85,7 +85,7 @@ export type Osc8Override = typeof Osc8Override.Type
  * **Example** (Validate a detected terminal snapshot)
  *
  * ```ts
- * import { detect, Osc8Info } from "@beep/runtime-env/internal/osc8/detect";
+ * import { detect, Osc8Info } from "./detect.ts";
  * import * as S from "effect/Schema";
  * const info = detect({ env: {}, isStdoutTTY: false, isStderrTTY: false });
  * console.log(S.is(Osc8Info)(info)) // true
@@ -176,7 +176,7 @@ export class Osc8Info extends S.Opaque<Osc8Info, { readonly brand: unique symbol
  * **Example** (Construct a snapshot with piped streams)
  *
  * ```ts
- * import { ProcessSnapshot } from "@beep/runtime-env/internal/osc8/detect";
+ * import { ProcessSnapshot } from "./detect.ts";
  *
  * const snapshot = ProcessSnapshot.make({ env: {}, isStdoutTTY: false, isStderrTTY: false });
  * console.log(snapshot.isStdoutTTY) // false
@@ -299,7 +299,7 @@ const explanationFor = (
  * **Example** (Explain a non-TTY verdict)
  *
  * ```ts
- * import { detect } from "@beep/runtime-env/internal/osc8/detect";
+ * import { detect } from "./detect.ts";
  *
  * const info = detect({ env: {}, isStdoutTTY: false, isStderrTTY: false });
  * console.log(info.reason) // not-a-tty
@@ -356,7 +356,7 @@ export const detect = (snap: ProcessSnapshot.Encoded): Osc8Info => {
  * **Example** (Validate per-stream verdicts without a terminal)
  *
  * ```ts
- * import { Osc8Detection } from "@beep/runtime-env/internal/osc8/detect";
+ * import { Osc8Detection } from "./detect.ts";
  * import * as O from "effect/Option";
  * import * as S from "effect/Schema";
  *
@@ -394,7 +394,7 @@ export class Osc8Detection extends S.Opaque<Osc8Detection, { readonly brand: uni
  * **Example** (Force hyperlinks for both piped streams)
  *
  * ```ts
- * import { detectOsc8 } from "@beep/runtime-env/internal/osc8/detect";
+ * import { detectOsc8 } from "./detect.ts";
  *
  * const detection = detectOsc8({ FORCE_HYPERLINK: "1" }, false, false);
  * console.log(detection.stdout && detection.stderr) // true
@@ -421,7 +421,7 @@ export const detectOsc8: {
  * **Example** (Include the hyperlink override signal)
  *
  * ```ts
- * import { terminalKeys } from "@beep/runtime-env/internal/osc8/detect";
+ * import { terminalKeys } from "./detect.ts";
  * import * as A from "effect/Array";
  *
  * console.log(A.contains(terminalKeys, "FORCE_HYPERLINK")) // true
