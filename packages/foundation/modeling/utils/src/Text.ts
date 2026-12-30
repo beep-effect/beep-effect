@@ -46,18 +46,6 @@ export const splitCommaSeparatedTrimmed = flow(Str.split(","), A.map(Str.trim), 
  */
 export const joinLines = (lines: ReadonlyArray<string>): string => A.join(lines, "\n")
 
-/**
- * Newline grammar of {@link lineCharacterAt}.
- *
- * **Details**
- *
- * `\n`, `\r` and `\r\n` always break a line, and a CRLF pair counts as one
- * break. `unicodeSeparators` also breaks on U+2028 and U+2029.
- * `crlfLookahead` decides where the `\r\n` pair check may read: `"text"`
- * reads the whole text, so an offset that points at the `\n` of a pair is
- * measured from the following line start; `"prefix"` stays inside the scanned
- * prefix.
- */
 type LineBreakGrammar = {
   readonly unicodeSeparators?: boolean
   readonly crlfLookahead?: "text" | "prefix"

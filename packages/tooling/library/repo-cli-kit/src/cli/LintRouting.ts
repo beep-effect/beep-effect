@@ -8,14 +8,6 @@
  */
 
 /**
- * Keep a list of subcommand names as a literal tuple.
- *
- * @param values - The subcommand names.
- * @returns The same names, typed as a readonly literal tuple.
- */
-const subcommands = <const T extends ReadonlyArray<string>>(...values: T): T => values
-
-/**
  * Lint subcommand names routed through the shared policy domain.
  *
  * **Example** (Recognize a policy subcommand)
@@ -29,7 +21,7 @@ const subcommands = <const T extends ReadonlyArray<string>>(...values: T): T => 
  * @category configuration
  * @since 0.0.0
  */
-const LINT_POLICY_SUBCOMMANDS = subcommands(
+const LINT_POLICY_SUBCOMMANDS = [
   "coverage-owners",
   "identity-registry",
   "judge-rubric",
@@ -38,6 +30,6 @@ const LINT_POLICY_SUBCOMMANDS = subcommands(
   "policy",
   "schema-topology",
   "tsconfig-overlay"
-)
+] as const
 
 export { LINT_POLICY_SUBCOMMANDS }

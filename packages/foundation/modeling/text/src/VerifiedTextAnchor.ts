@@ -189,7 +189,7 @@ export class VerifySourceTextIdentityInput extends S.Opaque<
 ) {}
 
 class VerifiedSourceTextValue {
-  declare private readonly verifiedSourceTextCapability: void
+  declare protected readonly verifiedSourceTextCapability: void
 
   get source(): SourceTextIdentity {
     const snapshot = verifiedSourceTextSnapshots.get(this)
@@ -361,7 +361,7 @@ export class TextAnchorVerificationReceipt extends S.Opaque<
 ) {}
 
 class VerifiedTextAnchorValue {
-  declare private readonly verifiedTextAnchorCapability: void
+  declare protected readonly verifiedTextAnchorCapability: void
 
   get anchor(): TextAnchor {
     const snapshot = verifiedTextAnchorSnapshots.get(this)

@@ -1,5 +1,3 @@
-// Agent and CI detection from a pure env record. The agent table is transcribed, in order, from std-env 4.3.0
-// (dist/index.mjs); CI detection is deliberately narrower than std-env's provider table.
 /**
  * Agent and CI detection from a pure environment record.
  *
@@ -117,11 +115,6 @@ const matches: {
   (pattern: RegExp): (value: string | undefined) => boolean
 } = dual(2, (value: string | undefined, pattern: RegExp): boolean => isSet(value) && pattern.test(value))
 
-// std-env's order decides between two matching rows. `pi` and `devin` match a pattern on a variable every
-// shell sets, so they test the value rather than its presence.
-//
-// `kiro` (TERM_PROGRAM=kiro) is omitted: std-env gates it on a non-TTY stdout, and this detector is Config-only
-// and never touches a stream.
 const AGENT_RULES: ReadonlyArray<AgentRule> = [
   ["claude", ["CLAUDECODE", "CLAUDE_CODE"]],
   ["replit", ["REPL_ID"]],
@@ -137,13 +130,10 @@ const AGENT_RULES: ReadonlyArray<AgentRule> = [
   ["cursor", ["CURSOR_AGENT"]]
 ]
 
-// The family names a free-form AI_AGENT value is folded into: every table row, plus `kiro`, which the table
-// omits (see above) but which an agent can still announce through AI_AGENT.
 const AGENT_FAMILIES: ReadonlyArray<string> = [...A.map(AGENT_RULES, ([name]) => name), "kiro"]
 
 const COPILOT_ALIASES: ReadonlyArray<string> = ["github_copilot_vscode_agent", "github_copilot_cloud_agent"]
 
-/** The family a lower-cased `AI_AGENT` value belongs to: equal to it, or starting with it then `-` or `_`. */
 const familyOf = (value: string): string =>
   O.getOrElse(
     A.findFirst(
@@ -153,7 +143,6 @@ const familyOf = (value: string): string =>
     () => value
   )
 
-/** The agent `AI_AGENT` announces, folded into its family, or `None` when it is unset. */
 const announcedAgent = (env: Env): O.Option<string> =>
   O.map(O.liftPredicate(env.AI_AGENT, isSet), (raw) => {
     const name = Str.toLowerCase(raw)
@@ -163,7 +152,6 @@ const announcedAgent = (env: Env): O.Option<string> =>
 const ruleMatches = (env: Env, rule: AgentRule[1]): boolean =>
   P.isFunction(rule) ? rule(env) : A.some(rule, (key) => isSet(env[key]))
 
-/** The first std-env table row the environment matches. */
 const tableAgent = (env: Env): O.Option<string> =>
   O.map(
     A.findFirst(AGENT_RULES, ([, rule]) => ruleMatches(env, rule)),
@@ -193,7 +181,6 @@ const tableAgent = (env: Env): O.Option<string> =>
  */
 export const detectAgent = (env: Env): O.Option<string> => O.orElse(announcedAgent(env), () => tableAgent(env))
 
-// The spellings effect's Config.Boolean decodes to false (Schema.FalseLiterals in effect 4.0.5's Schema.ts).
 const CiFalsyValue = LiteralKit(["false", "no", "off", "0", "n"]).pipe(
   $I.annoteSchema("CiFalsyValue", {
     description: "A lower-cased CI flag value that Config.Boolean reads as false."
@@ -202,8 +189,6 @@ const CiFalsyValue = LiteralKit(["false", "no", "off", "0", "n"]).pipe(
 
 const isCiFalsyValue = S.is(CiFalsyValue)
 
-// "" is falsy, as in detectAgent and std-env: an empty variable is an unset one. Config.Boolean's false spellings
-// are falsy in any case; any other value, untrimmed, is a set variable and so truthy.
 const isTruthy = (value: string | undefined): boolean => isSet(value) && !isCiFalsyValue(Str.toLowerCase(value))
 
 /**

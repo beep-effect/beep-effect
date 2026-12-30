@@ -60,20 +60,6 @@ const renderLineBreak = (gotCR: boolean): string => (gotCR ? "\r\n" : "\n")
 
 const renderLineBreakSliceEnd = (nextIndex: number, gotCR: boolean): number => (gotCR ? nextIndex - 1 : nextIndex)
 
-/**
- * Replace every later occurrence of a substring while preserving the first occurrence.
- *
- * **Example** (Replace hyphens with pluses)
- *
- * ```ts
- * import { stringReplaceAll } from "./Utilities.ts"
- *
- * const rendered = stringReplaceAll("a-b-c", "-", { replacer: "+" })
- * console.log(rendered)
- * ```
- *
- * @category utilities
- */
 class StringReplaceAllOptionsModel extends S.Opaque<StringReplaceAllOptionsModel, { readonly brand: unique symbol }>()(
   S.Struct({
     replacer: S.String
@@ -86,6 +72,20 @@ class StringReplaceAllOptionsModel extends S.Opaque<StringReplaceAllOptionsModel
 
 type StringReplaceAllOptions = typeof StringReplaceAllOptionsModel.Encoded
 
+/**
+ * Append the replacement after each occurrence of a nonempty closing sequence.
+ *
+ * **Example** (Append a plus after each hyphen)
+ *
+ * ```ts
+ * import { stringReplaceAll } from "./Utilities.ts"
+ *
+ * const rendered = stringReplaceAll("a-b-c", "-", { replacer: "+" })
+ * console.log(rendered)
+ * ```
+ *
+ * @category utilities
+ */
 export const stringReplaceAll: {
   (text: string, substring: string, options: StringReplaceAllOptions): string
   (substring: string, options: StringReplaceAllOptions): (text: string) => string
@@ -97,6 +97,19 @@ export const stringReplaceAll: {
     O.getOrElse(() => text)
   )
 )
+
+class StringEncaseCrlfOptionsModel extends S.Opaque<StringEncaseCrlfOptionsModel, { readonly brand: unique symbol }>()(
+  S.Struct({
+    index: NonNegativeInteger,
+    postfix: S.String
+  }).pipe(
+    $I.annoteSchema("StringEncaseCrlfOptions", {
+      description: "Line-break position and reopen text used by Chalk CRLF encasing helpers."
+    })
+  )
+) {}
+
+type StringEncaseCrlfOptions = typeof StringEncaseCrlfOptionsModel.Encoded
 
 /**
  * Encase each line break with close and reopen ANSI sequences.
@@ -112,19 +125,6 @@ export const stringReplaceAll: {
  *
  * @category utilities
  */
-class StringEncaseCrlfOptionsModel extends S.Opaque<StringEncaseCrlfOptionsModel, { readonly brand: unique symbol }>()(
-  S.Struct({
-    index: NonNegativeInteger,
-    postfix: S.String
-  }).pipe(
-    $I.annoteSchema("StringEncaseCrlfOptions", {
-      description: "Line-break position and reopen text used by Chalk CRLF encasing helpers."
-    })
-  )
-) {}
-
-type StringEncaseCrlfOptions = typeof StringEncaseCrlfOptionsModel.Encoded
-
 export const stringEncaseCRLFWithFirstIndex: {
   (text: string, prefix: string, options: StringEncaseCrlfOptions): string
   (prefix: string, options: StringEncaseCrlfOptions): (text: string) => string

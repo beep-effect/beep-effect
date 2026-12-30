@@ -103,11 +103,30 @@ Ported from upstream `@effected/env` (MIT, C. Spencer Beggs) through the effecte
 ### Attribution
 
 - Upstream package: `@effected/env` 0.1.0
-- Upstream commit: `af7566a9da2eff169cb74955efcc5ede1e5de9f8` (`$HOME/YeeBois/references/effect/effected`)
+- Upstream commit: `af7566a9da2eff169cb74955efcc5ede1e5de9f8`
 - License: [LICENSE](./LICENSE) (upstream MIT notice alongside the beep-effect notice)
 - `src/internal/colorDepth.ts`: a port of Node v26.10.0 `lib/internal/tty.js` `getColorDepth` (MIT).
 - `src/internal/osc8/{detect,env,semver,terminals,wrappers}.ts`: ported from std-osc8 v0.2.0 (MIT, C. Spencer Beggs).
 - `src/internal/agentCi.ts`: the agent table is transcribed, in order, from std-env 4.3.0 (MIT).
+
+### Detection rules
+
+The agent table follows the order in std-env 4.3.0. The first matching row
+wins. An explicit `AI_AGENT` can name Kiro, but the table omits the upstream
+Kiro check because it needs stream state. The CI detector treats empty
+values and the false spellings accepted by Effect Config as false.
+
+The terminal table follows [OSC 8 adoption](https://github.com/Alhadis/OSC8-Adoption).
+Alacritty reports no version through `TERM`, so a minimum version would
+reject every match. Users of earlier versions can set `NO_HYPERLINK=1`.
+VS Code can render links, but a remote renderer may lack the local path.
+
+For each stream, forcing hyperlinks takes precedence over disabling them.
+Otherwise the stream must be a terminal, the wrapper must pass links
+through, and the terminal must support them. CLI callers decide whether
+the audience should receive links. Both streams share the width reported
+by the terminal service. Only a positive integer in `COLUMNS` can supply a
+missing width.
 
 ### Deviations
 

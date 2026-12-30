@@ -879,9 +879,6 @@ export const RunnerLaunchTemplateProvider = Provider.effect(
       return yield* toAttributes(created.LaunchTemplate)
     })
 
-    // Publish a version only when the launch data changed: a tag-only change edits
-    // the template resource, not its versions. An adopted template (no ownership
-    // tags yet) always gets our data, because adoption records `olds = news`.
     const needsNewVersion = Effect.fn("RunnerLaunchTemplate.needsNewVersion")(function* (
       olds: unknown,
       props: RunnerLaunchTemplateProps.Encoded,

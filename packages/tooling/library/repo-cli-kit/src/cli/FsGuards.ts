@@ -283,8 +283,7 @@ const ensureParentDirectory = Effect.fnUntraced(function* (
     return false
   }
   yield* fs.makeDirectory(directory).pipe(
-    // Another guarded writer may have created it after our inspection. The
-    // no-follow directory check below still rejects a file or symlink winner.
+    // hazard: A concurrent creator can win the race, so verify the directory without following links even after EEXIST.
     Effect.catchTag("PlatformError", (cause) =>
       Eq.equals(cause.reason._tag, "AlreadyExists") ? Effect.void : Effect.fail(cause)
     ),

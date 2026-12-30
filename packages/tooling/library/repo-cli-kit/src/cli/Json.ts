@@ -32,8 +32,6 @@ const writeCommandJsonStdout = (text: string): Effect.Effect<void> =>
   Effect.callback<void>((resume) => {
     const bytes = utf8Encoder.encode(text)
     let offset = 0
-    // writeChunkOnce reports each chunk exactly once and a failed chunk starts
-    // no successor, so the callback settles at most once without its own latch.
     const complete = (): void => {
       resume(Effect.void)
     }
