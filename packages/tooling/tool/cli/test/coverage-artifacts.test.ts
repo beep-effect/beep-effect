@@ -47,6 +47,7 @@ import {
   discoverCoverageArtifactSources,
   resolveCoverageProducerIdentity,
   verifyCoverageInvocationRun,
+  verifyLockViolation,
   verifyNightlyModelResults,
   writeCoverageProducerArtifact
 } from "@beep/repo-cli/test/Quality"
@@ -2275,6 +2276,76 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
         ]
       }
     ]
+    it.effect("requires two failed lock replays with the exact forbidden write", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem
+        const root = yield* fs.makeTempDirectoryScoped()
+        const directory = `${root}/.beep/model-nightly`
+        yield* fs.makeDirectory(directory, { recursive: true })
+        const trace = [verdictStep(300), { _tag: "LockBatch", batchId: "A", lockedAt: 400 }, verdictStep(500)]
+        const lockReplay = { trace, outcome: ["VerdictRecorded"] }
+        const assertion = { title: replayTitle, status: "failed", meta: { lockReplay } }
+        const file = {
+          name: "packages/review/domain/test/ReviewBatch.test.ts",
+          status: "failed",
+          assertionResults: [assertion]
+        }
+        const report = { success: false, numFailedTests: 1, numFailedTestSuites: 1, testResults: [file] }
+        const verify = verifyLockViolation(root)
+        const original = `${directory}/review.json`
+        const replay = `${directory}/replay.json`
+        const failed = yield* encode(report)
+        const reject = Effect.gen(function* () {
+          const exit = yield* Effect.exit(verify)
+          expect(Exit.isFailure(exit)).toBe(true)
+        })
+        yield* fs.writeFileString(original, failed)
+        yield* reject
+        for (const invalid of [
+          { ...report, success: true },
+          { ...report, numFailedTests: 2 },
+          {
+            ...report,
+            testResults: [{ ...file, assertionResults: [assertion, { title: "other", status: "passed" }] }]
+          },
+          { ...report, testResults: [file, file] },
+          { ...report, testResults: [{ ...file, name: "test/ReviewBatch.test.ts" }] },
+          { ...report, testResults: [{ ...file, assertionResults: [assertion, assertion] }] },
+          ...A.map(
+            [
+              { ...assertion, status: "skipped" },
+              { ...assertion, title: "other" },
+              { ...assertion, meta: {} },
+              { ...assertion, meta: { lockReplay: { ...lockReplay, trace: A.take(trace, 2) } } },
+              { ...assertion, meta: { lockReplay: { ...lockReplay, outcome: "BatchAlreadyLocked" } } },
+              { ...assertion, meta: { lockReplay: { ...lockReplay, outcome: ["BatchLocked"] } } }
+            ],
+            (test) => ({ ...report, testResults: [{ ...file, assertionResults: [test] }] })
+          )
+        ]) {
+          const text = yield* encode(invalid)
+          yield* fs.writeFileString(replay, text)
+          yield* reject
+        }
+        yield* fs.writeFileString(replay, failed)
+        yield* fs.writeFileString(original, "truncated")
+        yield* reject
+        const multiple = yield* encode({
+          ...report,
+          numFailedTests: 2,
+          testResults: [{ ...file, assertionResults: [assertion, { title: "other", status: "failed" }] }]
+        })
+        yield* fs.writeFileString(original, multiple)
+        const finding = yield* verify
+        expect(finding).toEqual({
+          model: "ReviewBatch",
+          rule: "ReviewBatch.NoWritesAfterLock",
+          original: lockReplay,
+          replay: lockReplay
+        })
+      })
+    )
+
     it.effect("requires deep searches alongside every proof in the nightly reports", () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem

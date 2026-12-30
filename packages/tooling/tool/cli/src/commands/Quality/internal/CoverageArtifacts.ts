@@ -146,6 +146,8 @@ const replayVerdict = (recordedAt: 300 | 500) =>
       recordedAt: S.Literal(recordedAt)
     })
   })
+const reviewBatchFile = "packages/review/domain/test/ReviewBatch.test.ts"
+const lockReplayTitle = "replays the exact verdict, lock and refused verdict on a fresh ReviewBatch"
 const LockReplay = S.Struct({
   trace: S.Tuple([
     replayVerdict(300),
@@ -261,10 +263,10 @@ const modelObligations = [
   },
   {
     owner: "@beep/review-domain",
-    file: "packages/review/domain/test/ReviewBatch.test.ts",
+    file: reviewBatchFile,
     checks: [
       {
-        title: "replays the exact verdict, lock and refused verdict on a fresh ReviewBatch",
+        title: lockReplayTitle,
         decodeEvidence: strictEvidence(S.Struct({ lockReplay: LockReplay }))
       },
       {
@@ -352,6 +354,32 @@ const modelObligations = [
     ]
   }
 ]
+const decodeForbiddenWrite = S.decodeUnknownEffect(
+  S.Struct({
+    lockReplay: S.Struct({
+      trace: LockReplay.fields.trace,
+      outcome: S.Tuple([S.Literal("VerdictRecorded")])
+    })
+  }),
+  { onExcessProperty: "error" }
+)
+const failedCount = S.Int.check(S.isGreaterThan(0))
+const decodeFailedRun = S.decodeUnknownEffect(
+  S.fromJsonString(
+    S.Struct({
+      success: S.Literal(false),
+      numFailedTests: failedCount,
+      numFailedTestSuites: failedCount,
+      testResults: S.Array(
+        S.Struct({
+          name: S.NonEmptyString,
+          status: S.String,
+          assertionResults: S.Array(S.Struct({ title: S.String, status: S.String, meta: S.optionalKey(S.Json) }))
+        })
+      )
+    })
+  )
+)
 const UnitResults = S.fromJsonString(
   S.Struct({
     success: S.tag(true),
@@ -886,6 +914,58 @@ const verifyModelAssertions = Effect.fn("CoverageArtifacts.verifyModelAssertions
     }),
     { concurrency: 1 }
   )
+})
+
+const failedLockReplay = Effect.fn("CoverageArtifacts.failedLockReplay")(function* (
+  root: string,
+  run: "review" | "replay"
+) {
+  const report = yield* readText(root, `.beep/model-nightly/${run}.json`).pipe(
+    Effect.flatMap(decodeFailedRun),
+    mapError(`expected a failed ${run} run.`)
+  )
+  const matches = yield* Effect.filter(
+    report.testResults,
+    (result) => relativeFile(root, result.name).pipe(Effect.map((file) => file === reviewBatchFile)),
+    { concurrency: 1 }
+  )
+  if (matches.length !== 1 || matches[0]?.status !== "failed") {
+    return yield* configurationError(`expected one failed ReviewBatch file in ${run}.`)
+  }
+  const assertions = A.filter(matches[0].assertionResults, (test) => test.title === lockReplayTitle)
+  if (assertions.length !== 1 || assertions[0]?.status !== "failed") {
+    return yield* configurationError(`expected one failed lock replay in ${run}.`)
+  }
+  if (
+    run === "replay" &&
+    (report.testResults.length !== 1 ||
+      report.numFailedTests !== 1 ||
+      report.numFailedTestSuites !== 1 ||
+      A.some(matches[0].assertionResults, (test) => test.title !== lockReplayTitle && test.status !== "skipped"))
+  ) {
+    return yield* configurationError("expected an isolated replay.")
+  }
+  const evidence = yield* decodeForbiddenWrite(assertions[0].meta).pipe(mapError(`no forbidden write in ${run}.`))
+  return evidence.lockReplay
+})
+
+/**
+ * Require the same forbidden write in the nightly suite and its isolated replay.
+ *
+ * **Example** (Verify both reports in a checkout)
+ *
+ * ```ts
+ * import { verifyLockViolation } from "@beep/repo-cli/test/Quality"
+ *
+ * const evidence = verifyLockViolation(".")
+ * ```
+ *
+ * @category validation
+ */
+export const verifyLockViolation = Effect.fn("CoverageArtifacts.verifyLockViolation")(function* (root: string) {
+  const original = yield* failedLockReplay(root, "review")
+  const replay = yield* failedLockReplay(root, "replay")
+  return { model: "ReviewBatch", rule: "ReviewBatch.NoWritesAfterLock", original, replay }
 })
 
 /**
