@@ -11,6 +11,9 @@ import * as P from "effect/Predicate"
 /**
  * Dual data-first/data-last mapper for converting an effect's error channel.
  *
+ * The mapper accepts a source effect with error type `Input` followed by configuration arguments `Args`
+ * and produces the target error type `Error`.
+ *
  * **Example** (Map effect error to class)
  *
  * ```ts
@@ -36,9 +39,6 @@ import * as P from "effect/Predicate"
  * console.log(error.message);
  * ```
  *
- * The mapper accepts a source effect with error type `Input` followed by configuration arguments `Args`
- * and produces the target error type `Error`.
- *
  * @category type-level
  */
 export type ErrorMapper<Error, Args extends Array<unknown>, Input = unknown> = {
@@ -61,6 +61,8 @@ const isErrorBuilderFromInput = <Input, Error>(
  *
  * Use this when the target error shape has a `cause` field or equivalent
  * provenance slot and should retain the original error-channel value.
+ *
+ * The builder receives the original failure followed by `Args` and produces the target `Error`.
  *
  * **Example** (Preserve original failure as cause)
  *
@@ -89,8 +91,6 @@ const isErrorBuilderFromInput = <Input, Error>(
  * console.log(error.cause);
  * ```
  *
- * The builder receives the original failure followed by `Args` and produces the target `Error`.
- *
  * @category error-handling
  */
 export const mapCauseError = <Error, Args extends Array<unknown>>(
@@ -114,6 +114,9 @@ export const mapCauseError = <Error, Args extends Array<unknown>>(
  * error-channel value as their data-last input. Function-valued target errors
  * are treated as curried builders, so wrap function errors in an object before
  * returning them from `build`.
+ *
+ * The builder takes `Args` and constructs an `Error`. A curried builder receives the source failure of
+ * type `Input` in its second call.
  *
  * **Example** (Replace failure with target error)
  *
@@ -150,9 +153,6 @@ export const mapCauseError = <Error, Args extends Array<unknown>>(
  * );
  * console.log(joined);
  * ```
- *
- * The builder takes `Args` and constructs an `Error`. A curried builder receives the source failure of
- * type `Input` in its second call.
  *
  * @category error-handling
  */

@@ -249,6 +249,9 @@ export const isBlockedRemoteHost: {
  * supplied or when the literal host is allowlisted. See the module
  * `@remarks` for the residual DNS-rebinding TOCTOU limitation.
  *
+ * Fails with `BlockedHostError` when the host is blocked. Otherwise
+ * succeeds with `void`. Emits a `SafeRemoteHost.assertAllowedRemoteHost` span.
+ *
  * **Example** (Asserting an allowed hostname)
  *
  * ```ts
@@ -258,9 +261,6 @@ export const isBlockedRemoteHost: {
  * const program = assertAllowedRemoteHost("example.com")
  * console.log(Effect.isEffect(program))
  * ```
- *
- * Fails with `BlockedHostError` when the host is blocked. Otherwise
- * succeeds with `void`. Emits a `SafeRemoteHost.assertAllowedRemoteHost` span.
  *
  * @category assertions
  */
@@ -313,6 +313,10 @@ export const assertAllowedRemoteHost: {
  * when no resolver is supplied or the literal host is allowlisted; see the module
  * `@remarks` for the residual DNS-rebinding TOCTOU limitation.
  *
+ * Fails with `BlockedHostError` when the URL cannot be parsed or its
+ * host is blocked. Otherwise succeeds with `void`. Emits a
+ * `SafeRemoteHost.assertAllowedRemoteUrl` span.
+ *
  * **Example** (Asserting an allowed remote URL)
  *
  * ```ts
@@ -322,10 +326,6 @@ export const assertAllowedRemoteHost: {
  * const program = assertAllowedRemoteUrl("https://api.uspto.gov/data")
  * console.log(Effect.isEffect(program))
  * ```
- *
- * Fails with `BlockedHostError` when the URL cannot be parsed or its
- * host is blocked. Otherwise succeeds with `void`. Emits a
- * `SafeRemoteHost.assertAllowedRemoteUrl` span.
  *
  * @category assertions
  */

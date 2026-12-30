@@ -97,6 +97,10 @@ const schemaIssueToError = (cause: S.SchemaError | S.SchemaError["issue"]): S.Sc
 /**
  * Normalize a file-system path string to POSIX separators.
  *
+ * - `value` — Input path string that may contain native separators.
+ *
+ * Returns a path string normalized to POSIX separators.
+ *
  * **Example** (Normalize backslash path string)
  *
  * ```ts import.meta.vitest name="Normalize backslash path string"
@@ -105,10 +109,6 @@ const schemaIssueToError = (cause: S.SchemaError | S.SchemaError["issue"]): S.Sc
  * const p = normalizePath("src\\lib\\index.ts")
  * p // => "src/lib/index.ts"
  * ```
- *
- * - `value` — Input path string that may contain native separators.
- *
- * Returns a path string normalized to POSIX separators.
  *
  * @category utilities
  */

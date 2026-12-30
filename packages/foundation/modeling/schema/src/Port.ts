@@ -36,6 +36,8 @@ const PortRange = S.isBetween(
  * port `0` because it is reserved in the IANA TCP/UDP registry and commonly
  * used by local APIs as an allocation sentinel rather than a service port.
  *
+ * Port values are integers from 1 through 65535.
+ *
  * **Example** (Decode HTTPS port number)
  *
  * ```ts import.meta.vitest name="Decode HTTPS port number"
@@ -46,8 +48,6 @@ const PortRange = S.isBetween(
  * const port = await Effect.runPromise(S.decodeUnknownEffect(Port)(443))
  * port // => 443
  * ```
- *
- * Port values are integers from 1 through 65535.
  *
  * @category validation
  */

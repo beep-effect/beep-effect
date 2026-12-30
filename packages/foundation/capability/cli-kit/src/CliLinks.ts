@@ -362,6 +362,8 @@ export class CliLinks extends Context.Service<
    *
    * A layer-returning function mints a fresh layer per call: call it once and bind the result to a constant.
    *
+   * - `options` — the setting, the environment variable that overrides it, and the working directory
+   *
    * **Example** (Build editor-aware links once)
    *
    * ```ts
@@ -371,8 +373,6 @@ export class CliLinks extends Context.Service<
    * const live = CliLinks.layer({ editorLinks: "auto", cwd: "/project" })
    * console.log(Layer.isLayer(live)) // true
    * ```
-   *
-   * - `options` — the setting, the environment variable that overrides it, and the working directory
    *
    * @category layers
    */
@@ -391,6 +391,8 @@ export class CliLinks extends Context.Service<
   /**
    * Links fixed to a mode, with no filesystem: a relative path has no link, since there is no working directory.
    *
+   * - `mode` — `vscode`, `file` or `off`
+   *
    * **Example** (Resolve an absolute file without a filesystem)
    *
    * ```ts
@@ -404,8 +406,6 @@ export class CliLinks extends Context.Service<
    * }).pipe(Effect.provide(CliLinks.layerTest("file")))
    * console.log(Effect.runSync(program)) // file:///project/main.ts
    * ```
-   *
-   * - `mode` — `vscode`, `file` or `off`
    *
    * @category layers
    */
@@ -427,6 +427,8 @@ export class CliLinks extends Context.Service<
    * not one a link may have (`javascript:`, `data:`, and the like; the same list markdown uses) is the label alone. It is pure and cheap,
    * which {@link RenderContext}'s `link` requires.
    *
+   * - `options` — the links, whether hyperlinks are available, and the audience
+   *
    * **Example** (Keep agent labels free of escapes)
    *
    * ```ts
@@ -440,8 +442,6 @@ export class CliLinks extends Context.Service<
    * })
    * console.log(link({ file: "/project/main.ts" }, "source")) // source
    * ```
-   *
-   * - `options` — the links, whether hyperlinks are available, and the audience
    *
    * @category formatting
    */

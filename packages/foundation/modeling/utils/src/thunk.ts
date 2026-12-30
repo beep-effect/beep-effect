@@ -143,6 +143,8 @@ export const thunk0 = thunk<0>(0)
 /**
  * A thunk that returns `Effect.void`.
  *
+ * Constructing the thunk needs no services. It returns `Effect.void` for the caller to run later.
+ *
  * **Example** (Thunk of Effect.void)
  *
  * ```ts
@@ -152,8 +154,6 @@ export const thunk0 = thunk<0>(0)
  *
  * console.log(eff)
  * ```
- *
- * Constructing the thunk needs no services. It returns `Effect.void` for the caller to run later.
  *
  * @category utilities
  */

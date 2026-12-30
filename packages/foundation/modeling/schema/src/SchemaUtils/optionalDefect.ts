@@ -19,6 +19,10 @@ import { alwaysEquivalent } from "./toEquivalence.ts"
  * equal, so `S.toEquivalence(ErrorClass)` compares the declared diagnostic
  * fields only.
  *
+ * - `description` — Field description attached to the property key.
+ *
+ * Returns the optional defect field schema.
+ *
  * **Example** (Declare an optional cause field)
  *
  * ```ts import.meta.vitest name="Leave the cause out of error identity"
@@ -29,10 +33,6 @@ import { alwaysEquivalent } from "./toEquivalence.ts"
  * const Failure = S.Struct({ cause: optionalDefect("Underlying driver defect.") })
  * O.isNone(Failure.make({}).cause) // => true
  * ```
- *
- * - `description` — Field description attached to the property key.
- *
- * Returns the optional defect field schema.
  *
  * @category utilities
  */

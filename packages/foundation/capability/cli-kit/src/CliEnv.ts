@@ -326,6 +326,8 @@ export class CliEnv {
    *
    * A layer-returning function mints a fresh layer per call: call it once and bind the result to a constant.
    *
+   * - `options` — the audience env var, the stderr check and the theme options
+   *
    * **Example** (Construct the terminal environment layer)
    *
    * ```ts
@@ -335,8 +337,6 @@ export class CliEnv {
    * const environment = CliEnv.layer();
    * console.log(Layer.isLayer(environment)); // true
    * ```
-   *
-   * - `options` — the audience env var, the stderr check and the theme options
    *
    * @category layers
    */
@@ -378,6 +378,8 @@ export class CliEnv {
    *
    * A layer-returning function mints a fresh layer per call: call it once and bind the result to a constant.
    *
+   * - `options` — whether the streams are terminals, the `TERM`, the audience, the width, the colour and the theme
+   *
    * **Example** (Fix a noninteractive test environment)
    *
    * ```ts
@@ -389,8 +391,6 @@ export class CliEnv {
    * const program = Effect.provide(CliInteractive, environment);
    * console.log(Effect.runSync(program)); // false
    * ```
-   *
-   * - `options` — whether the streams are terminals, the `TERM`, the audience, the width, the colour and the theme
    *
    * @category layers
    */
