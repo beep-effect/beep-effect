@@ -13,8 +13,9 @@ import { pipe } from "effect/Function"
 import * as O from "effect/Option"
 import * as S from "effect/Schema"
 
-import { $RepoGateRunId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
+
+import { $RepoGateRunId } from "./internal/RepoGateRunId.ts"
 
 const $I = $RepoGateRunId.create("Omission")
 

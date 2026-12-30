@@ -16,9 +16,8 @@ import * as O from "effect/Option"
 import * as Path from "effect/Path"
 import * as S from "effect/Schema"
 
-import { $RepoGateRecordId } from "@beep/identity/packages"
-
 import { RepoRelativeDir } from "./GatePaths.ts"
+import { $RepoGateRecordId } from "./internal/RepoGateRecordId.ts"
 
 const $I = $RepoGateRecordId.create("PackageLocation")
 
