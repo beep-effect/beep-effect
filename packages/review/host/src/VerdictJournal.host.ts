@@ -60,15 +60,21 @@ const initialize = Effect.fn("ReviewHost.initialize")(function* (
   source: string,
   total: number
 ) {
-  yield* sql`CREATE TABLE IF NOT EXISTS review_import (
+  const tables = yield* sql`SELECT name FROM sqlite_schema WHERE type='table' AND name IN
+    ('review_import','review_history','review_writer','review_actions','review_writer_format')`
+  if (tables.length > 0) {
+    const checkpoints = A.filter(tables, (row) => row.name === "review_import" || row.name === "review_history")
+    if (checkpoints.length !== 2) return yield* mismatch(1)
+    return
+  }
+  yield* sql`CREATE TABLE review_import (
  id INTEGER PRIMARY KEY CHECK(id = 1), source TEXT NOT NULL, total INTEGER NOT NULL,
  committed INTEGER NOT NULL CHECK(committed BETWEEN 0 AND total)) STRICT`
-  yield* sql`CREATE TABLE IF NOT EXISTS review_history (
+  yield* sql`CREATE TABLE review_history (
  position INTEGER PRIMARY KEY CHECK(position > 0), action TEXT NOT NULL UNIQUE,
  segment TEXT NOT NULL) STRICT`
   yield* sql`INSERT INTO review_import (id,source,total,committed)
-    SELECT 1,${source},${total},0 WHERE NOT EXISTS (SELECT 1 FROM review_import)
-    AND NOT EXISTS (SELECT 1 FROM review_history)`
+    VALUES (1,${source},${total},0)`
 })
 
 const checkpoint = Effect.fn("ReviewHost.checkpoint")(function* (

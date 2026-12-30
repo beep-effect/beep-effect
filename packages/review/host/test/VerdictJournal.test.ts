@@ -76,6 +76,26 @@ journal("SQLite journal recovery", (it) => {
       expect(changed).toMatchObject({ reason: "CheckpointChanged" })
     })
   )
+  it.effect("never rebinds an empty journal after losing its source checkpoint", () =>
+    Effect.gen(function* () {
+      const { sql, resume, open } = yield* setup(":memory:", new Uint8Array())
+      yield* resume(1)
+      yield* open
+      yield* sql`DELETE FROM review_import`
+      const changed = yield* Effect.flip(resume(1, "another"))
+      expect(changed).toMatchObject({ reason: "CheckpointChanged" })
+      const rows = yield* sql`SELECT * FROM review_import`
+      expect(rows).toEqual([])
+      yield* sql`DROP TABLE review_import`
+      const missing = yield* Effect.flip(resume(1))
+      expect(missing).toMatchObject({ reason: "CheckpointChanged" })
+      yield* sql`DROP TABLE review_history`
+      const orphaned = yield* Effect.flip(resume(1))
+      expect(orphaned).toMatchObject({ reason: "CheckpointChanged" })
+      const tables = yield* sql`SELECT name FROM sqlite_schema WHERE name IN ('review_import','review_history')`
+      expect(tables).toEqual([])
+    })
+  )
   it.effect("rebuilds each committed prefix and never duplicates a retried import", () =>
     Effect.gen(function* () {
       const { sql, resume } = yield* setup()
