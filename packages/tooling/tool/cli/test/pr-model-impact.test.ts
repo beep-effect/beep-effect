@@ -30,19 +30,23 @@ const impact = (...files: Array<string>) => modelImpact(graph, ["review", "host"
 
 it.effect("explains model edits and direct and transitive consumers", () =>
   Effect.gen(function* () {
-    expect(yield* impact("review/model.ts")).toEqual(O.some("review/model.ts: review"))
-    expect(yield* impact("host/write.ts")).toEqual(O.some("host/write.ts: host -> review"))
-    expect(yield* impact("oip/font.css", "practice/app.ts")).toEqual(
-      O.some("practice/app.ts: practice -> host -> review")
-    )
+    const model = yield* impact("review/model.ts")
+    expect(model).toEqual(O.some("review/model.ts: review"))
+    const host = yield* impact("host/write.ts")
+    expect(host).toEqual(O.some("host/write.ts: host -> review"))
+    const consumer = yield* impact("oip/font.css", "practice/app.ts")
+    expect(consumer).toEqual(O.some("practice/app.ts: practice -> host -> review"))
   })
 )
 
 it.effect("blocks shared and host inputs while allowing an independent site to use a common library", () =>
   Effect.gen(function* () {
-    expect(yield* impact("shared/id.ts")).toEqual(O.some("shared/id.ts: review -> shared"))
-    expect(yield* impact("storage/db.ts")).toEqual(O.some("storage/db.ts: host -> storage"))
-    expect(yield* impact("oip/font.css")).toEqual(O.none())
+    const shared = yield* impact("shared/id.ts")
+    expect(shared).toEqual(O.some("shared/id.ts: review -> shared"))
+    const storage = yield* impact("storage/db.ts")
+    expect(storage).toEqual(O.some("storage/db.ts: host -> storage"))
+    const site = yield* impact("oip/font.css")
+    expect(site).toEqual(O.none())
   })
 )
 
@@ -50,24 +54,25 @@ it.effect("refuses ambiguous workspace names and overlapping owners", () =>
   Effect.gen(function* () {
     const duplicate = DependencyGraph.make({ packages: [...graph.packages, pkg("host", {}, "another")] })
     const nested = DependencyGraph.make({ packages: [...graph.packages, pkg("inner", {}, "oip/inner")] })
-    expect(yield* modelImpact(duplicate, ["review"], ["oip/font.css"])).toEqual(O.some("Duplicate workspace names"))
-    expect(yield* modelImpact(nested, ["review"], ["oip/inner/font.css"])).toEqual(
-      O.some("Uncertain model impact: oip/inner/font.css")
-    )
+    const duplicateResult = yield* modelImpact(duplicate, ["review"], ["oip/font.css"])
+    expect(duplicateResult).toEqual(O.some("Duplicate workspace names"))
+    const nestedResult = yield* modelImpact(nested, ["review"], ["oip/inner/font.css"])
+    expect(nestedResult).toEqual(O.some("Uncertain model impact: oip/inner/font.css"))
   })
 )
 
 it.effect("widens uncertain scope and fails for a missing model", () =>
   Effect.gen(function* () {
-    expect(yield* impact()).toEqual(O.some("No changed paths supplied"))
+    const empty = yield* impact()
+    expect(empty).toEqual(O.some("No changed paths supplied"))
     for (const file of ["bun.lock", "oip/package.json", "oip/../host/write.ts", "oip-extra/font.css"]) {
-      expect(yield* impact(file)).toEqual(O.some(`Uncertain model impact: ${file}`))
+      const uncertain = yield* impact(file)
+      expect(uncertain).toEqual(O.some(`Uncertain model impact: ${file}`))
     }
     const missing = yield* Effect.flip(modelImpact(graph, ["gone"], ["oip/font.css"]))
     expect(missing.packageName).toBe("gone")
     const incomplete = DependencyGraph.make({ packages: [...graph.packages, pkg("other", { gone: "workspace:*" })] })
-    expect(yield* modelImpact(incomplete, ["review"], ["oip/font.css"])).toEqual(
-      O.some("Incomplete workspace dependencies in other")
-    )
+    const incompleteResult = yield* modelImpact(incomplete, ["review"], ["oip/font.css"])
+    expect(incompleteResult).toEqual(O.some("Incomplete workspace dependencies in other"))
   })
 )
