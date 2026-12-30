@@ -15,7 +15,7 @@ import * as Effect from "effect/Effect"
 import * as O from "effect/Option"
 import * as S from "effect/Schema"
 
-import { $McpKitId } from "@beep/identity/packages"
+import { $McpKitId } from "./internal/McpKitId.ts"
 
 const $I = $McpKitId.create("McpCaller")
 
@@ -40,7 +40,6 @@ const $I = $McpKitId.create("McpCaller")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class McpCallerIdentity extends S.Opaque<McpCallerIdentity, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -73,7 +72,6 @@ export class McpCallerIdentity extends S.Opaque<McpCallerIdentity, { readonly br
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export const CurrentMcpCaller = Context.Reference<O.Option<McpCallerIdentity>>($I`CurrentMcpCaller`, {
   defaultValue: O.none
@@ -96,7 +94,6 @@ export const CurrentMcpCaller = Context.Reference<O.Option<McpCallerIdentity>>($
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const McpDispatchAnchor = S.NonEmptyString.pipe(
   S.brand("McpDispatchAnchor"),
@@ -117,7 +114,6 @@ export const McpDispatchAnchor = S.NonEmptyString.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type McpDispatchAnchor = typeof McpDispatchAnchor.Type
 
@@ -136,7 +132,6 @@ export type McpDispatchAnchor = typeof McpDispatchAnchor.Type
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export const CurrentMcpDispatchAnchor = Context.Reference<O.Option<McpDispatchAnchor>>($I`CurrentMcpDispatchAnchor`, {
   defaultValue: O.none

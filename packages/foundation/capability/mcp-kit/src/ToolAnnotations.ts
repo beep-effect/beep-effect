@@ -17,7 +17,7 @@ import { dual } from "effect/Function"
 import * as S from "effect/Schema"
 import * as AiTool from "effect/ai/Tool"
 
-import { $McpKitId } from "@beep/identity/packages"
+import { $McpKitId } from "./internal/McpKitId.ts"
 
 const $I = $McpKitId.create("ToolAnnotations")
 
@@ -38,7 +38,6 @@ const $I = $McpKitId.create("ToolAnnotations")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class FourHintAnnotations extends S.Opaque<FourHintAnnotations, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -98,7 +97,6 @@ export class FourHintAnnotations extends S.Opaque<FourHintAnnotations, { readonl
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type AnnotatedTool<T extends AiTool.Any> = T extends unknown ? T : never
 
@@ -117,7 +115,6 @@ export type AnnotatedTool<T extends AiTool.Any> = T extends unknown ? T : never
  * ```
  *
  * @category combinators
- * @since 0.0.0
  */
 export const annotateFourHints: {
   (hints: FourHintAnnotations): <T extends AiTool.Any>(tool: T) => AnnotatedTool<T>
@@ -148,7 +145,6 @@ export const annotateFourHints: {
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const readOnlyToolHints: FourHintAnnotations = FourHintAnnotations.readOnly
 
@@ -166,6 +162,5 @@ export const readOnlyToolHints: FourHintAnnotations = FourHintAnnotations.readOn
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const destructiveWriteToolHints: FourHintAnnotations = FourHintAnnotations.destructiveWrite
