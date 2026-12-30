@@ -35,18 +35,14 @@ const $I = $GithubId.create("TokenPermissions")
  * console.log(S.is(PermissionLevel)("write")); // true
  * ```
  *
- * @public
  * @category schemas
- * @since 0.0.0
  */
 export const PermissionLevel = LiteralKit(["read", "write", "admin"]).pipe(
   $I.annoteSchema("PermissionLevel", { description: "How much access a permission grants." })
 )
 
 /**
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export type PermissionLevel = typeof PermissionLevel.Type
 
@@ -64,9 +60,7 @@ const RANK: Record<PermissionLevel, number> = { read: 1, write: 2, admin: 3 }
  * console.log(gap.required); // write
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class PermissionGap extends S.Opaque<PermissionGap, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -93,9 +87,7 @@ export class PermissionGap extends S.Opaque<PermissionGap, { readonly brand: uni
  * console.log(extra.granted); // write
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class ExtraPermission extends S.Opaque<ExtraPermission, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -122,9 +114,7 @@ export class ExtraPermission extends S.Opaque<ExtraPermission, { readonly brand:
  * console.log(result.exact); // true
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class PermissionResult extends S.Class<PermissionResult, { readonly brand: unique symbol }>(
   $I`PermissionResult`
@@ -153,7 +143,6 @@ export class PermissionResult extends S.Class<PermissionResult, { readonly brand
    * ```
    *
    * @category getters
-   * @since 0.0.0
    */
   get satisfied(): boolean {
     return this.missing.length === 0
@@ -175,7 +164,6 @@ export class PermissionResult extends S.Class<PermissionResult, { readonly brand
    * ```
    *
    * @category getters
-   * @since 0.0.0
    */
   get exact(): boolean {
     return this.satisfied && this.extra.length === 0
@@ -196,9 +184,7 @@ export class PermissionResult extends S.Class<PermissionResult, { readonly brand
  * console.log(error.message); // token is missing contents:write
  * ```
  *
- * @public
  * @category errors
- * @since 0.0.0
  */
 export class TokenPermissionError extends S.TaggedError<TokenPermissionError, { readonly brand: unique symbol }>(
   $I`TokenPermissionError`
@@ -234,7 +220,6 @@ export class TokenPermissionError extends S.TaggedError<TokenPermissionError, { 
    * ```
    *
    * @category getters
-   * @since 0.0.0
    */
   override get message(): string {
     return this.kind === "insufficient"
@@ -278,9 +263,7 @@ export class TokenPermissionError extends S.TaggedError<TokenPermissionError, { 
  * console.log(Effect.runSync(check)); // permissions sufficient
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class TokenPermissions extends S.Class<TokenPermissions, { readonly brand: unique symbol }>(
   $I`TokenPermissions`
@@ -313,7 +296,6 @@ export class TokenPermissions extends S.Class<TokenPermissions, { readonly brand
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static fromGitHub(permissions: Readonly<Record<string, string>>): TokenPermissions {
     const granted = R.fromEntries(
@@ -335,7 +317,6 @@ export class TokenPermissions extends S.Class<TokenPermissions, { readonly brand
    * ```
    *
    * @category utilities
-   * @since 0.0.0
    */
   compare(required: Readonly<Record<string, PermissionLevel>>): PermissionResult {
     const missing: Array<PermissionGap> = []
@@ -386,7 +367,6 @@ export class TokenPermissions extends S.Class<TokenPermissions, { readonly brand
    * ```
    *
    * @category assertions
-   * @since 0.0.0
    */
   assertSufficient(required: Readonly<Record<string, PermissionLevel>>): Effect.Effect<void, TokenPermissionError> {
     const result = this.compare(required)
@@ -420,7 +400,6 @@ export class TokenPermissions extends S.Class<TokenPermissions, { readonly brand
    * ```
    *
    * @category assertions
-   * @since 0.0.0
    */
   assertExact(required: Readonly<Record<string, PermissionLevel>>): Effect.Effect<void, TokenPermissionError> {
     const result = this.compare(required)

@@ -38,7 +38,6 @@ const $I = $GateReportId.create("GateRecord")
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class GateRecord extends S.Opaque<GateRecord, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -72,7 +71,6 @@ export class GateRecord extends S.Opaque<GateRecord, { readonly brand: unique sy
  * ```
  *
  * @category codecs
- * @since 0.0.0
  */
 export const GateRecordFromJson = S.fromJsonString(GateRecord).pipe(
   $I.annoteSchema("GateRecordFromJson", {

@@ -2,7 +2,8 @@ import { assert, describe, it } from "@effect/vitest"
 import { assertNone } from "@effect/vitest/utils"
 import * as Effect from "effect/Effect"
 
-import { GitHubError, readRateLimitHeaders } from "@beep/github/GitHubError"
+import { GitHubError } from "@beep/github/GitHubError"
+import { readRateLimitHeaders } from "@beep/github/internal/octokit"
 
 describe("GitHubError coverage", () => {
   it.effect("classifies ordinary client errors as permanent rejections and retains their status and reason", () =>

@@ -37,9 +37,7 @@ const $I = $GithubId.create("Rest")
  * The generated map is **types only** — `@octokit/types` ships no JavaScript at
  * all — so leaning on it costs zero runtime bytes.
  *
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export type Route = keyof Endpoints
 
@@ -70,9 +68,7 @@ const RequestHeadersSchema = S.declare((u: unknown): u is RequestHeaders => P.is
  * console.log(extras.mediaType?.format) // raw
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class RequestExtras extends S.Opaque<RequestExtras, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -103,7 +99,6 @@ export class RequestExtras extends S.Opaque<RequestExtras, { readonly brand: uni
 
 /**
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace RequestExtras {
   /**
@@ -111,7 +106,6 @@ export declare namespace RequestExtras {
    * caller can write them in an object literal.
    *
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof RequestExtras.Encoded
 }
@@ -120,9 +114,7 @@ export declare namespace RequestExtras {
  * The parameters `Route` accepts — path, query and body parameters from
  * GitHub's OpenAPI description, plus the extras below.
  *
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export type Params<R extends Route> = Endpoints[R]["parameters"] & RequestExtras.Encoded
 
@@ -130,9 +122,7 @@ export type Params<R extends Route> = Endpoints[R]["parameters"] & RequestExtras
  * The `data` payload `Route` returns. Octokit returns an empty string for
  * bodyless responses; OpenAPI describes their absent content as `never`.
  *
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export type Data<R extends Route> = R extends Route
   ? [Endpoints[R]["response"]["data"]] extends [never]
@@ -152,9 +142,7 @@ export type Data<R extends Route> = R extends Route
  * resolves; a route the newer map has deleted must not survive here as a key
  * `Endpoints` no longer indexes.
  *
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export type PaginatingRoute = keyof PaginatingEndpoints & Route
 
@@ -169,9 +157,7 @@ export type PaginatingRoute = keyof PaginatingEndpoints & Route
  * `{ total_count, items }` rather than a bare array — octokit normalizes those
  * to the inner array at runtime, and this mirrors that at the type level.
  *
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export type Item<R extends PaginatingRoute> =
   PaginatingEndpoints[R]["response"]["data"] extends ReadonlyArray<infer T>
@@ -200,9 +186,7 @@ export type Item<R extends PaginatingRoute> =
  * console.log(options.maxPages) // 2
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class PageOptions extends S.Opaque<PageOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -230,7 +214,6 @@ export class PageOptions extends S.Opaque<PageOptions, { readonly brand: unique 
    * ```
    *
    * @category constants
-   * @since 0.0.0
    */
   static readonly all: PageOptions = PageOptions.make({ perPage: 100 })
 
@@ -251,7 +234,6 @@ export class PageOptions extends S.Opaque<PageOptions, { readonly brand: unique 
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static first(perPage: number): PageOptions {
     return PageOptions.make({ perPage, maxPages: 1 })

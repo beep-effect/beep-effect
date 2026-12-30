@@ -1,22 +1,19 @@
 import * as A from "effect/Array"
 import * as Str from "effect/String"
 
-// **Delimiters are derived, never random.** GitHub's own toolkit uses a
-// random UUID here and accepts the (tiny) chance of collision. Deriving the
-// delimiter instead makes collision **impossible** rather than improbable,
-// needs no randomness — so no `Crypto` in `R` and no unreproducible output —
-// and is trivially testable. A value that contains a delimiter would
-// terminate its block early and corrupt every entry after it, which is a
-// value-controlled injection into the runner's own file.
-
-/** The base delimiter for a heredoc block. */
 const BASE_DELIMITER = "EFFECTED_EOF"
 
-/** One base delimiter and the underscore run that follows it. */
 const DELIMITER_RUN = /EFFECTED_EOF_*/g
 
 /**
  * A delimiter guaranteed absent from `value`.
+ *
+ * **Details**
+ *
+ * A matching line in the value would end the block early and let later lines
+ * become runner commands. Each match consumes the entire underscore run after
+ * the base. Appending one more underscore than the longest run gives a stable
+ * delimiter without requiring a random source.
  *
  * **Example** (Avoid an existing delimiter run)
  *
@@ -26,14 +23,9 @@ const DELIMITER_RUN = /EFFECTED_EOF_*/g
  * console.log(delimiterFor("EFFECTED_EOF__")) // EFFECTED_EOF___
  * ```
  *
- * @internal
  * @category formatting
- * @since 0.0.0
  */
 export const delimiterFor = (value: string): string => {
-  // Each match consumes the underscore run after one base delimiter, and no
-  // base delimiter can begin inside that run, so the global scan resumes
-  // exactly where the run ends.
   const longestRun = A.reduce(A.fromIterable(Str.matchAll(DELIMITER_RUN)(value)), -1, (longest, match) =>
     Math.max(longest, match[0].length - BASE_DELIMITER.length)
   )
@@ -74,9 +66,7 @@ export const delimiterFor = (value: string): string => {
  * console.log(isUsableName("a<")) // false
  * ```
  *
- * @internal
  * @category predicates
- * @since 0.0.0
  */
 export const isUsableName = (name: string): boolean => name !== "" && /[\r\n=]|<<|<$/.test(name) === false
 
@@ -102,9 +92,7 @@ export const isUsableName = (name: string): boolean => name !== "" && /[\r\n=]|<
  * }
  * ```
  *
- * @internal
  * @category formatting
- * @since 0.0.0
  */
 export const heredocBlock = ({
   name,

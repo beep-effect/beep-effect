@@ -46,7 +46,6 @@ const $I = $GateReportId.create("Reducer")
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class IncompleteRunError extends S.TaggedError<IncompleteRunError, { readonly brand: unique symbol }>(
   $I`IncompleteRunError`
@@ -382,7 +381,6 @@ const incomplete = (message: string): IncompleteRunError => IncompleteRunError.m
  * ```
  *
  * @category folding
- * @since 0.0.0
  */
 export const reduceEvents = (events: ReadonlyArray<GateEvent>): Result.Result<GateReport, IncompleteRunError> => {
   const state = A.reduce(events, emptyState, step)

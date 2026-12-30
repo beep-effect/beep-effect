@@ -11,7 +11,11 @@
     "outDir": "dist-test",
     "rootDir": ".",
     "sourceMap": false,
-    "types": ["node", "bun-types"]
+    "types": ["node", "bun-types"],
+    "paths": {
+      "@beep/github-actions/internal/runner": ["./src/internal/runner.ts"],
+      "@beep/github-actions/internal/runnerFile": ["./src/internal/runnerFile.ts"]
+    }
   },
   "references": [
     {

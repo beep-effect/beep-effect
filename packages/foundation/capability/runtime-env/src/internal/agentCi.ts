@@ -41,7 +41,6 @@ const CiNameBase = LiteralKit(["github-actions", "generic"])
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const CiName = CiNameBase.pipe(
   $I.annoteSchema("CiName", {
@@ -55,7 +54,6 @@ export const CiName = CiNameBase.pipe(
 
 /**
  * @category type-level
- * @since 0.0.0
  */
 export type CiName = typeof CiName.Type
 
@@ -96,7 +94,6 @@ const AgentEnvKeyBase = LiteralKit([
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const AgentEnvKey = AgentEnvKeyBase.pipe(
   $I.annoteSchema("AgentEnvKey", {
@@ -106,7 +103,6 @@ export const AgentEnvKey = AgentEnvKeyBase.pipe(
 
 /**
  * @category type-level
- * @since 0.0.0
  */
 export type AgentEnvKey = typeof AgentEnvKey.Type
 
@@ -194,7 +190,6 @@ const tableAgent = (env: Env): O.Option<string> =>
  * ```
  *
  * @category parsing
- * @since 0.0.0
  */
 export const detectAgent = (env: Env): O.Option<string> => O.orElse(announcedAgent(env), () => tableAgent(env))
 
@@ -231,7 +226,6 @@ const isTruthy = (value: string | undefined): boolean => isSet(value) && !isCiFa
  * ```
  *
  * @category parsing
- * @since 0.0.0
  */
 export const detectCi = (env: Env): O.Option<CiName> => {
   if (isTruthy(env.GITHUB_ACTIONS)) return O.some("github-actions")
@@ -252,7 +246,6 @@ export const detectCi = (env: Env): O.Option<CiName> => {
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const agentCiKeys: ReadonlyArray<string> = [
   "AI_AGENT",

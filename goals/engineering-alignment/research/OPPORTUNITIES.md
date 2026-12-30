@@ -142,6 +142,27 @@ report counts and file cardinality together with a schema keeps the validation
 explicit. Running the affected health check alongside the focused tests would
 have caught this before the local commit.
 
+## Package tests need their own aliases
+
+Removing the Commands wildcard exposed three suites that relied on the
+root alias. The test project type-checked, but Vitest reported that
+`./internal/capture` was not exported. Check both a separate workspace
+consumer and the owning Vitest project after changing export maps.
+
+## 2026-12-30 · Verify test aliases with Fallow
+
+On #4149, TypeScript and Vitest accepted the GitHub Actions test paths, but
+Fallow reported three unresolved imports. Naming runner and runnerFile
+explicitly in the test project cleared the dead-code check. Run that check
+when replacing a package wildcard with private test aliases.
+
+## 2026-12-30 · Exercise private imports in executable examples
+
+The Git package audit passed on #4149, but the hosted doctest job could
+not resolve classification or execution in three examples. After closing
+export paths, run the package's executable doctests as well as example
+type checks. Keep the aliases in the package Vitest config.
+
 ## 2026-12-30 · Include runner policy when testing a new workflow
 
 The Review repair workflow passed actionlint and its synthetic Git tests.

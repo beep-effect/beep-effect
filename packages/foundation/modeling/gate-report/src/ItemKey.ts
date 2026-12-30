@@ -38,7 +38,6 @@ const $I = $GateReportId.create("ItemKey")
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const Occurrence = S.Int.check(S.isGreaterThanOrEqualTo(2)).pipe(
   $I.annoteSchema("Occurrence", {
@@ -48,7 +47,6 @@ export const Occurrence = S.Int.check(S.isGreaterThanOrEqualTo(2)).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type Occurrence = typeof Occurrence.Type
 
@@ -75,7 +73,6 @@ export type Occurrence = typeof Occurrence.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const ItemKey = S.TaggedUnion({
   TestKey: { file: Text, fullName: S.String },
@@ -89,7 +86,6 @@ export const ItemKey = S.TaggedUnion({
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type ItemKey = typeof ItemKey.Type
 
@@ -109,7 +105,6 @@ const firstLine = flow(Str.split("\n"), A.headNonEmpty, Str.trimEnd)
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const messageShape: (message: string) => string = flow(
   firstLine,
@@ -130,7 +125,6 @@ export const messageShape: (message: string) => string = flow(
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class DiagnosticKeyInput extends S.Opaque<DiagnosticKeyInput, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -160,7 +154,6 @@ export class DiagnosticKeyInput extends S.Opaque<DiagnosticKeyInput, { readonly 
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const diagnosticKey = (input: DiagnosticKeyInput): typeof ItemKey.cases.DiagnosticKey.Type =>
   ItemKey.cases.DiagnosticKey.make({ file: input.file, code: input.code, shape: messageShape(input.message) })
@@ -195,7 +188,6 @@ const occurrenceSuffix: (occurrence: O.Option<Occurrence>) => string = flow(
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const fingerprint: (key: ItemKey) => string = ItemKey.match({
   TestKey: (key) => encodeKey("test", [key.file, key.fullName]),

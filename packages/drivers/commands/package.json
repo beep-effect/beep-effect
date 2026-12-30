@@ -21,15 +21,21 @@
   "sideEffects": [],
   "exports": {
     ".": "./src/index.ts",
-    "./*": "./src/*.ts",
-    "./internal/*": "./src/internal/*.ts",
+    "./Redaction": "./src/Redaction.ts",
+    "./Run": "./src/Run.ts",
+    "./ScriptedSpawner": "./src/ScriptedSpawner.ts",
+    "./index": "./src/index.ts",
+    "./internal/*": null,
     "./package.json": "./package.json"
   },
   "publishConfig": {
     "exports": {
       ".": "./dist/index.js",
-      "./*": "./dist/*.js",
-      "./internal/*": "./dist/internal/*.js",
+      "./Redaction": "./dist/Redaction.js",
+      "./Run": "./dist/Run.js",
+      "./ScriptedSpawner": "./dist/ScriptedSpawner.js",
+      "./index": "./dist/index.js",
+      "./internal/*": null,
       "./package.json": "./package.json"
     },
     "access": "public",

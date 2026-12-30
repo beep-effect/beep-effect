@@ -5,14 +5,9 @@ import * as Effect from "effect/Effect"
 import * as O from "effect/Option"
 import * as S from "effect/Schema"
 
-import {
-  GitHubError,
-  GitHubErrorKind,
-  GitHubValidationCode,
-  GitHubValidationEntry,
-  readRateLimitHeaders
-} from "@beep/github/GitHubError"
+import { GitHubError, GitHubErrorKind, GitHubValidationCode, GitHubValidationEntry } from "@beep/github/GitHubError"
 import { headerString } from "@beep/github/internal/headers"
+import { readRateLimitHeaders } from "@beep/github/internal/octokit"
 import { fcRuns } from "@beep/test-runner/FastCheckRuns"
 
 const runs = { arbitrary: fcRuns(100) }

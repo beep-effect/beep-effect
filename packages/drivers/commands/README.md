@@ -63,7 +63,7 @@ bun run --cwd packages/drivers/commands test          # vitest unit and property
 bun run --cwd packages/drivers/commands test:integration
 ```
 
-Tests live in `test/` (unit, `*.property.test.ts`, `*.coverage.test.ts`, and `e2e/`), import package source through `@beep/commands/*` and internals through `@beep/commands/internal/*`.
+Tests in `test/` use the package API. The test project alone maps `@beep/commands/internal/capture` to the capture implementation. Consumers use `Run.collect` for bounded process output.
 
 ## Provenance
 

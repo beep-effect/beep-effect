@@ -31,7 +31,6 @@ const $I = $RuntimeEnvId.create("internal/osc8/wrappers")
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class WrapperInfo extends S.Opaque<WrapperInfo, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -79,7 +78,6 @@ const isSet = (value: string | undefined): boolean => value !== undefined && val
  * ```
  *
  * @category queries
- * @since 0.0.0
  */
 export const detectWrapper = (env: Env): O.Option<WrapperInfo> => {
   if (isSet(env.TMUX)) return WrapperInfo.makeOption({ name: "tmux", passesThrough: false })

@@ -47,24 +47,18 @@ const $I = $GithubId.create("PullRequestComment")
  * console.log(marker.html) // <!-- ci:report -->
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class CommentMarker extends S.Class<CommentMarker, { readonly brand: unique symbol }>($I`CommentMarker`)(
   {
     /**
      * Whose comments these are, e.g. your action's name.
-     *
-     * @since 0.0.0
      */
     namespace: S.NonEmptyString.pipe(
       $I.annoteKey("CommentMarker.namespace", { description: "Whose comments these are, e.g. your action's name." })
     ),
     /**
      * Which comment, within that namespace.
-     *
-     * @since 0.0.0
      */
     key: S.NonEmptyString.pipe(
       $I.annoteKey("CommentMarker.key", { description: "Which comment, within that namespace." })
@@ -85,7 +79,6 @@ export class CommentMarker extends S.Class<CommentMarker, { readonly brand: uniq
    * ```
    *
    * @category getters
-   * @since 0.0.0
    */
   get html(): string {
     return `<!-- ${this.namespace}:${this.key} -->`
@@ -104,7 +97,6 @@ export class CommentMarker extends S.Class<CommentMarker, { readonly brand: uniq
    * ```
    *
    * @category predicates
-   * @since 0.0.0
    */
   matches(body: string): boolean {
     return Str.includes(this.html)(body)
@@ -121,9 +113,7 @@ export class CommentMarker extends S.Class<CommentMarker, { readonly brand: uniq
  * console.log(comment.body) // Build passed
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class CommentRecord extends S.Opaque<CommentRecord, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -149,15 +139,11 @@ export class CommentRecord extends S.Opaque<CommentRecord, { readonly brand: uni
  * Post, update, find and delete comments on a pull request or issue, including
  * a "sticky" comment kept current through a marker.
  *
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export interface PullRequestCommentShape {
   /**
    * Post a new comment.
-   *
-   * @since 0.0.0
    */
   readonly create: {
     (issueNumber: number, body: string): Effect.Effect<CommentRecord, GitHubError, Repo>
@@ -165,8 +151,6 @@ export interface PullRequestCommentShape {
   }
   /**
    * Delete a comment by id.
-   *
-   * @since 0.0.0
    */
   readonly delete: (commentId: number) => Effect.Effect<void, GitHubError, Repo>
   /**
@@ -176,8 +160,6 @@ export interface PullRequestCommentShape {
    *
    * **Paginates**, so the marker is found on a busy pull request too; pass
    * `page` to bound the walk.
-   *
-   * @since 0.0.0
    */
   readonly find: {
     (
@@ -197,8 +179,6 @@ export interface PullRequestCommentShape {
    *
    * The marker is appended to the body, so a comment written by `upsert` is
    * always findable by the same marker afterwards.
-   *
-   * @since 0.0.0
    */
   readonly upsert: {
     (issueNumber: number, marker: CommentMarker, body: string): Effect.Effect<CommentRecord, GitHubError, Repo>
@@ -231,9 +211,7 @@ export interface PullRequestCommentShape {
  * console.log(Effect.isEffect(report(1, "Build passed"))) // true
  * ```
  *
- * @public
  * @category services
- * @since 0.0.0
  */
 export class PullRequestComment extends Context.Service<PullRequestComment, PullRequestCommentShape>()(
   $I`PullRequestComment`
@@ -251,7 +229,6 @@ export class PullRequestComment extends Context.Service<PullRequestComment, Pull
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layer: Layer.Layer<PullRequestComment, never, GitHubClient> = Layer.effect(
     this,
@@ -272,7 +249,6 @@ export class PullRequestComment extends Context.Service<PullRequestComment, Pull
    * ```
    *
    * @category testing
-   * @since 0.0.0
    */
   static readonly makeTest = (overrides: Partial<PullRequestCommentShape> = {}): PullRequestCommentShape => ({
     create: overrides.create ?? (() => unstubbed("create")),
@@ -294,7 +270,6 @@ export class PullRequestComment extends Context.Service<PullRequestComment, Pull
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layerTest = (overrides: Partial<PullRequestCommentShape> = {}): Layer.Layer<PullRequestComment> =>
     Layer.succeed(PullRequestComment, PullRequestComment.makeTest(overrides))

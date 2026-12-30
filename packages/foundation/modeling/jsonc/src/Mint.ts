@@ -65,10 +65,9 @@ const prefixHex = (hex: string): ContentHash => ContentHash.make(`sha256:${hex}`
  * Effect.runPromise(program).then((hash) => console.log(hash.startsWith("sha256:"))) // true
  * ```
  *
- * @param domainTag - The versioned domain tag hashed first.
- * @param preimage - The plain JSON preimage elements after the tag.
+ * Hash the versioned `domainTag` first, followed by the plain JSON elements of `preimage`.
+ *
  * @category constructors
- * @since 0.0.0
  */
 export const mintContentHash = Effect.fn("Mint.mintContentHash")(function* (
   domainTag: DomainTag,
@@ -100,10 +99,9 @@ export const mintContentHash = Effect.fn("Mint.mintContentHash")(function* (
  * Result.getOrThrow(hash).length // => 71
  * ```
  *
- * @param digest - The consumer's SHA-256 implementation.
- * @returns A minting function over that digest.
+ * Pass your SHA-256 implementation as `digest` to obtain a minting function that uses it.
+ *
  * @category constructors
- * @since 0.0.0
  */
 export const mintContentHashResult =
   (digest: JsoncDigest) =>
@@ -127,7 +125,6 @@ export const mintContentHashResult =
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class PreimageGoldenMismatch extends S.TaggedError<PreimageGoldenMismatch, { readonly brand: unique symbol }>(
   $I.make("PreimageGoldenMismatch")
@@ -178,7 +175,6 @@ export class PreimageGoldenMismatch extends S.TaggedError<PreimageGoldenMismatch
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class DuplicateDomainTag extends S.TaggedError<DuplicateDomainTag, { readonly brand: unique symbol }>(
   $I.make("DuplicateDomainTag")
@@ -228,7 +224,6 @@ export class DuplicateDomainTag extends S.TaggedError<DuplicateDomainTag, { read
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class PreimageGoldenNotCanonical extends S.TaggedError<
   PreimageGoldenNotCanonical,
@@ -269,7 +264,6 @@ export class PreimageGoldenNotCanonical extends S.TaggedError<
  * different hash.
  *
  * @category errors
- * @since 0.0.0
  */
 export type PreimageGoldenError =
   | PreimageGoldenMismatch
@@ -282,7 +276,6 @@ export type PreimageGoldenError =
  * through the preimage schema, or the encoded value is not plain JSON.
  *
  * @category errors
- * @since 0.0.0
  */
 export type PreimageMintError = S.SchemaError | JsoncCanonicalizeError
 
@@ -322,10 +315,10 @@ export type PreimageMintError = S.SchemaError | JsoncCanonicalizeError
  * ) // 71
  * ```
  *
- * @typeParam Value - The decoded preimage the caller supplies.
- * @typeParam Encoded - The plain JSON elements hashed after the domain tag.
+ * `Value` is the decoded preimage. `Encoded` contains the plain JSON elements hashed after the domain
+ * tag.
+ *
  * @category models
- * @since 0.0.0
  */
 export class Preimage<Value, Encoded extends ReadonlyArray<unknown>> {
   /** The versioned domain tag hashed first. */
@@ -338,7 +331,7 @@ export class Preimage<Value, Encoded extends ReadonlyArray<unknown>> {
   /**
    * Build a preimage declaration; {@link definePreimage} is the public entry.
    *
-   * @param definition - The domain tag, the schema and the golden vector.
+   * The definition supplies the domain tag, schema and golden vector.
    */
   constructor(definition: {
     readonly domainTag: DomainTag
@@ -405,8 +398,7 @@ export class Preimage<Value, Encoded extends ReadonlyArray<unknown>> {
    * console.log(Result.isSuccess(Example.mintResult(digest)(["a"]))) // true
    * ```
    *
-   * @param digest - The consumer's SHA-256 implementation.
-   * @returns A minting function over that digest.
+   * Pass your SHA-256 implementation as `digest` to obtain a minting function that uses it.
    */
   readonly mintResult =
     (digest: JsoncDigest) =>
@@ -441,7 +433,7 @@ export class Preimage<Value, Encoded extends ReadonlyArray<unknown>> {
    * console.log(Result.isFailure(Example.verifyGoldenResult(digest))) // true
    * ```
    *
-   * @param digest - The consumer's SHA-256 implementation.
+   * Supply your SHA-256 implementation as `digest`.
    */
   readonly verifyGoldenResult = (digest: JsoncDigest): Result.Result<void, PreimageGoldenError> =>
     S.decodeUnknownResult(this.schema)(this.golden.preimage).pipe(
@@ -534,12 +526,10 @@ export class Preimage<Value, Encoded extends ReadonlyArray<unknown>> {
  * console.log(Example.domainTag) // "example/v1"
  * ```
  *
- * @typeParam Value - The decoded preimage the caller supplies.
- * @typeParam Encoded - The plain JSON elements hashed after the domain tag.
- * @param definition - The domain tag, the schema and the golden vector.
- * @returns The preimage declaration.
+ * `Value` is the decoded preimage. `Encoded` contains the plain JSON elements hashed after the domain
+ * tag. The declaration combines the supplied domain tag, schema and golden vector.
+ *
  * @category constructors
- * @since 0.0.0
  */
 export const definePreimage = <Value, Encoded extends ReadonlyArray<unknown>>(
   definition: ConstructorParameters<typeof Preimage<Value, Encoded>>[0]
@@ -549,7 +539,6 @@ export const definePreimage = <Value, Encoded extends ReadonlyArray<unknown>>(
  * Type-level companions of {@link Preimage}.
  *
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace Preimage {
   /**
@@ -557,7 +546,6 @@ export declare namespace Preimage {
    * {@link PreimageRegistry} holds it.
    *
    * @category type-level
-   * @since 0.0.0
    */
   export type Any = Pick<Preimage<never, ReadonlyArray<unknown>>, "domainTag" | "verifyGolden" | "verifyGoldenResult">
 }
@@ -588,7 +576,6 @@ export declare namespace Preimage {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PreimageRegistry {
   /** The declarations, keyed by domain tag. */
@@ -610,8 +597,7 @@ export class PreimageRegistry {
    * console.log(Result.isSuccess(PreimageRegistry.make([]))) // true
    * ```
    *
-   * @param preimages - The declarations of the scope.
-   * @returns The registry, or the first {@link DuplicateDomainTag}.
+   * Pass the declarations for this scope to obtain the registry or the first {@link DuplicateDomainTag}.
    */
   static make(preimages: Iterable<Preimage.Any>): Result.Result<PreimageRegistry, DuplicateDomainTag> {
     const declared = A.fromIterable(preimages)
@@ -646,7 +632,7 @@ export class PreimageRegistry {
    * console.log(O.isNone(registry.get(DomainTag.make("example/v1")))) // true
    * ```
    *
-   * @param domainTag - The tag to look up.
+   * Use `domainTag` as the lookup key.
    */
   get(domainTag: DomainTag): O.Option<Preimage.Any> {
     return HashMap.get(this.preimages, domainTag)
@@ -668,7 +654,7 @@ export class PreimageRegistry {
    * console.log(Result.isSuccess(registry.verifyGoldensResult(digest))) // true
    * ```
    *
-   * @param digest - The consumer's SHA-256 implementation.
+   * Supply your SHA-256 implementation as `digest`.
    */
   verifyGoldensResult(digest: JsoncDigest): Result.Result<void, PreimageGoldenError> {
     return this.preimages.pipe(
