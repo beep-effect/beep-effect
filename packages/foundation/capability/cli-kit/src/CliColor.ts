@@ -39,9 +39,7 @@ import { TerminalEnv } from "@beep/runtime-env"
  * console.log(Effect.isEffect(CliColor.enabled)); // true
  * ```
  *
- * @public
  * @category utilities
- * @since 0.0.0
  */
 export class CliColor {
   private constructor() {}
@@ -58,9 +56,7 @@ export class CliColor {
    * console.log(Effect.isEffect(CliColor.enabled)); // true
    * ```
    *
-   * @public
    * @category queries
-   * @since 0.0.0
    */
   static readonly enabled: Effect.Effect<boolean, never, Stdio.Stdio> = TerminalEnv.colorLevel("stdout").pipe(
     Effect.map((level) => level !== "none")
@@ -112,9 +108,7 @@ export class CliColor {
    * console.log(Layer.isLayer(formatter)); // true
    * ```
    *
-   * @public
    * @category layers
-   * @since 0.0.0
    */
   static readonly formatterLayer = (
     overrides: Partial<CliOutput.Formatter> = R.empty(),

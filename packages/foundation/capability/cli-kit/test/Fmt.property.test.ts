@@ -5,7 +5,8 @@ import * as Effect from "effect/Effect"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { Fmt, sanitize } from "@beep/cli-kit/Fmt"
+import { Fmt } from "@beep/cli-kit/Fmt"
+import { sanitize } from "@beep/cli-kit/internal/Fmt"
 import { fcRuns } from "@beep/test-runner/FastCheckRuns"
 
 const runs = { arbitrary: fcRuns(100) }

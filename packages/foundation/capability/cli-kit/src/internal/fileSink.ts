@@ -19,7 +19,6 @@ import { CommandNeutralizer } from "@beep/github-commands/CommandNeutralizer"
 import { sanitize } from "../Fmt.ts"
 import { formatNdjson, passes } from "./diagnostics.ts"
 
-/** How long closing the scope waits for queued lines to reach the file before giving up on a hung filesystem. */
 const CLOSE_TIMEOUT = "2 seconds"
 
 /**
@@ -48,9 +47,7 @@ const CLOSE_TIMEOUT = "2 seconds"
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
- * @internal
  * @category constructors
- * @since 0.0.0
  */
 export const makeFileSink: {
   (
@@ -76,7 +73,6 @@ export const makeFileSink: {
     const queue = yield* Queue.unbounded<string, Cause.Done>()
     let disabled = false
 
-    // The parent directory is made once, before the first append; a failure there disables the sink like any other.
     let directoryMade = false
     const append = Effect.fn("FileSink.append")(function* (lines: ReadonlyArray<string>) {
       if (!directoryMade) {
@@ -96,11 +92,8 @@ export const makeFileSink: {
 
     const drain = Effect.gen(function* () {
       while (true) {
-        // Fails with Done once the queue has ended and emptied, which stops the loop.
         const batch = yield* Queue.takeAll(queue)
         if (disabled) continue
-        // Exit, not Effect.result: a defect from the filesystem is handled like a write error, not left to kill
-        // the drain (which would leave the queue to grow unbounded and the close to wait on it).
         const exit = yield* Effect.exit(append(batch))
         if (Exit.isFailure(exit)) {
           disabled = true
@@ -115,9 +108,7 @@ export const makeFileSink: {
     }).pipe(Effect.ignore)
 
     const fiber = yield* Effect.forkScoped(drain)
-    // Runs before the fork's own interrupt: end the queue and give the drain a bounded time to write what is left.
-    // A hung filesystem must not hang process exit, so past the bound the drain is interrupted with the scope and
-    // whatever it had not written is lost.
+    // hazard: End the queue before interrupting its drain and bound the wait for a stalled filesystem.
     yield* Effect.addFinalizer(() =>
       Queue.end(queue).pipe(Effect.andThen(Fiber.join(fiber).pipe(Effect.timeout(CLOSE_TIMEOUT))), Effect.ignore)
     )

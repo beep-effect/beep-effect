@@ -217,7 +217,6 @@ const r3 = (value: number): string => {
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const labelWidthPt = (input: { readonly text: string; readonly capHeightPt: number }): number =>
   ((input.text.length * GLYPH_ADVANCE - 1) * input.capHeightPt) / GLYPH_HEIGHT
@@ -240,7 +239,6 @@ export const labelWidthPt = (input: { readonly text: string; readonly capHeightP
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const strokeLabel = (input: {
   readonly text: string
@@ -322,7 +320,6 @@ const chainSegments = (lines: ReadonlyArray<Segment2>): ReadonlyArray<Polyline> 
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const viewExtents = (
   segments: ReadonlyArray<Segment2>
@@ -457,7 +454,6 @@ const geometryOf = (options: SheetOptions, faces: SheetLabelFaces) => {
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const sheetGeometry = (options: SheetOptions) => geometryOf(options, NO_FACES)
 
@@ -475,7 +471,6 @@ export const sheetGeometry = (options: SheetOptions) => geometryOf(options, NO_F
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const commonScale = (input: {
   readonly views: ReadonlyArray<ReadonlyArray<Segment2>>
@@ -632,7 +627,6 @@ const GAP_TOLERANCE_MM = 1e-9
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const drawnBrokenGapMm = (options: SheetOptions): number => {
   const floor = options.lineWeightMm + MIN_VISIBLE_BROKEN_GAP_MM
@@ -702,7 +696,6 @@ export const drawnBrokenGapMm = (options: SheetOptions): number => {
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const composeSheet = (input: {
   readonly segments: ReadonlyArray<Segment2>

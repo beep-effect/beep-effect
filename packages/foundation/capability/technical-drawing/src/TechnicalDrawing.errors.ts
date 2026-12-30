@@ -8,9 +8,10 @@
 import * as Effect from "effect/Effect"
 import * as S from "effect/Schema"
 
-import { $TechnicalDrawingId } from "@beep/identity/packages"
 import { LiteralKit, SchemaUtils } from "@beep/schema"
 import { O, P } from "@beep/utils"
+
+import { $TechnicalDrawingId } from "./internal/TechnicalDrawingId.ts"
 
 const $I = $TechnicalDrawingId.create("TechnicalDrawing.errors")
 const DrawingErrorReasonBase = LiteralKit([
@@ -36,7 +37,6 @@ const DrawingErrorReasonBase = LiteralKit([
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export const DrawingErrorReason = DrawingErrorReasonBase.pipe(
   $I.annoteSchema("DrawingErrorReason", {
@@ -57,7 +57,6 @@ export const DrawingErrorReason = DrawingErrorReasonBase.pipe(
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export type DrawingErrorReason = typeof DrawingErrorReason.Type
 
@@ -77,7 +76,6 @@ const isDrawingError = (cause: unknown): cause is DrawingError => S.is(DrawingEr
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class DrawingError extends S.TaggedError<DrawingError, { readonly brand: unique symbol }>($I`DrawingError`)(
   "DrawingError",
@@ -106,7 +104,6 @@ export class DrawingError extends S.TaggedError<DrawingError, { readonly brand: 
    * ```
    *
    * @category errors
-   * @since 0.0.0
    */
   static readonly fromUnknown = (reason: DrawingErrorReason, message: string, cause: unknown): DrawingError =>
     isDrawingError(cause) ? cause : DrawingError.make({ reason, message, cause: causeText(cause) })

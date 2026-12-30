@@ -168,7 +168,6 @@ const pageFindings = (facts: PdfFacts, options: ValidationOptions): ReadonlyArra
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const structuralFindings = (input: {
   readonly facts: PdfFacts
@@ -232,7 +231,6 @@ const carries = (text: string, label: string): boolean =>
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const labelTextFindings = (input: {
   readonly page: number
@@ -271,7 +269,6 @@ const cm = (pixels: number, dpi: number): number => (pixels / dpi) * 2.54
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const marginFindings = (input: {
   readonly page: number
@@ -326,7 +323,6 @@ export const marginFindings = (input: {
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const purityFindings = (input: {
   readonly page: number
@@ -381,7 +377,6 @@ export const purityFindings = (input: {
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const shadingSpacingFindings = (input: {
   readonly page: number
@@ -442,10 +437,9 @@ const flooredMm = (mm: number): string => `${Math.floor(mm * 1000 + 1e-9) / 1000
  * console.log(outlineSpacingFindings({ page: 2, segmentsMm, options }).map((f) => f.code)) // ["outline-spacing"]
  * ```
  *
- * @param input - The page number, every line the sheet draws in mm, and the validation options.
- * @returns At most one `outline-spacing` finding for the page.
+ * Supply the page number, every line the sheet draws in mm, and the validation options.
+ * The result contains at most one `outline-spacing` finding for the page.
  * @category validation
- * @since 0.0.0
  */
 export const outlineSpacingFindings = (input: {
   readonly page: number
@@ -526,10 +520,9 @@ const skippedStretchFindings = (page: number, coverage: ShadingCoverage): Readon
  * console.log(shadingCoverageFindings({ page: 3, coverage }).map((f) => f.code)) // ["shading-skipped-stretch"]
  * ```
  *
- * @param input - The page number and the view's shading coverage.
- * @returns The page's lost-face, lost-stretch, and skipped-stretch findings.
+ * Supply the page number and the view's shading coverage.
+ * The result contains the page's lost-face, lost-stretch, and skipped-stretch findings.
  * @category utilities
- * @since 0.0.0
  */
 export const shadingCoverageFindings = (input: {
   readonly page: number
@@ -577,7 +570,6 @@ export const shadingCoverageFindings = (input: {
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const shadingOutlineClearanceFindings = (input: {
   readonly page: number
@@ -638,7 +630,6 @@ export const shadingOutlineClearanceFindings = (input: {
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const shadingLoneLineFindings = (input: {
   readonly page: number
@@ -736,7 +727,6 @@ const shifted = (stroke: Segment2, distance: number): Segment2 => {
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const shadingBandLadderFindings = (input: {
   readonly page: number

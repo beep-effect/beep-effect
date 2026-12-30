@@ -44,7 +44,6 @@ const normalise = ([x1, y1, x2, y2]: Segment2): Segment2 => {
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const canonicalSegments: (segments: ReadonlyArray<Segment2>) => ReadonlyArray<Segment2> = flow(
   A.map(normalise),
@@ -68,7 +67,6 @@ export const canonicalSegments: (segments: ReadonlyArray<Segment2>) => ReadonlyA
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const mirrorSegments = (segments: ReadonlyArray<Segment2>): ReadonlyArray<Segment2> => {
   const xs = pipe(
@@ -96,7 +94,6 @@ export const mirrorSegments = (segments: ReadonlyArray<Segment2>): ReadonlyArray
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const sameSegments = (input: {
   readonly left: ReadonlyArray<Segment2>

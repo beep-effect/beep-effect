@@ -11,12 +11,12 @@ import * as O from "effect/Option"
 import * as R from "effect/Record"
 import * as S from "effect/Schema"
 
-import { $CliKitId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
 
 import { sanitize } from "./Fmt.ts"
 import type { GlyphSet } from "./Glyphs.ts"
 import { Style, TokenName } from "./Token.ts"
+import { $CliKitId } from "./internal/CliKitId.ts"
 
 const $I = $CliKitId.create("Status")
 
@@ -48,36 +48,26 @@ class UnknownStatusError extends S.TaggedError<UnknownStatusError, { readonly br
  * console.log(S.is(StatusDef)(Status.core.def("success"))) // true
  * ```
  *
- * @public
  * @category schemas
- * @since 0.0.0
  */
 export class StatusDef extends S.Opaque<StatusDef, { readonly brand: unique symbol }>()(
   S.Struct({
     /**
      * The Unicode glyph.
-     *
-     * @since 0.0.0
      */
     glyph: S.String.pipe($I.annoteKey("StatusDef.glyph", { description: "The glyph field of StatusDef." })),
     /**
      * The ASCII fallback, used when the theme's glyphs are ASCII.
-     *
-     * @since 0.0.0
      */
     ascii: S.String.pipe($I.annoteKey("StatusDef.ascii", { description: "The ascii field of StatusDef." })),
     /**
      * The semantic token, or an explicit style, the glyph is painted with.
-     *
-     * @since 0.0.0
      */
     token: S.Union([TokenName, Style]).pipe(
       $I.annoteKey("StatusDef.token", { description: "The token field of StatusDef." })
     ),
     /**
      * Severity for {@link Status.worst}: the highest rank wins.
-     *
-     * @since 0.0.0
      */
     rank: S.Finite.pipe($I.annoteKey("StatusDef.rank", { description: "The rank field of StatusDef." }))
   }).pipe($I.annoteSchema("StatusDef", { description: "The resolved appearance and rank of a status." }))
@@ -94,12 +84,10 @@ export class StatusDef extends S.Opaque<StatusDef, { readonly brand: unique symb
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace StatusDef {
   /** The plain, unbranded shape callers pass, so an object literal works.
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof StatusDef.Encoded
 }
@@ -114,16 +102,13 @@ export declare namespace StatusDef {
  * console.log(S.is(CoreStatusName)("success")) // true
  * ```
  *
- * @public
  * @category schemas
- * @since 0.0.0
  */
 export const CoreStatusName = LiteralKit(["success", "failure", "warning", "info", "skip", "pending"]).pipe(
   $I.annoteSchema("CoreStatusName", { description: "The six built-in names in the CLI status vocabulary." })
 )
 /**
  * @category type-level
- * @since 0.0.0
  */
 export type CoreStatusName = typeof CoreStatusName.Type
 
@@ -147,14 +132,11 @@ export type CoreStatusName = typeof CoreStatusName.Type
  * console.log(worst) // timeout
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class Status<Names extends string> {
   private readonly defs: Readonly<Record<Names | CoreStatusName, StatusDef.Encoded>>
 
-  // An explicit field, not a parameter property, so the source runs under Node's plain type stripping.
   private constructor(defs: Readonly<Record<Names | CoreStatusName, StatusDef.Encoded>>) {
     this.defs = defs
   }
@@ -171,7 +153,6 @@ export class Status<Names extends string> {
    * ```
    *
    * @category constants
-   * @since 0.0.0
    */
   static readonly core: Status<CoreStatusName> = new Status<CoreStatusName>({
     success: { glyph: "✓", ascii: "[ok]", token: "success", rank: 10 },
@@ -194,9 +175,9 @@ export class Status<Names extends string> {
    * console.log(vocab.worst(["success", "timeout"])) // timeout
    * ```
    *
-   * @param extra - the statuses to add, by name
+   * - `extra` — the statuses to add, by name
+   *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly extend = <const Extra extends Record<string, StatusDef.Encoded>>(
     extra: Extra
@@ -214,9 +195,9 @@ export class Status<Names extends string> {
    * console.log(vocab.def("warning").rank) // 5
    * ```
    *
-   * @param extra - the statuses to add, by name
+   * - `extra` — the statuses to add, by name
+   *
    * @category combinators
-   * @since 0.0.0
    */
   extend<const Extra extends Record<string, StatusDef.Encoded>>(extra: Extra): Status<Names | (keyof Extra & string)> {
     return new Status<Names | (keyof Extra & string)>({ ...this.defs, ...extra })
@@ -238,9 +219,9 @@ export class Status<Names extends string> {
    * console.log(Status.core.def("success").ascii) // [ok]
    * ```
    *
-   * @param name - a name in this vocabulary
+   * - `name` — a name in this vocabulary
+   *
    * @category getters
-   * @since 0.0.0
    */
   def(name: Names | CoreStatusName): StatusDef.Encoded {
     if (!R.has(this.defs, name)) {
@@ -270,9 +251,9 @@ export class Status<Names extends string> {
    * console.log(snapshot === Status.core.def("success")) // false
    * ```
    *
-   * @param name - a name in this vocabulary
+   * - `name` — a name in this vocabulary
+   *
    * @category getters
-   * @since 0.0.0
    */
   resolve(name: Names): StatusDef.Encoded {
     return { ...this.def(name) }
@@ -298,10 +279,10 @@ export class Status<Names extends string> {
    * console.log(Status.core.glyph("success", Glyphs.ascii)) // [ok]
    * ```
    *
-   * @param name - a name in this vocabulary
-   * @param glyphs - the glyph set, such as `Glyphs.unicode`, `Glyphs.ascii` or a theme's
+   * - `name` — a name in this vocabulary
+   * - `glyphs` — the glyph set, such as `Glyphs.unicode`, `Glyphs.ascii` or a theme's
+   *
    * @category formatting
-   * @since 0.0.0
    */
   glyph(name: Names, glyphs: GlyphSet.Encoded): string {
     const def = this.def(name)
@@ -330,9 +311,9 @@ export class Status<Names extends string> {
    * console.log(Status.core.worst(["warning", "warning"])) // warning
    * ```
    *
-   * @param names - the statuses to compare
+   * - `names` — the statuses to compare
+   *
    * @category folding
-   * @since 0.0.0
    */
   worst(names: Arr.NonEmptyReadonlyArray<Names>): Names {
     let worst = names[0]
@@ -358,9 +339,9 @@ export class Status<Names extends string> {
    * console.log(O.getOrElse(Status.core.worstOption(["success", "failure"]), () => "empty")) // failure
    * ```
    *
-   * @param names - the statuses to compare
+   * - `names` — the statuses to compare
+   *
    * @category folding
-   * @since 0.0.0
    */
   worstOption(names: ReadonlyArray<Names>): O.Option<Names> {
     return Arr.isReadonlyArrayNonEmpty(names) ? O.some(this.worst(names)) : O.none()

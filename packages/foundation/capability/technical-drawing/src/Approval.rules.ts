@@ -48,7 +48,6 @@ const isBoundary = (line: string): boolean => A.some(BOUNDARY_PATTERNS, (pattern
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const textLines = (text: string): ReadonlyArray<string> =>
   A.map(Str.split("\n")(text), (line) => Str.replace(/[\s\r]+$/, "")(line))
@@ -65,7 +64,6 @@ export const textLines = (text: string): ReadonlyArray<string> =>
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const authoredLines = (text: string): ReadonlyArray<string> =>
   A.takeWhile(textLines(text), (line) => !isBoundary(Str.trim(line)))
@@ -74,7 +72,6 @@ export const authoredLines = (text: string): ReadonlyArray<string> =>
  * The outcome of verifying a confirmation.
  *
  * @category models
- * @since 0.0.0
  */
 export type ConfirmationCheck = Result.Result<
   { readonly matchedAddress: EmailAddress; readonly matchedText: string },
@@ -116,7 +113,6 @@ const statementCheck = (text: string, statement: string, scoped: boolean): O.Opt
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const verifyConfirmation = (input: {
   readonly sheetSetSha256: Sha256Hex

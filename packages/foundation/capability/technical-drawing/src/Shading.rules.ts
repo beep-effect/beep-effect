@@ -126,10 +126,9 @@ const lightOf = (frame: { readonly eye: V3; readonly right: V3; readonly up: V3 
  * console.log(viewFactsOf(Camera.make({ eye: [0, -1, 0], up: [0, 0, 1] })).light)
  * ```
  *
- * @param camera - The camera whose view is framed.
- * @returns The view's sheet frame, light and, for a two-point camera, its picture-plane normal.
+ * Supply the camera whose view is framed.
+ * The result contains the view's sheet frame, light and, for a two-point camera, its picture-plane normal.
  * @category utilities
- * @since 0.0.0
  */
 export const viewFactsOf = (camera: Camera): ViewFacts => {
   const picture = frameOf(unitOf(camera.eye), camera.up)
@@ -157,7 +156,6 @@ const sheetLightOf = (view: ViewFacts): V3 => {
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const surfaceClassOf = (normal: Vec3): SurfaceClass => {
   const vertical = Math.abs(dot(unitOf(normal), MODEL_UP))
@@ -220,7 +218,6 @@ const projectedSpan = (face: FaceFacts, view: ViewFacts): number => {
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const aspectOf = (input: {
   readonly face: FaceFacts
@@ -256,7 +253,6 @@ export const aspectOf = (input: {
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const toneOf = (exposure: number): ShadingTone => {
   if (exposure >= 0.6) {
@@ -296,7 +292,6 @@ const clampShare = (share: number): number => Math.max(0, Math.min(1, share))
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const faintShareOf = (exposure: number): number => clampShare((exposure - FAINT_FROM) / (FAINT_TO - FAINT_FROM))
 
@@ -376,7 +371,6 @@ const BAND_FLOOR = 2
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const gradedOffsets = (input: {
   readonly span: number
@@ -432,7 +426,6 @@ const GUTTER_RATIO = 1.5
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const bandLead = (input: { readonly minPitch: number; readonly groupPitch: O.Option<number> }): number =>
   O.match(input.groupPitch, {
@@ -495,7 +488,6 @@ const chordAt =
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const gradedExtents = (input: {
   readonly count: number
@@ -536,7 +528,6 @@ export const gradedExtents = (input: {
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const legibleStrokeLength = (plan: ShadingPlan): number => plan.minStroke + 2 * plan.minPitch
 
@@ -560,7 +551,6 @@ const COLLINEAR = 0.01
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const sideBySideGap = (input: {
   readonly first: Segment2
@@ -605,7 +595,6 @@ const segmentLength = (s: Segment2): number => Math.hypot(s[2] - s[0], s[3] - s[
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const pointToSegmentDistance = (input: {
   readonly x: number
@@ -633,7 +622,6 @@ export const pointToSegmentDistance = (input: {
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const nearestOutlineDistance = (input: {
   readonly x: number
@@ -759,7 +747,6 @@ const linesBeyond = (
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const ladderPitch = (input: {
   readonly stroke: Segment2
@@ -824,7 +811,6 @@ export const ladderPitch = (input: {
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const coveringOutlineDistance = (input: {
   readonly stroke: Segment2
@@ -869,7 +855,6 @@ export const coveringOutlineDistance = (input: {
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const legibleShading = (input: {
   readonly segments: ReadonlyArray<Segment2>
@@ -960,9 +945,8 @@ const nearRun = (from: Planar, u: Planar, line: Segment2, reach: number): O.Opti
   return O.flatMap(across, (a) => O.flatMap(along, (b) => overlapOf(a, b)))
 }
 
-// Where the line from `from` in direction `u` runs closer than `reach` to a segment: one stretch, since the points
-// within reach of a segment form a convex region (the run between its ends, and a disc at each end).
 const nearSegment = (from: Planar, u: Planar, line: Segment2, reach: number): O.Option<Stretch> =>
+  // hazard: Only a convex reach region lets the end discs and segment run form one stretch.
   pipe(
     [
       nearPoint(from, u, [line[0], line[1]], reach),
@@ -1073,11 +1057,10 @@ const thinnedStrokes = (
  * console.log(banded.segments.length, banded.dropped, banded.droppedAt) // 0 2 [0, 1]
  * ```
  *
- * @param input - The strokes and their bands, the drawn lines that moved, the clearance strokes keep from them, and
+ * Supply the strokes and their bands, the drawn lines that moved, the clearance strokes keep from them, and
  * the shortest stroke kept, in the strokes' units.
- * @returns The clipped strokes, how many were cut back, how many were dropped, and the dropped strokes' indices.
+ * The result contains the clipped strokes, how many were cut back, how many were dropped, and the dropped strokes' indices.
  * @category utilities
- * @since 0.0.0
  */
 export const reclippedShading = (input: {
   readonly segments: ReadonlyArray<Segment2>
@@ -1143,11 +1126,10 @@ export const reclippedShading = (input: {
  * console.log(coverage.lostFaces, coverage.lostStretches) // 1 1
  * ```
  *
- * @param input - The engine's coverage of the view, its shading bands, and the indices of the strokes the re-clip
+ * Supply the engine's coverage of the view, its shading bands, and the indices of the strokes the re-clip
  * dropped.
- * @returns The coverage with the bands and faces the re-clip emptied counted lost.
+ * The updated coverage counts any band or face left empty after clipping as lost.
  * @category utilities
- * @since 0.0.0
  */
 export const reclippedCoverage = (input: {
   readonly coverage: ShadingCoverage
@@ -1284,7 +1266,6 @@ const darkestEdgeDirection = (face: FaceFacts, view: ViewFacts): O.Option<V3> =>
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const hatchDirectionOf = (input: {
   readonly face: FaceFacts
@@ -1362,7 +1343,6 @@ const sign = (value: number): number => (value < 0 ? -1 : 1)
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const anchorOf = (input: {
   readonly face: FaceFacts
@@ -1612,7 +1592,6 @@ const gradedTreatment = (input: {
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const treatmentFor = (input: {
   readonly face: FaceFacts
@@ -1733,10 +1712,9 @@ const legibleWidthOf = (input: {
  * console.log(stretchFitsBand({ face, view, plan, window: ShadingWindow.make({ start: 0, span: 2 }) })) // false
  * ```
  *
- * @param input - The face, its view, the plan, and the stretch's window with its measured room.
- * @returns Whether the stretch has room for a band of two legible lines.
+ * Supply the face, its view, the plan, and the stretch's window with its measured room.
+ * The result indicates whether the stretch has room for a band of two legible lines.
  * @category utilities
- * @since 0.0.0
  */
 export const stretchFitsBand = (input: {
   readonly face: FaceFacts
@@ -1797,7 +1775,6 @@ const EXPOSURE_TIE = 1e-3
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const inkOrderSteps = (input: {
   readonly bands: ReadonlyArray<BandInk>
@@ -1849,10 +1826,9 @@ const TWIN_EXPOSURE_STEP = 0.2
  * console.log(inkTwins({ bands, seen: (face) => (face === 3 ? 100 : 104) })) // [[3, 7]]
  * ```
  *
- * @param input - The banded faces' ink, and each face's seen area on the view plane.
- * @returns The twin pairs, lower face index first.
+ * Supply the banded faces' ink, and each face's seen area on the view plane.
+ * The result contains the twin pairs, lower face index first.
  * @category utilities
- * @since 0.0.0
  */
 export const inkTwins = (input: {
   readonly bands: ReadonlyArray<BandInk>
@@ -1913,10 +1889,9 @@ const rankCeilings = (cuts: ReadonlyArray<{ readonly rank: number; readonly leng
  * console.log(bandRunLengths({ runs, minStroke: 4 })) // [5, 4]
  * ```
  *
- * @param input - The band's visible runs and the plan's minimum stroke, in view-plane units.
- * @returns Each run's drawn length, in the runs' order.
+ * Supply the band's visible runs and the plan's minimum stroke, in view-plane units.
+ * The result gives each run's drawn length, in the runs' order.
  * @category utilities
- * @since 0.0.0
  */
 export const bandRunLengths = (input: {
   readonly runs: ReadonlyArray<BandRun>
@@ -1948,7 +1923,6 @@ export const bandRunLengths = (input: {
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const nextBandTaper = (taper: BandTaper): O.Option<BandTaper> =>
   BandTaper.match(taper, {
@@ -1994,7 +1968,6 @@ export const nextBandTaper = (taper: BandTaper): O.Option<BandTaper> =>
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const settleBandTapers = (input: {
   readonly shared: ReadonlyArray<readonly [number, number]>
@@ -2081,7 +2054,6 @@ export const settleBandTapers = (input: {
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const coverageOf = (treatments: ReadonlyArray<FaceTreatment>): ShadingCoverage => {
   const reasons = pipe(

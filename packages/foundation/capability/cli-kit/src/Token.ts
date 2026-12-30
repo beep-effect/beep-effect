@@ -10,8 +10,9 @@ import * as P from "effect/Predicate"
 import * as R from "effect/Record"
 import * as S from "effect/Schema"
 
-import { $CliKitId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
+
+import { $CliKitId } from "./internal/CliKitId.ts"
 
 const $I = $CliKitId.create("Token")
 
@@ -32,9 +33,7 @@ const $I = $CliKitId.create("Token")
  * console.log(S.is(NamedColor)("redBright")) // true
  * ```
  *
- * @public
  * @category schemas
- * @since 0.0.0
  */
 export const NamedColor = LiteralKit([
   "black",
@@ -59,7 +58,6 @@ export const NamedColor = LiteralKit([
  * The decoded named ANSI colour accepted by {@link NamedColor}.
  *
  * @category type-level
- * @since 0.0.0
  */
 export type NamedColor = typeof NamedColor.Type
 
@@ -81,9 +79,7 @@ export type NamedColor = typeof NamedColor.Type
  * console.log(S.is(Style)({ fg: "#abc", bold: true })) // true
  * ```
  *
- * @public
  * @category schemas
- * @since 0.0.0
  */
 export class Style extends S.Opaque<Style, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -124,12 +120,10 @@ export class Style extends S.Opaque<Style, { readonly brand: unique symbol }>()(
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace Style {
   /** The plain, unbranded shape callers pass, so an object literal works.
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof Style.Encoded
 }
@@ -146,9 +140,7 @@ export declare namespace Style {
  * console.log(S.is(TokenName)("warning")) // true
  * ```
  *
- * @public
  * @category schemas
- * @since 0.0.0
  */
 export const TokenName = LiteralKit([
   "success",
@@ -164,11 +156,9 @@ export const TokenName = LiteralKit([
  * The decoded semantic theme token accepted by {@link TokenName}.
  *
  * @category type-level
- * @since 0.0.0
  */
 export type TokenName = typeof TokenName.Type
 
-/** The default style of every token. Readonly data: the record is shared. */
 const DEFAULTS: Readonly<Record<TokenName, Style.Encoded>> = {
   success: { fg: "green" },
   failure: { fg: "red" },
@@ -191,9 +181,7 @@ const DEFAULTS: Readonly<Record<TokenName, Style.Encoded>> = {
  * console.log(Token.resolve(Token.hex("#abc")).fg) // #abc
  * ```
  *
- * @public
  * @category constructors
- * @since 0.0.0
  */
 export class Token {
   private constructor() {}
@@ -215,7 +203,6 @@ export class Token {
    * ```
    *
    * @category constants
-   * @since 0.0.0
    */
   static readonly defaults: Readonly<Record<TokenName, Style.Encoded>> = DEFAULTS
 
@@ -237,10 +224,10 @@ export class Token {
    * console.log(Token.resolve("success", { success: { fg: "blue" } }).fg) // blue
    * ```
    *
-   * @param token - a token name or an explicit style
-   * @param overrides - styles that replace the default of a token, as `CliThemeOptions.tokens` does
+   * - `token` — a token name or an explicit style
+   * - `overrides` — styles that replace the default of a token, as `CliThemeOptions.tokens` does
+   *
    * @category getters
-   * @since 0.0.0
    */
   static readonly resolve = (
     token: TokenName | Style.Encoded,
@@ -266,9 +253,9 @@ export class Token {
    * console.log(Token.hex("#123456").fg) // #123456
    * ```
    *
-   * @param hex - `#rrggbb` (or `#rgb`)
+   * - `hex` — `#rrggbb` (or `#rgb`)
+   *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly hex = (hex: `#${string}`): Style.Encoded => ({ fg: hex })
 
@@ -283,9 +270,9 @@ export class Token {
    * console.log(Token.named("redBright").fg) // redBright
    * ```
    *
-   * @param color - the colour
+   * - `color` — the colour
+   *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly named = (color: NamedColor): Style.Encoded => ({ fg: color })
 
@@ -301,9 +288,9 @@ export class Token {
    * console.log(Token.style(style) === style) // true
    * ```
    *
-   * @param style - the style
+   * - `style` — the style
+   *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly style = (style: Style.Encoded): Style.Encoded => style
 }
