@@ -296,6 +296,124 @@ it.layer(NodeTestLayer, { timeout: "60 seconds" })("beep pr merge", (it) => {
     })
   )
 
+  const queueRules = {
+    body: [
+      { type: "merge_queue" },
+      { type: "required_status_checks", parameters: { required_status_checks: [{ context: "Lint" }] } }
+    ]
+  }
+  const reviewOf = (sha: string, login = "greptile-apps[bot]") => ({
+    body: [
+      {
+        user: { login, type: "Bot" },
+        body: `<!-- greptile_summary -->
+<sub>Reviews (1) · Last reviewed commit: [title](https://github.com/beep-effect/beep-effect/commit/${sha}) · [Reviewed by Greptile v5](https://www.greptile.com/)</sub>`
+      }
+    ]
+  })
+  const comments = "GET {repo}/issues/7/comments"
+  const queued = {
+    [RULES]: [queueRules],
+    [comments]: [reviewOf(HEAD)],
+    "graphql query": [
+      {
+        body: {
+          data: {
+            enqueuePullRequest: {
+              mergeQueueEntry: {
+                id: "entry",
+                position: 2,
+                state: "QUEUED",
+                enqueuedAt: SOON_AFTER_READY,
+                jump: false,
+                solo: false,
+                estimatedTimeToMerge: null,
+                enqueuer: null,
+                headCommit: null,
+                baseCommit: null
+              }
+            }
+          }
+        }
+      }
+    ]
+  }
+
+  it.effect("enqueues the reviewed head before timeout without reporting a merge", () =>
+    Effect.gen(function* () {
+      const run = yield* runPr(NAMED, { now: SOON_AFTER_READY, answers: queued })
+      expect(run.refusal).toBe("")
+      expect(run.stdout).toContain(`ENQUEUED #7 at ${HEAD} (position 2)`)
+      expect(run.merges).toEqual([])
+      expect(run.mutations).toMatchObject([
+        { variables: { expectedHeadOid: HEAD, pullRequestId: "PR_kw7", jump: false } }
+      ])
+      expect(A.takeRight(run.calls, 2)).toEqual([THREADS, "graphql query"])
+    })
+  )
+
+  it.effect("keeps the queue window open for a stale review, an impersonator or missing evidence", () =>
+    Effect.gen(function* () {
+      for (const answer of [reviewOf(PARENT), reviewOf(HEAD, "other[bot]"), { body: [] }]) {
+        const run = yield* runPr(NAMED, { now: SOON_AFTER_READY, answers: { ...queued, [comments]: [answer] } })
+        expect(run.refusal).toContain("review-window-open")
+        expect(run.calls).not.toContain("graphql query")
+        expect(run.merges).toEqual([])
+      }
+    })
+  )
+
+  it.effect("enqueues after the full window without requiring a bot comment", () =>
+    Effect.gen(function* () {
+      const run = yield* runPr(NAMED, { answers: queued })
+      expect(run.refusal).toBe("")
+      expect(run.calls).not.toContain(comments)
+      expect(run.mutations).toHaveLength(1)
+    })
+  )
+
+  it.effect("asks for a membership check when GitHub rejects the enqueue mutation", () =>
+    Effect.gen(function* () {
+      const run = yield* runPr(NAMED, {
+        answers: { ...queued, "graphql query": [{ body: { errors: [{ message: "Queue unavailable" }] } }] }
+      })
+      expect(run.refusal).toContain("#7: check queue membership before retrying:")
+      expect(run.refusal).toContain("Queue unavailable")
+      expect(run.mutations).toHaveLength(1)
+      expect(run.merges).toEqual([])
+      expect(run.stdout).not.toContain("ENQUEUED")
+    })
+  )
+
+  it.effect("never falls back to a direct merge when queue admission returns no entry", () =>
+    Effect.gen(function* () {
+      const run = yield* runPr(NAMED, {
+        answers: { ...queued, "graphql query": [{ body: { data: { enqueuePullRequest: { mergeQueueEntry: null } } } }] }
+      })
+      expect(run.refusal).toContain("Check membership before retrying")
+      expect(run.mutations).toHaveLength(1)
+      expect(run.merges).toEqual([])
+      expect(run.stdout).not.toContain("ENQUEUED")
+    })
+  )
+
+  it.effect("refuses queue policy changes, late holds and unresolved threads before enqueueing", () =>
+    Effect.gen(function* () {
+      const held = { labels: [{ name: "Owner-Merge-Hold" }] }
+      for (const answers of [
+        { ...queued, [RULES]: [queueRules, { body: [] }] },
+        { ...queued, ...pullIs({}, {}, held) },
+        { ...queued, [THREADS]: [openThreads(0), openThreads(1)] },
+        { ...queued, [comments]: [reviewOf(HEAD), reviewOf(PARENT)] }
+      ]) {
+        const run = yield* runPr(NAMED, { now: SOON_AFTER_READY, answers })
+        expect(run.refusal).not.toBe("")
+        expect(run.mutations).toEqual([])
+        expect(run.merges).toEqual([])
+      }
+    })
+  )
+
   it.effect("merges the named commit with the title and the number", () =>
     Effect.gen(function* () {
       const run = yield* runPr(NAMED)
@@ -313,10 +431,11 @@ it.layer(NodeTestLayer, { timeout: "60 seconds" })("beep pr merge", (it) => {
           commit_message: ""
         }
       ])
-      const lastLook = A.takeRight(run.calls, 8)
-      expect(lastLook[5]).toBe("GET {repo}/issues")
+      const lastLook = A.takeRight(run.calls, 9)
+      expect(lastLook[6]).toBe("GET {repo}/issues")
+      expect(lastLook[1]).toBe(RULES)
       expect(lastLook[0]).toBe(PULL)
-      expect(A.sort(A.take(A.drop(lastLook, 1), 4), Order.String)).toEqual(
+      expect(A.sort(A.take(A.drop(lastLook, 2), 4), Order.String)).toEqual(
         A.sort([CHECKS, SUITES, TIMELINE, WORKFLOW_RUNS], Order.String)
       )
       expect(A.takeRight(run.calls, 2)).toEqual([THREADS, MERGE])

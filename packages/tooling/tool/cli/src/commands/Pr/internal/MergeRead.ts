@@ -18,6 +18,7 @@ import * as FetchHttpClient from "effect/http/FetchHttpClient"
 
 import { GitHubClient } from "@beep/github/GitHubClient"
 import type { GitHubError } from "@beep/github/GitHubError"
+import { PullRequest } from "@beep/github/PullRequest"
 import { Repo } from "@beep/github/Repo"
 import { ReviewThread, outstanding } from "@beep/github/ReviewThread"
 
@@ -68,7 +69,7 @@ const askAgain = ({ retryAfterMillis }: { readonly retryAfterMillis?: number }):
  * @since 0.0.0
  */
 export const layerPrGithub = (cwd: string) =>
-  Layer.mergeAll(layerGithubRest, ReviewThread.layer).pipe(
+  Layer.mergeAll(layerGithubRest, ReviewThread.layer, PullRequest.layer).pipe(
     Layer.provideMerge(
       Layer.unwrap(
         Effect.gen(function* () {
@@ -118,15 +119,21 @@ const readThreads = Effect.fnUntraced(function* (prNumber: number) {
 
 const readHead = Effect.fnUntraced(function* (cwd: string, pull: GithubPullRequestRecord, headSha: string) {
   const rest = yield* GithubRest
+  const rules = yield* known(rest.branchAdmission(BASE))
+  const queued = O.exists(rules, (rule) => rule.queued)
+  const review = readYeetReviewWindow({ prNumber: pull.number, headSha, pull })
   const { checkRuns, window, workflowRuns } = yield* Effect.all(
     {
       checkRuns: rest.checkRuns(headSha),
-      window: readYeetReviewWindow({ prNumber: pull.number, headSha, pull }).pipe(provideYeetHeadMoveClassifier(cwd)),
+      window: queued ? review : review.pipe(provideYeetHeadMoveClassifier(cwd)),
       workflowRuns: rest.workflowRunsForSha(headSha)
     },
     { concurrency: "unbounded" }
   )
+  const reviewed = queued && window._tag === "open" && (yield* rest.greptileReviewed(pull.number, headSha))
   return {
+    queue: queued ? { reviewedHead: reviewed ? O.some(headSha) : O.none<string>() } : undefined,
+    requiredContexts: O.map(rules, (rule) => rule.contexts),
     checkRuns: A.map(checkRuns, toMergeGateCheckRun),
     window,
     workflowSuites: headWorkflowSuites(workflowRuns, headSha)
@@ -241,12 +248,10 @@ export const judgePull = Effect.fn("Pr.judgePull")(function* (
   wantSha: string,
   tolerate: ReadonlyArray<MergeGateTolerance>
 ) {
-  const rest = yield* GithubRest
   const prNumber = pull.number
-  const { head, requiredContexts, text } = yield* Effect.all(
+  const { head, text } = yield* Effect.all(
     {
       head: readHead(cwd, pull, pull.headSha),
-      requiredContexts: known(rest.requiredStatusContexts(BASE)),
       text: readMergeText(pull)
     },
     { concurrency: "unbounded" }
@@ -268,7 +273,6 @@ export const judgePull = Effect.fn("Pr.judgePull")(function* (
       draft: pull.draft,
       mergeableState: mergeability(pull),
       labels: pull.labels,
-      requiredContexts,
       ...head,
       unresolvedThreads,
       squashCommitlint,
@@ -304,6 +308,9 @@ export const judgePull = Effect.fn("Pr.judgePull")(function* (
 export const judgeAgain = Effect.fn("Pr.judgeAgain")(function* (cwd: string, { options, read }: MergeGateInput) {
   const pull = yield* readPull(read.prNumber)
   const head = yield* readHead(cwd, pull, read.headSha).pipe(orRefuse(`#${read.prNumber}:`))
+  if ((read.queue !== undefined) !== (head.queue !== undefined)) {
+    return yield* PrError.make({ message: "The merge queue policy changed during admission. Run the gate again." })
+  }
   yield* checkNightly(cwd, pull.baseSha, pull.headSha)
   const unresolvedThreads = yield* readThreads(read.prNumber)
   return holdsOf(

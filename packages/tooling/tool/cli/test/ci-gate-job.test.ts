@@ -349,3 +349,64 @@ it.effect(
     assert.include(lines, "Gate: red")
   })
 )
+
+it.effect(
+  "checks the live owner hold and exact queue candidate after the shard verdict",
+  Effect.fnUntraced(function* () {
+    const gate = yield* readGate
+    assert.deepEqual(yamlAt(gate, ["permissions"]), { contents: "read", "pull-requests": "read" })
+    assert.strictEqual(yamlAt(gate, ["steps", 1, "if"]), "github.event_name == 'merge_group'")
+    assert.match(`${yamlAt(gate, ["steps", 1, "uses"])}`, /^actions\/github-script@[a-f0-9]{40}$/)
+    const script = yield* S.decodeUnknownEffect(S.String)(yamlAt(gate, ["steps", 1, "with", "script"]))
+    assert.notInclude(script, "${{")
+    const result = Bun.spawnSync(
+      [
+        "node",
+        "--input-type=module",
+        "-e",
+        `
+      import assert from "node:assert/strict"
+      const base = "a".repeat(40)
+      const head = "b".repeat(40)
+      const ref = "refs/heads/gh-readonly-queue/main/pr-42-" + base
+      const entry = { headCommit: { oid: head }, baseCommit: { oid: base } }
+      const run = async ({ group = {}, member = entry, held = false, cursor = "next", branch = "main" } = {}) => {
+        const context = {
+          repo: { owner: "org", repo: "repo" }, ref, sha: head,
+          payload: { merge_group: { base_ref: "refs/heads/main", head_ref: ref, base_sha: base, head_sha: head, ...group } }
+        }
+        let calls = 0
+        const github = {
+          async graphql(query, variables) {
+            assert.match(query, /mergeQueueEntry/)
+            assert.match(query, /labels\\(first: 100, after: \\$after\\)/)
+            assert.deepEqual(variables, { owner: "org", repo: "repo", number: 42, after: calls === 0 ? null : "next" })
+            calls++
+            assert.ok(calls <= 2)
+            const labels = {
+              nodes: [{ name: held && calls === 2 ? "Owner-Merge-Hold" : "other" }],
+              pageInfo: { hasNextPage: calls === 1, endCursor: cursor }
+            }
+            return { repository: { pullRequest: { baseRefName: branch, mergeQueueEntry: member, labels } } }
+          }
+        }
+        await (async () => { ${script} })()
+        assert.equal(calls, 2)
+      }
+      await run()
+      await assert.rejects(run({ held: true }), /merge hold/)
+      await assert.rejects(run({ cursor: null }), /all owner labels/)
+      await assert.rejects(run({ branch: "other" }), /membership changed/)
+      for (const member of [null, { ...entry, headCommit: null }, { ...entry, baseCommit: { oid: head } }]) {
+        await assert.rejects(run({ member }), /membership changed/)
+      }
+      for (const group of [{ head_ref: "refs/pull/42/merge" }, { head_sha: base }, { base_sha: head }, { base_ref: "refs/heads/other" }]) {
+        await assert.rejects(run({ group }), /Cannot identify/)
+      }
+    `
+      ],
+      { stdout: "pipe", stderr: "pipe" }
+    )
+    assert.strictEqual(result.exitCode, 0, result.stderr.toString())
+  })
+)
