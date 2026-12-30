@@ -6,7 +6,7 @@ import * as S from "effect/Schema"
 import * as SchemaGetter from "effect/SchemaGetter"
 import * as Stream from "effect/Stream"
 
-import { $CommandsId } from "@beep/identity/packages"
+import { $CommandsId } from "./CommandsId.ts"
 
 const $I = $CommandsId.create("internal/capture")
 

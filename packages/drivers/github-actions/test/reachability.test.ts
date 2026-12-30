@@ -11,6 +11,7 @@ const MODULES = [
   "ActionEnvironment.ts",
   "ActionOutputs.ts",
   "index.ts",
+  "internal/GithubActionsId.ts",
   "internal/messageText.ts",
   "internal/runner.ts",
   "internal/runnerFile.ts"
@@ -107,7 +108,7 @@ const EXPECTED_PACKAGES: Readonly<Record<string, ReadonlyArray<string>>> = {
   "ActionOutputs.ts": [
     "@beep/github-commands/CommandNeutralizer",
     "@beep/github-commands/WorkflowCommand",
-    "@beep/identity/packages",
+    "@beep/identity/Root",
     "@beep/utils/Option",
     "@beep/utils/TestDouble",
     "effect/Array",
@@ -123,7 +124,8 @@ const EXPECTED_PACKAGES: Readonly<Record<string, ReadonlyArray<string>>> = {
     "effect/Schema",
     "effect/String"
   ],
-  "internal/messageText.ts": ["@beep/identity/packages", "effect/Schema"],
+  "internal/GithubActionsId.ts": ["@beep/identity/Root"],
+  "internal/messageText.ts": ["@beep/identity/Root", "effect/Schema"],
   "internal/runner.ts": ["effect/Effect", "effect/Option", "effect/String"],
   "internal/runnerFile.ts": ["effect/Array", "effect/String"]
 }

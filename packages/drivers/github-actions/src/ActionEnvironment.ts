@@ -15,8 +15,7 @@ import * as O from "effect/Option"
 import * as R from "effect/Record"
 import * as S from "effect/Schema"
 
-import { $GithubActionsId } from "@beep/identity/packages"
-
+import { $GithubActionsId } from "./internal/GithubActionsId.ts"
 import { detailText } from "./internal/messageText.ts"
 
 const $I = $GithubActionsId.create("ActionEnvironment")
