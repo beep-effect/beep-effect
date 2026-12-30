@@ -21,6 +21,13 @@ export default defineConfig({
 
 It is left out of doctest runs and deep property sweeps, which share the config but must not overwrite the test record. A command-line `--reporter` replaces the configured list, so coverage runs write no record. A run under `test/integration` records the `test-integration` gate instead of `test`.
 
+## Reported tasks
+
+The adapter describes the fields it reads so fixtures can represent Vitest tasks without
+constructing classes with private fields. A pending test can lack a result, and a test
+that never ran can lack diagnostics. Errors can contain parsed frames or formatted
+strings, and thrown values can have no message or stack.
+
 ## Rules the reporter keeps
 
 - The registered module imports no workspace package at the top level. The implementation (`src/internal/GateVitestRun.ts`) loads when Vitest starts; if it cannot load, or a record cannot be written, the reporter prints one line on stderr, turns itself off and leaves the run's exit code alone.

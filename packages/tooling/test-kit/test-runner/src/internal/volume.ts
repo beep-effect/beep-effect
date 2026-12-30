@@ -312,7 +312,6 @@ const setInode: {
   inodes: HashMap.set(state.inodes, entry.ino, entry)
 }))
 
-// Namespace entries and live descriptors retain their inode until the last reference is released.
 const getInode: {
   (state: State, inode: Inode, _method: string, _path: string): Effect.Effect<InodeEntry>
   (inode: Inode, _method: string, _path: string): (state: State) => Effect.Effect<InodeEntry>
@@ -1665,12 +1664,9 @@ const validateCopyChild = Effect.fnUntraced(function* (
       "Cannot replace a directory with a non-directory"
     )
   }
-  // A file-onto-file conflict without overwrite is left to the caller's
-  // top-level AlreadyExists, so a kind mismatch anywhere in the tree wins.
+  // hazard: Defer AlreadyExists until all nested kind mismatches have been checked.
 })
 
-// Shared destination subtrees have already passed the depth and kind validation;
-// new subtrees retain cloneInode's independent depth bound.
 const copyDirectoryContents: {
   (
     state: State,
@@ -1754,7 +1750,6 @@ const copyDirectoryChild = Effect.fnUntraced(function* (
   }
   const [destinationName, destinationInode] = found
   if (sourceEntry._tag === "Directory") {
-    // Kind and nesting checks completed in validateCopyDirectoryContents before mutation.
     const destinationEntry = yield* getDirectory(state, destinationInode, method, path)
     return yield* copyDirectoryContents(
       state,
@@ -2277,8 +2272,6 @@ const closeDescriptorUnlocked: {
   return reclaimInode(nextState, nextEntry)
 })
 
-// NOTE: Scope invokes each descriptor finalizer once, so closing decrements
-// the retained inode's open-reference count exactly once.
 const closeDescriptor: {
   (volume: Volume, fd: FileDescriptor): Effect.Effect<undefined>
   (fd: FileDescriptor): (volume: Volume) => Effect.Effect<undefined>
@@ -2414,8 +2407,7 @@ const writeDescriptorUnlocked: {
     if (data !== entry.data) {
       data.set(entry.data)
     }
-    // NOTE: This is the only mutation of committed file bytes. All typed failure and
-    // allocation points have completed, and the volume permit excludes readers.
+    // hazard: Mutate committed bytes only under the permit after every fallible operation has succeeded.
     data.set(buffer, position)
     return [nextState, buffer.length] as const
   })
@@ -2979,8 +2971,7 @@ const defaultEngineOptions = EngineOptions.make({ caseSensitive: true })
 
 const makeVolume = Effect.fn("Volume.make")(function* (options: EngineOptions) {
   const now = yield* DateTime.now
-  // NOTE: One permit covers a transition, its state assignment, and event publication;
-  // acquiring that permit remains interruptible.
+  // hazard: Keep the permit through state assignment and event publication so watchers observe commit order.
   const lock = yield* Semaphore.make(1)
   const watchers = MutableHashMap.empty<number, WatchSubscription>()
   let nextSubscriptionId = 0
@@ -3051,8 +3042,7 @@ const watch = (volume: Volume) => (path: string, options?: FileSystem.WatchOptio
               directory: resolved.entry._tag === "Directory",
               recursive: options?.recursive === true,
               queue: undefined,
-              // NOTE: `Stream.callback` attaches its queue after subscription
-              // registration, so retain matching events across that handoff.
+              // hazard: Buffer events between subscription registration and queue attachment or the first change can be lost.
               pending: []
             }
             MutableHashMap.set(volume.watchers, subscription.id, subscription)

@@ -35,7 +35,10 @@ ships the DuckDB native bindings beside it, writes
 caches never archive bundles), and audits the bundle and the archive. The
 Windows target caches its pinned Bun runtime and DuckDB bindings under
 `$XDG_CACHE_HOME/beep/mcpb` (default `~/.cache/beep/mcpb`), shared by every
-app and keyed by pinned version.
+app and keyed by pinned version. Packaging unpacks each entry in a temporary
+directory under the cache and renames it into place. If another run wins the
+rename, packaging reuses the completed entry. It replaces incomplete entries
+and removes the temporary directory on exit.
 
 | Target | Launch | Bundle root |
 | --- | --- | --- |
@@ -85,8 +88,8 @@ Packaging enforces it:
 - `mcpbWindowsRuntime` pins the release version and the archive's sha256 from
   the release's `SHASUMS256.txt`. Its version must equal the repository's
   `.bun-version`; packaging and the unit tests fail when they differ.
-- The archive is downloaded once per pin into `<output>/.cache` and checked
-  against the sha256 before `bun.exe` is unpacked.
+- On a cache miss, packaging checks the downloaded archive against the pinned
+  sha256 before unpacking `bun.exe`.
 - Every `.exe`, `.dll` and `.node` file staged in a Windows bundle must have a
   certificate table in its PE header. An unsigned file fails packaging before
   the archive is written. The check proves a signature is present; the pinned

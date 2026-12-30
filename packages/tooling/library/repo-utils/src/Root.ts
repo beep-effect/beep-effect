@@ -19,28 +19,10 @@ import { A } from "@beep/utils"
 
 import { NoSuchFileError } from "./errors/index.ts"
 
-/**
- * Markers that indicate a repository root directory.
- *
- * @category configuration
- * @since 0.0.0
- */
 const ROOT_MARKERS: ReadonlyArray<string> = [".git", "bun.lock"]
 
-/**
- * The posix `effect/Path` service, so `findRepoRoot` keeps its `FileSystem`-only requirement.
- *
- * The previous hand-rolled ascent split on `/` only; posix semantics keep that.
- */
 const posixPath = Path.layer.pipe(Layer.build, Effect.map(Context.get(Path.Path)), Effect.scoped)
 
-/**
- * The nearest directory on the lexical ascent from `start` holding a root marker.
- *
- * Markers are probed nearest directory first and in `ROOT_MARKERS` order per
- * directory; an unreadable probe counts as absent. A relative start ascends to
- * `.` and stops there instead of jumping to `/`.
- */
 const findMarkedAncestor = Effect.fn(function* (start: string) {
   const path = yield* Path.Path
   const fs = yield* FileSystem.FileSystem
