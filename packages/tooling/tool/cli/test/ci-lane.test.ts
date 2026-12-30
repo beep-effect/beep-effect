@@ -65,6 +65,7 @@ import {
 } from "@beep/repo-cli/commands/Ci"
 import * as CiCoverage from "@beep/repo-cli/commands/Ci/CiCoverage"
 import { GATE_CHECK, withChecksBehindGate } from "@beep/repo-cli/commands/Pr/internal/BehindGate"
+import * as QualityTasks from "@beep/repo-cli/commands/Quality/Tasks"
 import { CiCoverageArtifactPlan } from "@beep/repo-cli/commands/Quality/Tasks"
 import { CoverageProducerIdentity, CoverageScopeOwner } from "@beep/repo-cli/test/Quality"
 import {
@@ -1985,6 +1986,57 @@ it.layer(Layer.mergeAll(PartitionLaneLayer, NodeStdio.layer, NodeTerminal.layer)
         const output = yield* consoleOutput
         expect(output).toContain('"repo-cli-1"')
         expect(output).toContain('"law-practice"')
+      })
+    )
+
+    it.effect("matches the hosted plan for an affected coverage owner at an explicit base", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem
+        const output = yield* fs.makeTempFileScoped()
+        const base = coverageDispatchIdentity.baseSha
+        const packageName = "@beep/cli-kit"
+        const owners = [
+          CoverageScopeOwner.make({
+            packageName,
+            packagePath: "packages/foundation/capability/cli-kit",
+            hasCoverage: true
+          })
+        ]
+        const preview = vi
+          .spyOn(QualityTasks, "resolveCiCoverageScope")
+          .mockReturnValue(Effect.succeed({ names: [packageName], owners, scoped: true }))
+        const hosted = vi
+          .spyOn(CiCoverage, "ciCoveragePlan")
+          .mockReturnValue(
+            Effect.succeed(CiCoverageArtifactPlan.make({ identity: coverageDispatchIdentity, owners, scoped: true }))
+          )
+        yield* Effect.addFinalizer(() =>
+          Effect.sync(() => {
+            preview.mockRestore()
+            hosted.mockRestore()
+          })
+        )
+        const run = Command.runWith(ciLaneCommand, { version: "0.0.0" })
+        const args = ["test-unit", "--plan-partitions", "--affected", "--base", base]
+        yield* withPartitionShim({ dryRunOutput: turboDryRunOutput("test", []) }, () =>
+          Effect.gen(function* () {
+            yield* run([...args, "--dry-run"])
+            expect(preview).toHaveBeenCalledWith(expect.any(String), ["--affected"], base)
+            expect(hosted).not.toHaveBeenCalled()
+            const lines = yield* TestConsole.logLines
+            const partitions = O.getOrThrow(A.last(lines))
+            expect(partitions).toBe('["unit-a"]')
+            yield* run(args).pipe(
+              Effect.provideService(
+                ConfigProvider.ConfigProvider,
+                ConfigProvider.fromUnknown({ GITHUB_OUTPUT: output })
+              )
+            )
+            expect(hosted).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ affected: true, base }))
+            const contents = yield* fs.readFileString(output)
+            expect(Str.split(contents, "\n")).toContain(partitions)
+          })
+        )
       })
     )
 
