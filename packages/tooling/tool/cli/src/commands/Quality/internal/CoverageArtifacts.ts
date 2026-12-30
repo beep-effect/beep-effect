@@ -83,7 +83,9 @@ const decodeRaw = S.decodeUnknownEffect(S.fromJsonString(S.Record(S.String, Cove
 const ManifestJson = S.fromJsonString(CoverageProducerManifest)
 const encodeManifest = S.encodeEffect(ManifestJson)
 const decodeManifest = S.decodeUnknownEffect(ManifestJson, { onExcessProperty: "error" })
+const solverSha256 = S.Literal("591c5a534abf69c74d6c21813ef36c7e1b2d9b6151bf871a7be4803f542fa377")
 const exploreBounds = {
+  solverSha256,
   engine: S.tag("Explore.check"),
   depth: S.tag(3),
   budget: S.tag(1000),
@@ -116,7 +118,7 @@ const QuestionSearch = S.Struct({
 })
 const proofCommand = (command: string, paths: number) =>
   S.Struct({ command: S.Literal(command), paths: S.Literal(paths), schema: S.Literal("Proved") })
-const proofEngine = { engine: S.Literal("Prove.report"), proved: S.Literal(true) }
+const proofEngine = { solverSha256, engine: S.Literal("Prove.report"), proved: S.Literal(true) }
 const batchRules = {
   commands: S.Tuple([proofCommand("RecordVerdict", 2), proofCommand("LockBatch", 3)]),
   invariants: S.Tuple([S.Literal("OnlyRecordedBatchesLock")]),

@@ -501,6 +501,7 @@ const compoundFixture = Effect.fnUntraced(function* (secondRuntime: "bun" | "nod
   return { ...f, packages, options, write }
 })
 
+const solverSha256 = "591c5a534abf69c74d6c21813ef36c7e1b2d9b6151bf871a7be4803f542fa377"
 const docketAssertions = () => {
   const proof = {
     title: "proves completed messages cannot change and every attempt leaves the initial state",
@@ -508,6 +509,7 @@ const docketAssertions = () => {
       modelProof: {
         model: "Docket",
         engine: "Prove.report",
+        solverSha256,
         proved: true,
         commands: [{ command: "AssessMessage", paths: 11, schema: "Proved" }],
         invariants: [],
@@ -524,6 +526,7 @@ const docketAssertions = () => {
   const evidence = {
     model: "Docket",
     engine: "Explore.check",
+    solverSha256,
     depth: 3,
     budget: 1000,
     complete: 3,
@@ -2114,6 +2117,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
         modelProof: {
           model: "Question",
           engine: "Prove.report",
+          solverSha256,
           proved: true,
           commands: [{ command: "AnswerQuestion", paths: 94, schema: "Proved" }],
           invariants: ["LatestWithinMaximum"],
@@ -2124,6 +2128,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
         modelProof: {
           model: "RevisionStep",
           engine: "Prove.report",
+          solverSha256,
           proved: true,
           commands: [{ command: "Observe", paths: 4, schema: "Proved" }],
           invariants: [],
@@ -2134,6 +2139,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
         modelProof: {
           model: "ReviewBatch",
           engine: "Prove.report",
+          solverSha256,
           proved: true,
           commands: [
             { command: "RecordVerdict", paths: 7, schema: "Proved" },
@@ -2147,6 +2153,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
         modelProof: {
           model: "Batch",
           engine: "Prove.report",
+          solverSha256,
           proved: true,
           commands: [
             { command: "RecordVerdict", paths: 2, schema: "Proved" },
@@ -2160,6 +2167,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
         modelProof: {
           model: "BrokenBatch",
           engine: "Prove.report",
+          solverSha256,
           proved: false,
           commands: [
             { command: "RecordVerdict", paths: 2, schema: "Proved" },
@@ -2226,6 +2234,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
               evidence: {
                 model: "ReviewBatch",
                 engine: "Explore.check",
+                solverSha256,
                 depth: 3,
                 budget: 1000,
                 complete: 3,
@@ -2362,6 +2371,8 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
           { file, ...search }
         ])
         for (const change of [
+          { solverSha256: undefined },
+          { solverSha256: "unexpected" },
           { model: "ReviewBatch" },
           { engine: "enumeration" },
           { depth: 2 },
@@ -2376,6 +2387,8 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
           expect(Exit.isFailure(invalid)).toBe(true)
         }
         for (const change of [
+          { solverSha256: undefined },
+          { solverSha256: "unexpected" },
           { proved: false },
           { proved: "inconclusive" },
           { timeout: true },
