@@ -12,6 +12,7 @@ import { fcRuns } from "@beep/test-runner/FastCheckRuns"
 import { Anchored } from "@beep/text/Occurrence"
 import { SourceTextDigest, SourceTextExtractor, SourceTextIdentity } from "@beep/text/SourceTextIdentity"
 import { TextAnchor } from "@beep/text/TextAnchor"
+import type { VerifiedSourceText } from "@beep/text/VerifiedTextAnchor"
 import {
   TextAnchorVerificationReceipt,
   VerifiedTextAnchor,
@@ -109,6 +110,8 @@ it.layer(BunCrypto.layer, { timeout: "5 seconds" })("stored text anchor receipts
         expect(S.isSchemaError(refused), json).toBe(true)
       }
 
+      expectTypeOf<Pick<VerifiedSourceText, keyof VerifiedSourceText>>().not.toExtend<VerifiedSourceText>()
+      expectTypeOf<Pick<VerifiedTextAnchor, keyof VerifiedTextAnchor>>().not.toExtend<VerifiedTextAnchor>()
       expectTypeOf<typeof receipt>().not.toExtend<Parameters<typeof toTextAnchorVerificationReceipt>[0]>()
       expectTypeOf<typeof anchored>().not.toExtend<Parameters<typeof toTextAnchorVerificationReceipt>[0]>()
 

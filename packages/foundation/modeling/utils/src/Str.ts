@@ -410,20 +410,9 @@ export const repeat: {
     cast(Str.repeat(count)(self))
 )
 
-/**
- * The RegExp a callback replace runs. `String.prototype.replace` hands a RegExp
- * search to `RegExp.prototype[Symbol.replace]`; a string search becomes an
- * escaped RegExp, which matches literally and passes the replacer the same
- * `(match, offset, string)` arguments.
- */
 const searchPattern = (searchValue: string | RegExp, flags: string): RegExp =>
   P.isString(searchValue) ? new RegExp(Regex.escape(searchValue), flags) : searchValue
 
-/**
- * The global RegExp `replaceAllWith` runs: a string search matches literally,
- * and a non-global RegExp is copied with the `g` flag added (its other flags,
- * sticky included, are kept) where native `replaceAll` would throw a `TypeError`.
- */
 const globalSearchPattern = (searchValue: string | RegExp): RegExp => {
   if (P.isString(searchValue)) return searchPattern(searchValue, "g")
   return searchValue.global ? searchValue : new RegExp(searchValue, `${searchValue.flags}g`)

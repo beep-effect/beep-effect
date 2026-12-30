@@ -364,7 +364,6 @@ const config: OxlintConfig = {
         "packages/foundation/capability/mcp-kit/**",
         "packages/foundation/capability/technical-drawing/**",
         "packages/foundation/modeling/schema/**",
-        "packages/foundation/modeling/utils/**",
         "packages/foundation/ui-system/ui/**",
         "packages/law-practice/domain/**",
         "packages/tooling/infra/ci-runners/**",
@@ -475,11 +474,7 @@ const config: OxlintConfig = {
       ],
       rules: { "prefer-template": "off" }
     },
-    { files: ["packages/drivers/github/test/GitHubApp.test.ts"], rules: { "no-inner-declarations": "off" } },
-    {
-      files: ["packages/foundation/modeling/text/src/VerifiedTextAnchor.ts"],
-      rules: { "no-unused-private-class-members": "off" }
-    }
+    { files: ["packages/drivers/github/test/GitHubApp.test.ts"], rules: { "no-inner-declarations": "off" } }
   ]
 }
 
