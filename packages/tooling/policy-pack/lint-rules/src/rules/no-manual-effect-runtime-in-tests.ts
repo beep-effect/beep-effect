@@ -1,6 +1,5 @@
 /**
- * Oxlint rule preventing net-new manual `Effect.run*`/`ManagedRuntime.make`
- * calls in test files while preserving the current legacy baseline counts.
+ * Reject manual Effect runners in tests.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -22,7 +21,6 @@ import {
   classifyImportSpecifier,
   getPropertyName,
   identifierName,
-  pathMatchesSuffix,
   toRepoPath,
   unwrapExpression,
   unwrapMemberExpression
@@ -51,39 +49,27 @@ const EFFECT_MODULE_SOURCES = HashSet.fromIterable(["effect/Effect"])
 const MANAGED_RUNTIME_NAMED_SOURCES = HashSet.fromIterable(["effect", "effect/ManagedRuntime"])
 const MANAGED_RUNTIME_MODULE_SOURCES = HashSet.fromIterable(["effect/ManagedRuntime"])
 const EFFECT_ROOT_SOURCE = "effect"
+const PIPE_SOURCES = HashSet.make("effect/Function", EFFECT_ROOT_SOURCE)
 
 /**
- * Legacy manual-runner debt, keyed by repo-relative test file path.
+ * Compatibility export for callers that inspected manual runtime allowances.
  *
- * **Details**
+ * The rule rejects every occurrence without consulting this empty map.
  *
- * Each row is the live count of manual runners in that file, so the rule
- * admits no net-new occurrence there; unlisted test files must have zero.
- * The baseline guard in `test/oxlint-rules.test.ts` fails when a row names a missing file
- * or a count that differs from the file's live violations, so rows shrink as
- * files migrate. To regenerate, empty this map and tally from the repo root:
- *
- * ```sh
- * bunx oxlint --config oxlint.config.ts --format unix packages apps infra \
- *   | rg "no-manual-effect-runtime-in-tests" | cut -d: -f1 | sort | uniq -c
- * ```
- *
- * **Example** (Read a file's allowance)
+ * **Example** (Check that no allowances remain)
  *
  * ```ts
  * import { ok } from "node:assert/strict"
  * import { MANUAL_EFFECT_RUNTIME_LEGACY_BASELINE } from "@beep/lint-rules/oxlint"
  * import * as HashMap from "effect/HashMap"
  *
- * ok(HashMap.size(MANUAL_EFFECT_RUNTIME_LEGACY_BASELINE) > 0)
+ * ok(HashMap.isEmpty(MANUAL_EFFECT_RUNTIME_LEGACY_BASELINE))
  * ```
  *
  * @category configuration
  * @since 0.0.0
  */
-export const MANUAL_EFFECT_RUNTIME_LEGACY_BASELINE = HashMap.fromIterable<string, number>([
-  ["apps/oip-web/test/oip-web.test.tsx", 4]
-])
+export const MANUAL_EFFECT_RUNTIME_LEGACY_BASELINE = HashMap.empty<string, number>()
 
 const registrarRoot = (callee: MaybeNode): O.Option<string> =>
   O.flatMap(unwrapExpression(callee), (node) => {
@@ -133,17 +119,8 @@ const isImportedName = (scope: Scope | null, name: string): boolean => {
     : A.some(variable.defs, ({ type }) => type === "ImportBinding")
 }
 
-const baselineFor = (repoPath: string): number => {
-  for (const [suffix, count] of MANUAL_EFFECT_RUNTIME_LEGACY_BASELINE) {
-    if (pathMatchesSuffix(repoPath, suffix)) return count
-  }
-  return 0
-}
-
 /**
- * Oxlint rule that prevents net-new manual `Effect.run*` and
- * `ManagedRuntime.make` calls in test files while preserving the current
- * legacy baseline counts.
+ * Reject manual `Effect.run*` and `ManagedRuntime.make` calls in tests.
  *
  * **Details**
  *
@@ -154,7 +131,7 @@ const baselineFor = (repoPath: string): number => {
  * `<root>.ManagedRuntime.make`. It also follows a runner imported by name from
  * `effect/Effect` or `effect/ManagedRuntime`, renamed or not. Same-named imports
  * from other modules are ignored, and so is a parameter or variable that hides
- * the import.
+ * the import. The same checks apply to runners passed as pipeline steps.
  *
  * A `*.test.*` or `*.spec.*` file may hold no manual runner at all. Any other
  * file below a `test` folder may hold one, except inside the callback of `it` or
@@ -186,11 +163,11 @@ export default defineRule({
     const isTestFile = TEST_FILE_PATTERN.test(repoPath)
     if (!isTestFile && !TEST_FOLDER_PATTERN.test(repoPath)) return {}
 
-    const allowedCount = baselineFor(repoPath)
-    let occurrenceCount = 0
     const effectIdentifiers = MutableHashSet.empty<string>()
     const managedRuntimeIdentifiers = MutableHashSet.empty<string>()
     const effectRootNamespaces = MutableHashSet.empty<string>()
+    const namespaces = MutableHashMap.empty<string, string>()
+    const pipes = MutableHashSet.empty<string>()
     const namedRunners = MutableHashMap.empty<string, string>()
     const testRegistrars = MutableHashSet.fromIterable(TEST_REGISTRAR_NAMES)
 
@@ -235,7 +212,8 @@ export default defineRule({
     const isNamed = (imported: string, expected: string, sources: HashSet.HashSet<string>, source: string): boolean =>
       imported === expected && HashSet.has(sources, source)
     const recordNamed = (imported: string, local: string, source: string) => {
-      if (isNamed(imported, "Effect", EFFECT_NAMED_SOURCES, source)) MutableHashSet.add(effectIdentifiers, local)
+      if (isNamed(imported, "pipe", PIPE_SOURCES, source)) MutableHashSet.add(pipes, local)
+      else if (isNamed(imported, "Effect", EFFECT_NAMED_SOURCES, source)) MutableHashSet.add(effectIdentifiers, local)
       else if (isNamed(imported, "ManagedRuntime", MANAGED_RUNTIME_NAMED_SOURCES, source)) {
         MutableHashSet.add(managedRuntimeIdentifiers, local)
       } else if (HashSet.has(EFFECT_MODULE_SOURCES, source) && HashSet.has(EFFECT_RUNTIME_METHODS, imported)) {
@@ -250,10 +228,28 @@ export default defineRule({
       else if (source === EFFECT_ROOT_SOURCE) MutableHashSet.add(effectRootNamespaces, local)
     }
 
+    const pipelineOffset = (callee: AstNode, imported: (name: string) => boolean): O.Option<number> => {
+      const member = unwrapMemberExpression(callee)
+      if (O.isNone(member)) {
+        const name = O.flatMap(unwrapExpression(callee), identifierName)
+        return O.exists(name, (id) => MutableHashSet.has(pipes, id) && imported(id)) ? O.some(1) : O.none()
+      }
+      if (!O.contains(getPropertyName(member.value.property), "pipe")) return O.none()
+      const namespace = O.flatMap(member.value.object, identifierName).pipe(
+        O.filter(imported),
+        O.flatMap((name) => MutableHashMap.get(namespaces, name))
+      )
+      if (O.isNone(namespace)) return O.some(0)
+      return HashSet.has(PIPE_SOURCES, namespace.value) ? O.some(1) : O.none()
+    }
+
     const recordBinding = (source: string, binding: ImportBinding) =>
       ImportBinding.match(binding, {
         named: ({ imported, local }) => recordNamed(imported, local, source),
-        namespace: ({ local }) => recordModule(local, source),
+        namespace: ({ local }) => {
+          MutableHashMap.set(namespaces, local, source)
+          recordModule(local, source)
+        },
         default: ({ local }) => recordModule(local, source)
       })
 
@@ -266,18 +262,19 @@ export default defineRule({
         }
       },
       CallExpression(node) {
-        const runner = O.filter(manualRunnerName(node.callee), () =>
-          O.exists(rootIdentifierName(node.callee), (name) => isImportedName(context.sourceCode.getScope(node), name))
-        )
-        if (O.isNone(runner) || (!isTestFile && !isInsideTestCallback(node, testRegistrars))) return
-
-        occurrenceCount++
-        if (occurrenceCount <= allowedCount) return
-
-        context.report({
-          node: node.callee,
-          message: `Do not use ${runner.value} in tests. Use @effect/vitest with it.effect(...) and test layers instead.`
-        })
+        if (!isTestFile && !isInsideTestCallback(node, testRegistrars)) return
+        const imported = (name: string) => isImportedName(context.sourceCode.getScope(node), name)
+        const reportRunner = (step: AstNode) => {
+          const runner = manualRunnerName(step)
+          if (O.isNone(runner) || !O.exists(rootIdentifierName(step), imported)) return
+          context.report({
+            node: step,
+            message: `Do not use ${runner.value} in tests. Use @effect/vitest with it.effect(...) and test layers instead.`
+          })
+        }
+        reportRunner(node.callee)
+        const offset = pipelineOffset(node.callee, imported)
+        if (O.isSome(offset)) A.forEach(A.drop(node.arguments, offset.value), reportRunner)
       }
     }
   }

@@ -109,7 +109,7 @@ vi.mock("next/server", () => ({
   }
 }))
 
-const validContactPayload = (submittedAt = Effect.runSync(Clock.currentTimeMillis) - 5_000) => ({
+const validContactPayload = (submittedAt = 5_000) => ({
   email: "TOM@EXAMPLE.COM",
   message: "I would like help protecting a new machine design.",
   name: " Thomas Oppold ",
@@ -875,31 +875,20 @@ describe("@beep/oip-web", { concurrent: false }, () => {
       })
     }))
 
-  it("rejects malformed contact payloads at the schema boundary", () =>
-    Promise.all([
-      Effect.runPromiseExit(
-        decodeContactSubmission({
-          ...validContactPayload(),
-          email: "not-an-email"
-        })
-      ),
-      Effect.runPromiseExit(
-        decodeContactSubmission({
-          ...validContactPayload(),
-          message: "short"
-        })
-      ),
-      Effect.runPromiseExit(
-        decodeContactSubmission({
-          ...validContactPayload(),
-          submittedAt: Number.POSITIVE_INFINITY
-        })
-      )
-    ]).then(([emailExit, messageExit, submittedAtExit]) => {
-      pipe(emailExit, Exit.isFailure, assertTrue)
-      pipe(messageExit, Exit.isFailure, assertTrue)
-      pipe(submittedAtExit, Exit.isFailure, assertTrue)
-    }))
+  it.effect("rejects malformed contact payloads at the schema boundary", () =>
+    Effect.gen(function* () {
+      const payload = validContactPayload()
+      yield* decodeContactSubmission(payload)
+      for (const invalid of [
+        { ...payload, email: "not-an-email" },
+        { ...payload, message: "short" },
+        { ...payload, submittedAt: Number.POSITIVE_INFINITY }
+      ]) {
+        const error = yield* Effect.flip(decodeContactSubmission(invalid))
+        expect(S.isSchemaError(error)).toBe(true)
+      }
+    })
+  )
 
   it("rejects malformed contact form payloads at the browser wire schema", () => {
     pipe(
@@ -964,7 +953,7 @@ describe("@beep/oip-web", { concurrent: false }, () => {
     expect(payload.email).toBe("tom@example.com")
     expect(payload.message).toBe("I would like help protecting a new machine design.")
     expect(payload.name).toBe("Thomas Oppold")
-    expect(payload.submittedAt).toBeGreaterThan(0)
+    expect(payload.submittedAt).toBe(5_000)
   })
 
   it("defaults a missing FormData submittedAt through the form payload schema", () => {

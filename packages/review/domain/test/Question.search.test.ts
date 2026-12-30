@@ -15,10 +15,11 @@ import { initial } from "@beep/review-domain/Question/Question.state"
 import * as AnswerQuestion from "@beep/review-domain/Question/commands/AnswerQuestion.command"
 import * as AnswerRecorded from "@beep/review-domain/Question/events/AnswerRecorded.event"
 import { LocalDateFromString } from "@beep/schema/LocalDate"
+import { atRegistration } from "@beep/test-runner/Registration"
 
 import { proofResult } from "./fixtures/ProofResult.fixture.ts"
 
-const nightly = Config.Boolean("BEEP_MODEL_NIGHTLY").pipe(Config.withDefault(false), Effect.runSync)
+const nightly = atRegistration(Config.Boolean("BEEP_MODEL_NIGHTLY").pipe(Config.withDefault(false)))
 
 const itemId = "q"
 const available = ["first", "second", "third", "fourth", "fifth"]

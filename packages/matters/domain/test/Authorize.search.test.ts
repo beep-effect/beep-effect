@@ -7,8 +7,9 @@ import * as HashSet from "effect/HashSet"
 import { Target, WallPolicy, openMatterWall } from "@beep/matters-domain"
 import { MatterId } from "@beep/shared-domain/identity/LawPractice"
 import { UserId } from "@beep/shared-domain/identity/Shared"
+import { atRegistration } from "@beep/test-runner/Registration"
 
-const nightly = Config.Boolean("BEEP_MODEL_NIGHTLY").pipe(Config.withDefault(false), Effect.runSync)
+const nightly = atRegistration(Config.Boolean("BEEP_MODEL_NIGHTLY").pipe(Config.withDefault(false)))
 
 const first = MatterId.make(11)
 const second = MatterId.make(22)

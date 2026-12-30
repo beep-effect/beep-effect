@@ -24,11 +24,12 @@ import {
   reconcileBatch
 } from "@beep/review-domain"
 import { advance, nextRevision } from "@beep/review-domain/ReviewBatch/ReviewBatch.state"
+import { atRegistration } from "@beep/test-runner/Registration"
 
 import { proofResult } from "./fixtures/ProofResult.fixture.ts"
 import { RevisionStep } from "./fixtures/RevisionStep.aggregate.ts"
 
-const nightly = Config.Boolean("BEEP_MODEL_NIGHTLY").pipe(Config.withDefault(false), Effect.runSync)
+const nightly = atRegistration(Config.Boolean("BEEP_MODEL_NIGHTLY").pipe(Config.withDefault(false)))
 
 const makeClient = Layer.build(ReviewMemory).pipe(Effect.map((services) => Context.get(services, ReviewBatch)))
 const judgment = (itemId: string, at: number, batchId = "A") =>
