@@ -464,12 +464,6 @@
   "@beep/github": [
     "./packages/drivers/github/src/index.ts"
   ],
-  "@beep/github/*": [
-    "./packages/drivers/github/src/*"
-  ],
-  "@beep/github/internal/*": [
-    "./packages/drivers/github/src/internal/*"
-  ],
   "@beep/runtime-env": [
     "./packages/foundation/capability/runtime-env/src/index.ts"
   ],
@@ -850,5 +844,50 @@
   ],
   "@beep/github-actions/index": [
     "./packages/drivers/github-actions/src/index.ts"
+  ],
+  "@beep/github/GitHubApp": [
+    "./packages/drivers/github/src/GitHubApp.ts"
+  ],
+  "@beep/github/GitHubClient": [
+    "./packages/drivers/github/src/GitHubClient.ts"
+  ],
+  "@beep/github/GitHubCommit": [
+    "./packages/drivers/github/src/GitHubCommit.ts"
+  ],
+  "@beep/github/GitHubContent": [
+    "./packages/drivers/github/src/GitHubContent.ts"
+  ],
+  "@beep/github/GitHubError": [
+    "./packages/drivers/github/src/GitHubError.ts"
+  ],
+  "@beep/github/GitHubRepository": [
+    "./packages/drivers/github/src/GitHubRepository.ts"
+  ],
+  "@beep/github/GraphQL": [
+    "./packages/drivers/github/src/GraphQL.ts"
+  ],
+  "@beep/github/PullRequest": [
+    "./packages/drivers/github/src/PullRequest.ts"
+  ],
+  "@beep/github/PullRequestComment": [
+    "./packages/drivers/github/src/PullRequestComment.ts"
+  ],
+  "@beep/github/Repo": [
+    "./packages/drivers/github/src/Repo.ts"
+  ],
+  "@beep/github/Resilience": [
+    "./packages/drivers/github/src/Resilience.ts"
+  ],
+  "@beep/github/Rest": [
+    "./packages/drivers/github/src/Rest.ts"
+  ],
+  "@beep/github/ReviewThread": [
+    "./packages/drivers/github/src/ReviewThread.ts"
+  ],
+  "@beep/github/TokenPermissions": [
+    "./packages/drivers/github/src/TokenPermissions.ts"
+  ],
+  "@beep/github/index": [
+    "./packages/drivers/github/src/index.ts"
   ]
 }

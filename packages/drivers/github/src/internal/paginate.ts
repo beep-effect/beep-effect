@@ -19,9 +19,7 @@ import type { GitHubError } from "../GitHubError.ts"
  * takes a factory, so running the same `Stream` twice runs two traversals
  * rather than resuming an exhausted one.
  *
- * @internal
  * @category type-level
- * @since 0.0.0
  */
 export interface PageSource<A> {
   readonly next: Effect.Effect<O.Option<ReadonlyArray<A>>, GitHubError>
@@ -51,9 +49,7 @@ export interface PageSource<A> {
  * console.log(Effect.runSync(Stream.runCollect(items)).join(",")) // 1,2
  * ```
  *
- * @internal
  * @category streams
- * @since 0.0.0
  */
 export const paginate: {
   <A>(openSource: () => PageSource<A>, maxPages: number | undefined): Stream.Stream<A, GitHubError>
@@ -97,9 +93,7 @@ export const paginate: {
  * console.log(O.isNone(Effect.runSync(source.next))) // true
  * ```
  *
- * @internal
  * @category constructors
- * @since 0.0.0
  */
 export const fromArray: {
   <A>(items: ReadonlyArray<A>, perPage: number): PageSource<A>

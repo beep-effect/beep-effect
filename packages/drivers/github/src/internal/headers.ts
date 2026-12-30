@@ -10,6 +10,7 @@
  * @packageDocumentation
  * @since 0.0.0
  */
+
 import * as Function from "effect/Function"
 import * as P from "effect/Predicate"
 
@@ -31,7 +32,6 @@ import * as P from "effect/Predicate"
  * ```
  *
  * @category parsing
- * @since 0.0.0
  */
 export const headerString: {
   (headers: Readonly<Record<string, unknown>> | undefined, name: string): string | undefined
@@ -61,7 +61,6 @@ export const headerString: {
  * ```
  *
  * @category parsing
- * @since 0.0.0
  */
 export const headerNumber: {
   (headers: Readonly<Record<string, unknown>> | undefined, name: string): number | undefined
@@ -107,7 +106,6 @@ export const headerNumber: {
  * ```
  *
  * @category parsing
- * @since 0.0.0
  */
 export const retryAfterMillisFrom: {
   (headers: Readonly<Record<string, unknown>> | undefined, nowMillis: number): number | undefined
