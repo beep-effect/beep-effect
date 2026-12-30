@@ -65,6 +65,7 @@ import type {
 import { GithubCheckFailurePolicy, GithubCheckMode } from "./Quality.schemas.ts"
 import type { QualityTaskConfigurationError, QualityTaskFailed, QualityTaskGroupFailed } from "./Tasks.ts"
 import { runQualityTaskGithubCheckLaneWaves, runQualityTaskStreamingStepGroup } from "./Tasks.ts"
+import { verifyNightlyModelResults } from "./internal/CoverageArtifacts.ts"
 import {
   githubCheckCheapGateLanes,
   githubCheckFallowLanes,
@@ -2013,6 +2014,15 @@ const packageVerifyCommand = Command.make(
     runQualityProgram(runPackageVerifyCli({ packageArgs: variadicStrings(packageArgs), quick }))
 ).pipe(Command.withDescription("Build upstream dependencies and verify each requested package"))
 
+const nightlyModelsCommand = Command.make("nightly-models", {}, () =>
+  findRepoRoot().pipe(
+    Effect.flatMap(verifyNightlyModelResults),
+    Effect.flatMap(jsonStringifyPretty),
+    Effect.flatMap(Console.log),
+    QualityScriptCommandError.mapError("Nightly model verification failed.")
+  )
+).pipe(Command.withDescription("Verify the three nightly domain reports and print the checked results"))
+
 const catalogUsageCommand = Command.make("catalog-usage", {}, () =>
   runQualityProgram(
     findRepoRoot().pipe(
@@ -2060,6 +2070,7 @@ export const qualityCommand = Command.make("quality", {}, () =>
     "- bun run beep quality tsgo-smoke",
     "- bun run beep quality jsdoc-module-tags",
     "- bun run beep quality package-verify @beep/repo-cli",
+    "- bun run beep quality nightly-models",
     "- bun run beep quality catalog-usage",
     "- bun run beep quality fallow audit --advisory"
   ])
@@ -2074,6 +2085,7 @@ export const qualityCommand = Command.make("quality", {}, () =>
     tsgoSmokeCommand,
     jsdocModuleTagsCommand,
     packageVerifyCommand,
+    nightlyModelsCommand,
     catalogUsageCommand,
     qualityFallowCommand
   ])

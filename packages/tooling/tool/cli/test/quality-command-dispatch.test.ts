@@ -1,6 +1,7 @@
 import { NodeCrypto, NodeServices } from "@effect/platform-node"
 import { expect } from "@effect/vitest"
 import { assertTrue } from "@effect/vitest/utils"
+import * as Cause from "effect/Cause"
 import * as Console from "effect/Console"
 import * as Effect from "effect/Effect"
 import * as Exit from "effect/Exit"
@@ -88,12 +89,29 @@ it.layer(CommandTestLayer, { timeout: "10 seconds" })("quality command dispatch"
     }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
   )
 
+  it.effect("rejects nightly verification in a checkout without model reports", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem
+      const root = yield* fs.makeTempDirectoryScoped()
+      yield* fs.writeFileString(`${root}/bun.lock`, "")
+      const original = process.cwd()
+      yield* Effect.acquireRelease(
+        Effect.sync(() => process.chdir(root)),
+        () => Effect.sync(() => process.chdir(original))
+      )
+      const exit = yield* Effect.exit(runQualityCommand(["nightly-models"]))
+      assertTrue(Exit.isFailure(exit))
+      expect(Cause.pretty(exit.cause)).toContain("Nightly model verification failed")
+    }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
+  )
+
   it.effect("renders the root command index", () =>
     Effect.gen(function* () {
       yield* runQualityCommand([])
 
       const output = yield* consoleText()
       expect(output).toContain("Quality commands:")
+      expect(output).toContain("bun run beep quality nightly-models")
       expect(output).toContain("bun run beep quality package-verify @beep/repo-cli")
     }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
   )

@@ -47,6 +47,7 @@ import {
   discoverCoverageArtifactSources,
   resolveCoverageProducerIdentity,
   verifyCoverageInvocationRun,
+  verifyNightlyModelResults,
   writeCoverageProducerArtifact
 } from "@beep/repo-cli/test/Quality"
 import { sha256Hex } from "@beep/repo-utils/Sha256Hex"
@@ -2262,6 +2263,80 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
         ]
       }
     ]
+    it.effect("requires deep searches alongside every proof in the nightly reports", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem
+        const root = yield* fs.makeTempDirectoryScoped()
+        const directory = `${root}/.beep/model-nightly`
+        yield* fs.makeDirectory(directory, { recursive: true })
+        const write = Effect.fnUntraced(function* (owner: string, testResults: ReadonlyArray<unknown>) {
+          const text = yield* encode({ success: true, numFailedTests: 0, numFailedTestSuites: 0, testResults })
+          yield* fs.writeFileString(`${directory}/${owner}.json`, text)
+        })
+        const bounds = { depth: 5, complete: 5, budget: 30000 }
+        const searches: Readonly<
+          Record<string, { readonly title: string; readonly counts: Readonly<Record<string, number>> }>
+        > = {
+          Authorize: {
+            title: "checks both namespaces for every pair of three-matter staffing subsets",
+            counts: { staffingPairs: 64, reads: 4096 }
+          },
+          ReviewBatch: {
+            title: "checks locks and verdicts across five commands",
+            counts: { ...bounds, sequences: 8590, states: 7114 }
+          },
+          Question: {
+            title: "checks every choice at both timestamps in four-step histories",
+            counts: { depth: 4, histories: 368928 }
+          }
+        }
+        for (const { owner, files } of modelReports) {
+          yield* write(
+            owner,
+            A.map(files, ({ file, titles, search }) => ({
+              name: `packages/${owner}/domain/test/${file}`,
+              status: "passed",
+              assertionResults: A.map(titles, (title, index) => {
+                if (search?.index !== index) return { title, status: "passed", meta: proofReports[title] }
+                const deep = O.getOrThrow(R.get(searches, search.evidence.model))
+                return {
+                  title: deep.title,
+                  status: "passed",
+                  meta: { modelSearch: { ...search.evidence, ...deep.counts } }
+                }
+              })
+            }))
+          )
+        }
+        const { proof, search, evidence } = docketAssertions()
+        const deep = {
+          ...search,
+          title: "checks settlement and retry across five attempts",
+          meta: { modelSearch: { ...evidence, ...bounds, sequences: 48, states: 20 } }
+        }
+        const docket = {
+          name: "packages/intake/domain/test/Docket.test.ts",
+          status: "passed",
+          assertionResults: [proof, deep]
+        }
+        const verify = verifyNightlyModelResults(root)
+        for (const invalid of [
+          [],
+          [docket, docket],
+          [{ ...docket, assertionResults: [proof, search] }],
+          [{ ...docket, assertionResults: [proof, { ...deep, meta: search.meta }] }],
+          [{ ...docket, assertionResults: [deep] }],
+          [{ ...docket, assertionResults: undefined }]
+        ]) {
+          yield* write("intake", invalid)
+          const rejected = yield* Effect.exit(verify)
+          expect(Exit.isFailure(rejected)).toBe(true)
+        }
+        yield* write("intake", [docket])
+        const accepted = yield* verify
+        expect(accepted).toHaveLength(11)
+      })
+    )
     for (const { owner, files } of modelReports) {
       it.effect(`requires each ${owner} model assertion even when all files pass`, () =>
         Effect.gen(function* () {

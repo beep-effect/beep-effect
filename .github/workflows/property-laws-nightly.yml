@@ -33,6 +33,62 @@ permissions:
   contents: read
 
 jobs:
+  nightly-models:
+    name: Nightly Model Verification
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup monorepo CI
+        uses: ./.github/actions/setup-monorepo-ci
+
+      - name: Run deeper searches and verify every model report
+        shell: bash
+        env:
+          BEEP_MODEL_NIGHTLY: "true"
+        run: |
+          set -euo pipefail
+          reports="$GITHUB_WORKSPACE/.beep/model-nightly"
+          evidence="$RUNNER_TEMP/model-evidence"
+          mkdir -p "$GITHUB_WORKSPACE/.beep"
+          mkdir "$reports" "$evidence"
+          git rev-parse HEAD > "$evidence/revision.txt"
+          test "$(cat "$evidence/revision.txt")" = "$GITHUB_SHA"
+          git rev-parse HEAD:packages HEAD:bun.lock HEAD:vendor/alchemy > "$evidence/inputs.txt"
+          printf '%s\n' 'Run this workflow on the recorded revision with BEEP_MODEL_NIGHTLY=true.' \
+            'From each of packages/{intake,matters,review}/domain run:' \
+            'node ../../../node_modules/vitest/vitest.mjs run --sequence.concurrent=false --hookTimeout=120000' \
+            > "$evidence/replay.txt"
+          status=0
+          for slice in intake matters review; do
+            if ! (
+              cd "packages/$slice/domain" &&
+              node ../../../node_modules/vitest/vitest.mjs run --sequence.concurrent=false --hookTimeout=120000 \
+                --reporter=default --reporter=json --outputFile.json="$reports/$slice.json"
+            ); then
+              echo "$slice" >> "$evidence/failed-suites.txt"
+              status=1
+            fi
+          done
+          bun run beep quality nightly-models > "$reports/verified.json"
+          test "$status" = 0
+          mv "$reports/verified.json" "$evidence/results.json"
+
+      - name: Preserve model verification evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: model-evidence-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/model-evidence/
+          retention-days: 30
+          if-no-files-found: error
+
   property-sweep:
     name: Property Laws Sweep (${{ matrix.slice }})
     runs-on: ubuntu-24.04

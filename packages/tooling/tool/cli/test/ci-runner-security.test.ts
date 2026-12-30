@@ -2444,6 +2444,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         "hub-pipe-security.yml:Windows pipe owner authentication",
         "property-laws-nightly.yml:Property Laws Sweep (${{ matrix.slice }})",
         "property-laws-nightly.yml:Property Laws Sweep",
+        "property-laws-nightly.yml:Nightly Model Verification",
         "rerun-runner-loss.yml:Rerun Runner Loss",
         // Vercel app deploys: a release step gated on Turbo's affected set, not a quality lane.
         "vercel-deploy.yml:Plan Vercel deploys",
