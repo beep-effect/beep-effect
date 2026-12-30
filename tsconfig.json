@@ -609,6 +609,12 @@
       "@beep/infra-turbo-cache/internal/*": [
         "./packages/tooling/infra/turbo-cache/src/internal/*"
       ],
+      "@beep/intake-contract": [
+        "./packages/intake/contract/src/index.ts"
+      ],
+      "@beep/intake-contract/*": [
+        "./packages/intake/contract/src/*"
+      ],
       "@beep/infra-cost-controls": [
         "./packages/tooling/infra/cost-controls/src/index.ts"
       ],
