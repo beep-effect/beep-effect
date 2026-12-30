@@ -26,14 +26,6 @@ export const StatKind = S.Literals(["file", "directory", "symlink"]).pipe(
   S.annotate({ description: "The literal volume entry kinds." })
 )
 /**
- * The literal kind of a file, directory, or symbolic link in the volume.
- *
- * @category type-level
- * @since 0.0.0
- */
-export type StatKind = typeof StatKind.Type
-
-/**
  * The answer of `MemoryFileSystemVolume.lstat`: the literal kind, modification
  * time and size of one volume entry.
  *

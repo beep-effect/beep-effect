@@ -51,21 +51,7 @@ export const ErrnoCode = S.Literals([
  */
 export type ErrnoCode = typeof ErrnoCode.Type
 
-/**
- * Supplies the Node-compatible description for each supported errno code.
- *
- * **Example** (Look up the missing-file description)
- *
- * ```ts
- * import { errnoMessages } from "./errno.ts";
- *
- * console.log(errnoMessages.ENOENT); // no such file or directory
- * ```
- *
- * @category constants
- * @since 0.0.0
- */
-export const errnoMessages: { readonly [Code in ErrnoCode]: string } = {
+const errnoMessages: { readonly [Code in ErrnoCode]: string } = {
   EACCES: "permission denied",
   EBADF: "bad file descriptor",
   EBUSY: "resource busy or locked",

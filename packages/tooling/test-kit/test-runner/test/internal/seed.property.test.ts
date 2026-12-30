@@ -7,7 +7,7 @@ import * as Path from "effect/Path"
 import * as S from "effect/Schema"
 
 import { fcRuns } from "@beep/test-runner/FastCheckRuns"
-import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem"
+import { MemoryFileSystem, type MemoryFileSystemSeedEntry } from "@beep/test-runner/MemoryFileSystem"
 import { AppliedSeed, SeedRootError, applyRoot, normalizeAbsolute } from "@beep/test-runner/internal/seed"
 
 const runs = { arbitrary: fcRuns(100) }
@@ -84,7 +84,10 @@ it.effect("applyRoot normalizes the join base and keys while retaining entry ref
     const directory = MemoryFileSystem.directory({ mode: 0o755 })
     const file = MemoryFileSystem.file("payload", { mode: 0o644, mtime: 1000 })
     const link = MemoryFileSystem.symlink("../file.txt")
-    const seed = { "": directory, "../extra/bytes": bytes, "a/../file.txt": file, link: link }
+    const seed = { "": directory, "../extra/bytes": bytes, "a/../file.txt": file, link } satisfies Record<
+      string,
+      MemoryFileSystemSeedEntry
+    >
     const expected = AppliedSeed.make({
       seed: { "/ws/repo": directory, "/ws/extra/bytes": bytes, "/ws/repo/file.txt": file, "/ws/repo/link": link },
       root: "/ws/repo"

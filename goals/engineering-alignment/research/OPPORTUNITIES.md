@@ -256,3 +256,11 @@ when a writable client set `PRAGMA query_only` before inspection. Both drivers
 start writable transactions with `BEGIN IMMEDIATE`. Open the file again with
 `readonly: true` to test inspection in a deferred transaction and prove the
 seal survives a new connection.
+
+### Test kit export checks
+
+Removing wildcard exports exposed six findings in the test kits under
+`bun run fallow:dead-code:json`. The schema round trip alone did not
+exercise the public type companion of `MemoryFileSystemSeedEntry`.
+Checking a mixed seed against the public type in the root-normalization
+test distinguishes a consumer contract from an unused internal alias.

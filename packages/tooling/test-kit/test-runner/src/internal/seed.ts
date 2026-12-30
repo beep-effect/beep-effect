@@ -228,44 +228,12 @@ const seedEntry = Effect.fnUntraced(function* (
   })
 })
 
-/**
- * Populates a filesystem from seed entries, creating their parent directories before writing files or links.
- *
- * **Details**
- *
- * Strings are encoded as UTF-8. File metadata is applied after writing; a supplied modification time sets both access and modification times. Directory modes are applied even when a directory already exists.
- *
- * **Gotchas**
- *
- * A file's `mtime` is applied after the write, which stamps the volume's clock, and sets atime too because `utimes` takes the pair. It is passed as a `Date`, never the bare number: `utimes` reads a number as Unix seconds (as `fs.utimesSync` does) while the option is epoch milliseconds. A directory mode is applied through `chmod`, not `makeDirectory`'s mode option, so it also lands on a directory an earlier entry created as its parent.
- *
- * **Example** (Seed a nested file)
- *
- * ```ts
- * import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem";
- * import * as Effect from "effect/Effect";
- * import { seedVolume } from "./seed.ts";
- *
- * const handle = MemoryFileSystem.makeSync();
- * Effect.runSync(seedVolume(handle.fileSystem, { "/nested/hello.txt": "hello" }));
- * console.log(handle.volume.text("/nested/hello.txt")) // hello
- * ```
- *
- * @category utilities
- * @since 0.0.0
- */
-export const seedVolume: {
-  (fs: FileSystem.FileSystem, seed: MemoryFileSystemSeed): Effect.Effect<void, PlatformError>
-  (seed: MemoryFileSystemSeed): (fs: FileSystem.FileSystem) => Effect.Effect<void, PlatformError>
-} = dual(
-  2,
-  Effect.fnUntraced(function* (fs: FileSystem.FileSystem, seed: MemoryFileSystemSeed) {
-    for (const [path, entry] of R.toEntries(seed)) {
-      yield* seedParent(fs, path)
-      yield* seedEntry(fs, path, entry)
-    }
-  })
-)
+const seedVolume = Effect.fnUntraced(function* (fs: FileSystem.FileSystem, seed: MemoryFileSystemSeed) {
+  for (const [path, entry] of R.toEntries(seed)) {
+    yield* seedParent(fs, path)
+    yield* seedEntry(fs, path, entry)
+  }
+})
 
 /**
  * Normalizes a path lexically to the volume's canonical absolute spelling.

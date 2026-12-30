@@ -29,12 +29,7 @@ type VitestFrame = Exclude<NonNullable<VitestError["stacks"]>[number], string>
  */
 export const UNREADABLE_FIELD = "<unreadable field>"
 
-/**
- * The message an error without one is recorded with.
- *
- * @since 0.0.0
- */
-export const MISSING_MESSAGE = "<missing message>"
+const MISSING_MESSAGE = "<missing message>"
 
 const UNSERIALIZABLE = "<unserializable>"
 
