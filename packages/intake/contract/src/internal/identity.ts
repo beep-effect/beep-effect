@@ -1,5 +1,5 @@
 /**
- * Private identity for @beep/intake-contract.
+ * Private identity for intake-contract.
  *
  * @packageDocumentation
  * @since 0.0.0

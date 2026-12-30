@@ -1,5 +1,5 @@
 /**
- * Private identity for @beep/practice-service.
+ * Private identity for practice-service.
  *
  * @packageDocumentation
  * @since 0.0.0

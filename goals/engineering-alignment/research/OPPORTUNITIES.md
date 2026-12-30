@@ -284,3 +284,10 @@ rule produced `lint identity-registry: violations found`. The template wrote
 `FreshSvcId.ts` while the rule recognized only `identity.ts`. Run the
 generated workspace fixture alongside the lint fixtures whenever a private
 identity location changes. Each branch had passed independently.
+
+## Scoped names in generated documentation
+
+Package verification passed while Laws reported `tsdoc-characters-after-block-tag`
+in six identity headers. Service templates also put scoped names in prose.
+Check rendered documentation with `lint:jsdoc` and reserve the scoped spelling
+for code spans and fenced examples.

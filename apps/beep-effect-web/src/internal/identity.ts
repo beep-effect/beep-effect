@@ -1,5 +1,5 @@
 /**
- * Private identity for @beep/beep-effect-web.
+ * Private identity for beep-effect-web.
  *
  * @packageDocumentation
  * @since 0.0.0

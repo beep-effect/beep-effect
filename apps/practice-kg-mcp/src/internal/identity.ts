@@ -1,5 +1,5 @@
 /**
- * Private identity for @beep/practice-kg-mcp.
+ * Private identity for practice-kg-mcp.
  *
  * @packageDocumentation
  * @since 0.0.0

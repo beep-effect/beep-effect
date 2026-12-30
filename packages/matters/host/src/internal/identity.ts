@@ -1,5 +1,5 @@
 /**
- * Private identity for @beep/matters-host.
+ * Private identity for matters-host.
  *
  * @packageDocumentation
  * @since 0.0.0

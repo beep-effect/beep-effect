@@ -1,5 +1,5 @@
 /**
- * Private identity for @beep/oip-web.
+ * Private identity for oip-web.
  *
  * @packageDocumentation
  * @since 0.0.0
