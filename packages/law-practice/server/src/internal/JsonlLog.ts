@@ -41,14 +41,12 @@ const checkTail = Effect.fnUntraced(function* (handle: FileSystem.File) {
   const last = new Uint8Array(1)
   yield* handle.read(last)
   if (last[0] !== 0x0a) {
-    return yield* Effect.fail(
-      PlatformError.systemError({
-        module: "FileSystem",
-        method: "append",
-        _tag: "InvalidData",
-        description: "Unterminated JSONL row"
-      })
-    )
+    return yield* PlatformError.systemError({
+      module: "FileSystem",
+      method: "append",
+      _tag: "InvalidData",
+      description: "Unterminated JSONL row"
+    })
   }
 })
 
