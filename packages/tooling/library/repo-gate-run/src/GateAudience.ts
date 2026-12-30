@@ -32,7 +32,6 @@ const $I = $RepoGateRunId.create("GateAudience")
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const ProjectionKind = LiteralKit(["agent", "terminal"]).pipe(
   $I.annoteSchema("ProjectionKind", {
@@ -42,7 +41,6 @@ export const ProjectionKind = LiteralKit(["agent", "terminal"]).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type ProjectionKind = typeof ProjectionKind.Type
 
@@ -60,7 +58,6 @@ export type ProjectionKind = typeof ProjectionKind.Type
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const projectionFor: (kind: AudienceKind) => ProjectionKind = AudienceKind.match({
   human: (): ProjectionKind => "terminal",
@@ -78,7 +75,6 @@ export const projectionFor: (kind: AudienceKind) => ProjectionKind = AudienceKin
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class AudienceFlagConflict extends S.TaggedError<AudienceFlagConflict, { readonly brand: unique symbol }>(
   $I`AudienceFlagConflict`
@@ -118,7 +114,6 @@ const flaggedKinds = (flags: AudienceFlagInput): ReadonlyArray<AudienceKind> => 
  * ```
  *
  * @category use-cases
- * @since 0.0.0
  */
 export const selectAudience = Effect.fn("GateAudience.selectAudience")(function* (flags: AudienceFlagInput) {
   const given = flaggedKinds(flags)

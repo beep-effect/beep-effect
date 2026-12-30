@@ -36,7 +36,6 @@ const $I = $RepoGateRunId.create("TsDiagnostic")
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const tsDiagnosticPattern =
   /^(?<file>[^:\n]+):(?<line>\d+):(?<column>\d+)(?:\s+-)?\s+(?<severity>error|warning)\s+TS(?<code>\d+):\s+(?<message>.+)$/u
@@ -56,7 +55,6 @@ const globalDiagnosticPattern = /^(?<severity>error|warning)\s+TS(?<code>\d+):\s
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const DiagnosticSeverity = LiteralKit(["error", "warning"]).pipe(
   $I.annoteSchema("DiagnosticSeverity", {
@@ -66,7 +64,6 @@ export const DiagnosticSeverity = LiteralKit(["error", "warning"]).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type DiagnosticSeverity = typeof DiagnosticSeverity.Type
 
@@ -93,7 +90,6 @@ export type DiagnosticSeverity = typeof DiagnosticSeverity.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class TsDiagnostic extends S.Opaque<TsDiagnostic, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -146,10 +142,10 @@ const fromMatch = (match: RegExpExecArray | null): O.Option<TsDiagnostic> =>
  * console.log(O.map(parsed, (diagnostic) => diagnostic.line)); // { _id: 'Option', _tag: 'Some', value: 3 }
  * ```
  *
- * @param line - one line of compiler output, colours already stripped
- * @returns the diagnostic when the line is in the pretty form, else none
+ * - `line` — one line of compiler output, colours already stripped
+ * - **Result** — the diagnostic when the line is in the pretty form, else none
+ *
  * @category parsing
- * @since 0.0.0
  */
 export const parsePrettyDiagnostic = (line: string): O.Option<TsDiagnostic> => fromMatch(tsDiagnosticPattern.exec(line))
 
@@ -172,10 +168,10 @@ export const parsePrettyDiagnostic = (line: string): O.Option<TsDiagnostic> => f
  * console.log(O.isSome(parseDiagnosticLine("src/a.ts(3,7): error TS2322: nope"))); // true
  * ```
  *
- * @param line - one line of compiler output, colours already stripped
- * @returns the diagnostic the line prints, in whichever form, or none for any other line
+ * - `line` — one line of compiler output, colours already stripped
+ * - **Result** — the diagnostic the line prints, in whichever form, or none for any other line
+ *
  * @category parsing
- * @since 0.0.0
  */
 export const parseDiagnosticLine = (line: string): O.Option<TsDiagnostic> =>
   pipe(

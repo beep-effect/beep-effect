@@ -47,7 +47,6 @@ const $I = $RepoGateRunId.create("GateQueries")
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const RunScope = S.TaggedUnion({
   PackageRun: { packageDir: RepoRelativeDir },
@@ -60,7 +59,6 @@ export const RunScope = S.TaggedUnion({
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type RunScope = typeof RunScope.Type
 
@@ -75,7 +73,6 @@ export type RunScope = typeof RunScope.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class RunQuery extends S.Opaque<RunQuery, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -101,7 +98,6 @@ export class RunQuery extends S.Opaque<RunQuery, { readonly brand: unique symbol
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const ItemSelector = S.TaggedUnion({
   ByPosition: { position: Position },
@@ -114,7 +110,6 @@ export const ItemSelector = S.TaggedUnion({
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type ItemSelector = typeof ItemSelector.Type
 
@@ -132,7 +127,6 @@ export type ItemSelector = typeof ItemSelector.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class ItemQuery extends S.Opaque<ItemQuery, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -168,7 +162,6 @@ export class ItemQuery extends S.Opaque<ItemQuery, { readonly brand: unique symb
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class RunView extends S.Opaque<RunView, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -204,7 +197,6 @@ export class RunView extends S.Opaque<RunView, { readonly brand: unique symbol }
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class ItemView extends S.Opaque<ItemView, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -229,7 +221,6 @@ export class ItemView extends S.Opaque<ItemView, { readonly brand: unique symbol
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const QueryMiss = LiteralKit(["no-runs", "no-item"]).pipe(
   $I.annoteSchema("QueryMiss", {
@@ -239,7 +230,6 @@ export const QueryMiss = LiteralKit(["no-runs", "no-item"]).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type QueryMiss = typeof QueryMiss.Type
 
@@ -253,7 +243,6 @@ export type QueryMiss = typeof QueryMiss.Type
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class GateQueryError extends S.TaggedError<GateQueryError, { readonly brand: unique symbol }>(
   $I`GateQueryError`
@@ -295,10 +284,10 @@ const field = (label: string, value: O.Option<string>): ReadonlyArray<string> =>
  * console.log(itemLines(item)[1]); // outcome: passed
  * ```
  *
- * @param item - the recorded item to show
- * @returns every field the item carries, with its message, diff and stack whole
+ * - `item` — the recorded item to show
+ * - **Result** — every field the item carries, with its message, diff and stack whole
+ *
  * @category projections
- * @since 0.0.0
  */
 export const itemLines = (item: Item): ReadonlyArray<string> => [
   `${item.unit} > ${titleOf(item)}`,
@@ -352,10 +341,10 @@ export const itemLines = (item: Item): ReadonlyArray<string> => [
  * console.log(listedItems(GateRecord.make({ generatedAt: DateTime.makeUnsafe(0), report })).length); // 0
  * ```
  *
- * @param record - The run's record.
- * @returns Its failed and warned items; a position selector counts from 1 among them.
+ * - `record` — The run's record.
+ * - **Result** — Its failed and warned items; a position selector counts from 1 among them.
+ *
  * @category utilities
- * @since 0.0.0
  */
 export const listedItems = (record: GateRecord): ReadonlyArray<Item> =>
   A.filter(record.report.items, (item) => ItemOutcome.is.failed(item.outcome) || ItemOutcome.is.warned(item.outcome))
@@ -388,7 +377,6 @@ const select = (record: GateRecord, selector: ItemSelector): O.Option<Item> =>
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export interface GateQueriesShape {
   readonly showItem: (query: ItemQuery) => Effect.Effect<ItemView, GateRecordReadError | GateQueryError>
@@ -449,7 +437,6 @@ const makeQueries = (store: GateRecordStoreShape): GateQueriesShape => {
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export class GateQueries extends Context.Service<GateQueries, GateQueriesShape>()($I`GateQueries`) {
   /**
@@ -465,7 +452,6 @@ export class GateQueries extends Context.Service<GateQueries, GateQueriesShape>(
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layer: Layer.Layer<GateQueries, never, GateRecordStore> = Layer.effect(
     GateQueries,

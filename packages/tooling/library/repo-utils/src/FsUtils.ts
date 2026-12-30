@@ -45,7 +45,6 @@ const decodeJsonString = S.decodeUnknownOption(S.fromJsonString(S.Json))
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class GlobOptions extends S.Opaque<GlobOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -139,20 +138,15 @@ const requireDirectory = Effect.fnUntraced(function* (fs: FileSystem.FileSystem,
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export interface FsUtilsShape {
   /**
    * Verify that a path exists on disk, or fail with `NoSuchFileError`.
-   *
-   * @since 0.0.0
    */
   readonly existsOrThrow: (filePath: string) => Effect.Effect<void, NoSuchFileError>
 
   /**
    * Get the parent directory of a path.
-   *
-   * @since 0.0.0
    */
   readonly getParentDirectory: (filePath: string) => Effect.Effect<string>
 
@@ -166,8 +160,6 @@ export interface FsUtilsShape {
    * remains in relative results. Absolute patterns yield absolute paths.
    * Files are deduplicated and sorted. Recursive globs skip directory links
    * and unreadable subdirectories. A missing working directory fails.
-   *
-   * @since 0.0.0
    */
   readonly globFiles: (
     pattern: string | ReadonlyArray<string>,
@@ -176,23 +168,17 @@ export interface FsUtilsShape {
 
   /**
    * Check whether a path is a directory.
-   *
-   * @since 0.0.0
    */
   readonly isDirectory: (filePath: string) => Effect.Effect<boolean, NoSuchFileError>
 
   /**
    * Check whether a path is a regular file.
-   *
-   * @since 0.0.0
    */
   readonly isFile: (filePath: string) => Effect.Effect<boolean, NoSuchFileError>
 
   /**
    * Read a file, apply a transform to its content, and write back only if the
    * content actually changed.
-   *
-   * @since 0.0.0
    */
   readonly modifyFile: (
     filePath: string,
@@ -204,22 +190,16 @@ export interface FsUtilsShape {
    *
    * Returns `Option.none` when the file content is not valid JSON, while
    * missing-file failures remain in the error channel.
-   *
-   * @since 0.0.0
    */
   readonly readJson: (filePath: string) => Effect.Effect<O.Option<S.Json>, NoSuchFileError>
 
   /**
    * Resolve a path to its canonical absolute form.
-   *
-   * @since 0.0.0
    */
   readonly realPath: (filePath: string) => Effect.Effect<string, NoSuchFileError>
 
   /**
    * Write a value as JSON to a file with 2-space indentation and trailing newline.
-   *
-   * @since 0.0.0
    */
   readonly writeJson: (filePath: string, json: unknown) => Effect.Effect<void, DomainError>
 }
@@ -240,7 +220,6 @@ export interface FsUtilsShape {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class FsUtils extends Context.Service<FsUtils, FsUtilsShape>()($I`FsUtils`) {}
 
@@ -258,7 +237,6 @@ export class FsUtils extends Context.Service<FsUtils, FsUtilsShape>()($I`FsUtils
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const FsUtilsLive: Layer.Layer<FsUtils, never, FileSystem.FileSystem | Path.Path> = Layer.effect(
   FsUtils,
@@ -433,7 +411,6 @@ export const FsUtilsLive: Layer.Layer<FsUtils, never, FileSystem.FileSystem | Pa
  * ```
  *
  * @category predicates
- * @since 0.0.0
  */
 export const exists: (filePath: string) => Effect.Effect<boolean, never, FileSystem.FileSystem> = Effect.fn(
   function* (filePath) {

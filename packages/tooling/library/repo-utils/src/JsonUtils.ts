@@ -35,10 +35,10 @@ const prettyGetter = SchemaGetter.stringifyJson({ space: 2 })
  * console.log(program)
  * ```
  *
- * @effects Wraps schema-backed JSON stringification in `Effect`; no filesystem,
+ * Wraps schema-backed JSON stringification in `Effect`; no filesystem,
  * process, or project traversal side effects are performed.
+ *
  * @category utilities
- * @since 0.0.0
  */
 export const jsonStringifyPretty: (value: unknown) => Effect.Effect<string, DomainError> = Effect.fn(function* (value) {
   const result = yield* SchemaGetter.run(prettyGetter, O.some(value), {}).pipe(
@@ -60,10 +60,10 @@ export const jsonStringifyPretty: (value: unknown) => Effect.Effect<string, Doma
  * console.log(program)
  * ```
  *
- * @effects Wraps schema-backed JSON parsing in `Effect`; no filesystem,
+ * Wraps schema-backed JSON parsing in `Effect`; no filesystem,
  * process, or project traversal side effects are performed.
+ *
  * @category utilities
- * @since 0.0.0
  */
 export const jsonParse: (input: string) => Effect.Effect<unknown, DomainError> = Effect.fn(function* (input) {
   return yield* decodeJsonEffect(input).pipe(

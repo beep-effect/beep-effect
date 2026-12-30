@@ -24,7 +24,6 @@ import { OutputBound, boundedChunkReducer, emptyBoundedOutput } from "@beep/repo
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const excerptBound: OutputBound = OutputBound.make({
   maxChars: 8 * 1024,
@@ -45,10 +44,10 @@ export const excerptBound: OutputBound = OutputBound.make({
  * console.log(O.getOrNull(boundedExcerpt("panic: boom"))); // panic: boom
  * ```
  *
- * @param text - the whole output to excerpt
- * @returns the excerpt within the 8 KiB bound, or none when the text is empty
+ * - `text` — the whole output to excerpt
+ * - **Result** — the excerpt within the 8 KiB bound, or none when the text is empty
+ *
  * @category utilities
- * @since 0.0.0
  */
 export const boundedExcerpt = (text: string): O.Option<string> =>
   O.liftPredicate(boundedChunkReducer(excerptBound)(emptyBoundedOutput, text).text, Str.isNonEmpty)

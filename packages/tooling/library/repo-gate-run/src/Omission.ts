@@ -28,7 +28,6 @@ const $I = $RepoGateRunId.create("Omission")
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const OmittedPart = LiteralKit(["log", "record", "history", "baseline", "baseline-distance"]).pipe(
   $I.annoteSchema("OmittedPart", {
@@ -39,7 +38,6 @@ export const OmittedPart = LiteralKit(["log", "record", "history", "baseline", "
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type OmittedPart = typeof OmittedPart.Type
 
@@ -53,7 +51,6 @@ export type OmittedPart = typeof OmittedPart.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class Omission extends S.Opaque<Omission, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -116,10 +113,10 @@ const writtenLine = (omissions: ReadonlyArray<Omission>): O.Option<string> => {
  * // ["record and raw log unavailable: disk full"]
  * ```
  *
- * @param omissions - what the run could not write or read, and why
- * @returns at most three lines: the record and log, the history read, the main baseline
+ * - `omissions` — what the run could not write or read, and why
+ * - **Result** — at most three lines: the record and log, the history read, the main baseline
+ *
  * @category projections
- * @since 0.0.0
  */
 export const omissionLines = (omissions: ReadonlyArray<Omission>): ReadonlyArray<string> => [
   ...A.fromOption(writtenLine(omissions)),

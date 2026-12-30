@@ -22,7 +22,6 @@ import type { FoldFixes } from "@beep/gate-report/CauseFold"
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const WORKSPACE_SUBJECT = "workspace"
 
@@ -50,10 +49,10 @@ const filterOf = (subject: string): string => (isDirectory(subject) ? `./${subje
  * console.log(buildClosureCommand("packages/text")); // bun x turbo run build --filter=./packages/text^...
  * ```
  *
- * @param subject - the run's subject: a package name, a package directory or the workspace
- * @returns the turbo command that builds the declarations the subject's check reads
+ * - `subject` — the run's subject: a package name, a package directory or the workspace
+ * - **Result** — the turbo command that builds the declarations the subject's check reads
+ *
  * @category utilities
- * @since 0.0.0
  */
 export const buildClosureCommand = (subject: string): string =>
   subject === WORKSPACE_SUBJECT ? "bun x turbo run build" : `bun x turbo run build --filter=${filterOf(subject)}^...`
@@ -70,9 +69,9 @@ export const buildClosureCommand = (subject: string): string =>
  * console.log(foldFixesFor("@beep/text").TS6305); // bun x turbo run build --filter=@beep/text^...
  * ```
  *
- * @param subject - the run's subject: a package name, a package directory or the workspace
- * @returns the fix command of each folded code, TS6305 today
+ * - `subject` — the run's subject: a package name, a package directory or the workspace
+ * - **Result** — the fix command of each folded code, TS6305 today
+ *
  * @category utilities
- * @since 0.0.0
  */
 export const foldFixesFor = (subject: string): FoldFixes => ({ TS6305: buildClosureCommand(subject) })

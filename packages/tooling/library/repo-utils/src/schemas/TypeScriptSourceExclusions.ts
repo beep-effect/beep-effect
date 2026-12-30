@@ -25,7 +25,6 @@ import { A, Str } from "@beep/utils"
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const TYPESCRIPT_SOURCE_EXCLUDED_SEGMENTS = [
   "/.repos/",
@@ -55,7 +54,6 @@ export const TYPESCRIPT_SOURCE_EXCLUDED_SEGMENTS = [
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const TYPESCRIPT_SOURCE_EXCLUDED_SUFFIXES = [
   ".d.ts",
@@ -79,10 +77,10 @@ export const TYPESCRIPT_SOURCE_EXCLUDED_SUFFIXES = [
  * console.log(normalized) // "packages/schema/src/index.ts"
  * ```
  *
- * @param value - Filesystem path whose backslash separators are normalized.
- * @returns The path with every backslash separator replaced by a forward slash.
+ * - `value` — Filesystem path whose backslash separators are normalized.
+ * - **Result** — The path with every backslash separator replaced by a forward slash.
+ *
  * @category utilities
- * @since 0.0.0
  */
 export const toPosixPath = (value: string): string => Str.replace(/\\/g, "/")(value)
 
@@ -104,10 +102,10 @@ export const toPosixPath = (value: string): string => Str.replace(/\\/g, "/")(va
  * console.log({ generated, source }) // { generated: true, source: false }
  * ```
  *
- * @param filePath - TypeScript source path checked against the exclusion rules.
- * @returns `true` when the path matches an excluded suffix or segment, otherwise `false`.
+ * - `filePath` — TypeScript source path checked against the exclusion rules.
+ * - **Result** — `true` when the path matches an excluded suffix or segment, otherwise `false`.
+ *
  * @category utilities
- * @since 0.0.0
  */
 export const isExcludedTypeScriptSourcePath = (filePath: string): boolean => {
   const normalized = toPosixPath(filePath)

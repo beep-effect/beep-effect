@@ -6,7 +6,6 @@
  * file path does not exist on disk.
  *
  * @category error-handling
- * @since 0.0.0
  */
 
 import * as S from "effect/Schema"
@@ -30,7 +29,6 @@ const $I = $RepoUtilsId.create("errors/NoSuchFileError")
  * ```
  *
  * @category error-handling
- * @since 0.0.0
  */
 export class NoSuchFileError extends S.TaggedError<NoSuchFileError, { readonly brand: unique symbol }>(
   $I`NoSuchFileError`
