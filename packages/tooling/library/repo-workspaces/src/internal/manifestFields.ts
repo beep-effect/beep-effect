@@ -39,7 +39,6 @@ const ABSENT_DEPENDENCY_RECORD_ROUND_TRIPS_AS_EMPTY: Readonly<Record<string, str
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const DependencyMap = DependencyBlock.pipe(
   S.withDecodingDefaultKey(Effect.succeed(ABSENT_DEPENDENCY_RECORD_ROUND_TRIPS_AS_EMPTY)),
@@ -58,7 +57,6 @@ export const DependencyMap = DependencyBlock.pipe(
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class DependencyBlocks extends S.Opaque<DependencyBlocks, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -78,14 +76,12 @@ export class DependencyBlocks extends S.Opaque<DependencyBlocks, { readonly bran
 ) {}
 /**
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace DependencyBlocks {
   /**
    * The plain, unbranded encoded shape of a {@link DependencyBlocks}.
    *
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof DependencyBlocks.Encoded
 }
@@ -101,7 +97,6 @@ export declare namespace DependencyBlocks {
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class PresentDependencyBlocks extends S.Opaque<PresentDependencyBlocks, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -127,14 +122,12 @@ export class PresentDependencyBlocks extends S.Opaque<PresentDependencyBlocks, {
 ) {}
 /**
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace PresentDependencyBlocks {
   /**
    * The plain, unbranded encoded shape of a {@link PresentDependencyBlocks}.
    *
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof PresentDependencyBlocks.Encoded
 }
@@ -162,7 +155,6 @@ export declare namespace PresentDependencyBlocks {
  * ```
  *
  * @category combinators
- * @since 0.0.0
  */
 export const mergedDependencies = (blocks: DependencyBlocks.Encoded): Record<string, string> =>
   R.fromEntries([
@@ -197,7 +189,6 @@ export const mergedDependencies = (blocks: DependencyBlocks.Encoded): Record<str
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const manifestVersionOf = (version: unknown): Result.Result<string | undefined, string> => {
   if (version === undefined) return Result.succeed(undefined)
@@ -225,7 +216,6 @@ export const manifestVersionOf = (version: unknown): Result.Result<string | unde
  * ```
  *
  * @category getters
- * @since 0.0.0
  */
 export const dependencyBlocksOf = (manifest: Readonly<Record<string, unknown>>): PresentDependencyBlocks.Encoded => ({
   ...(isDependencyBlock(manifest.dependencies) ? { dependencies: manifest.dependencies } : {}),

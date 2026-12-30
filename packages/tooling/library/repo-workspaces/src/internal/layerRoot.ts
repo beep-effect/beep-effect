@@ -22,7 +22,6 @@ const $I = $RepoWorkspacesId.create("internal/layerRoot")
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export class LayerRootOptions extends S.Opaque<LayerRootOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -44,14 +43,12 @@ export class LayerRootOptions extends S.Opaque<LayerRootOptions, { readonly bran
 ) {}
 /**
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace LayerRootOptions {
   /**
    * The plain, unbranded encoded shape of a {@link LayerRootOptions}.
    *
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof LayerRootOptions.Encoded
 }
@@ -74,7 +71,6 @@ export declare namespace LayerRootOptions {
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const cwdOf = (host: { readonly cwd?: (() => string) | undefined } | undefined): O.Option<string> =>
   O.fromUndefinedOr(host?.cwd?.())
@@ -98,7 +94,6 @@ export const cwdOf = (host: { readonly cwd?: (() => string) | undefined } | unde
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const ambientCwd: Effect.Effect<string> = Effect.suspend(() =>
   O.match(cwdOf(globalThis.process), {
@@ -129,7 +124,6 @@ export const ambientCwd: Effect.Effect<string> = Effect.suspend(() =>
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const findLayerRoot: {
   (

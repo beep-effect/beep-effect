@@ -38,7 +38,6 @@ const MaxDepth = S.Finite.check(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class TraversalFrame extends S.Opaque<TraversalFrame, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -55,14 +54,12 @@ export class TraversalFrame extends S.Opaque<TraversalFrame, { readonly brand: u
 ) {}
 /**
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace TraversalFrame {
   /**
    * The plain, unbranded encoded shape of a {@link TraversalFrame}.
    *
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof TraversalFrame.Encoded
 }
@@ -77,7 +74,6 @@ export declare namespace TraversalFrame {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DepthStop extends S.Opaque<DepthStop, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -92,14 +88,12 @@ export class DepthStop extends S.Opaque<DepthStop, { readonly brand: unique symb
 
 /**
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace DepthStop {
   /**
    * The plain, unbranded encoded shape of a {@link DepthStop}.
    *
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof DepthStop.Encoded
 }
@@ -114,7 +108,6 @@ export declare namespace DepthStop {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class BudgetStop extends S.Opaque<BudgetStop, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -131,14 +124,12 @@ export class BudgetStop extends S.Opaque<BudgetStop, { readonly brand: unique sy
 
 /**
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace BudgetStop {
   /**
    * The plain, unbranded encoded shape of a {@link BudgetStop}.
    *
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof BudgetStop.Encoded
 }
@@ -160,7 +151,6 @@ export declare namespace BudgetStop {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const TraversalStop = S.Union([DepthStop, BudgetStop]).pipe(
   S.toTaggedUnion("kind"),
@@ -172,7 +162,6 @@ export const TraversalStop = S.Union([DepthStop, BudgetStop]).pipe(
  * The readonly bound failure described by {@link TraversalStop}.
  *
  * @category type-level
- * @since 0.0.0
  */
 export type TraversalStop = typeof TraversalStop.Type
 
@@ -188,7 +177,6 @@ export type TraversalStop = typeof TraversalStop.Type
  * ```
  *
  * @category predicates
- * @since 0.0.0
  */
 export const isPruned = (entry: string): boolean => HashSet.has(PRUNED_DIRECTORIES, entry)
 
@@ -205,7 +193,6 @@ export const isPruned = (entry: string): boolean => HashSet.has(PRUNED_DIRECTORI
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const joinRelative: {
   (entry: string): (base: string) => string
@@ -234,7 +221,6 @@ export const joinRelative: {
  * ```
  *
  * @category predicates
- * @since 0.0.0
  */
 export const isValidMaxDepth = S.is(MaxDepth)
 
@@ -250,7 +236,6 @@ export const isValidMaxDepth = S.is(MaxDepth)
  * ```
  *
  * @category formatting
- * @since 0.0.0
  */
 export const badMaxDepthMessage = (maxDepth: number): string =>
   `maxDepth must be a positive integer, received ${String(maxDepth)}`
@@ -273,7 +258,6 @@ export const badMaxDepthMessage = (maxDepth: number): string =>
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class Traversal {
   /**
@@ -289,7 +273,6 @@ export class Traversal {
    * ```
    *
    * @category models
-   * @since 0.0.0
    */
   readonly #frames: Array<TraversalFrame> = []
   /**
@@ -306,7 +289,6 @@ export class Traversal {
    * ```
    *
    * @category models
-   * @since 0.0.0
    */
   #head = 0
   /**
@@ -323,7 +305,6 @@ export class Traversal {
    * ```
    *
    * @category models
-   * @since 0.0.0
    */
   #visited = 0
   /**
@@ -339,7 +320,6 @@ export class Traversal {
    * ```
    *
    * @category models
-   * @since 0.0.0
    */
   readonly #base: string
   /**
@@ -355,7 +335,6 @@ export class Traversal {
    * ```
    *
    * @category configuration
-   * @since 0.0.0
    */
   readonly #maxDepth: number
   /**
@@ -372,7 +351,6 @@ export class Traversal {
    * ```
    *
    * @category configuration
-   * @since 0.0.0
    */
   readonly #maxEntries: number
 
@@ -404,7 +382,6 @@ export class Traversal {
    * ```
    *
    * @category getters
-   * @since 0.0.0
    */
   next(): TraversalFrame | undefined {
     if (this.#head >= this.#frames.length) return undefined
@@ -427,7 +404,6 @@ export class Traversal {
    * ```
    *
    * @category resource-management
-   * @since 0.0.0
    */
   charge(): TraversalStop | undefined {
     this.#visited += 1
@@ -458,7 +434,6 @@ export class Traversal {
    * ```
    *
    * @category predicates
-   * @since 0.0.0
    */
   admits(parent: TraversalFrame.Encoded): boolean {
     return parent.depth + 1 <= this.#maxDepth
@@ -477,7 +452,6 @@ export class Traversal {
    * ```
    *
    * @category diagnostics
-   * @since 0.0.0
    */
   depthStop(): TraversalStop {
     return DepthStop.make({ detail: `descended past ${this.#maxDepth} levels below "${this.#base}"` })
@@ -504,7 +478,6 @@ export class Traversal {
    * ```
    *
    * @category utilities
-   * @since 0.0.0
    */
   push(parent: TraversalFrame.Encoded, relative: string, absolute: string): void {
     this.#frames.push(TraversalFrame.make({ relative, absolute, depth: parent.depth + 1 }))

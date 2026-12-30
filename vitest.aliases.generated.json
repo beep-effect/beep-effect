@@ -599,11 +599,23 @@
   "@beep/repo-workspaces": [
     "./packages/tooling/library/repo-workspaces/src/index.ts"
   ],
-  "@beep/repo-workspaces/*": [
-    "./packages/tooling/library/repo-workspaces/src/*"
+  "@beep/repo-workspaces/DependencyGraph": [
+    "./packages/tooling/library/repo-workspaces/src/DependencyGraph.ts"
   ],
-  "@beep/repo-workspaces/internal/*": [
-    "./packages/tooling/library/repo-workspaces/src/internal/*"
+  "@beep/repo-workspaces/WorkspaceDiscovery": [
+    "./packages/tooling/library/repo-workspaces/src/WorkspaceDiscovery.ts"
+  ],
+  "@beep/repo-workspaces/WorkspacePackage": [
+    "./packages/tooling/library/repo-workspaces/src/WorkspacePackage.ts"
+  ],
+  "@beep/repo-workspaces/WorkspacePatterns": [
+    "./packages/tooling/library/repo-workspaces/src/WorkspacePatterns.ts"
+  ],
+  "@beep/repo-workspaces/WorkspaceRoot": [
+    "./packages/tooling/library/repo-workspaces/src/WorkspaceRoot.ts"
+  ],
+  "@beep/repo-workspaces/index": [
+    "./packages/tooling/library/repo-workspaces/src/index.ts"
   ],
   "@beep/github-actions": [
     "./packages/drivers/github-actions/src/index.ts"

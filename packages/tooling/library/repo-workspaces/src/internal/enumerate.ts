@@ -46,7 +46,6 @@ class EnumerationOptionsError extends S.TaggedError<EnumerationOptionsError, { r
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class EnumeratedDirectory extends S.Opaque<EnumeratedDirectory, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -62,14 +61,12 @@ export class EnumeratedDirectory extends S.Opaque<EnumeratedDirectory, { readonl
 ) {}
 /**
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace EnumeratedDirectory {
   /**
    * The plain, unbranded encoded shape of a {@link EnumeratedDirectory}.
    *
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof EnumeratedDirectory.Encoded
 }
@@ -92,7 +89,6 @@ export declare namespace EnumeratedDirectory {
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const EnumerationFailureKind = LiteralKit([
   "missingBaseDir",
@@ -106,7 +102,6 @@ export const EnumerationFailureKind = LiteralKit([
 )
 /**
  * @category type-level
- * @since 0.0.0
  */
 export type EnumerationFailureKind = typeof EnumerationFailureKind.Type
 
@@ -138,7 +133,6 @@ const plainFailureCaseNoDefault = <const Kind extends EnumerationFailureKind>(ki
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const EnumerationFailure = EnumerationFailureKind.mapMembers(
   ([missingBaseDir, depthExceeded, budgetExceeded, unreadableDirectory]) => [
@@ -157,7 +151,6 @@ export const EnumerationFailure = EnumerationFailureKind.mapMembers(
  * The readonly enumeration failure described by {@link EnumerationFailure}.
  *
  * @category type-level
- * @since 0.0.0
  */
 export type EnumerationFailure = typeof EnumerationFailure.Type
 
@@ -175,7 +168,6 @@ export type EnumerationFailure = typeof EnumerationFailure.Type
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export class EnumerateOptions extends S.Opaque<EnumerateOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -213,14 +205,12 @@ export class EnumerateOptions extends S.Opaque<EnumerateOptions, { readonly bran
 ) {}
 /**
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace EnumerateOptions {
   /**
    * The plain, unbranded encoded shape of a {@link EnumerateOptions}.
    *
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof EnumerateOptions.Encoded
 }
@@ -239,11 +229,6 @@ const wildcardOf = (source: string) => {
 
 type Wildcard = ReturnType<typeof wildcardOf>
 
-/**
- * What one enumeration shares across its literal and wildcard passes.
- *
- * @internal
- */
 interface EnumerationScope {
   readonly contains: (absolute: string) => Effect.Effect<boolean>
   readonly fs: FileSystem.FileSystem
@@ -458,7 +443,6 @@ const resolvedOptionsOf = (options: EnumerateOptions.Encoded = {}) => ({
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const enumerate: {
   (
