@@ -4,7 +4,7 @@ The pinned corpus covers 8,321 heads and has 37 disagreement groups. Packet inpu
 their owning packages. The citation engine and its integration shards are gone, so the 27
 sharded law-practice groups are one `law-practice` group.
 
-Corpus admission SHA-256: `a9ed7f711fce3a2041ee646b06b0756d7010c3056a6535d590e7cac43f31ede6`
+Corpus admission SHA-256: `f1f6b63e8f72609fa1a73ae7adb6b8cde41d7b17c0ae411c05066f431585c597`
 
 ## Documentation-only heads
 
@@ -81,3 +81,9 @@ plan. The route still starts the same jobs. The plan skips 22 fewer cases
 in law-practice, all 14 CLI shards and unit-b, unit-e, unit-f, unit-g and
 unit-h. It skips 20 fewer in unit-c and 19 fewer in unit-d. Unit-a stays
 the same.
+
+## Review evidence
+
+The Review contract uses the shared text quote selector. The dependency plan now
+selects unit-a and unit-f for six more historical heads each. The path route
+already selected both jobs. The other 35 groups and the pinned inputs are unchanged.

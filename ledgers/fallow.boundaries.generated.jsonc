@@ -150,6 +150,18 @@
         ]
       },
       {
+        "name": "@beep/intake-domain",
+        "patterns": [
+          "packages/intake/domain/src/**"
+        ]
+      },
+      {
+        "name": "@beep/intake-host",
+        "patterns": [
+          "packages/intake/host/src/**"
+        ]
+      },
+      {
         "name": "@beep/jsonc",
         "patterns": [
           "packages/foundation/modeling/jsonc/src/**"
@@ -768,6 +780,30 @@
         ]
       },
       {
+        "from": "@beep/intake-domain",
+        "allow": [
+          "@beep/intake-domain",
+          "@beep/schema"
+        ],
+        "allowTypeOnly": [
+          "@beep/intake-domain",
+          "@beep/schema"
+        ]
+      },
+      {
+        "from": "@beep/intake-host",
+        "allow": [
+          "@beep/intake-domain",
+          "@beep/intake-host",
+          "@beep/review-contract"
+        ],
+        "allowTypeOnly": [
+          "@beep/intake-domain",
+          "@beep/intake-host",
+          "@beep/review-contract"
+        ]
+      },
+      {
         "from": "@beep/jsonc",
         "allow": [
           "@beep/identity",
@@ -1293,11 +1329,13 @@
         "from": "@beep/review-contract",
         "allow": [
           "@beep/review-contract",
-          "@beep/schema"
+          "@beep/schema",
+          "@beep/text"
         ],
         "allowTypeOnly": [
           "@beep/review-contract",
-          "@beep/schema"
+          "@beep/schema",
+          "@beep/text"
         ]
       },
       {
