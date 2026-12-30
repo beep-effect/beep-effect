@@ -281,7 +281,7 @@ describe("oxlint rules in process", () => {
 
   it("checks Alchemy role names and exports", () => checkProgram("model-role-exports"))
   it("checks namespace imports of model roles", () => checkProgram("model-role-imports"))
-  it("checks all 67 file kinds and their extensions in each slice layer", () => {
+  it("checks all 67 file kinds and their extensions in each slice layer and the shared kernel", () => {
     const files = A.flatMap(sliceFileCases, (group) => group.files)
     expect(A.dedupe(files)).toHaveLength(67)
     const program = parseSync("fixture.ts", "export {}").program
@@ -290,6 +290,23 @@ describe("oxlint rules in process", () => {
       const rule = createRule("model-file-folder", filename, reports)
       rule.Program?.(program as never)
       expect(reports, filename).toHaveLength(accepted ? 0 : 1)
+    }
+    const kernelFiles = [
+      "values/Example.id.ts",
+      "Example.schema.ts",
+      "Example.catalog.ts",
+      "Example.rules.ts",
+      "Example.context.ts",
+      "Example.middleware.ts",
+      "Example.port.ts",
+      "Example.service.ts",
+      "Example.errors.ts",
+      "Example.vocab.ts"
+    ]
+    for (const file of files) {
+      const filename = `/repo/packages/shared/domain/src/${file}`
+      check(filename, A.contains(kernelFiles, file))
+      check(oppositeExtension(filename), false)
     }
     for (const { layers, files } of sliceFileCases) {
       for (const layer of ["contract", "domain", "host", "web", "local"]) {

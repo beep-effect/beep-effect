@@ -647,6 +647,10 @@ export const OXLINT_SOURCES: {
   },
   "model-file-folder": {
     invalid: [
+      { filename: "packages/shared/domain/src/Batch.aggregate.ts", source: "export {}", count: 1 },
+      { filename: "packages/shared/domain/src/commands/Record.command.ts", source: "export {}", count: 1 },
+      { filename: "packages/shared/domain/src/Person.id.ts", source: "export {}", count: 1 },
+      { filename: "packages/unshared/domain/src/Labels.vocab.ts", source: "export {}", count: 1 },
       { filename: "packages/review/host/src/internal/index.ts", source: "export {}", count: 1 },
       { filename: "packages/review/host/src/internal/Line.schema.ts", source: "export {}", count: 1 },
       { filename: "packages/review/web/src/Item/internal/identity.ts", source: "export {}", count: 1 },
@@ -672,6 +676,9 @@ export const OXLINT_SOURCES: {
       { filename: "packages/intake/domain/src/commands/Deadline.value.tsx", source: "export {}", count: 1 }
     ],
     valid: [
+      { filename: "packages/shared/domain/src/Labels.vocab.ts", source: "export {}", count: 0 },
+      { filename: "packages/shared/domain/src/values/Person.id.ts", source: "export {}", count: 0 },
+      { filename: "packages/unshared/domain/src/Batch.aggregate.ts", source: "export {}", count: 0 },
       { filename: "packages/review/domain/src/Batch/commands/RecordVerdict.command.ts", source: "export {}", count: 0 },
       { filename: "packages/review/domain/src/Batch/events/VerdictRecorded.event.ts", source: "export {}", count: 0 },
       { filename: "packages/matters/contract/src/values/Matter.id.ts", source: "export {}", count: 0 },
