@@ -32,7 +32,6 @@ const WindowsDotSegmentKit = LiteralKit([".", ".."])
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const WindowsDotSegment = WindowsDotSegmentKit.pipe(
   $I.annoteSchema("WindowsDotSegment", {
@@ -54,7 +53,6 @@ export const WindowsDotSegment = WindowsDotSegmentKit.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type WindowsDotSegment = typeof WindowsDotSegment.Type
 
@@ -73,7 +71,6 @@ export type WindowsDotSegment = typeof WindowsDotSegment.Type
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const ValidWindowsPlainPathSegment = S.NonEmptyString.check(
   S.makeFilterGroup(
@@ -129,7 +126,6 @@ export const ValidWindowsPlainPathSegment = S.NonEmptyString.check(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type ValidWindowsPlainPathSegment = typeof ValidWindowsPlainPathSegment.Type
 
@@ -150,7 +146,6 @@ const isWindowsDotSegment = (value: string): value is WindowsDotSegment => HashS
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const ValidWindowsRootSegment = ValidWindowsPlainPathSegment.check(
   S.makeFilter(
@@ -182,7 +177,6 @@ export const ValidWindowsRootSegment = ValidWindowsPlainPathSegment.check(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type ValidWindowsRootSegment = typeof ValidWindowsRootSegment.Type
 
@@ -201,7 +195,6 @@ export type ValidWindowsRootSegment = typeof ValidWindowsRootSegment.Type
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const ValidWindowsPathSegment = S.Union([WindowsDotSegment, ValidWindowsPlainPathSegment]).pipe(
   S.brand("ValidWindowsPathSegment"),
@@ -224,7 +217,6 @@ export const ValidWindowsPathSegment = S.Union([WindowsDotSegment, ValidWindowsP
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type ValidWindowsPathSegment = typeof ValidWindowsPathSegment.Type
 
@@ -242,7 +234,6 @@ export type ValidWindowsPathSegment = typeof ValidWindowsPathSegment.Type
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const WindowsSegments = S.NonEmptyArray(ValidWindowsPathSegment).pipe(
   S.brand("WindowsSegments"),
@@ -265,7 +256,6 @@ export const WindowsSegments = S.NonEmptyArray(ValidWindowsPathSegment).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type WindowsSegments = typeof WindowsSegments.Type
 
@@ -283,7 +273,6 @@ export type WindowsSegments = typeof WindowsSegments.Type
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const ValidWindowsUncSegments = S.TupleWithRest(
   S.Tuple([ValidWindowsRootSegment, ValidWindowsRootSegment, ValidWindowsPathSegment]),
@@ -309,6 +298,5 @@ export const ValidWindowsUncSegments = S.TupleWithRest(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type ValidWindowsUncSegments = typeof ValidWindowsUncSegments.Type

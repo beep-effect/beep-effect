@@ -42,8 +42,6 @@ const duckStore = (path: Path.Path, dir: string) =>
     })
   )
 
-// The old bundle's DuckDB is read-only and multi-process, so it opens beside the new one.
-// Its failures name the old bundle: the new bundle's own read shares the same message otherwise.
 const comparisonAgainst = (path: Path.Path, dir: string) => (next: PracticeKgMatterTables) =>
   duckStore(path, dir).pipe(
     Layer.build,

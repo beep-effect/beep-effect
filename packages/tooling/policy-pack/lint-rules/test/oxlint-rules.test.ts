@@ -34,18 +34,9 @@ const PATHS_WITH_IMPORT_RULES_ONLY = ["**/.claude/**", "**/generated/**", "**/*.
 
 const PATHS_WITH_OLD_COMMENTS = [
   "apps/oip-web/**",
-  "apps/practice-kg-mcp/**",
-  "packages/drivers/github/**",
-  "packages/drivers/github-actions/**",
-  "packages/drivers/occt/**",
-  "packages/foundation/modeling/schema/**",
   "packages/foundation/ui-system/ui/**",
-  "packages/law-practice/domain/**",
   "packages/tooling/infra/ci-runners/**",
-  "packages/tooling/tool/cli/**",
-  "tools/tsgo-shim/**",
-  "vitest.setup.ts",
-  "vitest.shared.ts"
+  "packages/tooling/tool/cli/**"
 ]
 
 const ReportedNode = S.Struct({ node: S.Unknown })

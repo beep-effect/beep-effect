@@ -127,7 +127,6 @@ const FilePathChecks = S.makeFilterGroup(
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const FilePath = S.String.check(FilePathChecks).pipe(
   S.brand("FilePath"),
@@ -150,6 +149,5 @@ export const FilePath = S.String.check(FilePathChecks).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type FilePath = typeof FilePath.Type

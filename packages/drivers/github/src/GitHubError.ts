@@ -616,17 +616,6 @@ const classify: {
   facts.status === undefined ? "transport" : statusKind(facts, facts.status, retryAfterMillis)
 )
 
-/**
- * Recognizes duplicate-resource failures from structured validation codes or prose.
- *
- * **Details**
- *
- * The structured code is the authority — the releases endpoint sends it with
- * no message at all. The prose checks cover endpoints that say so only in
- * words, such as `/git/refs` answering "Reference already exists".
- *
- * @category predicates
- */
 const saysAlreadyExists = (facts: Throwable): boolean => {
   if (A.some(facts.validation, (entry) => entry.code === ALREADY_EXISTS_CODE)) return true
   const reason = Str.toLowerCase(facts.reason)

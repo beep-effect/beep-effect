@@ -1,7 +1,5 @@
 /**
  * Conformance issue and report models.
- *
- * @since 0.0.0
  */
 
 import * as A from "effect/Array"
@@ -45,7 +43,6 @@ const violationIssuePathDefault = A.empty<string | number>()
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ViolationIssue extends S.Opaque<ViolationIssue, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -84,7 +81,6 @@ const indeterminateIssuePathDefault = A.empty<string | number>()
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class IndeterminateIssue extends S.Opaque<IndeterminateIssue, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -126,7 +122,6 @@ export class IndeterminateIssue extends S.Opaque<IndeterminateIssue, { readonly 
  * ```
  *
  * @category diagnostics
- * @since 0.0.0
  */
 export const ConformanceIssue = ConformanceIssueKind.mapMembers(
   Tuple.evolve([() => ViolationIssue, () => IndeterminateIssue])
@@ -142,7 +137,6 @@ export const ConformanceIssue = ConformanceIssueKind.mapMembers(
  *
  * @see {@link ConformanceIssue} for constructors and exhaustive matching.
  * @category diagnostics
- * @since 0.0.0
  */
 export type ConformanceIssue = typeof ConformanceIssue.Type
 
@@ -198,7 +192,6 @@ const ConformingReportValue = ConformingReportFields.check(ConformingReportConsi
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ConformingReport extends S.Opaque<ConformingReport, { readonly brand: unique symbol }>()(
   ConformingReportValue.pipe(
@@ -260,7 +253,6 @@ const NonConformingReportValue = NonConformingReportFields.check(NonConformingRe
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class NonConformingReport extends S.Opaque<NonConformingReport, { readonly brand: unique symbol }>()(
   NonConformingReportValue.pipe(
@@ -307,7 +299,6 @@ const IndeterminateReportValue = IndeterminateReportFields.check(IndeterminateRe
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class IndeterminateReport extends S.Opaque<IndeterminateReport, { readonly brand: unique symbol }>()(
   IndeterminateReportValue.pipe(
@@ -345,9 +336,9 @@ export class IndeterminateReport extends S.Opaque<IndeterminateReport, { readonl
  * Result.isSuccess(result) // => true
  * ```
  *
- * @invariant Status controls issue kinds, identifiers are unique, and every issue names a checked invariant.
+ * Status controls issue kinds, identifiers are unique, and every issue names a checked invariant.
+ *
  * @category diagnostics
- * @since 0.0.0
  */
 export const ConformanceReport = ConformanceReportStatus.mapMembers(
   Tuple.evolve([() => ConformingReport, () => NonConformingReport, () => IndeterminateReport])
@@ -363,6 +354,5 @@ export const ConformanceReport = ConformanceReportStatus.mapMembers(
  *
  * @see {@link ConformanceReport} for constructors and exhaustive matching.
  * @category diagnostics
- * @since 0.0.0
  */
 export type ConformanceReport = typeof ConformanceReport.Type

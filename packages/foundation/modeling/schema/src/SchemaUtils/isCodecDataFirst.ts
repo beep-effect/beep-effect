@@ -41,10 +41,11 @@ const isParseOptions = (input: unknown): input is AST.ParseOptions =>
  * console.log(O.isSome(decodeStringOption("ready"))) // true
  * ```
  *
- * @param args - The call arguments received by the dual helper.
- * @returns `true` when the arguments represent a data-first call.
+ * - `args` — The call arguments received by the dual helper.
+ *
+ * Returns `true` when the arguments represent a data-first call.
+ *
  * @category utilities
- * @since 0.0.0
  */
 export const isCodecDataFirst = (args: IArguments): boolean =>
   args.length >= 2 || (args.length === 1 && !isParseOptions(args[0]))

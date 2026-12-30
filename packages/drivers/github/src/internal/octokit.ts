@@ -143,23 +143,15 @@ export const RetryPolicySchema = RetryPolicy.pipe(
 
 class TransportOptions extends S.Opaque<TransportOptions, { readonly brand: unique symbol }>()(
   S.Struct({
-    /** A GitHub Enterprise API root. */
     baseUrl: S.optionalKey(S.String).pipe(
       $I.annoteKey("TransportOptions.baseUrl", { description: "A GitHub Enterprise API root." })
     ),
-    /** A replacement for the global `fetch`. */
     fetch: S.optionalKey(FetchFunction).pipe(
       $I.annoteKey("TransportOptions.fetch", { description: "A replacement for the global fetch." })
     ),
-    /** The resolved retry policy. */
     retry: RetryPolicySchema.pipe(
       $I.annoteKey("TransportOptions.retry", { description: "The resolved retry policy." })
     ),
-    /**
-     * The bearer credential. Absent means **unauthenticated**, which GitHub
-     * serves at 60 requests per hour per IP — the only call that legitimately
-     * wants it is the bot-user lookup, which rejects an app JWT.
-     */
     token: S.String.pipe(
       S.Redacted,
       S.optionalKey,
@@ -167,7 +159,6 @@ class TransportOptions extends S.Opaque<TransportOptions, { readonly brand: uniq
         description: "The bearer credential. Absent means unauthenticated."
       })
     ),
-    /** Appended to octokit's own user agent. */
     userAgent: S.optionalKey(S.String).pipe(
       $I.annoteKey("TransportOptions.userAgent", { description: "Appended to octokit's own user agent." })
     )

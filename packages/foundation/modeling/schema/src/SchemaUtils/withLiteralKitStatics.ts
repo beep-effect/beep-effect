@@ -22,15 +22,11 @@ import { withStatics } from "./withStatics.ts"
  * `match` and `matchOrElse` overload at each decorated schema.
  *
  * @category type-level
- * @since 0.0.0
  */
 export interface LiteralKitStatics<
   L extends A.NonEmptyReadonlyArray<SchemaAST.LiteralValue>
 > extends LiteralKitStaticsRecord<L> {}
 
-// `withStatics` takes a record type, and an interface has no implicit index
-// signature, so the implementation builds the alias and the signature names
-// the interface.
 type LiteralKitStaticsRecord<L extends A.NonEmptyReadonlyArray<SchemaAST.LiteralValue>> = Pick<
   LiteralKitSchema<L>,
   "is" | "anyOf" | "Enum" | "match" | "matchOrElse" | "toTaggedUnion"
@@ -61,7 +57,6 @@ type LiteralKitStaticsRecord<L extends A.NonEmptyReadonlyArray<SchemaAST.Literal
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const withLiteralKitStatics = <const L extends A.NonEmptyReadonlyArray<SchemaAST.LiteralValue>>(
   literalKit: LiteralKitSchema<L>

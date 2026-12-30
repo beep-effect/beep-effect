@@ -1,7 +1,5 @@
 /**
  * Collection helpers for conformance annotations on nested schemas.
- *
- * @since 0.0.0
  */
 
 import { pipe } from "effect/Function"
@@ -38,11 +36,12 @@ const schemaIssueToError = (cause: S.SchemaError | S.SchemaError["issue"]): S.Sc
  * Result.isSuccess(result) && result.success.length === 0 // => true
  * ```
  *
- * @param schema - Schema whose public AST graph is traversed.
- * @returns A Result containing decoded annotations in stable root-first order.
- * @invariant Success contains only values accepted by the decoded Annotation schema.
+ * - `schema` — Schema whose public AST graph is traversed.
+ *
+ * Returns a Result containing decoded annotations in stable root-first order.
+ * Success contains only values accepted by the decoded Annotation schema.
+ *
  * @category getters
- * @since 0.0.0
  */
 export const collectConformanceAnnotationsResult = (
   schema: S.Top
@@ -73,12 +72,13 @@ export const collectConformanceAnnotationsResult = (
  * collectAnnotations(S.Array(S.String)).length // => 0
  * ```
  *
- * @param schema - Schema whose public AST graph is traversed.
- * @returns Validated annotation payloads in root-first order.
- * @throws A SchemaError when annotation traversal fails or a payload was attached without passing Annotation validation.
- * @invariant Every returned value has passed the decoded Annotation schema.
+ * - `schema` — Schema whose public AST graph is traversed.
+ *
+ * Returns validated annotation payloads in root-first order.
+ * Throws a `SchemaError` when annotation traversal fails or a payload was attached without passing Annotation validation.
+ * Every returned value has passed the decoded Annotation schema.
+ *
  * @category getters
- * @since 0.0.0
  */
 export const collectConformanceAnnotations = (schema: S.Top): ReadonlyArray<Annotation> =>
   pipe(collectConformanceAnnotationsResult(schema), Result.getOrThrowWith(schemaIssueToError))

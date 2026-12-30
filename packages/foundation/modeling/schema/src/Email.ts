@@ -27,7 +27,6 @@ import { EmailString as InternalEmailString } from "./internal/email.ts"
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const EmailString = InternalEmailString
 
@@ -46,6 +45,5 @@ export const EmailString = InternalEmailString
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type EmailString = typeof EmailString.Type

@@ -56,11 +56,12 @@ const $I = $SchemaId.create("CanonicalHashSet")
  * Result.getOrThrow(encode(HashSet.make("c", "a", "b", "a"))) // => ["a", "b", "c"]
  * ```
  *
- * @typeParam Item - The member schema; its encoded side is a string.
- * @param item - The member schema.
- * @returns A codec from a sorted array of encoded members to a `HashSet`.
+ * - `Item` — The member schema. Its encoded side is a string.
+ * - `item` — The member schema.
+ *
+ * Returns a codec from a sorted array of encoded members to a `HashSet`.
+ *
  * @category combinators
- * @since 0.0.0
  */
 export const CanonicalHashSet = <Item extends S.Top & { readonly Encoded: string }>(item: Item) =>
   item.pipe(

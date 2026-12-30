@@ -341,7 +341,6 @@ const makeConnectionClient = (
     )
   )
 
-  let client: DuckDbAdapter
   const withTransaction = Effect.fn("DuckDb.withTransaction")(function* <A, R>(
     use: (transaction: DuckDbAdapter) => Effect.Effect<A, DuckDbError, R>
   ): Effect.fn.Return<A, DuckDbError, R> {
@@ -425,7 +424,7 @@ const makeConnectionClient = (
         )
   })
 
-  client = {
+  const client: DuckDbAdapter = {
     query,
     run,
     runMany,

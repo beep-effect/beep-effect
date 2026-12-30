@@ -220,7 +220,7 @@ export const OUTBOX_DEFAULT_MAX_ATTACHMENT_BYTES: number = 25 * 1024 * 1024
  *
  * @category constants
  */
-export const OUTBOX_DEFAULT_MAX_ATTACHMENTS: number = 20
+export const OUTBOX_DEFAULT_MAX_ATTACHMENTS = PosInt.make(20)
 
 /**
  * Where attachments may come from and how large they may be.

@@ -328,8 +328,6 @@ const clipTo =
       }
     })
 
-// `A.reduce` hands the reducer the index as a third argument, which a
-// variadic `Math.min` would take as a value.
 const leastOf = (values: ReadonlyArray<number>) =>
   A.reduce(values, Number.POSITIVE_INFINITY, (acc, value) => Math.min(acc, value))
 const mostOf = (values: ReadonlyArray<number>) =>

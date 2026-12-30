@@ -109,8 +109,7 @@ export const buildCommand = Command.make(
       path
     )
 
-    // Options are built before anything is removed, so a value the options
-    // schema refuses can never cost an existing bundle.
+    // hazard: removing the existing bundle before validation loses it when the options schema rejects a flag.
     const options = PracticeKgOptions.make({
       bundleOut: resolvedBundleOut,
       corpusRoot: flags.corpusRoot,

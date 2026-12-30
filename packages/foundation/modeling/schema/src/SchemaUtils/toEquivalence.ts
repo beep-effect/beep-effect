@@ -35,8 +35,8 @@ import type * as Equivalence from "effect/Equivalence"
  * same({ url: "a", cause: new Error("first") }, { url: "b", cause: new Error("first") }) // => false
  * ```
  *
- * @returns An equivalence that reports every pair of values as equal.
+ * Returns an equivalence that reports every pair of values as equal.
+ *
  * @category utilities
- * @since 0.0.0
  */
 export const alwaysEquivalent = (): Equivalence.Equivalence<unknown> => () => true

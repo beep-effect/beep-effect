@@ -720,11 +720,14 @@ describe("@beep/duckdb", { concurrent: false }, () => {
         const duckdb = yield* DuckDb
         yield* duckdb.run("CREATE TABLE tx_events (id VARCHAR)")
 
-        const exit = yield* Effect.exit(
+        const failure = yield* Effect.flip(
           duckdb.withTransaction(
             Effect.fnUntraced(function* (transaction) {
               yield* transaction.run("INSERT INTO tx_events VALUES ('outer')")
-              yield* transaction.withTransaction((nested) => nested.run("INSERT INTO tx_events VALUES ('inner')"))
+              yield* transaction.withTransaction((nested) => {
+                expect(nested).toBe(transaction)
+                return nested.run("INSERT INTO tx_events VALUES ('inner')")
+              })
               return yield* DuckDbError.make({
                 message: "force rollback",
                 operation: "withTransaction"
@@ -733,7 +736,7 @@ describe("@beep/duckdb", { concurrent: false }, () => {
           )
         )
 
-        pipe(exit, Exit.isFailure, assertTrue)
+        expect(failure.message).toBe("force rollback")
         const rows = yield* duckdb.query("SELECT count(*) AS count FROM tx_events")
         expect(rows).toEqual([{ count: "0" }])
       })

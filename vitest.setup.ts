@@ -33,12 +33,6 @@ type Server = InstanceType<typeof NodeHttp.Server>
 
 const UnknownJson = S.fromJsonString(S.Unknown)
 
-// Node 26 exposes a configurable experimental `localStorage` getter even when
-// no `--localstorage-file` was supplied. Vitest consequently sees the property
-// as already present and does not install jsdom's working implementation, while
-// reading Node's getter yields `undefined` and emits an ExperimentalWarning.
-// Replace that distinct non-enumerable Node descriptor with an isolated
-// in-memory Web Storage before any browser-facing module evaluates.
 interface WebStorageShim {
   clear(): void
   getItem(key: string): string | null
@@ -78,9 +72,6 @@ if (
 
 addEqualityTesters()
 
-// Never read config here through the default ConfigProvider: this file runs in every test worker,
-// the default provider is built once from the environment at its first use, and a test that stubs a
-// variable afterwards (vi.stubEnv) would read the old environment. Keep the provider of its own.
 const seedForPropertiesWithoutOptions = Config.String("BEEP_FC_SEED").pipe(
   Config.option,
   Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromEnv()),
@@ -333,13 +324,6 @@ const toFetchRequest = (request: IncomingMessage, chunks: ReadonlyArray<Buffer>,
   })
 }
 
-// Bun.serve binds before it returns, so its `port` is the bound port. node:http binds
-// asynchronously, so the shim names the port before it listens, and BunHttpServer reads it at
-// once. A random port inside the kernel's ephemeral range (32768 and up on Linux) could lose that
-// bind after `serve` returned; the caller's requests then reached whichever process held the port.
-// Port 0 therefore draws from below the ephemeral range, where no outgoing socket or port-0 bind
-// lands, and each port is reserved across test processes by an exclusive lock file naming its
-// owner, removed when the server stops or the process exits.
 const shimPortFloor = 20_000
 const shimPortCount = 12_000
 const shimPortLockDirectory = NodePath.join(NodeOS.tmpdir(), "beep-vitest-bun-serve-ports")
@@ -363,12 +347,12 @@ const shimPortLockPath = (port: number): string => NodePath.join(shimPortLockDir
 const errnoCode = (cause: unknown): unknown =>
   P.isError(cause) && P.hasProperty(cause, "code") ? cause.code : undefined
 
-// EPERM still means the process exists; only ESRCH proves the owner is gone.
 const isLiveProcess = (pid: number): boolean => {
   try {
     process.kill(pid, 0)
     return true
   } catch (cause) {
+    // hazard: Treating EPERM as a dead process would let another worker steal a live port.
     return errnoCode(cause) !== "ESRCH"
   }
 }
@@ -387,9 +371,6 @@ const linkPidFileAsShimPortLock = (port: number): boolean => {
   }
 }
 
-// Each reclaimer holds a hard link to the inode it inspected. Only a canonical lock with exactly
-// that one extra link can be removed: another live reclaimer's link prevents both from winning.
-// Keeping the link through publication also protects a new owner's lock from a late stale unlink.
 const pruneAbandonedShimPortLinks = (port: number): void => {
   for (const name of NodeFS.readdirSync(shimPortLockDirectory)) {
     if (!Str.startsWith(`${port}.`)(name) || !(Str.endsWith(".tmp")(name) || Str.endsWith(".reap")(name))) continue
@@ -413,6 +394,7 @@ const reclaimAbandonedShimPort = (port: number, intent: string): boolean => {
     if (errnoCode(cause) === "ENOENT") return linkPidFileAsShimPortLock(port)
     throw cause
   }
+  // hazard: Only unlink the inspected inode while our intent is its sole extra link or two reclaimers can win.
   if (current.dev !== inspected.dev || current.ino !== inspected.ino || current.nlink !== 2) return false
   NodeFS.rmSync(canonical, { force: true })
   return linkPidFileAsShimPortLock(port)
@@ -760,9 +742,6 @@ if (!hasFunctionProperty(globalThis.crypto, "timingSafeEqual")) {
   Reflect.set(globalThis.crypto, "timingSafeEqual", NodeCrypto.timingSafeEqual)
 }
 
-// Effect's Bun HTTP adapter consumes Bun's batched reader API. Node readers
-// expose read() only; one returned chunk is a valid readMany() batch. Keep
-// cancellation and locking on the original reader, and leave native Bun alone.
 if (!hasFunctionProperty(ReadableStreamDefaultReader.prototype, "readMany")) {
   Object.defineProperty(ReadableStreamDefaultReader.prototype, "readMany", {
     configurable: true,

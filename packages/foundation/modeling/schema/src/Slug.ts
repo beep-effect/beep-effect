@@ -33,7 +33,6 @@ const doesNotEndWithHyphen = (value: unknown): boolean => P.isString(value) && !
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const SlugChecks = S.makeFilterGroup(
   [

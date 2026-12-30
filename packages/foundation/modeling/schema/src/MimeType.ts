@@ -55,7 +55,6 @@ type MimeTypeSchema = LiteralKitSchema<MimeTypeNames> & {
  * S.is(MimeType.kinds.Application)(mediaType) // => true
  * ```
  *
- * @since 0.0.0
  * @category schemas
  */
 export const MimeType: MimeTypeSchema = pipe(mimeTypeKinds, (kinds) => {
@@ -81,7 +80,6 @@ export const MimeType: MimeTypeSchema = pipe(mimeTypeKinds, (kinds) => {
  * mediaType // => "text/plain"
  * ```
  *
- * @since 0.0.0
  * @category models
  */
 export type MimeType = typeof MimeType.Type

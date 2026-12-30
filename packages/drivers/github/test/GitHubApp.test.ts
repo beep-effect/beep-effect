@@ -65,6 +65,30 @@ class ScopedClient extends Context.Service<
   }
 >()("@beep/github/test/GitHubApp.test/ScopedClient") {}
 
+const blockFirstRefreshRequest = (
+  script: ReturnType<typeof scriptedFetch>,
+  blockedMethod: "GET" | "POST" | "DELETE"
+) => {
+  const started = Deferred.makeUnsafe<AbortSignal>()
+  let calls = 0
+  let blocked = false
+  const fetch = (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
+    calls += 1
+    if (calls > 1 && !blocked && init?.method === blockedMethod && init.signal !== undefined && init.signal !== null) {
+      blocked = true
+      const signal = init.signal
+      Deferred.doneUnsafe(started, Effect.succeed(signal))
+      const unansweredRequest = Promise.withResolvers<Response>()
+      if (signal.aborted) unansweredRequest.reject(signal.reason)
+      else signal.addEventListener("abort", () => unansweredRequest.reject(signal.reason), { once: true })
+      return unansweredRequest.promise
+    }
+    return script.fetch(input, init)
+  }
+  fetch.preconnect = globalThis.fetch.preconnect
+  return { started, fetch, attempts: () => calls }
+}
+
 const scopedClientLayer = (script: ReturnType<typeof scriptedFetch>) =>
   Layer.effect(
     ScopedClient,
@@ -413,29 +437,7 @@ describe("GitHubApp.clientLayer", () => {
       { status: 200, body: { default_branch: "main" } },
       { status: 204 }
     ])
-    const started = Deferred.makeUnsafe<AbortSignal>()
-    let calls = 0
-    let blocked = false
-    function fetch(input: string | URL | Request, init?: RequestInit): Promise<Response> {
-      calls += 1
-      if (
-        calls > 1 &&
-        !blocked &&
-        init?.method === blockedMethod &&
-        init.signal !== undefined &&
-        init.signal !== null
-      ) {
-        blocked = true
-        const signal = init.signal
-        Deferred.doneUnsafe(started, Effect.succeed(signal))
-        const unansweredRequest = Promise.withResolvers<Response>()
-        if (signal.aborted) unansweredRequest.reject(signal.reason)
-        else signal.addEventListener("abort", () => unansweredRequest.reject(signal.reason), { once: true })
-        return unansweredRequest.promise
-      }
-      return script.fetch(input, init)
-    }
-    fetch.preconnect = globalThis.fetch.preconnect
+    const { started, fetch } = blockFirstRefreshRequest(script, blockedMethod)
 
     it.layer(scopedClientLayer({ ...script, fetch }), { timeout: "30 seconds" })((it) => {
       it.effect(`interrupts blocked ${blockedMethod} during refresh and retains token cleanup ownership`, () =>
@@ -470,29 +472,7 @@ describe("GitHubApp.clientLayer", () => {
       tokenReply({ expiresAt: "1970-01-01T00:00:00Z", token: "ghs_first" }),
       { status: 204 }
     ])
-    const started = Deferred.makeUnsafe<AbortSignal>()
-    let calls = 0
-    let blocked = false
-    function fetch(input: string | URL | Request, init?: RequestInit): Promise<Response> {
-      calls += 1
-      if (
-        calls > 1 &&
-        !blocked &&
-        init?.method === blockedMethod &&
-        init.signal !== undefined &&
-        init.signal !== null
-      ) {
-        blocked = true
-        const signal = init.signal
-        Deferred.doneUnsafe(started, Effect.succeed(signal))
-        const unansweredRequest = Promise.withResolvers<Response>()
-        if (signal.aborted) unansweredRequest.reject(signal.reason)
-        else signal.addEventListener("abort", () => unansweredRequest.reject(signal.reason), { once: true })
-        return unansweredRequest.promise
-      }
-      return script.fetch(input, init)
-    }
-    fetch.preconnect = globalThis.fetch.preconnect
+    const { started, fetch, attempts } = blockFirstRefreshRequest(script, blockedMethod)
 
     it.layer(scopedClientLayer({ ...script, fetch }), { timeout: "30 seconds" })((it) => {
       it.effect(`scope closure aborts blocked ${blockedMethod} rotation before final revocation`, () =>
@@ -516,7 +496,7 @@ describe("GitHubApp.clientLayer", () => {
             ["POST", "DELETE"]
           )
           assert.strictEqual(script.calls[1]?.headers.authorization, "token ghs_first")
-          assert.strictEqual(calls, 3, "only the observed initial credential is revoked, with one blocked attempt")
+          assert.strictEqual(attempts(), 3, "only the observed initial credential is revoked, with one blocked attempt")
         })
       )
     })
@@ -530,7 +510,7 @@ describe("GitHubApp.clientLayer", () => {
       { status: 204 }
     ])
     let armed = false
-    function fetch(input: string | URL | Request, init?: RequestInit): Promise<Response> {
+    const fetch = (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
       armed = armed || (script.count() === 2 && init?.method === "POST")
       return script.fetch(input, init)
     }

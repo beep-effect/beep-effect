@@ -57,6 +57,7 @@
         "packages/foundation/modeling/github-commands/src/**/*.{ts,tsx}",
         "packages/foundation/modeling/identity/src/**/*.{ts,tsx}",
         "packages/foundation/modeling/jsonl/src/**/*.{ts,tsx}",
+        "packages/foundation/modeling/schema/src/**/*.{ts,tsx}",
         "packages/foundation/modeling/skill-contract/src/**/*.{ts,tsx}",
         "packages/foundation/modeling/text/src/**/*.{ts,tsx}",
         "packages/foundation/modeling/utils/src/**/*.{ts,tsx}",

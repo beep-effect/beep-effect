@@ -1,7 +1,5 @@
 /**
  * Specification sources and references used by conformance metadata.
- *
- * @since 0.0.0
  */
 
 import * as Effect from "effect/Effect"
@@ -31,9 +29,9 @@ const $I = $SchemaId.create("Conformance/source")
  * Result.isSuccess(result) // => true
  * ```
  *
- * @invariant Decoded object identifiers use lowercase hexadecimal text so one Git object has one encoded identity.
+ * Decoded object identifiers use lowercase hexadecimal text so one Git object has one encoded identity.
+ *
  * @category specifications
- * @since 0.0.0
  */
 export const GitObjectId = S.String.check(
   S.isPattern(
@@ -53,7 +51,6 @@ export const GitObjectId = S.String.check(
  * String value accepted by {@link GitObjectId}.
  *
  * @category specifications
- * @since 0.0.0
  */
 export type GitObjectId = typeof GitObjectId.Type
 
@@ -82,7 +79,6 @@ const ValidCalendarDate = S.makeFilter(
  * ```
  *
  * @category specifications
- * @since 0.0.0
  */
 export const SpecificationDate = S.String.check(
   S.makeFilterGroup([S.isPattern(/^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])$/), ValidCalendarDate])
@@ -96,7 +92,6 @@ export const SpecificationDate = S.String.check(
  * String value accepted by {@link SpecificationDate}.
  *
  * @category specifications
- * @since 0.0.0
  */
 export type SpecificationDate = typeof SpecificationDate.Type
 
@@ -113,7 +108,6 @@ export type SpecificationDate = typeof SpecificationDate.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const SpecificationSourceRole = LiteralKit([
   "primarySpecification",
@@ -133,7 +127,6 @@ export const SpecificationSourceRole = LiteralKit([
  *
  * @see {@link SpecificationSourceRole} for membership helpers and decoding.
  * @category models
- * @since 0.0.0
  */
 export type SpecificationSourceRole = typeof SpecificationSourceRole.Type
 
@@ -165,7 +158,6 @@ const SpecificationRevisionKind = LiteralKit([
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class GitCommitRevision extends S.Opaque<GitCommitRevision, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -193,7 +185,6 @@ export class GitCommitRevision extends S.Opaque<GitCommitRevision, { readonly br
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ReleaseRevision extends S.Opaque<ReleaseRevision, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -221,7 +212,6 @@ export class ReleaseRevision extends S.Opaque<ReleaseRevision, { readonly brand:
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DatedSnapshotRevision extends S.Opaque<DatedSnapshotRevision, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -248,7 +238,6 @@ export class DatedSnapshotRevision extends S.Opaque<DatedSnapshotRevision, { rea
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class RegistryVersionRevision extends S.Opaque<RegistryVersionRevision, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -277,7 +266,6 @@ export class RegistryVersionRevision extends S.Opaque<RegistryVersionRevision, {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class RetrievedSnapshotRevision extends S.Opaque<RetrievedSnapshotRevision, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -304,7 +292,6 @@ export class RetrievedSnapshotRevision extends S.Opaque<RetrievedSnapshotRevisio
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PackageRevision extends S.Opaque<PackageRevision, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -343,7 +330,6 @@ export class PackageRevision extends S.Opaque<PackageRevision, { readonly brand:
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const SpecificationRevision = SpecificationRevisionKind.mapMembers(
   Tuple.evolve([
@@ -366,7 +352,6 @@ export const SpecificationRevision = SpecificationRevisionKind.mapMembers(
  *
  * @see {@link SpecificationRevision} for case constructors and exhaustive matching.
  * @category models
- * @since 0.0.0
  */
 export type SpecificationRevision = typeof SpecificationRevision.Type
 
@@ -393,7 +378,6 @@ export type SpecificationRevision = typeof SpecificationRevision.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class SpecificationSource extends S.Opaque<SpecificationSource, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -432,7 +416,6 @@ export class SpecificationSource extends S.Opaque<SpecificationSource, { readonl
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class SpecificationReference extends S.Opaque<SpecificationReference, { readonly brand: unique symbol }>()(
   S.Struct({

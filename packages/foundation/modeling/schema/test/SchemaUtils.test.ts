@@ -3,7 +3,9 @@ import { assertNone, deepStrictEqual } from "@effect/vitest/utils"
 import * as Arbitrary from "effect/Arbitrary"
 import * as Effect from "effect/Effect"
 import * as O from "effect/Option"
+import * as R from "effect/Record"
 import * as S from "effect/Schema"
+import * as Str from "effect/String"
 
 import { $SchemaId } from "@beep/identity/packages"
 import * as SchemaUtils from "@beep/schema/SchemaUtils/index"
@@ -11,6 +13,31 @@ import { staticDescriptorInstaller } from "@beep/schema/SchemaUtils/internal/sta
 import { optionalDefect } from "@beep/schema/SchemaUtils/optionalDefect"
 import { alwaysEquivalent } from "@beep/schema/SchemaUtils/toEquivalence"
 import { assertSchemaArbitraryDecodesToSelf, it } from "@beep/test-runner"
+
+import manifest from "../package.json" with { type: "json" }
+
+it("exposes only the public SchemaUtils leaves in source and published packages", () => {
+  const leaves = [
+    "collectAnnotationsAt",
+    "defectDiagnostics",
+    "index",
+    "isCodecDataFirst",
+    "optionalDefect",
+    "toEquivalence",
+    "withKeyDefaults",
+    "withLiteralKitStatics",
+    "withStatics"
+  ]
+  const expected = (root: string, extension: string) => ({
+    "./SchemaUtils": `./${root}/SchemaUtils/index.${extension}`,
+    ...R.fromIterableWith(leaves, (leaf) => [`./SchemaUtils/${leaf}`, `./${root}/SchemaUtils/${leaf}.${extension}`]),
+    "./SchemaUtils/*": null
+  })
+  const utilities = (exports: Readonly<Record<string, string | null>>) =>
+    R.filter(exports, (_, key) => key === "./SchemaUtils" || Str.startsWith("./SchemaUtils/")(key))
+  expect(utilities(manifest.exports)).toStrictEqual(expected("src", "ts"))
+  expect(utilities(manifest.publishConfig.exports)).toStrictEqual(expected("dist", "js"))
+})
 
 const BoolKeySettings = S.Struct({
   visible: SchemaUtils.BoolKeyDefaultFalse,

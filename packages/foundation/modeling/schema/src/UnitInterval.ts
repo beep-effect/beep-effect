@@ -30,7 +30,6 @@ const $I = $SchemaId.create("UnitInterval")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const UnitInterval = S.Finite.check(
   S.makeFilterGroup([S.isGreaterThanOrEqualTo(0), S.isLessThanOrEqualTo(1)])
@@ -44,7 +43,6 @@ export const UnitInterval = S.Finite.check(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type UnitInterval = typeof UnitInterval.Type
 
@@ -61,6 +59,5 @@ export type UnitInterval = typeof UnitInterval.Type
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const isUnitInterval = S.is(UnitInterval)
