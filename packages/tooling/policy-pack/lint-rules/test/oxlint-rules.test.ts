@@ -316,6 +316,31 @@ describe("root oxlint config", () => {
   )
 
   it.layer(NodeServices.layer, { timeout: "60 seconds" })((it) =>
+    it.effect("requires canonical Node imports and confines host reads to the runtime and compiler shim", () =>
+      Effect.gen(function* () {
+        const host = "export const platform = process.platform;"
+        const rows = yield* lintWithRootConfig([
+          ["pkg/src/platform.ts", host],
+          ["pkg/test/arch.test.ts", "export const arch = globalThis.process.arch;"],
+          ["tools/other.js", host],
+          ["tools/tsgo-shim/tsgo.js", host],
+          ["packages/foundation/modeling/utils/src/HostProcess.ts", host],
+          ["pkg/src/os.ts", 'import * as NodeOS from "node:os";\nexport const arch = NodeOS.arch();'],
+          ["pkg/test/fs.test.ts", 'import { readFile } from "node:fs/promises";\nexport { readFile };'],
+          ["pkg/src/fs.ts", 'import * as NodeFSP from "node:fs/promises";\nexport { NodeFSP };']
+        ])
+        expect(rows).toEqual([
+          "pkg/src/os.ts:2 beep(no-global-process-runtime) error",
+          "pkg/src/platform.ts:1 beep(no-global-process-runtime) error",
+          "pkg/test/arch.test.ts:1 beep(no-global-process-runtime) error",
+          "pkg/test/fs.test.ts:1 beep(namespace-node-imports) error",
+          "tools/other.js:1 beep(no-global-process-runtime) error"
+        ])
+      })
+    )
+  )
+
+  it.layer(NodeServices.layer, { timeout: "60 seconds" })((it) =>
     it.effect("refuses a prose comment and a blanket disable in source, tests, scripts and tools", () =>
       Effect.gen(function* () {
         const prose = "// explains the constant\nexport const x = 1;"

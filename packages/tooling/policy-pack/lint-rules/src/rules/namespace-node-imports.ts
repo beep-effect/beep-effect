@@ -58,12 +58,12 @@ const soleNamespaceImport = (node: ESTree.ImportDeclaration): O.Option<ESTree.Im
  * **Example** (Namespace rule description)
  *
  * ```ts
- * import { strictEqual } from "node:assert/strict"
+ * import * as NodeAssert from "node:assert/strict"
  * import plugin from "@beep/lint-rules/oxlint"
  *
  * const description = plugin.rules["namespace-node-imports"]?.meta?.docs?.description
  *
- * strictEqual(description?.includes("Node.js built-in modules"), true)
+ * NodeAssert.strictEqual(description?.includes("Node.js built-in modules"), true)
  * ```
  *
  * @category tools
