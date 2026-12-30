@@ -8,7 +8,7 @@ import * as P from "effect/Predicate"
 import * as S from "effect/Schema"
 import * as Stream from "effect/Stream"
 
-import { GitHubClient } from "@beep/github/GitHubClient"
+import { GitHubClient, GitHubFixtures } from "@beep/github/GitHubClient"
 import { GitHubError } from "@beep/github/GitHubError"
 import { GraphQLDocument } from "@beep/github/GraphQL"
 import { RateLimitSnapshot } from "@beep/github/Resilience"
@@ -25,6 +25,16 @@ const denied = GitHubError.notFound("probe", "missing")
 const params = { owner: "o", repo: "r" }
 
 describe("GitHubClient coverage", () => {
+  it.effect("fixture validation distinguishes route maps from the recorded call list", () =>
+    Effect.sync(() => {
+      const accepts = S.is(GitHubFixtures)
+      assert.isTrue(accepts({ paginate: {}, request: {}, requested: [] }))
+      assert.isFalse(accepts({ paginate: "invalid" }))
+      assert.isFalse(accepts({ request: null }))
+      assert.isFalse(accepts({ requested: {} }))
+    })
+  )
+
   it.effect("every unstubbed function identifies itself", () =>
     Effect.sync(() => {
       const client = GitHubClient.makeTest()

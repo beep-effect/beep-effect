@@ -141,26 +141,7 @@ export const RetryPolicySchema = RetryPolicy.pipe(
   $I.annoteSchema("RetryPolicyValue", { description: "A constructed RetryPolicy, kept as the value it is." })
 )
 
-/**
- * **Details**
- *
- * Service options rather than wire data: every field's encoded side equals
- * its decoded side, and {@link makeTransport} takes
- * {@link TransportOptions.Encoded} so a caller passes an object literal.
- *
- * **Example** (Describe an unauthenticated transport)
- *
- * ```ts
- * import { TransportOptions } from "@beep/github/internal/octokit";
- * import { RetryPolicy } from "@beep/github/Resilience";
- *
- * const options = TransportOptions.make({ retry: RetryPolicy.none });
- * console.log(options.token === undefined) // true
- * ```
- *
- * @category configuration
- */
-export class TransportOptions extends S.Opaque<TransportOptions, { readonly brand: unique symbol }>()(
+class TransportOptions extends S.Opaque<TransportOptions, { readonly brand: unique symbol }>()(
   S.Struct({
     /** A GitHub Enterprise API root. */
     baseUrl: S.optionalKey(S.String).pipe(
@@ -196,18 +177,6 @@ export class TransportOptions extends S.Opaque<TransportOptions, { readonly bran
     })
   )
 ) {}
-
-/**
- * @category type-level
- */
-export declare namespace TransportOptions {
-  /**
-   * The plain, unbranded options {@link makeTransport} accepts.
-   *
-   * @category type-level
-   */
-  export type Encoded = typeof TransportOptions.Encoded
-}
 
 /**
  * Holds the request operations and shared rate-limit state of a client layer.
@@ -270,7 +239,7 @@ const SILENT_LOG = {
 }
 
 // decision: octokit-raw-token-auth
-const makeOctokit = (options: TransportOptions.Encoded): Octokit =>
+const makeOctokit = (options: typeof TransportOptions.Encoded): Octokit =>
   new Octokit({
     ...O.getSomesStruct({ auth: O.map(O.fromUndefinedOr(options.token), Redacted.value) }),
     ...O.getSomesStruct({ baseUrl: O.fromUndefinedOr(options.baseUrl) }),
@@ -313,7 +282,7 @@ const makeOctokit = (options: TransportOptions.Encoded): Octokit =>
  * @category constructors
  */
 export const makeTransport = Effect.fn("OctokitTransport.make")(function* (
-  options: TransportOptions.Encoded
+  options: typeof TransportOptions.Encoded
 ): Effect.fn.Return<Transport> {
   const octokit = makeOctokit(options)
   const snapshot = yield* Ref.make(O.none<RateLimitSnapshot>())
