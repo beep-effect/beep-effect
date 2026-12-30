@@ -10,7 +10,6 @@ import * as S from "effect/Schema"
 
 import { defect } from "../Defect.ts"
 
-// This module is initialized by Id.ts before its identity composers exist.
 class SchemaStaticPreservationError extends S.TaggedError<
   SchemaStaticPreservationError,
   { readonly brand: unique symbol }
