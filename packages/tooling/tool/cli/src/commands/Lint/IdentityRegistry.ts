@@ -14,10 +14,8 @@
  * package leaves: only a package's `src/internal/<Composer>.ts` (for example
  * `src/internal/SchemaId.ts` in `@beep/schema`) may use it, and that leaf
  * holds exactly one `$BeepId.create("<slug>")` over its own registry slug.
- * A package that has such a leaf is a leaf package: none of its scanned
- * modules may import `@beep/identity/packages` or the `@beep/identity`
- * barrel, which both load the registry, so the rule covers every module of
- * the package and not only the ones a deployed bundle reaches today.
+ * All scanned packages outside identity must avoid runtime loads of the
+ * registry and its barrel, even when the package has no composer leaf.
  *
  * A registration whose workspace the checkout pruned (a product leaf or a
  * package the checkout's prune declaration names, its directory gone) or owns
@@ -64,7 +62,7 @@ import * as Command from "effect/cli/Command"
 import * as Flag from "effect/cli/Flag"
 
 import type { CallExpression, ImportDeclaration, ImportSpecifier, SourceFile } from "ts-morph"
-import { Node, Project } from "ts-morph"
+import { Node, Project, SyntaxKind } from "ts-morph"
 
 import { TermSnapshot } from "@beep/identity/Term"
 import { $RepoCliId } from "@beep/identity/packages"
@@ -137,7 +135,7 @@ const IdentityRegistryViolationKind = LiteralKit([
 ]).pipe(
   $I.annoteSchema("IdentityRegistryViolationKind", {
     description:
-      "Closed identity-registry violation kind: registry completeness, orphaned registrations, non-leaf registry exports, local root composers, registry-free root uses outside a package leaf, leaf slug drift, registry imports in a leaf package, the declared-term registry (invalid shards, shard conflicts, snapshot breaks, generated-artifact drift, binding codes that name no module), and breaks of the base ref's published term set (terms removed without a deprecation, namespace prefixes changed, deprecations changed, deprecated terms revived, bindings changed, a snapshot release wound back)."
+      "Closed identity-registry violation kind: registry completeness, orphaned registrations, non-leaf registry exports, local root composers, registry-free root uses outside a package leaf, leaf slug drift, runtime registry loads outside identity, the declared-term registry (invalid shards, shard conflicts, snapshot breaks, generated-artifact drift, binding codes that name no module), and breaks of the base ref's published term set (terms removed without a deprecation, namespace prefixes changed, deprecations changed, deprecated terms revived, bindings changed, a snapshot release wound back)."
   })
 )
 
@@ -196,7 +194,6 @@ type RootComposerScope = {
   readonly slug: string
   readonly leafModulePath: string
   readonly isLeafModule: boolean
-  readonly inLeafPackage: boolean
 }
 
 type ReportViolation = (kind: IdentityRegistryViolation["kind"], line: number, detail: string) => void
@@ -207,10 +204,10 @@ type IdentityImportBindings = {
 }
 
 const outsideLeafDetailFor = (scope: RootComposerScope): string =>
-  `Only the package's registry-free leaf (${scope.leafModulePath}) may use \`${ROOT_COMPOSER_NAME}\`; import the composer from "${IDENTITY_PACKAGES_MODULE}" or from that leaf.`
+  `Only the package's registry-free leaf (${scope.leafModulePath}) may use \`${ROOT_COMPOSER_NAME}\`; import the composer from that leaf.`
 
 const localMakeDetail = (callee: string): string =>
-  `Import the canonical composer from "${IDENTITY_PACKAGES_MODULE}" instead of building a local root via \`${callee}(...)\`.`
+  `Import the composer from the package identity leaf instead of building a local root via \`${callee}(...)\`.`
 
 const checkImportDeclaration = (
   declaration: ImportDeclaration,
@@ -219,14 +216,6 @@ const checkImportDeclaration = (
   report: ReportViolation
 ): void => {
   const line = declaration.getStartLineNumber()
-
-  if (scope.inLeafPackage && isRegistryLoadingModuleSpecifier(specifier) && importsRuntimeBinding(declaration)) {
-    report(
-      "leaf-package-registry-import",
-      line,
-      `This package has a registry-free leaf (${scope.leafModulePath}), so its modules take their composer from it; "${specifier}" loads the identity registry.`
-    )
-  }
 
   if (specifier === IDENTITY_ROOT_MODULE && !scope.isLeafModule && importsRuntimeBinding(declaration)) {
     report("root-composer-outside-leaf", line, outsideLeafDetailFor(scope))
@@ -320,7 +309,34 @@ const visitCompositionCall = (call: CallExpression, scan: CompositionScan): void
   }
 }
 
+const isRuntimeModuleLoad = (literal: Node): boolean => {
+  const parent = literal.getParent()
+  if (Node.isImportDeclaration(parent) || Node.isExportDeclaration(parent)) {
+    return !parent.isTypeOnly() && parent.getModuleSpecifier() === literal
+  }
+  if (Node.isExternalModuleReference(parent)) {
+    const declaration = parent.getParent()
+    return Node.isImportEqualsDeclaration(declaration) && !declaration.isTypeOnly()
+  }
+  if (!Node.isCallExpression(parent) || parent.getArguments()[0] !== literal) {
+    return false
+  }
+  const callee = parent.getExpression()
+  return callee.getKind() === SyntaxKind.ImportKeyword || (Node.isIdentifier(callee) && callee.getText() === "require")
+}
+
 const visitCompositionNode = (node: Node, scan: CompositionScan): void => {
+  if (Node.isStringLiteral(node) || Node.isNoSubstitutionTemplateLiteral(node)) {
+    const specifier = node.getLiteralText()
+    if (isRegistryLoadingModuleSpecifier(specifier) && isRuntimeModuleLoad(node)) {
+      scan.report(
+        "leaf-package-registry-import",
+        node.getStartLineNumber(),
+        `"${specifier}" loads the identity registry. Take the composer from ${scan.scope.leafModulePath} or use a type-only declaration.`
+      )
+    }
+  }
+
   if (!scan.scope.isLeafModule && isNamespaceRootAccess(node, scan.isNamespaceAlias)) {
     scan.report("root-composer-outside-leaf", node.getStartLineNumber(), outsideLeafDetailFor(scan.scope))
   }
@@ -336,10 +352,6 @@ const collectRootCreates = (
   scope: RootComposerScope,
   report: ReportViolation
 ): ReadonlyArray<O.Option<Node>> => {
-  if (A.isReadonlyArrayEmpty(bindings.namespaceAliases) && A.isReadonlyArrayEmpty(bindings.rootComposerNames)) {
-    return A.empty()
-  }
-
   let createArguments = A.empty<O.Option<Node>>()
   const isNamespaceAlias = isNamedIn(bindings.namespaceAliases)
   const isRootName = isNamedIn(bindings.rootComposerNames)
@@ -491,7 +503,6 @@ const collectLocalRootViolations = Effect.fn("IdentityRegistry.collectLocalRootV
   for (const [slug, dir] of A.filter(slugsToDirs, ([slug]) => slug !== "identity")) {
     const files = yield* collectSourceFiles(dir)
     const leafModule = normalizePath(path.resolve(dir, leafModulePathFor(slug)))
-    const inLeafPackage = A.some(files, Str.equivalence(leafModule))
     const leafModulePath = normalizePath(path.relative(repoRoot, leafModule))
 
     for (const file of files) {
@@ -507,8 +518,7 @@ const collectLocalRootViolations = Effect.fn("IdentityRegistry.collectLocalRootV
         collectLocalRootComposerUses(project, normalizePath(path.relative(repoRoot, file)), content, {
           slug,
           leafModulePath,
-          isLeafModule,
-          inLeafPackage
+          isLeafModule
         })
       )
     }
