@@ -631,8 +631,7 @@ export const renderIntakeSummary = (result: IntakeResult): ReadonlyArray<string>
   ...O.match(result.conversationSize, {
     onNone: () => [],
     onSome: (size) => [
-      `  the link named a conversation; --pick chose among ${size} message(s), newest first` +
-        (result.setAside > 0 ? ` (${result.setAside} draft or own message(s) set aside)` : "")
+      `  the link named a conversation; --pick chose among ${size} message(s), newest first${result.setAside > 0 ? ` (${result.setAside} draft or own message(s) set aside)` : ""}`
     ]
   }),
   ...A.map(result.record.attachments, attachmentLine),

@@ -431,33 +431,17 @@ const config: OxlintConfig = {
     {
       files: [
         "packages/foundation/modeling/schema/src/internal/email.ts",
-        "packages/tooling/library/repo-workspaces/src/internal/enumerate.ts",
-        "packages/tooling/tool/cli/src/commands/Ci/CiOperational.schemas.ts",
         "packages/drivers/m365-mcp/src/OutboxAttachmentSource.ts"
       ],
       rules: { "typescript/no-inferrable-types": "off" }
     },
     {
-      files: ["packages/tooling/tool/corpus-restore/src/internal/RestorationTransformations.ts"],
-      rules: { "no-lone-blocks": "off" }
-    },
-    {
-      files: [
-        "packages/tooling/test-kit/test-runner/src/internal/volume.ts",
-        "packages/drivers/duckdb/src/DuckDb.service.ts"
-      ],
+      files: ["packages/drivers/duckdb/src/DuckDb.service.ts"],
       rules: { "prefer-const": "off" }
     },
     {
       files: ["packages/foundation/ui-system/ui/test/url.test.ts"],
       rules: { "no-script-url": "off" }
-    },
-    {
-      files: [
-        "packages/tooling/tool/cli/src/commands/Drawings/Drawings.intake.ts",
-        "packages/tooling/tool/cli/test/pr-merge-decision.test.ts"
-      ],
-      rules: { "prefer-template": "off" }
     },
     { files: ["packages/drivers/github/test/GitHubApp.test.ts"], rules: { "no-inner-declarations": "off" } },
     {

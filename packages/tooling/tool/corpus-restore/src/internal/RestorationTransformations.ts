@@ -3136,8 +3136,9 @@ const recycleCheckpointOrderValid = (records: ReadonlyArray<TransformationLedger
       record.recordType === "family-run-start" ||
       record.recordType === "family-attempt-start" ||
       record.recordType === "family-attempt-interrupted"
-    ) {
-    } else if (record.recordType !== "recycle-mapping" || joinsStarted) return false
+    )
+      continue
+    else if (record.recordType !== "recycle-mapping" || joinsStarted) return false
   }
   return true
 }
