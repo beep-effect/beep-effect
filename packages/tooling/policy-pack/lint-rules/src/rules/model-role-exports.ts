@@ -102,21 +102,27 @@ const hasHandler = (body: ESTree.Program["body"], name: string) =>
 const isService = (services: ReturnType<typeof bindingsFrom>, callee: ESTree.CallExpression["callee"]) =>
   O.contains(factoryName(services, callee.type === "CallExpression" ? callee.callee : callee), "Service")
 
-const incompatibleDeciderBlocks: ReadonlyArray<string> = [
+const domainFactory = (domain: ReturnType<typeof bindingsFrom>, callee: ESTree.CallExpression["callee"]) =>
+  callee.type === "CallExpression"
+    ? O.filter(factoryName(domain, callee.callee), (name) => name === "RequestContext")
+    : factoryName(domain, callee)
+
+const domainBlocks: ReadonlyArray<string> = [
+  "RequestContext",
+  "Aggregate",
+  "Decision",
   "View",
   "Query",
   "Projection",
   "Stream",
   "Policy",
   "Saga",
-  "ExternalSystem",
-  "Api",
   "Rewrite",
   "Compaction",
-  "Model",
-  "Relation",
-  "RequestContext"
+  "Model"
 ]
+
+const incompatibleDeciderBlocks = ["Api", "Relation"]
 
 const moduleBlocks = (body: ESTree.Program["body"]) => {
   const domain = bindingsFrom(body, "@alchemy.run/domain")
@@ -124,7 +130,7 @@ const moduleBlocks = (body: ESTree.Program["body"]) => {
   return A.getSomes(
     A.map(body, (statement) =>
       O.flatMap(classFactory(statement), ({ node, callee, args }) =>
-        O.map(isService(services, callee) ? O.some("Context.Service") : factoryName(domain, callee), (maker) => ({
+        O.map(isService(services, callee) ? O.some("Context.Service") : domainFactory(domain, callee), (maker) => ({
           maker,
           node,
           tag: O.getOrElse(literalStringValue(args[0]), () => node.id?.name ?? "Block")
@@ -152,7 +158,7 @@ const deciderError = (owner: string | undefined, first: O.Option<Block>, block: 
  *
  * **Details**
  *
- * Checks command, event, aggregate and decision placement in slice source.
+ * Checks placement of deciders, read models, workflows and external systems in slice source.
  * Reads direct named and namespace imports. Contract declarations leave decision
  * and evolution handlers to the domain. A command can carry its own events.
  *
@@ -180,20 +186,22 @@ export default defineRule({
     if (/\.(?:test|spec|d)$/u.test(base)) return {}
     const parts = Str.split(base, ".")
     const kind = parts.length > 1 ? A.lastNonEmpty(parts) : ""
+    const domainPlacement = (maker: string) => {
+      if (!A.contains(domainBlocks, maker)) return undefined
+      const suffix = maker === "RequestContext" ? "context" : Str.toLowerCase(maker)
+      if (kind === suffix && layer === "domain") return undefined
+      return `Move the ${maker} to a domain .${suffix}.${extension} file.`
+    }
     const misplacedBlock = (maker: string, tag: string, hostsEvents: boolean) => {
       switch (maker) {
         case "Command":
           return `Move the command to commands/${tag}.command.${extension}.`
         case "Event":
           return hostsEvents ? undefined : `Move the event to events/${tag}.event.${extension}.`
-        case "Aggregate":
-        case "Decision": {
-          const suffix = Str.toLowerCase(maker)
-          if (kind === suffix && layer === "domain") return undefined
-          return `Move the ${maker} to a domain .${suffix}.${extension} file.`
-        }
+        case "ExternalSystem":
+          return kind === "external" ? undefined : `Move the ExternalSystem to an .external.${extension} file.`
         default:
-          return undefined
+          return domainPlacement(maker)
       }
     }
 
@@ -240,7 +248,7 @@ export default defineRule({
           if (isService(services, callee)) {
             context.report({ node, message: "Move the Context.Service port to its own .port.ts file." })
           }
-          const maker = factoryName(domain, callee)
+          const maker = domainFactory(domain, callee)
           if (O.isNone(maker)) return O.none()
           if (maker.value !== role) {
             const message = misplacedBlock(

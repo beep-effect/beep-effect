@@ -46,6 +46,29 @@ const decisionFile = "packages/review/domain/src/Batch/Accept.decision.ts"
 const decision = lines(domainImport, "export class Accept extends D.Decision(Record.Command, {}) {}")
 const failure = 'class Failure extends D.Rejection("Failure", {}) {}'
 const decide = "export const decide = () => []"
+const placedBlocks = [
+  ["View", "view"],
+  ["Stream", "stream"],
+  ["Query", "query"],
+  ["Projection", "projection"],
+  ["Policy", "policy"],
+  ["Saga", "saga"],
+  ["Rewrite", "rewrite"],
+  ["Compaction", "compaction"],
+  ["Model", "model"],
+  ["ExternalSystem", "external"]
+]
+const externalSystem = lines(domainImport, 'class Mail extends D.ExternalSystem("Mail", {}) {}')
+const actorContext = 'export class Actor extends D.RequestContext<Actor>()("Matters/Actor", ActorSchema) {}'
+const actorFile = "packages/matters/domain/src/Actor/Actor.context.ts"
+const namedActor = lines(
+  'import { RequestContext as Current } from "@alchemy.run/domain"',
+  'class Actor extends Current<Actor>()("Matters/Actor", ActorSchema) {}'
+)
+const namedQuery = lines(
+  'import { Query as Read } from "@alchemy.run/domain"',
+  'class Open extends Read("Open", {}) {}'
+)
 
 export const OXLINT_SOURCES: {
   readonly [K in Exclude<OxlintRule, import("@beep/lint-rules/oxlint-docs").DocsRuleId>]: OxlintRuleSources
@@ -277,6 +300,20 @@ export const OXLINT_SOURCES: {
   },
   "model-role-exports": {
     valid: [
+      ...A.map(placedBlocks, ([maker, suffix]) => ({
+        filename: `packages/review/domain/src/Batch/Batch.${suffix}.ts`,
+        source: lines(domainImport, `class Batch extends D.${maker}("Batch", {}) {}`),
+        count: 0
+      })),
+      { filename: "packages/intake/contract/src/Mail.external.ts", source: externalSystem, count: 0 },
+      { filename: actorFile, source: lines(domainImport, actorContext), count: 0 },
+      { filename: actorFile, source: namedActor, count: 0 },
+      {
+        filename: batchFile,
+        source: lines(batchAggregate, "class Other extends Local.RequestContext<Other>()() {}"),
+        count: 0
+      },
+      { filename: "packages/review/domain/src/Open.query.ts", source: namedQuery, count: 0 },
       { filename: batchFile, source: batchAggregate, count: 0 },
       {
         filename: decisionFile,
@@ -364,6 +401,18 @@ export const OXLINT_SOURCES: {
       }
     ],
     invalid: [
+      ...A.map(placedBlocks, ([maker]) => ({
+        filename: "packages/review/domain/src/Batch/Batch.value.ts",
+        scenario: `misplaced ${maker}`,
+        source: lines(domainImport, `class Batch extends D.${maker}("Batch", {}) {}`),
+        count: 1
+      })),
+      { filename: "packages/review/domain/src/Open.view.ts", source: namedQuery, count: 1 },
+      { filename: "packages/matters/domain/src/Matters.model.ts", source: namedActor, count: 1 },
+      { filename: "packages/matters/contract/src/Actor.context.ts", source: namedActor, count: 1 },
+      { filename: commandFile, source: lines(verdictCommand, decide, actorContext), count: 1 },
+      { filename: "packages/review/contract/src/Open.query.ts", source: namedQuery, count: 1 },
+      { filename: eventFile, source: lines(verdictEvent, "export function evolve() {}", namedQuery), count: 1 },
       {
         filename: batchFile,
         source: lines(batchAggregate, 'class Other extends D.Aggregate("Other", {}) {}'),
@@ -386,6 +435,7 @@ export const OXLINT_SOURCES: {
         count: 1
       },
       { filename: decisionFile, source: lines(decision, 'class Totals extends D.Query("Totals", {}) {}'), count: 1 },
+      { filename: decisionFile, source: lines(decision, 'class BatchApi extends D.Api("BatchApi", {}) {}'), count: 1 },
       {
         filename: eventFile,
         source: lines(verdictEvent, "export const evolve = apply", "class Save extends D.Command(tag, {}) {}"),
