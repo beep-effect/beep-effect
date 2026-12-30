@@ -179,18 +179,43 @@ Run `bunx --bun vitest run test/Serve.test.ts` in Practice Service. The
 with a claimed synthetic file and forces the first server bind to fail.
 After the 30-second retry the same authenticated client requests a batch
 lock before import, after the journal accepts a withdrawal and after the
-sealed file replaces the original. Each request must return the exact
-storage error above. Sealing also fences the SQLite writer.
+replacement process publishes the sealed file and dies by SIGKILL.
+The fixture then interrupts the service fiber and starts the service again
+in the same process with a fresh HTTP server on a different port. A second
+authenticated client requests the same lock there. A separate Bun process
+then starts the service against the same temporary directory with only the
+hub enabled. All three clients must receive the exact storage error above
+while the claim remains intact. Sealing also fences the SQLite writer.
 
-Once the fixture releases the claim, the client retries successfully.
+Once the fixture releases the claim, the second client retries successfully.
 The file must contain the original revision 7, the exported withdrawal at
 revision 8 and its lock at revision 9. The lock preserves the withdrawal's
 recording time. The service releases its claim after appending.
+Another fresh Bun process must report that batch A is locked and leave
+the file byte for byte unchanged.
+
+## Restart at the replacement boundary
+
+Run the Practice Service rollback tests under Bun and Node. The parent
+waits for a Bun child to report its checkpoint, sends SIGKILL and checks
+the exit signal. The child either holds a staged file missing the final
+newline, has finished staging, or has renamed the file. The parent keeps
+the file claim in place and reopens SQLite using a separate frozen backup.
+It preserves a torn copy and rebuilds staging from the sealed export.
+A fresh journal writer must be fenced, and the old queue must refuse a
+write to the open batch.
+
+Sealing again must reproduce the original export byte for byte. Compare
+the staged file before renaming it or verify the installed file if the
+rename already happened. Before releasing the claim, the old reader must
+recover the original judgment, the new lock and the withdrawal in order,
+and show the item as open. After release, the locked batch still refuses
+writes and the other batch accepts revision 2. Reopen the file queue to
+verify the result and compare the backup with the original bytes.
 
 ## Remaining verification
 
 The fixture coordinates both stores directly. The running service still
-uses the file queue. Verify writer selection at the service boundary,
-refusal on each reconciliation discrepancy and recovery from interruption
-during replacement. The synthetic rename alone does not prove durability
-across power loss.
+uses the file queue. Verify writer selection at the service boundary
+and refusal on each reconciliation discrepancy. The synthetic rename alone
+does not prove durability across power loss.
