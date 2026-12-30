@@ -2057,6 +2057,74 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
       return Exit.match(exit, { onSuccess: (run) => `ran ${A.length(run.actualTestFiles)}`, onFailure: Cause.pretty })
     })
 
+    it.effect("requires the Docket proof and search even when the suite passed", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem
+        const path = yield* Path.Path
+        const root = yield* fs.makeTempDirectoryScoped({ prefix: "model-results-" })
+        const packagePath = "packages/intake/domain"
+        const file = packagePath + "/test/Docket.test.ts"
+        const directory = path.join(root, packagePath, "coverage")
+        yield* fs.makeDirectory(directory, { recursive: true })
+        yield* fs.writeFileString(path.join(directory, "coverage-final.json"), "{}")
+        const selection = CoverageProducerPackage.make({
+          packageName: "@beep/intake-domain",
+          packagePath,
+          expectedTestFiles: [file],
+          testReportPath: "coverage/unit-results.json",
+          testRuntime: "node",
+          testRuntimeVersion: "22.22.3"
+        })
+        const proof = {
+          title: "proves completed messages cannot change and every attempt leaves the initial state",
+          status: "passed"
+        }
+        const search = { title: "reaches both events and rejection within three attempts", status: "passed" }
+        const check = Effect.fnUntraced(function* (assertionResults: ReadonlyArray<typeof proof>) {
+          const results = yield* encode({
+            success: true,
+            numFailedTests: 0,
+            numFailedTestSuites: 0,
+            testResults: [{ name: path.join(root, file), status: "passed", assertionResults }]
+          })
+          yield* fs.writeFileString(path.join(directory, "unit-results.json"), results)
+          return yield* Effect.exit(verifyCoverageInvocationRun(root, selection))
+        })
+        const complete = yield* check([proof, search])
+        const skipped = yield* check([search, { ...proof, status: "pending" }])
+        const missing = yield* check([proof])
+        const duplicate = yield* check([proof, search, search])
+        expect(Exit.isSuccess(complete)).toBe(true)
+        expect(Exit.isFailure(skipped)).toBe(true)
+        expect(Exit.isFailure(missing)).toBe(true)
+        expect(Exit.isFailure(duplicate)).toBe(true)
+        const empty = yield* encode({ success: true, numFailedTests: 0, numFailedTestSuites: 0, testResults: [] })
+        yield* fs.writeFileString(path.join(directory, "unit-results.json"), empty)
+        const omitted = yield* Effect.exit(verifyCoverageInvocationRun(root, selection))
+        const removed = yield* Effect.exit(
+          verifyCoverageInvocationRun(
+            root,
+            CoverageProducerPackage.make({
+              ...selection,
+              expectedTestFiles: []
+            })
+          )
+        )
+        const otherShard = yield* Effect.exit(
+          verifyCoverageInvocationRun(
+            root,
+            CoverageProducerPackage.make({
+              ...selection,
+              shard: { index: 2, total: 2 }
+            })
+          )
+        )
+        expect(Exit.isFailure(omitted)).toBe(true)
+        expect(Exit.isFailure(removed)).toBe(true)
+        expect(Exit.isSuccess(otherShard)).toBe(true)
+      })
+    )
+
     it.effect("accepts a shard that ran exactly its slice and left coverage data", () =>
       Effect.gen(function* () {
         const outcome = yield* verify(A.take(listed, 2), true)
