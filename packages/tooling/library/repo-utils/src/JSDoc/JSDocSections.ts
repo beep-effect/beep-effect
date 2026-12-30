@@ -14,10 +14,11 @@ import * as S from "effect/Schema"
 import type { SourceFile } from "ts-morph"
 import { Node } from "ts-morph"
 
-import { $RepoUtilsId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 import { A, Str } from "@beep/utils"
 import { getSomesStruct } from "@beep/utils/Option"
+
+import { $RepoUtilsId } from "../internal/RepoUtilsId.ts"
 
 const $I = $RepoUtilsId.create("JSDoc/JSDocSections")
 

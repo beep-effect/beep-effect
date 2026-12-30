@@ -7,8 +7,9 @@
 
 import * as S from "effect/Schema"
 
-import { $CodegenKitId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
+
+import { $CodegenKitId } from "./internal/CodegenKitId.ts"
 
 const $I = $CodegenKitId.create("CodegenKit.models")
 

@@ -57,7 +57,6 @@ import {
   isFlaky
 } from "@beep/gate-report/History"
 import { ItemKind } from "@beep/gate-report/Vocabulary"
-import { $RepoGateRunId } from "@beep/identity/packages"
 
 import { HistoryAnswer } from "./GateHistory.ts"
 import type {
@@ -78,6 +77,7 @@ import {
   withAbsentPassed
 } from "./GateHistoryRecord.ts"
 import { GateHistoryStore, makeGateHistoryStore } from "./GateHistoryStore.ts"
+import { $RepoGateRunId } from "./internal/RepoGateRunId.ts"
 
 const $I = $RepoGateRunId.create("GateHistorySqlite")
 

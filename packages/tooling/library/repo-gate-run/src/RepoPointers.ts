@@ -17,9 +17,10 @@ import * as Str from "effect/String"
 
 import type { PointerTable } from "@beep/gate-report/ConsoleDocument"
 import { GatePointers } from "@beep/gate-report/ConsoleDocument"
-import { $RepoGateRunId } from "@beep/identity/packages"
 import { RecordTarget } from "@beep/repo-gate-record/GatePaths"
 import { LiteralKit } from "@beep/schema/LiteralKit"
+
+import { $RepoGateRunId } from "./internal/RepoGateRunId.ts"
 
 const $I = $RepoGateRunId.create("RepoPointers")
 

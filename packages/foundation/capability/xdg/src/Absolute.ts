@@ -19,7 +19,7 @@
 
 import * as S from "effect/Schema"
 
-import { $XdgId } from "@beep/identity/packages"
+import { $XdgId } from "./internal/XdgId.ts"
 
 const $I = $XdgId.create("Absolute")
 
