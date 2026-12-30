@@ -13,9 +13,9 @@ import { $BeepId } from "@beep/identity/Root"
  * **Example** (Identify UnstubbedAccess)
  *
  * ```ts
- * import { $BeepId } from "@beep/identity/Root"
+ * import { $UtilsId } from "./UtilsId.ts"
  *
- * const id = $BeepId.create("utils").create("TestDouble")
+ * const id = $UtilsId.create("TestDouble")
  * console.log(id.make("UnstubbedAccess"))
  * // "@beep/utils/TestDouble/UnstubbedAccess"
  * ```
