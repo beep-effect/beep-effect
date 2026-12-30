@@ -307,10 +307,15 @@ export const OXLINT_SOURCES: {
   "model-role-exports": {
     valid: [
       {
+        filename: "packages/review/host/src/Queue.adapter.ts",
+        source: lines(domainImport, "declare const make: Factory", "const [item] = D", "class Local extends make() {}"),
+        count: 0
+      },
+      {
         filename: commandFile,
         source: lines(
           domainImport,
-          "const { Command: make } = D",
+          "const { Command: make, ...other } = D",
           'export class Command extends make("RecordVerdict", {}) {}',
           decide
         ),
