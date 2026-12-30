@@ -443,9 +443,6 @@
   "@beep/commands/*": [
     "./packages/drivers/commands/src/*"
   ],
-  "@beep/commands/internal/*": [
-    "./packages/drivers/commands/src/internal/*"
-  ],
   "@beep/jsonc": [
     "./packages/foundation/modeling/jsonc/src/index.ts"
   ],
@@ -469,9 +466,6 @@
   ],
   "@beep/git/*": [
     "./packages/drivers/git/src/*"
-  ],
-  "@beep/git/internal/*": [
-    "./packages/drivers/git/src/internal/*"
   ],
   "@beep/github": [
     "./packages/drivers/github/src/index.ts"

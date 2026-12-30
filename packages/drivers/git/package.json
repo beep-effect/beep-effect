@@ -22,14 +22,14 @@
   "exports": {
     ".": "./src/index.ts",
     "./*": "./src/*.ts",
-    "./internal/*": "./src/internal/*.ts",
+    "./internal/*": null,
     "./package.json": "./package.json"
   },
   "publishConfig": {
     "exports": {
       ".": "./dist/index.js",
       "./*": "./dist/*.js",
-      "./internal/*": "./dist/internal/*.js",
+      "./internal/*": null,
       "./package.json": "./package.json"
     },
     "access": "public",
