@@ -345,8 +345,11 @@
       "@beep/skill-contract": [
         "./packages/foundation/modeling/skill-contract/src/index.ts"
       ],
-      "@beep/skill-contract/*": [
-        "./packages/foundation/modeling/skill-contract/src/*"
+      "@beep/skill-contract/IsoDateTimeString": [
+        "./packages/foundation/modeling/skill-contract/src/IsoDateTimeString.ts"
+      ],
+      "@beep/skill-contract/index": [
+        "./packages/foundation/modeling/skill-contract/src/index.ts"
       ],
       "@beep/codegen-kit": [
         "./packages/tooling/library/codegen-kit/src/index.ts"
@@ -446,10 +449,20 @@
       "@beep/commands": [
         "./packages/drivers/commands/src/index.ts"
       ],
-      "@beep/jsonc": ["./packages/foundation/modeling/jsonc/src/index.ts"],
-      "@beep/jsonc/*": ["./packages/foundation/modeling/jsonc/src/*"],
-      "@beep/jsonc/internal/*": [
-        "./packages/foundation/modeling/jsonc/src/internal/*"
+      "@beep/jsonc": [
+        "./packages/foundation/modeling/jsonc/src/index.ts"
+      ],
+      "@beep/jsonc/JsoncFingerprint": [
+        "./packages/foundation/modeling/jsonc/src/JsoncFingerprint.ts"
+      ],
+      "@beep/jsonc/Mint": [
+        "./packages/foundation/modeling/jsonc/src/Mint.ts"
+      ],
+      "@beep/jsonc/index": [
+        "./packages/foundation/modeling/jsonc/src/index.ts"
+      ],
+      "@beep/jsonc/internal/limits": [
+        "./packages/foundation/modeling/jsonc/src/internal/limits.ts"
       ],
       "@beep/jsonl": [
         "./packages/foundation/modeling/jsonl/src/index.ts"
@@ -642,8 +655,68 @@
       "@beep/gate-report": [
         "./packages/foundation/modeling/gate-report/src/index.ts"
       ],
-      "@beep/gate-report/*": [
-        "./packages/foundation/modeling/gate-report/src/*"
+      "@beep/gate-report/CauseFold": [
+        "./packages/foundation/modeling/gate-report/src/CauseFold.ts"
+      ],
+      "@beep/gate-report/Classify": [
+        "./packages/foundation/modeling/gate-report/src/Classify.ts"
+      ],
+      "@beep/gate-report/ConsoleDocument": [
+        "./packages/foundation/modeling/gate-report/src/ConsoleDocument.ts"
+      ],
+      "@beep/gate-report/Dispatch": [
+        "./packages/foundation/modeling/gate-report/src/Dispatch.ts"
+      ],
+      "@beep/gate-report/Escapes": [
+        "./packages/foundation/modeling/gate-report/src/Escapes.ts"
+      ],
+      "@beep/gate-report/FailureSignature": [
+        "./packages/foundation/modeling/gate-report/src/FailureSignature.ts"
+      ],
+      "@beep/gate-report/Format": [
+        "./packages/foundation/modeling/gate-report/src/Format.ts"
+      ],
+      "@beep/gate-report/GateEvent": [
+        "./packages/foundation/modeling/gate-report/src/GateEvent.ts"
+      ],
+      "@beep/gate-report/GateRecord": [
+        "./packages/foundation/modeling/gate-report/src/GateRecord.ts"
+      ],
+      "@beep/gate-report/GateReport": [
+        "./packages/foundation/modeling/gate-report/src/GateReport.ts"
+      ],
+      "@beep/gate-report/History": [
+        "./packages/foundation/modeling/gate-report/src/History.ts"
+      ],
+      "@beep/gate-report/Item": [
+        "./packages/foundation/modeling/gate-report/src/Item.ts"
+      ],
+      "@beep/gate-report/ItemKey": [
+        "./packages/foundation/modeling/gate-report/src/ItemKey.ts"
+      ],
+      "@beep/gate-report/PlainText": [
+        "./packages/foundation/modeling/gate-report/src/PlainText.ts"
+      ],
+      "@beep/gate-report/Policy": [
+        "./packages/foundation/modeling/gate-report/src/Policy.ts"
+      ],
+      "@beep/gate-report/Reducer": [
+        "./packages/foundation/modeling/gate-report/src/Reducer.ts"
+      ],
+      "@beep/gate-report/ReportMerge": [
+        "./packages/foundation/modeling/gate-report/src/ReportMerge.ts"
+      ],
+      "@beep/gate-report/Scalars": [
+        "./packages/foundation/modeling/gate-report/src/Scalars.ts"
+      ],
+      "@beep/gate-report/StrayOutput": [
+        "./packages/foundation/modeling/gate-report/src/StrayOutput.ts"
+      ],
+      "@beep/gate-report/Vocabulary": [
+        "./packages/foundation/modeling/gate-report/src/Vocabulary.ts"
+      ],
+      "@beep/gate-report/index": [
+        "./packages/foundation/modeling/gate-report/src/index.ts"
       ],
       "@beep/repo-gate-record": [
         "./packages/tooling/library/repo-gate-record/src/index.ts"
@@ -744,8 +817,27 @@
       "@beep/repo-cli/commands/Identity": [
         "./packages/tooling/tool/cli/src/commands/Identity/index.ts"
       ],
-      "@beep/text": ["./packages/foundation/modeling/text/src/index.ts"],
-      "@beep/text/*": ["./packages/foundation/modeling/text/src/*"],
+      "@beep/text": [
+        "./packages/foundation/modeling/text/src/index.ts"
+      ],
+      "@beep/text/Occurrence": [
+        "./packages/foundation/modeling/text/src/Occurrence.ts"
+      ],
+      "@beep/text/Selector": [
+        "./packages/foundation/modeling/text/src/Selector.ts"
+      ],
+      "@beep/text/SourceTextIdentity": [
+        "./packages/foundation/modeling/text/src/SourceTextIdentity.ts"
+      ],
+      "@beep/text/TextAnchor": [
+        "./packages/foundation/modeling/text/src/TextAnchor.ts"
+      ],
+      "@beep/text/VerifiedTextAnchor": [
+        "./packages/foundation/modeling/text/src/VerifiedTextAnchor.ts"
+      ],
+      "@beep/text/index": [
+        "./packages/foundation/modeling/text/src/index.ts"
+      ],
       "@beep/law-practice-domain/values/MatterScope": [
         "./packages/law-practice/domain/src/values/MatterScope/index.ts"
       ],

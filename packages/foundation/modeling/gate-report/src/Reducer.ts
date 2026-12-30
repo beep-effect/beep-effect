@@ -17,8 +17,6 @@ import * as Order from "effect/Order"
 import * as Result from "effect/Result"
 import * as S from "effect/Schema"
 
-import { $GateReportId } from "@beep/identity/packages"
-
 import { classifyOutcome, tally } from "./Classify.ts"
 import { GateEvent } from "./GateEvent.ts"
 import { GateReport, Unit } from "./GateReport.ts"
@@ -29,6 +27,7 @@ import type { PolicyBreach } from "./Policy.ts"
 import { PolicyRenderState } from "./Policy.ts"
 import type { StrayOutput } from "./StrayOutput.ts"
 import { FailureKind, ItemOutcome, RunReason } from "./Vocabulary.ts"
+import { $GateReportId } from "./internal/GateReportId.ts"
 
 const $I = $GateReportId.create("Reducer")
 

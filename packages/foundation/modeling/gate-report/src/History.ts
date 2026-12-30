@@ -24,7 +24,6 @@ import * as HashSet from "effect/HashSet"
 import * as O from "effect/Option"
 import * as S from "effect/Schema"
 
-import { $GateReportId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
 
 import { RunDelta } from "./ConsoleDocument.ts"
@@ -33,6 +32,7 @@ import type { Item } from "./Item.ts"
 import { fingerprint } from "./ItemKey.ts"
 import { Count, DurationMs, IsoInstant, Text } from "./Scalars.ts"
 import type { HistoryLabel, ItemOutcome } from "./Vocabulary.ts"
+import { $GateReportId } from "./internal/GateReportId.ts"
 import { optionalSlot } from "./internal/slots.ts"
 
 const $I = $GateReportId.create("History")
