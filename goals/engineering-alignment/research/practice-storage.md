@@ -205,13 +205,23 @@ It preserves a torn copy and rebuilds staging from the sealed export.
 A fresh journal writer must be fenced, and the old queue must refuse a
 write to the open batch.
 
-Sealing again must reproduce the original export byte for byte. Compare
+Both processes reopen SQLite read-only. They must recover the original
+export byte for byte without repeating the seal or claiming ownership.
+The last accepted position is three, including the imported row. Compare
 the staged file before renaming it or verify the installed file if the
 rename already happened. Before releasing the claim, the old reader must
 recover the original judgment, the new lock and the withdrawal in order,
 and show the item as open. After release, the locked batch still refuses
 writes and the other batch accepts revision 2. Reopen the file queue to
 verify the result and compare the backup with the original bytes.
+
+The release check compares the installed bytes, the last accepted position,
+the decoded row count and the claim contents. Exercise an active journal,
+a stale position, an omitted suffix, two swapped rows and a foreign claim.
+Each refusal leaves the claim intact. A missing claim fails the read.
+The fixture assumes exclusive control of the directory. Reading a claim
+and removing it in separate operations cannot protect against replacement
+by another process between those operations.
 
 ## Remaining verification
 

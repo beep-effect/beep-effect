@@ -18,10 +18,16 @@ import { ReviewItem, VerdictRow } from "@beep/law-practice-domain"
 import { ReviewFilesConfig, makeReviewFilesLayer } from "@beep/law-practice-server/ReviewFiles"
 import { RecordVerdictInput, ReviewQueue, ReviewQueueLive } from "@beep/law-practice-use-cases/ReviewQueue"
 import { Judgment, LockBatch, RecordVerdict } from "@beep/review-domain"
-import { openVerdictWriter, readVerdictSnapshot, resumeVerdictImport, sealVerdictJournal } from "@beep/review-host"
+import {
+  openVerdictWriter,
+  readSealedVerdictExport,
+  readVerdictSnapshot,
+  resumeVerdictImport,
+  sealVerdictJournal
+} from "@beep/review-host"
 
 import { interruptReplacement } from "./support/InterruptReplacement.ts"
-import { Checkpoint, journal, snapshot } from "./support/VerdictJournal.ts"
+import { Checkpoint, inspectJournal, journal, snapshot } from "./support/VerdictJournal.ts"
 
 const itemId = "kg-answer:1"
 const item = ReviewItem.cases["kg-answer"].make({ itemId, text: "Synthetic answer", sourceRefs: [] })
@@ -98,6 +104,32 @@ const reconcileLegacy = Effect.fn("test.reconcileLegacy")(function* (dir: string
   const open = yield* queue.openItems([item])
   expect(open).toEqual([item])
   return { queue, rows }
+})
+
+const releaseVerifiedHistory = Effect.fn("test.releaseVerifiedHistory")(function* (
+  dir: string,
+  expectedPosition: number
+) {
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const file = path.join(dir, "verdicts.jsonl")
+  const claim = `${file}.lock`
+  const backup = yield* fs.readFile(path.join(dir, "frozen.jsonl"))
+  const input = yield* snapshot(new Uint8Array(backup))
+  const sealed = yield* readSealedVerdictExport(input).pipe(
+    inspectJournal(path.join(dir, "candidate.sqlite")),
+    Effect.scoped
+  )
+  if (O.isNone(sealed)) return yield* Effect.fail("Active")
+  const { bytes, position } = sealed.value
+  if (position !== expectedPosition) return yield* Effect.fail("Position")
+  const installed = yield* fs.readFile(file)
+  if (!Bytes.Equivalence(installed, bytes)) return yield* Effect.fail("History")
+  const { rows } = yield* Effect.scoped(reconcileLegacy(dir))
+  if (rows.length !== position) return yield* Effect.fail("Count")
+  const owner = yield* fs.readFileString(claim)
+  if (owner !== "synthetic handover") return yield* Effect.fail("Owner")
+  yield* fs.remove(claim)
 })
 
 const appendLegacy = Effect.fn("test.appendLegacy")(function* (dir: string) {
@@ -276,12 +308,15 @@ it.layer(Layer.mergeAll(NodeServices.layer, Reactivity.layer, Digest.layerWebCry
         const frozen = yield* readBytes(backup)
         expect(frozen).toEqual(original)
         const input = yield* snapshot(frozen)
-        const recovered = yield* Effect.gen(function* () {
-          const refused = yield* Effect.flip(openVerdictWriter(input))
-          expect(refused).toMatchObject({ _tag: "VerdictWriterError", reason: "Fenced" })
-          return yield* sealVerdictJournal(input)
-        }).pipe(database, Effect.scoped)
+        const sealed = yield* readSealedVerdictExport(input).pipe(
+          inspectJournal(path.join(dir, "candidate.sqlite")),
+          Effect.scoped
+        )
+        const { bytes: recovered, position } = O.getOrThrow(sealed)
+        expect(position).toBe(3)
         expect(recovered).toEqual(output)
+        const fenced = yield* openVerdictWriter(input).pipe(Effect.flip, database, Effect.scoped)
+        expect(fenced).toMatchObject({ _tag: "VerdictWriterError", reason: "Fenced" })
         const queue = yield* legacy(dir)
         const refused = yield* Effect.flip(
           queue.recordVerdict(RecordVerdictInput.make({ itemId, batchId: "B", verdict: "right" }))
@@ -304,10 +339,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, Reactivity.layer, Digest.layerWebCry
           expect(checked).toEqual(recovered)
           yield* fs.rename(staging, file)
         }
-        const installed = yield* readBytes(file)
-        expect(installed).toEqual(recovered)
-        yield* Effect.scoped(reconcileLegacy(dir))
-        yield* fs.remove(claim)
+        yield* releaseVerifiedHistory(dir, position)
         const saved = yield* Effect.scoped(appendLegacy(dir))
         yield* Effect.scoped(readLegacy(dir, saved))
         const retained = yield* readBytes(backup)
@@ -315,6 +347,52 @@ it.layer(Layer.mergeAll(NodeServices.layer, Reactivity.layer, Digest.layerWebCry
       })
     )
   }
+
+  it.effect("retains the claim on active, stale, incomplete, reordered or foreign rollback state", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem
+      const path = yield* Path.Path
+      const dir = yield* fs.makeTempDirectoryScoped()
+      const file = path.join(dir, "verdicts.jsonl")
+      const claim = `${file}.lock`
+      const database = journal(path.join(dir, "candidate.sqlite"))
+      yield* fs.writeFile(path.join(dir, "frozen.jsonl"), original)
+      yield* fs.writeFileString(claim, "synthetic handover", { flag: "wx" })
+      const input = yield* snapshot(original)
+      yield* resumeVerdictImport({ ...input, limit: 1 }).pipe(database, Effect.scoped)
+      yield* openVerdictWriter(input).pipe(database, Effect.scoped)
+      const refused = Effect.fn("test.refused")(function* (
+        position: number,
+        reason: string,
+        owner = "synthetic handover"
+      ) {
+        const error = yield* Effect.flip(releaseVerifiedHistory(dir, position))
+        expect(error).toBe(reason)
+        const retained = yield* fs.readFileString(claim)
+        expect(retained).toBe(owner)
+      })
+      yield* refused(1, "Active")
+      const output = yield* exportHistory.pipe(database, Effect.scoped)
+      yield* fs.writeFile(file, original)
+      yield* refused(3, "History")
+      const boundary = output.indexOf(10, original.length) + 1
+      expect(boundary).toBeGreaterThan(original.length)
+      yield* fs.writeFile(
+        file,
+        Bytes.concat([original, output.slice(boundary), output.slice(original.length, boundary)])
+      )
+      yield* refused(3, "History")
+      yield* fs.writeFile(file, output)
+      yield* refused(2, "Position")
+      yield* fs.writeFileString(claim, "another writer")
+      yield* refused(3, "Owner", "another writer")
+      yield* fs.remove(claim)
+      const missing = yield* Effect.flip(releaseVerifiedHistory(dir, 3))
+      expect(missing).toMatchObject({ _tag: "PlatformError" })
+      const untouched = yield* fs.readFile(file)
+      expect(new Uint8Array(untouched)).toEqual(output)
+    })
+  )
 
   it.effect("refuses file append and reimport when a rollback copy loses the final line break", () =>
     Effect.gen(function* () {
