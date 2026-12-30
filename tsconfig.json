@@ -582,7 +582,153 @@
       "@beep/repo-cli-kit": [
         "./packages/tooling/library/repo-cli-kit/src/index.ts"
       ],
-      "@beep/repo-cli-kit/*": ["./packages/tooling/library/repo-cli-kit/src/*"],
+      "@beep/repo-cli-kit/CheckoutSubject": [
+        "./packages/tooling/library/repo-cli-kit/src/CheckoutSubject.ts"
+      ],
+      "@beep/repo-cli-kit/ManifestRead": [
+        "./packages/tooling/library/repo-cli-kit/src/ManifestRead.ts"
+      ],
+      "@beep/repo-cli-kit/PathContainment": [
+        "./packages/tooling/library/repo-cli-kit/src/PathContainment.ts"
+      ],
+      "@beep/repo-cli-kit/ProductLeaves": [
+        "./packages/tooling/library/repo-cli-kit/src/ProductLeaves.ts"
+      ],
+      "@beep/repo-cli-kit/RepoWorkspaces": [
+        "./packages/tooling/library/repo-cli-kit/src/RepoWorkspaces.ts"
+      ],
+      "@beep/repo-cli-kit/WholeToken": [
+        "./packages/tooling/library/repo-cli-kit/src/WholeToken.ts"
+      ],
+      "@beep/repo-cli-kit/artifacts/ArtifactIo": [
+        "./packages/tooling/library/repo-cli-kit/src/artifacts/ArtifactIo.ts"
+      ],
+      "@beep/repo-cli-kit/artifacts/index": [
+        "./packages/tooling/library/repo-cli-kit/src/artifacts/index.ts"
+      ],
+      "@beep/repo-cli-kit/cli/Bytes": [
+        "./packages/tooling/library/repo-cli-kit/src/cli/Bytes.ts"
+      ],
+      "@beep/repo-cli-kit/cli/CommandErrorFields": [
+        "./packages/tooling/library/repo-cli-kit/src/cli/CommandErrorFields.ts"
+      ],
+      "@beep/repo-cli-kit/cli/EntryPath": [
+        "./packages/tooling/library/repo-cli-kit/src/cli/EntryPath.ts"
+      ],
+      "@beep/repo-cli-kit/cli/EnvConfig": [
+        "./packages/tooling/library/repo-cli-kit/src/cli/EnvConfig.ts"
+      ],
+      "@beep/repo-cli-kit/cli/ExitCodeError": [
+        "./packages/tooling/library/repo-cli-kit/src/cli/ExitCodeError.ts"
+      ],
+      "@beep/repo-cli-kit/cli/ExitDrain": [
+        "./packages/tooling/library/repo-cli-kit/src/cli/ExitDrain.ts"
+      ],
+      "@beep/repo-cli-kit/cli/FailureRendering": [
+        "./packages/tooling/library/repo-cli-kit/src/cli/FailureRendering.ts"
+      ],
+      "@beep/repo-cli-kit/cli/Flags": [
+        "./packages/tooling/library/repo-cli-kit/src/cli/Flags.ts"
+      ],
+      "@beep/repo-cli-kit/cli/FsGuards": [
+        "./packages/tooling/library/repo-cli-kit/src/cli/FsGuards.ts"
+      ],
+      "@beep/repo-cli-kit/cli/Json": [
+        "./packages/tooling/library/repo-cli-kit/src/cli/Json.ts"
+      ],
+      "@beep/repo-cli-kit/cli/Jsonc": [
+        "./packages/tooling/library/repo-cli-kit/src/cli/Jsonc.ts"
+      ],
+      "@beep/repo-cli-kit/cli/LintRouting": [
+        "./packages/tooling/library/repo-cli-kit/src/cli/LintRouting.ts"
+      ],
+      "@beep/repo-cli-kit/cli/OptionRecord": [
+        "./packages/tooling/library/repo-cli-kit/src/cli/OptionRecord.ts"
+      ],
+      "@beep/repo-cli-kit/cli/PolicyFindingLogger": [
+        "./packages/tooling/library/repo-cli-kit/src/cli/PolicyFindingLogger.ts"
+      ],
+      "@beep/repo-cli-kit/cli/Printer": [
+        "./packages/tooling/library/repo-cli-kit/src/cli/Printer.ts"
+      ],
+      "@beep/repo-cli-kit/cli/RetiredPackages": [
+        "./packages/tooling/library/repo-cli-kit/src/cli/RetiredPackages.ts"
+      ],
+      "@beep/repo-cli-kit/cli/RunMode": [
+        "./packages/tooling/library/repo-cli-kit/src/cli/RunMode.ts"
+      ],
+      "@beep/repo-cli-kit/cli/Stdout": [
+        "./packages/tooling/library/repo-cli-kit/src/cli/Stdout.ts"
+      ],
+      "@beep/repo-cli-kit/cli/Timing": [
+        "./packages/tooling/library/repo-cli-kit/src/cli/Timing.ts"
+      ],
+      "@beep/repo-cli-kit/cli/TurboCache": [
+        "./packages/tooling/library/repo-cli-kit/src/cli/TurboCache.ts"
+      ],
+      "@beep/repo-cli-kit/cli/UnknownProbe": [
+        "./packages/tooling/library/repo-cli-kit/src/cli/UnknownProbe.ts"
+      ],
+      "@beep/repo-cli-kit/index": [
+        "./packages/tooling/library/repo-cli-kit/src/index.ts"
+      ],
+      "@beep/repo-cli-kit/package-scripts/CheckGate": [
+        "./packages/tooling/library/repo-cli-kit/src/package-scripts/CheckGate.ts"
+      ],
+      "@beep/repo-cli-kit/package-scripts/PackageScripts.schemas": [
+        "./packages/tooling/library/repo-cli-kit/src/package-scripts/PackageScripts.schemas.ts"
+      ],
+      "@beep/repo-cli-kit/package-scripts/PackageScriptsPolicy": [
+        "./packages/tooling/library/repo-cli-kit/src/package-scripts/PackageScriptsPolicy.ts"
+      ],
+      "@beep/repo-cli-kit/package-scripts/index": [
+        "./packages/tooling/library/repo-cli-kit/src/package-scripts/index.ts"
+      ],
+      "@beep/repo-cli-kit/process/OutputBound": [
+        "./packages/tooling/library/repo-cli-kit/src/process/OutputBound.ts"
+      ],
+      "@beep/repo-cli-kit/process/StepExec": [
+        "./packages/tooling/library/repo-cli-kit/src/process/StepExec.ts"
+      ],
+      "@beep/repo-cli-kit/process/index": [
+        "./packages/tooling/library/repo-cli-kit/src/process/index.ts"
+      ],
+      "@beep/repo-cli-kit/schema/JsonCodec": [
+        "./packages/tooling/library/repo-cli-kit/src/schema/JsonCodec.ts"
+      ],
+      "@beep/repo-cli-kit/schema/OpaqueDefect": [
+        "./packages/tooling/library/repo-cli-kit/src/schema/OpaqueDefect.ts"
+      ],
+      "@beep/repo-cli-kit/schema/PosInt": [
+        "./packages/tooling/library/repo-cli-kit/src/schema/PosInt.ts"
+      ],
+      "@beep/repo-cli-kit/schema/TextCodec": [
+        "./packages/tooling/library/repo-cli-kit/src/schema/TextCodec.ts"
+      ],
+      "@beep/repo-cli-kit/stats/NearestRank": [
+        "./packages/tooling/library/repo-cli-kit/src/stats/NearestRank.ts"
+      ],
+      "@beep/repo-cli-kit/systemd/SystemdUnit": [
+        "./packages/tooling/library/repo-cli-kit/src/systemd/SystemdUnit.ts"
+      ],
+      "@beep/repo-cli-kit/systemd/SystemdUnit.schemas": [
+        "./packages/tooling/library/repo-cli-kit/src/systemd/SystemdUnit.schemas.ts"
+      ],
+      "@beep/repo-cli-kit/systemd/index": [
+        "./packages/tooling/library/repo-cli-kit/src/systemd/index.ts"
+      ],
+      "@beep/repo-cli-kit/tsmorph/JsDoc": [
+        "./packages/tooling/library/repo-cli-kit/src/tsmorph/JsDoc.ts"
+      ],
+      "@beep/repo-cli-kit/tsmorph/OwnerResolver": [
+        "./packages/tooling/library/repo-cli-kit/src/tsmorph/OwnerResolver.ts"
+      ],
+      "@beep/repo-cli-kit/tsmorph/ProjectFactory": [
+        "./packages/tooling/library/repo-cli-kit/src/tsmorph/ProjectFactory.ts"
+      ],
+      "@beep/repo-cli-kit/tsmorph/index": [
+        "./packages/tooling/library/repo-cli-kit/src/tsmorph/index.ts"
+      ],
       "@beep/repo-cli/commands/Git": [
         "./packages/tooling/tool/cli/src/commands/Git/index.ts"
       ],

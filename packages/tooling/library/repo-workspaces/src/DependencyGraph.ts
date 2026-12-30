@@ -24,10 +24,9 @@ import * as R from "effect/Record"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $RepoWorkspacesId } from "@beep/identity/packages"
-
 import { PackageNotFoundError } from "./WorkspaceDiscovery.ts"
 import { WorkspacePackage } from "./WorkspacePackage.ts"
+import { $RepoWorkspacesId } from "./internal/RepoWorkspacesId.ts"
 
 const $I = $RepoWorkspacesId.create("DependencyGraph")
 

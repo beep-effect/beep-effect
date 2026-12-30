@@ -40,11 +40,11 @@ import * as Str from "effect/String"
 import * as ChildProcess from "effect/process/ChildProcess"
 import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
 
-import { $RepoCliKitId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 import { thunkEmptyStr } from "@beep/utils"
 import * as O from "@beep/utils/Option"
 
+import { $RepoCliKitId } from "../internal/RepoCliKitId.ts"
 import { PosInt } from "../schema/PosInt.ts"
 import { BoundedOutput, OutputBound, OutputRetention, boundedChunkReducer, emptyBoundedOutput } from "./OutputBound.ts"
 
