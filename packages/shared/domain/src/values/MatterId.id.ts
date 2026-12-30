@@ -26,7 +26,6 @@ const $I = $LawPracticeDomainId.create("identity/LawPractice")
  * ```
  *
  * @category entity-ids
- * @since 0.0.0
  */
 export const MatterId = EntityIdValue.pipe(
   S.brand("LawPracticeMatterId"),
@@ -40,6 +39,5 @@ export const MatterId = EntityIdValue.pipe(
  *
  * @see {@link MatterId} for the runtime schema.
  * @category entity-ids
- * @since 0.0.0
  */
 export type MatterId = typeof MatterId.Type

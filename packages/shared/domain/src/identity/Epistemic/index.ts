@@ -8,6 +8,5 @@
 
 /**
  * @category entity-ids
- * @since 0.0.0
  */
 export * from "../../values/CandidateClaimId.id.ts"

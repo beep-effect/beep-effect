@@ -5,9 +5,15 @@ import * as O from "effect/Option"
 import * as Result from "effect/Result"
 import * as S from "effect/Schema"
 
-import { KgAttributionSource, PracticeKgEpistemicStatus } from "@beep/shared-domain"
+import {
+  ClaimLifecycle as ClaimLifecycleRoot,
+  KgAttributionSource,
+  PracticeKgEpistemicStatus
+} from "@beep/shared-domain"
 import * as EntityId from "@beep/shared-domain/entity/EntityId"
 import * as ClaimLifecycle from "@beep/shared-domain/values/ClaimLifecycle"
+import * as LegacyModel from "@beep/shared-domain/values/ClaimLifecycle/ClaimLifecycle.model"
+import * as LegacyIndex from "@beep/shared-domain/values/ClaimLifecycle/index"
 import { it } from "@beep/test-runner"
 import { fcRuns } from "@beep/test-runner/FastCheckRuns"
 
@@ -71,6 +77,26 @@ describe("shared-domain schema parity", () => {
     expect(S.is(PracticeKgEpistemicStatus)("recycled-unverified")).toBe(true)
     expect(S.is(KgAttributionSource)("recycled-unverified")).toBe(false)
     expect(S.is(PracticeKgEpistemicStatus)("mention-dominance")).toBe(false)
+  })
+
+  it("preserves claim schema identity across the root and all published subpaths", () => {
+    for (const entry of [ClaimLifecycleRoot, LegacyIndex, LegacyModel]) {
+      expect(entry.ClaimLifecycle).toBe(ClaimLifecycle.ClaimLifecycle)
+      expect(entry.ClaimLifecycleTransition).toBe(ClaimLifecycle.ClaimLifecycleTransition)
+    }
+    const prefix = "@beep/shared-domain/values/ClaimLifecycle/ClaimLifecycle.model"
+    expect(S.resolveAnnotations(ClaimLifecycle.ClaimLifecycle)).toMatchObject({
+      identifier: `${prefix}/ClaimLifecycle`
+    })
+    expect(S.resolveAnnotations(ClaimLifecycle.ClaimLifecycleTransition)).toMatchObject({
+      identifier: `${prefix}/ClaimLifecycleTransition`
+    })
+    expect(ClaimLifecycle.ClaimLifecycle.literals).toStrictEqual([
+      "candidate",
+      "shape_valid",
+      "consistency_checked",
+      "admitted"
+    ])
   })
 
   it("keeps literal-kit member guards while adding decode statics", () => {
