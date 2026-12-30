@@ -11,8 +11,11 @@
   "@beep/types": [
     "./packages/foundation/primitive/types/src/index.ts"
   ],
-  "@beep/types/*": [
-    "./packages/foundation/primitive/types/src/*"
+  "@beep/types/TString.types": [
+    "./packages/foundation/primitive/types/src/TString.types.ts"
+  ],
+  "@beep/types/index": [
+    "./packages/foundation/primitive/types/src/index.ts"
   ],
   "@beep/utils": [
     "./packages/foundation/modeling/utils/src/index.ts"
@@ -23,8 +26,35 @@
   "@beep/identity": [
     "./packages/foundation/modeling/identity/src/index.ts"
   ],
-  "@beep/identity/*": [
-    "./packages/foundation/modeling/identity/src/*"
+  "@beep/identity/Authority": [
+    "./packages/foundation/modeling/identity/src/Authority.ts"
+  ],
+  "@beep/identity/Defect": [
+    "./packages/foundation/modeling/identity/src/Defect.ts"
+  ],
+  "@beep/identity/Id": [
+    "./packages/foundation/modeling/identity/src/Id.ts"
+  ],
+  "@beep/identity/Iri": [
+    "./packages/foundation/modeling/identity/src/Iri.ts"
+  ],
+  "@beep/identity/PnLocal": [
+    "./packages/foundation/modeling/identity/src/PnLocal.ts"
+  ],
+  "@beep/identity/Registry": [
+    "./packages/foundation/modeling/identity/src/Registry.ts"
+  ],
+  "@beep/identity/Root": [
+    "./packages/foundation/modeling/identity/src/Root.ts"
+  ],
+  "@beep/identity/Term": [
+    "./packages/foundation/modeling/identity/src/Term.ts"
+  ],
+  "@beep/identity/Vocab": [
+    "./packages/foundation/modeling/identity/src/Vocab.ts"
+  ],
+  "@beep/identity/index": [
+    "./packages/foundation/modeling/identity/src/index.ts"
   ],
   "@beep/schema": [
     "./packages/foundation/modeling/schema/src/index.ts"
