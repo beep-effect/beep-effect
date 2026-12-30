@@ -325,7 +325,8 @@
     "apps/practice-service",
     "packages/review/domain",
     "packages/review/host",
-    "packages/review/contract"
+    "packages/review/contract",
+    "packages/intake/domain"
   ],
   "trustedDependencies": [
     "lefthook",

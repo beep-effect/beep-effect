@@ -124,6 +124,9 @@
       "path": "packages/foundation/ui-system/ui"
     },
     {
+      "path": "packages/intake/domain"
+    },
+    {
       "path": "packages/law-practice/domain"
     },
     {

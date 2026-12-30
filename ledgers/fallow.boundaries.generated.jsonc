@@ -150,6 +150,12 @@
         ]
       },
       {
+        "name": "@beep/intake-domain",
+        "patterns": [
+          "packages/intake/domain/src/**"
+        ]
+      },
+      {
         "name": "@beep/jsonc",
         "patterns": [
           "packages/foundation/modeling/jsonc/src/**"
@@ -764,6 +770,17 @@
         "allowTypeOnly": [
           "@beep/identity",
           "@beep/infra-turbo-cache",
+          "@beep/schema"
+        ]
+      },
+      {
+        "from": "@beep/intake-domain",
+        "allow": [
+          "@beep/intake-domain",
+          "@beep/schema"
+        ],
+        "allowTypeOnly": [
+          "@beep/intake-domain",
           "@beep/schema"
         ]
       },

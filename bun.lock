@@ -791,6 +791,19 @@
         "react-dom": "^19",
       },
     },
+    "packages/intake/domain": {
+      "name": "@beep/intake-domain",
+      "version": "0.0.0",
+      "dependencies": {
+        "@beep/schema": "workspace:^",
+        "effect": "catalog:",
+      },
+      "devDependencies": {
+        "@effect/vitest": "catalog:",
+        "@types/node": "catalog:",
+        "bun-types": "catalog:",
+      },
+    },
     "packages/law-practice/domain": {
       "name": "@beep/law-practice-domain",
       "version": "0.0.2",
@@ -1676,6 +1689,8 @@
     "@beep/infra-github": ["@beep/infra-github@workspace:packages/tooling/infra/github"],
 
     "@beep/infra-turbo-cache": ["@beep/infra-turbo-cache@workspace:packages/tooling/infra/turbo-cache"],
+
+    "@beep/intake-domain": ["@beep/intake-domain@workspace:packages/intake/domain"],
 
     "@beep/jsonc": ["@beep/jsonc@workspace:packages/foundation/modeling/jsonc"],
 
