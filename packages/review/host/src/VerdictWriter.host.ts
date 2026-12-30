@@ -68,7 +68,8 @@ const outside = Effect.fn("ReviewHost.outside")(function* (sql: SqlClient.SqlCli
 })
 
 const verifyFormat = Effect.fn("ReviewHost.verifyFormat")(function* (sql: SqlClient.SqlClient) {
-  const format = yield* sql`SELECT version FROM review_writer_format LIMIT 2`
+  const format = yield* sql`SELECT version FROM review_writer_format CROSS JOIN review_import
+ WHERE id=1 AND committed=total LIMIT 2`
   if (format.length !== 1 || format[0]?.version !== 1) return yield* damaged()
 })
 

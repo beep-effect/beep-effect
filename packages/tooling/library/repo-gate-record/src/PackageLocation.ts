@@ -37,7 +37,6 @@ const $I = $RepoGateRecordId.create("PackageLocation")
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const REPO_ROOT_MARKER = "turbo.json"
 
@@ -79,7 +78,6 @@ const isRepoRelativeDir = S.is(RepoRelativeDir)
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class PackageLocation extends S.Opaque<PackageLocation, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -107,7 +105,6 @@ export class PackageLocation extends S.Opaque<PackageLocation, { readonly brand:
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const findRepoRoot: (dir: string) => Effect.Effect<O.Option<string>, never, FileSystem.FileSystem | Path.Path> =
   Effect.fnUntraced(function* (dir: string) {
@@ -147,7 +144,6 @@ const packageName = Effect.fnUntraced(function* (dir: string, fallback: string) 
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const locatePackage = Effect.fn("PackageLocation.locatePackage")(function* (dir: string) {
   const path = yield* Path.Path
@@ -183,7 +179,6 @@ export const locatePackage = Effect.fn("PackageLocation.locatePackage")(function
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const inputFingerprint = Effect.fn("PackageLocation.inputFingerprint")(function* (runId: string) {
   const hash = yield* Config.option(Config.NonEmptyString("TURBO_HASH"))

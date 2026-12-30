@@ -73,7 +73,6 @@ import {
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const mcpbWindowsRuntime = McpbRuntimePin.make({
   version: "1.5.0",
@@ -105,10 +104,7 @@ export const mcpbWindowsRuntime = McpbRuntimePin.make({
  * console.log(script) // "example-mcp.js"
  * ```
  *
- * @param target - Platform to build.
- * @param appName - Executable and script base name.
  * @category constructors
- * @since 0.0.0
  */
 export const mcpbTargetSpec: {
   (appName: string): (target: McpbTarget) => McpbTargetSpec
@@ -171,10 +167,7 @@ export const mcpbTargetSpec: {
  * console.log(manifest.manifest_version) // "0.3"
  * ```
  *
- * @param fields - The app's manifest fields.
- * @param target - The target being packaged.
  * @category constructors
- * @since 0.0.0
  */
 export const mcpbManifest: {
   (target: McpbTargetSpec): (fields: McpbManifestFields) => McpbManifest
@@ -243,7 +236,6 @@ export const mcpbManifest: {
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const mcpbCacheDirectory = Effect.gen(function* () {
   const path = yield* Path.Path
@@ -399,10 +391,7 @@ const packageTarget = Effect.fn("McpbPackage.packageTarget")(function* (
  * console.log(command.name) // "example-package"
  * ```
  *
- * @param spec - The app's packaging spec.
- * @returns The app-specific command that packages the selected targets.
  * @category constructors
- * @since 0.0.0
  */
 export const makeMcpbPackageCommand = (spec: McpbPackageSpec) =>
   Command.make(
@@ -455,9 +444,7 @@ export const makeMcpbPackageCommand = (spec: McpbPackageSpec) =>
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
- * @param spec - The app's packaging spec.
  * @category constructors
- * @since 0.0.0
  */
 export const mcpbPackageProgram = flow(
   makeMcpbPackageCommand,

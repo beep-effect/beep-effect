@@ -17,6 +17,12 @@ const formatFailure = (message: string, cause: unknown): CodegenFormatError =>
   CodegenFormatError.make({ message, cause })
 
 // decision: formatter-reads-no-vcs-ignore-files
+/**
+ * Build a formatter that uses the repository configuration for the given
+ * output path, even when Git ignores the file.
+ *
+ * @category constructors
+ */
 export const makeFormatter = Effect.fn("CodegenKit.makeFormatter")(function* () {
   const fs = yield* FileSystem.FileSystem
   const path = yield* Path.Path
