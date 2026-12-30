@@ -250,9 +250,23 @@ The fixture assumes exclusive control of the directory. Reading a claim
 and removing it in separate operations cannot protect against replacement
 by another process between those operations.
 
+## Authenticated hub with a synthetic journal
+
+The service test binds one hub's verdict log to a SQLite writer through
+test wiring. An authenticated client withdraws an imported judgment at
+revision 8, locks the batch at revision 9 and gets a locked-batch error on
+another attempt. The sealed export must preserve the original revision 7
+bytes and append exactly the withdrawal and lock.
+
+After sealing, the test deliberately removes the synthetic file claim so
+that a fallback write could succeed. A write to a different, unlocked
+batch must report an unavailable store. The original file stays unchanged.
+A separate read-only connection must find the same sealed bytes at position
+three. This exercises one client and does not establish retry semantics.
+
 ## Remaining verification
 
-The fixture coordinates both stores directly. The running service still
-uses the file queue. Verify writer selection at the service boundary
-and refusal on each reconciliation discrepancy. The synthetic rename alone
-does not prove durability across power loss.
+The default service still uses the file queue. Verify production writer
+selection across service loops and refusal on each reconciliation
+discrepancy. The synthetic rename alone does not prove durability across
+power loss.
