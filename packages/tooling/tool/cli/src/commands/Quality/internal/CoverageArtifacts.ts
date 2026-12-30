@@ -610,12 +610,12 @@ const verifyModelResults = Effect.fn("CoverageArtifacts.verifyModelResults")(fun
     required,
     Effect.fnUntraced(function* ({ file, titles }) {
       if (!A.contains(selection.expectedTestFiles, file)) {
-        return yield* configurationError("Missing model test in unit plan: " + file)
+        return yield* configurationError(`Missing model test in unit plan: ${file}`)
       }
       const index = A.findFirstIndex(files, (name) => name === file)
       if (O.isNone(index)) {
         if (sharded) return
-        return yield* configurationError("Missing model test result: " + file)
+        return yield* configurationError(`Missing model test result: ${file}`)
       }
       yield* verifyModelAssertions(file, titles, report.testResults[index.value]?.assertionResults ?? [])
     }),

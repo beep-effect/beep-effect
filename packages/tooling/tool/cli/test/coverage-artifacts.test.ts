@@ -2142,7 +2142,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
         const path = yield* Path.Path
         const root = yield* fs.makeTempDirectoryScoped({ prefix: "model-results-" })
         const packagePath = "packages/intake/domain"
-        const file = packagePath + "/test/Docket.test.ts"
+        const file = `${packagePath}/test/Docket.test.ts`
         const directory = path.join(root, packagePath, "coverage")
         yield* fs.makeDirectory(directory, { recursive: true })
         yield* fs.writeFileString(path.join(directory, "coverage-final.json"), "{}")
@@ -2159,7 +2159,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
           status: "passed"
         }
         const search = { title: "reaches both events and rejection within three attempts", status: "passed" }
-        const check = Effect.fnUntraced(function* (assertionResults: ReadonlyArray<typeof proof>) {
+        const check = Effect.fnUntraced(function* (assertionResults?: ReadonlyArray<typeof proof>) {
           const results = yield* encode({
             success: true,
             numFailedTests: 0,
@@ -2172,10 +2172,12 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
         const complete = yield* check([proof, search])
         const skipped = yield* check([search, { ...proof, status: "pending" }])
         const missing = yield* check([proof])
+        const noAssertions = yield* check()
         const duplicate = yield* check([proof, search, search])
         expect(Exit.isSuccess(complete)).toBe(true)
         expect(Exit.isFailure(skipped)).toBe(true)
         expect(Exit.isFailure(missing)).toBe(true)
+        expect(Exit.isFailure(noAssertions)).toBe(true)
         expect(Exit.isFailure(duplicate)).toBe(true)
         const empty = yield* encode({ success: true, numFailedTests: 0, numFailedTestSuites: 0, testResults: [] })
         yield* fs.writeFileString(path.join(directory, "unit-results.json"), empty)
