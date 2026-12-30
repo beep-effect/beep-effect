@@ -1,6 +1,7 @@
 import { expect, it } from "@effect/vitest"
 import * as Context from "effect/Context"
 import * as Effect from "effect/Effect"
+import * as HashMap from "effect/HashMap"
 import * as Layer from "effect/Layer"
 import * as O from "effect/Option"
 import * as S from "effect/Schema"
@@ -9,12 +10,13 @@ import * as Domain from "@alchemy.run/domain"
 
 import { RecordAnswer } from "@beep/review-contract"
 import { AnswerQuestion, AnswerRecorded, Question, Review, ReviewMemory } from "@beep/review-domain"
+import { CurrentAnswers } from "@beep/review-domain/Question/CurrentAnswers.query"
 import { LocalDateFromString } from "@beep/schema/LocalDate"
 
 class Digest extends Domain.Api("Digest", {
   model: Review,
   commands: [],
-  queries: ["QuestionsDue"],
+  queries: ["QuestionsDue", "CurrentAnswers"],
   streams: [],
   views: []
 }) {}
@@ -116,5 +118,78 @@ it.effect("rejects invalid choice sets before deciding", () =>
     for (const choices of [["one"], ["one", "one"], ["a", "b", "c", "d", "e", "f"]]) {
       yield* Effect.flip(decode({ ...input, question: { itemId: "q", options: choices } }))
     }
+  })
+)
+
+it.effect("returns only requested answers and resolves ties by append order regardless of revision", () =>
+  Effect.gen(function* () {
+    const services = yield* Layer.build(ReviewMemory)
+    const client = Context.get(services, Question)
+    const api = yield* Effect.provide(Digest.clientInProcess, services)
+    const latest = RecordAnswer.cases.withdrawn.make({ itemId: "q" })
+    yield* client.import(
+      Question.ref("q"),
+      [
+        AnswerRecorded.make({ answer: reminder, recordedAt: 100, revision: 9 }),
+        AnswerRecorded.make({ answer: latest, recordedAt: 100, revision: 2 }),
+        AnswerRecorded.make({ answer: reminder, recordedAt: 50, revision: 10 })
+      ],
+      { commandId: "rows" }
+    )
+    yield* client.import(
+      Question.ref("other"),
+      [AnswerRecorded.make({ answer: choice("other", "keep"), recordedAt: 200, revision: 1 })],
+      { commandId: "other" }
+    )
+    const result = yield* api.CurrentAnswers({ itemIds: ["q", "missing", "q"] })
+    expect(HashMap.size(result)).toBe(1)
+    expect(HashMap.get(result, "q")).toEqual(O.some({ answer: latest, recordedAt: 100, revision: 2 }))
+    const empty = yield* api.CurrentAnswers({ itemIds: [] })
+    expect(HashMap.isEmpty(empty)).toBe(true)
+  })
+)
+
+it.effect("refuses mismatched imports before returning answers or digest membership", () =>
+  Effect.gen(function* () {
+    const services = yield* Layer.build(ReviewMemory)
+    const client = Context.get(services, Question)
+    const api = yield* Effect.provide(Digest.clientInProcess, services)
+    const today = yield* day("2028-02-29")
+    yield* client.import(
+      Question.ref("q"),
+      [AnswerRecorded.make({ answer: choice("private", "move"), recordedAt: 100, revision: 1 })],
+      { commandId: "misplaced" }
+    )
+    const itemIds = ["q"]
+    const answers = yield* Effect.flip(api.CurrentAnswers({ itemIds }))
+    const digest = yield* Effect.flip(api.QuestionsDue({ itemIds, today }))
+    for (const error of [answers, digest]) {
+      expect(error).toMatchObject({ _tag: "AnswerStreamMismatch", itemId: "q" })
+      expect(String(error)).not.toContain("private")
+    }
+  })
+)
+
+it.effect("round-trips deferred answers and optional notes through the current answers query", () =>
+  Effect.gen(function* () {
+    const services = yield* Layer.build(ReviewMemory)
+    const client = Context.get(services, Question)
+    const api = yield* Effect.provide(Digest.clientInProcess, services)
+    const resurfaceOn = yield* day("2028-02-29")
+    const pending = RecordAnswer.cases["pending-on-client"].make({
+      itemId: "q",
+      note: O.some("café\nnext"),
+      resurfaceOn
+    })
+    yield* client.send(command(pending, 50))
+    const other = choice("other", "move")
+    yield* client.send(AnswerQuestion.make({ question: { itemId: "other", options }, answer: other, recordedAt: 90 }))
+    const result = yield* api.CurrentAnswers({ itemIds: ["other", "q", "q"] })
+    const schema = O.getOrThrow(O.fromUndefinedOr(CurrentAnswers.definition.success))
+    const encoded = yield* S.encodeEffect(schema)(result)
+    const decoded = yield* S.decodeEffect(schema)(encoded)
+    expect(HashMap.size(decoded)).toBe(2)
+    expect(HashMap.get(decoded, "q")).toEqual(O.some({ answer: pending, recordedAt: 50, revision: 1 }))
+    expect(HashMap.get(decoded, "other")).toEqual(O.some({ answer: other, recordedAt: 90, revision: 1 }))
   })
 )
