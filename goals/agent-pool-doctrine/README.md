@@ -52,7 +52,8 @@ Keep the Cursor pool bounded with a committed deny list and reusable launch reci
 15. [R18](./history/2026-12-24-one-hour-default.md) sets the one-hour default for questions that are
     easy to undo, and the question before 50 helpers.
 16. [R19](./history/2026-12-25-owners-merge.md) has owners merge their own PRs, limits what holds a merge from
-    review round 3, and says when the orchestrator is woken.
+    review round 3, and says when the orchestrator is woken. Its first ruling is amended: the orchestrator
+    [merges every ready PR](./decisions/2026-12-30-orchestrator-merges-ready-prs.md).
 17. The source exploration's [brief](./research/cursor-agent-pool/BRIEF.md) and
     [decisions](./research/cursor-agent-pool/DECISIONS.md) D1–D22. The
     [archived packet](https://github.com/beep-effect/beep-effect-goals-archive/tree/main/explorations/cursor-agent-pool)

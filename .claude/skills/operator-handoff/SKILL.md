@@ -43,9 +43,8 @@ Do these in order, without asking the operator anything:
    header) are steps 5, 4 and 7 below; run them once, from here.
 3. If the gate clone's CLI fails to load a module after main moved, run
    `bun install --frozen-lockfile` there first.
-4. Restore PR watches with `watch_pull_request` for the merges this role
-   owns. When a watch update shows the gate is met, the
-   orchestrator runs `bun run beep pr merge <pr> --head <sha>` directly.
+4. Restore PR watches with `watch_pull_request` for every open PR, and merge
+   each ready one as the orchestrate skill's "Keep merging" section says.
    Never schedule a merge or poll for readiness.
    - `list_scheduled_tasks` covers the project, including wakes still bound
      to the predecessor’s thread. For each pending one-time wake the
@@ -64,8 +63,8 @@ Do these in order, without asking the operator anything:
    Never resume a dormant Codex or Claude Desktop task to deliver a message.
 6. Work the "Next actions" list. The standing loop is the orchestrate
    skill's "Run" section: declare one `unblocks-main` PR per main red episode,
-   unblock stuck PRs, merge the PRs no owner can merge, relay the operator's
-   answers and retire lanes. Owners handle their own threads, reds and merges.
+   unblock stuck PRs, merge every ready PR, relay the operator's answers and
+   retire lanes. Owners handle their own threads, reds and conflicts.
 7. Update the holder in `HANDOFF.md` by hand and set its `Holder thread:`
    line to this session's T3 thread link, then
    give the operator a five-line status: role claimed, open PRs by owner,
@@ -81,7 +80,8 @@ successor's claim appears.
 
 1. Record each watched PR, its owner, head SHA and pending
    condition in the handoff. Include detached non-merge job IDs and each
-   one-time wake’s task ID and deadline.
+   one-time wake’s task ID and deadline. Stop every merge that still waits in
+   the background and list its PR and head: it never reads who holds the role.
 2. Update `HANDOFF.md` by hand in
    [the template's format](../orchestrate/HANDOFF.template.md). Record holder,
    rulings, `bun run beep pr list` output, register, journal pointer,
