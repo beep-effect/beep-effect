@@ -1562,7 +1562,8 @@ const cloneInode: {
         return [nextState, inode] as const
       }),
       Directory: Effect.fn("Volume.cloneDirectory")(function* (source: DirectoryInode) {
-        let [nextState, inode] = yield* createDirectory(state)
+        const [createdState, inode] = yield* createDirectory(state)
+        let nextState = createdState
         const children = A.sort(source.entries, InodeNameOrder)
         for (const [name, childInode] of children) {
           const child = yield* getInode(nextState, childInode, method, path)
@@ -2912,13 +2913,16 @@ const makeTempFileWithMethod: {
     yield* validateTemporaryFragment(method, "suffix", suffix)
     return yield* volume.mutateInterruptibly((state) =>
       Effect.gen(function* () {
-        let [nextState, directory] = yield* allocateTempDirectory(state, method, options?.directory ?? TEMP_DIR, prefix)
-        const [allocatedState, token] = allocateTemporaryToken(nextState)
-        nextState = allocatedState
+        const [directoryState, directory] = yield* allocateTempDirectory(
+          state,
+          method,
+          options?.directory ?? TEMP_DIR,
+          prefix
+        )
+        const [allocatedState, token] = allocateTemporaryToken(directoryState)
         const name = `${token}${suffix}`
-        const [createdState, inode] = yield* createFile(nextState)
-        nextState = createdState
-        nextState = yield* linkInode(nextState, directory.inode, name, inode, method)
+        const [createdState, inode] = yield* createFile(allocatedState)
+        const nextState = yield* linkInode(createdState, directory.inode, name, inode, method)
         const path = childPath(directory.path, name)
         return transitionResult(nextState, path, [{ _tag: "Create", path }])
       }).pipe(Effect.mapError(withOperationError(method, options?.directory ?? TEMP_DIR)))

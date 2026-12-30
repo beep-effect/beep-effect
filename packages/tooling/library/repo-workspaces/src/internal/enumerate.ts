@@ -111,7 +111,7 @@ export const EnumerationFailureKind = LiteralKit([
 export type EnumerationFailureKind = typeof EnumerationFailureKind.Type
 
 const plainFailureCaseNoDefault = <const Kind extends EnumerationFailureKind>(kind: S.Literal<Kind>) => {
-  const identifier: string = `EnumerationFailure.${kind.literal}`
+  const identifier = `EnumerationFailure.${kind.literal}`
   return S.Struct({
     kind: kind.pipe(
       $I.annoteKey("EnumerationFailure.kind", { description: "The existing caller-visible failure reason." })

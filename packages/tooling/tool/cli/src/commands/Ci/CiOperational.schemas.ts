@@ -346,7 +346,7 @@ export const ciOperationalPatterns = CiOperationalPatterns.make({
  * @category constants
  * @since 0.0.0
  */
-export const heavyDocsOnlyPattern: RegExp = new RegExp(
+export const heavyDocsOnlyPattern = new RegExp(
   `^(?!${ciOperationalPatterns.codeRoots})(?:${ciOperationalPatterns.goals}|.*(?:${ciOperationalPatterns.docs}))`,
   "u"
 )

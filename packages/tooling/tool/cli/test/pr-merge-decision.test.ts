@@ -519,9 +519,7 @@ describe("pr merge shadowed required checks (#3133)", () => {
     const decision = decide(shadowRead())
     expect(holdReason(decision)).toBe("required-shadowed")
     expect(renderMergeGateDecision(decision)).toBe(
-      `#${pullFixture.number} HOLD required-shadowed: required context(s) the ruleset reads as expected: ` +
-        `Heavy / Check, Heavy / Docgen, Heavy / Doctest passed only in check suite ${ADMITTED_SUITE}, ${replaced}; ` +
-        SHADOWED_REQUIRED_REMEDY
+      `#${pullFixture.number} HOLD required-shadowed: required context(s) the ruleset reads as expected: Heavy / Check, Heavy / Docgen, Heavy / Doctest passed only in check suite ${ADMITTED_SUITE}, ${replaced}; ${SHADOWED_REQUIRED_REMEDY}`
     )
   })
 
