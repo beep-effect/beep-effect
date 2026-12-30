@@ -1,5 +1,5 @@
 /**
- * Private identity for @beep/lint-rules.
+ * Private identity for lint-rules.
  *
  * @packageDocumentation
  * @since 0.0.0

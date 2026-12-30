@@ -1,5 +1,5 @@
 /**
- * Private identity for @beep/repo-configs.
+ * Private identity for repo-configs.
  *
  * @packageDocumentation
  * @since 0.0.0
