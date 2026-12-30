@@ -14,8 +14,9 @@ import * as S from "effect/Schema"
 
 import type { NextConfig } from "next"
 
-import { $OipWebId } from "@beep/identity/packages"
 import { A } from "@beep/utils"
+
+import { $OipWebId } from "../../internal/OipWebId.ts"
 
 const $I = $OipWebId.create("next/security/index")
 
