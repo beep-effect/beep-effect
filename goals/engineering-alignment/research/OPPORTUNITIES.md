@@ -79,3 +79,12 @@ The projection subscribes only to judgments. Waiting for the lock did
 not establish that it had processed the previous judgment. The host now
 waits on the last judgment in each batch. Keep the single-stream cold
 rebuild case in the journal tests. A prior query can mask the race.
+
+## 2026-12-29 · Five choices exceed the default symbolic list range
+
+The Question proof tried lengths two through four when the option array
+allowed two through five. Splitting the same range into two through four
+and exactly five lets the verifier check both branches. Keep the concrete
+search alongside the proof. Generated uppercase choice IDs fail the real
+lowercase schema and the solver cannot construct every calendar day.
+A passing symbolic result alone does not verify executable examples.

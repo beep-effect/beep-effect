@@ -9,6 +9,9 @@
   },
   "references": [
     {
+      "path": "../../foundation/modeling/schema/tsconfig.json"
+    },
+    {
       "path": "../contract/tsconfig.json"
     }
   ]

@@ -54,6 +54,7 @@
     "test:integration": "bun run beep:test:integration"
   },
   "dependencies": {
+    "@beep/schema": "workspace:^",
     "effect": "catalog:"
   },
   "devDependencies": {
