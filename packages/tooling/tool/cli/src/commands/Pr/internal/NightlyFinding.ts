@@ -1,11 +1,15 @@
 import * as A from "effect/Array"
 import * as Effect from "effect/Effect"
+import * as MutableHashSet from "effect/MutableHashSet"
 import * as O from "effect/Option"
 import * as P from "effect/Predicate"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { ForbiddenWrite } from "../../../internal/quality/LockReplay.schema.ts"
+import { GitHubClient } from "@beep/github/GitHubClient"
+import { Repo } from "@beep/github/Repo"
+
+import { ForbiddenWrite } from "../../../internal/github/LockReplay.schema.ts"
 import { PrError } from "../Pr.errors.ts"
 
 const issue = S.Struct({
@@ -16,7 +20,8 @@ const issue = S.Struct({
   body: S.NullOr(S.String),
   pull_request: S.optionalKey(S.Unknown)
 })
-const decodeIssues = S.decodeUnknownEffect(S.Array(issue))
+const issuePage = S.Array(issue)
+const decodeIssues = S.decodeUnknownEffect(issuePage)
 const revision = S.String.check(S.isPattern(/^[0-9a-f]{40}$/u))
 const finding = S.Struct({
   model: S.Literal("ReviewBatch"),
@@ -35,6 +40,30 @@ const recordIn = (body: string) => {
   if (!P.isTupleOf(lines, 3) || lines[0] !== "json" || lines[2] !== "") return O.none()
   return decodeRecord(lines[1])
 }
+
+const findingsOnPage = Effect.fn("Pr.findingsOnPage")(function* (issues: typeof issuePage.Type) {
+  const candidates = A.filter(
+    issues,
+    (entry) =>
+      entry.user.login === "github-actions[bot]" &&
+      entry.state === "open" &&
+      !P.hasProperty(entry, "pull_request") &&
+      (Str.startsWith(entry.title, prefix) || Str.includes(entry.body ?? "", '"ReviewBatch.NoWritesAfterLock"'))
+  )
+  return yield* Effect.forEach(
+    candidates,
+    Effect.fnUntraced(function* (entry) {
+      const record = recordIn(entry.body ?? "")
+      if (O.isNone(record) || entry.title !== `${prefix} ${record.value.rule} at ${record.value.revision}`) {
+        return yield* PrError.make({
+          message: `Cannot verify nightly model finding #${entry.number}. Check the recorded revision and replay evidence.`
+        })
+      }
+      return { number: entry.number, ...record.value }
+    }),
+    { concurrency: 1 }
+  )
+})
 
 /**
  * Read open nightly records from a GitHub issues response and refuse malformed bot findings.
@@ -59,24 +88,63 @@ export const nightlyFindings = Effect.fn("Pr.nightlyFindings")(function* (respon
   const issues = yield* decodeIssues(response).pipe(
     Effect.mapError(() => PrError.make({ message: "Cannot determine open nightly findings from the GitHub response." }))
   )
-  const candidates = A.filter(
-    issues,
-    (entry) =>
-      entry.user.login === "github-actions[bot]" &&
-      entry.state === "open" &&
-      !P.hasProperty(entry, "pull_request") &&
-      (Str.startsWith(entry.title, prefix) || Str.includes(entry.body ?? "", '"ReviewBatch.NoWritesAfterLock"'))
-  )
-  return yield* Effect.forEach(
-    candidates,
-    Effect.fnUntraced(function* (entry) {
-      const record = recordIn(entry.body ?? "")
-      if (O.isNone(record) || entry.title !== `${prefix} ${record.value.rule} at ${record.value.revision}`) {
-        return yield* PrError.make({
-          message: `Cannot verify nightly model finding #${entry.number}. Check the recorded revision and replay evidence.`
-        })
+  return yield* findingsOnPage(issues)
+})
+
+/**
+ * Read the repository's nightly findings afresh for each merge decision.
+ *
+ * **Details**
+ *
+ * Including closed issues keeps page offsets stable when a repair closes a
+ * finding during the read. Only open records participate in the decision.
+ *
+ * **Example** (Prepare a fresh read)
+ *
+ * ```ts
+ * import { readNightlyFindings } from "@beep/repo-cli/commands/Pr/internal/NightlyFinding"
+ * import * as Effect from "effect/Effect"
+ *
+ * console.log(Effect.isEffect(readNightlyFindings())) // true
+ * ```
+ *
+ * @category queries
+ */
+export const readNightlyFindings = Effect.fn("Pr.readNightlyFindings")(function* () {
+  const client = yield* GitHubClient
+  const { owner, repo } = yield* Repo
+  const seen = MutableHashSet.empty<number>()
+  const records = A.empty<typeof finding.Type & { readonly number: number }>()
+  const perPage = 100
+  for (let page = 1; ; page++) {
+    const rows = yield* client
+      .requestDecoded(
+        "GET /repos/{owner}/{repo}/issues",
+        {
+          owner,
+          repo,
+          creator: "github-actions[bot]",
+          state: "all",
+          sort: "created",
+          direction: "asc",
+          per_page: perPage,
+          page
+        },
+        issuePage
+      )
+      .pipe(
+        Effect.mapError((error) =>
+          PrError.make({ message: `Cannot read nightly findings page ${page}: ${error.message}` })
+        )
+      )
+    for (const row of rows) {
+      if (MutableHashSet.has(seen, row.number)) {
+        return yield* PrError.make({ message: `Repeated issue #${row.number} while reading nightly findings.` })
       }
-      return { number: entry.number, ...record.value }
-    })
-  )
+      MutableHashSet.add(seen, row.number)
+    }
+    const findings = yield* findingsOnPage(rows)
+    records.push(...findings)
+    if (rows.length < perPage) return records
+  }
 })

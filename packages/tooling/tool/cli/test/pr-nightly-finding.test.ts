@@ -1,9 +1,13 @@
 import { expect, it } from "@effect/vitest"
+import * as A from "effect/Array"
 import * as Effect from "effect/Effect"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { nightlyFindings } from "@beep/repo-cli/commands/Pr/internal/NightlyFinding"
+import { nightlyFindings, readNightlyFindings } from "@beep/repo-cli/commands/Pr/internal/NightlyFinding"
+
+import type { RestReply } from "./support/RestRoutes.ts"
+import { provideBuilt, restRoutes } from "./support/RestRoutes.ts"
 
 const revision = Str.repeat("a", 40)
 const verdict = (recordedAt: number) => ({
@@ -79,6 +83,44 @@ it.effect("fails the entire read if either trace or the input identities are inv
         nightlyFindings([issue, { ...issue, number: 9, body: body({ ...finding, ...change }) }])
       )
       expect(error.message).toContain("#9")
+    }
+  })
+)
+
+const firstPage = A.makeBy(100, (index) => ({ ...issue, number: index + 100, state: "closed" }))
+
+it.effect("reads beyond a full page and observes a new finding on the second decision", () =>
+  Effect.gen(function* () {
+    const transport = restRoutes((url): RestReply => {
+      if (url.searchParams.get("page") === "1") return { json: firstPage, next: true }
+      return { json: transport.calls.length === 2 ? [] : [issue] }
+    })
+    const read = readNightlyFindings().pipe(provideBuilt(transport.layer))
+    const before = yield* read
+    const after = yield* read
+    expect(before).toEqual([])
+    expect(after).toEqual([{ number: 7, ...finding }])
+    expect(A.map(transport.calls, (url) => url.searchParams.get("page"))).toEqual(["1", "2", "1", "2"])
+    for (const url of transport.calls) {
+      expect(url.pathname).toBe("/repos/example/repo/issues")
+      expect(url.searchParams.get("creator")).toBe("github-actions[bot]")
+      expect(url.searchParams.get("state")).toBe("all")
+      expect(url.searchParams.get("direction")).toBe("asc")
+      expect(url.searchParams.get("sort")).toBe("created")
+      expect(url.searchParams.get("per_page")).toBe("100")
+    }
+  })
+)
+
+it.effect("refuses a failed, malformed or repeated second page instead of clearing the first", () =>
+  Effect.gen(function* () {
+    for (const reply of [{ json: { message: "Unavailable" }, status: 503 }, { json: {} }, { json: firstPage }]) {
+      const transport = restRoutes((url) =>
+        url.searchParams.get("page") === "1" ? { json: firstPage, next: true } : reply
+      )
+      const error = yield* readNightlyFindings().pipe(provideBuilt(transport.layer), Effect.flip)
+      expect(error._tag).toBe("PrError")
+      expect(transport.calls).toHaveLength(2)
     }
   })
 )

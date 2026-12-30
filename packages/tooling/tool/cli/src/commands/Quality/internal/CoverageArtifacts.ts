@@ -39,7 +39,7 @@ import { runCaptured } from "@beep/repo-cli-kit/process/index"
 import { sha256Hex } from "@beep/repo-utils/Sha256Hex"
 import * as O from "@beep/utils/Option"
 
-import { ForbiddenWrite } from "../../../internal/quality/LockReplay.schema.ts"
+import { ForbiddenWrite } from "../../../internal/github/LockReplay.schema.ts"
 import { QualityTaskConfigurationError } from "../Quality.errors.ts"
 import type { CoverageProducerCompareOptions, CoverageProducerWriteOptions } from "./CoverageArtifacts.schemas.ts"
 import {
