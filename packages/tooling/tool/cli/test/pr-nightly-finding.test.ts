@@ -24,18 +24,22 @@ const finding = {
   original,
   replay: original
 }
-const encode = S.encodeSync(S.fromJsonString(S.Unknown))
-const body = (value: unknown) => `Replay instructions\n\n\`\`\`json\n${encode(value)}\n\`\`\``
-const issue = {
-  number: 7,
-  state: "open",
-  user: { login: "github-actions[bot]" },
-  title: `Nightly model violation: ${finding.rule} at ${revision}`,
-  body: body(finding)
-}
+const encode = S.encodeEffect(S.fromJsonString(S.Unknown))
+const body = (value: unknown) =>
+  Effect.map(encode(value), (json) => `Replay instructions\n\n\`\`\`json\n${json}\n\`\`\``)
+const makeIssue = Effect.gen(function* () {
+  return {
+    number: 7,
+    state: "open",
+    user: { login: "github-actions[bot]" },
+    title: `Nightly model violation: ${finding.rule} at ${revision}`,
+    body: yield* body(finding)
+  }
+})
 
 it.effect("keeps each open bot finding and ignores unrelated issues, imitations, closed records and PRs", () =>
   Effect.gen(function* () {
+    const issue = yield* makeIssue
     const records = yield* nightlyFindings([
       issue,
       { ...issue, number: 8 },
@@ -53,12 +57,16 @@ it.effect("keeps each open bot finding and ignores unrelated issues, imitations,
 
 it.effect("refuses incomplete pages, missing evidence and mismatched or ambiguous records", () =>
   Effect.gen(function* () {
+    const issue = yield* makeIssue
     for (const invalid of [
       null,
       {},
       [{}],
       [{ ...issue, user: null }],
       [{ ...issue, body: null }],
+      [{ ...issue, body: Str.replace(issue.body, "json", "text") }],
+      [{ ...issue, body: Str.replace(issue.body, "json", "json\n") }],
+      [{ ...issue, body: Str.replace(issue.body, "}\n", "}\ntrailing") }],
       [{ ...issue, body: Str.repeat(issue.body, 2) }],
       [{ ...issue, title: "Renamed finding" }],
       [{ ...issue, title: `${issue.title} edited` }]
@@ -71,6 +79,7 @@ it.effect("refuses incomplete pages, missing evidence and mismatched or ambiguou
 
 it.effect("fails the entire read if either trace or the input identities are invalid", () =>
   Effect.gen(function* () {
+    const issue = yield* makeIssue
     for (const change of [
       { inputs: [revision] },
       { inputs: [revision, revision, "HEAD"] },
@@ -80,17 +89,20 @@ it.effect("fails the entire read if either trace or the input identities are inv
       { extra: true }
     ]) {
       const error = yield* Effect.flip(
-        nightlyFindings([issue, { ...issue, number: 9, body: body({ ...finding, ...change }) }])
+        nightlyFindings([issue, { ...issue, number: 9, body: yield* body({ ...finding, ...change }) }])
       )
       expect(error.message).toContain("#9")
     }
   })
 )
 
-const firstPage = A.makeBy(100, (index) => ({ ...issue, number: index + 100, state: "closed" }))
+const closedPage = (issue: Effect.Success<typeof makeIssue>) =>
+  A.makeBy(100, (index) => ({ ...issue, number: index + 100, state: "closed" }))
 
 it.effect("reads beyond a full page and observes a new finding on the second decision", () =>
   Effect.gen(function* () {
+    const issue = yield* makeIssue
+    const firstPage = closedPage(issue)
     const transport = restRoutes((url): RestReply => {
       if (url.searchParams.get("page") === "1") return { json: firstPage, next: true }
       return { json: transport.calls.length === 2 ? [] : [issue] }
@@ -114,6 +126,8 @@ it.effect("reads beyond a full page and observes a new finding on the second dec
 
 it.effect("refuses a failed, malformed or repeated second page instead of clearing the first", () =>
   Effect.gen(function* () {
+    const issue = yield* makeIssue
+    const firstPage = closedPage(issue)
     for (const reply of [{ json: { message: "Unavailable" }, status: 503 }, { json: {} }, { json: firstPage }]) {
       const transport = restRoutes((url) =>
         url.searchParams.get("page") === "1" ? { json: firstPage, next: true } : reply
