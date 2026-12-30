@@ -16,6 +16,34 @@ const incompleteEdge = (graph: DependencyGraph) => {
   )
 }
 
+const workspaceOwner = (graph: DependencyGraph, file: string) => {
+  if (Str.endsWith(file, "/package.json") || A.contains(Str.split(file, "/"), "..")) return O.none()
+  const owners = A.filter(graph.packages, (pkg) => !pkg.isRootWorkspace && Str.startsWith(file, `${pkg.relativePath}/`))
+  return owners.length === 1 ? A.head(owners) : O.none()
+}
+
+const uncertainScope = (graph: DependencyGraph, files: ReadonlyArray<string>) => {
+  if (A.isReadonlyArrayEmpty(files)) return O.some("No changed paths supplied")
+  if (A.dedupe(graph.names).length !== graph.packages.length) return O.some("Duplicate workspace names")
+  const incomplete = incompleteEdge(graph)
+  if (O.isSome(incomplete)) return O.some(`Incomplete workspace dependencies in ${incomplete.value.name}`)
+  return O.none<string>()
+}
+
+const impactPath = Effect.fn("Pr.impactPath")(function* (
+  graph: DependencyGraph,
+  roots: A.NonEmptyReadonlyArray<string>,
+  owner: string
+) {
+  for (const root of roots) {
+    const consumer = yield* graph.dependencyPath(owner, root)
+    if (O.isSome(consumer)) return O.some(A.join(consumer.value, " -> "))
+    const input = yield* graph.dependencyPath(root, owner)
+    if (O.isSome(input)) return O.some(A.join(input.value, " -> "))
+  }
+  return O.none<string>()
+})
+
 /**
  * Explain the first change that prevents ruling out a nightly violation.
  *
@@ -46,30 +74,13 @@ export const modelImpact = Effect.fn("Pr.modelImpact")(function* (
   roots: A.NonEmptyReadonlyArray<string>,
   files: ReadonlyArray<string>
 ) {
-  if (A.isReadonlyArrayEmpty(files)) return O.some("No changed paths supplied")
-  if (A.dedupe(graph.names).length !== graph.packages.length) return O.some("Duplicate workspace names")
-  const incomplete = incompleteEdge(graph)
-  if (O.isSome(incomplete)) return O.some(`Incomplete workspace dependencies in ${incomplete.value.name}`)
+  const uncertainty = uncertainScope(graph, files)
+  if (O.isSome(uncertainty)) return uncertainty
   for (const file of files) {
-    const owners = A.filter(
-      graph.packages,
-      (pkg) => !pkg.isRootWorkspace && Str.startsWith(file, `${pkg.relativePath}/`)
-    )
-    if (
-      !A.isReadonlyArrayNonEmpty(owners) ||
-      owners.length !== 1 ||
-      Str.endsWith(file, "/package.json") ||
-      A.contains(Str.split(file, "/"), "..")
-    ) {
-      return O.some(`Uncertain model impact: ${file}`)
-    }
-    const owner = A.headNonEmpty(owners)
-    for (const root of roots) {
-      const consumer = yield* graph.dependencyPath(owner.name, root)
-      if (O.isSome(consumer)) return O.some(`${file}: ${A.join(consumer.value, " -> ")}`)
-      const input = yield* graph.dependencyPath(root, owner.name)
-      if (O.isSome(input)) return O.some(`${file}: ${A.join(input.value, " -> ")}`)
-    }
+    const owner = workspaceOwner(graph, file)
+    if (O.isNone(owner)) return O.some(`Uncertain model impact: ${file}`)
+    const path = yield* impactPath(graph, roots, owner.value.name)
+    if (O.isSome(path)) return O.some(`${file}: ${path.value}`)
   }
   return O.none<string>()
 })
