@@ -2057,6 +2057,155 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
       return Exit.match(exit, { onSuccess: (run) => `ran ${A.length(run.actualTestFiles)}`, onFailure: Cause.pretty })
     })
 
+    const modelReports = [
+      {
+        owner: "matters",
+        files: [
+          {
+            file: "Authorize.search.test.ts",
+            titles: ["checks both namespaces for every pair of two-matter staffing subsets"]
+          }
+        ]
+      },
+      {
+        owner: "review",
+        files: [
+          {
+            file: "Batch.prove.test.ts",
+            titles: [
+              "proves a batch must have a verdict before locking and cannot change after locking",
+              "finds the shortest write after lock when the verdict guard is missing",
+              "checks both rules with the native engine and exposes the missing guard"
+            ]
+          },
+          {
+            file: "ReviewBatch.test.ts",
+            titles: [
+              "proves revision maxima and safe allocation with one prior counter",
+              "proves lock safety independently of the pure revision operations",
+              "reaches all outcomes except revision exhaustion from an empty sitting in three commands"
+            ]
+          },
+          {
+            file: "Question.search.test.ts",
+            titles: [
+              "checks every choice at both timestamps in three-step histories, including ties and late arrivals",
+              "proves the revision bounds across all allowed option counts"
+            ]
+          }
+        ]
+      }
+    ]
+    for (const { owner, files } of modelReports) {
+      it.effect(`requires each ${owner} model assertion even when all files pass`, () =>
+        Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem
+          const path = yield* Path.Path
+          const root = yield* fs.makeTempDirectoryScoped({ prefix: "model-assertions-" })
+          const packagePath = `packages/${owner}/domain`
+          const directory = path.join(root, packagePath, "coverage")
+          yield* fs.makeDirectory(directory, { recursive: true })
+          yield* fs.writeFileString(path.join(directory, "coverage-final.json"), "{}")
+          const selection = CoverageProducerPackage.make({
+            packageName: `@beep/${owner}-domain`,
+            packagePath,
+            expectedTestFiles: A.map(files, ({ file }) => `${packagePath}/test/${file}`),
+            testReportPath: "coverage/unit-results.json",
+            testRuntime: "node",
+            testRuntimeVersion: "22.22.3"
+          })
+          const check = Effect.fnUntraced(function* (skipped?: string) {
+            const testResults = A.map(files, ({ file, titles }) => ({
+              name: path.join(root, packagePath, "test", file),
+              status: "passed",
+              assertionResults: A.map(titles, (title) => ({ title, status: title === skipped ? "pending" : "passed" }))
+            }))
+            const results = yield* encode({ success: true, numFailedTests: 0, numFailedTestSuites: 0, testResults })
+            yield* fs.writeFileString(path.join(directory, "unit-results.json"), results)
+            return yield* verifyCoverageInvocationRun(root, selection).pipe(
+              Effect.match({ onFailure: (error) => error.message, onSuccess: () => "accepted" })
+            )
+          })
+          const complete = yield* check()
+          expect(complete).toBe("accepted")
+          for (const title of A.flatMap(files, (entry) => entry.titles)) {
+            const failure = yield* check(title)
+            expect(failure).toContain(title)
+          }
+        })
+      )
+    }
+
+    it.effect("requires the Docket proof and search even when the suite passed", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem
+        const path = yield* Path.Path
+        const root = yield* fs.makeTempDirectoryScoped({ prefix: "model-results-" })
+        const packagePath = "packages/intake/domain"
+        const file = `${packagePath}/test/Docket.test.ts`
+        const directory = path.join(root, packagePath, "coverage")
+        yield* fs.makeDirectory(directory, { recursive: true })
+        yield* fs.writeFileString(path.join(directory, "coverage-final.json"), "{}")
+        const selection = CoverageProducerPackage.make({
+          packageName: "@beep/intake-domain",
+          packagePath,
+          expectedTestFiles: [file],
+          testReportPath: "coverage/unit-results.json",
+          testRuntime: "node",
+          testRuntimeVersion: "22.22.3"
+        })
+        const proof = {
+          title: "proves completed messages cannot change and every attempt leaves the initial state",
+          status: "passed"
+        }
+        const search = { title: "reaches both events and rejection within three attempts", status: "passed" }
+        const check = Effect.fnUntraced(function* (assertionResults?: ReadonlyArray<typeof proof>) {
+          const results = yield* encode({
+            success: true,
+            numFailedTests: 0,
+            numFailedTestSuites: 0,
+            testResults: [{ name: path.join(root, file), status: "passed", assertionResults }]
+          })
+          yield* fs.writeFileString(path.join(directory, "unit-results.json"), results)
+          return yield* Effect.exit(verifyCoverageInvocationRun(root, selection))
+        })
+        const complete = yield* check([proof, search])
+        const skipped = yield* check([search, { ...proof, status: "pending" }])
+        const missing = yield* check([proof])
+        const noAssertions = yield* check()
+        const duplicate = yield* check([proof, search, search])
+        expect(Exit.isSuccess(complete)).toBe(true)
+        expect(Exit.isFailure(skipped)).toBe(true)
+        expect(Exit.isFailure(missing)).toBe(true)
+        expect(Exit.isFailure(noAssertions)).toBe(true)
+        expect(Exit.isFailure(duplicate)).toBe(true)
+        const empty = yield* encode({ success: true, numFailedTests: 0, numFailedTestSuites: 0, testResults: [] })
+        yield* fs.writeFileString(path.join(directory, "unit-results.json"), empty)
+        const omitted = yield* Effect.exit(verifyCoverageInvocationRun(root, selection))
+        const removed = yield* Effect.exit(
+          verifyCoverageInvocationRun(
+            root,
+            CoverageProducerPackage.make({
+              ...selection,
+              expectedTestFiles: []
+            })
+          )
+        )
+        const otherShard = yield* Effect.exit(
+          verifyCoverageInvocationRun(
+            root,
+            CoverageProducerPackage.make({
+              ...selection,
+              shard: { index: 2, total: 2 }
+            })
+          )
+        )
+        expect(Exit.isFailure(omitted)).toBe(true)
+        expect(Exit.isFailure(removed)).toBe(true)
+        expect(Exit.isSuccess(otherShard)).toBe(true)
+      })
+    )
+
     it.effect("accepts a shard that ran exactly its slice and left coverage data", () =>
       Effect.gen(function* () {
         const outcome = yield* verify(A.take(listed, 2), true)

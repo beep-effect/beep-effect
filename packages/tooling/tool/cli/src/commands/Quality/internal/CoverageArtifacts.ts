@@ -11,6 +11,7 @@ import * as Effect from "effect/Effect"
 import * as FileSystem from "effect/FileSystem"
 import * as Order from "effect/Order"
 import * as Path from "effect/Path"
+import * as P from "effect/Predicate"
 import * as R from "effect/Record"
 import * as Result from "effect/Result"
 import * as S from "effect/Schema"
@@ -81,16 +82,62 @@ const decodeRaw = S.decodeUnknownEffect(S.fromJsonString(S.Record(S.String, Cove
 const ManifestJson = S.fromJsonString(CoverageProducerManifest)
 const encodeManifest = S.encodeEffect(ManifestJson)
 const decodeManifest = S.decodeUnknownEffect(ManifestJson, { onExcessProperty: "error" })
-const decodeResults = S.decodeUnknownEffect(
-  S.fromJsonString(
-    S.Struct({
-      success: S.tag(true),
-      numFailedTests: S.tag(0),
-      numFailedTestSuites: S.tag(0),
-      testResults: S.Array(S.Struct({ name: S.NonEmptyString, status: S.tag("passed") }))
-    })
-  )
+const modelObligations = [
+  {
+    owner: "@beep/intake-domain",
+    file: "packages/intake/domain/test/Docket.test.ts",
+    titles: [
+      "proves completed messages cannot change and every attempt leaves the initial state",
+      "reaches both events and rejection within three attempts"
+    ]
+  },
+  {
+    owner: "@beep/matters-domain",
+    file: "packages/matters/domain/test/Authorize.search.test.ts",
+    titles: ["checks both namespaces for every pair of two-matter staffing subsets"]
+  },
+  {
+    owner: "@beep/review-domain",
+    file: "packages/review/domain/test/Batch.prove.test.ts",
+    titles: [
+      "proves a batch must have a verdict before locking and cannot change after locking",
+      "finds the shortest write after lock when the verdict guard is missing",
+      "checks both rules with the native engine and exposes the missing guard"
+    ]
+  },
+  {
+    owner: "@beep/review-domain",
+    file: "packages/review/domain/test/ReviewBatch.test.ts",
+    titles: [
+      "proves revision maxima and safe allocation with one prior counter",
+      "proves lock safety independently of the pure revision operations",
+      "reaches all outcomes except revision exhaustion from an empty sitting in three commands"
+    ]
+  },
+  {
+    owner: "@beep/review-domain",
+    file: "packages/review/domain/test/Question.search.test.ts",
+    titles: [
+      "checks every choice at both timestamps in three-step histories, including ties and late arrivals",
+      "proves the revision bounds across all allowed option counts"
+    ]
+  }
+]
+const UnitResults = S.fromJsonString(
+  S.Struct({
+    success: S.tag(true),
+    numFailedTests: S.tag(0),
+    numFailedTestSuites: S.tag(0),
+    testResults: S.Array(
+      S.Struct({
+        name: S.NonEmptyString,
+        status: S.tag("passed"),
+        assertionResults: S.optionalKey(S.Array(S.Struct({ title: S.String, status: S.String })))
+      })
+    )
+  })
 )
+const decodeResults = S.decodeUnknownEffect(UnitResults)
 const decodeRuntimeReceipt = S.decodeUnknownEffect(S.fromJsonString(CoverageRuntimeReceipt), {
   onExcessProperty: "error"
 })
@@ -552,6 +599,43 @@ const sourceInventory = Effect.fn("CoverageArtifacts.sourceInventory")(function*
   return { reported, unreported }
 })
 
+const verifyModelResults = Effect.fn("CoverageArtifacts.verifyModelResults")(function* (
+  selection: CoverageProducerPackage,
+  files: ReadonlyArray<string>,
+  report: typeof UnitResults.Type
+) {
+  const required = A.filter(modelObligations, ({ owner }) => owner === selection.packageName)
+  const sharded = (selection.shard?.total ?? 1) > 1
+  yield* Effect.forEach(
+    required,
+    Effect.fnUntraced(function* ({ file, titles }) {
+      if (!A.contains(selection.expectedTestFiles, file)) {
+        return yield* configurationError(`Missing model test in unit plan: ${file}`)
+      }
+      const index = A.findFirstIndex(files, (name) => name === file)
+      if (O.isNone(index)) {
+        if (sharded) return
+        return yield* configurationError(`Missing model test result: ${file}`)
+      }
+      yield* verifyModelAssertions(file, titles, report.testResults[index.value]?.assertionResults ?? [])
+    }),
+    { concurrency: 1, discard: true }
+  )
+})
+
+const verifyModelAssertions = Effect.fn("CoverageArtifacts.verifyModelAssertions")(function* (
+  file: string,
+  titles: ReadonlyArray<string>,
+  assertions: NonNullable<(typeof UnitResults.Type)["testResults"][number]["assertionResults"]>
+) {
+  for (const title of titles) {
+    const matches = A.filter(assertions, (assertion) => assertion.title === title)
+    if (!P.isTupleOf(matches, 1) || matches[0].status !== "passed") {
+      return yield* configurationError(`Expected one passing model check in ${file}: ${title}`)
+    }
+  }
+})
+
 const actualTests = Effect.fn("CoverageArtifacts.actualTests")(function* (
   repoRoot: string,
   selection: CoverageProducerPackage
@@ -568,6 +652,7 @@ const actualTests = Effect.fn("CoverageArtifacts.actualTests")(function* (
   if (A.isReadonlyArrayNonEmpty(A.difference(files, selection.expectedTestFiles))) {
     return yield* configurationError(`unexpected executed tests for ${selection.packageName}.`)
   }
+  yield* verifyModelResults(selection, files, report)
   const listed = A.length(selection.expectedTestFiles)
   if (selection.shard !== undefined && selection.shard.total > 1 && listed > 1 && A.length(files) === listed) {
     return yield* configurationError(

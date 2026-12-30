@@ -117,3 +117,11 @@ On #4117 the isolated RPC test passed while the law-practice shard failed
 at `Exit.hasDies`. Running both authority tests with coverage and one worker
 reproduced the failure. Exercise module replacements after another test
 has loaded the consumer and restore each replacement when its test ends.
+
+## 2026-12-29 · Exercise missing assertion lists under coverage
+
+On #4128 the focused tests passed and package verification succeeded, but
+Repo Sanity rejected three string concatenations and Coverage Regression
+found one uncovered branch in `CoverageArtifacts.ts`. Run Oxlint on both
+changed files and the artifact tests with Istanbul coverage. Include a
+passing suite with no assertion list alongside the missing individual checks.
