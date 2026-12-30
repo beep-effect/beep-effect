@@ -20,8 +20,7 @@ import * as Str from "effect/String"
 import * as Command from "effect/cli/Command"
 import * as Flag from "effect/cli/Flag"
 
-import { $RepoCliId } from "@beep/identity/packages"
-
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import { emptyWhenNotFound, resolveWorkstationStateDir } from "../../internal/state/WorkstationState.ts"
 import { OrchestratorError } from "./Orchestrator.errors.ts"
 

@@ -37,9 +37,9 @@ import * as Digest from "effect/crypto/Digest"
 import type { ParseResult } from "oxc-parser"
 import { parseSync } from "oxc-parser"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import { Sha256Hex } from "@beep/schema/Sha256"
 
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import { IdiomHookInput, IdiomHookOutput, IdiomScanSource } from "./IdiomHook.model.ts"
 
 const $I = $RepoCliId.create("commands/IdiomHook/IdiomHook")

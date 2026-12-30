@@ -17,11 +17,11 @@ import * as Path from "effect/Path"
 import * as R from "effect/Record"
 import * as S from "effect/Schema"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import type { RepoManifest } from "@beep/repo-cli-kit/ManifestRead"
 import { LiteralKit } from "@beep/schema"
 import { A, Str } from "@beep/utils"
 
+import { $RepoCliId } from "../../../internal/RepoCliId.ts"
 import { oncePerKey, routePlanRegistry } from "../../Ci/RoutePlanRegistry.service.ts"
 import { QualityTaskConfigurationError } from "../Quality.errors.ts"
 import { discoverWorkspacePackages } from "./QualityArtifactSupport.ts"

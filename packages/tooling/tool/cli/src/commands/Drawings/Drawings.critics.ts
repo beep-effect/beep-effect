@@ -35,7 +35,6 @@ import * as Stream from "effect/Stream"
 import * as ChildProcess from "effect/process/ChildProcess"
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import { PdfTools, PngRequest } from "@beep/pdf-tools"
 import { collectText } from "@beep/repo-cli-kit/process/StepExec"
 import { findRepoRoot } from "@beep/repo-utils/Root"
@@ -43,6 +42,7 @@ import { Sha256Hex } from "@beep/schema"
 import { RenderManifest, sha256Hex } from "@beep/technical-drawing"
 import { A, O, Str } from "@beep/utils"
 
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import type { CriticPackRequest, CriticReport, CriticRoute, CriticRunRequest } from "./Drawings.critics.schemas.ts"
 import {
   CriticClaudeEvent,

@@ -5,10 +5,10 @@
  * @since 0.0.0
  */
 
-export * from "@beep/repo-cli/commands/Quality/CatalogUsage"
-export * from "@beep/repo-cli/commands/Quality/CatalogUsage.schemas"
-export * from "@beep/repo-cli/commands/Quality/CatalogUsage.service"
-export * from "@beep/repo-cli/commands/Quality/Quality.command"
+export * from "../commands/Quality/CatalogUsage.ts"
+export * from "../commands/Quality/CatalogUsage.schemas.ts"
+export * from "../commands/Quality/CatalogUsage.service.ts"
+export * from "../commands/Quality/Quality.command.ts"
 export {
   deriveQualityHostBudget,
   liveQualityConcurrency,
@@ -24,7 +24,7 @@ export {
   resolveQualityConcurrencyPlan,
   TURBO_CONCURRENCY_ENV,
   VITEST_MAX_WORKERS_ENV
-} from "@beep/repo-cli/commands/Quality/Quality.plan"
+} from "../commands/Quality/Quality.plan.ts"
 export {
   GITHUB_CHECK_RUN_REPORT_FILE_NAME,
   GITHUB_CHECK_RUN_REPORT_PREFIX,
@@ -44,8 +44,8 @@ export {
   QualityTaskLaneRunReport,
   QualityTaskName,
   RootAuditMode
-} from "@beep/repo-cli/commands/Quality/Quality.schemas"
-export * from "@beep/repo-cli/commands/Quality/Tasks"
+} from "../commands/Quality/Quality.schemas.ts"
+export * from "../commands/Quality/Tasks.ts"
 export * from "@beep/repo-cli-kit/process/index"
 export {
   failedFallowInvocationMessage,
