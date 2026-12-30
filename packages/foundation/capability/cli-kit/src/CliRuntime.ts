@@ -126,9 +126,7 @@ const isRenderedUserError = (u: unknown): u is CliError.UserError =>
  * console.log(typeof FailureDetails.make) // function
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class FailureDetails extends S.Opaque<FailureDetails, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -208,9 +206,9 @@ export class FailureDetails extends S.Opaque<FailureDetails, { readonly brand: u
      * console.log(render(new Error("invalid configuration"), details)[0]) // prog: invalid configuration
      * ```
      *
-     * @param options - `status: false` leaves off the leading status; `spans` chooses the span trail
+     * - `options` — `status: false` leaves off the leading status. `spans` chooses the span trail
+     *
      * @category utilities
-     * @since 0.0.0
      */
     lines: FailureDetailsLines.pipe(
       $I.annoteKey("FailureDetails.lines", { description: "The lines field of FailureDetails." })
@@ -228,12 +226,10 @@ export class FailureDetails extends S.Opaque<FailureDetails, { readonly brand: u
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace FailureDetails {
   /** The plain, unbranded shape callers pass, so an object literal works.
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof FailureDetails.Encoded
 }
@@ -250,9 +246,7 @@ export declare namespace FailureDetails {
  * console.log(S.is(ReportFailuresOptions)({ exitCode: 2 })) // true
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class ReportFailuresOptions extends S.Opaque<ReportFailuresOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -329,12 +323,10 @@ export class ReportFailuresOptions extends S.Opaque<ReportFailuresOptions, { rea
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace ReportFailuresOptions {
   /** The plain, unbranded shape callers pass, so an object literal works.
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof ReportFailuresOptions.Encoded
 }
@@ -342,9 +334,7 @@ export declare namespace ReportFailuresOptions {
 /**
  * Options for `CliRuntime.main`.
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export interface MainOptions<RP, EP> extends ReportFailuresOptions.Encoded {
   /**
@@ -572,9 +562,7 @@ const validateRunExit = Effect.gen(function* () {
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
- * @public
  * @category services
- * @since 0.0.0
  */
 export abstract class CliRuntime {
   /**
@@ -609,12 +597,12 @@ export abstract class CliRuntime {
    * console.log(lines[0]) // invalid configuration
    * ```
    *
-   * @param error - the squashed failure
-   * @param details - what `render` is told about the failure; accepted so a delegating `render` passes both
+   * - `error` — the squashed failure
+   * - `details` — what `render` is told about the failure. Accepted so a delegating `render` passes both
    *   arguments through unchanged (only `cause` and `isDefect` are read)
-   * @param options - `status: false` leaves off the leading status glyph or `[FAIL]` tag
+   * - `options` — `status: false` leaves off the leading status glyph or `[FAIL]` tag
+   *
    * @category formatting
-   * @since 0.0.0
    */
   static readonly defaultRender: {
     (
@@ -653,9 +641,9 @@ export abstract class CliRuntime {
    * console.log(Effect.isEffect(program)) // true
    * ```
    *
-   * @param options - how to render the failure and which exit codes to use
+   * - `options` — how to render the failure and which exit codes to use
+   *
    * @category error-handling
-   * @since 0.0.0
    */
   static readonly reportFailures =
     (options: ReportFailuresOptions.Encoded = {}) =>
@@ -762,10 +750,10 @@ export abstract class CliRuntime {
    * console.log(Effect.isEffect(program)) // true
    * ```
    *
-   * @param program - the CLI program, usually `Command.run(root, { version })`
-   * @param options - the platform layer, and optionally the logger, environment services, exit codes and rendering
+   * - `program` — the CLI program, usually `Command.run(root, { version })`
+   * - `options` — the platform layer, and optionally the logger, environment services, exit codes and rendering
+   *
    * @category utilities
-   * @since 0.0.0
    */
   static main<A, E, R, RP, EP>(
     program: Effect.Effect<A, E, R>,
@@ -907,7 +895,6 @@ export abstract class CliRuntime {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static reported<E extends Error>(error: E, exitCode?: number): E | Error
   static reported(error: unknown, exitCode?: number): Error

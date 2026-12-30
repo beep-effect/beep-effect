@@ -61,18 +61,14 @@ const CliFailureOptionsRenderValue = S.declare<(error: unknown) => Document>(
  * console.log(CliFailure.toDoc(Cause.fail(failure)).length); // 1
  * ```
  *
- * @public
  * @category symbols
- * @since 0.0.0
  */
 export const CliDoc: unique symbol = Symbol.for("@effected/cli/CliDoc")
 
 /**
  * An error that draws itself: see {@link CliDoc}.
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export interface CliDocSource {
   readonly [CliDoc]: () => Document
@@ -88,9 +84,7 @@ export interface CliDocSource {
  * console.log(S.is(CliFailureOptions)({ stackFrames: "all" })) // true
  * ```
  *
- * @public
  * @category configuration
- * @since 0.0.0
  */
 export class CliFailureOptions extends S.Opaque<CliFailureOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -160,12 +154,10 @@ export class CliFailureOptions extends S.Opaque<CliFailureOptions, { readonly br
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace CliFailureOptions {
   /** The plain, unbranded shape callers pass, so an object literal works.
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof CliFailureOptions.Encoded
 }
@@ -597,9 +589,7 @@ const spanBlocks: {
  * console.log(document.length); // 1
  * ```
  *
- * @public
  * @category utilities
- * @since 0.0.0
  */
 export class CliFailure {
   private constructor() {}
@@ -617,10 +607,10 @@ export class CliFailure {
    * console.log(document.length); // 1
    * ```
    *
-   * @param cause - the failure
-   * @param options - per-tag documents and a path display function
+   * - `cause` — the failure
+   * - `options` — per-tag documents and a path display function
+   *
    * @category formatting
-   * @since 0.0.0
    */
   static readonly toDoc: {
     (cause: CauseType.Cause<unknown>, options?: CliFailureOptions.Encoded): Document

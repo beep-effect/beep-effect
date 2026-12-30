@@ -66,9 +66,7 @@ class InvalidExitCodeError extends S.TaggedError<InvalidExitCodeError, { readonl
  * console.log(Effect.runSync(program)); // 2
  * ```
  *
- * @public
  * @category services
- * @since 0.0.0
  */
 export class CliExit extends Context.Service<
   CliExit,
@@ -105,7 +103,6 @@ export class CliExit extends Context.Service<
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layer: Layer.Layer<CliExit> = Layer.fresh(Layer.sync(this, () => ({ code: MutableRef.make(0) })))
 
@@ -144,7 +141,6 @@ export class CliExit extends Context.Service<
    * ```
    *
    * @category commands
-   * @since 0.0.0
    */
   static readonly set = Effect.fn("CliExit.set")(function* (code: number): Effect.fn.Return<void, never, CliExit> {
     if (!isExitCode(code)) {

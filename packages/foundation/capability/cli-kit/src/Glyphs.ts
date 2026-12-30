@@ -21,9 +21,7 @@ const $I = $CliKitId.create("Glyphs")
  * console.log(S.is(GlyphSet)(Glyphs.ascii)) // true
  * ```
  *
- * @public
  * @category schemas
- * @since 0.0.0
  */
 export class GlyphSet extends S.Opaque<GlyphSet, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -77,12 +75,10 @@ export class GlyphSet extends S.Opaque<GlyphSet, { readonly brand: unique symbol
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace GlyphSet {
   /** The plain, unbranded shape callers pass, so an object literal works.
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof GlyphSet.Encoded
 }
@@ -97,9 +93,7 @@ export declare namespace GlyphSet {
  * console.log(S.is(GlyphSelectOptions)({ ascii: "auto", term: "xterm-256color" })) // true
  * ```
  *
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export class GlyphSelectOptions extends S.Opaque<GlyphSelectOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -131,12 +125,10 @@ export class GlyphSelectOptions extends S.Opaque<GlyphSelectOptions, { readonly 
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace GlyphSelectOptions {
   /** The plain, unbranded shape callers pass, so an object literal works.
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof GlyphSelectOptions.Encoded
 }
@@ -156,9 +148,7 @@ export declare namespace GlyphSelectOptions {
  * console.log(Glyphs.select({ term: "dumb" }).kind) // ascii
  * ```
  *
- * @public
  * @category constants
- * @since 0.0.0
  */
 export abstract class Glyphs {
   /**
@@ -173,7 +163,6 @@ export abstract class Glyphs {
    * ```
    *
    * @category constants
-   * @since 0.0.0
    */
   static readonly unicode: GlyphSet.Encoded = {
     kind: "unicode",
@@ -203,9 +192,9 @@ export abstract class Glyphs {
    * console.log(Glyphs.select({ ascii: false, term: "dumb" }).kind) // unicode
    * ```
    *
-   * @param options - whether to force ASCII or Unicode, and the `TERM` value `auto` reads
+   * - `options` — whether to force ASCII or Unicode, and the `TERM` value `auto` reads
+   *
    * @category utilities
-   * @since 0.0.0
    */
   static readonly select = (options?: GlyphSelectOptions.Encoded): GlyphSet.Encoded => {
     const ascii = options?.ascii ?? "auto"
@@ -224,7 +213,6 @@ export abstract class Glyphs {
    * ```
    *
    * @category constants
-   * @since 0.0.0
    */
   static readonly ascii: GlyphSet.Encoded = {
     kind: "ascii",

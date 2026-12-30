@@ -63,9 +63,7 @@ const CountsOptionsTotal = S.declare<(counters: ReadonlyArray<Counter.Encoded>) 
  * console.log(S.is(StatusRef)({ name: "success", def: Status.core.resolve("success") })) // true
  * ```
  *
- * @public
  * @category schemas
- * @since 0.0.0
  */
 export class StatusRef extends S.Opaque<StatusRef, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -86,12 +84,10 @@ export class StatusRef extends S.Opaque<StatusRef, { readonly brand: unique symb
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace StatusRef {
   /** The plain, unbranded shape callers pass, so an object literal works.
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof StatusRef.Encoded
 }
@@ -151,7 +147,6 @@ type InlineEncoded = ReturnType<typeof inlineShape<S.Codec<InlineEncodedChildren
  * The decoded inline content flowing inside a document line.
  *
  * @category type-level
- * @since 0.0.0
  */
 export type Inline = ReturnType<typeof inlineShape<S.Codec<InlineChildren, InlineEncodedChildren>>>["Type"]
 /**
@@ -176,9 +171,7 @@ export type Inline = ReturnType<typeof inlineShape<S.Codec<InlineChildren, Inlin
  * console.log(S.is(Inline)(Doc.text("Ready"))) // true
  * ```
  *
- * @public
  * @category schemas
- * @since 0.0.0
  */
 export const Inline = S.suspend((): S.Codec<Inline, InlineEncoded> => Inline).pipe(S.Array, inlineShape)
 
@@ -200,7 +193,6 @@ type TreeNodeEncoded = ReturnType<typeof treeNodeShape<S.Codec<TreeNodeEncodedCh
  * The decoded tree label and its ordered child nodes.
  *
  * @category type-level
- * @since 0.0.0
  */
 export type TreeNode = ReturnType<typeof treeNodeShape<S.Codec<TreeChildren, TreeNodeEncodedChildren>>>["Type"]
 /**
@@ -215,9 +207,7 @@ export type TreeNode = ReturnType<typeof treeNodeShape<S.Codec<TreeChildren, Tre
  * console.log(S.is(TreeNode)(Doc.tree({ label: "src" }).root)) // true
  * ```
  *
- * @public
  * @category schemas
- * @since 0.0.0
  */
 export const TreeNode = S.suspend((): S.Codec<TreeNode, TreeNodeEncoded> => TreeNode).pipe(S.Array, treeNodeShape)
 
@@ -234,9 +224,7 @@ export const TreeNode = S.suspend((): S.Codec<TreeNode, TreeNodeEncoded> => Tree
  * console.log(S.is(Column)({ _tag: "Column", header: [Doc.text("Time")], align: "right" })) // true
  * ```
  *
- * @public
  * @category schemas
- * @since 0.0.0
  */
 export const Column = S.TaggedStruct("Column", {
   /** The header cell. */
@@ -249,7 +237,6 @@ export const Column = S.TaggedStruct("Column", {
 
 /**
  * @category type-level
- * @since 0.0.0
  */
 export type Column = typeof Column.Type
 
@@ -267,9 +254,7 @@ export type Column = typeof Column.Type
  * console.log(S.is(Counter)(counter)) // true
  * ```
  *
- * @public
  * @category schemas
- * @since 0.0.0
  */
 export class Counter extends S.Opaque<Counter, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -313,12 +298,10 @@ export class Counter extends S.Opaque<Counter, { readonly brand: unique symbol }
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace Counter {
   /** The plain, unbranded shape callers pass, so an object literal works.
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof Counter.Encoded
 }
@@ -555,7 +538,6 @@ type BlockEncoded = ReturnType<typeof blockShape<S.Codec<BlockEncodedChildren>>>
  * The decoded document block, including recursive containers.
  *
  * @category type-level
- * @since 0.0.0
  */
 export type Block = ReturnType<typeof blockShape<S.Codec<BlockChildren, BlockEncodedChildren>>>["Type"]
 /**
@@ -594,9 +576,7 @@ export type Block = ReturnType<typeof blockShape<S.Codec<BlockChildren, BlockEnc
  * console.log(S.is(Block)(Doc.paragraph("Ready"))) // true
  * ```
  *
- * @public
  * @category schemas
- * @since 0.0.0
  */
 export const Block: S.Codec<Block, BlockEncoded> = S.suspend(() =>
   S.suspend((): S.Codec<Block, BlockEncoded> => Block).pipe(S.Array, blockShape)
@@ -616,9 +596,7 @@ export const Block: S.Codec<Block, BlockEncoded> = S.suspend(() =>
  * console.log(S.is(AnnotationOptions)({ level: "warning", file: "src/main.ts", line: 12 })) // true
  * ```
  *
- * @public
  * @category schemas
- * @since 0.0.0
  */
 export const AnnotationOptions = S.Struct(GithubAnnotationProperties.fields).pipe(
   $I.annoteSchema("AnnotationOptions", {
@@ -629,7 +607,6 @@ export const AnnotationOptions = S.Struct(GithubAnnotationProperties.fields).pip
  * The decoded level and optional source position of a workflow annotation.
  *
  * @category type-level
- * @since 0.0.0
  */
 export type AnnotationOptions = typeof AnnotationOptions.Type
 
@@ -645,9 +622,7 @@ export type AnnotationOptions = typeof AnnotationOptions.Type
  * console.log(S.is(CountsRow)({ label: [Doc.text("lint")], counters: [], durationMs: 1200 })) // true
  * ```
  *
- * @public
  * @category schemas
- * @since 0.0.0
  */
 export class CountsRow extends S.Opaque<CountsRow, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -676,12 +651,10 @@ export class CountsRow extends S.Opaque<CountsRow, { readonly brand: unique symb
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace CountsRow {
   /** The plain, unbranded shape callers pass, so an object literal works.
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof CountsRow.Encoded
 }
@@ -696,9 +669,7 @@ export declare namespace CountsRow {
  * console.log(S.is(CountsTableOptions)({ totalRow: true })) // true
  * ```
  *
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export class CountsTableOptions extends S.Opaque<CountsTableOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -734,12 +705,10 @@ export class CountsTableOptions extends S.Opaque<CountsTableOptions, { readonly 
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace CountsTableOptions {
   /** The plain, unbranded shape callers pass, so an object literal works.
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof CountsTableOptions.Encoded
 }
@@ -756,9 +725,7 @@ export declare namespace CountsTableOptions {
  * console.log(S.is(OverflowOptions)({ cap: 5 })) // true
  * ```
  *
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export class OverflowOptions extends S.Opaque<OverflowOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -784,12 +751,10 @@ export class OverflowOptions extends S.Opaque<OverflowOptions, { readonly brand:
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace OverflowOptions {
   /** The plain, unbranded shape callers pass, so an object literal works.
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof OverflowOptions.Encoded
 }
@@ -804,9 +769,7 @@ export declare namespace OverflowOptions {
  * console.log(S.is(ListOptions)({ compact: true })) // true
  * ```
  *
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export class ListOptions extends S.Opaque<ListOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -829,12 +792,10 @@ export class ListOptions extends S.Opaque<ListOptions, { readonly brand: unique 
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace ListOptions {
   /** The plain, unbranded shape callers pass, so an object literal works.
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof ListOptions.Encoded
 }
@@ -849,9 +810,7 @@ export declare namespace ListOptions {
  * console.log(S.is(TableOptions)({ style: "pipe" })) // true
  * ```
  *
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export class TableOptions extends S.Opaque<TableOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -877,12 +836,10 @@ export class TableOptions extends S.Opaque<TableOptions, { readonly brand: uniqu
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace TableOptions {
   /** The plain, unbranded shape callers pass, so an object literal works.
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof TableOptions.Encoded
 }
@@ -897,9 +854,7 @@ export declare namespace TableOptions {
  * console.log(S.is(LinkOptions)({ suffix: false })) // true
  * ```
  *
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export class LinkOptions extends S.Opaque<LinkOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -925,12 +880,10 @@ export class LinkOptions extends S.Opaque<LinkOptions, { readonly brand: unique 
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace LinkOptions {
   /** The plain, unbranded shape callers pass, so an object literal works.
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof LinkOptions.Encoded
 }
@@ -938,9 +891,7 @@ export declare namespace LinkOptions {
 /**
  * A whole document: its blocks, in order.
  *
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export type Document = ReadonlyArray<Block>
 
@@ -951,9 +902,7 @@ export type Document = ReadonlyArray<Block>
  *
  * A string becomes a `Text` node with no token.
  *
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export type InlineInput = string | Inline | ReadonlyArray<string | Inline>
 
@@ -969,9 +918,7 @@ export type InlineInput = string | Inline | ReadonlyArray<string | Inline>
  * console.log(S.is(TreeInput)({ label: "src", children: [{ label: "index.ts" }] })) // true
  * ```
  *
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export class TreeInput extends S.Opaque<TreeInput, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -997,12 +944,10 @@ export class TreeInput extends S.Opaque<TreeInput, { readonly brand: unique symb
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace TreeInput {
   /** The plain, unbranded shape callers pass, so an object literal works.
    * @category type-level
-   * @since 0.0.0
    */
   export interface Encoded {
     readonly children?: ReadonlyArray<Encoded>
@@ -1013,18 +958,14 @@ export declare namespace TreeInput {
 /**
  * The inline node with a given `_tag`, so a constructor can return its precise type.
  *
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export type InlineOf<Tag extends Inline["_tag"]> = Extract<Inline, { readonly _tag: Tag }>
 
 /**
  * The block node with a given `_tag`, so a constructor can return its precise type.
  *
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export type BlockOf<Tag extends Block["_tag"]> = Extract<Block, { readonly _tag: Tag }>
 
@@ -1038,9 +979,7 @@ export type BlockOf<Tag extends Block["_tag"]> = Extract<Block, { readonly _tag:
  * console.log(S.is(CountsOptions)({ counters: [], layout: "inline" })) // true
  * ```
  *
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export class CountsOptions extends S.Opaque<CountsOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -1097,12 +1036,10 @@ export class CountsOptions extends S.Opaque<CountsOptions, { readonly brand: uni
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace CountsOptions {
   /** The plain, unbranded shape callers pass, so an object literal works.
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof CountsOptions.Encoded
 }
@@ -1185,9 +1122,7 @@ const counterOf = (counter: Counter.Encoded): Counter =>
  * console.log(S.is(DocPrintOptions)({ format: "plain", width: 80 })) // true
  * ```
  *
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export class DocPrintOptions extends S.Opaque<DocPrintOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -1224,12 +1159,10 @@ export class DocPrintOptions extends S.Opaque<DocPrintOptions, { readonly brand:
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace DocPrintOptions {
   /** The plain, unbranded shape callers pass, so an object literal works.
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof DocPrintOptions.Encoded
 }
@@ -1264,9 +1197,7 @@ export declare namespace DocPrintOptions {
  * console.log(report.length) // 3
  * ```
  *
- * @public
  * @category constructors
- * @since 0.0.0
  */
 export abstract class Doc {
   /**
@@ -1280,10 +1211,10 @@ export abstract class Doc {
    * console.log(Doc.text("Ready").value) // Ready
    * ```
    *
-   * @param value - the text
-   * @param token - a semantic token or a style to paint it with
+   * - `value` — the text
+   * - `token` — a semantic token or a style to paint it with
+   *
    * @category constructors
-   * @since 0.0.0
    */
   static text(value: string, token?: TokenName | Style.Encoded): InlineOf<"Text"> {
     return text(value, token)
@@ -1300,9 +1231,9 @@ export abstract class Doc {
    * console.log(Doc.code("bun check").value) // bun check
    * ```
    *
-   * @param value - the code
+   * - `value` — the code
+   *
    * @category constructors
-   * @since 0.0.0
    */
   static code(value: string): InlineOf<"Code"> {
     return { _tag: "Code", value }
@@ -1319,11 +1250,11 @@ export abstract class Doc {
    * console.log(Doc.link({ url: "https://example.com" }, "Docs")._tag) // Link
    * ```
    *
-   * @param target - `{ url }` or `{ file, line?, col? }`
-   * @param label - what the link says; when omitted, the bare URL or file path, which leaves out `line` and `col`
-   * @param options - `suffix`, whether the target follows the label where the link cannot be followed
+   * - `target` — `{ url }` or `{ file, line?, col? }`
+   * - `label` — what the link says. When omitted, the bare URL or file path, which leaves out `line` and `col`
+   * - `options` — `suffix`, whether the target follows the label where the link cannot be followed
+   *
    * @category constructors
-   * @since 0.0.0
    */
   static link(target: LinkTargetInput, label?: InlineInput, options?: LinkOptions.Encoded): InlineOf<"Link">
   /**
@@ -1338,11 +1269,11 @@ export abstract class Doc {
    * console.log(Doc.link(undefined, "Offline")._tag) // Text
    * ```
    *
-   * @param target - `{ url }`, `{ file, line?, col? }`, or `undefined` for no link
-   * @param label - what the link says
-   * @param options - `suffix`, whether the target follows the label where the link cannot be followed
+   * - `target` — `{ url }`, `{ file, line?, col? }`, or `undefined` for no link
+   * - `label` — what the link says
+   * - `options` — `suffix`, whether the target follows the label where the link cannot be followed
+   *
    * @category constructors
-   * @since 0.0.0
    */
   static link(target: LinkTargetInput | undefined, label: string | Inline, options?: LinkOptions.Encoded): Inline
   static link(
@@ -1377,10 +1308,10 @@ export abstract class Doc {
    * console.log(Doc.status(Status.core, "success").name) // success
    * ```
    *
-   * @param vocab - the vocabulary the name belongs to
-   * @param name - a status name in it
+   * - `vocab` — the vocabulary the name belongs to
+   * - `name` — a status name in it
+   *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly status: {
     <N extends string>(vocab: Status<N>, name: NoInfer<N>): InlineOf<"StatusMark">
@@ -1402,9 +1333,9 @@ export abstract class Doc {
    * console.log(Doc.strong("3", " passed").content.length) // 2
    * ```
    *
-   * @param content - an arbitrary number of strings, inlines or arrays of them, in order
+   * - `content` — an arbitrary number of strings, inlines or arrays of them, in order
+   *
    * @category constructors
-   * @since 0.0.0
    */
   static strong(...content: Array<InlineInput>): InlineOf<"Strong"> {
     return { _tag: "Strong", content: inlines(A.flatMap(content, (part) => (isList(part) ? part : [part]))) }
@@ -1422,9 +1353,9 @@ export abstract class Doc {
    * console.log(Doc.em("Retry", " later").content.length) // 2
    * ```
    *
-   * @param content - an arbitrary number of strings, inlines or arrays of them, in order
+   * - `content` — an arbitrary number of strings, inlines or arrays of them, in order
+   *
    * @category constructors
-   * @since 0.0.0
    */
   static em(...content: Array<InlineInput>): InlineOf<"Emphasis"> {
     return { _tag: "Emphasis", content: inlines(A.flatMap(content, (part) => (isList(part) ? part : [part]))) }
@@ -1441,9 +1372,9 @@ export abstract class Doc {
    * console.log(Doc.file("/workspace/src/main.ts").path) // /workspace/src/main.ts
    * ```
    *
-   * @param path - the path, usually absolute
+   * - `path` — the path, usually absolute
+   *
    * @category constructors
-   * @since 0.0.0
    */
   static file(path: string): InlineOf<"File"> {
     return { _tag: "File", path }
@@ -1460,9 +1391,9 @@ export abstract class Doc {
    * console.log(Doc.path("src", "main.ts").segments.join("/")) // src/main.ts
    * ```
    *
-   * @param segments - the segments, in order
+   * - `segments` — the segments, in order
+   *
    * @category constructors
-   * @since 0.0.0
    */
   static path(...segments: Array<string>): InlineOf<"Path"> {
     return { _tag: "Path", segments: A.copy(segments) }
@@ -1479,10 +1410,10 @@ export abstract class Doc {
    * console.log(Doc.heading(2, "Results").level) // 2
    * ```
    *
-   * @param level - 1 to 4
-   * @param content - the heading text
+   * - `level` — 1 to 4
+   * - `content` — the heading text
+   *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly heading: {
     (level: 1 | 2 | 3 | 4, content: InlineInput): BlockOf<"Heading">
@@ -1504,9 +1435,9 @@ export abstract class Doc {
    * console.log(Doc.paragraph("Ready", Doc.code("bun check")).content.length) // 2
    * ```
    *
-   * @param content - an arbitrary number of strings, inlines or arrays of them, in order
+   * - `content` — an arbitrary number of strings, inlines or arrays of them, in order
+   *
    * @category constructors
-   * @since 0.0.0
    */
   static paragraph(...content: Array<InlineInput>): BlockOf<"Paragraph"> {
     return { _tag: "Paragraph", content: inlines(A.flatMap(content, (part) => (isList(part) ? part : [part]))) }
@@ -1523,10 +1454,10 @@ export abstract class Doc {
    * console.log(Doc.list([Doc.paragraph("first"), Doc.paragraph("second")], { cap: 1 }).cap) // 1
    * ```
    *
-   * @param items - the items
-   * @param options - `cap`, `overflow`, and `compact` for no blank lines inside an item
+   * - `items` — the items
+   * - `options` — `cap`, `overflow`, and `compact` for no blank lines inside an item
+   *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly list: {
     (items: ReadonlyArray<Block>, options?: ListOptions.Encoded): BlockOf<"List">
@@ -1553,11 +1484,11 @@ export abstract class Doc {
    * console.log(table.rows.length) // 1
    * ```
    *
-   * @param columns - the columns: a header and an optional alignment each
-   * @param rows - the rows; each cell takes a string, an inline or an array of either
-   * @param options - `cap`, `overflow`, and `style: "pipe"` for istanbul's shape in plain and `ansi`
+   * - `columns` — columns with a header and optional alignment
+   * - `rows` — the rows. Each cell takes a string, an inline or an array of either
+   * - `options` — `cap`, `overflow`, and `style: "pipe"` for istanbul's shape in plain and `ansi`
+   *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly table: {
     (
@@ -1602,9 +1533,9 @@ export abstract class Doc {
    * console.log(Doc.tree({ label: "src", children: [{ label: "main.ts" }] }).root.children.length) // 1
    * ```
    *
-   * @param root - the root; a node's `children` may be left out
+   * - `root` — the root. A node's `children` may be left out
+   *
    * @category constructors
-   * @since 0.0.0
    */
   static tree(root: TreeInput.Encoded): BlockOf<"Tree"> {
     return { _tag: "Tree", root: treeNode(root) }
@@ -1621,11 +1552,11 @@ export abstract class Doc {
    * console.log(Doc.collapsible("Details", [Doc.paragraph("Ready")], { open: true }).open) // true
    * ```
    *
-   * @param title - the title
-   * @param body - the body
-   * @param options - `open` asks for it to start unfolded
+   * - `title` — the title
+   * - `body` — the body
+   * - `options` — `open` asks for it to start unfolded
+   *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly collapsible: {
     (title: InlineInput, body: ReadonlyArray<Block>, options?: { readonly open?: boolean }): BlockOf<"Collapsible">
@@ -1656,10 +1587,10 @@ export abstract class Doc {
    * console.log(Doc.callout("warning", [Doc.paragraph("Retry later")]).kind) // warning
    * ```
    *
-   * @param kind - `note`, `tip`, `important`, `warning` or `caution`
-   * @param body - the body
+   * - `kind` — `note`, `tip`, `important`, `warning` or `caution`
+   * - `body` — the body
+   *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly callout: {
     (kind: "note" | "tip" | "important" | "warning" | "caution", body: ReadonlyArray<Block>): BlockOf<"Callout">
@@ -1684,10 +1615,10 @@ export abstract class Doc {
    * console.log(Doc.codeBlock("const ready = true", "ts").lang) // ts
    * ```
    *
-   * @param text - the text
-   * @param lang - its language, for a renderer that fences it
+   * - `text` — the text
+   * - `lang` — its language, for a renderer that fences it
+   *
    * @category constructors
-   * @since 0.0.0
    */
   static codeBlock(text: string, lang?: string): BlockOf<"CodeBlock"> {
     return { _tag: "CodeBlock", ...O.getSomesStruct({ lang: O.fromUndefinedOr(lang) }), text }
@@ -1704,11 +1635,11 @@ export abstract class Doc {
    * console.log(Doc.diff("expected", "received", { cap: 5 }).cap) // 5
    * ```
    *
-   * @param expected - the expected text
-   * @param received - the received text
-   * @param options - `cap` limits the lines shown
+   * - `expected` — the expected text
+   * - `received` — the received text
+   * - `options` — `cap` limits the lines shown
+   *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly diff: {
     (expected: string, received: string, options?: { readonly cap?: number }): BlockOf<"Diff">
@@ -1741,10 +1672,10 @@ export abstract class Doc {
    * console.log(Doc.section(undefined, [Doc.paragraph("first"), Doc.paragraph("second")]).children.length) // 2
    * ```
    *
-   * @param title - the title, or `undefined` for none
-   * @param children - the blocks
+   * - `title` — the title, or `undefined` for none
+   * - `children` — the blocks
+   *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly section: {
     (title: InlineInput | undefined, children: ReadonlyArray<Block>): BlockOf<"Section">
@@ -1777,12 +1708,12 @@ export abstract class Doc {
    * console.log(counter.n) // 3
    * ```
    *
-   * @param vocab - the vocabulary the status belongs to
-   * @param name - a status name in it
-   * @param options - the counter's `key`, its `label` (one string, or `{ one, other }`), its count `n`, and `showZero`
+   * - `vocab` — the vocabulary the status belongs to
+   * - `name` — a status name in it
+   * - `options` — the counter's `key`, its `label` (one string, or `{ one, other }`), its count `n`, and `showZero`
    * to keep it when `n` is zero
+   *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly counter: {
     <N extends string>(vocab: Status<N>, name: NoInfer<N>, options: CounterOptions): Counter
@@ -1809,9 +1740,9 @@ export abstract class Doc {
    * console.log(Doc.counts({ counters: [], layout: "inline" }).layout) // inline
    * ```
    *
-   * @param options - the counters, the layout and the optional label, total rule, qualifier and duration
+   * - `options` — the counters, the layout and the optional label, total rule, qualifier and duration
+   *
    * @category constructors
-   * @since 0.0.0
    */
   static counts(options: CountsOptions.Encoded): BlockOf<"Counts"> {
     return {
@@ -1852,10 +1783,10 @@ export abstract class Doc {
    * console.log(Doc.countsTable([{ label: "lint", counters: [] }], { totalRow: true }).totalRow) // true
    * ```
    *
-   * @param rows - each row's label, counters and optional duration
-   * @param options - `totalRow`, to add the summed row; the label and duration column headers
+   * - `rows` — each row's label, counters and optional duration
+   * - `options` — `totalRow` adds the sum, and `labelHeader` and `durationHeader` name the columns
+   *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly countsTable: {
     (rows: ReadonlyArray<CountsTableRowInput>, options?: CountsTableOptions.Encoded): BlockOf<"CountsTable">
@@ -1895,9 +1826,9 @@ export abstract class Doc {
    * console.log(Doc.lines(["first", "second"]).lines.length) // 2
    * ```
    *
-   * @param lines - the entries; each takes a string, an inline or an array of either
+   * - `lines` — the entries. Each takes a string, an inline or an array of either
+   *
    * @category constructors
-   * @since 0.0.0
    */
   static lines(lines: ReadonlyArray<InlineInput>): BlockOf<"Lines"> {
     return { _tag: "Lines", lines: A.copy(A.map(lines, inlines)) }
@@ -1923,10 +1854,10 @@ export abstract class Doc {
    * console.log(Doc.line("src/main.ts:12 rule message", { wrap: false }).wrap) // false
    * ```
    *
-   * @param content - the line
-   * @param options - `truncate`, to cut it to the width; `wrap: false`, to keep it whole
+   * - `content` — the line
+   * - `options` — `truncate`, to cut it to the width. `wrap: false`, to keep it whole
+   *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly line: {
     (content: InlineInput, options?: LineOptions): BlockOf<"Line">
@@ -1962,10 +1893,10 @@ export abstract class Doc {
    * console.log(Doc.diffText("-old\n+new\n", { truncate: true }).truncate) // true
    * ```
    *
-   * @param unified - the diff
-   * @param options - `cap`, the most lines shown; `truncate`, to cut each line to the width
+   * - `unified` — the diff
+   * - `options` — `cap`, the most lines shown. `truncate`, to cut each line to the width
+   *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly diffText: {
     (unified: string, options?: { readonly cap?: number; readonly truncate?: boolean }): BlockOf<"DiffText">
@@ -1998,10 +1929,10 @@ export abstract class Doc {
    * console.log(Doc.verbatim("fixed output", { indent: 2 }).indent) // 2
    * ```
    *
-   * @param text - the lines
-   * @param options - `indent`, the spaces in front of every line; none by default
+   * - `text` — the lines
+   * - `options` — `indent`, the spaces in front of every line. None by default
+   *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly verbatim: {
     (text: string, options?: { readonly indent?: number }): BlockOf<"Verbatim">
@@ -2033,10 +1964,10 @@ export abstract class Doc {
    * console.log(Doc.annotation({ level: "error", file: "src/main.ts", line: 12 }, "Invalid input").message) // Invalid input
    * ```
    *
-   * @param options - the level, and the optional file, position and title
-   * @param message - what it says
+   * - `options` — the level, and the optional file, position and title
+   * - `message` — what it says
+   *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly annotation: {
     (options: AnnotationOptions, message: string): BlockOf<"Annotation">
@@ -2070,9 +2001,9 @@ export abstract class Doc {
    * console.log(Doc.total(block)) // 3
    * ```
    *
-   * @param block - the `Counts` block
+   * - `block` — the `Counts` block
+   *
    * @category getters
-   * @since 0.0.0
    */
   static total(block: BlockOf<"Counts">): number {
     return totalOf(block)
@@ -2091,9 +2022,9 @@ export abstract class Doc {
    * console.log(Doc.visibleCounters(block).length) // 0
    * ```
    *
-   * @param block - the `Counts` block
+   * - `block` — the `Counts` block
+   *
    * @category getters
-   * @since 0.0.0
    */
   static visibleCounters(block: BlockOf<"Counts">): ReadonlyArray<Counter.Encoded> {
     return visibleCountersOf(block)
@@ -2130,10 +2061,10 @@ export abstract class Doc {
    * console.log(Effect.isEffect(program)) // true
    * ```
    *
-   * @param doc - the document
-   * @param options - the stream and the format
+   * - `doc` — the document
+   * - `options` — the stream and the format
+   *
    * @category formatting
-   * @since 0.0.0
    */
   static readonly print: {
     (

@@ -66,9 +66,7 @@ const RenderContextLink = S.declare<{
  * console.log(typeof RenderContext.make) // function
  * ```
  *
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export class RenderContext extends S.Opaque<RenderContext, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -152,12 +150,10 @@ export class RenderContext extends S.Opaque<RenderContext, { readonly brand: uni
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace RenderContext {
   /** The plain, unbranded shape callers pass, so an object literal works.
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof RenderContext.Encoded
 }
@@ -172,9 +168,7 @@ export declare namespace RenderContext {
  * console.log(S.is(RenderContextOfOptions)({ audience: "agent" })) // true
  * ```
  *
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export class RenderContextOfOptions extends S.Opaque<RenderContextOfOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -234,12 +228,10 @@ export class RenderContextOfOptions extends S.Opaque<RenderContextOfOptions, { r
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace RenderContextOfOptions {
   /** The plain, unbranded shape callers pass, so an object literal works.
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof RenderContextOfOptions.Encoded
 }
@@ -262,9 +254,7 @@ const guarded: {
  * console.log(S.is(RenderContextOptions)({ width: 100 })) // true
  * ```
  *
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export class RenderContextOptions extends S.Opaque<RenderContextOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -296,12 +286,10 @@ export class RenderContextOptions extends S.Opaque<RenderContextOptions, { reado
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace RenderContextOptions {
   /** The plain, unbranded shape callers pass, so an object literal works.
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof RenderContextOptions.Encoded
 }
@@ -338,9 +326,7 @@ const neutralizeOptions = (
  * console.log(Render.plain(doc, ctx)) // Results\n3 checks passed
  * ```
  *
- * @public
  * @category formatting
- * @since 0.0.0
  */
 export class Render {
   private constructor() {}
@@ -374,10 +360,10 @@ export class Render {
    * console.log(Effect.isEffect(program)) // true
    * ```
    *
-   * @param stream - the stream the output is for
-   * @param options - an explicit width and a path display function
+   * - `stream` — the stream the output is for
+   * - `options` — an explicit width and a path display function
+   *
    * @category formatting
-   * @since 0.0.0
    */
   static readonly context: {
     (
@@ -440,9 +426,9 @@ export class Render {
    * console.log(ctx.color) // none
    * ```
    *
-   * @param options - the audience, and the colour, glyphs, width, path display, links, neutralizing and link base
+   * - `options` — the audience, and the colour, glyphs, width, path display, links, neutralizing and link base
+   *
    * @category formatting
-   * @since 0.0.0
    */
   static readonly contextOf = (options: RenderContextOfOptions.Encoded): RenderContext.Encoded => {
     const agent = options.audience === "agent"
@@ -507,10 +493,10 @@ export class Render {
    * console.log(Render.plain(doc, ctx)) // Ready
    * ```
    *
-   * @param doc - the document
-   * @param ctx - where the output is going
+   * - `doc` — the document
+   * - `ctx` — where the output is going
+   *
    * @category formatting
-   * @since 0.0.0
    */
   static readonly plain: {
     (doc: Document, ctx: RenderContext.Encoded): string
@@ -554,10 +540,10 @@ export class Render {
    * console.log(Render.ansi(doc, ctx)) // Ready
    * ```
    *
-   * @param doc - the document
-   * @param ctx - where the output is going
+   * - `doc` — the document
+   * - `ctx` — where the output is going
+   *
    * @category formatting
-   * @since 0.0.0
    */
   static readonly ansi: {
     (doc: Document, ctx: RenderContext.Encoded): string
@@ -622,10 +608,10 @@ export class Render {
    * console.log(Render.markdown(doc, ctx)) // ## Results
    * ```
    *
-   * @param doc - the document
-   * @param ctx - where the output is going; its glyph set, audience and `displayPath` are used
+   * - `doc` — the document
+   * - `ctx` — where the output is going. Its glyph set, audience and `displayPath` are used
+   *
    * @category formatting
-   * @since 0.0.0
    */
   static readonly markdown: {
     (doc: Document, ctx: RenderContext.Encoded): string
@@ -666,10 +652,10 @@ export class Render {
    * console.log(Render.githubLog(doc, ctx)) // ::error file=src/main.ts,line=1::Invalid input
    * ```
    *
-   * @param doc - the document
-   * @param ctx - where the output is going; the width, glyph set and `displayPath` are used as plain uses them
+   * - `doc` — the document
+   * - `ctx` — where the output is going. The width, glyph set and `displayPath` are used as plain uses them
+   *
    * @category formatting
-   * @since 0.0.0
    */
   static readonly githubLog: {
     (doc: Document, ctx: RenderContext.Encoded): string

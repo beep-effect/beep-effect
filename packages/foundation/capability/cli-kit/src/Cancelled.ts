@@ -30,9 +30,7 @@ const $I = $CliKitId.create("Cancelled")
  * console.log(Cancelled.make({ reason: "escape" }).message); // cancelled; nothing written
  * ```
  *
- * @public
  * @category errors
- * @since 0.0.0
  */
 export class Cancelled extends S.TaggedError<Cancelled, { readonly brand: unique symbol }>($I`Cancelled`)(
   "Cancelled",
@@ -65,7 +63,6 @@ export class Cancelled extends S.TaggedError<Cancelled, { readonly brand: unique
    * ```
    *
    * @category getters
-   * @since 0.0.0
    */
   override get message(): string {
     return "cancelled; nothing written"
@@ -93,7 +90,6 @@ export class Cancelled extends S.TaggedError<Cancelled, { readonly brand: unique
    * ```
    *
    * @category getters
-   * @since 0.0.0
    */
   override get [Runtime.errorExitCode](): number {
     return 130

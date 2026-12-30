@@ -60,9 +60,7 @@ const CliEnvOptionsStderrIsTerminal = S.declare<Effect.Effect<boolean>>((value):
  * console.log(S.is(CliEnvOptions)({ audienceEnvVar: "TOOL_AUDIENCE" })) // true
  * ```
  *
- * @public
  * @category configuration
- * @since 0.0.0
  */
 export class CliEnvOptions extends S.Opaque<CliEnvOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -188,12 +186,10 @@ export class CliEnvOptions extends S.Opaque<CliEnvOptions, { readonly brand: uni
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace CliEnvOptions {
   /** The plain, unbranded shape callers pass, so an object literal works.
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof CliEnvOptions.Encoded
 }
@@ -201,9 +197,7 @@ export declare namespace CliEnvOptions {
 /**
  * The services {@link CliEnv.layer} provides.
  *
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export type CliEnvServices = CurrentRuntimeEnv | TerminalEnv | Audience | CliTheme | CliLinks | Terminal.Terminal
 
@@ -219,9 +213,7 @@ export type CliEnvServices = CurrentRuntimeEnv | TerminalEnv | Audience | CliThe
  * console.log(S.is(CliEnvTestOptions)({ tty: true, columns: 80, audience: "human" })) // true
  * ```
  *
- * @public
  * @category configuration
- * @since 0.0.0
  */
 export class CliEnvTestOptions extends S.Opaque<CliEnvTestOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -273,12 +265,10 @@ export class CliEnvTestOptions extends S.Opaque<CliEnvTestOptions, { readonly br
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace CliEnvTestOptions {
   /** The plain, unbranded shape callers pass, so an object literal works.
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof CliEnvTestOptions.Encoded
 }
@@ -286,9 +276,7 @@ export declare namespace CliEnvTestOptions {
 /**
  * The services {@link CliEnv.layerTest} provides.
  *
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export type CliEnvTestServices = TerminalEnv | Audience | CliTheme
 
@@ -326,9 +314,7 @@ export type CliEnvTestServices = TerminalEnv | Audience | CliTheme
  * console.log(Layer.isLayer(environment)); // true
  * ```
  *
- * @public
  * @category utilities
- * @since 0.0.0
  */
 export class CliEnv {
   private constructor() {}
@@ -350,9 +336,9 @@ export class CliEnv {
    * console.log(Layer.isLayer(environment)); // true
    * ```
    *
-   * @param options - the audience env var, the stderr check and the theme options
+   * - `options` — the audience env var, the stderr check and the theme options
+   *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layer = (
     options: CliEnvOptions.Encoded = {}
@@ -410,9 +396,9 @@ export class CliEnv {
    * console.log(Effect.runSync(program)); // false
    * ```
    *
-   * @param options - whether the streams are terminals, the `TERM`, the audience, the width, the colour and the theme
+   * - `options` — whether the streams are terminals, the `TERM`, the audience, the width, the colour and the theme
+   *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layerTest = (options: CliEnvTestOptions.Encoded = R.empty()): Layer.Layer<CliEnvTestServices> => {
     const tty = options.tty ?? false

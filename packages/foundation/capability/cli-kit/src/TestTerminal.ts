@@ -35,9 +35,7 @@ const $I = $CliKitId.create("TestTerminal")
  * console.log(S.is(KeyInput)({ name: "c", ctrl: true })) // true
  * ```
  *
- * @public
  * @category schemas
- * @since 0.0.0
  */
 export class KeyInput extends S.Opaque<KeyInput, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -80,12 +78,10 @@ export class KeyInput extends S.Opaque<KeyInput, { readonly brand: unique symbol
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace KeyInput {
   /** The plain, unbranded shape callers pass, so an object literal works.
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof KeyInput.Encoded
 }
@@ -93,39 +89,27 @@ export declare namespace KeyInput {
 /**
  * What {@link TestTerminal.make} builds: the `Terminal` layer and the means to drive and inspect it.
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export interface TestTerminalHandle {
   /**
    * End the input, as Ctrl-C or end-of-file does: a prompt waiting for a key is quit.
-   *
-   * @since 0.0.0
    */
   readonly end: Effect.Effect<void>
   /**
    * Queue key presses, as if the user had typed them.
-   *
-   * @since 0.0.0
    */
   readonly input: (keys: ReadonlyArray<KeyInput.Encoded>) => Effect.Effect<void>
   /**
    * Provides `Terminal` backed by this double.
-   *
-   * @since 0.0.0
    */
   readonly layer: Layer.Layer<Terminal.Terminal>
   /**
    * Everything written to the terminal so far, prompt frames and escape codes included.
-   *
-   * @since 0.0.0
    */
   readonly output: Effect.Effect<string>
   /**
    * How many queued key presses nobody has taken yet.
-   *
-   * @since 0.0.0
    */
   readonly pending: Effect.Effect<number>
   /**
@@ -133,8 +117,6 @@ export interface TestTerminalHandle {
    * `subscriptions` to `readInput`. All `0` proves a code path never touched the terminal's input. Counting the
    * subscription matters: on a real terminal merely subscribing attaches a reader to stdin, even when no key is
    * ever taken.
-   *
-   * @since 0.0.0
    */
   readonly reads: Effect.Effect<{
     readonly keys: number
@@ -143,8 +125,6 @@ export interface TestTerminalHandle {
   }>
   /**
    * Queue `text` one character at a time.
-   *
-   * @since 0.0.0
    */
   readonly type: (text: string) => Effect.Effect<void>
 }
@@ -175,9 +155,7 @@ export interface TestTerminalHandle {
  * console.log(await Effect.runPromise(program)) // true
  * ```
  *
- * @public
  * @category testing
- * @since 0.0.0
  */
 export class TestTerminal {
   private constructor() {}
@@ -203,9 +181,9 @@ export class TestTerminal {
    * console.log(await Effect.runPromise(program)) // 100
    * ```
    *
-   * @param options - the reported size; 80 by 24 by default
+   * - `options` — the reported size. 80 by 24 by default
+   *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly make = Effect.fn("TestTerminal.make")(function* (options?: {
     readonly columns?: number | undefined

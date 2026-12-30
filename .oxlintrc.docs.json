@@ -41,6 +41,7 @@
         "packages/drivers/sanity/src/**/*.{ts,tsx}",
         "packages/drivers/sqlite/src/**/*.{ts,tsx}",
         "packages/foundation/capability/chalk/src/**/*.{ts,tsx}",
+        "packages/foundation/capability/cli-kit/src/{Cancelled,CliAudience,CliColor,CliEnv,CliExit,CliFailure,CliInteractive,CliPrompt,CliRuntime,Doc,GithubAnnotation,Glyphs,LinkTarget,NotInteractive,Render,Status,TestTerminal,Token,index,testing}.ts",
         "packages/foundation/capability/file-processing/src/**/*.{ts,tsx}",
         "packages/foundation/capability/observability/src/**/*.{ts,tsx}",
         "packages/drivers/commands/src/**/*.{ts,tsx}",

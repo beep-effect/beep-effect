@@ -29,9 +29,7 @@ const $I = $CliKitId.create("NotInteractive")
  * console.log(NotInteractive.make({})._tag) // NotInteractive
  * ```
  *
- * @public
  * @category errors
- * @since 0.0.0
  */
 export class NotInteractive extends S.TaggedError<NotInteractive, { readonly brand: unique symbol }>(
   $I`NotInteractive`
@@ -60,7 +58,6 @@ export class NotInteractive extends S.TaggedError<NotInteractive, { readonly bra
    * ```
    *
    * @category getters
-   * @since 0.0.0
    */
   override get message(): string {
     return "not interactive: run in a terminal or pass the flag"
@@ -88,7 +85,6 @@ export class NotInteractive extends S.TaggedError<NotInteractive, { readonly bra
    * ```
    *
    * @category getters
-   * @since 0.0.0
    */
   override get [Runtime.errorExitCode](): number {
     return 64

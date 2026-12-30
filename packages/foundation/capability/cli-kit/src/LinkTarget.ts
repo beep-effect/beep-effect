@@ -23,7 +23,6 @@ const $I = $CliKitId.create("LinkTarget")
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class UrlTarget extends S.Opaque<UrlTarget, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -33,14 +32,12 @@ export class UrlTarget extends S.Opaque<UrlTarget, { readonly brand: unique symb
 
 /**
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace UrlTarget {
   /**
    * The plain URL target a caller passes.
    *
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof UrlTarget.Encoded
 }
@@ -56,7 +53,6 @@ export declare namespace UrlTarget {
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class FileTarget extends S.Opaque<FileTarget, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -68,14 +64,12 @@ export class FileTarget extends S.Opaque<FileTarget, { readonly brand: unique sy
 
 /**
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace FileTarget {
   /**
    * The plain file target a caller passes.
    *
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof FileTarget.Encoded
 }
@@ -92,9 +86,7 @@ export declare namespace FileTarget {
  * console.log(S.is(LinkTarget)({ file: "src/main.ts", line: 12, col: 3 })) // true
  * ```
  *
- * @public
  * @category schemas
- * @since 0.0.0
  */
 export const LinkTarget = S.Union([UrlTarget, FileTarget]).pipe(
   $I.annoteSchema("LinkTarget", { description: "A URL or file with an optional position." })
@@ -104,7 +96,6 @@ export const LinkTarget = S.Union([UrlTarget, FileTarget]).pipe(
  * A URL or file position stored in a document, admitted once by the builder that made the link.
  *
  * @category type-level
- * @since 0.0.0
  */
 export type LinkTarget = typeof LinkTarget.Type
 
@@ -112,7 +103,6 @@ export type LinkTarget = typeof LinkTarget.Type
  * The plain URL or file position a caller passes to a link builder or to `CliLinks.target`.
  *
  * @category type-level
- * @since 0.0.0
  */
 export type LinkTargetInput = typeof LinkTarget.Encoded
 
@@ -131,7 +121,6 @@ const isUrlInput = (target: LinkTargetInput): target is UrlTarget.Encoded => "ur
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const admitLinkTarget = (target: LinkTargetInput): LinkTarget =>
   isUrlInput(target) ? UrlTarget.make({ url: target.url }) : FileTarget.make(target)
