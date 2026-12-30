@@ -102,21 +102,21 @@ const hasHandler = (body: ESTree.Program["body"], name: string) =>
 const isService = (services: ReturnType<typeof bindingsFrom>, callee: ESTree.CallExpression["callee"]) =>
   O.contains(factoryName(services, callee.type === "CallExpression" ? callee.callee : callee), "Service")
 
-const incompatibleDeciderBlocks: ReadonlyArray<string> = [
+const domainBlocks: ReadonlyArray<string> = [
+  "Aggregate",
+  "Decision",
   "View",
   "Query",
   "Projection",
   "Stream",
   "Policy",
   "Saga",
-  "ExternalSystem",
-  "Api",
   "Rewrite",
   "Compaction",
-  "Model",
-  "Relation",
-  "RequestContext"
+  "Model"
 ]
+
+const incompatibleDeciderBlocks = ["Api", "Relation", "RequestContext"]
 
 const moduleBlocks = (body: ESTree.Program["body"]) => {
   const domain = bindingsFrom(body, "@alchemy.run/domain")
@@ -152,7 +152,7 @@ const deciderError = (owner: string | undefined, first: O.Option<Block>, block: 
  *
  * **Details**
  *
- * Checks command, event, aggregate and decision placement in slice source.
+ * Checks placement of deciders, read models, workflows and external systems in slice source.
  * Reads direct named and namespace imports. Contract declarations leave decision
  * and evolution handlers to the domain. A command can carry its own events.
  *
@@ -186,14 +186,14 @@ export default defineRule({
           return `Move the command to commands/${tag}.command.${extension}.`
         case "Event":
           return hostsEvents ? undefined : `Move the event to events/${tag}.event.${extension}.`
-        case "Aggregate":
-        case "Decision": {
+        case "ExternalSystem":
+          return kind === "external" ? undefined : `Move the ExternalSystem to an .external.${extension} file.`
+        default: {
+          if (!A.contains(domainBlocks, maker)) return undefined
           const suffix = Str.toLowerCase(maker)
           if (kind === suffix && layer === "domain") return undefined
           return `Move the ${maker} to a domain .${suffix}.${extension} file.`
         }
-        default:
-          return undefined
       }
     }
 
