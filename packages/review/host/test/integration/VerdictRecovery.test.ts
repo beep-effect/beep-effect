@@ -83,9 +83,6 @@ const compete = Effect.fn("test.compete")(function* (phase: string) {
   yield* original`PRAGMA busy_timeout = 0`
   const previous = yield* open
   const child = yield* startWriter(dir, phase, "holding")
-  const stale = previous.send("stale", action)
-  const concurrent = yield* Effect.flip(stale)
-  expect(concurrent).toMatchObject(busy)
   const blocked = yield* Effect.flip(open)
   expect(blocked).toMatchObject(busy)
   const blockedSeal = yield* sealVerdictJournal(input).pipe(
@@ -94,7 +91,7 @@ const compete = Effect.fn("test.compete")(function* (phase: string) {
   )
   expect(blockedSeal).toMatchObject(busy)
   yield* commitChild(child)
-  const resumed = yield* Effect.flip(stale)
+  const resumed = yield* Effect.flip(previous.send("stale", action))
   expect(resumed).toMatchObject({ _tag: "VerdictWriterError", reason: "Fenced" })
   const writer = yield* open
   return { filename, input, writer, original }
@@ -125,6 +122,25 @@ it.layer(Layer.mergeAll(NodeServices.layer, Reactivity.layer, Digest.layerWebCry
           expect(actions).toEqual([{ action: "review-import:1" }, { action: "review-import:2" }])
           const exported = yield* Effect.provideService(sealVerdictJournal(source), SqlClient.SqlClient, sql)
           expect(exported).toEqual(source.bytes)
+        }),
+      30000
+    )
+  }
+
+  for (const phase of ["hold-lock", "hold-withdraw"]) {
+    it.effect(
+      `times out a competing judgment while the child holds the ${phase} transaction`,
+      () =>
+        Effect.gen(function* () {
+          const { dir, open, original } = yield* prepare()
+          yield* original`PRAGMA busy_timeout = 0`
+          const previous = yield* open
+          const child = yield* startWriter(dir, phase, "holding")
+          const concurrent = yield* Effect.flip(previous.send("concurrent", action))
+          expect(concurrent).toMatchObject(busy)
+          yield* commitChild(child)
+          const counts = yield* original`SELECT attempts, position FROM review_writer`
+          expect(counts).toEqual([{ attempts: 1, position: 2 }])
         }),
       30000
     )
