@@ -1,5 +1,5 @@
 /**
- * Private identity for @beep/corpus-restore.
+ * Private identity for corpus-restore.
  *
  * @packageDocumentation
  * @since 0.0.0
