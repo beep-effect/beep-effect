@@ -367,7 +367,16 @@ const isIsolatedFailure = S.is(
   S.Struct({
     numFailedTests: S.Literal(1),
     numFailedTestSuites: S.Literal(1),
-    testResults: S.Tuple([S.Unknown])
+    testResults: S.Tuple([
+      S.Struct({
+        assertionResults: S.Array(
+          S.Union([
+            S.Struct({ status: S.Literal("skipped") }),
+            S.Struct({ title: S.Literal(lockReplayTitle), status: S.Literal("failed") })
+          ])
+        )
+      })
+    ])
   })
 )
 const failedCount = S.Int.check(S.isGreaterThan(0))
@@ -943,11 +952,7 @@ const failedLockReplay = Effect.fn("CoverageArtifacts.failedLockReplay")(functio
   if (assertions.length !== 1 || assertions[0]?.status !== "failed") {
     return yield* configurationError(`expected one failed lock replay in ${run}.`)
   }
-  if (
-    run === "replay" &&
-    (!isIsolatedFailure(report) ||
-      A.some(matches[0].assertionResults, (test) => test.title !== lockReplayTitle && test.status !== "skipped"))
-  ) {
+  if (run === "replay" && !isIsolatedFailure(report)) {
     return yield* configurationError("expected an isolated replay.")
   }
   const evidence = yield* decodeForbiddenWrite(assertions[0].meta).pipe(mapError(`no forbidden write in ${run}.`))
