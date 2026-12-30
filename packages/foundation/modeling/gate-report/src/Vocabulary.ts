@@ -11,8 +11,9 @@ import * as A from "effect/Array"
 import * as O from "effect/Option"
 import * as Order from "effect/Order"
 
-import { $GateReportId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
+
+import { $GateReportId } from "./internal/GateReportId.ts"
 
 const $I = $GateReportId.create("Vocabulary")
 
