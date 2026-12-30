@@ -42,14 +42,12 @@ const WorkspaceManifest = S.Struct({
   peerDependencies: DependencyMap
 })
 const decodeWorkspaceManifest = S.decodeUnknownEffect(S.fromJsonString(WorkspaceManifest))
-// Fixture and installed manifests are not workspaces; a fixture may reuse a workspace name.
 const WORKSPACE_MANIFEST_EXCLUSION = /(^|\/)(node_modules|test|tests|fixtures|__fixtures__)\//u
 
 const isManifestPath = (file: string): boolean => file === "package.json" || Str.endsWith("/package.json")(file)
 
 type Workspace = { readonly manifest: typeof WorkspaceManifest.Type; readonly directory: string }
 
-// Every workspace manifest in the tracked tree, by package name.
 const workspacesByName = Effect.fnUntraced(function* () {
   const fs = yield* FileSystem.FileSystem
   const path = yield* Path.Path
@@ -83,7 +81,6 @@ const workspacesByName = Effect.fnUntraced(function* () {
 const declaredDependencies = (manifest: typeof WorkspaceManifest.Type): ReadonlyArray<string> =>
   A.flatMap([manifest.dependencies, manifest.devDependencies, manifest.peerDependencies], (map) => R.keys(map ?? {}))
 
-// The workspace dependency closure of `root`, the root included.
 const workspaceClosure = (byName: HashMap.HashMap<string, Workspace>, root: string): HashSet.HashSet<string> => {
   const visit = (closure: HashSet.HashSet<string>, name: string): HashSet.HashSet<string> =>
     HashSet.has(closure, name)
@@ -101,7 +98,6 @@ const closureProbes = (byName: HashMap.HashMap<string, Workspace>, name: string)
     onSome: ({ directory }) => [`${directory}/package.json`, `${directory}/src/index.ts`, `${directory}/README.md`]
   })
 
-// The workspaces each lane's job executes, whose dependency closures its relevance row must cover.
 const LANE_EXECUTED_WORKSPACES: ReadonlyArray<
   readonly [(typeof CI_RELEVANCE_LANE_VALUES)[number], ReadonlyArray<string>]
 > = [
@@ -120,8 +116,6 @@ const decodeTurboJson = S.decodeUnknownEffect(S.fromJsonString(TurboJson))
 const ROOT_TASK_PREFIX = "//#"
 const CODE_ROOT_GLOB = /^(?:packages|apps|infra)\//u
 
-// Shapes a docs root can hold, beside the tracked tree: a docs-classified path a future change adds
-// must be covered as surely as one that already exists.
 const SYNTHETIC_DIRECTORIES = [
   "",
   "docs/",
@@ -187,7 +181,6 @@ const rootTaskObligations = Effect.fnUntraced(function* (repoRoot: string, docsP
         )
         const excludeSources = A.filter(sources, Str.startsWith("!"))
         const includeSources = A.filter(sources, (source) => !Str.startsWith("!")(source))
-        // A docs-classified path never sits under a code root, so those includes cannot match.
         const includes = A.map(
           A.filter(includeSources, (source) => !CODE_ROOT_GLOB.test(source)),
           (source) => Glob.make(source, globOptions)
@@ -243,8 +236,6 @@ it.layer(Layer.provideMerge(Git.layer, NodeServices.layer), { timeout: "120 seco
         for (const task of [...DOCS_POLICY_ROOT_TASKS, ...excludedTasks]) {
           assert.include(rootTasks, task, `${task} is a root task in turbo.json`)
         }
-        // An exclusion is a standing claim that the task could run here; one for a task no
-        // documentation diff can reach is stale.
         const staleExclusions = A.filter(
           obligations,
           (row) => A.contains(excludedTasks, row.task) && !row.uncached && O.isNone(row.docsHit)
@@ -275,7 +266,6 @@ it.layer(Layer.provideMerge(Git.layer, NodeServices.layer), { timeout: "120 seco
           "explorations/demo/requirements.txt",
           "goals/demo/ops/codemod/tsconfig.json",
           "explorations/demo/assets/.gitignore",
-          // Every dependency-graph manifest GitHub recognizes, not only the JavaScript ones.
           "docs/example/composer.lock",
           "goals/demo/pom.xml",
           "explorations/demo/Package.resolved",
@@ -353,7 +343,6 @@ it.layer(NodeServices.layer, { timeout: "60 seconds" })("Docs Policy and lane re
         assert.include(guardText, `needs.change-profile.outputs.${lane}_relevant != 'false'`, lane)
         assert.include(guardText, "needs.change-profile.outputs.docs_only != 'true'", lane)
       }
-      // `== 'true'` would skip a lane whenever the pinned binary predates its output (empty).
       const fs = yield* FileSystem.FileSystem
       const path = yield* Path.Path
       const repoRoot = yield* findRepoRoot()
@@ -367,13 +356,11 @@ it.layer(NodeServices.layer, { timeout: "60 seconds" })("Docs Policy and lane re
   )
 })
 
-// [changed path, the relevance lanes it selects]
 const RELEVANCE_ROWS: ReadonlyArray<readonly [string, ReadonlyArray<string>]> = [
   ["README.md", []],
   ["docs/runbooks/ci.md", []],
   ["goals/demo/research/notes.md", []],
   ["goals/demo/ops/tool.py", []],
-  // Outside the @beep/repo-cli closure: only the source scan applies.
   ["apps/beep-effect-web/src/app/page.tsx", ["sast"]],
   ["packages/law-practice/server/src/Citation.ts", ["sast"]],
   ["packages/foundation/modeling/identity/test/shape-stable.test.ts", ["codegen", "sast", "security"]],
@@ -384,17 +371,13 @@ const RELEVANCE_ROWS: ReadonlyArray<readonly [string, ReadonlyArray<string>]> = 
   ["packages/foundation/modeling/schema/src/index.ts", ["codegen", "sast", "security"]],
   [".semgrep/first-party.yml", ["sast"]],
   ["osv-scanner.toml", ["security"]],
-  // Every check.yml job runs the shared setup actions.
   [".github/actions/setup-bun/action.yml", ["codegen", "sast", "security"]],
   [".github/actions/fetch-beep-ci/action.yml", ["codegen", "sast", "security"]],
   [".github/actions/setup-monorepo-ci/action.yml", ["codegen", "sast", "security"]],
   ["packages/tooling/tool/cli/src/commands/Ci/DependencyReview.ts", ["codegen", "sast", "security"]],
-  // The hosted GitHub policy reads run through the CLI closure (WorkflowJobs' client layer, the
-  // GitHub driver's transport), so Security runs on those sources too.
   ["packages/tooling/tool/cli/src/commands/Ci/WorkflowJobs.ts", ["codegen", "sast", "security"]],
   ["packages/drivers/github/src/internal/octokit.ts", ["codegen", "sast", "security"]],
   ["packages/foundation/modeling/identity/src/packages.ts", ["codegen", "sast", "security"]],
-  // Dependency review reads every manifest GitHub's dependency graph recognizes.
   ["docs/example/composer.lock", ["security"]],
   ["packages/law-practice/domain/package.json", ["security"]],
   ["packages/tooling/library/repo-utils/package.json", ["codegen", "sast", "security"]],
@@ -451,8 +434,6 @@ it.layer(Layer.provideMerge(Git.layer, NodeServices.layer), { timeout: "60 secon
       })
     )
 
-    // The check.yml path gates run the same pattern data through `grep -Eq`; POSIX ERE and the
-    // binary's JavaScript RegExp must agree on every row.
     it.effect(
       "agrees with grep -E, the engine the check.yml path gates use",
       Effect.fnUntraced(function* () {

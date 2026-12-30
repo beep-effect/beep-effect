@@ -312,8 +312,6 @@ export const readTurboLaneDigest = Effect.fn("QualityTasks.readTurboLaneDigest")
       function* (entry) {
         const summaryPath = path.join(runsDirectory, entry)
         const info = yield* fs.stat(summaryPath)
-        // Avoid decoding the checkout's entire run history for every lane. Keep
-        // a one-second margin for filesystems with coarse modification times.
         if (
           O.exists(
             info.mtime,

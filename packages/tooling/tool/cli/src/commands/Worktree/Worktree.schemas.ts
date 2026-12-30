@@ -551,11 +551,6 @@ export class WorktreeRemovalRequest extends S.Opaque<WorktreeRemovalRequest, { r
     deleteBranch: S.Boolean,
     expectedHead: S.OptionFromNullOr(GitObjectId),
     exemptInvoker: S.optionalKey(WorktreeInvokerExemption),
-    // Callers may explicitly request command-name inference when no
-    // `exemptInvoker` proof is supplied. An explicit proof always takes precedence,
-    // including when its marker cannot be proven. A recognized session-command root exempts its subtree. A chain-top
-    // fallback exempts only the invoking ancestry, retaining sibling holders.
-    // Exempt children must finish their writes before archive capture.
     exemptInvokerSession: S.optionalKey(S.Boolean)
   }).pipe(
     $I.annoteSchema("WorktreeRemovalRequest", {

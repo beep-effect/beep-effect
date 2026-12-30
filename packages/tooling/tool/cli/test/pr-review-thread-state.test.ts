@@ -41,8 +41,6 @@ describe("review thread state derivation", () => {
   })
 
   it("carries the thread's location onto every state", () => {
-    // Follow-ups are printed as an operator worklist, so a state that dropped
-    // path/line would name a thread the operator cannot find.
     const state = deriveYeetReviewThreadState(input({ isOutdated: true, newestComment: comment("reviewer", "user") }))
 
     expect(state.threadId).toBe("PRRT_1")
@@ -52,9 +50,6 @@ describe("review thread state derivation", () => {
   })
 
   it("answers a resolved thread whose pull request author is unknown", () => {
-    // Doctrine: unknown must not masquerade as a named blocker. A status run
-    // that could not read the PR author is missing information, not evidence
-    // of an open objection.
     const state = deriveYeetReviewThreadState(
       input({ pullRequestAuthor: O.none(), newestComment: comment("reviewer", "user") })
     )
@@ -72,8 +67,6 @@ describe("review thread state derivation", () => {
   })
 
   it("answers a thread a reviewer resolved themselves", () => {
-    // The reviewer closed their own thread after speaking last. Nothing is
-    // owed: the person who could object already signed off by resolving.
     const state = deriveYeetReviewThreadState(
       input({ resolvedBy: O.some("reviewer"), newestComment: comment("reviewer", "user") })
     )
@@ -95,8 +88,6 @@ describe("review thread state derivation", () => {
   })
 
   it("acknowledges a thread a review bot spoke on after the author resolved it", () => {
-    // Review bots post a confirmation onto threads they never re-open, so the
-    // bot's last word is a receipt. Reported, never gating, never replied to.
     const state = deriveYeetReviewThreadState(
       input({ newestComment: comment("coderabbitai", "bot", "2026-09-22T10:00:00Z") })
     )
@@ -108,8 +99,6 @@ describe("review thread state derivation", () => {
   })
 
   it("gates a thread a human reviewer spoke on after the author resolved it", () => {
-    // The lived failure: the author resolves, the reviewer keeps typing, and
-    // every unresolved-thread count reports the PR as clean.
     const state = deriveYeetReviewThreadState(
       input({ newestComment: comment("reviewer", "user", "2026-09-22T11:00:00Z") })
     )
@@ -128,9 +117,6 @@ describe("review thread state derivation", () => {
   })
 
   it("compares the bot resolver suffix against the author's plain login", () => {
-    // GitHub reports `coderabbitai[bot]` as a resolver and `coderabbitai` as a
-    // comment author. Only the author comparison matters, and the PR author is
-    // always a User, so a bot-resolved thread simply is not author-resolved.
     const state = deriveYeetReviewThreadState(
       input({ resolvedBy: O.some("coderabbitai[bot]"), newestComment: comment("reviewer", "user") })
     )
@@ -144,8 +130,6 @@ describe("review comment author kind", () => {
     expect(yeetReviewCommentAuthorKind(O.some("Bot"))).toBe("bot")
     expect(yeetReviewCommentAuthorKind(O.some("User"))).toBe("user")
     expect(yeetReviewCommentAuthorKind(O.some("Organization"))).toBe("user")
-    // An absent typename means the query did not select it. Treating it as a
-    // person is the conservative reading: at worst a thread keeps gating.
     expect(yeetReviewCommentAuthorKind(O.none())).toBe("user")
   })
 })

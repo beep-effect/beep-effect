@@ -115,8 +115,6 @@ type RepoCommandSplitOutput = RepoCommandOutput & {
   readonly stderr: string
 }
 
-// What a failed run said, in the order a reader expects it: whatever stdout
-// carried (a `gh api` error body) and then the stderr error line.
 const splitOutputText = (stdout: string, stderr: string): string =>
   A.join(A.filter([stdout, stderr], Str.isNonEmpty), "\n")
 

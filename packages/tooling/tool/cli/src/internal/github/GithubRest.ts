@@ -195,7 +195,6 @@ const toPullRequestRecord = (wire: typeof PullWire.Type): GithubPullRequestRecor
         baseRef: stack.base.ref
       })
     ),
-    // An open pull request reports a test-merge commit under the same key.
     mergeCommitSha: merged ? O.filter(O.fromNullishOr(wire.merge_commit_sha), Str.isNonEmpty) : O.none()
   })
 }
@@ -566,7 +565,6 @@ const TimelineEventWire = S.Struct({
   commit_id: S.String.pipe(S.NullOr, S.optionalKey),
   event: S.String.pipe(S.NullOr, S.optionalKey),
   created_at: S.String.pipe(S.NullOr, S.optionalKey),
-  // A `committed` event names its commit and the commit's parents.
   sha: S.String.pipe(S.NullOr, S.optionalKey),
   parents: S.Array(S.Struct({ sha: S.String })).pipe(S.NullOr, S.optionalKey)
 })
@@ -584,7 +582,6 @@ const timelineCommits = (events: ReadonlyArray<typeof TimelineEventWire.Type>) =
 
 const CheckSuitesWire = S.Struct({ check_suites: S.Array(S.Struct({ created_at: S.String })) })
 
-// The one body `merge-async` and its poll answer with, on 202, 200, 400 and 409 alike
 const AsyncMergeWire = S.Struct({
   status: S.Literals(["pending", "enqueued", "merged", "failed"]),
   details: S.Struct({
@@ -596,7 +593,6 @@ const AsyncMergeWire = S.Struct({
   })
 })
 
-// A 400 or 409 reaches the caller as octokit's thrown error; its body is on `response.data`.
 const AsyncMergeRejection = S.Struct({ response: S.Struct({ data: AsyncMergeWire }) })
 const decodeAsyncMergeRejection = S.decodeUnknownOption(AsyncMergeRejection)
 
@@ -706,7 +702,6 @@ const makeGithubRest = Effect.gen(function* () {
       .requestDecoded("GET /repos/{owner}/{repo}/pulls/{pull_number}", { ...at, pull_number: number }, PullWire)
       .pipe(Effect.map(toPullRequestRecord))
 
-  // paginator unstubbed still constructs the service.
   const openPullRequests = Effect.suspend(() =>
     client
       .paginate("GET /repos/{owner}/{repo}/pulls", { ...at, state: "open" })
@@ -782,9 +777,6 @@ const makeGithubRest = Effect.gen(function* () {
       )
     )
 
-  // Fail closed: a ready or force-push event whose instant is missing or does not
-  // parse fails the read, so a push that cannot be dated never lets a review
-  // window look elapsed early. Other events carry no instant the window reads.
   const timelineOperation = "GET /repos/{owner}/{repo}/issues/{issue_number}/timeline"
   const datedEvents = (events: ReadonlyArray<typeof TimelineEventWire.Type>, eventName: string) =>
     pipe(
@@ -908,7 +900,6 @@ const makeGithubRest = Effect.gen(function* () {
       )
     }
 
-  // A 400 or 409 carries the same body as a success; any other failure has none to read.
   const asyncMergeRejection = (error: GitHubError): O.Option<typeof AsyncMergeWire.Type> =>
     error.status === 400 || error.status === 409
       ? O.map(decodeAsyncMergeRejection(error.cause), (rejection) => rejection.response.data)
@@ -933,7 +924,6 @@ const makeGithubRest = Effect.gen(function* () {
       )
       .pipe(
         Effect.flatMap(toAsyncMergeOutcome(asyncMergeOperation, false)),
-        // A 409 whose message says the request "already exists" classifies as `alreadyExists`.
         Effect.catchIf(GitHubError.hasKind("rejected", "alreadyExists"), (error) =>
           O.match(asyncMergeRejection(error), {
             onNone: () => Effect.fail(error),

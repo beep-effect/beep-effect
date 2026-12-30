@@ -26,15 +26,11 @@ const PlatformLayer = Layer.mergeAll(BunCrypto.layer, FileSystemLayer, TestConso
 const isString = (value: unknown): value is string => typeof value === "string"
 const encodeJson = flow(S.encodeUnknownResult(S.fromJsonString(S.Unknown)), Result.getOrThrow)
 
-// A package whose `check` script delegates to a project that includes `test`
-// (the shape `beep create-package` scaffolds) next to one whose project only
-// includes `src` (a blind-spot baseline entry).
 const coveredScripts = {
   check: "bun run beep:check",
   "beep:check": "tsgo -p tsconfig.check.json",
   "package-test-typecheck": "beep-cli quality test-tsgo-package"
 } as const
-// The generated `check` is the check gate, which runs `bun run beep:check` itself.
 const gateScripts = {
   check: "beep-cli gate run check",
   "beep:check": "tsgo -p tsconfig.check.json"
@@ -105,8 +101,6 @@ describe("test-typecheck coverage", () => {
         const fs = yield* FileSystem.FileSystem
         const path = yield* Path.Path
         const root = yield* fs.makeTempDirectoryScoped({ prefix: "test-typecheck-coverage-" })
-        // The base selects only `src`, through `${configDir}`; the hand-rolled walk skipped
-        // package bases, which fell back to tsc's include-everything default and counted `test/`.
         const base = path.join(root, "node_modules", "@fixture", "base")
         yield* fs.makeDirectory(base, { recursive: true })
         yield* fs.writeFileString(path.join(base, "package.json"), `${encodeJson({ name: "@fixture/base" })}\n`)
@@ -120,13 +114,10 @@ describe("test-typecheck coverage", () => {
         const based = yield* checkScriptTestTypecheckCoverage(fixture.packageDir, blindScripts, [fixture.testFile])
         expect(based.uncoveredSources).toEqual([fixture.testFile])
 
-        // tsc fails such a project (error TS6053), so it typechecks nothing: it is skipped, not read alone.
         yield* fs.writeFileString(config, `${encodeJson({ extends: "./missing.json", include: ["test"] })}\n`)
         const broken = yield* checkScriptTestTypecheckCoverage(fixture.packageDir, blindScripts, [fixture.testFile])
         expect(broken.uncoveredSources).toEqual([fixture.testFile])
 
-        // A malformed base and an extends cycle fail tsc the same way (TS5083 / TS18000), so the
-        // project's own `include` proves nothing either; the old walk dropped only the bad base.
         const malformed = path.join(fixture.packageDir, "tsconfig.malformed.json")
         yield* fs.writeFileString(malformed, '{ "compilerOptions": { ,\n')
         yield* fs.writeFileString(

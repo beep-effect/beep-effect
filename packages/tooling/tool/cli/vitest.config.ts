@@ -39,21 +39,6 @@ class SweepSequencer extends BaseSequencer {
   }
 }
 
-/**
- * Suites that leak process-wide state into whatever runs next in the same worker, so they keep
- * one fresh worker per file. Everything else shares workers (`isolate: false`).
- *
- * The list is a census, not a guess: `test/vitest-isolation-census.test.ts` scans every test file
- * for the hazards below and fails when a match is missing here or an entry no longer matches.
- * - process state: `process.chdir`, directly or through `temporaryWorkingDirectory`
- *   or `withTempWorkingDirectory` from
- *   `test/support/CommandTest.ts`; any `process.<name> =`
- *   reassignment (`cwd`, `argv`, ...); `vi.spyOn(process, ...)`;
- *   `Object.defineProperty(process | globalThis, ...)`
- * - module mocks: `vi.mock`, `vi.doMock`
- * - global and env stubs: `vi.stubGlobal`, `vi.stubEnv`, `globalThis.<name> =`
- * - env writes: `process.env.<NAME> =`, `delete process.env.<NAME>`
- */
 const isolatedSuites = [
   "test/bin-ci-entry.test.ts",
   "test/bun-runtime-version.test.ts",
@@ -118,8 +103,6 @@ const config = mergeConfig(
   shared,
   defineConfig({
     test: {
-      // Fixtures own cache enrollment. A root `bun run` also loads its dotenv into the parent,
-      // so disable host defaults and clear the inherited cache tuple before fixture setup.
       env: {
         BEEP_TURBO_HOST_CACHE_DISABLED: "true",
         TURBO_API: "",
@@ -130,16 +113,11 @@ const config = mergeConfig(
       },
       exclude: ["test/fixtures/**"],
       globalSetup: [NodeURL.fileURLToPath(new URL("./test/global-cleanup.ts", import.meta.url))],
-      // Files run in parallel workers; the tests inside one file stay sequential because several
-      // suites share fixtures or the working directory between their tests.
       sequence: {
         concurrent: false,
         sequencer: fcDeepSweepActive ? SweepSequencer : TimedSequencer
       },
       testTimeout: packageTestTimeout(30_000),
-      // Each worker loads most of the repo-cli module graph (12.8 GB peak at 8 workers). Vitest's
-      // default of one worker per core minus one was OOM-killed on a 64-core workstation inside a
-      // 32 GB cap, so cap it; 4-vCPU hosted runners keep their default of 3.
       maxWorkers: boundVitestMaxWorkers(
         Math.max(1, Math.min(fcDeepSweepActive ? 3 : 8, NodeOS.availableParallelism() - 1))
       )
@@ -150,8 +128,6 @@ const config = mergeConfig(
 // decision: doctest-files-run-four-at-a-time
 const doctestFileWorkers = boundVitestMaxWorkers(Math.max(1, Math.min(4, NodeOS.availableParallelism() - 1)))
 
-// Projects that extend the root concatenate `include`, so the root include is cleared and each
-// project names its own files.
 const unitTest = {
   include: [],
   projects: [
@@ -169,7 +145,6 @@ const unitTest = {
       test: {
         name: "isolated",
         include: isolatedSuites,
-        // Even under coverage (vitest.shared.ts shares the graph there by default).
         isolate: true
       }
     }

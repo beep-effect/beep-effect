@@ -44,7 +44,6 @@ export const spawnInotifyWatcher = Effect.fn("InotifyWatcher.spawn")(function* (
     stdout: "pipe",
     stderr: "ignore"
   })
-  // The ready line is printed after `fs.watch` and `openSync` return, so both holds exist.
   yield* handle.stdout.pipe(Stream.decodeText(), Stream.take(1), Stream.runDrain)
   return handle
 })

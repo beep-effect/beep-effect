@@ -27,7 +27,6 @@ import { Str } from "@beep/utils"
 
 import { provideSpawner } from "./support/ScriptedProcess.ts"
 
-// `Git` rides beside the platform services: repo-cli's typed git readers take it from the context (W1a).
 const gitLayer = Git.layer.pipe(Layer.provide(NodeServices.layer))
 
 it("allows long Git mutations fifteen minutes and preserves the default output bound", () => {
@@ -42,8 +41,6 @@ describe("GitExec path parsing", () => {
   })
 })
 
-// W1a (repo-cli-gh-git-consolidation D-08): the typed readers run through `Git`, and one fold maps
-// every kit error back onto the caller's adapter.
 describe("GitExec kit error fold", () => {
   type Folded =
     | { readonly kind: "spawn"; readonly commandLine: string; readonly cause: unknown }

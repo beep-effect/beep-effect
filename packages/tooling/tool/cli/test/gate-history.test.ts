@@ -112,7 +112,6 @@ const workspace = Effect.fnUntraced(function* () {
   return { repoRoot, file: path.join(repoRoot, "history.sqlite") }
 })
 
-// One in-memory store that every run of a test shares, so history persists between runs.
 const memoryStore = Effect.map(makeGateHistoryStore(HistoryConfig.make({})), GateHistoryStore.of)
 
 const backedBy =
@@ -295,7 +294,6 @@ describe("gate run history on the task path", () => {
         assertSome(R.get(answer.labels, key), "flaky")
         yield* recordQuarantineHistory(repoRoot, [], historyAt()).pipe(backedBy(failingStore))
         yield* recordQuarantineHistory(repoRoot, incidents, HistorySetting.cases.HistoryOff.make({}))
-        // An incident with an unreadable time is still recorded, at the epoch.
         assert.strictEqual(DateTime.toEpochMillis(quarantineHistoryReport(incidentAt("not a date")).startedAt), 0)
       }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
     )

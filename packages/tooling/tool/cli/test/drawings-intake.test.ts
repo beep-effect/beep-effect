@@ -52,18 +52,15 @@ import { Sha256HexFromBytes } from "@beep/schema/Sha256"
 import { it } from "@beep/test-runner"
 import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem"
 
-// Every message, address, id and byte below is synthetic.
 const MAILBOX = "drawings@example.test"
 const CONVERSATION = "AAQkConv1"
 const SUBJECT = "Synthetic round two sheets"
 const SENDER = "reviewer@example.test"
 const NEXT_PAGE = "https://graph.microsoft.com/v1.0/users/drawings@example.test/messages?$skiptoken=page2"
-// A listing that never ends: every page of it links to another.
 const CAPPED_PAGE = "https://graph.microsoft.com/v1.0/users/drawings@example.test/messages?$skiptoken=capped"
 const encoder = new TextEncoder()
 
 const REVIEWER_RAW = "Reviewer@Example.test"
-// The mailbox's own address in another case, as Sent Items reports it.
 const OWN_RAW = "Drawings@Example.test"
 const X500_SENDER =
   "/O=EXCHANGELABS/OU=EXCHANGE ADMINISTRATIVE GROUP (FYDIBOHF23SPDLT)/CN=RECIPIENTS/CN=SYNTHETIC-REVIEWER"
@@ -80,7 +77,6 @@ const message = (id: string, conversationId: string, receivedDateTime: string, a
 const MESSAGES: Readonly<Record<string, unknown>> = {
   AAMkMsgOld: message("AAMkMsgOld", CONVERSATION, "2026-10-09T10:00:00Z"),
   AAMkMsgNew: message("AAMkMsgNew", CONVERSATION, "2026-10-10T12:00:00Z"),
-  // Newer than the reviewer's reply: our own sheet delivery in Sent Items, and a pending outbox draft.
   AAMkMsgOwn: message("AAMkMsgOwn", CONVERSATION, "2026-10-11T09:00:00Z", OWN_RAW),
   AAMkMsgDraft: {
     id: "AAMkMsgDraft",
@@ -94,11 +90,8 @@ const MESSAGES: Readonly<Record<string, unknown>> = {
   AAQkMsgShaped: message("AAQkMsgShaped", "OtherConv", "2026-10-07T08:00:00Z"),
   AAMkOnlyOwn: message("AAMkOnlyOwn", "OwnConv", "2026-10-06T08:00:00Z", OWN_RAW),
   AAMkOnlyDraft: { id: "AAMkOnlyDraft", conversationId: "DraftConv", isDraft: true, subject: SUBJECT },
-  // A conversation-shaped message id whose conversation listing Graph refuses.
   AAQkMsgBadList: message("AAQkMsgBadList", "OtherConv", "2026-10-05T08:00:00Z"),
-  // No sender at all.
   AAMkMsgAnon: { id: "AAMkMsgAnon", subject: SUBJECT },
-  // An internal sender Graph reports as an Exchange X500 address, with no Message-ID or receipt time.
   AAMkMsgX500: {
     id: "AAMkMsgX500",
     subject: SUBJECT,
@@ -173,7 +166,6 @@ const cappedPage = Effect.succeed(page([], O.some(CAPPED_PAGE)))
 const emptyPage = Effect.succeed(page([], O.none()))
 type Listing = Effect.Effect<ReturnType<typeof page>, M365Error | S.SchemaError>
 
-// what the fake mailbox answers for each conversation filter
 const FILTER_LISTINGS: HashMap.HashMap<string, Listing> = HashMap.make(
   [`conversationId eq '${CONVERSATION}'`, conversationPage(["AAMkMsgOld"], O.some(NEXT_PAGE))],
   ["conversationId eq 'AAQkCapped'", cappedPage],
@@ -184,7 +176,6 @@ const FILTER_LISTINGS: HashMap.HashMap<string, Listing> = HashMap.make(
   ["conversationId eq 'AAQkGone'", notFound(404)],
   ["conversationId eq 'AAMkBadFilter'", notFound(400)]
 )
-// a capped listing keeps paging to itself; any other next link is the conversation's second page
 const PAGE_LISTINGS: HashMap.HashMap<string, Listing> = HashMap.make([CAPPED_PAGE, cappedPage])
 const secondPage: Listing = conversationPage(["AAMkMsgNew", "AAMkMsgDraft", "AAMkMsgOwn"], O.none())
 
@@ -537,7 +528,6 @@ describe("DrawingIntake over a fake mailbox", () => {
   })
 })
 
-// Synthetic lane settings; none of these is a real tenant, application or key.
 const laneEnv = (overrides: Record<string, string> = {}) =>
   ConfigProvider.layer(
     ConfigProvider.fromEnv({
@@ -657,7 +647,6 @@ describe("beep drawings intake", () => {
     )
   })
 
-  // An empty environment, so the default prefix can never reach a live registration.
   const emptyEnv = ConfigProvider.layer(ConfigProvider.fromEnv({ env: {} }))
   it.layer(Layer.mergeAll(Platform, TestConsole.layer, emptyEnv), { timeout: "30 seconds" })((it) => {
     it.effect(

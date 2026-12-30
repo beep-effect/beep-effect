@@ -11,12 +11,8 @@ import { CreatePackageIdentityRegistration } from "@beep/repo-cli/commands/Creat
 import { it } from "@beep/test-runner"
 import { A, Str } from "@beep/utils"
 
-// The CI binary is compiled with `bun build`, so the guard bundles with the same engine. Effect stays
-// external: the probe measures only what `@beep/identity/packages` contributes to a consumer bundle.
 const USED_SLUG = "repo-cli"
 
-// Bundle one entry module that sits under this package's git-ignored `.beep/` directory, so
-// `@beep/identity/packages` resolves through the workspace exactly as it does for the CI binary.
 const bundleEntry = Effect.fn("bundleEntry")(function* (entrySource: string) {
   const fs = yield* FileSystem.FileSystem
   const path = yield* Path.Path
@@ -43,8 +39,6 @@ const bundleEntry = Effect.fn("bundleEntry")(function* (entrySource: string) {
   return yield* fs.readFileString(outfile)
 })
 
-// Every registered slug the one-composer bundle must not carry: all compose-group slugs but the
-// used one. Quoted, so a slug that prefixes another (`repo-cli` / `repo-cli-kit`) never collides.
 const otherRegisteredSlugs = Effect.fn("otherRegisteredSlugs")(function* () {
   const fs = yield* FileSystem.FileSystem
   const path = yield* Path.Path

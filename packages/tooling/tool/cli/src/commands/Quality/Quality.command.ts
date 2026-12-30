@@ -511,7 +511,6 @@ const tokenHeaderThroughGitConfigEnv = Effect.map(
 
 const isShallowClone = (repoRoot: string) =>
   collectSuccessfulOutput(
-    // KEEP (D-19): a labelled QualityTaskStep, whose log prefix is its contract (O-16b).
     QualityTaskStep.make({
       label: "git:shallow",
       command: "git",
@@ -522,7 +521,6 @@ const isShallowClone = (repoRoot: string) =>
 
 const resolvedOriginMainSha = (repoRoot: string) =>
   collectOutput(
-    // KEEP (D-19): a labelled QualityTaskStep, whose log prefix is its contract (O-16b).
     QualityTaskStep.make({
       label: "git:origin-main",
       command: "git",
@@ -542,10 +540,9 @@ const fetchOriginMain = Effect.fn("QualityScriptCommands.fetchOriginMain")(funct
   SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner
 > {
   const gitFetch = (label: string, args: ReadonlyArray<string>) =>
-    runStep(
-      // KEEP (D-19): a labelled QualityTaskStep, whose log prefix is its contract (O-16b).
-      QualityTaskStep.make({ label, command: "git", args, cwd: repoRoot, ...auth })
-    ).pipe(Effect.retry({ schedule: attempts }))
+    runStep(QualityTaskStep.make({ label, command: "git", args, cwd: repoRoot, ...auth })).pipe(
+      Effect.retry({ schedule: attempts })
+    )
   if (shallow) {
     yield* gitFetch("git:fetch:unshallow", ["fetch", "origin", "--quiet", "--unshallow"])
   }
@@ -841,7 +838,6 @@ const runSecretScan = Effect.fn("QualityScriptCommands.runSecretScan")(function*
   SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner
 > {
   const mergeBase = yield* collectSuccessfulOutput(
-    // KEEP (D-19): a labelled QualityTaskStep, whose log prefix is its contract (O-16b).
     QualityTaskStep.make({
       label: "secrets:merge-base",
       command: "git",
@@ -1023,16 +1019,11 @@ const runSastScan = Effect.fn("QualityScriptCommands.runSastScan")(function* (
   ).pipe(Effect.map(A.getSomes))
 
   if (A.isReadonlyArrayEmpty(semgrepFiles)) {
-    // DELIBERATE fail-open: Semgrep only runs when tracked JS/TS files are present.
-    // Record this path-filter constraint in the gate-integrity expectation file.
     yield* Console.log("[github-checks] sast: skipped, no tracked JavaScript or TypeScript files")
     return
   }
 
   yield* Console.log("[github-checks] sast: semgrep")
-  // Semgrep combines include patterns into a core-process argument. A broad
-  // codemod can overflow Linux's per-argument limit even before ARG_MAX.
-  // Keep each invocation bounded while preserving root discovery and ignores.
   yield* Effect.forEach(
     A.chunksOf(semgrepFiles, 128),
     (files, index) =>
@@ -1048,8 +1039,6 @@ const runSastScan = Effect.fn("QualityScriptCommands.runSastScan")(function* (
         "semgrep/semgrep",
         "semgrep",
         "scan",
-        // Fail the lane on findings. Without this, `semgrep scan` exits 0 even on
-        // blocking findings, so every rule below is advisory-only.
         "--error",
         "--config",
         "p/typescript",
@@ -1064,9 +1053,6 @@ const runSastScan = Effect.fn("QualityScriptCommands.runSastScan")(function* (
         "--disable-version-check",
         "--timeout",
         "20",
-        // Explicit targets bypass .semgrepignore. Traverse the root so Semgrep
-        // applies its ignore rules, then restrict that traversal to literal, root-anchored
-        // changed paths rather than interpreting filenames as gitignore patterns.
         ...A.flatMap(files, (file) => ["--include", `/${Str.replace(/[\\[\]*?!#]/g, "\\$&")(file)}`]),
         "."
       ]),
@@ -1481,11 +1467,6 @@ export const missingTestTsgoTaskMessageForTesting = (groups: ReadonlyArray<TestT
       )
 }
 
-// 0.19 wrote the code bare (`<td><code>name</code></td>`); 0.33 wraps it in a
-// link to the rule's doc page, which nests it one level deeper. Accept both so
-// the lane keeps reading the table across upgrades instead of silently
-// discovering zero rules.
-
 const resolveRelativeTsconfigPath = (file: string, extended: string): string => {
   let segments = A.dropRight(Str.split(file, "/"), 1)
   for (const segment of Str.split(extended, "/")) {
@@ -1862,7 +1843,6 @@ export const runJSDocModuleTagsCheck = Effect.fn("QualityScriptCommands.runJSDoc
   function* (): Effect.fn.Return<void, QualityScriptCommandError, QualityScriptEnvironment> {
     const { fs, path, repoRoot } = yield* qualityFileContext()
     const result = yield* collectOutput(
-      // KEEP (D-19): a labelled QualityTaskStep, whose log prefix is its contract (O-16b).
       QualityTaskStep.make({
         label: "lint:jsdoc-module-tags:git-ls-files",
         command: "git",

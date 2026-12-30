@@ -27,7 +27,6 @@ const diffOf = (paths: ReadonlyArray<string>, status: ChangedPathStatus = "M"): 
     commits: 1
   })
 
-// The production path: classify the diff, then decide each lane from the atoms.
 const decide = (paths: ReadonlyArray<string>, lane: CiLaneId, revoked: ReadonlyArray<string> = []) =>
   Effect.map(classifyChangedPaths(diffOf(paths), readAt), (changeSet) =>
     routeLaneDecision(changeSet.atoms, lane, revoked)

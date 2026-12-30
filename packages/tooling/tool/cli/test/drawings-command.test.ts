@@ -63,8 +63,6 @@ import {
 } from "@beep/technical-drawing"
 import { it } from "@beep/test-runner"
 
-// Command-level coverage that needs no native PDF tools: every case fails or
-// prints before a tool would run, so it holds on hosted runners too.
 const runDrawings = Command.runWith(drawingsCommand, { version: "0.0.0" })
 const TestLayer = Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, TestConsole.layer)
 
@@ -108,7 +106,6 @@ it.layer(PdfBackendToolsLive.pipe(Layer.provideMerge(Layer.mergeAll(NodeServices
       const pdfPath = path.join(dir, "undecodable.pdf")
       const doc = yield* Effect.promise(() => PDFDocument.create({ updateMetadata: false }))
       doc.addPage([612, 792])
-      // bytes declared FlateDecode that are not zlib data at all
       const stream = doc.context.register(
         doc.context.stream(new TextEncoder().encode("not zlib data"), { Filter: "FlateDecode" })
       )
@@ -120,7 +117,6 @@ it.layer(PdfBackendToolsLive.pipe(Layer.provideMerge(Layer.mergeAll(NodeServices
         [[stream.objectNumber, stream.generationNumber]]
       )
       const findings = structuralFindings({ facts, options: ValidationOptions.make({ expectedPages: O.some(1) }) })
-      // pdf-lib writes a 1.7 header, which is flagged on its own; the stream is the finding under test
       deepStrictEqual(
         A.filter(
           A.map(findings, (f) => f.code),
@@ -156,8 +152,6 @@ it.layer(PdfBackendToolsLive.pipe(Layer.provideMerge(Layer.mergeAll(NodeServices
   )
 })
 
-// A one-byte inflate limit stops the stream check at the first FlateDecode stream: the backend carries
-// `limit-reached` into the facts and the validator fails the file as unverified.
 it.layer(
   PdfBackendFromPdfTools.pipe(
     Layer.provide(PdfTools.makeLayer(PdfToolsConfig.make({ maxInflatedBytes: 1 }))),
@@ -196,7 +190,6 @@ it.layer(
       const pdfPath = path.join(dir, "unchecked.pdf")
       const doc = yield* Effect.promise(() => PDFDocument.create({ updateMetadata: false }))
       doc.addPage([612, 792])
-      // a valid FlateDecode stream that inflates past the one-byte limit
       doc.context.register(doc.context.flateStream("q 0 0 m 100 100 l S Q\n"))
       const promise4 = yield* Effect.promise(() => doc.save({ useObjectStreams: false }))
       yield* fs.writeFile(pdfPath, promise4)
@@ -205,7 +198,6 @@ it.layer(
       expect(facts.streamCheck).toBe("limit-reached")
       expect(facts.containerDiscovery).toBe("complete")
       const findings = structuralFindings({ facts, options: ValidationOptions.make({ expectedPages: O.some(1) }) })
-      // pdf-lib writes a 1.7 header, which is flagged on its own; the unfinished check is the finding under test
       deepStrictEqual(
         A.filter(
           A.map(findings, (f) => f.code),
@@ -415,7 +407,6 @@ describe("beep drawings render summary", () => {
       expect(fromSpec).toContain("  FIG. 1 top-perspective: fig-1.svg (4 segments, isometric)")
       expect(fromSpec).toContain("  FIG. 2 bottom-perspective: fig-2.svg (4 segments, perspective)")
       expect(fromSpec).toContain("  FIG. 3 front: fig-3.svg (4 segments)")
-      // a converging pictorial with a facing sight is the two-point perspective
       const twoPoint = manifestWith(O.some(requested))
       const camera = cameraForView({
         view: "top-perspective",
@@ -432,14 +423,12 @@ describe("beep drawings render summary", () => {
       expect(renderManifestSummary({ manifest: withCamera(camera), requested })).toContain(
         "  FIG. 1 top-perspective: fig-1.svg (4 segments, two-point)"
       )
-      // a level converging camera without a sight is not labelled two-point
       expect(
         renderManifestSummary({ manifest: withCamera(Camera.make({ ...camera, sight: O.none() })), requested })
       ).toContain("  FIG. 1 top-perspective: fig-1.svg (4 segments, perspective)")
       expect(renderManifestSummary({ manifest: manifestWith(O.some(requested)), requested })).toContain(
         "sheet: letter, margins cfr-cm"
       )
-      // manifests rendered before the sheet was recorded print no sheet line
       expect(
         A.filter(renderManifestSummary({ manifest: manifestWith(O.none()), requested }), (line) =>
           Str.startsWith("sheet:")(line)
@@ -576,7 +565,6 @@ describe("beep drawings render summary of a full manifest", () => {
         "warning: 2 pair(s) of parts overlap (rendered under --allow-part-overlaps)",
         "sheet: letter, margins cfr-cm",
         `label font: Label Boxes → /fonts/label.ttf (sha256 ${Str.repeat(64)("a")})`,
-        // a pictorial figure without a recorded camera carries no projection note
         "  FIG. 1 top-perspective: fig-1.svg (4 segments, 6 shading)",
         "  omitted rear: mirror to front — proven",
         "validator: 2 finding(s) on 2 page(s), sha256 00",
@@ -596,9 +584,6 @@ const encodeManifest = S.encodeEffect(S.fromJsonString(RenderManifest))
 const encodeJson = S.encodeUnknownEffect(S.fromJsonString(S.Unknown))
 const textBytes = (text: string) => new TextEncoder().encode(text)
 
-// A synthetic sheet set: sheets.pdf and a manifest recording its hash, or the
-// hash of other bytes when `stale`; `figures: false` writes a manifest without
-// sheets, so nothing has to be rasterised.
 const writeSheetSet = Effect.fnUntraced(function* (options: { readonly figures: boolean; readonly stale: boolean }) {
   const fs = yield* FileSystem.FileSystem
   const path = yield* Path.Path
@@ -639,8 +624,6 @@ const judgeReply = {
 const failureMessage = (args: ReadonlyArray<string>) =>
   Effect.flip(runDrawings(args)).pipe(Effect.map((error) => error.message))
 
-// Every route below fails or finishes before a native PDF tool or a reviewer
-// process would run, so the cases hold on hosted runners without poppler.
 describe("beep drawings command routes", () => {
   it.layer(TestLayer, { timeout: "120 seconds" })((it) => {
     it.effect(
@@ -662,7 +645,6 @@ describe("beep drawings command routes", () => {
 
         const empty = path.join(dir, "empty.pdf")
         const doc = yield* Effect.promise(() => PDFDocument.create({ updateMetadata: false }))
-        // pdf-lib adds a blank page to an empty document unless told not to
         const bytes = yield* Effect.promise(() => doc.save({ useObjectStreams: false, addDefaultPage: false }))
         yield* fs.writeFile(empty, bytes)
         const findings = yield* Effect.flip(runDrawings(["validate", empty]))

@@ -8,14 +8,9 @@ import * as Str from "effect/String"
 
 import { fcRuns } from "@beep/test-runner/FastCheckRuns"
 
-// Oracles: the hand-rolled escapes `effect/RegExp` `escape` replaced. The first was exported from
-// QualityArtifactSupport.ts and copied into two other files; the second was
-// GlobPattern.ts `escapeRegexChar`, which left `*` alone because the glob compiler consumes every `*` first.
 const oracleEscape = Str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
 const oracleGlobCharEscape = Str.replace(/[.+?^${}()|[\]\\]/g, "\\$&")
 
-// `Regex.escape` additionally escapes `/`. Outside unicode mode `\/` is an identity escape for `/`, so the two
-// sources compile to the same pattern; every caller builds its RegExp without the `u` or `v` flag.
 const slashEscaped = Str.replaceAll("/", "\\/")
 
 const ALPHABET_WITHOUT_STAR = [

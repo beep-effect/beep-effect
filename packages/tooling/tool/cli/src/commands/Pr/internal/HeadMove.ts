@@ -80,7 +80,6 @@ const decodeUtf8 = (decode: () => string) =>
       })
   })
 
-// Strict UTF-8: invalid metadata/paths fail closed instead of comparing replacement characters.
 const textFold = Effect.fn("Yeet.headMoveTextFold")((stdout: Stream.Stream<Uint8Array, PlatformError.PlatformError>) =>
   Effect.suspend(() => {
     const decoder = new TextDecoder("utf-8", { fatal: true })
@@ -125,8 +124,6 @@ const requireStep = Effect.fn("Yeet.headMoveRequireStep")(
     O.match(verdict, { onNone: () => Effect.void, onSome: Effect.fail })
 )
 
-// Preserve Git's configured transport; only OpenSSH accepts BatchMode. The `core.sshCommand` read
-// runs on `Git.configGet` (W8, SPEC D-22); an unset key or a failed read is no configured command.
 const fetchSshEnvironment = Effect.fn("Yeet.headMoveFetchSshEnvironment")(function* (root: string) {
   const command = yield* Config.String("GIT_SSH_COMMAND").pipe(Config.option)
   const program = yield* Config.String("GIT_SSH").pipe(Config.option)
@@ -141,15 +138,9 @@ const fetchSshEnvironment = Effect.fn("Yeet.headMoveFetchSshEnvironment")(functi
   return Str.startsWith("ssh")(programName) ? { GIT_SSH_COMMAND: `${ssh} -o BatchMode=yes` } : {}
 })
 
-// The objects this process already asked origin for, by checkout, head and object. Each missing
-// object is fetched at most once per head per process, so a fetch that failed or timed out is not paid
-// again on every window read of a long-running monitor. The head in the key keeps two pull requests
-// that share a missing base from refusing each other's fetch, and a rewrite chain still fetches each
-// older head it walks to once.
 const FetchAttempts = Context.Reference<MutableHashSet.MutableHashSet<string>>($I`YeetHeadMoveFetchAttempts`, {
   defaultValue: () => MutableHashSet.empty<string>()
 })
-// Claim the missing objects not yet asked for on this head; the claim is taken before the fetch runs.
 const claimFetch = Effect.fnUntraced(function* (root: string, head: string, missing: ReadonlyArray<string>) {
   const attempts = yield* FetchAttempts
   const keyOf = (sha: string) => `${root}\0${head}\0${sha}`
@@ -157,18 +148,11 @@ const claimFetch = Effect.fnUntraced(function* (root: string, head: string, miss
   A.forEach(fresh, (sha) => MutableHashSet.add(attempts, keyOf(sha)))
   return fresh
 })
-// One `git fetch origin <sha...>`, bounded at 60 seconds.
 const fetchObjects = Effect.fn("Yeet.headMoveFetchObjects")(function* (root: string, shas: ReadonlyArray<string>) {
   const sshEnv = yield* fetchSshEnvironment(root)
   const args = ["fetch", "--no-tags", "--no-write-fetch-head", "--no-auto-maintenance", "origin", ...shas]
-  // KEEP (D-22): `Git.fetch` takes one ref and no `--no-auto-maintenance`, and the kit reads its environment
-  // once at `make`, so it cannot pass this fetch's per-call `GIT_TERMINAL_PROMPT` and BatchMode
-  // `GIT_SSH_COMMAND`.
   yield* foldGit(root, args, textFold, { GIT_TERMINAL_PROMPT: "0", ...sshEnv }).pipe(Effect.timeout("60 seconds"))
 })
-// Step 10 runs first. The object probes run on `Git.refExists` (`cat-file -e`, W8, SPEC D-22); a
-// failed probe reads as missing, as the capture it replaces did. An object this process already tried
-// to fetch for the same head is not fetched again, so it stays missing and the verdict is unknown.
 const ensureObjects = Effect.fn("Yeet.headMoveEnsureObjects")(function* (
   root: string,
   head: string,
@@ -198,8 +182,6 @@ const ensureObjects = Effect.fn("Yeet.headMoveEnsureObjects")(function* (
     { concurrency: 1 }
   )
 })
-// KEEP (D-22): `Git.commitInfo` and `Git.log` carry no parent list; `%P` is read raw. Every `show`
-// passes `--no-show-signature`, so `log.showSignature` cannot add verification lines to the output.
 const readParents = Effect.fn("Yeet.headMoveReadParents")(function* (root: string, sha: string) {
   const parentText = yield* read(root, ["show", "-s", "--no-show-signature", "--format=%P", sha])
   return A.flatMap(lines(parentText), Str.split(" "))
@@ -212,8 +194,6 @@ const readCommit = Effect.fn("Yeet.headMoveReadCommit")(function* (root: string,
     onNone: () => Effect.succeed(""),
     onSome: (parent) => git.revParse(root, `${parent}^{tree}`)
   })
-  // KEEP (D-22): no kit member reads the committer mailbox (`%ce`) or the author date with its
-  // original offset (`%aI`); the kit's commit models carry neither.
   const metadataText = yield* raw(root, [
     "show",
     "-s",
@@ -223,8 +203,6 @@ const readCommit = Effect.fn("Yeet.headMoveReadCommit")(function* (root: string,
   ])
   const values = Str.split(metadataText, "\0")
   const [authorName, authorEmail, authorDate, email] = yield* decodeMetadata(values)
-  // KEEP (D-22): the raw commit object (headers, `gpgsig`, the exact message) has no kit member
-  // (`cat-file` is single-consumer plumbing, D-03).
   const commitObject = yield* raw(root, ["cat-file", "commit", sha])
   const message = A.join(A.drop(Str.split(commitObject, "\n\n"), 1), "\n\n")
   return Commit.make({
@@ -240,14 +218,12 @@ const readCommit = Effect.fn("Yeet.headMoveReadCommit")(function* (root: string,
     signature: A.findFirst(Str.split(A.headNonEmpty(Str.split(commitObject, "\n\n")), "\n"), Str.startsWith("gpgsig "))
   })
 })
-// Step 1: a fast-forward, including equality, restarts proof.
 const lanePush = Effect.fn("Yeet.headMoveLanePush")(function* (root: string, request: YeetHeadMoveRequest) {
   const git = yield* Git
   return (yield* git.isAncestor(root, request.before, request.after))
     ? changed(request, "lane-push", "The old head is an ancestor of the new head.")
     : O.none()
 })
-// Step 2: all own commits must form a non-empty linear range.
 const ownRange = (
   request: YeetHeadMoveRequest,
   first: ReadonlyArray<string>,
@@ -259,12 +235,10 @@ const ownRange = (
     return changed(request, "merge-commit", "The new range is not a first-parent linear range.")
   return O.none()
 }
-// Step 3: S must be the exact linear base, not merely reachable from A.
 const linearBase = (request: YeetHeadMoveRequest, actual: string) =>
   actual !== request.base
     ? changed(request, "base-mismatch", "The synchronized base is not the new range's linear base.")
     : O.none()
-// Step 4: empty commits cannot establish a rewrite.
 const nonEmptyRange = (request: YeetHeadMoveRequest, own: ReadonlyArray<Commit>) =>
   A.isReadonlyArrayEmpty(own) ? changed(request, "empty-range", "The new range contains only empty commits.") : O.none()
 const githubCommitter = (commit: Commit, localEmail: O.Option<string>): boolean => {
@@ -273,12 +247,10 @@ const githubCommitter = (commit: Commit, localEmail: O.Option<string>): boolean 
     ? O.exists(commit.signature, Str.includes("-----BEGIN PGP SIGNATURE-----"))
     : O.isNone(commit.signature)
 }
-// Step 5: activity actors are ambiguous; committers identify GitHub rewrites.
 const githubCommitters = (request: YeetHeadMoveRequest, own: ReadonlyArray<Commit>, localEmail: O.Option<string>) =>
   A.every(own, (commit) => githubCommitter(commit, localEmail))
     ? O.none()
     : changed(request, "not-github-rewrite", "A non-empty commit has a lane committer mailbox.")
-// Step 6: walk only the smallest tail with n non-empty commits.
 const tailCommit = (request: YeetHeadMoveRequest, commit: Commit) => {
   if (A.length(commit.parents) > 1) return changed(request, "merge-commit", "The old tail contains a merge.")
   if (A.isReadonlyArrayEmpty(commit.parents))
@@ -309,9 +281,6 @@ class PatchRange extends S.Opaque<PatchRange, { readonly brand: unique symbol }>
 ) {}
 const commitRange = (commit: Commit) => PatchRange.make({ from: `${commit.sha}^`, to: commit.sha })
 const rawEntries = Effect.fn("Yeet.headMoveRawEntries")(function* (root: string, range: PatchRange) {
-  // KEEP (D-22): `Git.nameStatus` drops the old and new modes this comparison reads from
-  // `diff-tree --raw`. Even this plumbing honors a submodule's `ignore` setting (a checked-out
-  // `.gitmodules` with `ignore = all` hides a moved gitlink), so `--ignore-submodules=none` is pinned.
   const entryText = yield* raw(root, [
     "diff-tree",
     "--no-commit-id",
@@ -328,7 +297,6 @@ const rawEntries = Effect.fn("Yeet.headMoveRawEntries")(function* (root: string,
   const tokens = Str.split(entryText, "\0")
   const entries: Array<Entry> = []
   for (let i = 0; i < A.length(tokens) - 1; i += 2) {
-    // In bounds by construction: i < length - 1.
     const meta = yield* Effect.fromOption(A.get(tokens, i))
     const [oldMode, newMode, , , status] = yield* decodeRawEntry(Str.split(meta, " "))
     const path = yield* decodePath(tokens[i + 1])
@@ -374,11 +342,6 @@ export const prospectivePaths = Effect.fn("Pr.prospectivePaths")(function* (root
   const entries = yield* rawEntries(root, PatchRange.make({ from: base, to: merged.tree }))
   return A.map(entries, (entry) => entry.path)
 })
-// KEEP (D-22): the per-path patch identity is a streamed byte fold that keeps invalid UTF-8 (the
-// Y33 reason, D-18); the kit buffers decoded text. The flags are the refresh rule's, so local
-// config cannot change the bytes, and `--text` diffs a file git treats as binary as text: a binary
-// delta copies bytes by offset and would miss a base change to the bytes around the edit.
-// `--literal-pathspecs` keeps a path such as `:(top)a` from being read as pathspec magic.
 const patchDigest = Effect.fn("Yeet.headMovePatchDigest")((root: string, range: PatchRange, path: string) =>
   foldGit(
     root,
@@ -386,7 +349,6 @@ const patchDigest = Effect.fn("Yeet.headMovePatchDigest")((root: string, range: 
     finalCheckPatchIdentityDigest
   )
 )
-// Step 7a: bind author name, mailbox, offset-preserving date and the full raw message.
 const MetadataField = LiteralKit(["authorName", "authorEmail", "authorDate", "message"]).pipe(
   $I.annoteSchema("HeadMoveMetadataField", { description: "Author metadata fields bound by rewrite proof." })
 )
@@ -396,9 +358,6 @@ const metadata = (request: YeetHeadMoveRequest, before: Commit, after: Commit, i
       YeetHeadMoveChanged.make({ ...request, change: "metadata", detail: `Commit ${index}: ${field} differs.` })
     )
   )
-// Step 7b: compare raw modes/status/paths, then each whitespace-exact patch digest. A rewrite's
-// new side always lists a path (it holds only non-empty commits); a base merge's may list none,
-// so the old side names the paths then.
 const samePatch = Effect.fn("Yeet.headMovePatches")(function* (
   root: string,
   request: YeetHeadMoveRequest,
@@ -441,7 +400,6 @@ const pairCommits = Effect.fn("Yeet.headMovePairCommits")(function* (
     yield* requireStep(metadata(request, oldCommit, newCommit, index))
   }
 })
-// Step 8: squashed history is permitted only if S absorbs all old base content.
 const absorbed = Effect.fn("Yeet.headMoveAbsorbed")(function* (
   root: string,
   request: YeetHeadMoveRequest,
@@ -454,10 +412,6 @@ const absorbed = Effect.fn("Yeet.headMoveAbsorbed")(function* (
     ? O.none()
     : changed(request, "old-base-not-absorbed", "The synchronized base does not absorb the old base.")
 })
-// Step 9: erased hunk locations cannot hide a changed replay tree. Merge config (`merge.renames`,
-// `merge.directoryRenames`, attributes) only changes which automatic merge git computes, so a
-// config that differs from the pusher's yields a different tree and refuses; it cannot make an
-// edited tree match. The base-merge tree check (`Git.mergeTree`) is bounded the same way.
 const replay = Effect.fn("Yeet.headMoveReplay")(function* (
   root: string,
   request: YeetHeadMoveRequest,
@@ -465,7 +419,6 @@ const replay = Effect.fn("Yeet.headMoveReplay")(function* (
 ) {
   const git = yield* Git
   const actual = yield* git.revParse(root, `${request.after}^{tree}`)
-  // KEEP (D-22): `Git.mergeTree` has no `--merge-base` option.
   const expected = yield* read(root, [
     "merge-tree",
     "--write-tree",
@@ -504,7 +457,6 @@ const classifyKnown = Effect.fn("Yeet.headMoveClassifyKnown")(function* (
   return YeetHeadMoveUnchanged.make({ ...request, commits: A.length(own) })
 })
 
-// The local-only merge probe: a commit missing from the object store is not fetched and reads false.
 const localMergeCommit = Effect.fn("Yeet.headMoveLocalMergeCommit")(function* (root: string, sha: string) {
   const git = yield* Git
   yield* guardLiteralArg(sha)
@@ -513,12 +465,10 @@ const localMergeCommit = Effect.fn("Yeet.headMoveLocalMergeCommit")(function* (r
   const parents = yield* readParents(root, sha)
   return A.length(parents) === 2
 })
-// Base merge, step 1: exactly one two-parent merge whose first parent is the old head.
 const baseMergeShape = (request: YeetHeadMoveRequest, parents: ReadonlyArray<string>) =>
   A.length(parents) === 2 && O.contains(A.head(parents), request.before)
     ? O.none()
     : changed(request, "not-base-merge", "The new head is not one merge commit on top of the old head.")
-// Base merge, step 2: the merged commit is on the synchronized base, so only base history comes in.
 const mergedFromBase = Effect.fn("Yeet.headMoveMergedFromBase")(function* (
   root: string,
   request: YeetHeadMoveRequest,
@@ -529,8 +479,6 @@ const mergedFromBase = Effect.fn("Yeet.headMoveMergedFromBase")(function* (
     ? O.none()
     : changed(request, "base-mismatch", "The merged commit is not on the synchronized base.")
 })
-// Base merge, step 3: the pushed tree is git's clean automatic merge, so no conflict was resolved
-// and nothing was edited inside the merge commit.
 const cleanBaseMerge = Effect.fn("Yeet.headMoveCleanBaseMerge")(function* (
   root: string,
   request: YeetHeadMoveRequest,
@@ -545,7 +493,6 @@ const cleanBaseMerge = Effect.fn("Yeet.headMoveCleanBaseMerge")(function* (
     ? O.none()
     : changed(request, "replay-tree", "The merge commit's tree differs from the clean merge of the base.")
 })
-// Base merge, step 4: the patch against the base (GitHub's three-dot diff) keeps its identity.
 const baseMergePatch = Effect.fn("Yeet.headMoveBaseMergePatch")(function* (root: string, request: YeetHeadMoveRequest) {
   const git = yield* Git
   const oldBase = yield* git.mergeBase(root, request.base, request.before)
@@ -564,12 +511,10 @@ const classifyBaseMergeKnown = Effect.fn("Yeet.headMoveClassifyBaseMergeKnown")(
 ) {
   const git = yield* Git
   yield* ensureObjects(root, request.after, [request.before, request.after, request.base])
-  // A shallow boundary hides parents and merge bases, so the identity cannot be established.
   const shallow = yield* git.isShallow(root)
   if (shallow) return yield* PrError.make({ message: "Base-merge evidence needs a full history." })
   const parents = yield* readParents(root, request.after)
   yield* requireStep(baseMergeShape(request, parents))
-  // In bounds by construction: the shape step requires two parents.
   const merged = yield* Effect.fromOption(A.get(parents, 1))
   const onBase = yield* mergedFromBase(root, request, merged)
   yield* requireStep(onBase)
@@ -580,7 +525,6 @@ const classifyBaseMergeKnown = Effect.fn("Yeet.headMoveClassifyBaseMergeKnown")(
   return YeetBaseMergeUnchanged.make({ ...request, merged })
 })
 
-// Failures and defects become the fallback evidence; interruption still propagates.
 const recoverEvidence =
   <B>(fallback: (cause: Cause.Cause<unknown>) => B) =>
   <A, E, R>(program: Effect.Effect<A, E, R>): Effect.Effect<A | B, never, R> =>
@@ -659,14 +603,11 @@ export class YeetHeadMoveClassifier extends Context.Service<
           yield* Effect.context<
             Effect.Services<ReturnType<typeof classifyKnown> | ReturnType<typeof classifyBaseMergeKnown>>
           >()
-        // `Git.configGet` (W8, SPEC D-22): an unset key or a failed read is no local mailbox.
         const git = yield* Git
         const localEmail = yield* git
           .configGet(repoRoot, "user.email")
           .pipe(Effect.option, Effect.map(flow(O.flatten, O.filter(Str.isNonEmpty))))
         return YeetHeadMoveClassifier.of({
-          // `Git.log` (W8, SPEC D-22): `CommitLogEntry.committedAt` is the `%cI` instant `show -s` read;
-          // an unknown commit or a failed read is no instant.
           committerInstant: Effect.fn("Yeet.committerInstant")((sha: string) =>
             git.log(repoRoot, { revisions: [sha], limit: 1, omitPaths: true }).pipe(
               Effect.map(

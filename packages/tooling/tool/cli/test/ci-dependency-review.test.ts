@@ -54,8 +54,6 @@ const request = (base: string, head: string) => DependencyReviewRequest.make({ b
 const rangeKey = (review: DependencyReviewRequest): string => `${review.base}...${review.head}`
 const COMPARE_PAGE =
   /^-i repos\/\{owner\}\/\{repo\}\/dependency-graph\/compare\/([0-9a-f]{40}\.\.\.[0-9a-f]{40})\?per_page=1&page=(\d+)$/u
-// GitHub's `gh api -i` shape: status line, CRLF headers, a blank line, then the
-// JSON page. A Link header names the next page until the last one.
 const pageLink = (page: number, last: number): string => {
   const url = (target: number) =>
     `<https://api.github.com/repositories/1/dependency-graph/compare/x?per_page=1&page=${target}>`
@@ -75,7 +73,6 @@ const encodePage = S.encodeEffect(S.fromJsonString(DependencyGraphComparePage))
 const decodePage = S.decodeUnknownEffect(S.fromJsonString(DependencyGraphComparePage))
 const decodePages = S.decodeUnknownEffect(DependencyGraphComparePages)
 
-// Real recorded pull-request ranges.
 const PR_911 = DependencyReviewRequest.make({
   base: "19d8b3df005dd9768e003a9efc716d84bf0ad12a",
   head: "9fc17c2ed94893ac831ed12b4370c70dfc48a0af"
@@ -85,7 +82,6 @@ const PR_1592 = DependencyReviewRequest.make({
   head: "b56c98a04992a430463a10204a62cd8b3ac6f8a3"
 })
 
-// Synthetic ranges, each answered by rows derived from the recorded replies.
 const LOOK_ALIKE = request("1", "2")
 const LICENSES = request("3", "4")
 const SCOPE_AND_REMOVAL = request("5", "6")
@@ -111,7 +107,6 @@ const NOT_OK_STATUS = request("2", "0")
 const PAGE_PARAM_FIRST = request("2", "1")
 const CURSOR_NEXT = request("2", "3")
 const MALFORMED_NEXT = request("2", "4")
-// A page whose Link header is exactly `link` (the round-2 review cases).
 const linkedPage = (link: string, body: string): string =>
   `HTTP/2.0 200 OK\r\nContent-Type: application/json; charset=utf-8\r\nLink: ${link}\r\n\r\n${body}`
 const MISSING_HEAD = DependencyReviewRequest.make({
@@ -143,15 +138,11 @@ const RecordedGithub = Layer.effect(
     const moved = (manifest: string) => DependencyChange.make({ ...lodash, manifest })
     const licensed = (license: string | null, name: string) =>
       DependencyChange.make({ ...urllib3, name, license, vulnerabilities: [] })
-    // GitHub's `per_page` counts manifests: with `per_page=1` every page holds
-    // one manifest's rows, and some pages are empty.
     const paged = Effect.fn("RecordedGithub.paged")(function* (pages: ReadonlyArray<ReadonlyArray<DependencyChange>>) {
       const last = A.isReadonlyArrayEmpty(pages) ? 1 : A.length(pages)
       const served: ReadonlyArray<ReadonlyArray<DependencyChange>> = A.isReadonlyArrayEmpty(pages)
         ? [A.empty<DependencyChange>()]
         : pages
-      // A lambda, not `encodePage` itself: `forEach` passes the index as a
-      // second argument, which the codec reads as parse options.
       const bodies = yield* Effect.forEach(served, (rows) => encodePage(rows), { concurrency: 1 })
       return A.map(bodies, (body, index) => ok(httpPage(index + 1, last, body)))
     })
@@ -160,8 +151,6 @@ const RecordedGithub = Layer.effect(
     const pr1592ByManifest = byManifest(A.flatten(pr1592Pages))
     const replies = HashMap.make(
       [rangeKey(PR_911), yield* paged(byManifest(A.flatten(pr911Pages)))],
-      // The recorded #1592 rows across one page per manifest, with an empty
-      // page after the third, as GitHub serves them.
       [rangeKey(PR_1592), yield* paged([...A.take(pr1592ByManifest, 3), [], ...A.drop(pr1592ByManifest, 3)])],
       [
         rangeKey(LOOK_ALIKE),
@@ -228,7 +217,6 @@ const RecordedGithub = Layer.effect(
           ]
         ])
       ],
-      // A clean production page, then the recorded high urllib3 advisory alone on page 2.
       [
         rangeKey(PAGE_2_ADVISORY),
         yield* paged([
@@ -242,9 +230,7 @@ const RecordedGithub = Layer.effect(
       ],
       [rangeKey(LATER_PAGE_MALFORMED), [ok(httpPage(1, 2, "[]")), ok(httpPage(2, 2, '{"rows":[]}'))]],
       [rangeKey(LATER_PAGE_FAILED), [ok(httpPage(1, 2, "[]")), failed("gh: Server Error (HTTP 502)")]],
-      // Page 1 claims the next page is 3: a skipped page could hide rows.
       [rangeKey(SKIPPED_PAGE), [ok(Str.replace('page=2>; rel="next"', 'page=3>; rel="next"')(httpPage(1, 3, "[]")))]],
-      // `page` before `per_page` in the next URL: page 2 must still be read.
       [
         rangeKey(PAGE_PARAM_FIRST),
         [
@@ -279,7 +265,6 @@ const RecordedGithub = Layer.effect(
       [rangeKey(MALFORMED_JSON), [ok(httpPage(1, 1, "<html>bad gateway</html>"))]],
       [rangeKey(TRUNCATED), [GithubApiReply.make({ exitCode: 0, output: httpPage(1, 1, "[{"), truncated: true })]],
       [rangeKey(EMPTY), yield* paged([])],
-      // GitHub's real reply for an unknown commit range: 200 and no rows.
       [rangeKey(MISSING_HEAD), yield* paged([])]
     )
     const licenses = HashMap.make(
@@ -287,11 +272,8 @@ const RecordedGithub = Layer.effect(
       ["repos/example/unlicensed-repo/license", failed("gh: Not Found (HTTP 404)")],
       ["repos/example/forbidden-repo/license", failed("gh: Resource not accessible by integration (HTTP 403)")]
     )
-    // Every commit resolves to itself except MISSING_HEAD's head, which gets
-    // GitHub's recorded reply for an unknown SHA.
     const commitReply = (commit: string) =>
       commit === MISSING_HEAD.head ? failed(`gh: No commit found for SHA: ${commit} (HTTP 422)`) : ok(`${commit}\n`)
-    // PAGE_LIMIT links a next page forever.
     const pageReply = (range: string, page: number) =>
       range === rangeKey(PAGE_LIMIT)
         ? ok(httpPage(page, page + 1, "[]"))
@@ -385,7 +367,6 @@ describe("dependency review compare schema", () => {
         const decodedPage = yield* decodePage(wire)
         expect(decodedPage).toEqual(page)
         const isFixture = isFixtureManifest(dependencyReviewFixturePolicy)
-        // Any manifest, moved under a declared fixture root, is excluded.
         for (const row of page) {
           expect(isFixture(`scratchpad/test/fixtures/${row.manifest}`)).toBe(true)
         }
@@ -435,8 +416,6 @@ it.layer(Layer.provideMerge(DependencyReviewLive, RecordedGithub), { timeout: "3
       Effect.gen(function* () {
         const verdict = yield* review(PR_911)
         expect(verdict._tag).toBe("fail")
-        // certifi and urllib3 are transitive in photo-face's uv.lock: neither
-        // is a direct pyproject dependency at that head; pytest is moderate.
         expect(findings(verdict)).toEqual(["vulnerability:certifi", "vulnerability:urllib3"])
         expect(
           verdict._tag === "fail" &&
@@ -552,7 +531,6 @@ it.layer(Layer.provideMerge(DependencyReviewLive, RecordedGithub), { timeout: "3
       Effect.gen(function* () {
         const review6 = yield* review(PAGE_2_ADVISORY)
         expect(findings(review6)).toEqual(["vulnerability:urllib3"])
-        // The next link names `page` before `per_page`.
         const review7 = yield* review(PAGE_PARAM_FIRST)
         expect(findings(review7)).toEqual(["vulnerability:urllib3"])
       })

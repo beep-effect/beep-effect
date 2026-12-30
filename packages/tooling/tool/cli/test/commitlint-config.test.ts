@@ -32,11 +32,6 @@ const readFixtureText = Effect.fn("CommitlintConfigTest.readFixtureText")(functi
   return yield* fs.readFileString(path.join(fixtureRoot, relativePath))
 })
 
-// `commitlint.config.ts` lives above this package's `rootDir`, so it is imported through a
-// runtime dynamic import of a computed path: a static relative specifier would escape the
-// package tsconfig and the repo's "no relative paths out of the package" test law. The dynamic
-// specifier is not a literal, so TypeScript types the module as `any` and the annotation below
-// narrows it without a cast.
 const loadCommitlintConfig = Effect.fn("CommitlintConfigTest.loadCommitlintConfig")(function* () {
   const path = yield* Path.Path
   const repoRoot = yield* findRepoRoot()
@@ -48,12 +43,7 @@ const loadCommitlintConfig = Effect.fn("CommitlintConfigTest.loadCommitlintConfi
 const ignoreDecision = Effect.fn("CommitlintConfigTest.ignoreDecision")(function* (message: string) {
   const config = yield* loadCommitlintConfig()
   return {
-    // Only the repo's own `ignores` entries.
     custom: A.some(config.ignores, (predicate) => predicate(message)),
-    // What commitlint actually asks. `@commitlint/lint` forwards the config's `defaultIgnores`
-    // as `defaults`, and `@commitlint/is-ignored` drops its wildcards only on an explicit
-    // `false` — forwarding it here is what makes this a real end-to-end check rather than a
-    // restatement of the custom predicates.
     effective: isIgnored(message, {
       defaults: config.defaultIgnores !== false,
       ignores: [...config.ignores]
@@ -200,10 +190,6 @@ layer(TestLayer)("commitlint.config.ts ignores", (it) => {
     })
   )
 
-  // `fb56ab60bf` on `main`: GitHub squash-merged a subtree pull, composed the body from the
-  // branch's sub-commit subjects, and dropped their bodies — so the `git-subtree-dir:` trailer
-  // never survived. Requiring the trailer as a second signal let this shape through to
-  // `body-max-line-length`, which its 88-character marker line then failed.
   it.effect("ignores a GitHub squash whose body kept the marker but lost the trailer", () =>
     Effect.gen(function* () {
       const message = yield* readFixtureText("github-squash-no-trailer.txt")
@@ -227,8 +213,6 @@ layer(TestLayer)("commitlint.config.ts ignores", (it) => {
     Effect.gen(function* () {
       const decision = yield* ignoreDecision("Merge pull request #1 from a/b")
 
-      // The custom predicates say nothing about merges; the default wildcards must still fire,
-      // which is exactly what a future `defaultIgnores: false` would break.
       expect(decision.custom).toBe(false)
       expect(decision.effective).toBe(true)
     })

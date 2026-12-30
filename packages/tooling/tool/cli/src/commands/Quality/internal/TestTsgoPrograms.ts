@@ -77,7 +77,6 @@ const findOwningPackageDir = Effect.fn("QualityScriptCommands.findOwningPackageD
   filePath: string
 ): Effect.fn.Return<string, QualityScriptCommandError, FileSystem.FileSystem | Path.Path> {
   const path = yield* Path.Path
-  // Segment-aware containment: a bare prefix test would let `/repo` claim `/repo-worktrees/...`.
   const isInsideRepo = (dir: string) => dir === repoRoot || Str.startsWith(`${repoRoot}${path.sep}`)(dir)
   const fs = yield* FileSystem.FileSystem
   let dir = path.dirname(filePath)

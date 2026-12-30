@@ -101,9 +101,7 @@ const flowLogsRole = (names: PhysicalNames, logGroupArn: Output.Output<string>) 
             Action: ["logs:CreateLogStream", "logs:PutLogEvents", "logs:DescribeLogStreams"],
             Resource: [Output.interpolate`${logGroupArn}:*`]
           },
-          // The flow-logs service calls DescribeLogGroups, which takes no resource-level scope.
           { Effect: "Allow", Action: ["logs:DescribeLogGroups"], Resource: ["*"] },
-          // CreateLogGroup is in AWS's flow-log role policy; scoped to this group, it only ever finds it existing.
           { Effect: "Allow", Action: ["logs:CreateLogGroup"], Resource: [logGroupArn] }
         ]
       }
@@ -118,7 +116,6 @@ const publicSubnets = Effect.fn("CiRunners.publicSubnets")(function* (input: {
   readonly routeTable: EC2.RouteTable
   readonly defaultRoute: EC2.Route
 }) {
-  // Keyed by Availability Zone, which the config holds unique: reordering the slots keeps every subnet's identity.
   const declareSubnet = Effect.fnUntraced(function* (slot: SubnetSlot) {
     const id = `PublicSubnet-${slot.availabilityZone}`
     const name = `${input.names.subnetPrefix}-${slot.availabilityZone}`
@@ -133,15 +130,13 @@ const publicSubnets = Effect.fn("CiRunners.publicSubnets")(function* (input: {
       routeTableId: input.routeTable.routeTableId,
       subnetId: subnet.subnetId
     })
-    // The id handed to the fleet runs through the association and the default route, so the fleet depends on both:
-    // destroy removes them, and the internet gateway behind the route, only after the sweep has ended the runners.
+    // hazard: dropping the route dependencies lets teardown disconnect runners before the sweep finishes.
     return Output.map(
       Output.all(subnet.subnetId, association.associationId, input.defaultRoute.routeTableId),
       ([subnetId]) => subnetId
     )
   })
   const [first, ...rest] = input.network.subnets
-  // The first subnet is declared on its own so the list stays non-empty by type.
   const head = yield* declareSubnet(first)
   const tail = yield* Effect.forEach(rest, (slot) => declareSubnet(slot), { concurrency: 1 })
   return A.prepend(tail, head)

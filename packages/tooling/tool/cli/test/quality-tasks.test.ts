@@ -273,8 +273,6 @@ const qualityLaneArgs = (lanes: ReadonlyArray<GithubCheckLaneSpec>, laneId: stri
     O.map((lane) => lane.step.args),
     O.getOrThrowWith(() => new Error(`missing quality lane ${laneId}`))
   )
-// The carried-unmeasured notice is one line among the disposition and raise
-// lines, so absence is asserted by filtering rather than by a whole-report match.
 const carriedUnmeasuredNotices = (report: ReadonlyArray<string>): ReadonlyArray<string> =>
   A.filter(report, (line) => Str.includes("were not measured by this scoped run")(line))
 
@@ -297,8 +295,6 @@ const temporaryRepository = Effect.gen(function* () {
   return repositoryPath
 })
 
-// A root declaring `workspaces`, plus one `test:integration`-owning package per
-// directory, named `@beep/<dir with "/" as "-">`.
 const writeIntegrationWorkspace = Effect.fnUntraced(function* (
   repositoryPath: string,
   workspaces: ReadonlyArray<string>,
@@ -326,8 +322,6 @@ const writeIntegrationWorkspace = Effect.fnUntraced(function* (
   )
 })
 
-// The single coverage invocation for a `bun run coverage <argv>` shape; root
-// coverage itself plans at run time, so this is the unit the runtime composes.
 const coverageStepOf = (argv: ReadonlyArray<string>): QualityTaskStep =>
   coverageStepForTesting("/repo", getInvocation(["coverage", ...argv]).args ?? A.empty<string>())
 
@@ -384,9 +378,6 @@ const withEnvVarEffect = <Out, E, R>(
       })
   )
 
-// A local run clears every signal the one CI rule reads (`RuntimeEnv.ci`): a
-// hosted runner sets GITHUB_ACTIONS beside CI, so clearing CI alone still
-// classifies the process as CI there.
 const withoutCi = <Out>(use: () => Out): Out =>
   withEnvVar("CI", undefined, () =>
     withEnvVar("GITHUB_ACTIONS", undefined, () => withEnvVar("CONTINUOUS_INTEGRATION", undefined, use))
@@ -399,10 +390,6 @@ const withoutCiEffect = <Out, E, R>(use: Effect.Effect<Out, E, R>): Effect.Effec
     withEnvVarEffect("GITHUB_ACTIONS", undefined, withEnvVarEffect("CONTINUOUS_INTEGRATION", undefined, use))
   )
 
-// The task path reads its audience from the live environment, so an agent shell
-// would add `AGENT=1` and `--output-logs=errors-only` to every Turbo step this
-// file builds. The file pins a human run; the agent tests set the audience
-// themselves. `EDITOR` is the `devin` pattern row's variable.
 const agentSignalKeys: ReadonlyArray<string> = [...AgentEnvKey.literals, "AI_AGENT", "EDITOR"]
 const ambientAgentSignal = R.fromEntries(A.map(agentSignalKeys, (key) => [key, Bun.env[key]] as const))
 
@@ -444,10 +431,6 @@ const policyTurboStep = (label: string, base?: string): QualityTaskStep =>
 const stagedHostedPolicySteps = (files?: ReadonlyArray<string>, base?: string): ReadonlyArray<QualityTaskStep> =>
   withEnvVar("BEEP_QUALITY_CHECK_CONCURRENCY", "4", () => rootLintPolicyStepsForTesting("/repo", files, base, true))
 const policyTurboScmBase = (step: QualityTaskStep): string | undefined => step.env?.TURBO_SCM_BASE
-// The cache posture itself is proven in `turbo-cache.test.ts`; these step
-// assertions prove that whatever the resolver decides is what reaches turbo.
-// Deriving it keeps them green on a checkout configured for remote reads
-// instead of pinning the local-only fallback into every expectation.
 const expectedTurboCacheArgs = (args: ReadonlyArray<string>): ReadonlyArray<string> =>
   turboCachePlanArgs(resolveTurboCachePlan(readTurboCacheEnvironmentSync(), { args, ci: isCiSync() }))
 const expectedTurboArgs = (task: string, args: ReadonlyArray<string>): ReadonlyArray<string> => [
@@ -457,16 +440,11 @@ const expectedTurboArgs = (task: string, args: ReadonlyArray<string>): ReadonlyA
   ...expectedTurboCacheArgs(args),
   ...args
 ]
-// The root graphs take `--concurrency` from the live concurrency plan: the `ci`
-// profile under CI, the detected local profile (`current` or `workstation`)
-// otherwise, so the expectation is derived the same way the planner derives it.
 const expectedRootTurboArgs = (task: string, args: ReadonlyArray<string>): ReadonlyArray<string> =>
   expectedTurboArgs(
     task,
     A.some(args, isTurboConcurrencyArg) ? args : [`--concurrency=${localQualityConcurrencyPlan().rootTurbo}`, ...args]
   )
-// The aggregate `lint` graph (not `lint:fix`, not the other root graphs) continues past a red
-// package unless the caller already chose a `--continue` mode; the flag precedes caller args.
 const AGGREGATE_LINT_CONTINUE_ARG = "--continue=dependencies-successful"
 const withAggregateLintContinue = (task: string, args: ReadonlyArray<string>): ReadonlyArray<string> =>
   task === "lint" ? [AGGREGATE_LINT_CONTINUE_ARG, ...args] : args
@@ -521,9 +499,6 @@ const runTestLane = (id: string, step: QualityTaskStep) =>
 const spawnedLines = (spawner: ScriptedSpawner): ReadonlyArray<string> =>
   A.map(spawner.spawns, (spawn) => A.join([spawn.command, ...spawn.args], " "))
 
-// The runtime may wrap a Turbo step in a secret session (`op run … --`) and rewrite its
-// `--cache=` posture (and, under CI, a leading `--force`) from the ambient environment; policy
-// tests compare commands by this key so those environment-only differences never decide a test.
 const policyCommandKey = (text: string): string =>
   pipe(
     Str.split(text, " "),
@@ -532,7 +507,6 @@ const policyCommandKey = (text: string): string =>
     A.join(" ")
   )
 
-// A live 1Password session suffixes the resolved step label with " (op run)".
 const policyLabelKey = Str.replace(" (op run)", "")
 
 const policyStepCommand = (step: QualityTaskStep) => {
@@ -551,7 +525,6 @@ const policyStepCommand = (step: QualityTaskStep) => {
   return A.join(expected, " ")
 }
 
-// A red policy run fails as one group whose failures name exactly the red planned label.
 const expectPolicyGroupFailure = (exit: Exit.Exit<unknown, unknown>, failedLabel: string): void => {
   assertTrue(exit._tag === "Failure")
   if (Exit.isFailure(exit)) {
@@ -563,17 +536,12 @@ const expectPolicyGroupFailure = (exit: Exit.Exit<unknown, unknown>, failedLabel
   }
 }
 
-// Local runs stop after a red cheap phase; hosted runs collect every phase. The JSDoc
-// ratchet compare is a Turbo dependent of the inventory task, so a red inventory phase
-// skips it inside Turbo rather than in the plan runner.
 const expectedPolicyRun = (
   plan: ReadonlyArray<QualityTaskStep>,
   full: boolean,
   failedLabel: string
 ): ReadonlyArray<QualityTaskStep> => (!full && failedLabel === "lint:policy:cheap" ? A.take(plan, 1) : plan)
 
-// Session probes (`op …`) and git reads are spawned around the plan; only commands with a
-// step launcher token are plan steps.
 const spawnedPolicyCommands = (spawner: ScriptedSpawner): ReadonlyArray<string> =>
   pipe(
     spawnedLines(spawner),
@@ -581,7 +549,6 @@ const spawnedPolicyCommands = (spawner: ScriptedSpawner): ReadonlyArray<string> 
     A.filter((key) => key !== "" && !Str.startsWith("git ")(key))
   )
 
-// The git probes the runner makes around the plan, answered by their first matching argv flag.
 const cheapGatesGitReplies: ReadonlyArray<readonly [flag: string, stdout: string]> = [
   ["--is-shallow-repository", "false"],
   ["--show-current", "feature/cheap-gates"]
@@ -589,16 +556,12 @@ const cheapGatesGitReplies: ReadonlyArray<readonly [flag: string, stdout: string
 
 const isTargetProbe = Str.includes("--dry=json")
 
-// The changed scope probes Turbo once before planning; the fake spawner's empty stdout is no
-// plan, so the per-package Turbo tasks stay. Steps inside a stage run abreast, so the spawned
-// plan commands are compared as a set.
 const expectPolicySpawns = (
   spawner: ScriptedSpawner,
   expected: ReadonlyArray<QualityTaskStep>,
   full: boolean
 ): void => {
   const commands = spawnedPolicyCommands(spawner)
-  // A full-scope run never probes.
   expect(A.length(A.filter(commands, isTargetProbe))).toBe(full ? 0 : 1)
   expect(A.sort(A.filter(commands, P.not(isTargetProbe)), Order.String)).toEqual(
     A.sort(
@@ -617,7 +580,6 @@ const cheapGatesSpawner = (failedCommands: ReadonlyArray<string>, key: (text: st
     exit: A.contains(A.map(failedCommands, key), key(A.join([command, ...args], " "))) ? 1 : 0
   }))
 
-// The SAST lane's spawns: the changed-file listing answers with `changedOutput`, every other command prints nothing.
 const sastSpawner = (changedOutput: string) =>
   ScriptedSpawner.make((_command, args) => ({ stdout: A.contains(args, "--name-only") ? changedOutput : "" }))
 
@@ -1085,7 +1047,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           "/src/.semgrep/first-party.yml",
           "/src/.semgrep/first-party.ts"
         ])
-        // No changed JavaScript/TypeScript files: the scan is skipped, the rule tests are not.
         expect(A.filter(commands, (args) => A.contains(args, "scan"))).toEqual([])
       })
     )
@@ -1374,12 +1335,8 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         "origin/main",
         "--summarize"
       ])
-      // `lint:shadcn` runs in the Repo Sanity lane body (hosted-setup-tax PERIH-02);
-      // no pre-push lane runs the same oxlint walk again.
       expect(A.some(lanes, (lane) => lane.id === "quality:shadcn-lint")).toBe(false)
       expect(A.some(lanes, (lane) => A.contains(lane.step.args, "shadcn-lint"))).toBe(false)
-      // `quality test-tsgo` has one owner, the lint-policy plan inside `quality:lint-policy`;
-      // the smoke canary rides inside root `bun run check`. No lane runs either again.
       expect(A.some(lanes, (lane) => A.contains(lane.step.args, "test-tsgo"))).toBe(false)
       expect(A.some(lanes, (lane) => A.contains(lane.step.args, "tsgo-smoke"))).toBe(false)
       expect(A.map(githubCheckLanePlan.githubCheckLaneWaves(lanes), (wave) => wave.wave)).toEqual([
@@ -1425,9 +1382,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       expect(qualityLaneArgs(lanes, "lint:oxlint")).toEqual(["run", "lint:oxlint"])
     })
 
-    // TTC ruling 28: a lane id names the command it runs and doubles as the step
-    // label (the `[beep-cli] <label>` log prefix); the tier is metadata, so one
-    // command keeps one id whichever tier schedules it.
     it("names every registered lane after its command with the label as its log prefix", () => {
       const cheapGateLanes = githubCheckCheapGateLanes("/repo")
       const prePushLanes = githubCheckPrePushLanes("/repo")
@@ -1446,8 +1400,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       expect(A.filter(HM.toEntries(idsByCommand), ([, ids]) => A.length(ids) > 1)).toEqual([])
       expect(A.every(cheapGateLanes, (lane) => lane.tier === "cheap-gates")).toBe(true)
       expect(A.every(prePushLanes, (lane) => lane.tier === "pre-push")).toBe(true)
-      // D9: the cheap tier runs four abreast and heavy pre-push lanes stay serial on
-      // the `current` and `ci` profiles; the workstation profile widens both.
       const profile = withEnvVar("BEEP_QUALITY_CHEAP_GATE_CONCURRENCY", undefined, localQualityConcurrencyPlan)
       expect(githubCheckTierConcurrency("cheap-gates", profile)).toBe(profile.cheapGates)
       expect(githubCheckTierConcurrency("pre-push", profile)).toBe(profile.prePushLanes)
@@ -1491,7 +1443,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             })
           )
         }
-        // Hosted-shaped environments keep the pre-profile domain.
         warning.mockClear()
         withEnvVar("CI", "true", () =>
           withEnvVar("BEEP_QUALITY_CHEAP_GATE_CONCURRENCY", "5", () => {
@@ -1522,12 +1473,9 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         A.map(segments, (segment) => A.map(segment, ([index, entry]) => `${index}:${entry.id}`))
 
       const lanes = [lane("a"), lane("b"), lane("c", true), lane("d"), lane("e"), lane("f"), lane("g", false, ["e"])]
-      // Only an exclusive lane splits the wave; `g` shares the pool with its
-      // blocker `e` and waits on it at run time instead.
       expect(ids(githubCheckWaveSegments(lanes))).toEqual([["0:a", "1:b"], ["2:c"], ["3:d", "4:e", "5:f", "6:g"]])
       expect(ids(githubCheckWaveSegments([lane("x", true), lane("y", true)]))).toEqual([["0:x"], ["1:y"]])
       expect(githubCheckWaveSegments([])).toEqual([])
-      // Every declared exclusive pre-push lane owns shared state no neighbour may touch.
       expect(
         pipe(
           githubCheckPrePushLanes("/repo"),
@@ -1546,9 +1494,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       expect(A.every(githubCheckCheapGateLanes("/repo"), (entry) => entry.isolation === "shared")).toBe(true)
     })
 
-    // ship-velocity B1: a local green must mean what a hosted green means, so the
-    // pre-push collector dispatches the hosted lane bodies verbatim instead of
-    // running cousin root commands that only approximate them.
     it("dispatches every replayable required lane through the hosted beep ci lane argv", () => {
       const lanes = githubCheckQualityLanesForTesting("/repo")
       const prPlan = CiLocalStepPlan.make({ affected: true, base: "origin/main" })
@@ -1803,7 +1748,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         const fs = yield* FileSystem.FileSystem
         const path = yield* Path.Path
         const tempDir = yield* fs.makeTempDirectoryScoped()
-        // The fixture stands in for `beep ci lane`: it declares one digest to the ledger the parent named.
         const manifest =
           "{\"name\": \"wrapper-lane-fixture\", \"private\": true, \"scripts\": {\"beep\": \"bun -e \\\"const fs = require('node:fs'); const path = require('node:path'); const ledger = process.env.BEEP_TURBO_LANE_LEDGER; fs.mkdirSync(path.dirname(ledger), { recursive: true }); fs.appendFileSync(ledger, JSON.stringify({ _tag: 'declared', digest: { digest: 'declared', summaryIds: ['run-1'], tasks: [{ taskId: '//#lint:typos', hash: 'h1', cacheStatus: 'HIT' }] } }) + '\\\\\\\\n'); fs.appendFileSync(ledger, JSON.stringify({ _tag: 'closed', attempted: 1 }) + '\\\\\\\\n');\\\"\"}}"
         yield* fs.writeFileString(path.join(tempDir, "package.json"), manifest)
@@ -1835,7 +1779,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           report.lanes[0]?.inputDigest,
           O.map(expected, (digest) => digest.digest)
         )
-        // The parent consumes the ledger once read.
         const leftovers = yield* fs
           .readDirectory(path.join(tempDir, ".beep", "quality", "lane-ledgers"))
           .pipe(Effect.orElseSucceed(() => A.empty<string>()))
@@ -1866,7 +1809,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           Effect.forEach((line) => decodeTurboLaneLedgerRow(line), { concurrency: 1 })
         )
         expect(rows).toEqual([{ _tag: "closed", attempted: 0 }])
-        // A closed ledger with nothing declared folds to no digest rather than an empty one.
         const readTurboLaneLedger6 = yield* readTurboLaneLedger(ledger)
         assertNone(readTurboLaneLedger6)
       }).pipe(
@@ -1883,8 +1825,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         const tempDir = yield* fs.makeTempDirectoryScoped()
         const bin = path.join(tempDir, "bin")
         yield* fs.makeDirectory(bin, { recursive: true })
-        // A stand-in Cache launcher leaves the summary its governed Turbo child would write.
-        // The summary starts far enough in the future to count as this attempt's own.
         const summary = TurboRunSummary.make({
           id: "fixture",
           execution: { startTime: 4_102_444_800_000, endTime: 4_102_444_800_010, exitCode: 0 },
@@ -1916,14 +1856,12 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           command: "bunx",
           args: ["turbo", "run", "lint:typos", "--summarize"],
           cwd: tempDir,
-          // The stand-in is a POSIX shell script, so the PATH separator is fixed.
           env: { PATH: `${bin}:${ambientPath}` }
         })
         const ledger = path.join(tempDir, "lane", "ledger.jsonl")
         yield* withEnvVarEffect(TURBO_LANE_LEDGER_ENV, ledger, runTestLane("lint", direct))
         const turboLaneDigestFromSummary7 = yield* turboLaneDigestFromSummary(summary, ["lint:typos"])
         const expected = yield* Effect.fromOption(turboLaneDigestFromSummary7)
-        // The child declared the step's digest and closed the ledger with that one attempt.
         const readTurboLaneLedger8 = yield* readTurboLaneLedger(ledger)
         assertSome(
           O.map(readTurboLaneLedger8, (digest) => digest.digest),
@@ -1948,9 +1886,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       )
     )
 
-    // TTC ruling 72, review follow-up on #1321: the fixtures elsewhere close a lane ledger by hand, so
-    // this case drives the production attempt counter itself. A red direct Turbo step run by the
-    // streaming collector under a named ledger must still declare its digest and count as an attempt.
     it.layer(PlatformLayer, { timeout: "30 seconds" })("red direct Turbo step under a named ledger", (it) => {
       it.effect(
         "declares the red step's digest, counts it in the close record, and resolves it for the failed lane",
@@ -1961,7 +1896,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             const tempDir = yield* fs.makeTempDirectoryScoped({ prefix: "turbo-lane-red-counter-" })
             const bin = path.join(tempDir, "bin")
             yield* fs.makeDirectory(bin, { recursive: true })
-            // The summary starts far enough in the future to count as this attempt's own, and its task failed.
             const summary = TurboRunSummary.make({
               id: "red",
               execution: { startTime: 4_102_444_800_000, endTime: 4_102_444_800_010, exitCode: 1 },
@@ -1978,7 +1912,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             const argument6 = path.join(bin, "summary.json")
             const encodedTurboRunSummary5 = yield* encodeTurboRunSummary(summary)
             yield* fs.writeFileString(argument6, encodedTurboRunSummary5)
-            // A stand-in Cache launcher leaves the summary its governed Turbo child would write, then fails.
             const fakeBun = path.join(bin, "bun")
             yield* fs.writeFileString(
               fakeBun,
@@ -1999,11 +1932,9 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
               command: "bunx",
               args: ["turbo", "run", "check", "--summarize"],
               cwd: tempDir,
-              // The stand-in is a POSIX shell script, so the PATH separator is fixed.
               env: { PATH: `${bin}:${ambientPath}` }
             })
             const ledger = path.join(tempDir, "lane", "ledger.jsonl")
-            // The collector stamps each step's start from the live clock, as the fresh-summary filter expects.
             const failure = yield* withEnvVarEffect(TURBO_LANE_LEDGER_ENV, ledger, runTestLane("check", direct)).pipe(
               Effect.flip,
               TestClock.withLive
@@ -2012,7 +1943,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             const turboLaneDigestFromSummary10 = yield* turboLaneDigestFromSummary(summary, ["check"])
             const expected = yield* Effect.fromOption(turboLaneDigestFromSummary10)
 
-            // The child wrote the red step's declared row, then closed the ledger with that attempt counted.
             const readFileString11 = yield* fs.readFileString(ledger)
             const rows = yield* pipe(
               readFileString11,
@@ -2042,7 +1972,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             const lane = yield* Effect.fromOption(A.head(report.lanes))
             expect(lane.status).toBe("failed")
 
-            // The parent resolves the failed wrapper lane to the key the child declared.
             const wrapper = QualityTaskStep.make({
               label: "quality:check",
               command: "bun",
@@ -2094,7 +2023,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         expect(report.schemaVersion).toBe("quality-task-lane-run/v1")
         assertSome(report.parentLaneId, "full:02-ci-parity")
         expect(A.map(report.lanes, (lane) => lane.id)).toEqual(["check"])
-        // AC6 (gate-output-switch-on): the file is the record, so stdout carries no copy of the envelope.
         const logLines14 = yield* TestConsole.logLines
         expect(
           A.filter(A.filter(logLines14, isString), Str.startsWith(QUALITY_TASK_LANE_RUN_REPORT_PREFIX))
@@ -2106,7 +2034,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       )
     )
 
-    // AC6 (gate-output-switch-on): with the side channel set, both envelopes stay in their durable files.
     it.effect("writes both GitHub-check envelopes to durable files and none to stdout under the side channel", () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem
@@ -2159,7 +2086,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       )
     )
 
-    // AC6 (gate-output-switch-on): a bare terminal run keeps both envelopes on stdout, as before.
     it.effect("prints both envelopes to stdout unchanged without the side channel", () =>
       Effect.gen(function* () {
         yield* withEnvVarEffect(
@@ -2328,8 +2254,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
                 GithubCheckLaneWaveSpec.make({
                   wave: "preflight",
                   lanes: [
-                    // Passes only if the third lane finished while it slept, which a
-                    // chunked runner (third lane waits for this chunk) never allows.
                     githubCheckTestLane(
                       "pool:slow",
                       "preflight",
@@ -2381,8 +2305,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
               "fail-fast",
               2
             )
-            // Chunks of two would have launched the tail beside the red; the pool
-            // reads the stop before launching it, and the slow lane still finishes.
             expect(A.map(report.lanes, (lane) => [lane.id, lane.status])).toEqual([
               ["pool:slow", "passed"],
               ["pool:fast", "passed"],
@@ -2420,7 +2342,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
               ...githubCheckTestLane(
                 "pool:exclusive",
                 "preflight",
-                // Fails if the shared lane before it is still running or the one after it already started.
                 `process.exit((await Bun.file(${marker("before.done")}).exists()) && !(await Bun.file(${marker("after.started")}).exists()) ? 0 : 8)`
               ),
               isolation: "exclusive"
@@ -2537,8 +2458,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       )
     )
 
-    // D9: the cheap tier runs lanes abreast, but the first red, the run report,
-    // and the journal artifact all keep wave order whatever the completion order.
     it.effect("keeps wave-order attribution and journaling when cheap gates run concurrently", () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem
@@ -2555,8 +2474,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
               GithubCheckLaneWaveSpec.make({
                 wave: "preflight",
                 lanes: [
-                  // The first-declared red finishes last; a later red and a
-                  // later green finish first.
                   githubCheckTestLane(
                     "repo-sanity:tsconfig-sync",
                     "preflight",
@@ -2569,7 +2486,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
               })
             ],
             "collect-all",
-            // Four abreast, the cheap tier's `current` width.
             githubCheckTierConcurrency("cheap-gates", resolveQualityConcurrencyPlan(currentDetection, {}))
           )
         )
@@ -2588,7 +2504,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           ["lint:private-home-paths", "passed"]
         ])
         expect(A.map(result.laneReport.lanes, (lane) => lane.id)).toEqual(laneIds)
-        // Proof that the lanes overlapped: the instant red started before the slow red ended.
         expect(
           O.getOrThrow(runOf("lint:no-tracked-python").startedAt) <
             O.getOrThrow(runOf("repo-sanity:tsconfig-sync").endedAt)
@@ -2607,8 +2522,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       )
     )
 
-    // The lane beside the red sleeps so the red always lands while it still holds
-    // its slot: every later lane then reads the stop before it can start.
     it.effect("stops fail-fast scheduling at the next pool slot when lanes run abreast", () =>
       collectGithubCheckLaneWavesForTesting(
         "pre-push",
@@ -2877,14 +2790,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         const repoRoot = yield* findRepoRoot()
         const workflowText = yield* fs.readFileString(path.join(repoRoot, ".github/workflows/check.yml"))
 
-        // The fallow lane body lives in the beep CLI (one-round-loop P0
-        // inversion): check.yml dispatches `beep ci lane fallow`, and the
-        // deferred-exit ordering (blocking lanes run first, advisory lanes
-        // still execute, envelope existence is checked, THEN blocking
-        // status fails the lane) is owned by runCiFallowLane and pinned by
-        // the ci-lane step-plan tests. Here we pin the workflow contract:
-        // the dispatch line, and envelope validation as a separate
-        // always()-guarded step after the run step.
         const dispatchIndex = O.getOrElse(constant(-1))(
           Str.indexOf('bun run beep ci lane fallow --base "${{ steps.base.outputs.base_ref }}"')(workflowText)
         )
@@ -2900,9 +2805,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         expect(validateStepIndex).toBeGreaterThan(dispatchIndex)
         expect(uploadStepIndex).toBeGreaterThan(validateStepIndex)
 
-        // Deferred-exit ordering, from the lane's own step plan: both
-        // blocking lanes precede every advisory lane, and envelope
-        // validation steps come last when replayed locally.
         const plan = ciLaneStepsForTesting(
           "/repo",
           "fallow",
@@ -2997,7 +2899,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         prePushLaneConcurrency: 4,
         oxlintThreads: 8
       })
-      // `ci` carries the hosted values verbatim; `current` keeps the pre-profile local values.
       expect(qualityProfileConfigForTesting("ci")).toMatchObject({
         turboConcurrency: 4,
         policyLintConcurrency: 4,
@@ -3081,7 +2982,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         expect(rootArgs(rootQualityStepsForTesting("/repo", getInvocation(["lint"])))).toContain(
           `--concurrency=${plan.rootTurbo}`
         )
-        // An explicit caller width always wins.
         expect(rootArgs(rootQualityStepsForTesting("/repo", getInvocation(["check", "--concurrency=1"])))).toContain(
           "--concurrency=1"
         )
@@ -3202,8 +3102,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
     )
 
-    // quality-lane audit 2026-09-09 (E1): the test and coverage runners plan at
-    // run time, so no static root plan may claim to describe them.
     it("leaves test and coverage without a static root plan", () => {
       expect(rootQualityStepsForTesting("/repo", getInvocation(["test", "--integration"]))).toEqual([])
       expect(rootQualityStepsForTesting("/repo", getInvocation(["coverage"]))).toEqual([])
@@ -3404,7 +3302,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           })
         }
       })
-      // Local: any width from one to sixteen, else the detected profile's budget.
       withoutCi(() => {
         const budget = withEnvVar(
           "BEEP_QUALITY_CHECK_CONCURRENCY",
@@ -3460,9 +3357,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
 
           const logLines43 = yield* TestConsole.logLines
           const logText = A.join(A.filter(logLines43, isString), "\n")
-          // Derived from the same plan the runtime executes: a lint policy step
-          // added on another branch must not break this assertion when the two
-          // land together in a merge.
           const policyStepCount = A.length(rootLintPolicyStepsForTesting(tmpDir))
           expect(logText).toContain(`[beep-cli] lint:policy: running ${policyStepCount} ordered step(s)`)
         })
@@ -3663,7 +3557,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           `--maxWorkers=${workers}`
         ])
       }
-      // The last selector passes the selector grammar but trips the glob compiler's pattern-length guard.
       for (const selector of ["missing[selector]", "missing", "!B", pipe("a", Str.repeat(65_537))]) {
         assertNone(resolveCoverageSelector(owners, selector))
         expect(A.takeRight(coverageStepForTesting("/repo", [`--filter=${selector}`], owners).args, 1)).toEqual([
@@ -3687,8 +3580,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       expect(coverageVitestTopologyArgs(longPole)).toEqual(["--", "--fileParallelism=true", "--maxWorkers=2"])
       expect(coverageVitestTopologyArgs(mixed)).toEqual(["--", "--fileParallelism=true", "--maxWorkers=1"])
 
-      // The narrow ratchet invocation reads its owners from the turbo filters it
-      // carries, so a direct long-pole run measures like the shard that judges it.
       expect(topologyOf(coverageStepForTesting("/repo", ["--filter=@beep/repo-cli"]))).toEqual(
         coverageVitestTopologyArgs(longPole)
       )
@@ -3725,8 +3616,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       expect(steps[0]).toMatchObject({
         label: "coverage:ratchet",
         command: "bunx",
-        // The ratchet invocation carries the same Vitest topology the writer and
-        // the full shards use, so all three measure the same rows.
         args: localOnlyTurboCacheArgs(
           expectedCoverageTurboArgs("coverage", ["--", "--fileParallelism=true", "--maxWorkers=1"])
         ),
@@ -3757,8 +3646,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       )
       const env = steps[0]?.env ?? {}
 
-      // Present-and-undefined is the spawn-time "unset" signal, so the keys must
-      // exist rather than merely be absent from a toMatchObject expectation.
       expect(env).toHaveProperty("TURBO_API")
       expect(env).toHaveProperty("TURBO_TOKEN")
       expect(env).toHaveProperty("TURBO_TEAM")
@@ -3769,11 +3656,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
     })
 
     it("never hands a coverage turbo run a generated remote cache argument", () => {
-      // A generated `--cache=local:rw,remote:r` outranks the TURBO_CACHE the
-      // coverage environment pins, and the credentials it would need were just
-      // scrubbed from that environment. Whatever the ambient plan resolves to
-      // (this checkout may be configured for remote reads), coverage invocations
-      // carry no remote posture while the caller-owned passthrough survives.
       const ambientPlanArgs = expectedTurboCacheArgs([])
       const coverage = [coverageStepOf([])]
       const fullSteps = coverageFullStepsForTesting("/repo", ["@beep/schema"], [])
@@ -3787,7 +3669,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           (step) => A.isReadonlyArrayEmpty(ambientPlanArgs) || A.contains(step.args, "--cache=local:rw")
         )
       ).toBe(true)
-      // The prebuild is a plain build invocation and keeps the ambient plan.
       expect(fullSteps[0]?.args).toEqual(expect.arrayContaining([...ambientPlanArgs]))
       expect(A.every(A.drop(callerOwned, 1), (step) => A.contains(step.args, "--remote-only"))).toBe(true)
     })
@@ -3865,8 +3746,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
               assert.include(Cause.pretty(exit.cause), "--replace-all requires --write-baseline")
             }
 
-            // A scoped `--replace-all` is the deliberate re-measure path, so the only
-            // refusals left are the ones that were already there for scoped writes.
             const repoRoot = yield* findRepoRoot()
             const scoped = yield* validateCoverageTaskArgsForTesting(repoRoot, [
               "--write-baseline",
@@ -4109,8 +3988,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             assert.include(error.message, "Failed to parse coverage summary fixture")
             assert.isAtMost(Str.length(error.message), 4_096)
             assert.isDefined(error.cause)
-            // Effect 4.0.4 abbreviates the offending value when it renders a SchemaError, so
-            // assert the typed cause is kept rather than the length of its rendering.
             assert.isTrue(S.isSchemaError(error.cause))
           }
         }),
@@ -4706,7 +4583,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           workspaceDependencies: A.map(options.dependsOn ?? [], (name) => `@beep/${name}`)
         })
 
-      // a <- b <- c, with d unrelated and e depending on c only through b.
       const chain = [
         owner("a"),
         owner("b", { dependsOn: ["a"] }),
@@ -4823,9 +4699,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
               return yield* argument13.pipe(Effect.andThen(fs.writeFileString(argument14, encodedJson14)))
             })
 
-            // The root carries the aggregate `coverage` script and a workspace
-            // dependency, exactly the shape that would otherwise make it a
-            // dependent of nearly every package.
             const argument15 = path.join(repoRoot, "package.json")
             const encodedJson15 = yield* encodeJson({
               name: "@beep/root",
@@ -4844,7 +4717,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             })
             yield* writePackage("packages/b", { name: "@beep/b", scripts: { coverage: "vitest" } })
             yield* writePackage("packages/c", { name: "@beep/c", scripts: { test: "vitest" } })
-            // A manifest with no `scripts` key at all is still an owner, just not a coverage owner.
             yield* writePackage("packages/d", { name: "@beep/d", dependencies: { "@beep/a": "workspace:*" } })
 
             const owners = yield* workspaceCoverageScopeOwners(repoRoot)
@@ -4971,16 +4843,12 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       it.effect("names one changed file per package and every dependent in package-name order", () =>
         Effect.gen(function* () {
           const owners = [owner("x"), owner("y", { dependsOn: ["x"] }), owner("z", { dependsOn: ["x"] }), owner("w")]
-          // Two changed files in @beep/x: the first path in sorted order is the one
-          // the witness names, so the diagnostic is stable across runs.
           const scope = planCoverageSelfJudgeScope(owners, [
             "packages/x/src/Index.ts",
             "packages/x/src/Alpha.ts",
             "packages/w/src/Index.ts"
           ])
 
-          // Dependents are assigned first, in package-name order, then direct
-          // ownership overwrites any dependency witness for the same package.
           expect(R.keys(scope.packageExclusions)).toEqual(["@beep/y", "@beep/z", "@beep/w", "@beep/x"])
           expect((yield* encodeCoverageSelfJudgeScopeEffect(scope)).packageExclusions).toEqual({
             "@beep/y": { _tag: "dependent-of-changed-package", packageName: "@beep/x" },
@@ -5026,8 +4894,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         }
       })
 
-      // CI=true here only fixes the prebuild's Turbo cache posture (turboRunArgs
-      // reads it); the shard decision is the explicit `hosted` option.
       it("shards a wide selection like the full lane, prebuilding only the selected owners", () =>
         withEnvVar("CI", "true", () => {
           const packageNames = ["@beep/repo-cli", "@beep/a", "@beep/b"]
@@ -5253,7 +5119,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             yield* runGit(repoRoot, ["config", "user.name", "Coverage Delta Test"])
             yield* runGit(repoRoot, ["config", "commit.gpgsign", "false"])
 
-            // The base has no baseline at all: nothing can be diffed.
             yield* fs.writeFileString(path.join(repoRoot, "README.md"), "# fixture\n")
             yield* runGit(repoRoot, ["add", "--all"])
             yield* runGit(repoRoot, ["commit", "-m", "initial"])
@@ -5276,9 +5141,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             const coverageBaselineRowDeltaFromBase66 = yield* coverageBaselineRowDeltaFromBase(repoRoot, "HEAD")
             assertNone(coverageBaselineRowDeltaFromBase66)
 
-            // The diff anchors on the merge base, not the base ref's tip: rows
-            // that `main` changed after the branch diverged are not attributed
-            // to the branch.
             yield* writeBaseline(withRows({ "@beep/a": coveragePackageBaseline("packages/a") }))
             yield* runGit(repoRoot, ["checkout", "-q", "-b", "trunk"])
             yield* runGit(repoRoot, ["checkout", "-q", "-b", "feature"])
@@ -5370,7 +5232,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             expect(selected.baseline.packages["@beep/a"]?.files["packages/a/src/Deleted.ts"]).toBeUndefined()
             expect(selected.baseline.packages["@beep/a"]?.files["packages/a/src/Existing.ts"]?.lines).toBe(80)
             expect(selected.baseline.packages["@beep/a"]?.files["packages/a/src/New.ts"]?.lines).toBe(65)
-            // The branch's own document rides along so rows it raised can be judged against it.
             assertSome(
               O.map(selected.proposed, (proposed) => proposed.generated_at),
               "branch-relaxation"
@@ -5517,7 +5378,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             packageRow(80, 20, { [filePath]: coverageFileBaseline(85, 15) })
           )
 
-          // The base floor (80) is met, so the existing comparison stays green.
           expect(result.failures).toEqual([])
           expect(result.raisedRowsJudged).toBe(4)
           expect(A.map(result.raisedRowFailures, (failure) => failure._tag)).toEqual(
@@ -5555,8 +5415,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           expect(result.raisedRowsJudged).toBe(0)
           expect(result.raisedRowFailures).toEqual([])
           expect(result.loweredFloors).toEqual([])
-          // Fail closed: without the merge-base document nothing is attributed to
-          // this pull request, so 75 < 80 with more uncovered units is a drop.
           expect(A.map(result.failures, (failure) => failure._tag)).toEqual(A.makeBy(4, () => "baseline-drop"))
         })
 
@@ -5566,12 +5424,9 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             packageRow(80, 20, { [filePath]: coverageFileBaseline(79.5, 19) })
           )
 
-          // Against the base floor 19 uncovered is not more than 20, so no drop is seen.
           expect(result.failures).toEqual([])
-          // Against the proposed row (18 uncovered) main would fail on its first push.
           expect(result.raisedRowsJudged).toBe(4)
           expect(A.map(result.raisedRowFailures, (failure) => failure.metric)).toEqual(allMetrics)
-          // The counts name the stricter floor that actually failed, not just equal percentages.
           expect(renderCoverageFailuresForTesting(result.raisedRowFailures)[0]).toBe(
             `  - @beep/existing (${filePath}) branches: row raised beyond hosted reach: this pull request raised the row from 80 (20 uncovered) to 80 (18 uncovered) but the lane measured 79.5 (19 uncovered)`
           )
@@ -5589,7 +5444,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             false
           )
 
-          // The base row is 0%, so the vanished-path rule in the base comparison stays silent.
           expect(vanished.failures).toEqual([])
           expect(vanished.raisedRowsJudged).toBe(4)
           expect(A.map(vanished.raisedRowFailures, (failure) => failure.actual)).toEqual([0, 0, 0, 0])
@@ -5635,9 +5489,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
               baseline: withRows({
                 "@beep/existing": packageRow(80, 20, { [filePath]: coverageFileBaseline(0, 5) })
               }),
-              // Stricter by count only, still 0%: main's vanished-path rule needs a
-              // positive percentage, so nothing fails. The file unknown to the base
-              // document is not a candidate at all.
               proposed: proposing(
                 packageRow(80, 20, {
                   [filePath]: coverageFileBaseline(0, 2),
@@ -5726,7 +5577,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
 
           expect(result.failures).toEqual([])
           expect(result.selfJudgeEligiblePackageNames).toEqual(["@beep/existing"])
-          // Four file metrics plus four package metrics.
           expect(A.length(result.loweredFloors)).toBe(8)
           expect(A.map(result.loweredFloors, (floor) => floor.metric)).toEqual([...allMetrics, ...allMetrics])
           expect(renderCoverageLoweredFloors(result)[0]).toBe(
@@ -5780,9 +5630,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         })
 
         it("does not attribute a row main raised after the branch diverged to the pull request", () => {
-          // The base tip is stricter than the merge base because main raised the
-          // row while this branch was open; the branch itself proposes the merge
-          // base's value, so nothing here was lowered by it.
           const result = judge(
             packageRow(80, 20, { [filePath]: coverageFileBaseline(80, 20) }),
             lowered,
@@ -5818,8 +5665,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             expect(adopted.failures).toEqual([])
             expect(A.length(adopted.loweredFloors)).toBe(12)
 
-            // The file rows are lowered but the package total is left at the base
-            // floor, so the package comparison still fails.
             const packageStillHigh = judge(
               editorBase,
               editorBase,
@@ -6129,8 +5974,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             yield* runGit(repoRoot, ["add", "--all"])
             yield* runGit(repoRoot, ["commit", "-m", "seed"])
 
-            // One present row changes and the vanished package's row is dropped:
-            // the affected resolver must plan from those rows without a full run.
             yield* writeBaseline(withRows({ "@beep/existing": coveragePackageBaseline("packages/existing", 61) }))
             const exit = yield* Effect.exit(
               validateCoverageTaskArgsForTesting(repoRoot, ["--affected"]).pipe(
@@ -6192,7 +6035,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             yield* runGit(repoRoot, ["config", "commit.gpgsign", "false"])
             yield* runGit(repoRoot, ["add", "--all"])
             yield* runGit(repoRoot, ["commit", "-m", "seed"])
-            // One dirty source file: the affected planner selects its owner only.
             yield* fs.writeFileString(path.join(repoRoot, "packages/touched/src/Index.ts"), "export const v = 2;\n")
 
             const localCi = { CI: "false", GITHUB_ACTIONS: "false", CONTINUOUS_INTEGRATION: "false" }
@@ -6223,7 +6065,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
               return [options, lines] as const
             })
 
-            // Bare local run: affected against the configured base, one scope line.
             const [bare, bareLines] = yield* resolveAndLog([], localCi, { TURBO_SCM_BASE: "HEAD" })
             expect(bare.scoped).toBe(true)
             expect(bare.skip).toBe(false)
@@ -6236,7 +6077,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             )
             expect(A.some(bareLines, Str.startsWith("[beep-cli] coverage:affected: selected @beep/touched"))).toBe(true)
 
-            // --full opts back into the sharded full proof and never reaches turbo.
             const [full, fullLines] = yield* resolveAndLog(["--full"], localCi, { TURBO_SCM_BASE: "HEAD" })
             expect(full.scoped).toBe(false)
             expect(full.args).not.toContain("--full")
@@ -6248,7 +6088,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             })
             expect(fullPassthrough.scoped).toBe(false)
             expect(fullPassthrough.args).toEqual(["--concurrency=1"])
-            // --full beside a scope-pinning flag is refused rather than announced.
             const fullFiltered = yield* Effect.exit(
               resolveWith(["--full", "--filter=@beep/untouched"], localCi, { TURBO_SCM_BASE: "HEAD" })
             )
@@ -6259,13 +6098,11 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             const afterRefusal = yield* TestConsole.logLines
             expect(afterRefusal).toHaveLength(seen)
 
-            // CI keeps the existing behaviour: a bare run is the full proof, silently.
             const [ci, ciLines] = yield* resolveAndLog([], { ...localCi, CI: "true" }, { TURBO_SCM_BASE: "HEAD" })
             expect(ci.scoped).toBe(false)
             expect(ci.args).not.toContain("--affected")
             expect(ciLines).toEqual([])
 
-            // Pinned flags resolve as written: no default, no scope line.
             const [filtered, filteredLines] = yield* resolveAndLog(["--filter=@beep/untouched"], localCi, {
               TURBO_SCM_BASE: "HEAD"
             })
@@ -6280,7 +6117,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             expect(baselineWrite.scoped).toBe(false)
             expect(baselineWriteLines).toEqual([])
 
-            // No TURBO_SCM_BASE and no origin/main: fall back to full and say so.
             const [fallback, fallbackLines] = yield* resolveAndLog([], localCi, {})
             expect(fallback.scoped).toBe(false)
             expect(fallbackLines).toEqual([
@@ -6288,7 +6124,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             ])
             expect(fallback.comparisonBase).toBe("HEAD")
 
-            // With origin/main present the merge base itself becomes the base.
             yield* runGit(repoRoot, ["update-ref", "refs/remotes/origin/main", "HEAD"])
             const [mergeBase, mergeBaseLines] = yield* resolveAndLog([], localCi, {})
             expect(mergeBase.scoped).toBe(true)
@@ -6315,7 +6150,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
               const json = yield* encodeJson(encoded)
               return yield* fs.writeFileString(baselinePath, json)
             })
-            // A row whose uncovered count grows as its percentage falls, as a real measurement does.
             const row = (name: string, metric: number) =>
               CoveragePackageBaseline.make({
                 ...coveragePackageBaseline(`packages/${name}`, metric),
@@ -6355,7 +6189,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             yield* runGit(repoRoot, ["add", "--all"])
             yield* runGit(repoRoot, ["commit", "-m", "seed"])
 
-            // The dirty tree lowers the touched row to 50 and changes its source; the run measures 60.
             yield* writeBaseline(
               withRows({
                 "@beep/touched": row("touched", 50),
@@ -6387,8 +6220,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
               return fresh
             })
 
-            // No origin/main and no TURBO_SCM_BASE: the full fallback judges against the baseline
-            // committed at HEAD, so the uncommitted lowering is still withheld.
             const fallback = yield* resolveBare
             expect(fallback.scoped).toBe(false)
             expect(fallback.comparisonBase).toBe("HEAD")
@@ -6423,23 +6254,18 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             const options = yield* resolveBare
             expect(options.scoped).toBe(true)
             expect(options.expectedPackageNames).toEqual(["@beep/touched"])
-            // The bare run's merge base (origin/main is HEAD here) is carried to the comparator.
             expect(/^[0-9a-f]{40}$/u.test(options.comparisonBase ?? "")).toBe(true)
 
-            // Judged at the merge-base floor (80), the measured 60 is a regression.
             const judged = yield* compareRootCoverageForTesting(repoRoot, options, measured).pipe(bareRun, Effect.flip)
             expect(isQualityTaskFailed(judged)).toBe(true)
             const reported = yield* newErrorText
             expect(reported).toContain("@beep/touched")
-            // The self-judge line: the lowering is withheld because the package owns a changed file.
             expect(reported).toContain(withheldLowering)
 
-            // The same pinned comparison passes once the package measures at its merge-base floor.
             yield* compareRootCoverageForTesting(repoRoot, options, A.take(measuredAt(80), 1)).pipe(bareRun)
             const passedReport = yield* newErrorText
             expect(passedReport).toBe("")
 
-            // Pre-fix control: without the planned base the dirty row (50) is its own floor and 60 passes.
             const { comparisonBase: _planned, ...unpinned } = options
             yield* compareRootCoverageForTesting(repoRoot, unpinned, measured).pipe(bareRun)
 
@@ -6517,14 +6343,11 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         expect(planCoverageAffectedScope(owners, [baseline])).toMatchObject({ _tag: "full" })
         expect(planCoverageAffectedScopeWithBaseline(owners, [baseline], O.none())).toMatchObject({ _tag: "full" })
         expect(planCoverageAffectedScopeWithBaseline(owners, [baseline], delta([]))).toEqual({ _tag: "noop" })
-        // A row edit measures its package but does not widen to dependents: no code changed.
         expect(planCoverageAffectedScopeWithBaseline(owners, [baseline], delta(["@beep/a"]))).toEqual({
           _tag: "selected",
           packageNames: ["@beep/a"],
           dependentPackageNames: []
         })
-        // A present row must name a measurable package: an unknown name is a typo
-        // that main's unscoped run would otherwise fail as a missing summary.
         expect(planCoverageAffectedScopeWithBaseline(owners, [baseline], delta(["@beep/typo"]))).toEqual({
           _tag: "full",
           reasons: [`${baseline}: row for @beep/typo names no workspace package`]
@@ -6533,8 +6356,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           _tag: "full",
           reasons: [`${baseline}: row for @beep/b names a package that cannot be measured`]
         })
-        // A removed row for a package that left the workspace is pruned by the
-        // writer; a removed row for a package that still exists is re-measured.
         expect(planCoverageAffectedScopeWithBaseline(owners, [baseline], delta([], ["@beep/gone"]))).toEqual({
           _tag: "noop"
         })
@@ -6543,7 +6364,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           packageNames: ["@beep/c"],
           dependentPackageNames: []
         })
-        // Combined with a code change the usual rules still apply to the other paths.
         expect(
           planCoverageAffectedScopeWithBaseline(owners, [baseline, "packages/a/src/A.ts"], delta(["@beep/c"]))
         ).toEqual({ _tag: "selected", packageNames: ["@beep/a", "@beep/c"], dependentPackageNames: [] })
@@ -6574,8 +6394,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           "@beep/b": coveragePackageBaseline("packages/b", 50),
           "@beep/ok": coveragePackageBaseline("packages/ok", 50)
         })
-        // A drop with more uncovered units is a regression; a drop with the same
-        // uncovered count reads as deleted covered code and is not.
         const regressed = (path: string) =>
           CoveragePackageBaseline.make({
             path,
@@ -6600,10 +6418,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           "bun run coverage -- --filter=@beep/identity --filter=@beep/oip-web --write-baseline"
         )
         const lines = renderCoverageRemediation(result)
-        // The writer cannot move a floor the run is judged against, so a drop on
-        // an existing row states the two real outcomes and names no command. This
-        // run has no pinned base, so it is also the main-push wording: it points
-        // at a restore pull request instead of framing the push as one.
         expect(result.basePinned).toBe(false)
         expect(lines).toHaveLength(1)
         expect(lines[0]).toContain(
@@ -6614,7 +6428,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         expect(lines[0]).not.toContain("--write-baseline")
         expect(result.measuredProposals).toEqual([])
 
-        // A tier-minimum breach is not a floor the writer can move: no write command.
         const tiered = CoverageRegressionBaseline.make({ ...baseline, minimum: coveragePercentages(60) })
         const belowTier = renderCoverageRemediation(
           compareCoverageRegressionSnapshotsForTesting(
@@ -6784,7 +6597,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
 
     it.effect("gives repo-cli its own shard across the live workspace", (ctx) =>
       Effect.gen(function* () {
-        // The plan is read from the live workspace; a checkout without the law-practice server skips.
         const inventory = yield* currentCheckoutInventory
         skipWhenCheckoutPruned(ctx, inventory, [workspaceSubject("@beep/law-practice-server")])
         const repoRoot = yield* findRepoRoot()
@@ -6803,7 +6615,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           )
 
         expect(A.length(shards)).toBe(10)
-        // Every owner lands exactly once, whatever the weights say.
         expect(
           pipe(
             shards,
@@ -6930,7 +6741,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         writeBaseline: false
       })
       expect(prebuildFilters).toEqual(A.filter(selected[0].args, Str.startsWith("--filter=")))
-      // Every owner still lands in exactly one shard behind the filtered prebuild.
       const shardFilters = pipe(
         shards,
         A.flatMap((step) => A.filter(step.args, Str.startsWith("--filter=@beep/"))),
@@ -6967,15 +6777,12 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         expect(step.args).not.toContain("--write-baseline")
         expect(step.env).toMatchObject({ VITEST_COVERAGE_REPORT_ONLY: "1" })
       }
-      // Nine owners fill nine of the ten planned shards; the empty tenth is
-      // dropped rather than dispatched as a filter-less workspace-wide run.
       expect(shardSteps).toHaveLength(9)
       expect(A.filter(shardSteps, (step) => A.contains(step.args, "--maxWorkers=2"))).toHaveLength(1)
       expect(A.filter(shardSteps, (step) => A.contains(step.args, "--maxWorkers=1"))).toHaveLength(8)
     })
 
     it("separates a percentage drop caused by deleting covered code from one caused by losing coverage", () => {
-      // 50% as 50/100 covered, so 50 lines uncovered.
       const before = CoverageRegressionBaseline.make({
         ...coverageRegressionBaseline,
         packages: {
@@ -6994,8 +6801,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           false
         ).failures
 
-      // Deleted 10 covered lines: 40/90 = 44.4%, a real drop, but the 50
-      // uncovered lines are untouched. Nothing stopped being tested.
       expect(
         compare(
           CoveragePackageBaseline.make({
@@ -7007,7 +6812,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         )
       ).toEqual([])
 
-      // Added 10 untested lines: 50/110 = 45.5%, and uncovered rose to 60.
       expect(
         compare(
           CoveragePackageBaseline.make({
@@ -7613,8 +7417,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
 
           const exists74 = yield* fs.exists(coveredCoverage)
           expect(exists74).toBe(false)
-          // A package without a coverage script owns no coverage output the
-          // ratchet reads, so the cleaner leaves it alone.
           const exists75 = yield* fs.exists(bareCoverage)
           expect(exists75).toBe(true)
         })
@@ -7690,8 +7492,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         CoverageBaselineWriteOptions.make({ replaceAll: false, carryUnmeasured: true })
       )
 
-      // The package the change set named is adopted whole; the other measured
-      // package keeps its committed row, and the unmeasured row is carried.
       expect(plan.dispositions).toEqual({ "@beep/changed": "replaced", "@beep/held": "held" })
       expect(R.keys(plan.packages)).toEqual(["@beep/changed", "@beep/held", "@beep/unmeasured"])
       expect(plan.packages["@beep/changed"]?.lines).toBe(80)
@@ -7731,8 +7531,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         fullReasons: []
       })
 
-      // A scoped write measured the dependent on purpose, so holding its row would
-      // commit a floor the next hosted run cannot reach.
       expect(
         planCoverageBaselineWrite(
           previous,
@@ -7742,8 +7540,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         ).dispositions
       ).toEqual({ "@beep/changed": "replaced", "@beep/dependent": "replaced" })
 
-      // An unscoped regeneration keeps the 2026-08-24 direct-owners rule: one
-      // foundation edit closes over most of the workspace.
       expect(
         planCoverageBaselineWrite(
           previous,
@@ -7769,9 +7565,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         fullReasons: []
       })
 
-      // --filter=@beep/changed narrows measurement without narrowing adoption, so
-      // the dependent keeps its committed row instead of being adopted at a floor
-      // this run never measured.
       const plan = planCoverageBaselineWrite(
         previous,
         [
@@ -7846,8 +7639,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         CoverageBaselineWriteOptions.make({ replaceAll: false, carryUnmeasured: true })
       )
 
-      // @beep/unrelated is carried too, but it was never in the adoption set, so
-      // naming it would drown the packages whose floors this write left behind.
       expect(plan.carriedUnmeasured).toEqual([])
       expect(plan.packages["@beep/unrelated"]?.lines).toBe(70)
       expect(carriedUnmeasuredNotices(coverageBaselineWriteReport(plan, previous))).toEqual([])
@@ -7899,23 +7690,16 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
     it("names the live baseline entries an unscoped replacement would delete", () => {
       const previous = ["@beep/a", "@beep/b", "@beep/c"]
 
-      // Unmeasured but still in the workspace: replacing would delete them.
       expect(baselineEntriesLostByReplacement(previous, ["@beep/a"], previous)).toEqual(["@beep/b", "@beep/c"])
 
-      // A full run loses nothing.
       expect(baselineEntriesLostByReplacement(previous, previous, previous)).toEqual([])
 
-      // @beep/c was deleted from the workspace, so pruning its entry is the point
-      // of an unscoped regeneration, not an accident.
       expect(baselineEntriesLostByReplacement(previous, ["@beep/a", "@beep/b"], ["@beep/a", "@beep/b"])).toEqual([])
 
-      // Equal counts are not equal sets: swapping one package for another measures
-      // the same number while still deleting @beep/c's entry.
       expect(
         baselineEntriesLostByReplacement(previous, ["@beep/a", "@beep/b", "@beep/d"], [...previous, "@beep/d"])
       ).toEqual(["@beep/c"])
 
-      // First write, with nothing committed yet.
       expect(baselineEntriesLostByReplacement([], ["@beep/a"], ["@beep/a"])).toEqual([])
     })
 
@@ -8035,14 +7819,12 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
 
           const logLines80 = yield* TestConsole.logLines
           const logText = A.join(A.filter(logLines80, isString), "\n")
-          // Captured stdout and stderr are replayed together, after the command line and before the outcome line.
           const commandAt = O.getOrThrow(Str.indexOf("[beep-cli] test:loud: bun -e")(logText))
           const outputAt = O.getOrThrow(Str.indexOf("buffered line one")(logText))
           const outcomeAt = O.getOrThrow(Str.indexOf("[beep-cli] test:loud: ok in")(logText))
           expect(outputAt).toBeGreaterThan(commandAt)
           expect(outcomeAt).toBeGreaterThan(outputAt)
           expect(logText).toContain("buffered line two")
-          // A step with no output replays nothing but still reports its outcome.
           expect(logText).toContain("[beep-cli] test:quiet: ok in")
           expect(logText).toContain("buffered failure")
           expect(logText).toContain("[beep-cli] test:broken: failed in")
@@ -8227,16 +8009,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       )
     )
 
-    // The aggregate lint lane opens a remote-cache secret session whenever the
-    // Turbo credentials are 1Password references, and the session verdict comes
-    // from spawning `op run -- true`. Each case pins the Turbo posture, clears
-    // the cached verdicts and puts its own `op` first on PATH, so neither the
-    // host `op` nor the host's TURBO_* values decide the label. Fake `bunx` and
-    // `bun` sit beside it and log every call: the aggregate lint runs
-    // `aggregateLint` (a red exit 7 by default), and `bun build` writes its
-    // `--outfile`, so the documentation prebuild installs whenever a case's
-    // `files` carry the source config. `envFile` is the checkout `.env` the
-    // health probe reads.
     const installFakeLintTools = Effect.fnUntraced(function* (options: {
       readonly op: ReadonlyArray<string>
       readonly aggregateLint?: string | undefined
@@ -8306,10 +8078,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
 
     const OP_TURBO_TOKEN = "op://fixture-vault/turbo/token"
 
-    // Run `use` with the fake tools first on PATH, the Turbo quad pinned and CI cleared. The default
-    // ConfigProvider snapshots the environment on first use, so a worker started under CI=true would
-    // keep `isCi` true and skip the probe; a provider built inside the pinned scope reads the cleared
-    // CI signals.
     const underFakeLintTools = <Out, E, Req>(binDir: string, turboToken: string, use: Effect.Effect<Out, E, Req>) =>
       withEnvVarsEffect(
         {
@@ -8330,7 +8098,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         )
       )
 
-    // The bare `lint` sweep, red at its aggregate lane, under reference-backed Turbo credentials.
     const aggregateLintFailureWithOp = Effect.fnUntraced(function* (
       opScript: ReadonlyArray<string>,
       fixture: {
@@ -8341,9 +8108,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       const fs = yield* FileSystem.FileSystem
       const { binDir, commandLogPath } = yield* installFakeLintTools({ op: opScript, ...fixture })
 
-      // The step count is derived inside the pinned scope from the plan the
-      // runtime executes (aggregate lane plus every policy step), so a lint
-      // step added on another branch, or a CI-only step, never skews it.
       const [exit, lintStepCount] = yield* underFakeLintTools(
         binDir,
         OP_TURBO_TOKEN,
@@ -8360,9 +8124,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       expect(failure.exitCode).toBe(7)
 
       const commandLog = yield* fs.readFileString(commandLogPath)
-      // The session probe reached the fixture `op`, never the host binary.
       expect(commandLog).toContain("op run -- true")
-      // The aggregate fails first; ordered policy diagnostics still execute.
       expect(commandLog).toContain("cache execute -- run lint")
       expect(commandLog).toContain("lint:circular")
       expect(commandLog).toContain("docs:links")
@@ -8379,8 +8141,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       }
     })
 
-    // TestConsole keeps each method's lines apart; this records log, error and warn calls in call
-    // order as well, so a case can pin where a warning lands relative to the failure summary.
     const orderedTestConsole = (entries: Array<readonly [method: string, text: string]>) =>
       Effect.map(TestConsole.make, (testConsole) => {
         const record =
@@ -8403,11 +8163,8 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         ([, text]) => text
       )
 
-    // A missing, expired or denied 1Password session: the fixture `op` logs its argv and exits 78.
     const unusableSessionOp = ["#!/usr/bin/env sh", "printf 'op %s\\n' \"$*\" >> quality-commands.log", "exit 78", ""]
 
-    // Both `.env` references fail. The whole-file probe and each isolated probe log a marker line, so
-    // a case can count the probes; every other `op` call (the session probe) is `unusableSessionOp`.
     const staleReferenceOp = [
       "#!/usr/bin/env sh",
       "case \"$*\" in *--env-file=*) printf 'op whole-file\\n' >> quality-commands.log; exit 1 ;; esac",
@@ -8430,15 +8187,10 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
     const countLogLines = (commandLog: string, marker: string) =>
       A.length(A.filter(Str.split(commandLog, "\n"), (line) => line === marker))
 
-    // The documentation config as the repository ships it: the plugin loads from its TypeScript source.
     const docsSourceConfigFile = {
       [DOCS_OXLINT_CONFIG]: '{ "jsPlugins": ["./packages/tooling/policy-pack/lint-rules/src/rules/docs.index.ts"] }\n'
     }
 
-    // The bare lint sweep forks the `.env` health probe instead of running it before the first Turbo
-    // step (perf plan P1). Both references fail here, so a second sweep would show as a second
-    // whole-file probe and doubled isolated probes, and the warning must still print once the red
-    // sweep has reported its failures.
     it.effect("runs one .env health sweep beside the bare lint sweep and warns after a red stage", () => {
       const entries: Array<readonly [method: string, text: string]> = []
       return Effect.andThen(
@@ -8461,9 +8213,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       ).pipe(Effect.provideServiceEffect(Console.Console, orderedTestConsole(entries)), TestClock.withLive)
     })
 
-    // Every route but the bare sweep probes the `.env` inline, before the step it resolves: here the
-    // one aggregate step of `lint --affected`. That plan runs no policy stage, so it builds no
-    // documentation bundle either (perf plan P34), although the fixture root carries the source config.
     it.effect("warns once before a single-step lint route and builds no documentation bundle", () => {
       const entries: Array<readonly [method: string, text: string]> = []
       return Effect.gen(function* () {
@@ -8488,13 +8237,11 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         const commandLog = yield* fs.readFileString(commandLogPath)
         expect(countLogLines(commandLog, "op whole-file")).toBe(1)
         expect(countLogLines(commandLog, "op isolated")).toBe(2)
-        // The session probe follows the health probe on the same step.
         expect(commandLog).toContain("op run -- true")
         expect(commandLog).not.toContain("bun build")
         expect(commandLog).not.toContain("oxlint")
 
         expect(warningTexts(entries)).toEqual([expect.stringContaining(staleReferenceWarning)])
-        // `step` mode warns before the step's command line, not once the run has ended.
         const warning = A.findFirstIndex(entries, ([method]) => method === "warn").pipe(O.getOrThrow)
         const stepLine = A.findFirstIndex(
           entries,
@@ -8504,8 +8251,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       }).pipe(Effect.provideServiceEffect(Console.Console, orderedTestConsole(entries)), TestClock.withLive)
     })
 
-    // The bare sweep lints the root documentation with the bundle it prebuilt, the config `beep lint
-    // policy` passes too (perf plan P34), at the concurrency plan's oxlint thread count (perf plan S6).
     it.effect("lints the root documentation with the prebuilt config in the bare lint sweep", () =>
       Effect.andThen(
         temporaryRepository,
@@ -8526,9 +8271,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       )
     )
 
-    // Literal Turbo credentials load no local environment, so the bare sweep forks no `.env` probe:
-    // a literal-credential checkout, like hosted CI, makes no `op` call even beside a
-    // reference-backed `.env`, and prints no warning.
     it.effect("forks no .env probe and makes no op call when the Turbo credentials are literal", () => {
       const entries: Array<readonly [method: string, text: string]> = []
       return Effect.gen(function* () {
@@ -8556,9 +8298,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       }).pipe(Effect.provideServiceEffect(Console.Console, orderedTestConsole(entries)), TestClock.withLive)
     })
 
-    // Ctrl-C on the bare sweep: nothing is left to read the warning, so the sweep neither warns nor
-    // joins the in-flight probe. The whole-file probe blocks until the test releases it and then
-    // fails, so a sweep that joined it on interrupt would outlast the bound and then warn.
     it.effect("interrupts the bare lint sweep without joining the .env probe or warning", () => {
       const entries: Array<readonly [method: string, text: string]> = []
       return Effect.gen(function* () {
@@ -8584,7 +8323,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           OP_TURBO_TOKEN,
           Effect.gen(function* () {
             const sweep = yield* Effect.forkChild(runQualityTask(getInvocation(["lint"])))
-            // Interrupt mid-stage: the aggregate lint is running and the probe is in flight.
             const commandLog = yield* fs.readFileString(commandLogPath).pipe(
               Effect.orElseSucceed(() => Str.empty),
               Effect.repeat({
@@ -8594,7 +8332,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
               })
             )
             const interrupted = yield* Fiber.interrupt(sweep).pipe(Effect.timeoutOption("10 seconds"))
-            // Release the probe either way, so a sweep still waiting on it finishes and can be read.
             yield* fs.writeFileString(path.join(process.cwd(), "op-release"), "")
             const exit = yield* Fiber.await(sweep)
             return { commandLog, exit, interrupted }
@@ -8612,8 +8349,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
     it.effect("keeps running repo-wide root lint policy checks after aggregate lint fails", () =>
       Effect.andThen(
         temporaryRepository,
-        // A missing, expired or denied 1Password session degrades the aggregate
-        // to an unwrapped local-only run, so its label carries no session suffix.
         aggregateLintFailureWithOp(unusableSessionOp).pipe(
           Effect.map(({ failedLabels, wrappedAggregate }) => {
             expect(failedLabels).toEqual(["lint"])
@@ -8630,8 +8365,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
     it.effect("labels the failed aggregate lint with its op run session when 1Password is usable", () =>
       Effect.andThen(
         temporaryRepository,
-        // A usable session wraps the aggregate in `op run --` and, by design
-        // (`turboSecretSessionStep`), suffixes its label with " (op run)".
         aggregateLintFailureWithOp([
           "#!/usr/bin/env sh",
           "printf 'op %s\\n' \"$*\" >> quality-commands.log",
@@ -8701,14 +8434,12 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
     const continueArgsOf = (argv: ReadonlyArray<string>) => A.filter(firstRootStep(argv).args, isContinueArg)
 
     it("lets the aggregate lint graph continue past a red package when the caller sets no mode", () => {
-      // The aggregate graph carries exactly one injected flag, the repo-wide plan too.
       expect(firstRootStep(["lint"]).label).toBe("lint")
       expect(continueArgsOf(["lint"])).toEqual([AGGREGATE_LINT_CONTINUE_ARG])
       expect(continueArgsOf(["lint", "--affected"])).toEqual([AGGREGATE_LINT_CONTINUE_ARG])
     })
 
     it("never repeats a continue mode the caller already chose", () => {
-      // Yeet repair forwards one through `bun run lint`; Turbo rejects a duplicate flag.
       const yeetFeedback = [
         "--filter=@beep/schema",
         "--concurrency=3",
@@ -8728,7 +8459,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
     })
 
     it("keeps the continue flag off lint:fix and the other root graphs", () => {
-      // They keep the shared bounded args without the flag.
       expect(continueArgsOf(["lint", "--fix", "--filter=@beep/schema"])).toEqual([])
       expect(continueArgsOf(["check", "--filter=@beep/schema"])).toEqual([])
     })
@@ -8877,8 +8607,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           const path = yield* Path.Path
           const tmpDir = process.cwd()
 
-          // The object form's `packages` is optional (a Bun root may carry only
-          // `catalog`); the retired projection required it and failed the read.
           const argument26 = path.join(tmpDir, "package.json")
           const encodedJson26 = yield* encodeJson({
             name: "@beep/test-root",
@@ -8894,8 +8622,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make), TestClock.withLive)
     )
 
-    // pnpm `packages:` lists reach the owner scan through `WorkspacePatterns`, so
-    // a pattern other than a trailing `/*` must expand as a glob, not a literal.
     it.effect("expands a recursive workspace pattern below its base", () =>
       Effect.andThen(
         temporaryRepository,
@@ -8924,8 +8650,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make), TestClock.withLive)
     )
 
-    // A brace list without wildcards has no glob magic yet names several paths,
-    // so it walks through the enumerator rather than a literal `{api,web}` join.
     it.effect("expands a brace workspace pattern without wildcards to each alternative", () =>
       Effect.andThen(
         temporaryRepository,
@@ -9079,8 +8803,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
     })
 
     it("keeps golden regeneration fresh in isolated native command plans", () => {
-      // ConfigProvider's default environment trie is process-scoped. Exercise
-      // both modes in fresh runtimes, as separate CLI invocations actually run.
       for (const mode of ["0", "1"]) {
         const script = `
         import { rootQualityStepsForTesting } from "@beep/repo-cli/test/Quality";

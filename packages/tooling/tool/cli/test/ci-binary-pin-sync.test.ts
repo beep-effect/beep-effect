@@ -18,13 +18,6 @@ import { runRepoCommandCapture } from "@beep/repo-cli/test/RepoRun"
 
 import { NodeTestLayer } from "./support/CommandTest.ts"
 
-// beep-ci-binary.yml runs `beep ci binary-pin-sync` in a detached checkout of the open pin-bump
-// branch, then pushes a `merged` head with the pin-bump App token (no force push, so the pull
-// request keeps its number and review history). Each fixture is a real repository: `main` and a
-// `pin` branch cut from it.
-
-// Hermetic git: no global or system config (a global pull.ff=only, hooks path or signing setup would
-// change the merges under test). Every git process here, the command's included, inherits this.
 beforeAll(() => {
   vi.stubEnv("GIT_CONFIG_GLOBAL", "/dev/null")
   vi.stubEnv("GIT_CONFIG_NOSYSTEM", "1")
@@ -106,12 +99,9 @@ const commitFile = Effect.fn("CiBinaryPinSyncTest.commitFile")(function* (root: 
 })
 
 const unrelated: Commit = { file: "docs/notes.md", text: "# notes\n", message: "unrelated" }
-// main took another pin (and touched the step name) after the branch was cut.
 const mainRepins: Commit = { file: PIN_FILE, text: actionText(MID, "moved"), message: "pin MID" }
-// main changed a workflow file after the branch was cut.
 const mainWorkflow: Commit = { file: ".github/workflows/ci.yml", text: "on: push\n", message: "workflow change" }
 
-// `main` pins OLD; the `pin` branch is cut from it and pins `branchPin`, then `main` takes `advance`.
 const fixture = Effect.fn("CiBinaryPinSyncTest.fixture")(function* (
   branchPin: Pin,
   advance: O.Option<Commit>,
@@ -168,13 +158,11 @@ const syncLines = Effect.fn("CiBinaryPinSyncTest.syncLines")(function* (repo: Re
   return A.filter(Str.split(text, "\n"), Str.isNonEmpty)
 })
 
-// The decision lines without the trailing `pin_only=` record, which tests assert on its own.
 const sync = Effect.fn("CiBinaryPinSyncTest.sync")(function* (repo: Repo) {
   const lines = yield* syncLines(repo)
   return A.filter(lines, (line) => !Str.startsWith("pin_only=")(line))
 })
 
-// The output lines of one run: the outcome, then the pin the branch keeps.
 const decided = (outcome: string, pin: O.Option<Pin>) => [
   `outcome=${outcome}`,
   ...O.match(pin, { onNone: () => [], onSome: (kept) => [`tag=${kept.tag}`, `sha256=${kept.sha256}`] })
@@ -235,7 +223,6 @@ layer(testLayer, { timeout: "60 seconds" })("ci binary-pin-sync", (it) => {
         expect(merge).toStrictEqual([repo.before, main])
         expect(pin).toBe(actionText(NEW, "moved"))
         expect(status).toBe("")
-        // A second run finds the merged head current.
         const again = yield* sync(repo)
         expect(again).toStrictEqual(decided("current", O.some(NEW)))
       })
@@ -288,8 +275,6 @@ layer(testLayer, { timeout: "60 seconds" })("ci binary-pin-sync", (it) => {
       })
     )
 
-    // A human edit to the pin file outside the two pinned lines must never be overwritten by the merge
-    // resolution or deleted by a supersede: the branch's pin file is compared with its merge-base version.
     it.effect("merged path: a pin file edited outside the pin lines is blocked and changes nothing", () =>
       Effect.gen(function* () {
         const stray = `${actionText(NEW)}# a human edit on the branch\n`
@@ -318,7 +303,6 @@ layer(testLayer, { timeout: "60 seconds" })("ci binary-pin-sync", (it) => {
       })
     )
 
-    // A bot branch whose pin lines do not parse is stale: create-pull-request would update it too.
     it.effect("an unparseable branch pin with a workflow-carrying update supersedes to the newest release", () =>
       Effect.gen(function* () {
         const pending = Str.replace(OLD.tag, "beep-ci-PENDING")(actionText(OLD))
@@ -359,7 +343,6 @@ layer(testLayer, { timeout: "60 seconds" })("ci binary-pin-sync", (it) => {
 
     it.effect("a failure after the merge started restores the pre-merge head with no MERGE_HEAD", () =>
       Effect.gen(function* () {
-        // main deleted the pin file: the merge stops on it, and resolving it finds no base text.
         const repo = yield* fixture(NEW, O.none())
         yield* gitOutput(repo.root, ["checkout", "-q", "main"])
         yield* gitOutput(repo.root, ["rm", "-q", PIN_FILE])
@@ -440,8 +423,6 @@ layer(testLayer, { timeout: "60 seconds" })("ci binary-pin-sync", (it) => {
       })
     )
 
-    // A stale branch is bumped by create-pull-request, which force-updates it to main plus the pin
-    // commit; when main changed a workflow file since the branch was cut, the App cannot push that.
     it.effect("a stale pin-only branch whose update carries workflow changes supersedes to the newest release", () =>
       Effect.gen(function* () {
         const repo = yield* fixture(MID, O.some(mainWorkflow))
@@ -466,8 +447,6 @@ layer(testLayer, { timeout: "60 seconds" })("ci binary-pin-sync", (it) => {
       })
     )
 
-    // Revised ruling: a stale branch holding anything beyond the pin is blocked even when its update
-    // carries no workflow file, because the create-pull-request rebuild would discard it.
     it.effect("a stale branch with an extra commit and no workflow change is blocked and changes nothing", () =>
       Effect.gen(function* () {
         const repo = yield* fixture(MID, O.some(unrelated))
@@ -534,9 +513,6 @@ layer(testLayer, { timeout: "60 seconds" })("ci binary-pin-sync", (it) => {
       })
     )
 
-    // The merge base already pinned the newest release R2 and main then moved its pin lines back to R1:
-    // the clean merge takes main's lines, so the sync rewrites them to R2 instead of pushing R1 under a
-    // pull request titled for R2.
     it.effect("a clean merge that takes main's older pin lines is rewritten to the branch's release", () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem
@@ -567,8 +543,6 @@ layer(testLayer, { timeout: "60 seconds" })("ci binary-pin-sync", (it) => {
       })
     )
 
-    // An existing bot branch whose pin file was deleted or emptied is the pin, broken: stale, and when its
-    // update carries workflow files it is superseded with the newest release (it holds nothing else).
     it.effect(
       "an existing branch with a deleted pin file is stale, or supersedes when the update carries workflows",
       () =>
@@ -594,7 +568,6 @@ layer(testLayer, { timeout: "60 seconds" })("ci binary-pin-sync", (it) => {
       })
     )
 
-    // CodeRabbit round on 1455ed30cb97.
     it.effect("an exact pin match still requires the resolved release in the release list", () =>
       Effect.gen(function* () {
         const repo = yield* fixture(NEW, O.some(unrelated), [])
@@ -684,9 +657,6 @@ layer(testLayer, { timeout: "60 seconds" })("ci binary-pin-sync", (it) => {
       })
     )
 
-    // The workflow's real shape (Beep CI Binary run 44479791618): a depth-1 clone of this run's main
-    // commit with no stored credentials, the pin step's own unshallow fetch of main and the bot branch,
-    // and a DETACHED LINKED worktree of the bot branch configured as the step configures it.
     it.effect("syncs in the workflow's shape: depth-1 clone, unshallow fetch, detached linked worktree", () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem
@@ -702,7 +672,6 @@ layer(testLayer, { timeout: "60 seconds" })("ci binary-pin-sync", (it) => {
         yield* gitOutput(source, ["checkout", "-q", "main"])
         yield* commitFile(source, unrelated)
         const mainCommit = yield* head(source)
-        // actions/checkout: a depth-1 fetch of the run's commit, persist-credentials false (none stored).
         const clone = yield* fs.makeTempDirectoryScoped()
         yield* gitOutput(clone, ["init", "-q", "-b", "main"])
         yield* gitOutput(clone, ["remote", "add", "origin", `file://${source}`])
@@ -719,7 +688,6 @@ layer(testLayer, { timeout: "60 seconds" })("ci binary-pin-sync", (it) => {
         yield* gitOutput(clone, ["checkout", "-q", "--force", "-B", "main", "refs/remotes/origin/main"])
         const shallow = yield* gitOutput(clone, ["rev-parse", "--is-shallow-repository"])
         expect(shallow).toBe("true")
-        // The pin step: unshallow main and the bot branch, then a detached linked worktree of the branch.
         yield* gitOutput(clone, [
           "fetch",
           "-q",
@@ -768,11 +736,9 @@ layer(testLayer, { timeout: "60 seconds" })("ci binary-pin-sync", (it) => {
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem
         const repo = yield* fixture(NEW, O.some(mainRepins))
-        // A held index lock fails the merge, and then the reset that would restore the head.
         yield* fs.writeFileString(`${repo.root}/.git/index.lock`, "")
         const failure = yield* Effect.flip(sync(repo))
         expect(`${failure}`).toContain(`Restoring ${repo.before} also failed`)
-        // The failure names the git command and carries git's own stderr (the held lock), not a bare "git failed".
         expect(`${failure}`).toContain("index.lock")
       })
     )
@@ -819,9 +785,6 @@ layer(testLayer, { timeout: "60 seconds" })("ci binary-pin-sync", (it) => {
       })
     )
 
-    // GitHub refuses a push by the pin-bump App (no `workflows` permission) that updates an existing
-    // branch with workflow-file changes, so such a merge cannot be pushed. A branch that holds nothing
-    // but the pin is superseded by a fresh pull request from main; anything more stops.
     it.effect("a workflow-carrying merge onto a pin-only branch supersedes and resets the checkout", () =>
       Effect.gen(function* () {
         const repo = yield* fixture(NEW, O.some(mainWorkflow))
@@ -857,10 +820,6 @@ layer(testLayer, { timeout: "60 seconds" })("ci binary-pin-sync", (it) => {
     )
   })
 
-  // Beep CI Binary run 44657799060: the sync ran in a separate checkout of the bot branch, where the
-  // repository's lefthook commit-msg hook (commitlint, which needs that checkout's own node_modules)
-  // failed, so git printed "Not committing merge" and the branch never took main. These hooks fail the
-  // same way, in the shared `.git/hooks` lefthook installs into, and record that they ran.
   describe("the bot checkout under failing repository hooks", () => {
     const HOOKS = ["commit-msg", "pre-merge-commit", "post-merge", "pre-push"] as const
 
@@ -894,8 +853,6 @@ layer(testLayer, { timeout: "60 seconds" })("ci binary-pin-sync", (it) => {
         const path = yield* Path.Path
         const repo = yield* fixture(NEW, O.some(unrelated))
         const main = yield* gitOutput(repo.root, ["rev-parse", "main"])
-        // The CI shape: a remote holding the bot branch, which refuses a non-fast-forward push, and a
-        // detached worktree of the branch head beside the main checkout.
         const scratch = yield* fs.makeTempDirectoryScoped()
         const remote = path.join(scratch, "remote.git")
         const checkout = path.join(scratch, "pin-bump-branch")
@@ -907,7 +864,6 @@ layer(testLayer, { timeout: "60 seconds" })("ci binary-pin-sync", (it) => {
         yield* gitOutput(repo.root, ["worktree", "add", "-q", "--detach", checkout, repo.before])
         yield* installFailingHooks(repo.root, marks)
 
-        // Before the fix: the sync's own `git pull . <base>`, with the checkout's hooks, does not commit.
         const plain = yield* runRepoCommandCapture("git", ["pull", "--no-edit", ".", "main"], checkout)
         const mergeMessage = yield* gitOutput(checkout, ["rev-parse", "--git-path", "MERGE_MSG"]).pipe(
           Effect.flatMap((file) => fs.readFileString(path.resolve(checkout, file)))
@@ -919,7 +875,6 @@ layer(testLayer, { timeout: "60 seconds" })("ci binary-pin-sync", (it) => {
         yield* gitOutput(checkout, ["reset", "-q", "--hard", repo.before])
         yield* Effect.forEach(HOOKS, (hook) => fs.remove(`${marks}/${hook}`, { force: true }), { concurrency: 1 })
 
-        // The sync: a merge commit with git's own message, no hook run.
         yield* fs.remove(repo.output, { force: true })
         yield* runSync([
           "--cwd",
@@ -946,7 +901,6 @@ layer(testLayer, { timeout: "60 seconds" })("ci binary-pin-sync", (it) => {
         const ranOnSync = yield* ranHooks(marks)
         expect(ranOnSync).toStrictEqual([])
 
-        // The workflow's push, verbatim but for the URL: no force, no hook.
         yield* gitOutput(checkout, [
           "-c",
           "core.hooksPath=/dev/null",
@@ -964,8 +918,6 @@ layer(testLayer, { timeout: "60 seconds" })("ci binary-pin-sync", (it) => {
   })
 })
 
-// The spawner decorator the sync runs its `Git` under: a `git` command gains the empty hooks path ahead of
-// its own argv; anything else the spawner is handed passes through untouched.
 describe("withHooksPath", () => {
   const hooked = withHooksPath("/tmp/no-hooks")
 

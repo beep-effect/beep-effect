@@ -1,4 +1,3 @@
-// Trimmed recorded REST objects: only decoded fields; no identity payloads.
 export const timeline3050 = [
   {
     event: "ready_for_review",

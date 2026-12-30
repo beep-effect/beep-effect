@@ -60,19 +60,14 @@ const BAKE_COMPLETE_MARKER = "BEEP_RUNNERS_BAKE_COMPLETE"
 const BAKE_FAILED_MARKER = "BEEP_RUNNERS_BAKE_FAILED"
 const BAKE_CANONICAL_REPO = "github.com/beep-effect/beep-effect"
 const BAKE_CLONE_URL = `https://${BAKE_CANONICAL_REPO}.git`
-// HTTPS remotes carry `github.com/owner/repo`, SSH remotes `github.com:owner/repo`.
 const BAKE_CANONICAL_REMOTE_FORMS = [BAKE_CANONICAL_REPO, "github.com:beep-effect/beep-effect"]
-// The bake guest's toolchain inputs: a dirty copy of any of them would bake a different image than the commit names.
 const BAKE_INPUT_PATHS = ["bun.lock", ".bun-version", ".bun-linux-x64.sha256"]
 const REMOTE_KEY_PREFIX = "remote."
 const REMOTE_URL_KEY_SUFFIX = ".url"
 const REPORT_FILE_NAME = "runners-bake-report.json"
 const AWS_POLL_INTERVAL = Duration.seconds(15)
 const BAKE_WAIT_LIMIT = Duration.hours(6)
-// EC2 posts a stopped instance's console output minutes after the stop; the
-// window an empty read is propagation rather than a bake failure. Observed
 
-// live: one bake posted within ~2 minutes, the next took over 6.
 const CONSOLE_POST_LIMIT = Duration.minutes(20)
 const IMAGE_WAIT_LIMIT = Duration.hours(2)
 
@@ -261,12 +256,6 @@ const runAws = Effect.fn("Runners.runAws")(function* (
   return result.output
 })
 
-// The bake guest clones the canonical repository and detaches to this
-// revision, so a revision that only exists locally — or only on a fork
-// remote — fails inside the guest after the instance has already launched.
-// Refuse before any AWS call, and only trust remote-tracking refs that
-// belong to a remote pointing at the canonical clone source.
-// The remote names configuration declares (`remote.<name>.url`); a name may itself contain dots.
 const configuredRemoteNames = (entries: ReadonlyArray<ConfigListEntry>): ReadonlyArray<string> =>
   pipe(
     entries,
@@ -276,8 +265,6 @@ const configuredRemoteNames = (entries: ReadonlyArray<ConfigListEntry>): Readonl
     A.dedupe
   )
 
-// A remote's fetch and push URLs as `git remote -v` prints them: `get-url` applies `insteadOf` and
-// `pushInsteadOf`, so a short alias still reads as the URL it rewrites to. An unreadable URL is no URL.
 const remoteUrls = Effect.fn("Runners.remoteUrls")(function* (repoRoot: string, remote: string) {
   const git = yield* Git
   const read = (push: boolean) => git.remoteUrl(repoRoot, { remote, push }).pipe(Effect.orElseSucceed(O.none<string>))
@@ -334,7 +321,6 @@ const assertRevisionPushed = Effect.fn("Runners.assertRevisionPushed")(function*
   }
 })
 
-// `Git.revParse("HEAD")` folded onto the capture's two wordings: git never ran, or git refused (SPEC D-10).
 const runGitRevision = Effect.fn("Runners.gitRevision")(function* (
   repoRoot: string
 ): Effect.fn.Return<string, RunnersCommandError, Git> {
@@ -615,9 +601,6 @@ const waitForAwsState = Effect.fn("Runners.waitForAwsState")(function* <R>(
   )
 })
 
-// EC2 read-after-write is eventually consistent: a just-created resource can
-// 404 on describe for several seconds. Fold that window into the pending-state
-// retry instead of failing the bake on the propagation race.
 const pendingWhileNotFound =
   (resource: string, notFoundCode: string) =>
   <A, R>(
@@ -679,8 +662,6 @@ const readPostedConsole = Effect.fn("Runners.readPostedConsole")(function* (regi
     "json"
   ])
   const response = yield* parseAws("EC2 get-console-output", decodeConsoleOutput, output)
-  // AWS CLI v2 auto-decodes get-console-output's base64 Output field, so the
-  // value arrives as plain console text.
   const decoded = O.getOrElse(response.Output, () => "")
   if (Str.includes(BAKE_COMPLETE_MARKER)(decoded)) {
     return decoded
@@ -690,19 +671,11 @@ const readPostedConsole = Effect.fn("Runners.readPostedConsole")(function* (regi
       message: `Bake instance ${instanceId} stopped without the ${BAKE_COMPLETE_MARKER} success marker. Console tail:\n${consoleTailOf(decoded)}`
     })
   }
-  // Empty OR partial reads right after "stopped" are the post-at-stop
-  // publication window, not a bake verdict: the narrating script writes from
-  // its first command, so already-posted boot output can arrive before the
-  // final capture that carries a marker. Surface both as pending.
   return yield* AwsResourcePending.make({ actual: "unposted-or-partial", expected: "marker", resource: instanceId })
 })
 
 const verifyBakeCompleted = Effect.fn("Runners.verifyBakeCompleted")(function* (region: string, instanceId: string) {
   yield* waitForAwsState(instanceId, "stopped", BAKE_WAIT_LIMIT, readInstanceState(region, instanceId))
-  // readPostedConsole is terminal only on a marker: success returns the
-  // output, the explicit failure marker raises with the console tail, and
-  // everything else (empty or partial publication) retries until the window
-  // closes.
   yield* readPostedConsole(region, instanceId).pipe(
     Effect.retry({
       schedule: Schedule.spaced(AWS_POLL_INTERVAL).pipe(Schedule.upTo({ duration: CONSOLE_POST_LIMIT })),
@@ -875,8 +848,6 @@ const checkBakeManifest = Effect.fn("Runners.checkManifest")(function* (manifest
 const bakeImage = Effect.fn("Runners.bake")(function* (config: BakeConfig, reportPath: O.Option<string>) {
   const path = yield* Path.Path
   const inputs = yield* loadLocalInputs()
-  // Only image creation ships the revision to a guest clone; --plan and
-  // --check must keep working on an unpushed HEAD.
   yield* assertRevisionPushed(inputs.repoRoot, inputs.gitRevision)
   const now1 = yield* DateTime.now
   const startedAt = DateTime.formatIso(now1)

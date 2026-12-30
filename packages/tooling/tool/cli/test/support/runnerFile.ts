@@ -1,11 +1,3 @@
-// A reader for the runner-file command format (`GITHUB_OUTPUT`, `GITHUB_ENV`),
-// the way the Actions runner's `FileCommandManager` reads it: each entry is
-// either one `name=value` line or a `name<<DELIMITER` heredoc block closed by
-// a line holding exactly the delimiter. Whichever of `=` and `<<` comes first
-// on the line decides the form. The parity tests compare what the commands
-// wrote before and after the runner-file writes moved to `@beep/github-actions`
-// at this level: the entries the runner reads, not the bytes.
-
 import * as A from "effect/Array"
 import * as O from "effect/Option"
 import * as Str from "effect/String"

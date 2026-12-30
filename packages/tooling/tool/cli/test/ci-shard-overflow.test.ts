@@ -40,14 +40,12 @@ import { provideSpawner } from "./support/ScriptedProcess.ts"
 import { parseWorkflowYaml, yamlAt } from "./support/WorkflowYaml.ts"
 
 const REPOSITORY = "beep-effect/beep-effect"
-// Every workflow file as text, through the raw import `ci-repo-sanity-owners.test.ts` uses: no file system.
 const WORKFLOWS = "../../../../../.github/workflows"
 const workflowTexts = import.meta.glob<string>("../../../../../.github/workflows/*.yml", {
   eager: true,
   import: "default",
   query: "?raw"
 })
-// Workflow documents are read as unknown YAML; the schemas live at module scope so each compiles once.
 const isText = S.is(S.String)
 const isStepList = S.is(S.Array(S.Unknown))
 const encodeJson = S.encodeUnknownEffect(S.fromJsonString(S.Unknown))
@@ -91,7 +89,6 @@ describe("decideShardOverflow", () => {
   })
 
   it("keeps the plan hosted at or under the limit and when the pool is full", () => {
-    // 109 queued jobs predict 599.5 s; 110 predict 605 s.
     expect(decideShardOverflow(facts({ queue: busy(109, 0) })).reason).toBe("below-limit")
     expect(decideShardOverflow(facts({ queue: busy(110, 0) })).reason).toBe("routed")
     expect(decideShardOverflow(facts({ queue: busy(110, 0), waitLimitSeconds: O.some(900) })).reason).toBe(
@@ -202,7 +199,6 @@ describe("shard overflow helpers", () => {
   })
 })
 
-// The gh calls the command spawns, answered from a table keyed by the call's endpoint.
 type GhAnswer = { readonly stdout: string } | { readonly exit: number }
 const ghScript =
   (answers: Readonly<Record<string, GhAnswer>>) =>
@@ -241,8 +237,6 @@ const environment = (values: Readonly<Record<string, string>>) =>
     })
   )
 
-// What the command appended, by path: `GITHUB_OUTPUT` is the only file it writes, so a file system that
-// records `writeFileString` and refuses everything else stands in for the runner's.
 type Appended = { readonly path: string; readonly data: string; readonly flag: string | undefined }
 const OUTPUT = "/runner/_temp/github-output"
 const recordingOutputs = (appended: Array<Appended>) =>
@@ -255,7 +249,6 @@ const recordingOutputs = (appended: Array<Appended>) =>
         })
     })
   )
-// `Command.runWith` asks for the platform services; the command reads no terminal input and no file.
 const CommandLayer = Layer.mergeAll(
   FileSystem.layerNoop({}),
   Path.layer,
@@ -303,7 +296,6 @@ it.layer(CommandLayer, { timeout: "30 seconds" })("ci shard-overflow", (it) => {
       expect(decision.reason).toBe("routed")
       expect(decision.overflow).toStrictEqual(["repo-cli-1", "repo-cli-2"])
       expect(decision.hosted).toStrictEqual(["unit-a"])
-      // One append to GITHUB_OUTPUT, never a rewrite of what earlier steps wrote there.
       expect(appended).toStrictEqual([
         {
           path: OUTPUT,
@@ -311,7 +303,6 @@ it.layer(CommandLayer, { timeout: "30 seconds" })("ci shard-overflow", (it) => {
           flag: "a"
         }
       ])
-      // Two run listings and one jobs listing per distinct run.
       expect(A.length(spawner.spawns)).toBe(5)
     })
   )
@@ -470,7 +461,6 @@ it.layer(CommandLayer, { timeout: "30 seconds" })("ci shard-overflow", (it) => {
 
   it.effect("reports an output file it cannot append to", () =>
     Effect.gen(function* () {
-      // The suite's file system refuses every write, as a missing or read-only output file does.
       const error = yield* Effect.flip(
         runShardOverflow({ partitions: '["unit-a"]', callee: "pinned", partnerJobs: "0" }).pipe(
           provideSpawner(ScriptedSpawner.make(ghScript({}))),
@@ -509,8 +499,6 @@ it.layer(CommandLayer, { timeout: "30 seconds" })("ci shard-overflow", (it) => {
     })
   )
 
-  // ---- Workflow contracts -------------------------------------------------------------------------
-
   const readWorkflow = (file: string) => {
     const text = O.getOrThrow(R.get(workflowTexts, `${WORKFLOWS}/${file}`))
     return { text, document: parseWorkflowYaml(text) }
@@ -521,7 +509,6 @@ it.layer(CommandLayer, { timeout: "30 seconds" })("ci shard-overflow", (it) => {
     "${{ github.run_attempt == '1' && vars.BEEP_SHARD_OVERFLOW == 'on' && " +
     `vars.BEEP_SHARD_OVERFLOW_USAGE == 'publish-count' && '${SHARD_OVERFLOW_RUNNER_LABEL}' || 'ubuntu-24.04' }}`
 
-  // `file:job:label` for every job whose runner is not a GitHub-hosted image.
   const jobsOf = (document: unknown): Readonly<Record<string, unknown>> =>
     O.getOrElse(decodeJobs(yamlAt(document, ["jobs"])), () => ({}))
   const selfHostedJobs = (file: string, document: unknown): ReadonlyArray<string> =>
@@ -537,8 +524,6 @@ it.layer(CommandLayer, { timeout: "30 seconds" })("ci shard-overflow", (it) => {
       const files = A.map(R.keys(workflowTexts), Str.slice(WORKFLOWS.length + 1))
       const workflows = A.map(A.sort(files, Str.Order), (file) => ({ file, document: readWorkflow(file).document }))
       const selfHosted = A.flatMap(workflows, ({ file, document }) => selfHostedJobs(file, document))
-      // Every runner that is not a GitHub-hosted image, by file, job and label. A new self-hosted job
-      // must be added here on purpose; check.yml reaches the overflow pool only through shard-overflow.yml.
       expect(selfHosted).toStrictEqual([
         "fleet-lane-probe.yml:lane-probe:${{ inputs.target_label }}",
         "heavy.yml:verify:beep-fleet-heavy",
@@ -587,9 +572,7 @@ it.layer(CommandLayer, { timeout: "30 seconds" })("ci shard-overflow", (it) => {
       for (const key of ["environment", "permissions", "timeout-minutes"]) {
         expect(yamlAt(overflow, [...hostedJob, key]), key).toStrictEqual(yamlAt(check, [...hostedJob, key]))
       }
-      // The workflow-level coverage and pull-request pins reach the called job too.
       expect(yamlAt(overflow, ["env"])).toStrictEqual(yamlAt(check, ["env"]))
-      // No secret beyond the hosted shard's: the same names, through the same push guards.
       const secretNames = (text: string) =>
         A.sort(A.dedupe(O.getOrElse(Str.match(/secrets\.[A-Z0-9_]+/gu)(text), () => A.empty<string>())), Str.Order)
       const hostedText = yield* encodeJson(yamlAt(check, hostedJob))
@@ -653,10 +636,6 @@ it.layer(CommandLayer, { timeout: "30 seconds" })("ci shard-overflow", (it) => {
         O.flatMap(O.fromNullishOr(/--callee (local|pinned)/u.exec(run)), (match) => O.fromUndefinedOr(match[1])),
         () => ""
       )
-      // After the cutover (enablement step 4) the caller names shard-overflow.yml at main, the one definition
-      // the overflow runner group admits, so a pull request cannot substitute its own; the command is told so
-      // and routes pull requests from this repository too. A local call resolves to main only on a push, so
-      // going back to it means `--callee local` again, both lines together.
       expect(callee).toBe("pinned")
       expect(yamlAt(check, ["jobs", "test-unit-overflow", "uses"])).toBe(
         "beep-effect/beep-effect/.github/workflows/shard-overflow.yml@main"

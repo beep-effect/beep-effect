@@ -15,7 +15,6 @@ import { it } from "@beep/test-runner"
 import { currentHostPlatform } from "@beep/utils"
 
 const $I = $RepoCliId.create("test/bun-spawn-env-parity")
-// Third-party JSON reporter boundary; no Vitest internal result model is imported.
 const ConformanceReport = S.Struct({
   success: S.Boolean,
   numTotalTests: S.Finite,
@@ -41,8 +40,6 @@ const isNonEmptyExecutable = S.is(S.NonEmptyString)
 const executablePathDelimiter = currentHostPlatform === "win32" ? ";" : ":"
 const nodeExecutableName = currentHostPlatform === "win32" ? "node.exe" : "node"
 
-// bunx --bun places a node -> bun shim before the host PATH. Probe candidates
-// instead of trusting names, npm_node_execpath, NODE, or the outer process.execPath.
 const hostNodeExecutable = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem
   const path = yield* Path.Path

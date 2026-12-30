@@ -60,6 +60,59 @@ resource outside the stack, any stack action and any plan-log line it cannot
 read. The deploy applies only the plan the check saved: a re-plan that differs
 is refused before any write. See the runbook.
 
+### Reading a checked plan
+
+Compare the ordered resource and stack action rows before investigating a
+digest mismatch. The log includes the rows even when the gate refuses the
+plan. A binding belongs to the preceding resource. The summary counts must
+agree with the rows, so a truncated log cannot pass as a complete plan.
+
+The digest distinguishes timeouts in milliseconds because Alchemy displays
+durations as opaque values. It includes the starting state as well as the
+requested properties. For example, changing retention from 7 to 30 days
+and changing it from 90 to 30 days require different approvals. For an
+interrupted update, compare against the last applied properties under
+`old.props` when available. Unresolved outputs cannot establish a change.
+
+The check fingerprints declared secrets from properties and bindings with
+the saved plan salt. Each secret-bearing resource includes the full plan's
+secret material in its fingerprint so an App ID is never checked in isolation.
+Bundle changes also require a clean source tree because Alchemy omits the
+bundle hash from its plan.
+
+Bootstrap step 1a excludes the default security group. A first create takes
+create bindings, a finished resource takes unchanged bindings, and a resumed
+create can also encounter bindings saved by the failed attempt. Only a
+mapping replacement whose previous generation never existed counts as a
+resumed create. Step 1b permits adoption of the VPC's default group after
+the deploy role has been scoped to that VPC.
+
+### Fleet isolation and teardown
+
+- A stage slug must keep both pinned and generated names distinct. For
+  example, a personal slug ending in `-prod` can match the generated role
+  pattern for production. Every fleet role carries its stage boundary.
+- The mapping policy checks fleet function targets and ownership tags.
+  Retargeting can change a mapping's destination. Keep the explicit ARN
+  denies for the former fleets independent of tags and check mappings by
+  target during cutover. The six entries cover job retry, scale-up and
+  deregistration retry for each of the two former pools.
+- Key creation needs tagging before a specific key ARN is known. Restrict
+  those tags to the stack's ownership keys and values. Parameter encryption
+  and decryption require SSM and a fleet parameter ARN in the encryption context.
+- Scale-up applies caps per distinct owner, by organization for Org runners
+  and by repository for Repo runners. Include that multiplier when reviewing
+  quota. Each subnet belongs to a distinct availability zone, which also
+  keeps subnet identities stable if the configuration is reordered.
+- The runner reads its one-use configuration before the entrypoint disables
+  instance metadata. The job-start hook adds a user-specific firewall rule
+  before job steps run. Keep the privileged installers root-owned and
+  non-writable by the runner, and run post-install snippets in subshells
+  because the bootstrap script embeds them directly.
+- The reaper lists environments serially to share EC2 request capacity
+  with scale-up. During destruction, the sweep must finish before route
+  associations and the default route disappear.
+
 ## Commands
 
 Personal-stage plan (read-only, no credentials needed):

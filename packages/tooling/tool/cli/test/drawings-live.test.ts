@@ -24,9 +24,6 @@ import { FigureSet, RenderRequest, ValidationOptions } from "@beep/technical-dra
 import { it } from "@beep/test-runner"
 import { A, Str } from "@beep/utils"
 
-// Live lane: renders the synthetic fixture through the real kernel, rsvg-convert, and
-// pdftoppm. Hosted runners do not install librsvg or poppler, so each test skips
-// explicitly when a tool is missing; other spawn failures stay failures.
 const toolPresent = (command: string, versionFlag: string) =>
   Effect.scoped(
     Effect.gen(function* () {
@@ -47,7 +44,6 @@ const missingTool = Effect.gen(function* () {
   return (yield* toolPresent("pdftoppm", "-v")) ? O.none<string>() : O.some("pdftoppm")
 })
 
-// The critic pack also reads the PDF with pdfinfo and pdffonts (poppler, beside pdftoppm).
 const missingPackTool = Effect.gen(function* () {
   const render = yield* missingTool
   if (O.isSome(render)) return render
@@ -80,7 +76,6 @@ const Golden = S.fromJsonString(
       volume: S.Finite,
       faceCount: S.Natural,
       edgeCount: S.Natural,
-      // goldens recorded before the overlap count stay byte-identical
       partOverlaps: S.Natural.pipe(S.withDecodingDefaultTypeKey(Effect.succeed(0)))
     }),
     figures: S.Array(
@@ -102,8 +97,6 @@ const crateGoldenPath = NodeURL.fileURLToPath(
   new URL("./fixtures/drawings/synthetic-crate.golden.json", import.meta.url)
 )
 
-// Render a golden's spec twice and check the first run against the golden,
-// the second against the first, and the validator.
 const renderAgainstGolden = Effect.fnUntraced(function* (path: string) {
   const fs = yield* FileSystem.FileSystem
   const paths = yield* Path.Path
@@ -147,7 +140,6 @@ describe("beep drawings live", () => {
       Effect.fnUntraced(function* (context) {
         if (yield* skipWithoutTools(context)) return
         const { first } = yield* renderAgainstGolden(goldenPath)
-        // the bracket has no broken-line parts and no overlapping parts
         expect(A.map(first.figures, (f) => f.brokenSegments)).toEqual(A.makeBy(8, () => 0))
         expect(first.model.partOverlaps).toBe(0)
       })
@@ -160,9 +152,7 @@ describe("beep drawings live", () => {
         const fs = yield* FileSystem.FileSystem
         const path = yield* Path.Path
         const { first, outputDir } = yield* renderAgainstGolden(crateGoldenPath)
-        // zero-clearance halving slots, lid and tab: parts touch, none overlap
         expect(first.model.partOverlaps).toBe(0)
-        // the tab shows above the lid in every view but the two from below
         const shows = A.map(first.figures, (f) => [f.view, f.brokenSegments > 0] as const)
         expect(shows).toEqual([
           ["top-perspective", true],
@@ -199,7 +189,6 @@ describe("beep drawings live", () => {
         )
         expect(first.shaded).toBe(true)
         expect(A.map(first.figures, (f) => f.shadingSegments)).toEqual(golden.shadedSegments)
-        // outlines are unchanged by shading
         expect(A.map(first.figures, (f) => f.visibleSegments)).toEqual(A.map(golden.figures, (f) => f.visibleSegments))
         expect(second.figures).toEqual(first.figures)
         expect(second.pdfSha256).toBe(first.pdfSha256)
@@ -248,7 +237,6 @@ describe("beep drawings live", () => {
         const { pdf } = measurements
         expect([pdf.pageCount, A.length(pdf.pages), pdf.streamCheck]).toStrictEqual([8, 8, "complete"])
         expect(pdf.undecodableStreams).toStrictEqual([])
-        // every page box is the sheet the SVG states, the CropBox the MediaBox
         expect(
           A.map(pdf.pages, (page) => [page.page, page.mediaBox.widthMm, page.mediaBox.heightMm, page.cropBox.widthMm])
         ).toStrictEqual(
@@ -259,7 +247,6 @@ describe("beep drawings live", () => {
             figure.sheetWidthMm
           ])
         )
-        // the validator passed the set, so every figure's ink clears every 1.84(g) margin
         const clear = A.map(measurements.figures, (figure) =>
           O.match(figure.ink, {
             onNone: () => [figure.figure, "no ink"],
@@ -267,7 +254,6 @@ describe("beep drawings live", () => {
           })
         )
         expect(clear).toStrictEqual(A.map(measurements.figures, (figure) => [figure.figure, true]))
-        // the shading statistics count the strokes the render drew
         expect(A.map(measurements.figures, (figure) => figure.shading.count)).toStrictEqual(
           A.map(manifest.figures, (figure) => figure.shadingSegments)
         )
@@ -300,7 +286,6 @@ describe("beep drawings live", () => {
             .validate(pdf, ValidationOptions.make({ expectedPages: O.some(1) }))
             .pipe(Effect.map((report) => A.map(report.findings, (f) => f.code)))
 
-        // (a) shift the figure 3 cm left: ink crosses the 2.5 cm left margin
         const shifted = Str.replace(
           '<path id="figure" d="',
           '<path id="figure" transform="translate(-85 0)" d="'
@@ -312,7 +297,6 @@ describe("beep drawings live", () => {
         const codesOf1 = yield* codesOf(path.join(dir, "margin.pdf"))
         expect(codesOf1).toContain("margin-left")
 
-        // (b) a 50 % gray stroke survives the non-anti-aliased render as gray
         const gray = Str.replaceAll('stroke="#000000"', 'stroke="#808080"')(sheet)
         yield* fs.writeFileString(path.join(dir, "gray.svg"), gray)
         yield* tools.svgToPdf(
@@ -321,7 +305,6 @@ describe("beep drawings live", () => {
         const codesOf2 = yield* codesOf(path.join(dir, "gray.pdf"))
         expect(codesOf2).toContain("impure-pixels")
 
-        // (c) PDF 1.7 is outside the Patent Center range
         yield* fs.writeFileString(path.join(dir, "v17.svg"), sheet)
         yield* tools.svgToPdf(
           SvgToPdfRequest.make({

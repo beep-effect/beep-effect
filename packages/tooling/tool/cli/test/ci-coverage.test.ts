@@ -56,7 +56,6 @@ import { hostNodeExecutable } from "./helpers/native-node.ts"
 
 const UnknownJson = S.fromJsonString(S.Unknown)
 
-// `Git` rides beside the platform services: repo-cli's typed git readers take it from the context (W1a).
 const gitLayer = Git.layer.pipe(Layer.provide(NodeServices.layer))
 
 const nativeRunCaptured = StepExec.runCaptured
@@ -206,7 +205,6 @@ beforeEach(() => {
   vi.restoreAllMocks()
   vi.spyOn(Tasks, "resolveCiCoverageArtifactPlan").mockImplementation(mocks.plan)
   vi.spyOn(Tasks, "runQualityTaskStreamingStepGroup").mockImplementation(mocks.run)
-  // Compound producers run through the buffered group since they execute two at a time.
   vi.spyOn(Tasks, "runQualityTaskBufferedStepGroup").mockImplementation(mocks.run)
   vi.spyOn(StepExec, "runCaptured").mockImplementation(mocks.discover)
   vi.spyOn(CoverageArtifacts, "writeCoverageProducerArtifact").mockImplementation(mocks.write)
@@ -474,8 +472,6 @@ it.layer(layer, { timeout: "10 seconds" })("CI coverage artifact orchestration",
     })
   )
 
-  // The comparison judges a row the pull request lowered against the base floor only when it
-  // knows the base; the other affected coverage lanes pass it through TURBO_SCM_BASE.
   it.effect("pins the comparison to the base on affected runs only", () =>
     Effect.gen(function* () {
       const { root } = yield* fixture([owner()])

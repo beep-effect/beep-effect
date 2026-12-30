@@ -11,7 +11,6 @@ import * as Str from "effect/String"
 
 import { build } from "vite"
 
-// Native process contract under test: unlike the Bun shim, Node's spawnSync supports a timeout.
 interface NativeProcessBoundary {
   readonly spawnSync: (
     command: string,
@@ -31,9 +30,6 @@ interface NativeProcessBoundary {
   }
 }
 
-// Exercise the complete setup in a disposable Node process. Only Vitest's assertion-registration
-// import is stubbed: there is no test runner inside that process. Real HTTP servers are unref'd
-// so natural process exit can test lock cleanup without terminating or signalling a worker.
 const probe = String.raw`
 const assert = require("node:assert/strict");
 assert.equal(process.versions.bun, undefined, "The cleanup probe requires real Node.");

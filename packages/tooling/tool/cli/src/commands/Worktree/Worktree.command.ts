@@ -65,14 +65,8 @@ const decodeWorktreeName = S.decodeUnknownEffect(WorktreeRemovalRequest.fields.n
 const isProcessPid = S.is(ProcessPid)
 const decodeResidueManifest = S.decodeUnknownEffect(S.fromJsonString(WorktreeResidueManifest))
 
-// Claude Code exports its own pid under this name to every tool shell it
-// spawns; that harness key lives here, in the command layer that runs under
-// it, so the removal service only ever learns "the marker that names the
-// session".
 const SESSION_PID_ENV = "CLAUDE_PID"
 
-// A malformed value is no session, not a failed removal; the fence itself
-// proves the marker against /proc before honouring the pid it names.
 const invokerSessionMarker = Config.option(Config.Int(SESSION_PID_ENV)).pipe(
   Effect.orElseSucceed(O.none<number>),
   Effect.map((named) =>
@@ -80,8 +74,6 @@ const invokerSessionMarker = Config.option(Config.Int(SESSION_PID_ENV)).pipe(
   )
 )
 
-// Two absolute paths on one filesystem relate by a relative path; only a
-// leading `..` means the candidate lies outside the root.
 const isWithin = (path: Path.Path, root: string, candidate: string): boolean =>
   !Str.startsWith("..")(path.relative(root, candidate))
 
@@ -383,7 +375,6 @@ export const addWorktree = Effect.fn("Worktree.addWorktree")(function* (
   const fs = yield* FileSystem.FileSystem
   const path = yield* Path.Path
   const git = yield* Git
-  // The fetch reaches the network and the add checks out a whole tree: both get the patient timeout.
   const patient = yield* patientGit
   const targetPath = path.join(context.worktreesRoot, name)
   const exists = yield* fs.exists(targetPath).pipe(Effect.orElseSucceed(() => false))
@@ -391,7 +382,6 @@ export const addWorktree = Effect.fn("Worktree.addWorktree")(function* (
     return yield* WorktreeExistsError.new(targetPath)
   }
   if (base === "origin/main") {
-    // The leading `+` is `--force` for this one refspec.
     yield* patient.fetch(context.currentRoot, { remote: "origin", ref: ORIGIN_MAIN_REFSPEC }).pipe(
       Effect.mapError(
         adaptGitKitError(
@@ -772,11 +762,6 @@ const runWorktreeRemove = Effect.fn("Worktree.runWorktreeRemove")(function* (opt
       WorktreeCommandError.new("Worktree name must be one non-empty path component without control characters.")
     )
   )
-  // A lane lives under one of the clone's worktree roots: the sibling root,
-  // Claude Code's nested root, the T3 Code root, or a fleet roots registry
-  // entry. Only registered worktrees count, in that order (sibling first), so a
-  // stale directory never shadows a registered lane and a name that is
-  // registered in two places is refused rather than guessed.
   const roots = yield* resolveWorktreeRemovalRoots(context.mainCheckout)
   const candidates = A.map(worktreeRemovalCandidates({ path, roots, name }), (candidate) => candidate.target)
   const managedTarget = path.join(context.worktreesRoot, name)

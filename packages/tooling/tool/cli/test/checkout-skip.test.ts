@@ -29,7 +29,6 @@ const inventory = CheckoutInventory.make({
   prunedWorkspaces: HashMap.make(["@beep/leaf", "packages/leaf"])
 })
 
-// Records each skip note instead of throwing, as Vitest's skip would.
 const recordingContext = () => {
   const notes: Array<string> = []
   const skip = (note?: string): void => {

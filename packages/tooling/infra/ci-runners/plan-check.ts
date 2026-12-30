@@ -117,7 +117,6 @@ const refuseDigest = Effect.fn("CiRunners.planDigestRefuse")(function* (mismatch
 
 const stage = Flag.String("stage").pipe(Flag.withDescription("The stage to plan"))
 
-// The bootstrap deploy excludes DefaultSecurityGroup until the deploy role is scoped to the new VPC (cutover step 1a).
 const exclude = Flag.String("exclude").pipe(
   Flag.withDescription(
     "Leave this FQN or logical id out of the plan (repeatable); plan and deploy must pass the same set"
@@ -125,7 +124,6 @@ const exclude = Flag.String("exclude").pipe(
   Flag.atLeast(0)
 )
 
-// The cutover expectation (cutover decision, step 1): routine pushes, step 1a bootstrap, step 1b default group.
 const expect = Flag.Literals("expect", PlanExpectation.literals).pipe(
   Flag.withDescription("The change set this deploy may apply; plan and deploy must pass the same one"),
   Flag.withDefault(PlanExpectation.Enum.routine)
@@ -139,7 +137,7 @@ const planStage = Effect.fn("CiRunners.planStage")(function* (input: {
   readonly stateAccess: StateAccessMode
 }) {
   const { stage: stageName, excluded, salt, expectation, stateAccess } = input
-  // A key that passes the loader's format checks but cannot sign would deploy a fleet that never launches.
+  // hazard: a malformed signing key can pass format checks and leave every runner unable to register.
   const credentials = yield* stageCredentials(stageName)
   if (credentials !== placeholderCredentials) yield* requireSigningAppKey(credentials)
   const stack = yield* Alchemist.importStack("alchemy.run.ts")
@@ -151,16 +149,11 @@ const planStage = Effect.fn("CiRunners.planStage")(function* (input: {
     stateAccess,
     ...(A.isReadonlyArrayNonEmpty(excluded) ? { exclude: excluded } : {})
   })
-  // The clean tree the bundles are built from: Alchemy keeps the bundle hash out of the plan.
   const sourceTree = yield* readSourceTree.pipe(
     Effect.tapError((unbound) => Console.error(`REFUSED ${unbound.reason}`))
   )
   const checked = yield* readEnginePlan({ stage: stageName, plan: snapshot.native, salt, expectation, sourceTree })
-  // Exactly the lines the digest hashes, in hashed order (stack actions included), so the log rebuilds it.
   yield* Effect.forEach(planDigestLines(checked), (line) => Console.log(line), { concurrency: 1, discard: true })
-  // Rows only (FQN, action, binding actions, changed property names): no property value, secret or salt, so it is
-  // stable across runs.
-  // Printed before the check, so a refused plan is still read whole with its digest.
   const rowsDigest = yield* planRowsDigest(checked)
   yield* Console.log(`plan-check: plan-rows digest sha256:${rowsDigest}`)
   yield* checkEnginePlan(checked).pipe(Effect.catchTag("PlanRefused", refuse))
@@ -218,7 +211,7 @@ const deploy = Command.make(
     const fs = yield* FileSystem.FileSystem
     const text = yield* fs.readFileString(checkedPath)
     const checked: CheckedPlan = yield* S.decodeEffect(CheckedPlanJson)(text)
-    // The saved salt keys the secrets fingerprint, so an unchanged secret reads the same and a changed one does not.
+    // hazard: a fresh salt would make unchanged credentials fail the checked plan comparison.
     const { snapshot, checked: current } = yield* planStage({
       stage: stageName,
       excluded,

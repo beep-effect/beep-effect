@@ -7,10 +7,6 @@ import * as S from "effect/Schema"
 
 import { GithubPrivateKeyRef, GithubTokenRef, selectGithubIdentity } from "@beep/repo-cli/test/SharedInternals"
 
-// 1Password secret reference syntax (developer.1password.com/docs/cli/secret-reference-syntax):
-// op://vault/item/[section/]field, each part a name of letters, digits, `-`, `_`, `.` and spaces,
-// or the part's ID. The 2026-11-13 dankserver acceptance run failed every Yeet GitHub call because
-// the host's `gh` wrapper names its item with spaces.
 const isTokenRef = S.is(GithubTokenRef)
 const isKeyRef = S.is(GithubPrivateKeyRef)
 

@@ -18,6 +18,16 @@ into diagnostics, command arguments, paths or test snapshots.
 
 ## At runtime
 
+Read the host platform and architecture through `HostProcessPlatform` and
+`HostProcessArchitecture` from `@beep/utils/HostProcess`. Provide explicit
+values in Effect tests. Synchronous callers can use `currentHostPlatform`
+and `currentHostArchitecture`. The shared reference module owns detection.
+The compiler shim reads the platform before the Effect runtime starts so it
+can choose how to launch the compiler.
+
+Use canonical namespace imports for Node built-ins, such as
+`import * as NodeFSP from "node:fs/promises"`. The same rule applies in tests.
+
 Give an operation a stable span name. Start a new span at a meaningful
 boundary such as a poll cycle or an adapter call. Carry the correlation ID
 through the operation. Keep labels bounded so repeated work can be counted.
@@ -39,6 +49,6 @@ span. Verify that neither success nor failure exposes the sentinel.
 
 ## Checks
 
-Oxlint checks process access through `beep/no-global-process-runtime` and
-`beep/no-direct-process-io`. Review configuration defaults, nested causes and
+Oxlint enforces `beep/namespace-node-imports`, `beep/no-global-process-runtime`
+and `beep/no-direct-process-io` as errors. Review configuration defaults, nested causes and
 third-party instrumentation separately. See [failure handling](errors.md).

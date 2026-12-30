@@ -84,10 +84,6 @@ describe("ci binary-pin", () => {
       }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
     )
 
-    // The workflow decides from state: it rewrites main's pin to the newest release and opens the
-    // pull request only when that changed the file. A re-run after a failed pull-request step starts
-    // again from main's unchanged pin, so it must reach the same rewrite; once a bump has merged, the
-    // pin already names the newest release and the rewrite leaves the file byte-identical.
     it.effect("a re-run from main's stale pin reaches the same rewrite; a merged pin writes nothing", () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem
@@ -173,7 +169,6 @@ describe("ci binary-pin", () => {
         const sha = A.fromIterable(Str.matchAll(/^ {8}BEEP_CI_SHA256: ([0-9a-f]{64})$/gmu)(text))
         expect(A.length(tag)).toBe(1)
         expect(A.length(sha)).toBe(1)
-        // The default --file resolves against the repository root; checking the live pin passes.
         yield* runPin(["--tag", tag[0]?.[1] ?? "", "--sha256", sha[0]?.[1] ?? ""])
         const lines = yield* TestConsole.logLines
         expect(lines).toStrictEqual([`${CI_BINARY_PIN_FILE} already pins ${tag[0]?.[1]} (sha256 ${sha[0]?.[1]}).`])

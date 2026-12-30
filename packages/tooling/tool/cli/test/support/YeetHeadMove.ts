@@ -43,7 +43,6 @@ export const init = Effect.fn("HeadMoveTest.init")(function* () {
 })
 const committerName = (email: string): string =>
   email === "noreply@github.com" ? "GitHub" : email === "lane@example.invalid" ? "Lane Author" : "octocat"
-// Write one blob into the scratch index, or drop the path when its contents are none.
 const stageFile = Effect.fn("HeadMoveTest.stageFile")(function* (
   root: string,
   file: string,
@@ -57,7 +56,6 @@ const stageFile = Effect.fn("HeadMoveTest.stageFile")(function* (
   const blob = yield* git(root, ["hash-object", "-w", "--", scratch])
   return yield* git(root, ["update-index", "--add", "--cacheinfo", `100644,${blob},${file}`])
 })
-// Insert a gpgsig header into an unsigned commit object and store the signed copy.
 const signCommit = Effect.fn("HeadMoveTest.signCommit")(function* (root: string, unsigned: string, signature: string) {
   const fs = yield* FileSystem.FileSystem
   const path = yield* Path.Path
@@ -67,8 +65,6 @@ const signCommit = Effect.fn("HeadMoveTest.signCommit")(function* (root: string,
   yield* fs.writeFileString(input, `${signed}\n`)
   return yield* git(root, ["hash-object", "-t", "commit", "-w", input])
 })
-// Plumbing keeps every branch as an object, independent of the worktree/index state.
-// No mutation here runs against the linked source checkout.
 export const commit = Effect.fn("HeadMoveTest.commit")(function* (
   root: string,
   parents: ReadonlyArray<string>,
@@ -214,14 +210,8 @@ export const rewriteWindowScenario = Effect.fn("HeadMoveTest.rewriteWindowScenar
   return { s, github, target: { prNumber: 3050, headSha: s.c2 } }
 })
 
-/** The hostile config's attributes file, inside a scratch checkout. */
 const HOSTILE_ATTRIBUTES = ".git/hostile.attributes"
 
-/**
- * Every setting here changes what an unpinned `git diff` prints. `diff.relative` is a no-op at the
- * top level and stays in to prove it; the `hostile` driver reaches every path through the
- * attributes file.
- */
 const hostileGitConfig = (root: string): ReadonlyArray<readonly [string, string]> => [
   ["color.ui", "always"],
   ["color.diff", "always"],
@@ -243,7 +233,6 @@ const hostileGitConfig = (root: string): ReadonlyArray<readonly [string, string]
   ["diff.hostile.algorithm", "patience"]
 ]
 
-/** Route every path of a scratch checkout through the `hostile` diff driver. */
 const writeHostileGitAttributes = Effect.fn("HeadMoveTest.writeHostileGitAttributes")(function* (root: string) {
   const fs = yield* FileSystem.FileSystem
   const path = yield* Path.Path
@@ -259,7 +248,6 @@ export const configureHostileGit = Effect.fn("HeadMoveTest.configureHostileGit")
   })
 })
 
-// Real git subprocesses must observe the same filesystem the fixture builder writes.
 export const yeetRealGitTestLayer = Layer.mergeAll(
   NodeServices.layer,
   NodeCrypto.layer,

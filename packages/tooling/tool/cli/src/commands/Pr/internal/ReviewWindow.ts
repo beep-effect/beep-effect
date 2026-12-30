@@ -337,15 +337,11 @@ export const yeetReviewWindowElapsed: (window: O.Option<YeetReviewWindow>) => bo
 )
 
 interface YeetReviewWindowInstants {
-  // "Now", read from the Effect clock by the caller.
   readonly carried?: O.Option<YeetReviewWindowCarry>
   readonly now: DateTime.Utc
-  // When the current head was pushed.
   readonly pushedAt: DateTime.Utc
   readonly readyAnchor: Exclude<YeetReviewWindowAnchor, "head-push">
-  // When the pull request last became ready for review, and which event says so.
   readonly readyAt: DateTime.Utc
-  // How long the window runs.
   readonly window: Duration.Duration
 }
 
@@ -446,7 +442,6 @@ export const renderYeetReviewWindow = (window: YeetReviewWindow): string =>
     unknown: ({ reason }) => `review window unknown: ${reason}; unknown never counts as elapsed`
   })
 
-// The pull request and head one review window is read for.
 interface YeetReviewWindowTarget {
   readonly headSha: string
   readonly prNumber: number
@@ -501,8 +496,6 @@ const carriesWindowRow = Effect.fn("Yeet.carriesWindowRow")(function* (
   return O.exists(committedAt, (at) => matchesRewriteTime(at, activity))
 })
 
-// A base merge carries when its push row moved the branch from the old head and the classifier
-// proves the merge left the pull request's own patch unchanged; an unknown verdict never does.
 const carriesBaseMergeRow = Effect.fn("Yeet.carriesBaseMergeRow")(function* (
   activity: GithubRefActivityRecord,
   current: string,
@@ -515,8 +508,6 @@ const carriesBaseMergeRow = Effect.fn("Yeet.carriesBaseMergeRow")(function* (
   return move._tag === "unchanged"
 })
 
-// One kind of carried head move: the activity rows it follows, the proof each row needs, and
-// how the linked steps are counted.
 interface WindowCarryWalk {
   readonly activityType: GithubRefActivityType
   readonly carries: (activity: GithubRefActivityRecord, current: string) => Effect.Effect<boolean>
@@ -571,7 +562,6 @@ const readYeetReviewWindowCarry = Effect.fn("Yeet.readYeetReviewWindowCarry")(fu
 ) {
   if (O.isNone(pull) || pull.value.headSha !== target.headSha) return O.none()
   const rest = yield* GithubRest
-  // base.sha is the base at the head's last synchronization, not the local main ref.
   const rows = yield* rest.refActivity(pull.value.headRef).pipe(Effect.option)
   if (O.isNone(rows)) return O.none()
   const base = pull.value.baseSha
@@ -588,8 +578,6 @@ class WindowCarryRead extends S.Opaque<WindowCarryRead, { readonly brand: unique
   )
 ) {}
 
-// What the window read already knows when it decides which carry evidence to spend reads on:
-// `headParents` is the head's parent list when the timeline it read lists the head as pushed.
 class WindowCarryNeeds extends S.Opaque<WindowCarryNeeds, { readonly brand: unique symbol }>()(
   S.Struct({
     openedAt: S.Boolean,
@@ -604,11 +592,6 @@ class WindowCarryNeeds extends S.Opaque<WindowCarryNeeds, { readonly brand: uniq
   )
 ) {}
 
-// Whether the head may be a base merge, decided without a fetch or another GitHub request, and only
-// while the uncarried push still holds the window. The timeline the read already took gives a listed
-// head's parents; a head it does not list is read from the local object store only (a commit that is
-// not local reads as no merge). Only a two-parent head goes on to the pull read (unless the caller
-// supplied the pull), the ref activity read and the proof, which fetches what the checkout lacks.
 const probeBaseMerge = (
   headSha: string,
   classifier: O.Option<YeetHeadMoveClassifier["Service"]>,

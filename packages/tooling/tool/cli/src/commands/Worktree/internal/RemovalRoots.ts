@@ -110,7 +110,6 @@ export const worktreeRemovalRoots = ({
   return A.dedupeWith([...builtIn, ...t3, ...fleet], (left, right) => Str.Equivalence(left.path, right.path))
 }
 
-// A fleet root with a `namePrefix` admits only children whose name starts with it.
 const worktreeRemovalRootAdmits = (root: WorktreeRemovalRoot, name: string): boolean =>
   root.namePrefix === undefined || Str.startsWith(root.namePrefix)(name)
 

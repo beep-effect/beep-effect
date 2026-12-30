@@ -63,12 +63,12 @@ const osCallMessage = (property: string): string =>
  * **Example** (Host runtime rule description)
  *
  * ```ts
- * import { strictEqual } from "node:assert/strict"
+ * import * as NodeAssert from "node:assert/strict"
  * import plugin from "@beep/lint-rules/oxlint"
  *
  * const description = plugin.rules["no-global-process-runtime"]?.meta?.docs?.description
  *
- * strictEqual(description?.includes("host runtime"), true)
+ * NodeAssert.strictEqual(description?.includes("host runtime"), true)
  * ```
  *
  * @category tools

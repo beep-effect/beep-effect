@@ -39,23 +39,19 @@ describe("squash commitlint verdicts", () => {
           offendingLines: lines
         })
       )
-    // Header-family rules point at the PR title, even with no line over the limit.
     for (const rule of ["subject-case", "type-enum", "header-full-stop", "scope-empty", "header-max-length"]) {
       const line = render([rule], [])
       expect(line).toContain("PR title")
       expect(line).not.toContain("reword commit subjects")
     }
-    // Body and footer rules point at the commits.
     const footer = render(["footer-max-line-length"], [over(7)])
     expect(footer).not.toContain("PR title")
     expect(footer).toContain("reword commit subjects to 98 chars or fewer")
-    // Line numbers back an unrecognised length rule, and both families can offend at once.
     expect(render(["x-rule"], [over(1)])).toContain("PR title")
     expect(render(["x-rule"], [over(1)])).not.toContain("reword commit subjects")
     const both = render(["header-max-length", "body-max-line-length"], [over(1), over(7)])
     expect(both).toContain("PR title")
     expect(both).toContain("reword commit subjects")
-    // Nothing recognised and nothing over the limit: both remedies.
     const unknown = render(["x-rule"], [])
     expect(unknown).toContain("PR title")
     expect(unknown).toContain("reword commit subjects")

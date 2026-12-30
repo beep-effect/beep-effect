@@ -446,8 +446,6 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
     contextName: "Security",
     required: true,
     laneClass: "ci-native",
-    // DELIBERATE fail-open: dependency review needs GitHub's dependency-graph API.
-    // Record this CI-only constraint in the gate-integrity expectation file.
     replay: "none",
     flags: [],
     notes: "Requires the GitHub dependency-graph API; permanently CI-only."
@@ -1589,8 +1587,6 @@ export const ciLaneStepsForTesting: {
       QualityTaskStep.make({
         label: "ci:property",
         command: "bunx",
-        // Keep sweeping after one red suite so a nightly run reports every
-        // failing package instead of the first (#2687).
         args: [
           ...directTurboArgs(
             ["test:property"],
@@ -1701,8 +1697,6 @@ const runCiFallowLane = Effect.fn("CiLane.runCiFallowLane")(function* (
     .makeDirectory(fallowDirectory, { recursive: true })
     .pipe(CiCommandError.mapError(`Failed to create ${fallowDirectory}.`))
 
-  // Status lines keep declaration order whatever order the sub-lanes finish in,
-  // and the permit stops two finishing sub-lanes from interleaving their writes.
   const statusLines = MutableHashMap.empty<string, string>()
   const statusPermit = yield* Semaphore.make(1)
   const writeStatus = Effect.fnUntraced(function* () {
@@ -1871,7 +1865,6 @@ const runPropertySweep = Effect.fn("CiLane.runPropertySweep")(function* (
 ) {
   const swept = A.filter(packages, (entry) => A.isReadonlyArrayNonEmpty(entry.files))
   yield* clearPropertySweepReceipts(repoRoot, swept)
-  // An empty list means the census is wrong, and with no filter Turbo would run every package's tests.
   if (A.isReadonlyArrayEmpty(swept)) {
     return yield* CiCommandError.make({ message: "The property sweep found no package to run." })
   }

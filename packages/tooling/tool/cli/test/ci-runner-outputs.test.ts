@@ -1,10 +1,3 @@
-// Parity for the runner-file writes that moved from repo-cli's own appends to
-// `@beep/github-actions` (W5, reuse-ledger #87, #93, #271, #312): the
-// `::warning::` line `ci runner-resources` prints, the `GITHUB_ENV` heredoc
-// blocks `ci job-env` writes, and the `CiRunnerOutputsLive` seeding that lets
-// a `ConfigProvider` name the runner files. The runner files live on an
-// in-memory volume: what is under test is what lands in them.
-
 import { describe, expect, it } from "@effect/vitest"
 import * as A from "effect/Array"
 import * as ConfigProvider from "effect/ConfigProvider"
@@ -20,10 +13,6 @@ import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem"
 
 import { parseRunnerFile } from "./support/runnerFile.ts"
 
-/**
- * The `GITHUB_ENV` block `ci job-env` rendered before the move, with the
- * random `beep_ci_env_<uuid>` delimiter fixed to one the values avoid.
- */
 const legacyEnvironmentBlock = (name: string, value: string): string =>
   `${name}<<beep_ci_env_fixed\n${value}\nbeep_ci_env_fixed\n`
 
@@ -34,7 +23,6 @@ const ENVIRONMENT: ReadonlyArray<readonly [string, string]> = [
   ["AUTH_SECRET", "auth-secret\nwith newline"],
   ["BETTER_AUTH_URL", ""],
   ["EMAIL_RESEND_API_KEY", "resend-push-only\n"],
-  // A value naming either delimiter family cannot close its own block.
   ["ADVERSARIAL", "EFFECTED_EOF\nbeep_ci_env_fixed_not\nEFFECTED_EOF_"]
 ]
 
@@ -100,8 +88,6 @@ describe("ci runner outputs", () => {
         ])
         const readFileString3 = yield* fs.readFileString(GITHUB_STEP_SUMMARY)
         expect(readFileString3).toBe("## Summary\n")
-        // An empty runner variable is absent: the write fails typed instead of
-        // appending to a file named "".
         const missing = yield* Effect.flip(outputs.exportVariable("A", "1"))
         expect(missing._tag).toBe("RunnerFileUnavailableError")
       })
