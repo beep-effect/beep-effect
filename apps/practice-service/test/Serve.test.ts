@@ -11,9 +11,11 @@ import * as A from "effect/Array"
 import * as ConfigProvider from "effect/ConfigProvider"
 import * as Effect from "effect/Effect"
 import * as Fiber from "effect/Fiber"
+import * as FileSystem from "effect/FileSystem"
 import * as Layer from "effect/Layer"
 import * as Match from "effect/Match"
 import * as O from "effect/Option"
+import * as Path from "effect/Path"
 import * as Ref from "effect/Ref"
 import * as Runtime from "effect/Runtime"
 import * as S from "effect/Schema"
@@ -51,6 +53,7 @@ import {
   dryRunPipelineLayer
 } from "./docket/support/Pipeline.ts"
 import { readStatus } from "./docket/support/StatusFile.ts"
+import { Platform } from "./hub/Hub.fixture.ts"
 import { asleepUntil, eventually } from "./support/Eventually.ts"
 import { CapturedLogs, CapturedLogsLayer } from "./support/Logs.ts"
 
@@ -102,6 +105,17 @@ const hubOnTestServer = (config: ReviewHubConfig) =>
     disableLogger: true
   })
 
+const retryingHub = (starts: Ref.Ref<number>) => {
+  const firstStartFails = Ref.updateAndGet(starts, (count) => count + 1).pipe(
+    Effect.filterOrFail(
+      (count) => count > 1,
+      () => "port taken"
+    )
+  )
+  return (config: ReviewHubConfig) =>
+    hubOnTestServer(config).pipe(Layer.provideMerge(Layer.effectDiscard(firstStartFails)))
+}
+
 const wiring = {
   dryRun: ({ directory }: { readonly directory: string }) => dryRunPipelineLayer(directory),
   hub: hubOnTestServer,
@@ -141,7 +155,7 @@ const hubAnswers = Effect.gen(function* () {
 
 const decodeOpenItems = S.decodeUnknownEffect(OpenItems)
 
-const openItemIds = Effect.gen(function* () {
+const connectHub = Effect.gen(function* () {
   yield* hubAnswers
   const url = yield* endpoint
   const protocol = yield* Layer.build(
@@ -152,7 +166,11 @@ const openItemIds = Effect.gen(function* () {
       })
     )
   )
-  const { rpc } = yield* connect.pipe(Effect.provideContext(protocol))
+  return yield* connect.pipe(Effect.provideContext(protocol))
+})
+
+const openItemIds = Effect.gen(function* () {
+  const { rpc } = yield* connectHub
   const result = yield* rpc["tools/call"]({ name: "review_open_items", arguments: { today: "2030-01-09" } })
   const { items } = yield* decodeOpenItems(result.structuredContent)
   return A.map(A.filter(items, isCurrentReviewItem), ({ itemId }) => itemId)
@@ -241,19 +259,55 @@ describe("@beep/practice-service serve", () => {
     )
   })
 
+  it.layer(Layer.merge(serveLayer(hubEnv), Platform), { timeout: "20 seconds" })((it) => {
+    it.effect("honors a claim present before startup when the hub retries its bind", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem
+        const path = yield* Path.Path
+        const dir = yield* fs.makeTempDirectoryScoped()
+        const file = path.join(dir, "verdicts.jsonl")
+        const claim = path.join(dir, "verdicts.jsonl.lock")
+        const history = '{"itemId":"kg-answer:1","batchId":"A","verdict":"right","revision":7,"recordedAt":200}\n'
+        yield* fs.writeFileString(file, history)
+        yield* fs.writeFileString(claim, "synthetic owner", { flag: "wx" })
+        const starts = yield* Ref.make(0)
+        const hub = retryingHub(starts)
+        const env = ConfigProvider.fromUnknown({ ...hubEnv, PRACTICE_REVIEW_HUB_DATA_DIR: dir })
+        yield* serve({ ...serveOptions, wiring: { ...wiring, hub } }).pipe(
+          Effect.provideService(ConfigProvider.ConfigProvider, env),
+          Effect.forkChild
+        )
+        yield* asleepUntil(HALF_A_MINUTE)
+        yield* TestClock.adjust("30 seconds")
+        const { rpc } = yield* connectHub
+        const lock = rpc["tools/call"]({ name: "review_lock_batch", arguments: { batchId: "A" } })
+        const denied = yield* lock
+        expect(denied.isError).toBe(true)
+        const intact = yield* fs.readFileString(file)
+        const owner = yield* fs.readFileString(claim)
+        expect(intact).toBe(history)
+        expect(owner).toBe("synthetic owner")
+        yield* fs.remove(claim)
+        const accepted = yield* lock
+        expect(accepted.isError).toBe(false)
+        const saved = yield* fs.readFileString(file)
+        expect(saved).toBe(
+          `${history}{"itemId":"kg-answer:1","batchId":"A","verdict":"right","revision":8,"recordedAt":200,"lockedAt":30000}\n`
+        )
+        const released = yield* fs.exists(claim)
+        expect(released).toBe(false)
+        const attempts = yield* Ref.get(starts)
+        expect(attempts).toBe(2)
+      })
+    )
+  })
+
   it.layer(serveLayer(hubEnv), { timeout: "20 seconds" })((it) => {
     it.effect(
       "starts the hub's server again 30 seconds after it could not start",
       Effect.fnUntraced(function* () {
         const starts = yield* Ref.make(0)
-        const firstStartFails = Ref.updateAndGet(starts, (count) => count + 1).pipe(
-          Effect.filterOrFail(
-            (count) => count > 1,
-            () => "port taken"
-          )
-        )
-        const hub = (config: ReviewHubConfig) =>
-          hubOnTestServer(config).pipe(Layer.provideMerge(Layer.effectDiscard(firstStartFails)))
+        const hub = retryingHub(starts)
 
         yield* Effect.forkChild(serve({ ...serveOptions, wiring: { ...wiring, hub } }))
         yield* asleepUntil(HALF_A_MINUTE)
