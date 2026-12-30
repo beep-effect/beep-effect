@@ -34,7 +34,6 @@ const UsptoErrorReasonKit = LiteralKit([
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export const UsptoErrorReason = UsptoErrorReasonKit.pipe(
   $I.annoteSchema("UsptoErrorReason", {
@@ -54,7 +53,6 @@ export const UsptoErrorReason = UsptoErrorReasonKit.pipe(
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export type UsptoErrorReason = typeof UsptoErrorReason.Type
 
@@ -92,7 +90,6 @@ class UsptoErrorOptions extends S.Opaque<UsptoErrorOptions, { readonly brand: un
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class UsptoError extends S.TaggedError<UsptoError, { readonly brand: unique symbol }>($I`UsptoError`)(
   "UsptoError",
@@ -110,7 +107,6 @@ export class UsptoError extends S.TaggedError<UsptoError, { readonly brand: uniq
    * Create a USPTO technical error with sanitized context.
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly fromReason = (
     reason: UsptoErrorReason,
@@ -143,7 +139,6 @@ export class UsptoError extends S.TaggedError<UsptoError, { readonly brand: uniq
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const makeUsptoError: {
   (options?: { readonly cause?: string; readonly status?: number }): (reason: UsptoErrorReason) => UsptoError

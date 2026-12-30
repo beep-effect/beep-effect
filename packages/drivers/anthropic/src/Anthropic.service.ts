@@ -27,6 +27,11 @@ import {
 /**
  * Live Anthropic HTTP client layer backed by Effect Config and Fetch.
  *
+ * **Details**
+ *
+ * Acquiring the layer reads `AI_ANTHROPIC_API_KEY` from Effect Config and
+ * provides the Fetch HTTP client for downstream Anthropic requests.
+ *
  * **Example** (Live client layer type)
  *
  * ```ts
@@ -41,11 +46,7 @@ import {
  * strictEqual(typeof layer, "object")
  * ```
  *
- * @effects
- * - Reads `AI_ANTHROPIC_API_KEY` from Effect Config when the layer is acquired.
- * - Provides the Fetch HTTP client used by downstream Anthropic requests.
  * @category layers
- * @since 0.0.0
  */
 export const AnthropicLive: Layer.Layer<AnthropicClient.AnthropicClient, Config.ConfigError, never> =
   AnthropicClient.layerConfig({
@@ -81,7 +82,6 @@ export const AnthropicLive: Layer.Layer<AnthropicClient.AnthropicClient, Config.
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const makeAnthropicLanguageModelLayer = (
   options: AnthropicLanguageModelOptions = AnthropicLanguageModelOptions.make({})
@@ -114,10 +114,7 @@ export const makeAnthropicLanguageModelLayer = (
  * strictEqual(typeof layer, "object")
  * ```
  *
- * @effects
- * - Reads `AI_ANTHROPIC_MODEL` from Effect Config when the layer is acquired.
  * @category layers
- * @since 0.0.0
  */
 export const makeAnthropicLanguageModelLiveLayer = (
   options: Omit<Exclude<(typeof AnthropicLanguageModelOptions)["~type.make.in"], void>, "model"> = {}
@@ -152,10 +149,7 @@ export const makeAnthropicLanguageModelLiveLayer = (
  * strictEqual(typeof layer, "object")
  * ```
  *
- * @effects
- * - Reads `AI_ANTHROPIC_MODEL` from Effect Config when the layer is acquired.
  * @category layers
- * @since 0.0.0
  */
 export const AnthropicLanguageModelLive = makeAnthropicLanguageModelLiveLayer()
 
@@ -181,7 +175,6 @@ export const AnthropicLanguageModelLive = makeAnthropicLanguageModelLiveLayer()
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const makeAnthropicTurnPlan = () =>
   ExecutionPlan.make({
@@ -204,6 +197,5 @@ export const makeAnthropicTurnPlan = () =>
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const AnthropicTurnPlan = makeAnthropicTurnPlan()

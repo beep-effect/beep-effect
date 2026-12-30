@@ -47,7 +47,6 @@ type JsonEncodeDataLastFirst<Input> = {
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const PFFEXPORT_MESSAGES_SUFFIX = ".messages.jsonl"
 
@@ -80,7 +79,6 @@ export const PFFEXPORT_MESSAGES_SUFFIX = ".messages.jsonl"
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PffexportMessageRecord extends S.Opaque<PffexportMessageRecord, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -128,6 +126,5 @@ export class PffexportMessageRecord extends S.Opaque<PffexportMessageRecord, { r
  * ```
  *
  * @category codecs
- * @since 0.0.0
  */
 export const encodePffexportMessageRecordJson = PffexportMessageRecord.encodeJson
