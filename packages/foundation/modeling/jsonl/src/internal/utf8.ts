@@ -43,9 +43,7 @@ const unitBytes = (code: number): number => {
  * utf8Length("😀") // => 4
  * ```
  *
- * @internal
  * @category getters
- * @since 0.0.0
  */
 export const utf8Length = (text: string): number => {
   let bytes = 0

@@ -12,11 +12,11 @@ import * as Result from "effect/Result"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $JsonlId } from "@beep/identity/packages"
 import { thunk0 } from "@beep/utils/thunk"
 
 import { MalformedLine } from "./JsonlError.ts"
 import { LineSlice } from "./LineSlice.ts"
+import { $JsonlId } from "./internal/JsonlId.ts"
 import { utf8Length } from "./internal/utf8.ts"
 
 const $I = $JsonlId.create("Line")
@@ -40,9 +40,7 @@ const $I = $JsonlId.create("Line")
  * O.isSome(result) && Result.isSuccess(result.value) && result.value.success.value // => 42
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class ParsedLine extends S.Opaque<ParsedLine, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -89,9 +87,7 @@ const decodeJson = S.decodeResult(S.fromJsonString(S.Unknown))
  * Line.lastValid('42\n{').pipe(O.map((line) => line.value)) // => O.some(42)
  * ```
  *
- * @public
  * @category parsing
- * @since 0.0.0
  */
 export const Line = {
   /**
@@ -105,7 +101,6 @@ export const Line = {
    * Line.isBlank(O.getOrThrow(A.head(Line.split(" \t\n")))) // => true
    * ```
    * @category predicates
-   * @since 0.0.0
    */
   isBlank,
   /**
@@ -130,7 +125,6 @@ export const Line = {
    * ```
    *
    * @category getters
-   * @since 0.0.0
    */
   byteLength: utf8Length,
 
@@ -158,9 +152,9 @@ export const Line = {
    * slices[1]?.offset // => 4
    * ```
    *
-   * @returns One {@link LineSlice} per candidate line, in source order.
+   * Returns one {@link LineSlice} per candidate line in source order.
+   *
    * @category parsing
-   * @since 0.0.0
    */
   split(text: string): ReadonlyArray<LineSlice> {
     if (Str.isEmpty(text)) return A.empty()
@@ -203,9 +197,9 @@ export const Line = {
    * Line.consumedOffset("42\n{") // => 3
    * ```
    *
-   * @returns The resume cursor, in UTF-8 bytes.
+   * Returns the resume cursor in UTF-8 bytes.
+   *
    * @category getters
-   * @since 0.0.0
    */
   consumedOffset(text: string): number {
     return pipe(
@@ -234,9 +228,9 @@ export const Line = {
    * Line.records('{"n":1}\n\n {"n":2}\r\n{') // => ['{"n":1}', ' {"n":2}\r', "{"]
    * ```
    *
-   * @returns The records in source order, the unterminated tail included.
+   * Returns the records in source order, including the unterminated tail.
+   *
    * @category parsing
-   * @since 0.0.0
    */
   records: (text: string): ReadonlyArray<string> => A.filter(Str.split(text, "\n"), Str.isNonEmpty),
 
@@ -255,9 +249,9 @@ export const Line = {
    * Line.frame(['{"n":1}', '{"n":2}']) // => '{"n":1}\n{"n":2}\n'
    * ```
    *
-   * @returns The text to write or append.
+   * Returns the text to write or append.
+   *
    * @category encoding
-   * @since 0.0.0
    */
   frame: (records: ReadonlyArray<string>): string => A.join(A.map(records, Str.concat("\n")), ""),
 
@@ -279,9 +273,9 @@ export const Line = {
    * Line.frameAfterBreak(['{"n":1}']) // => '\n{"n":1}\n'
    * ```
    *
-   * @returns The text to append; the empty string for no records.
+   * Returns the text to append or an empty string for no records.
+   *
    * @category encoding
-   * @since 0.0.0
    */
   frameAfterBreak: (records: ReadonlyArray<string>): string =>
     A.isReadonlyArrayEmpty(records) ? Str.empty : `\n${Line.frame(records)}`,
@@ -302,10 +296,10 @@ export const Line = {
    * Line.frameAppend('{"n":1}', ['{"n":2}']) // => '\n{"n":2}\n'
    * ```
    *
-   * @param existing - The current file text.
-   * @returns The text to append; the empty string for no records.
+   * Pass the current file text as `existing`. The result is the text to append or an empty string for no
+   * records.
+   *
    * @category encoding
-   * @since 0.0.0
    */
   frameAppend: (existing: string, records: ReadonlyArray<string>): string =>
     A.isReadonlyArrayEmpty(records)
@@ -333,12 +327,11 @@ export const Line = {
    * Result.map(Line.parseResult(line), (parsed) => parsed.value) // => Result.succeed(42)
    * ```
    *
-   * @param line - A slice from {@link Line.split}.
-   * @returns The {@link ParsedLine}, or a {@link MalformedLine} carrying the
-   *   slice so the caller can locate the damage and decide whether an
-   *   unterminated line is a torn tail worth waiting for.
+   * Pass a slice from {@link Line.split}. The result contains a {@link ParsedLine} or a
+   * {@link MalformedLine} with the original slice so the caller can locate damage and decide
+   * whether to wait for an unterminated tail.
+   *
    * @category parsing
-   * @since 0.0.0
    */
   parseResult(line: LineSlice): Result.Result<ParsedLine, MalformedLine> {
     return decodeJson(line.text).pipe(
@@ -371,9 +364,9 @@ export const Line = {
    * A.map(Line.parseAll("42\nbad\ntrue\n"), Result.isSuccess) // => [true, false, true]
    * ```
    *
-   * @returns One `Result` per non-blank line, in source order.
+   * Returns one `Result` per non-blank line in source order.
+   *
    * @category parsing
-   * @since 0.0.0
    */
   parseAll(text: string): ReadonlyArray<Result.Result<ParsedLine, MalformedLine>> {
     return pipe(Line.split(text), A.filter(P.not(isBlank)), A.map(Line.parseResult))
@@ -410,9 +403,9 @@ export const Line = {
    * Line.lastValid("42\n{").pipe(O.map((parsed) => parsed.value)) // => O.some(42)
    * ```
    *
-   * @returns The last parseable line, or `O.none()` if none parses.
+   * Returns the last parseable line or `O.none()` if none parses.
+   *
    * @category parsing
-   * @since 0.0.0
    */
   lastValid: (text: string): O.Option<ParsedLine> =>
     pipe(
@@ -433,6 +426,5 @@ export const Line = {
  *
  * @see {@link Line} for the operations themselves.
  * @category type-level
- * @since 0.0.0
  */
 export type Line = typeof Line
