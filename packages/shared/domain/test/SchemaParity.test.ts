@@ -5,6 +5,7 @@ import * as O from "effect/Option"
 import * as Result from "effect/Result"
 import * as S from "effect/Schema"
 
+import { KgAttributionSource, PracticeKgEpistemicStatus } from "@beep/shared-domain"
 import * as EntityId from "@beep/shared-domain/entity/EntityId"
 import * as ClaimLifecycle from "@beep/shared-domain/values/ClaimLifecycle"
 import { it } from "@beep/test-runner"
@@ -26,6 +27,52 @@ const testSchemaDecodesToSelf = <Schema extends S.Codec<unknown>>(name: string, 
 }
 
 describe("shared-domain schema parity", () => {
+  it("preserves the stored KgAttributionSource vocabulary and identifier", () => {
+    expect(S.resolveAnnotations(KgAttributionSource)).toMatchObject({
+      identifier: "@beep/law-practice-domain/values/KgAttributionSource/KgAttributionSource"
+    })
+    expect(KgAttributionSource.literals).toStrictEqual([
+      "filename",
+      "restored-name",
+      "docket-register",
+      "folder-path",
+      "text-reference",
+      "family-consensus",
+      "client-map",
+      "official-record",
+      "mention-dominance",
+      "subject-reference",
+      "mention"
+    ])
+    for (const label of KgAttributionSource.literals) {
+      assertSuccess(S.decodeResult(KgAttributionSource)(label), label)
+      assertSuccess(S.encodeResult(KgAttributionSource)(label), label)
+    }
+  })
+
+  it("preserves the stored PracticeKgEpistemicStatus vocabulary and identifier", () => {
+    expect(S.resolveAnnotations(PracticeKgEpistemicStatus)).toMatchObject({
+      identifier: "@beep/law-practice-domain/values/PracticeKgEpistemicStatus/PracticeKgEpistemicStatus"
+    })
+    expect(PracticeKgEpistemicStatus.literals).toStrictEqual([
+      "derived-from-official-records",
+      "candidate-unreviewed",
+      "mention-derived",
+      "recycled-unverified"
+    ])
+    for (const label of PracticeKgEpistemicStatus.literals) {
+      assertSuccess(S.decodeResult(PracticeKgEpistemicStatus)(label), label)
+      assertSuccess(S.encodeResult(PracticeKgEpistemicStatus)(label), label)
+    }
+  })
+
+  it("distinguishes evidence sources from confidence labels in stored matter rows", () => {
+    expect(S.is(KgAttributionSource)("mention-dominance")).toBe(true)
+    expect(S.is(PracticeKgEpistemicStatus)("recycled-unverified")).toBe(true)
+    expect(S.is(KgAttributionSource)("recycled-unverified")).toBe(false)
+    expect(S.is(PracticeKgEpistemicStatus)("mention-dominance")).toBe(false)
+  })
+
   it("keeps literal-kit member guards while adding decode statics", () => {
     assertTrue(ClaimLifecycle.ClaimLifecycle.is.admitted("admitted"))
     assertSuccess(S.decodeResult(ClaimLifecycle.ClaimLifecycle)("candidate"), "candidate")

@@ -88,3 +88,11 @@ and exactly five lets the verifier check both branches. Keep the concrete
 search alongside the proof. Generated uppercase choice IDs fail the real
 lowercase schema and the solver cannot construct every calendar day.
 A passing symbolic result alone does not verify executable examples.
+
+## 2026-12-29 · Check runtime obligations when adding a workspace
+
+On #4116, the CLI coverage test found that the new Matters contract ran
+under both Bun and Node but was missing from `test/fixtures/runtime-obligations.json`.
+This stopped the coverage job before it compared results. Have
+`beep create-package` prompt for a review of runtime obligations and run
+the focused assertion against the generated workspace before publishing.

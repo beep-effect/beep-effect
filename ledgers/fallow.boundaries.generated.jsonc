@@ -216,6 +216,12 @@
         ]
       },
       {
+        "name": "@beep/matters-contract",
+        "patterns": [
+          "packages/matters/contract/src/**"
+        ]
+      },
+      {
         "name": "@beep/mcp-kit",
         "patterns": [
           "packages/foundation/capability/mcp-kit/src/**"
@@ -858,6 +864,7 @@
           "@beep/law-practice-use-cases",
           "@beep/libpff",
           "@beep/m365",
+          "@beep/matters-contract",
           "@beep/mcp-kit",
           "@beep/pglite",
           "@beep/schema",
@@ -874,6 +881,7 @@
           "@beep/law-practice-use-cases",
           "@beep/libpff",
           "@beep/m365",
+          "@beep/matters-contract",
           "@beep/mcp-kit",
           "@beep/pglite",
           "@beep/schema",
@@ -887,6 +895,7 @@
           "@beep/identity",
           "@beep/law-practice-domain",
           "@beep/law-practice-use-cases",
+          "@beep/matters-contract",
           "@beep/mcp-kit",
           "@beep/schema",
           "@beep/shared-domain"
@@ -895,6 +904,7 @@
           "@beep/identity",
           "@beep/law-practice-domain",
           "@beep/law-practice-use-cases",
+          "@beep/matters-contract",
           "@beep/mcp-kit",
           "@beep/schema",
           "@beep/shared-domain"
@@ -968,6 +978,21 @@
           "@beep/schema",
           "@beep/utils",
           "@beep/xdg"
+        ]
+      },
+      {
+        "from": "@beep/matters-contract",
+        "allow": [
+          "@beep/identity",
+          "@beep/matters-contract",
+          "@beep/schema",
+          "@beep/shared-domain"
+        ],
+        "allowTypeOnly": [
+          "@beep/identity",
+          "@beep/matters-contract",
+          "@beep/schema",
+          "@beep/shared-domain"
         ]
       },
       {

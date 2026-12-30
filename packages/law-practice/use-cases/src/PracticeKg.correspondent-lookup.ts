@@ -14,9 +14,8 @@ import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
 import { $LawPracticeUseCasesId } from "@beep/identity/packages"
+import { PracticeKgMatterResolution } from "@beep/matters-contract"
 import { LiteralKit } from "@beep/schema"
-
-import { PracticeKgMatterResolution } from "./PracticeKg.matter-lookup.ts"
 
 const $I = $LawPracticeUseCasesId.create("PracticeKg.correspondent-lookup")
 

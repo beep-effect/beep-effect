@@ -30,7 +30,6 @@ import {
   PracticeKgCorrespondentLookupRequest,
   PracticeKgCorrespondentToolRow,
   PracticeKgGraphToolRow,
-  PracticeKgMatterLookupRequest,
   PracticeKgMatterToolRow,
   PracticeKgToolError,
   PracticeKgToolResult,
@@ -42,6 +41,7 @@ import {
   practiceKgGraphFieldTiers,
   practiceKgMatterFieldTiers
 } from "@beep/law-practice-use-cases/server"
+import { PracticeKgMatterLookupRequest } from "@beep/matters-contract"
 import type { FieldTierSet } from "@beep/mcp-kit"
 import { FieldTierName, estimateJsonSize, projectFieldTier, toColumnarEnvelope } from "@beep/mcp-kit"
 import { thunkEffectVoid } from "@beep/utils"

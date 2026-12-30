@@ -25,14 +25,13 @@ import {
   MatterSuggested,
   MatterUnique
 } from "@beep/law-practice-use-cases/DocketIntake"
-import type { PracticeKgMatter, PracticeKgMatterLookupResult } from "@beep/law-practice-use-cases/server"
+import { extractPracticeKgPathEvidence, extractPracticeKgReferences } from "@beep/law-practice-use-cases/server"
+import type { PracticeKgMatter, PracticeKgMatterLookupResult } from "@beep/matters-contract"
 import {
   PracticeKgMatterLookup,
   PracticeKgMatterLookupRequest,
-  PracticeKgMatterMatchedOn,
-  extractPracticeKgPathEvidence,
-  extractPracticeKgReferences
-} from "@beep/law-practice-use-cases/server"
+  PracticeKgMatterMatchedOn
+} from "@beep/matters-contract"
 
 /**
  * Matter lookup that always reports the lookup as unavailable.
