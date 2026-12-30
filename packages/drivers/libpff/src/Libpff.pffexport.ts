@@ -160,7 +160,6 @@ const bodyContentTypeFor = Match.type<string>().pipe(
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const PffexportMode = PffexportModeBase.pipe(
   $I.annoteSchema("PffexportMode", {
@@ -179,7 +178,6 @@ export const PffexportMode = PffexportModeBase.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type PffexportMode = typeof PffexportMode.Type
 
@@ -191,7 +189,6 @@ export type PffexportMode = typeof PffexportMode.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const PffexportFormat = PffexportFormatBase.pipe(
   $I.annoteSchema("PffexportFormat", {
@@ -210,7 +207,6 @@ export const PffexportFormat = PffexportFormatBase.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type PffexportFormat = typeof PffexportFormat.Type
 
@@ -225,7 +221,6 @@ export type PffexportFormat = typeof PffexportFormat.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const PffexportExistingExportPolicy = PffexportExistingExportPolicyBase.pipe(
   $I.annoteSchema("PffexportExistingExportPolicy", {
@@ -245,7 +240,6 @@ export const PffexportExistingExportPolicy = PffexportExistingExportPolicyBase.p
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type PffexportExistingExportPolicy = typeof PffexportExistingExportPolicy.Type
 
@@ -259,7 +253,6 @@ export type PffexportExistingExportPolicy = typeof PffexportExistingExportPolicy
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export class PffexportEngineConfig extends S.Opaque<PffexportEngineConfig, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -543,7 +536,8 @@ const claimReleaseFailedWarning =
  *
  * **Details**
  *
- * Captures the file system, path, and process-spawner services at
+ * Captures {@link FileSystem.FileSystem}, {@link Path.Path} and
+ * {@link ChildProcessSpawner.ChildProcessSpawner} at
  * construction and probes `pffexport -V` once to populate `version`; a
  * failed probe leaves the version unset rather than failing construction. The
  * returned engine's `exportArchive` method still requires the
@@ -594,9 +588,7 @@ const claimReleaseFailedWarning =
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
- * @effects Requires {@link FileSystem.FileSystem}, {@link Path.Path}, and {@link ChildProcessSpawner.ChildProcessSpawner}; returned archive export effects additionally require the `effect/crypto/Digest` service for child artifact id derivation.
  * @category constructors
- * @since 0.0.0
  */
 export const makePffexportFileProcessingEngine = Effect.fn("Libpff.makePffexportFileProcessingEngine")(function* (
   config: PffexportEngineConfig
