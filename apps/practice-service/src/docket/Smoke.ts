@@ -15,7 +15,6 @@ import * as S from "effect/Schema"
 import * as SecureRandom from "effect/crypto/SecureRandom"
 import * as Hex from "effect/encoding/Hex"
 
-import { $PracticeServiceId } from "@beep/identity/packages"
 import { DocketCategory } from "@beep/law-practice-domain/values/DocketDeadline"
 import { docketDayInZone } from "@beep/law-practice-use-cases/DailyNotice"
 import type { M365Error, M365Shape } from "@beep/m365"
@@ -31,6 +30,7 @@ import {
 } from "@beep/m365"
 import { addDays } from "@beep/schema/LocalDate"
 
+import { $PracticeServiceId } from "../internal/identity.ts"
 import type { DocketIntakeAppConfig } from "./Config.ts"
 
 const $I = $PracticeServiceId.create("docket/Smoke")

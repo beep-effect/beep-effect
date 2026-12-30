@@ -11,7 +11,6 @@ import * as Effect from "effect/Effect"
 import * as O from "effect/Option"
 import * as S from "effect/Schema"
 
-import { $PracticeServiceId } from "@beep/identity/packages"
 import type { DocketJournalEntry } from "@beep/law-practice-server/DocketIntake"
 import {
   DocketRunId,
@@ -25,6 +24,7 @@ import {
 } from "@beep/law-practice-server/DocketIntake"
 
 import { PracticeServiceCommandError } from "../Errors.ts"
+import { $PracticeServiceId } from "../internal/identity.ts"
 import type { DocketIntakeAppConfig } from "./Config.ts"
 
 const $I = $PracticeServiceId.create("docket/Undo")

@@ -11,7 +11,7 @@
  * identity `make(...)` export.
  *
  * The registry-free root `$BeepId` (`@beep/identity/Root`) is confined to
- * one private module. Slice layers use `src/internal/identity.ts` and other
+ * one private module. Apps and slice layers use `src/internal/identity.ts` and other
  * workspaces use the composer name, such as `src/internal/SchemaId.ts`.
  * The module holds exactly one `$BeepId.create("<slug>")` over its own registry slug.
  * A package that has such a leaf is a leaf package: none of its scanned
@@ -184,7 +184,7 @@ const isRegistryLoadingModuleSpecifier = (specifier: string): boolean =>
   specifier === IDENTITY_PACKAGES_MODULE || specifier === IDENTITY_PACKAGE_NAME
 
 const leafModulePathFor = (slug: string, workspace: string): string =>
-  /^packages\/[^/]+\/(?:domain|contract|web|host|local)$/u.test(workspace)
+  /^(?:apps\/[^/]+|packages\/[^/]+\/(?:domain|contract|web|host|local))$/u.test(workspace)
     ? "src/internal/identity.ts"
     : `src/internal/${Str.pascalCase(slug)}Id.ts`
 
