@@ -10,10 +10,12 @@ import * as O from "effect/Option"
 import * as Result from "effect/Result"
 import * as S from "effect/Schema"
 import * as Scope from "effect/Scope"
+import * as Reactivity from "effect/reactivity/Reactivity"
 import * as SqlClient from "effect/sql/SqlClient"
+import * as SqlError from "effect/sql/SqlError"
 import * as SqlSchema from "effect/sql/SqlSchema"
 
-import { PgliteClient, PgliteError, makeLayer } from "@beep/pglite"
+import { PgliteClient, PgliteError, make, makeLayer } from "@beep/pglite"
 import { it } from "@beep/test-runner"
 import { fcRuns } from "@beep/test-runner/FastCheckRuns"
 
@@ -108,6 +110,24 @@ describe("PgliteError", () => {
 })
 
 describe("PgliteClient layer lifecycle", () => {
+  it.layer(Reactivity.layer)((it) => {
+    it.effect(
+      "retains the SQL cause when the data directory cannot be read during connection",
+      Effect.fnUntraced(function* () {
+        const cause = new Error("data directory unavailable")
+        const failure = yield* make({
+          get dataDir(): string {
+            throw cause
+          }
+        }).pipe(Effect.flip)
+        expect(failure).toBeInstanceOf(PgliteError)
+        expect(failure.operation).toBe("connect")
+        const sql = O.getOrThrow(failure.cause)
+        expect(SqlError.isSqlError(sql) && sql.reason.cause).toBe(cause)
+      })
+    )
+  })
+
   it.effect(
     "closes the managed PGlite instance when the layer scope closes",
     Effect.fnUntraced(function* () {

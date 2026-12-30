@@ -21,11 +21,10 @@ import * as Redacted from "effect/Redacted"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $M365Id } from "@beep/identity"
-
 import { M365AppOnlyConfigInput, M365CertificateCredential } from "./M365.config.ts"
 import { M365EnvError } from "./M365.errors.ts"
 import { GraphPathSegment } from "./M365.service.ts"
+import { $M365Id } from "./internal/M365Id.ts"
 
 const $I = $M365Id.create("M365.env")
 
