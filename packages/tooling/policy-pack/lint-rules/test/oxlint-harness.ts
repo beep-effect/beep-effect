@@ -32,6 +32,8 @@ import { DocsRuleId } from "@beep/lint-rules/oxlint-docs"
 
 import { encodeConfig, jsonReportParser, validateLinterProcess } from "./codec.ts"
 
+const PluginPaths = S.Array(S.String)
+
 const pluginModuleResolutionRoot = NodeURL.fileURLToPath(new URL("../", import.meta.url))
 
 /**
@@ -290,7 +292,12 @@ export const lintWithRootConfig = Effect.fn("oxlintHarness.lintWithRootConfig")(
   const tempDir = yield* fs.makeTempDirectoryScoped({ prefix: "beep-oxlint-root-" })
   yield* Effect.forEach(files, (file) => writeSupportingFile(tempDir, file), { concurrency: 1, discard: true })
   const sourcePaths = A.map(files, ([filename]) => path.join(tempDir, filename))
-  const report = yield* spawnOxlint("--format=json", rootConfigPath, sourcePaths).pipe(Effect.flatMap(parseReport))
+  const configPath = path.join(tempDir, "oxlintrc.json")
+  const source = yield* Effect.promise(() => import(rootConfigPath))
+  const plugins = yield* S.decodeUnknownEffect(PluginPaths)(source.default.jsPlugins)
+  const jsPlugins = A.map(plugins, (entry) => path.resolve(path.dirname(rootConfigPath), entry))
+  yield* fs.writeFileString(configPath, encodeConfig({ ...source.default, jsPlugins }))
+  const report = yield* spawnOxlint("--format=json", configPath, sourcePaths).pipe(Effect.flatMap(parseReport))
   if (report.number_of_files !== A.length(files))
     return yield* Effect.die(`oxlint did not lint exactly the ${A.length(files)} planted files`)
   return A.sort(
