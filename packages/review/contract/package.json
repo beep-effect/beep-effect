@@ -55,6 +55,7 @@
   },
   "dependencies": {
     "@beep/schema": "workspace:^",
+    "@beep/text": "workspace:^",
     "effect": "catalog:"
   },
   "devDependencies": {
