@@ -22,9 +22,8 @@ import * as Str from "effect/String"
 import * as ChildProcess from "effect/process/ChildProcess"
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
 
-import { $CommandsId } from "@beep/identity/packages"
-
 import { REDACTED, Redaction } from "./Redaction.ts"
+import { $CommandsId } from "./internal/CommandsId.ts"
 import { OutputTooLarge, collectBounded } from "./internal/capture.ts"
 
 const $I = $CommandsId.create("Run")

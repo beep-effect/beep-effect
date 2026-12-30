@@ -16,6 +16,7 @@ import * as Path from "effect/Path"
 import * as Result from "effect/Result"
 import * as S from "effect/Schema"
 import * as Scope from "effect/Scope"
+import * as Str from "effect/String"
 import type { SqlError, SqlErrorReason } from "effect/sql/SqlError"
 import * as TestClock from "effect/testing/TestClock"
 
@@ -116,6 +117,42 @@ const assertSchemaRoundTrip = Effect.fn("assertSchemaRoundTrip")(function* <Sche
 })
 
 describe("@beep/duckdb", { concurrent: false }, () => {
+  A.forEach(["Current transaction is aborted", 17], (probeCause) => {
+    it.effect(
+      `rolls back when the transaction probe rejects with ${probeCause}`,
+      Effect.fnUntraced(function* () {
+        const statements: Array<string> = []
+        const connection = {
+          closeSync: () => undefined,
+          run: (statement: string) => {
+            statements.push(statement)
+            if (statement === "broken") return Promise.reject(new Error("statement failed"))
+            if (statement === "SELECT 1 AS effect_sql_abort_probe") return Promise.reject(probeCause)
+            return Promise.resolve(fakeRunResult)
+          }
+        }
+        yield* patchDuckDbInstanceCreate(() =>
+          Promise.resolve({
+            closeSync: () => undefined,
+            connect: () => Promise.resolve(connection)
+          } as unknown as DuckDBInstance)
+        )
+        const error = yield* Effect.gen(function* () {
+          const duckdb = yield* DuckDb
+          return yield* duckdb.withTransaction((tx) => tx.run("broken").pipe(Effect.ignore))
+        }).pipe(
+          provideScopedLayer(DuckDb.makeNodeLayer(DuckDbConnectionOptions.make({ databasePath: ":memory:" }))),
+          Effect.flip
+        )
+        expect(error.operation).toBe("withTransaction")
+        expect(Str.includes(error.message, "DuckDB aborted this transaction")).toBe(
+          probeCause === "Current transaction is aborted"
+        )
+        expect(statements).toEqual(["BEGIN TRANSACTION", "broken", "SELECT 1 AS effect_sql_abort_probe", "ROLLBACK"])
+      })
+    )
+  })
+
   it.effect("preserves encoded schema wire shapes", () =>
     Effect.gen(function* () {
       const encodedSchema = yield* encodeSchema(
@@ -863,6 +900,23 @@ describe("DuckDb statements and transactions", { concurrent: false }, () => {
 
   it.layer(DuckDb.makeNodeLayer(DuckDbConnectionOptions.make({ databasePath: ":memory:" })), { timeout: "30 seconds" })(
     (it) => {
+      it.effect(
+        "executes the batch in order and commits both statements",
+        Effect.fnUntraced(function* () {
+          const duckdb = yield* DuckDb
+          yield* duckdb.withTransaction(
+            Effect.fnUntraced(function* (transaction) {
+              yield* transaction.runMany([
+                "CREATE TABLE batch_events (id INTEGER)",
+                "INSERT INTO batch_events VALUES (7)"
+              ])
+            })
+          )
+          const rows = yield* duckdb.query("SELECT id FROM batch_events")
+          expect(rows).toEqual([{ id: 7 }])
+        })
+      )
+
       it.effect(
         "refuses to commit a transaction DuckDB aborted after a swallowed failure",
         Effect.fnUntraced(function* () {

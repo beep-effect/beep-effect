@@ -18,7 +18,6 @@ import * as S from "effect/Schema"
 import * as Str from "effect/String"
 import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
 
-import { $GitId } from "@beep/identity/packages"
 import * as O from "@beep/utils/Option"
 
 import {
@@ -55,6 +54,7 @@ import type {
   StatusUntrackedFiles
 } from "./GitCommand.ts"
 import { GitCommand } from "./GitCommand.ts"
+import { $GitId } from "./internal/GitId.ts"
 import type { Execution } from "./internal/execution.ts"
 import { makeWith as makeExecution } from "./internal/execution.ts"
 import {

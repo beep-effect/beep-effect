@@ -13,7 +13,7 @@
 
 import * as S from "effect/Schema"
 
-import { $DuckdbId } from "@beep/identity/packages"
+import { $DuckdbId } from "./internal/DuckdbId.ts"
 
 const $I = $DuckdbId.create("DuckDb.models")
 

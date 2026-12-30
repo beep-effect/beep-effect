@@ -16,8 +16,8 @@ import * as ChildProcess from "effect/process/ChildProcess"
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
 
 import { Git, GitCommandError, GitOptions, NotARepositoryError, UnknownRefError } from "@beep/git/Git"
+import { $GitId } from "@beep/git/internal/GitId"
 import { runCollected } from "@beep/git/internal/run"
-import { $GitId } from "@beep/identity/packages"
 
 const $I = $GitId.create("Git.int.test")
 
