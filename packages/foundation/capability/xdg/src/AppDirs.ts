@@ -48,7 +48,6 @@ const $I = $XdgId.create("AppDirs")
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class AppDirsNamespaceError extends S.TaggedError<AppDirsNamespaceError, { readonly brand: unique symbol }>(
   $I`AppDirsNamespaceError`
@@ -76,9 +75,7 @@ export class AppDirsNamespaceError extends S.TaggedError<AppDirsNamespaceError, 
  * console.log(S.is(AppDirKind)("runtime")); // true
  * ```
  *
- * @public
  * @category schemas
- * @since 0.0.0
  */
 export const AppDirKind = LiteralKit(["config", "data", "cache", "state", "runtime"]).pipe(
   $I.annoteSchema("AppDirKind", { description: "The four directory kinds XDG separates, plus the runtime directory." })
@@ -87,9 +84,7 @@ export const AppDirKind = LiteralKit(["config", "data", "cache", "state", "runti
 /**
  * The decoded form of {@link (AppDirKind:variable)}.
  *
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export type AppDirKind = typeof AppDirKind.Type
 
@@ -111,9 +106,7 @@ export type AppDirKind = typeof AppDirKind.Type
  * console.log(error.message); // Failed to create the config directory at "/app/config"
  * ```
  *
- * @public
  * @category errors
- * @since 0.0.0
  */
 export class AppDirsError extends S.TaggedError<AppDirsError, { readonly brand: unique symbol }>($I`AppDirsError`)(
   "AppDirsError",
@@ -142,8 +135,6 @@ export class AppDirsError extends S.TaggedError<AppDirsError, { readonly brand: 
    * const error = AppDirsError.make({ directory: "config", path: "/app/config", cause: "permission denied" });
    * console.log(error.message); // Failed to create the config directory at "/app/config"
    * ```
-   *
-   * @since 0.0.0
    */
   override get message(): string {
     return `Failed to create the ${this.directory} directory at "${this.path}"`
@@ -169,7 +160,6 @@ export class AppDirsError extends S.TaggedError<AppDirsError, { readonly brand: 
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class AppDirsOverrideError extends S.TaggedError<AppDirsOverrideError, { readonly brand: unique symbol }>(
   $I`AppDirsOverrideError`
@@ -200,8 +190,6 @@ export class AppDirsOverrideError extends S.TaggedError<AppDirsOverrideError, { 
    * const error = AppDirsOverrideError.make({ directory: "config", path: "./config" });
    * console.log(error.message); // AppDirs.layer: the config override must be an absolute path, received "./config"
    * ```
-   *
-   * @since 0.0.0
    */
   override get message(): string {
     return `AppDirs.layer: the ${this.directory} override must be an absolute path, received ${Result.getOrThrowWith(S.encodeUnknownResult(UnknownJson)(this.path), identity)}`
@@ -221,9 +209,7 @@ export class AppDirsOverrideError extends S.TaggedError<AppDirsOverrideError, { 
  * console.log(dirs.configSearchPath.join(":")); // /app/config:/etc/xdg/myapp
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class ResolvedAppDirs extends S.Opaque<ResolvedAppDirs, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -294,7 +280,6 @@ const isAbsoluteOverride = S.is(AbsolutePath)
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class AppDirOverrides extends S.Opaque<AppDirOverrides, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -352,7 +337,6 @@ export class AppDirOverrides extends S.Opaque<AppDirOverrides, { readonly brand:
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class AppDirsOptions extends S.Opaque<AppDirsOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -569,9 +553,7 @@ const badOverride = (dirs: typeof AppDirOverrides.Encoded | undefined): AppDirsO
  * console.log(Layer.isLayer(AppDirsLive), Effect.isEffect(program)); // true true
  * ```
  *
- * @public
  * @category services
- * @since 0.0.0
  */
 export class AppDirs extends Context.Service<
   AppDirs,
@@ -622,7 +604,6 @@ export class AppDirs extends Context.Service<
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   static layer(
     options: typeof AppDirsOptions.Encoded

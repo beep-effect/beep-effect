@@ -34,7 +34,6 @@ const $I = $GateReportId.create("GateEvent")
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const UnitFaultKind = FailureKind.pick(["load", "hook"]).pipe(
   $I.annoteSchema("UnitFaultKind", {
@@ -44,7 +43,6 @@ export const UnitFaultKind = FailureKind.pick(["load", "hook"]).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type UnitFaultKind = typeof UnitFaultKind.Type
 
@@ -77,7 +75,6 @@ export type UnitFaultKind = typeof UnitFaultKind.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const GateEvent = S.TaggedUnion({
   RunStarted: {
@@ -123,6 +120,5 @@ export const GateEvent = S.TaggedUnion({
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type GateEvent = typeof GateEvent.Type

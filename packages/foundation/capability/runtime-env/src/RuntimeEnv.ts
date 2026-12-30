@@ -39,18 +39,14 @@ const optionField = <Field extends S.Constraint>(schema: Field) =>
  * declared order. `AI_AGENT`, and the `PATH` and `EDITOR` patterns of the `pi` and `devin` rows, also decide
  * {@link RuntimeEnv} `agent`; a tool forwarding the agent signal to children forwards those three as well.
  *
- * @public
  * @category schemas
- * @since 0.0.0
  */
 export { AgentEnvKey } from "./internal/agentCi.ts"
 /**
  * The CI providers a {@link RuntimeEnv} names: `github-actions` when `GITHUB_ACTIONS` is set, `generic` for any other
  * CI signal (`CI`, `CONTINUOUS_INTEGRATION`).
  *
- * @public
  * @category schemas
- * @since 0.0.0
  */
 export { CiName }
 
@@ -80,9 +76,7 @@ const DetectedTerminal = S.Struct({
  * console.log(O.getOrElse(env.agent, () => "no agent")) // claude
  * ```
  *
- * @public
  * @category schemas
- * @since 0.0.0
  */
 export class RuntimeEnv extends S.Opaque<RuntimeEnv, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -131,9 +125,9 @@ export class RuntimeEnv extends S.Opaque<RuntimeEnv, { readonly brand: unique sy
    * console.log(O.isNone(RuntimeEnv.fromRecord({ AI_AGENT: "" }).agent)) // true
    * ```
    *
-   * @param env - variable name to value
+   * Supply `env` as a record mapping variable names to values.
+   *
    * @category constructors
-   * @since 0.0.0
    */
   static fromRecord(env: typeof Env.Encoded): RuntimeEnv {
     const clean = normalizeEnv(env)
@@ -169,9 +163,7 @@ const TerminalOverride = S.Struct({
  * console.log(S.is(RuntimeEnvOverrides)({ agent: O.none() })) // true
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class RuntimeEnvOverrides extends S.Opaque<RuntimeEnvOverrides, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -205,7 +197,6 @@ export class RuntimeEnvOverrides extends S.Opaque<RuntimeEnvOverrides, { readonl
 
 /**
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace RuntimeEnvOverrides {
   /**
@@ -213,7 +204,6 @@ export declare namespace RuntimeEnvOverrides {
    * literal.
    *
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof RuntimeEnvOverrides.Encoded
 }
@@ -239,9 +229,7 @@ export declare namespace RuntimeEnvOverrides {
  * console.log(Effect.runSync(program)) // claude
  * ```
  *
- * @public
  * @category services
- * @since 0.0.0
  */
 export class CurrentRuntimeEnv extends Context.Service<CurrentRuntimeEnv, RuntimeEnv>()($I`CurrentRuntimeEnv`) {
   /**
@@ -268,7 +256,6 @@ export class CurrentRuntimeEnv extends Context.Service<CurrentRuntimeEnv, Runtim
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layer: Layer.Layer<CurrentRuntimeEnv> = Layer.effect(
     this,
@@ -298,9 +285,9 @@ export class CurrentRuntimeEnv extends Context.Service<CurrentRuntimeEnv, Runtim
    * console.log(Effect.runSync(program)) // claude
    * ```
    *
-   * @param source - a variable-name-to-value record, or a `ConfigProvider`
+   * Use a record of variable names and values or a `ConfigProvider` as the source.
+   *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layerFrom = (
     source: typeof Env.Encoded | ConfigProvider.ConfigProvider
@@ -332,9 +319,9 @@ export class CurrentRuntimeEnv extends Context.Service<CurrentRuntimeEnv, Runtim
    * console.log(Effect.runSync(program)) // true
    * ```
    *
-   * @param overrides - the fields to set
+   * Supply the fields to set in `overrides`.
+   *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layerTest = (overrides: RuntimeEnvOverrides.Encoded = {}): Layer.Layer<CurrentRuntimeEnv> =>
     Layer.succeed(

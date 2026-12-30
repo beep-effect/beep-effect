@@ -47,7 +47,6 @@ const $I = $GateReportId.create("History")
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const ObservationOrigin = LiteralKit(["local", "hosted"]).pipe(
   $I.annoteSchema("ObservationOrigin", {
@@ -57,7 +56,6 @@ export const ObservationOrigin = LiteralKit(["local", "hosted"]).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type ObservationOrigin = typeof ObservationOrigin.Type
 
@@ -75,7 +73,6 @@ export type ObservationOrigin = typeof ObservationOrigin.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const ObservedOutcome = LiteralKit(["passed", "failed"]).pipe(
   $I.annoteSchema("ObservedOutcome", {
@@ -85,7 +82,6 @@ export const ObservedOutcome = LiteralKit(["passed", "failed"]).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type ObservedOutcome = typeof ObservedOutcome.Type
 
@@ -114,7 +110,6 @@ export type ObservedOutcome = typeof ObservedOutcome.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class Observation extends S.Opaque<Observation, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -152,7 +147,6 @@ export class Observation extends S.Opaque<Observation, { readonly brand: unique 
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class SeriesEvidence extends S.Opaque<SeriesEvidence, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -189,7 +183,6 @@ const PositiveInt = S.Int.check(S.isGreaterThanOrEqualTo(1))
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class HistoryConfig extends S.Opaque<HistoryConfig, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -215,7 +208,6 @@ export class HistoryConfig extends S.Opaque<HistoryConfig, { readonly brand: uni
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const GateHistoryErrorReason = LiteralKit([
   "open-busy",
@@ -232,7 +224,6 @@ export const GateHistoryErrorReason = LiteralKit([
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type GateHistoryErrorReason = typeof GateHistoryErrorReason.Type
 
@@ -252,7 +243,6 @@ export type GateHistoryErrorReason = typeof GateHistoryErrorReason.Type
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class GateHistoryError extends S.TaggedError<GateHistoryError, { readonly brand: unique symbol }>(
   $I`GateHistoryError`
@@ -286,10 +276,9 @@ const isObserved = (outcome: ItemOutcome): outcome is ObservedOutcome => outcome
  * console.log(observedOutcomes(item)); // ["failed", "passed"]
  * ```
  *
- * @param item - the item whose run outcomes are read
- * @returns the passed and failed outcomes in attempt order
+ * Returns the item’s passed and failed outcomes in attempt order.
+ *
  * @category utilities
- * @since 0.0.0
  */
 export const observedOutcomes = (item: Item): ReadonlyArray<ObservedOutcome> =>
   A.filter(
@@ -330,10 +319,9 @@ const outcomesByInput = (observations: ReadonlyArray<Observation>): HashMap.Hash
  * console.log(isFlaky([on("failed", 0), on("passed", 1)])); // true
  * ```
  *
- * @param observations - every observation the rule considers
- * @returns whether some input fingerprint saw both a pass and a fail
+ * Checks every observation for an input fingerprint with both a pass and a failure.
+ *
  * @category predicates
- * @since 0.0.0
  */
 export const isFlaky = (observations: ReadonlyArray<Observation>): boolean =>
   pipe(
@@ -395,11 +383,10 @@ const passedLabel = (evidence: SeriesEvidence): O.Option<HistoryLabel> =>
  * console.log(O.getOrNull(label)); // introduced-on-lane
  * ```
  *
- * @param outcome - the item's outcome in the current run
- * @param evidence - the current attempts, the lane series and the main baseline
- * @returns the label, or none when nothing can be decided
+ * Compare the current outcome with the current attempts, lane history and main baseline. An
+ * inconclusive comparison yields no label.
+ *
  * @category utilities
- * @since 0.0.0
  */
 export const classifyItem: {
   (outcome: ItemOutcome, evidence: SeriesEvidence): O.Option<HistoryLabel>
@@ -423,7 +410,6 @@ export const classifyItem: {
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class DeltaFailure extends S.Opaque<DeltaFailure, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -452,7 +438,6 @@ export class DeltaFailure extends S.Opaque<DeltaFailure, { readonly brand: uniqu
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class DeltaRun extends S.Opaque<DeltaRun, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -494,11 +479,9 @@ export class DeltaRun extends S.Opaque<DeltaRun, { readonly brand: unique symbol
  * console.log(checkedUnitOf(report, item)); // @beep/text
  * ```
  *
- * @param report - the run the item belongs to
- * @param item - the item to place
- * @returns the id of the checked unit the item counts under
+ * Returns the identifier of the checked unit that owns the item in this report.
+ *
  * @category utilities
- * @since 0.0.0
  */
 export const checkedUnitOf: {
   (report: GateReport, item: Item): string
@@ -533,10 +516,9 @@ export const checkedUnitOf: {
  * console.log(deltaRunOf(report).failed.length); // 0
  * ```
  *
- * @param report - the run to read
- * @returns the units the run checked, its failed items and its undecided ones
+ * Returns the units checked in the run along with its failed and undecided items.
+ *
  * @category constructors
- * @since 0.0.0
  */
 export const deltaRunOf = (report: GateReport): DeltaRun =>
   DeltaRun.make({
@@ -586,11 +568,11 @@ const failedIn = (run: DeltaRun, checked: HashSet.HashSet<string>): HashSet.Hash
  * console.log(delta.fixed, delta.stillFailing, delta.new); // 1 0 1
  * ```
  *
- * @param previous - the newest earlier run of the same gate and subject on the branch
- * @param current - the run being reported
- * @returns the fixed, still failing and new counts and whether the scopes differ
+ * Use the newest earlier run for the same gate, subject and branch as `previous`. Comparing it with
+ * `current` gives counts for fixed, still failing and new items and indicates whether the scopes
+ * differ.
+ *
  * @category utilities
- * @since 0.0.0
  */
 export const deltaOf: {
   (previous: DeltaRun, current: DeltaRun): RunDelta

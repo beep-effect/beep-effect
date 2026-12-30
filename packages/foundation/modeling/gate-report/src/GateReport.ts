@@ -40,7 +40,6 @@ const $I = $GateReportId.create("GateReport")
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class Unit extends S.Opaque<Unit, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -77,7 +76,6 @@ const countField = Count.pipe(S.withConstructorDefault(Effect.succeed(0)))
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class Totals extends S.Opaque<Totals, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -132,7 +130,6 @@ export class Totals extends S.Opaque<Totals, { readonly brand: unique symbol }>(
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class GateReport extends S.Opaque<GateReport, { readonly brand: unique symbol }>()(
   S.Struct({
