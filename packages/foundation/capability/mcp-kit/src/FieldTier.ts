@@ -27,8 +27,9 @@ import * as R from "effect/Record"
 import * as Result from "effect/Result"
 import * as S from "effect/Schema"
 
-import { $McpKitId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
+
+import { $McpKitId } from "./internal/McpKitId.ts"
 
 const UnknownRecord = S.Record(S.String, S.Unknown)
 
@@ -46,7 +47,6 @@ const $I = $McpKitId.create("FieldTier")
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const FieldTierName = LiteralKit(["minimal", "balanced", "complete"]).pipe(
   $I.annoteSchema("FieldTierName", {
@@ -65,7 +65,6 @@ export const FieldTierName = LiteralKit(["minimal", "balanced", "complete"]).pip
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export type FieldTierName = typeof FieldTierName.Type
 
@@ -90,7 +89,6 @@ export type FieldTierName = typeof FieldTierName.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export interface FieldTierSet<
   Minimal extends S.Struct.Fields,
@@ -124,7 +122,6 @@ export interface FieldTierSet<
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const defineFieldTiers = <
   Minimal extends S.Struct.Fields,
@@ -151,7 +148,6 @@ const fieldNamesOf = (struct: S.Struct<S.Struct.Fields>): ReadonlyArray<string> 
  * ```
  *
  * @category combinators
- * @since 0.0.0
  */
 export const stripNulls = (value: Record<string, unknown>): Record<string, unknown> =>
   R.filter(value, (fieldValue) => fieldValue !== null && fieldValue !== undefined)
@@ -183,7 +179,6 @@ const pickFields = (value: Record<string, unknown>, fields: ReadonlyArray<string
  * ```
  *
  * @category combinators
- * @since 0.0.0
  */
 export const projectFieldTier: {
   (
@@ -226,7 +221,6 @@ const jsonSizeEncoder = new TextEncoder()
  * ```
  *
  * @category combinators
- * @since 0.0.0
  */
 export const estimateJsonSize = (value: unknown): number =>
   jsonSizeEncoder.encode(Result.getOrThrowWith(encodeJsonSizeInput(value), identity)).byteLength
@@ -254,7 +248,6 @@ const TIER_ORDER: ReadonlyArray<FieldTierName> = A.reverse(FieldTierName.literal
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class OversizedFieldProjection extends S.Opaque<OversizedFieldProjection, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -293,7 +286,6 @@ export class OversizedFieldProjection extends S.Opaque<OversizedFieldProjection,
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class FetchableHandle extends S.Opaque<FetchableHandle, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -339,7 +331,6 @@ export class FetchableHandle extends S.Opaque<FetchableHandle, { readonly brand:
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const FieldProjectionOutcome = LiteralKit(["Inline", "Fetchable"])
   .toTaggedUnion("_tag")({
@@ -374,7 +365,6 @@ export const FieldProjectionOutcome = LiteralKit(["Inline", "Fetchable"])
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type FieldProjectionOutcome = typeof FieldProjectionOutcome.Type
 
@@ -427,7 +417,6 @@ type ProjectWithinBudgetOptions = {
  * ```
  *
  * @category combinators
- * @since 0.0.0
  */
 export const projectWithinBudget: {
   (value: Record<string, unknown>, options: ProjectWithinBudgetOptions): FieldProjectionOutcome
@@ -464,7 +453,6 @@ export const projectWithinBudget: {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ColumnarEnvelope extends S.Opaque<ColumnarEnvelope, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -512,6 +500,5 @@ export class ColumnarEnvelope extends S.Opaque<ColumnarEnvelope, { readonly bran
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const toColumnarEnvelope = ColumnarEnvelope.fromRows

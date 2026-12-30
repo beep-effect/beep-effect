@@ -361,7 +361,6 @@ const config: OxlintConfig = {
         "packages/drivers/github-actions/**",
         "packages/drivers/occt/**",
         "packages/foundation/capability/chalk/**",
-        "packages/foundation/capability/mcp-kit/**",
         "packages/foundation/capability/observability/**",
         "packages/foundation/capability/runtime-env/**",
         "packages/foundation/modeling/github-commands/**",
