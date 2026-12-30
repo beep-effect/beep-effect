@@ -6,10 +6,10 @@ import * as O from "effect/Option"
 import * as S from "effect/Schema"
 import * as SqlClient from "effect/sql/SqlClient"
 
-import * as Domain from "@alchemy.run/domain"
 import { streamOf } from "@alchemy.run/domain/Aggregate"
 
-import { Review, ReviewBatch, ReviewMemory } from "@beep/review-domain"
+import { ReviewBatch, ReviewMemory } from "@beep/review-domain"
+import { ReplayApi } from "@beep/review-domain/Replay.api"
 
 import { VerdictImportMismatch, VerdictSegment, importVerdictSegment } from "./VerdictImport.host.ts"
 import { prepareVerdictSegments } from "./VerdictPlan.host.ts"
@@ -27,14 +27,6 @@ const mismatch = (ordinal: number) => VerdictImportMismatch.make({ ordinal, reas
 export const ReplayDrain = Context.Reference<Effect.Effect<void>>("@beep/review-host/VerdictJournal/ReplayDrain", {
   defaultValue: () => Effect.void
 })
-
-class ReplayApi extends Domain.Api("ReplayApi", {
-  model: Review,
-  commands: [],
-  queries: ["OpenItems"],
-  streams: [],
-  views: []
-}) {}
 
 /** Preserve append order across independent batch streams during a projection rebuild.
  *

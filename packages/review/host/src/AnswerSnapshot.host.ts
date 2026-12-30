@@ -5,22 +5,14 @@ import * as Layer from "effect/Layer"
 import * as O from "effect/Option"
 import * as S from "effect/Schema"
 
-import * as Domain from "@alchemy.run/domain"
 import { streamOf } from "@alchemy.run/domain/Aggregate"
 import type * as Query from "@alchemy.run/domain/Query"
 
 import { Line } from "@beep/jsonl/Line"
-import { AnswerRecorded, Question, Review, ReviewMemory } from "@beep/review-domain"
+import { AnswerRecorded, Question, ReviewMemory } from "@beep/review-domain"
+import { AnswerApi } from "@beep/review-domain/Answer.api"
 import { RecordedAnswer } from "@beep/review-domain/Question/Question.state"
 import type { QuestionsDue } from "@beep/review-domain/Question/QuestionsDue.query"
-
-class AnswerApi extends Domain.Api("AnswerApi", {
-  model: Review,
-  commands: [],
-  queries: ["QuestionsDue"],
-  streams: [],
-  views: []
-}) {}
 
 /** Identify the failing physical line without including answer text.
  *
