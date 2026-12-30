@@ -190,6 +190,8 @@ export const ansiRenderLevelValues = ["ansi", "ansi256", "ansi16m"] as const
  */
 export const styleChannelValues = ["color", "bgColor"] as const
 
+const ColorSupportLevelKit = LiteralKit(colorSupportLevelValues)
+
 /**
  * Supported Chalk color support levels.
  *
@@ -205,8 +207,6 @@ export const styleChannelValues = ["color", "bgColor"] as const
  *
  * @category models
  */
-const ColorSupportLevelKit = LiteralKit(colorSupportLevelValues)
-
 export const ColorSupportLevel = S.Literals(colorSupportLevelValues).pipe(
   $I.annoteSchema("ColorSupportLevel", {
     description:
@@ -309,6 +309,8 @@ export class ChalkOptions extends S.Opaque<ChalkOptions, { readonly brand: uniqu
   )
 ) {}
 
+const ModifierNameKit = LiteralKit(modifierNameValues)
+
 /**
  * Supported Chalk modifier names.
  *
@@ -324,8 +326,6 @@ export class ChalkOptions extends S.Opaque<ChalkOptions, { readonly brand: uniqu
  *
  * @category models
  */
-const ModifierNameKit = LiteralKit(modifierNameValues)
-
 export const ModifierName = S.Literals(modifierNameValues).pipe(
   $I.annoteSchema("ModifierName", {
     description: "Supported Chalk modifier names."
@@ -347,6 +347,8 @@ export const ModifierName = S.Literals(modifierNameValues).pipe(
  */
 export type ModifierName = typeof ModifierName.Type
 
+const ForegroundColorNameKit = LiteralKit(foregroundColorNameValues)
+
 /**
  * Supported Chalk foreground color names.
  *
@@ -362,8 +364,6 @@ export type ModifierName = typeof ModifierName.Type
  *
  * @category models
  */
-const ForegroundColorNameKit = LiteralKit(foregroundColorNameValues)
-
 export const ForegroundColorName = S.Literals(foregroundColorNameValues).pipe(
   $I.annoteSchema("ForegroundColorName", {
     description: "Supported Chalk foreground color names."
@@ -385,6 +385,8 @@ export const ForegroundColorName = S.Literals(foregroundColorNameValues).pipe(
  */
 export type ForegroundColorName = typeof ForegroundColorName.Type
 
+const BackgroundColorNameKit = LiteralKit(backgroundColorNameValues)
+
 /**
  * Supported Chalk background color names.
  *
@@ -400,8 +402,6 @@ export type ForegroundColorName = typeof ForegroundColorName.Type
  *
  * @category models
  */
-const BackgroundColorNameKit = LiteralKit(backgroundColorNameValues)
-
 export const BackgroundColorName = S.Literals(backgroundColorNameValues).pipe(
   $I.annoteSchema("BackgroundColorName", {
     description: "Supported Chalk background color names."
@@ -423,6 +423,8 @@ export const BackgroundColorName = S.Literals(backgroundColorNameValues).pipe(
  */
 export type BackgroundColorName = typeof BackgroundColorName.Type
 
+const ColorNameKit = LiteralKit(colorNameValues)
+
 /**
  * Supported Chalk color names.
  *
@@ -438,8 +440,6 @@ export type BackgroundColorName = typeof BackgroundColorName.Type
  *
  * @category models
  */
-const ColorNameKit = LiteralKit(colorNameValues)
-
 export const ColorName = S.Literals(colorNameValues).pipe(
   $I.annoteSchema("ColorName", {
     description: "Supported Chalk foreground and background color names."
@@ -461,13 +461,13 @@ export const ColorName = S.Literals(colorNameValues).pipe(
  */
 export type ColorName = typeof ColorName.Type
 
+const StyleNameKit = LiteralKit(styleNameValues)
+
 /**
  * Schema for all supported Chalk style names.
  *
  * @category models
  */
-const StyleNameKit = LiteralKit(styleNameValues)
-
 export const StyleName = S.Literals(styleNameValues).pipe(
   $I.annoteSchema("StyleName", {
     description: "Supported Chalk modifier, foreground color, and background color style names."
@@ -480,13 +480,13 @@ export const StyleName = S.Literals(styleNameValues).pipe(
  */
 export type StyleName = typeof StyleName.Type
 
+const ColorModelNameKit = LiteralKit(colorModelNameValues)
+
 /**
  * Color model names accepted by dynamic color builders.
  *
  * @category models
  */
-const ColorModelNameKit = LiteralKit(colorModelNameValues)
-
 export const ColorModelName = S.Literals(colorModelNameValues).pipe(
   $I.annoteSchema("ColorModelName", {
     description: "ANSI color model names accepted by Chalk dynamic color builders."
@@ -499,13 +499,13 @@ export const ColorModelName = S.Literals(colorModelNameValues).pipe(
  */
 export type ColorModelName = typeof ColorModelName.Type
 
+const AnsiRenderLevelKit = LiteralKit(ansiRenderLevelValues)
+
 /**
  * ANSI render levels selected from color-support detection.
  *
  * @category models
  */
-const AnsiRenderLevelKit = LiteralKit(ansiRenderLevelValues)
-
 export const AnsiRenderLevel = S.Literals(ansiRenderLevelValues).pipe(
   $I.annoteSchema("AnsiRenderLevel", {
     description: "ANSI rendering level used by Chalk color model builders."
@@ -518,13 +518,13 @@ export const AnsiRenderLevel = S.Literals(ansiRenderLevelValues).pipe(
  */
 export type AnsiRenderLevel = typeof AnsiRenderLevel.Type
 
+const StyleChannelKit = LiteralKit(styleChannelValues)
+
 /**
  * Foreground/background style channel selector.
  *
  * @category models
  */
-const StyleChannelKit = LiteralKit(styleChannelValues)
-
 export const StyleChannel = S.Literals(styleChannelValues).pipe(
   $I.annoteSchema("StyleChannel", {
     description: "Foreground or background ANSI style channel."

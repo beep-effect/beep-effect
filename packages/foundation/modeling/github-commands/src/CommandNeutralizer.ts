@@ -15,16 +15,12 @@ import * as A from "effect/Array"
 import { pipe } from "effect/Function"
 import * as Str from "effect/String"
 
-/** V2: after leading .NET whitespace (including U+0085, excluding U+FEFF), the line starts with `::`. */
 const V2 = /^[\t-\r \u0085\u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000]*::/
 
-/** Legacy: `##[` anywhere. */
 const LEGACY = /##\[/g
 
-/** The runner's line breaks: it splits at a lone CR as well as at LF and CRLF. */
 const LINE_BREAK = /\r\n|\r|\n/
 
-/** U+200B, written by code point so the source carries no invisible character. */
 const ZERO_WIDTH_SPACE = String.fromCodePoint(0x200b)
 
 const neutralize = (line: string): string => {
@@ -41,7 +37,7 @@ const neutralize = (line: string): string => {
  * (`actions/runner`, `src/Runner.Common/ActionCommand.cs` and `src/Runner.Worker/ActionCommandManager.cs`, where
  * `TryProcessCommand` tries `TryParseV2` and then `TryParse`):
  *
- * - **V2** (`TryParseV2`): `message.TrimStart()` with .NET's whitespace, which includes U+0085, then
+ * - **V2** (`TryParseV2`): `message.TrimStart()` with .NET's whitespace, which includes U+0085 and excludes U+FEFF, then
  *   `StartsWith("::")`. A line like that gets a zero-width space (U+200B) in front of it, which .NET does not count
  *   as whitespace, so it no longer starts with `::`.
  * - **Legacy** (`TryParse`): `message.IndexOf("##[")`, so `##[` is a command WHEREVER it occurs in the line, not only

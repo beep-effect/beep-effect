@@ -251,20 +251,6 @@ const renderExtendedMonochromeAnsi256 = (red: number): number =>
 
 const renderMonochromeAnsi256 = (red: number): number => (red < 8 ? 16 : renderExtendedMonochromeAnsi256(red))
 
-/**
- * Convert RGB channel values to an ANSI 256 color index.
- *
- * **Example** (Convert RGB to ANSI 256)
- *
- * ```ts
- * import { rgbToAnsi256 } from "./AnsiStyles.ts"
- *
- * const index = rgbToAnsi256(255, 0, 0)
- * console.log(index)
- * ```
- *
- * @category utilities
- */
 class BlueChannelOptionsModel extends S.Opaque<BlueChannelOptionsModel, { readonly brand: unique symbol }>()(
   S.Struct({
     blue: S.Int.check(S.isGreaterThanOrEqualTo(0), S.isLessThanOrEqualTo(255))
@@ -277,6 +263,20 @@ class BlueChannelOptionsModel extends S.Opaque<BlueChannelOptionsModel, { readon
 
 type BlueChannelOptions = typeof BlueChannelOptionsModel.Encoded
 
+/**
+ * Convert RGB channel values to an ANSI 256 color index.
+ *
+ * **Example** (Convert RGB to ANSI 256)
+ *
+ * ```ts
+ * import { rgbToAnsi256 } from "./AnsiStyles.ts"
+ *
+ * const index = rgbToAnsi256(255, 0, { blue: 0 })
+ * console.log(index)
+ * ```
+ *
+ * @category utilities
+ */
 export const rgbToAnsi256: {
   (red: number, green: number, options: BlueChannelOptions): number
   (green: number, options: BlueChannelOptions): (red: number) => number

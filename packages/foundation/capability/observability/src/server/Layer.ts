@@ -91,8 +91,7 @@ export const layerLocalLgtmServer: {
         }).pipe(Layer.provide(options?.otlpSerialization ?? OtlpSerialization.layerProtobuf))
       : Layer.empty
 
-    // DevTools wraps the tracer it finds while building, so OTLP must sit
-    // underneath it; as mergeAll siblings DevTools replaced the OTLP tracer.
+    // hazard: DevTools must wrap the OTLP tracer. Sibling layers would replace it.
     const tracingLayer = config.devtoolsEnabled
       ? layerFilteredDevTools(
           LayerFilteredDevToolsOptions.make({
