@@ -7,11 +7,19 @@
  * @since 0.0.0
  */
 
+import * as O from "effect/Option"
+
+import "./NativeAddon.install.ts"
+
+type BundleFlags = {
+  readonly bundleDir: O.Option<string>
+  readonly corpusRoot: O.Option<string>
+}
+
 import * as Bool from "effect/Boolean"
 import * as Config from "effect/Config"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
-import * as O from "effect/Option"
 import * as Command from "effect/cli/Command"
 import * as Flag from "effect/cli/Flag"
 
@@ -26,7 +34,6 @@ import {
   runPracticeKgMcpSelfCheck
 } from "./runtime/index.ts"
 
-import "./NativeAddon.install.ts"
 import "../../../node_modules/@electric-sql/pglite/dist/initdb.wasm" with { type: "file" }
 import "../../../node_modules/@electric-sql/pglite/dist/pglite.data" with { type: "file" }
 import "../../../node_modules/@electric-sql/pglite/dist/pglite.wasm" with { type: "file" }
@@ -38,11 +45,6 @@ const selfCheck = Flag.Boolean("self-check").pipe(
   Flag.withDescription("Open the bundle, print one JSON line describing it, and exit without serving MCP."),
   Flag.withDefault(false)
 )
-
-type BundleFlags = {
-  readonly bundleDir: O.Option<string>
-  readonly corpusRoot: O.Option<string>
-}
 
 const resolveBundle = Effect.fnUntraced(function* (flags: BundleFlags) {
   const configuredBundleDir = yield* Config.option(Config.String("PRACTICE_KG_BUNDLE_DIR"))
