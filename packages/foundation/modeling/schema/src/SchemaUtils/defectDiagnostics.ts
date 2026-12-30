@@ -32,6 +32,10 @@ const errorMessage: (cause: unknown) => O.Option<string> = flow(
  * {@link defectDiagnostics}. A missing key decodes to `None`, and the
  * constructor defaults it to `None`.
  *
+ * - `description` — Field description attached to the property key.
+ *
+ * Returns the optional message field schema.
+ *
  * **Example** (Declare an optional message field)
  *
  * ```ts import.meta.vitest name="Default the message field to none"
@@ -42,10 +46,6 @@ const errorMessage: (cause: unknown) => O.Option<string> = flow(
  * const Failure = S.Struct({ message: optionalDefectMessage("Message of the failure.") })
  * O.isNone(Failure.make({}).message) // => true
  * ```
- *
- * - `description` — Field description attached to the property key.
- *
- * Returns the optional message field schema.
  *
  * @category utilities
  */
@@ -92,6 +92,10 @@ export class DefectDiagnostics extends S.Opaque<DefectDiagnostics, { readonly br
  * `cause` is the failure itself when one was supplied. `message` is the
  * failure's message when it is an `Error` with a non-empty message.
  *
+ * - `cause` — The failure to inspect, or `undefined` when there was none.
+ *
+ * Returns the optional cause and message of the failure.
+ *
  * **Example** (Read the diagnostics of a thrown error)
  *
  * ```ts import.meta.vitest name="Extract the message of an Error"
@@ -101,10 +105,6 @@ export class DefectDiagnostics extends S.Opaque<DefectDiagnostics, { readonly br
  * O.getOrUndefined(defectDiagnostics(new Error("disk full")).message) // => "disk full"
  * O.isNone(defectDiagnostics(undefined).cause) // => true
  * ```
- *
- * - `cause` — The failure to inspect, or `undefined` when there was none.
- *
- * Returns the optional cause and message of the failure.
  *
  * @category utilities
  */

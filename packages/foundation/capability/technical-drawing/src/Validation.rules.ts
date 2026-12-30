@@ -424,6 +424,9 @@ const flooredMm = (mm: number): string => `${Math.floor(mm * 1000 + 1e-9) / 1000
  * hair under the least spacing never prints as the spacing itself (0.6997
  * would print as 0.70 under a 0.7 rule).
  *
+ * Supply the page number, every line the sheet draws in mm, and the validation options.
+ * The result contains at most one `outline-spacing` finding for the page.
+ *
  * **Example** (A board edge drawn 0.34 mm apart)
  *
  * ```ts
@@ -437,8 +440,6 @@ const flooredMm = (mm: number): string => `${Math.floor(mm * 1000 + 1e-9) / 1000
  * console.log(outlineSpacingFindings({ page: 2, segmentsMm, options }).map((f) => f.code)) // ["outline-spacing"]
  * ```
  *
- * Supply the page number, every line the sheet draws in mm, and the validation options.
- * The result contains at most one `outline-spacing` finding for the page.
  * @category validation
  */
 export const outlineSpacingFindings = (input: {
@@ -496,6 +497,9 @@ const skippedStretchFindings = (page: number, coverage: ShadingCoverage): Readon
  * reported as a `shading-skipped-stretch` only when the engine measured room
  * for a band there: legible chords at least 3.4 minimum pitches across.
  *
+ * Supply the page number and the view's shading coverage.
+ * The result contains the page's lost-face, lost-stretch, and skipped-stretch findings.
+ *
  * **Example** (One lost face on page 2)
  *
  * ```ts
@@ -520,8 +524,6 @@ const skippedStretchFindings = (page: number, coverage: ShadingCoverage): Readon
  * console.log(shadingCoverageFindings({ page: 3, coverage }).map((f) => f.code)) // ["shading-skipped-stretch"]
  * ```
  *
- * Supply the page number and the view's shading coverage.
- * The result contains the page's lost-face, lost-stretch, and skipped-stretch findings.
  * @category utilities
  */
 export const shadingCoverageFindings = (input: {

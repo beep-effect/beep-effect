@@ -706,6 +706,11 @@ const movesOf = (segments: ReadonlyArray<Segment2>, shifts: ReadonlyArray<Point>
  * `minSpacing` can print a hair under it once coordinates are rounded, so a
  * caller holding a printed spacing asks for a small margin more.
  *
+ * Supply the outline segments, the broken lines drawn with them, the emphasis lines drawn over them, the
+ * spacing, overlap and coincidence thresholds, and the step the coordinates are rounded to (`quantum`, default 0),
+ * all in the segments' units.
+ * The result contains the separated segments, broken lines and emphasis lines, and the distance each line moved.
+ *
  * **Example** (A board edge drawn 0.34 apart opens to 0.7)
  *
  * ```ts
@@ -720,10 +725,6 @@ const movesOf = (segments: ReadonlyArray<Segment2>, shifts: ReadonlyArray<Point>
  * console.log(result.segments[1], result.moves) // [0, 0.7, 90, 0.7] [0.36]
  * ```
  *
- * Supply the outline segments, the broken lines drawn with them, the emphasis lines drawn over them, the
- * spacing, overlap and coincidence thresholds, and the step the coordinates are rounded to (`quantum`, default 0),
- * all in the segments' units.
- * The result contains the separated segments, broken lines and emphasis lines, and the distance each line moved.
  * @category utilities
  */
 export const separateCloseOutlines = (input: {
@@ -772,6 +773,9 @@ export const separateCloseOutlines = (input: {
  * are not reported. A pair {@link separateCloseOutlines} opened measures the
  * least spacing within float noise and is not reported either.
  *
+ * Supply the segments and the spacing, overlap and coincidence thresholds in their units.
+ * The result contains the closest spacing of every pair that runs too close, in the segments' units.
+ *
  * **Example** (One pair 0.34 apart)
  *
  * ```ts
@@ -786,8 +790,6 @@ export const separateCloseOutlines = (input: {
  * console.log(gaps) // [0.34]
  * ```
  *
- * Supply the segments and the spacing, overlap and coincidence thresholds in their units.
- * The result contains the closest spacing of every pair that runs too close, in the segments' units.
  * @category utilities
  */
 export const closeOutlineGaps = (input: {

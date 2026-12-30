@@ -210,6 +210,8 @@ export abstract class Fmt {
    * For a `render` or any other text a program builds by hand from data it does not control: an error message, a
    * file name, a value from the environment. Line breaks are kept, so split on them if the text must be one line.
    *
+   * - `text` — the text
+   *
    * **Example** (Sanitize untrusted output)
    *
    * ```ts
@@ -217,8 +219,6 @@ export abstract class Fmt {
    *
    * console.log(Fmt.sanitize("hello\tworld")) // hello world
    * ```
-   *
-   * - `text` — the text
    *
    * @category formatting
    */
@@ -234,6 +234,8 @@ export abstract class Fmt {
    * a policy code from an artifact. {@link Fmt.sanitize} keeps line breaks, which there would let the data start a
    * line of its own (`[yeet] …`, `::error::…`) or overwrite the current one with a carriage return.
    *
+   * - `text` — the text
+   *
    * **Example** (Keep a hostile author on one line)
    *
    * ```ts
@@ -241,8 +243,6 @@ export abstract class Fmt {
    *
    * console.log(Fmt.stripControls("mallory\r\n[yeet] approved")) // mallory[yeet] approved
    * ```
-   *
-   * - `text` — the text
    *
    * @category formatting
    */
@@ -252,6 +252,8 @@ export abstract class Fmt {
    * The display width of `text` in terminal columns: wide East Asian characters and emoji count two,
    * combining marks and ANSI escapes count none.
    *
+   * - `text` — the text to measure
+   *
    * **Example** (Measure wide characters)
    *
    * ```ts
@@ -259,8 +261,6 @@ export abstract class Fmt {
    *
    * console.log(Fmt.width("界")) // 2
    * ```
-   *
-   * - `text` — the text to measure
    *
    * @category formatting
    */
@@ -277,6 +277,10 @@ export abstract class Fmt {
    * in half. When the ellipsis cannot fit, it is omitted and the text is cut to `width`; a `width` of 0 or
    * less gives `""`.
    *
+   * - `text` — the text to truncate
+   * - `width` — the most columns the result may take
+   * - `options` — the ellipsis
+   *
    * **Example** (Fit text to three columns)
    *
    * ```ts
@@ -284,10 +288,6 @@ export abstract class Fmt {
    *
    * console.log(Fmt.truncate("hello", 3)) // he…
    * ```
-   *
-   * - `text` — the text to truncate
-   * - `width` — the most columns the result may take
-   * - `options` — the ellipsis
    *
    * @category formatting
    */
@@ -323,6 +323,8 @@ export abstract class Fmt {
    * minute, `3599999` to an hour) is written in that unit, so `1000ms`, `60s` and `60m` never appear. There is no
    * days unit. A negative or non-finite input is `0ms`.
    *
+   * - `ms` — the duration in milliseconds
+   *
    * **Example** (Format minutes and seconds)
    *
    * ```ts
@@ -330,8 +332,6 @@ export abstract class Fmt {
    *
    * console.log(Fmt.duration(63000)) // 1m 3s
    * ```
-   *
-   * - `ms` — the duration in milliseconds
    *
    * @category formatting
    */
@@ -361,6 +361,9 @@ export abstract class Fmt {
    * Rounded to `digits` decimal places (one by default) with trailing zeros dropped, so whole values print
    * without a decimal. A value that rounds to zero prints `0%`, never `-0%`. The input is not validated.
    *
+   * - `n` — the ratio, 0 to 1 (0 to 100 with `scale: 100`)
+   * - `options` — the decimal places and the scale
+   *
    * **Example** (Format a ratio)
    *
    * ```ts
@@ -368,9 +371,6 @@ export abstract class Fmt {
    *
    * console.log(Fmt.percent(0.833)) // 83.3%
    * ```
-   *
-   * - `n` — the ratio, 0 to 1 (0 to 100 with `scale: 100`)
-   * - `options` — the decimal places and the scale
    *
    * @category formatting
    */
@@ -389,6 +389,10 @@ export abstract class Fmt {
   /**
    * A count with its noun: `1 test`, `2 tests`, `0 tests`.
    *
+   * - `n` — the count
+   * - `singular` — the noun for exactly one
+   * - `plural` — the noun otherwise; `singular` with an `s` appended by default
+   *
    * **Example** (Choose an irregular plural)
    *
    * ```ts
@@ -396,10 +400,6 @@ export abstract class Fmt {
    *
    * console.log(Fmt.plural(2, "child", "children")) // 2 children
    * ```
-   *
-   * - `n` — the count
-   * - `singular` — the noun for exactly one
-   * - `plural` — the noun otherwise; `singular` with an `s` appended by default
    *
    * @category formatting
    */

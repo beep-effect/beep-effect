@@ -260,6 +260,8 @@ const isObserved = (outcome: ItemOutcome): outcome is ObservedOutcome => outcome
  * The outcomes history records for an item in its run: each attempt when
  * the runner retried it, else its outcome; warned and skipped record none.
  *
+ * Returns the item’s passed and failed outcomes in attempt order.
+ *
  * **Example** (A retried pass)
  *
  * ```ts
@@ -275,8 +277,6 @@ const isObserved = (outcome: ItemOutcome): outcome is ObservedOutcome => outcome
  * });
  * console.log(observedOutcomes(item)); // ["failed", "passed"]
  * ```
- *
- * Returns the item’s passed and failed outcomes in attempt order.
  *
  * @category utilities
  */
@@ -308,6 +308,8 @@ const outcomesByInput = (observations: ReadonlyArray<Observation>): HashMap.Hash
  * The label, the history queries and the flake-quarantine reconciliation all
  * call this function.
  *
+ * Checks every observation for an input fingerprint with both a pass and a failure.
+ *
  * **Example** (One input, two outcomes)
  *
  * ```ts
@@ -318,8 +320,6 @@ const outcomesByInput = (observations: ReadonlyArray<Observation>): HashMap.Hash
  *   Observation.make({ runId: "r1", inputFingerprint: "x", branch: "a", origin: "local", outcome, attempt, at: DateTime.makeUnsafe(0) });
  * console.log(isFlaky([on("failed", 0), on("passed", 1)])); // true
  * ```
- *
- * Checks every observation for an input fingerprint with both a pass and a failure.
  *
  * @category predicates
  */
@@ -369,6 +369,9 @@ const passedLabel = (evidence: SeriesEvidence): O.Option<HistoryLabel> =>
  * the newest observation in `L` failed, so `recovered` holds for the first
  * green run after a red alone. Warned and skipped items have no label.
  *
+ * Compare the current outcome with the current attempts, lane history and main baseline. An
+ * inconclusive comparison yields no label.
+ *
  * **Example** (A failure the lane saw pass)
  *
  * ```ts
@@ -382,9 +385,6 @@ const passedLabel = (evidence: SeriesEvidence): O.Option<HistoryLabel> =>
  * const label = classifyItem("failed", SeriesEvidence.make({ current: [], lane: [passed] }));
  * console.log(O.getOrNull(label)); // introduced-on-lane
  * ```
- *
- * Compare the current outcome with the current attempts, lane history and main baseline. An
- * inconclusive comparison yields no label.
  *
  * @category utilities
  */
@@ -457,6 +457,8 @@ export class DeltaRun extends S.Opaque<DeltaRun, { readonly brand: unique symbol
  * one (a check gate declares the package and hangs its diagnostics off their
  * files), else the item's own unit.
  *
+ * Returns the identifier of the checked unit that owns the item in this report.
+ *
  * **Example** (A diagnostic under its package)
  *
  * ```ts
@@ -479,8 +481,6 @@ export class DeltaRun extends S.Opaque<DeltaRun, { readonly brand: unique symbol
  * console.log(checkedUnitOf(report, item)); // @beep/text
  * ```
  *
- * Returns the identifier of the checked unit that owns the item in this report.
- *
  * @category utilities
  */
 export const checkedUnitOf: {
@@ -501,6 +501,8 @@ export const checkedUnitOf: {
  * those its items hang off), its failed items, each under
  * {@link checkedUnitOf}, and the items that neither passed nor failed.
  *
+ * Returns the units checked in the run along with its failed and undecided items.
+ *
  * **Example** (Read a report)
  *
  * ```ts
@@ -515,8 +517,6 @@ export const checkedUnitOf: {
  * });
  * console.log(deltaRunOf(report).failed.length); // 0
  * ```
- *
- * Returns the units checked in the run along with its failed and undecided items.
  *
  * @category constructors
  */
@@ -557,6 +557,10 @@ const failedIn = (run: DeltaRun, checked: HashSet.HashSet<string>): HashSet.Hash
  * did not fail before. Items in units only
  * one run checked are not counted, and `scopeDiffers` then says so.
  *
+ * Use the newest earlier run for the same gate, subject and branch as `previous`. Comparing it with
+ * `current` gives counts for fixed, still failing and new items and indicates whether the scopes
+ * differ.
+ *
  * **Example** (One fixed, one new)
  *
  * ```ts
@@ -567,10 +571,6 @@ const failedIn = (run: DeltaRun, checked: HashSet.HashSet<string>): HashSet.Hash
  * const delta = deltaOf(before, after);
  * console.log(delta.fixed, delta.stillFailing, delta.new); // 1 0 1
  * ```
- *
- * Use the newest earlier run for the same gate, subject and branch as `previous`. Comparing it with
- * `current` gives counts for fixed, still failing and new items and indicates whether the scopes
- * differ.
  *
  * @category utilities
  */

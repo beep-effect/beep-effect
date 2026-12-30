@@ -60,6 +60,8 @@ const DEFAULT_FALSY = HashSet.make("0", "false", "off", "no")
  * Direct calls pass both the value and specification; pass `undefined` for default semantics.
  * Calls with zero or one argument return a function accepting the env-var value.
  *
+ * Pass the environment variable value directly. The `spec` argument defaults to `"default"`.
+ *
  * **Example** (Evaluate direct and pipeable flags)
  *
  * ```ts
@@ -70,8 +72,6 @@ const DEFAULT_FALSY = HashSet.make("0", "false", "off", "no")
  * console.log(pipe("0", envIsTruthy("no-color"))) // true
  * console.log(pipe("false", envIsTruthy())) // false
  * ```
- *
- * Pass the environment variable value directly. The `spec` argument defaults to `"default"`.
  *
  * @category predicates
  */

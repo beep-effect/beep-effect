@@ -25,6 +25,11 @@ const schemaIssueToError = (cause: S.SchemaError | S.SchemaError["issue"]): S.Sc
 /**
  * Collect and validate every conformance annotation without throwing.
  *
+ * - `schema` — Schema whose public AST graph is traversed.
+ *
+ * Returns a Result containing decoded annotations in stable root-first order.
+ * Success contains only values accepted by the decoded Annotation schema.
+ *
  * **Example** (Collect a validated Result)
  *
  * ```ts import.meta.vitest name="Collect a validated Result"
@@ -35,11 +40,6 @@ const schemaIssueToError = (cause: S.SchemaError | S.SchemaError["issue"]): S.Sc
  * const result = collectAnnotationsResult(S.Array(S.String))
  * Result.isSuccess(result) && result.success.length === 0 // => true
  * ```
- *
- * - `schema` — Schema whose public AST graph is traversed.
- *
- * Returns a Result containing decoded annotations in stable root-first order.
- * Success contains only values accepted by the decoded Annotation schema.
  *
  * @category getters
  */
@@ -63,6 +63,12 @@ export const collectConformanceAnnotationsResult = (
  * Results retain the shared collector's deterministic root-first order and
  * recursive-schema cycle safety.
  *
+ * - `schema` — Schema whose public AST graph is traversed.
+ *
+ * Returns validated annotation payloads in root-first order.
+ * Throws a `SchemaError` when annotation traversal fails or a payload was attached without passing Annotation validation.
+ * Every returned value has passed the decoded Annotation schema.
+ *
  * **Example** (Collect no annotations)
  *
  * ```ts import.meta.vitest name="Collect no annotations"
@@ -71,12 +77,6 @@ export const collectConformanceAnnotationsResult = (
  *
  * collectAnnotations(S.Array(S.String)).length // => 0
  * ```
- *
- * - `schema` — Schema whose public AST graph is traversed.
- *
- * Returns validated annotation payloads in root-first order.
- * Throws a `SchemaError` when annotation traversal fails or a payload was attached without passing Annotation validation.
- * Every returned value has passed the decoded Annotation schema.
  *
  * @category getters
  */

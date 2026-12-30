@@ -327,6 +327,8 @@ const legacyInitialize = (id: number) =>
  * acquire that fixture before using its registrations. Omitting the tester
  * retains standalone registration through the default Effect Vitest methods.
  *
+ * Pass the host registrations and protocol probes in `host`.
+ *
  * **Example** (Register under a public fixture scope)
  * ```ts
  * import { conformance2026, type ConformanceHost } from "@beep/mcp-kit/test/Conformance"
@@ -339,8 +341,6 @@ const legacyInitialize = (id: number) =>
  *   it.layer(fixture)((scopedIt) => conformance2026({ ...host, tester: scopedIt }))
  * }
  * ```
- *
- * Pass the host registrations and protocol probes in `host`.
  *
  * @category testing
  */

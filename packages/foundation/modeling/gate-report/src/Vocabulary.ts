@@ -96,6 +96,8 @@ const reasonOrder: Order.Order<RunReason> = Order.mapInput(Order.Number, (reason
  * The order of {@link RunReason}'s literals. Runs folded into one report
  * keep the worst reason among them; no reason at all is `passed`.
  *
+ * Returns the worst reason across the combined runs, or `passed` for an empty collection.
+ *
  * **Example** (Keep the worse reason)
  *
  * ```ts
@@ -104,8 +106,6 @@ const reasonOrder: Order.Order<RunReason> = Order.mapInput(Order.Number, (reason
  * console.log(worstReason(["failed", "errored", "passed"])); // errored
  * console.log(worstReason([])); // passed
  * ```
- *
- * Returns the worst reason across the combined runs, or `passed` for an empty collection.
  *
  * @category domain-logic
  */
