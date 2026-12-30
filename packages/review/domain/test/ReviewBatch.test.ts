@@ -13,6 +13,7 @@ import * as Explore from "@alchemy.run/domain/Explore"
 import * as Prove from "@alchemy.run/domain/Prove"
 
 import {
+  BatchAlreadyLocked,
   BatchLocked,
   Judgment,
   LockBatch,
@@ -41,6 +42,62 @@ const judgment = (itemId: string, at: number, batchId = "A") =>
 const lock = LockBatch.make({ batchId: "A", lockedAt: 400 })
 const record = (itemId: string, at: number, batchId = "A") =>
   RecordVerdict.make({ judgment: judgment(itemId, at, batchId) })
+
+const lockTrace = S.Tuple([RecordVerdict, LockBatch, RecordVerdict])
+const lockSchedule = lockTrace.make([record("x", 300), lock, record("x", 500)])
+const sameSchedule = S.toEquivalence(lockTrace)
+const decodeSchedule = S.decodeUnknownEffect(
+  S.fromJsonString(lockTrace.check(S.makeFilter((steps) => sameSchedule(steps, lockSchedule)))),
+  { onExcessProperty: "error" }
+)
+const encodeSchedule = S.encodeEffect(S.fromJsonString(S.Array(S.Union([RecordVerdict, LockBatch]))))
+
+it.effect("replays the exact verdict, lock and refused verdict on a fresh ReviewBatch", ({ task }) =>
+  Effect.gen(function* () {
+    const trace = yield* encodeSchedule(lockSchedule)
+    const commands = yield* decodeSchedule(trace)
+    const [opening, locking, late] = commands
+    const client = yield* makeClient
+    const ref = ReviewBatch.ref("A")
+    const recorded = yield* client.send(opening)
+    expect(recorded.events).toEqual([VerdictRecorded.make({ judgment: judgment("x", 300), revision: 1 })])
+    const locked = yield* client.send(locking)
+    expect(locked.events).toEqual([BatchLocked.make({ judgment: judgment("x", 300), revision: 2, lockedAt: 400 })])
+    const before = yield* client.get(ref)
+    const result = yield* Effect.result(client.send(late))
+    const after = yield* client.get(ref)
+    Object.assign(task.meta, {
+      lockReplay: {
+        trace: yield* S.encodeEffect(lockTrace)(commands),
+        outcome: R.match(result, {
+          onFailure: (error) => error._tag,
+          onSuccess: ({ events }) => A.map(events, (event) => event._tag)
+        })
+      }
+    })
+    expect(result).toEqual(R.fail(BatchAlreadyLocked.make({ batchId: "A", lockedAt: 400 })))
+    expect(after).toEqual(before)
+  })
+)
+
+it.effect("rejects a shortened, reordered or altered lock counterexample before replay", () =>
+  Effect.gen(function* () {
+    const [opening, locking, late] = lockSchedule
+    for (const steps of [
+      [opening, locking],
+      [opening, late, locking],
+      [locking, opening, late],
+      [opening, locking, late, late],
+      [late, locking, opening],
+      [opening, locking, record("x", 500, "B")],
+      [opening, locking, record("x", 501)]
+    ]) {
+      const trace = yield* encodeSchedule(steps)
+      const result = yield* Effect.result(decodeSchedule(trace))
+      expect(R.isFailure(result)).toBe(true)
+    }
+  })
+)
 
 it.effect("an empty batch refuses a lock and revisions stay local to the item and sitting", () =>
   Effect.gen(function* () {

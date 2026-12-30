@@ -136,6 +136,24 @@ const nativeBatch = (model: string, standing: string) =>
   })
 const strictEvidence = (schema: S.ConstraintDecoder<unknown, never>) =>
   S.decodeUnknownOption(schema, { onExcessProperty: "error" })
+const replayVerdict = (recordedAt: 300 | 500) =>
+  S.TaggedStruct("RecordVerdict", {
+    judgment: S.Struct({
+      batchId: S.Literal("A"),
+      itemId: S.Literal("x"),
+      verdict: S.Literal("right"),
+      note: S.Literal("x"),
+      recordedAt: S.Literal(recordedAt)
+    })
+  })
+const LockReplay = S.Struct({
+  trace: S.Tuple([
+    replayVerdict(300),
+    S.TaggedStruct("LockBatch", { batchId: S.Literal("A"), lockedAt: S.Literal(400) }),
+    replayVerdict(500)
+  ]),
+  outcome: S.Literal("BatchAlreadyLocked")
+})
 const nightlyBounds = {
   depth: S.Literal(5),
   complete: S.Literal(5),
@@ -245,6 +263,10 @@ const modelObligations = [
     owner: "@beep/review-domain",
     file: "packages/review/domain/test/ReviewBatch.test.ts",
     checks: [
+      {
+        title: "replays the exact verdict, lock and refused verdict on a fresh ReviewBatch",
+        decodeEvidence: strictEvidence(S.Struct({ lockReplay: LockReplay }))
+      },
       {
         title: "proves revision maxima and safe allocation with one prior counter",
         decodeEvidence: strictEvidence(

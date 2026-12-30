@@ -106,6 +106,7 @@ export const ModelEvidence = S.Struct({
   modelSearch: S.optionalKey(S.Json),
   modelProof: S.optionalKey(S.Json),
   modelCounterexample: S.optionalKey(S.Json),
+  lockReplay: S.optionalKey(S.Json),
   modelNative: S.optionalKey(S.Json)
 })
 
