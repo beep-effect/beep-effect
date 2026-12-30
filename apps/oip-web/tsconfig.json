@@ -254,7 +254,7 @@
     "paths": {
       "@/*": ["./src/*"],
       "@beep/ui": ["../../packages/foundation/ui-system/ui/src/index.ts"],
-      "@beep/ui/*": ["../../packages/foundation/ui-system/ui/src/*"]
+      "@beep/ui/components": ["../../packages/foundation/ui-system/ui/src/components"]
     },
     "outDir": "dist",
     "rootDir": "../.."
