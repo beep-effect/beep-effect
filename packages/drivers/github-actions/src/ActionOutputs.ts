@@ -17,11 +17,11 @@ import * as S from "effect/Schema"
 
 import { CommandNeutralizer } from "@beep/github-commands/CommandNeutralizer"
 import { WorkflowCommand } from "@beep/github-commands/WorkflowCommand"
-import { $GithubActionsId } from "@beep/identity/packages"
 import * as O from "@beep/utils/Option"
 import { unstubbed } from "@beep/utils/TestDouble"
 
 import { ActionEnvironment } from "./ActionEnvironment.ts"
+import { $GithubActionsId } from "./internal/GithubActionsId.ts"
 import { isWindowsRunner } from "./internal/runner.ts"
 import { heredocBlock, isUsableName } from "./internal/runnerFile.ts"
 

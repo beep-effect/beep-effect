@@ -14,6 +14,9 @@ export default mergeConfig(
   defineConfig({
     resolve: {
       alias: {
+        "@beep/github-actions/internal/GithubActionsId": NodeURL.fileURLToPath(
+          new URL("./src/internal/GithubActionsId.ts", import.meta.url)
+        ),
         "@beep/github-actions/internal/runner": NodeURL.fileURLToPath(
           new URL("./src/internal/runner.ts", import.meta.url)
         ),

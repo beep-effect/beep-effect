@@ -19,7 +19,7 @@ import * as S from "effect/Schema"
 import type { PaginatingEndpoints } from "@octokit/plugin-paginate-rest"
 import type { Endpoints, RequestHeaders } from "@octokit/types"
 
-import { $GithubId } from "@beep/identity/packages"
+import { $GithubId } from "./internal/GithubId.ts"
 
 const $I = $GithubId.create("Rest")
 

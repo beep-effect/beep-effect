@@ -19,8 +19,9 @@ import * as Random from "effect/Random"
 import * as Schedule from "effect/Schedule"
 import * as S from "effect/Schema"
 
-import { $GithubId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
+
+import { $GithubId } from "./internal/GithubId.ts"
 
 const $I = $GithubId.create("Resilience")
 

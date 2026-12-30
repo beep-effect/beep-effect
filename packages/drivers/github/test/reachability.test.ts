@@ -135,7 +135,7 @@ describe("bundle reachability: the tree-shaking invariant over the runtime impor
         const reachableFrom5 = yield* reachableFrom("Rest.ts")
         assert.deepStrictEqual(
           sorted(reachableFrom5),
-          ["@beep/identity/packages", "effect"],
+          ["@beep/identity/Root", "effect"],
           "@octokit/types and the paginate route map ship no JavaScript, so typing every endpoint is free"
         )
       })
@@ -146,13 +146,13 @@ describe("bundle reachability: the tree-shaking invariant over the runtime impor
         const reachableFrom6 = yield* reachableFrom("Resilience.ts")
         assert.deepStrictEqual(
           sorted(reachableFrom6),
-          ["@beep/identity/packages", "@beep/schema/LiteralKit", "effect"],
+          ["@beep/identity/Root", "@beep/schema/LiteralKit", "effect"],
           "Resilience.ts"
         )
         const reachableFrom7 = yield* reachableFrom("GraphQL.ts")
         assert.deepStrictEqual(
           sorted(reachableFrom7),
-          ["@beep/identity/packages", "@beep/utils/Option", "effect"],
+          ["@beep/identity/Root", "@beep/utils/Option", "effect"],
           "GraphQL.ts"
         )
       })

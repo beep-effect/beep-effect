@@ -22,7 +22,7 @@ import * as Result from "effect/Result"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $GithubId } from "@beep/identity/packages"
+import { $GithubId } from "./internal/GithubId.ts"
 
 const UnknownJson = S.fromJsonString(S.Unknown)
 

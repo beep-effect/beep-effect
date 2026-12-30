@@ -15,9 +15,10 @@ import * as Effect from "effect/Effect"
 import { dual } from "effect/Function"
 import * as S from "effect/Schema"
 
-import { $DuckdbId } from "@beep/identity/packages"
 import { LiteralKit, SchemaUtils } from "@beep/schema"
 import { O, P } from "@beep/utils"
+
+import { $DuckdbId } from "./internal/DuckdbId.ts"
 
 const $I = $DuckdbId.create("DuckDb.errors")
 const DuckDbDefect = S.Defect({ includeStack: true }).pipe(S.overrideToEquivalence(SchemaUtils.alwaysEquivalent))
