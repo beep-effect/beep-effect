@@ -1,6 +1,6 @@
-# Workspace changes through #4184
+# Workspace changes through #4186
 
-At `490cc63977e`, all 65 [baseline workspaces](inventory/workspaces.tsv)
+At `da1a6479295`, all 65 [baseline workspaces](inventory/workspaces.tsv)
 from `f5b5c814efa` still have the same manifest names and directories.
 Nine additional workspaces bring the total to 74. The 235 original
 non-development dependency pairs remain. The [37 additions](workspace-changes.tsv)
@@ -34,6 +34,14 @@ The service still builds `makeReviewFilesLayer` in `Serve.ts` and
 `packages/law-practice/server/src/ReviewFiles/ReviewFiles.layer.ts`.
 The Review Host tests therefore establish synthetic recovery separately
 from application writer selection.
+
+In Practice Service, `src/hub/Layer.ts` routes `review_record_verdict` and
+`review_lock_batch` through `ReviewHubLive` to `ReviewQueueLive`. In the
+law-practice use cases, `ReviewHub.service.ts` forwards both operations to
+the queue. Both commands in `ReviewQueue.service.ts` read the existing rows
+and append through the same `VerdictLog`. The service caches its store
+layer in `Serve.ts`. This shares a store within the process and provides
+no evidence of fencing across processes.
 
 Intake Domain uses the Intake contract in `Docket/MessageStatus.query.ts`
 and `Docket/Docket.state.ts`. Practice Service provides the Review
