@@ -46,7 +46,12 @@
     "effect": "catalog:"
   },
   "devDependencies": {
+    "@beep/review-domain": "workspace:^",
+    "@beep/review-host": "workspace:^",
+    "@beep/sqlite": "workspace:^",
     "@beep/test-runner": "workspace:^",
+    "@effect/platform-node": "catalog:",
+    "@effect/sql-sqlite-node": "catalog:",
     "@effect/vitest": "catalog:",
     "@types/node": "catalog:",
     "typescript": "catalog:"
