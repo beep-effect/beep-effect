@@ -628,6 +628,13 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
               "An editor package"
             ])
 
+            const output = A.join(A.map(yield* TestConsole.logLines, String), "\n")
+            expect(output).toContain(
+              "Check @beep/example-domain against packages/tooling/tool/cli/test/fixtures/runtime-obligations.json"
+            )
+            expect(output).toContain(
+              'bun run --cwd packages/tooling/tool/cli test test/ci-coverage.test.ts -t "pins the workspace unit and coverage runtime obligations"'
+            )
             const readJsonFile7 = yield* readJsonFile(path.join(rootDir, "package.json"))
             const rootPackage = yield* decodeRootPackage(readJsonFile7)
             expect(rootPackage.workspaces).toEqual(["packages/foundation/*/*", "packages/example-domain"])
@@ -742,6 +749,9 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
             const logLines29 = yield* TestConsole.logLines
             const dryRunOutput = A.join(A.map(logLines29, String), "\n")
             expect(dryRunOutput).toContain('[dry-run] Retired name: reusing "@beep/probe" (--reuse-retired-name)')
+            expect(dryRunOutput).toContain(
+              "[dry-run] After creation: Check @beep/probe against packages/tooling/tool/cli/test/fixtures/runtime-obligations.json"
+            )
 
             const afterDryRun = yield* fs.readFileString(path.join(rootDir, RETIRED_REGISTRY_PATH))
             expect(afterDryRun).toContain("@beep/probe")
