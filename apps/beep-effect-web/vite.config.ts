@@ -18,7 +18,16 @@ const generatedRouteTreeOutsideSrc = "../generated/routeTree.gen.ts"
  */
 export default defineConfig({
   clearScreen: false,
-  plugins: [tanstackStart({ router: { generatedRouteTree: generatedRouteTreeOutsideSrc } }), react()],
+  plugins: [
+    tanstackStart({
+      router: {
+        generatedRouteTree: generatedRouteTreeOutsideSrc,
+        routeTreeFileHeader: [],
+        routeTreeFileFooter: ["export type { createStart }"]
+      }
+    }),
+    react()
+  ],
   resolve: {
     alias: {
       "@": NodeURL.fileURLToPath(new URL("./src", import.meta.url))

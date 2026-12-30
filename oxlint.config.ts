@@ -363,10 +363,13 @@ const config: OxlintConfig = {
       rules: { "beep/no-comments": "warn" }
     },
     {
+      files: ["apps/beep-effect-web/generated/routeTree.gen.ts"],
+      rules: { "typescript/no-explicit-any": "off" }
+    },
+    {
       files: ["**/.claude/**", "**/generated/**", "**/*.gen.*"],
       rules: {
         "beep/no-comments": "off",
-        "beep/no-inline-suppression": "off",
         "beep/no-js-extension-imports": "off",
         "beep/no-opaque-instance-fields": "off",
         "beep/no-manual-effect-runtime-in-tests": "off",

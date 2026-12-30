@@ -184,3 +184,10 @@ CLI Kit tests resolved the seven helper imports, but the example compiler
 reported TS2307 on all seven. Its package-local source alias resolves those
 examples without extending the published export map. Check both compilers
 when closing an export path.
+
+## 2026-12-30 · Check generated route types without blanket disables
+
+Removing the default TanStack header exposed TS6196 for the generated
+`createStart` import in `bun run beep:check` and a generated `as any` in
+Oxlint. Exercise regeneration, type checking and lint together when changing
+router versions. A build alone succeeded with the unused import.
