@@ -33,7 +33,6 @@ const $I = $GateReportId.create("CauseFold")
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class CauseFoldRule extends S.Opaque<CauseFoldRule, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -59,7 +58,6 @@ export class CauseFoldRule extends S.Opaque<CauseFoldRule, { readonly brand: uni
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const FoldFixes = S.Record(S.String, Text).pipe(
   $I.annoteSchema("FoldFixes", {
@@ -69,7 +67,6 @@ export const FoldFixes = S.Record(S.String, Text).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type FoldFixes = typeof FoldFixes.Type
 
@@ -92,7 +89,6 @@ export type FoldFixes = typeof FoldFixes.Type
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const defaultCauseFolds: A.NonEmptyReadonlyArray<CauseFoldRule> = [
   CauseFoldRule.make({
@@ -111,7 +107,6 @@ export const defaultCauseFolds: A.NonEmptyReadonlyArray<CauseFoldRule> = [
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class FoldResult extends S.Opaque<FoldResult, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -136,7 +131,6 @@ export class FoldResult extends S.Opaque<FoldResult, { readonly brand: unique sy
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class FoldInput extends S.Opaque<FoldInput, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -168,7 +162,6 @@ export class FoldInput extends S.Opaque<FoldInput, { readonly brand: unique symb
  * ```
  *
  * @category folding
- * @since 0.0.0
  */
 export const foldCauses = (input: FoldInput): FoldResult => {
   const ruled = (item: Item) => O.exists(item.code, (code) => A.some(input.rules, (rule) => rule.code === code))

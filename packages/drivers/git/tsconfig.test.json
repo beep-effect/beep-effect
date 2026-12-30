@@ -11,20 +11,16 @@
     "outDir": "dist-test",
     "rootDir": ".",
     "sourceMap": false,
-    "types": ["node", "bun-types"]
+    "types": ["node", "bun-types"],
+    "paths": {
+      "@beep/git/internal/parsers": ["./src/internal/parsers.ts"],
+      "@beep/git/internal/run": ["./src/internal/run.ts"]
+    }
   },
   "references": [
-    {
-      "path": "../../foundation/modeling/identity/tsconfig.json"
-    },
-    {
-      "path": "../../foundation/modeling/schema/tsconfig.json"
-    },
-    {
-      "path": "../../foundation/modeling/utils/tsconfig.json"
-    },
-    {
-      "path": "../../tooling/test-kit/test-runner/tsconfig.json"
-    }
+    { "path": "../../foundation/modeling/identity/tsconfig.json" },
+    { "path": "../../foundation/modeling/schema/tsconfig.json" },
+    { "path": "../../foundation/modeling/utils/tsconfig.json" },
+    { "path": "../../tooling/test-kit/test-runner/tsconfig.json" }
   ]
 }

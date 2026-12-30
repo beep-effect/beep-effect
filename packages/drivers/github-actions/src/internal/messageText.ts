@@ -1,6 +1,8 @@
-// Message fragments for the package's tagged errors: an optional field reads
-// as nothing when it is absent and as `<prefix><value><closing>` when it is
-// present, spelled once so every `message` getter composes the same way.
+/**
+ * Message fragments for optional fields in tagged errors.
+ *
+ * @packageDocumentation
+ */
 
 import * as S from "effect/Schema"
 
@@ -11,9 +13,7 @@ const $I = $GithubActionsId.create("internal/messageText")
 /**
  * How a present value is framed: the text before it and, optionally, after it.
  *
- * @internal
  * @category models
- * @since 0.0.0
  */
 export class Frame extends S.Opaque<Frame, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -25,16 +25,13 @@ export class Frame extends S.Opaque<Frame, { readonly brand: unique symbol }>()(
 ) {}
 
 /**
- * @internal
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace Frame {
   /**
    * The plain object a {@link Frame} decodes from and encodes to.
    *
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof Frame.Encoded
 }
@@ -53,9 +50,7 @@ export declare namespace Frame {
  * console.log(`refused${status(undefined)}`) // refused
  * ```
  *
- * @internal
  * @category formatting
- * @since 0.0.0
  */
 export const framed =
   ({ prefix, closing = "" }: Frame.Encoded) =>
@@ -74,8 +69,6 @@ export const framed =
  * console.log(`failed${detailText("disk full")}`) // failed: disk full
  * ```
  *
- * @internal
  * @category formatting
- * @since 0.0.0
  */
 export const detailText = framed({ prefix: ": " })

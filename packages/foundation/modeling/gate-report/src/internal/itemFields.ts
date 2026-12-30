@@ -1,7 +1,5 @@
 /**
  * The field groups the item schema is built from.
- *
- * @since 0.0.0
  */
 import * as S from "effect/Schema"
 
@@ -12,8 +10,6 @@ import { optionalSlot } from "./slots.ts"
 
 /**
  * Where an item sits: its key, its unit, its path segments and its label.
- *
- * @since 0.0.0
  */
 export const itemIdentityFields = {
   key: ItemKey,
@@ -24,8 +20,6 @@ export const itemIdentityFields = {
 
 /**
  * What an item carries beside its outcome, location and detail.
- *
- * @since 0.0.0
  */
 export const itemAnnotationFields = {
   code: optionalSlot(Text),

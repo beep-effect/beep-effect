@@ -37,9 +37,7 @@ const $I = $RuntimeEnvId.create("Audience")
  * console.log(S.is(AudienceKind)("agent")) // true
  * ```
  *
- * @public
  * @category schemas
- * @since 0.0.0
  */
 export const AudienceKind = LiteralKit(["human", "agent", "ci"]).pipe(
   $I.annoteSchema("AudienceKind", {
@@ -51,7 +49,6 @@ export const AudienceKind = LiteralKit(["human", "agent", "ci"]).pipe(
  * Identifies whether output is intended for a human, an AI agent, or CI.
  *
  * @category type-level
- * @since 0.0.0
  */
 export type AudienceKind = typeof AudienceKind.Type
 
@@ -65,7 +62,6 @@ export type AudienceKind = typeof AudienceKind.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const AudienceSource = LiteralKit(["override", "detected", "flag"]).pipe(
   $I.annoteSchema("AudienceSource", {
@@ -77,7 +73,6 @@ export const AudienceSource = LiteralKit(["override", "detected", "flag"]).pipe(
  * Identifies whether an override, detection, or a flag selected the audience.
  *
  * @category type-level
- * @since 0.0.0
  */
 export type AudienceSource = typeof AudienceSource.Type
 
@@ -92,9 +87,7 @@ const isAudienceKind = S.is(AudienceKind)
  * console.log(S.is(AudienceShape)({ kind: "agent", source: "detected" })) // true
  * ```
  *
- * @public
  * @category schemas
- * @since 0.0.0
  */
 export class AudienceShape extends S.Opaque<AudienceShape, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -128,9 +121,7 @@ export class AudienceShape extends S.Opaque<AudienceShape, { readonly brand: uni
  * console.log(S.is(AudienceOptions)({ envVar: "OKFIT_AUDIENCE" })) // true
  * ```
  *
- * @public
  * @category schemas
- * @since 0.0.0
  */
 export class AudienceOptions extends S.Opaque<AudienceOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -149,14 +140,12 @@ export class AudienceOptions extends S.Opaque<AudienceOptions, { readonly brand:
 
 /**
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace AudienceOptions {
   /**
    * The plain, unbranded options shape {@link Audience.layer} accepts, so a caller can pass an object literal.
    *
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof AudienceOptions.Encoded
 }
@@ -194,9 +183,7 @@ const overridden = Effect.fnUntraced(function* (envVar: string, detected: Audien
  * console.log(Effect.runSync(program)) // agent (detected)
  * ```
  *
- * @public
  * @category services
- * @since 0.0.0
  */
 export class Audience extends Context.Service<Audience, AudienceShape>()($I`Audience`) {
   /**
@@ -227,9 +214,9 @@ export class Audience extends Context.Service<Audience, AudienceShape>()($I`Audi
    * console.log(Effect.runSync(program)) // agent
    * ```
    *
-   * @param options - `envVar` names the override variable
+   * Use `options.envVar` to name the override variable.
+   *
    * @category layers
-   * @since 0.0.0
    */
   static layer(options?: AudienceOptions.Encoded): Layer.Layer<Audience, never, CurrentRuntimeEnv> {
     return Layer.effect(
@@ -265,10 +252,10 @@ export class Audience extends Context.Service<Audience, AudienceShape>()($I`Audi
    * console.log(Effect.runSync(program)) // flag
    * ```
    *
-   * @param kind - the audience to fix
-   * @param source - what decided it: `override` (the default), `detected`, or `flag`
+   * Fix the audience with `kind`. The `source` defaults to `override` and also accepts `detected` or
+   * `flag`.
+   *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layerTest: {
     (kind: AudienceKind, source?: AudienceSource): Layer.Layer<Audience>
@@ -291,9 +278,9 @@ export class Audience extends Context.Service<Audience, AudienceShape>()($I`Audi
    * console.log(Audience.detect(env)) // agent
    * ```
    *
-   * @param env - the runtime snapshot to decide from
+   * Pass the runtime snapshot as `env`.
+   *
    * @category utilities
-   * @since 0.0.0
    */
   static readonly detect = (env: RuntimeEnv): AudienceKind =>
     O.isSome(env.agent) ? "agent" : O.isSome(env.ci) ? "ci" : "human"

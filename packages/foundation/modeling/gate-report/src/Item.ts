@@ -28,7 +28,6 @@ const $I = $GateReportId.create("Item")
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class Location extends S.Opaque<Location, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -64,7 +63,6 @@ export class Location extends S.Opaque<Location, { readonly brand: unique symbol
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class ItemDetail extends S.Opaque<ItemDetail, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -103,7 +101,6 @@ export class ItemDetail extends S.Opaque<ItemDetail, { readonly brand: unique sy
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class Item extends S.Opaque<Item, { readonly brand: unique symbol }>()(
   S.Struct({

@@ -84,7 +84,6 @@ const StreamEnvFields = {
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class StreamEnv extends S.Opaque<StreamEnv, { readonly brand: unique symbol }>()(
   S.Struct(StreamEnvFields).pipe(
@@ -98,7 +97,6 @@ export class StreamEnv extends S.Opaque<StreamEnv, { readonly brand: unique symb
  * The options {@link TerminalEnv.layer} takes.
  *
  * @category models
- * @since 0.0.0
  */
 export interface TerminalEnvOptions {
   /** Overrides the stderr TTY check; `Stdio` reports only stdout, so stderr mirrors stdout when this is omitted. */
@@ -121,7 +119,6 @@ const PartialStreamEnv = S.Struct(Struct.map(StreamEnvFields, S.optionalKey)).pi
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class TerminalEnvTestOptions extends S.Opaque<TerminalEnvTestOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -146,14 +143,12 @@ export class TerminalEnvTestOptions extends S.Opaque<TerminalEnvTestOptions, { r
 
 /**
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace TerminalEnvTestOptions {
   /**
    * The plain, unbranded options shape {@link TerminalEnv.layerTest} accepts, so a caller can pass an object literal.
    *
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof TerminalEnvTestOptions.Encoded
 }
@@ -174,7 +169,6 @@ export declare namespace TerminalEnvTestOptions {
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class TerminalSnapshot extends S.Opaque<TerminalSnapshot, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -207,7 +201,6 @@ export class TerminalSnapshot extends S.Opaque<TerminalSnapshot, { readonly bran
  * `fallback`, which defaults to 80).
  *
  * @category models
- * @since 0.0.0
  */
 export type TerminalEnvShape = TerminalSnapshot & {
   readonly width: (fallback?: number) => number
@@ -269,9 +262,7 @@ const quiet = { isTerminal: false, color: "none", hyperlinks: false, columns: O.
  * console.log(Effect.runSync(program)) // 256, 100
  * ```
  *
- * @public
  * @category services
- * @since 0.0.0
  */
 export class TerminalEnv extends Context.Service<TerminalEnv, TerminalEnvShape>()($I`TerminalEnv`) {
   /**
@@ -292,9 +283,9 @@ export class TerminalEnv extends Context.Service<TerminalEnv, TerminalEnvShape>(
    * console.log(Effect.isEffect(program)) // true
    * ```
    *
-   * @param options - `stderrIsTerminal` overrides the stderr TTY check
+   * Set `options.stderrIsTerminal` to override the stderr terminal check.
+   *
    * @category layers
-   * @since 0.0.0
    */
   static layer(options?: TerminalEnvOptions): Layer.Layer<TerminalEnv, never, Stdio.Stdio | Terminal.Terminal> {
     return Layer.effect(
@@ -332,9 +323,9 @@ export class TerminalEnv extends Context.Service<TerminalEnv, TerminalEnvShape>(
    * console.log(Effect.isEffect(program)) // true
    * ```
    *
-   * @param options - `stderrIsTerminal` overrides the stderr TTY check
+   * Set `options.stderrIsTerminal` to override the stderr terminal check.
+   *
    * @category layers
-   * @since 0.0.0
    */
   static layerStdio(options?: TerminalEnvOptions): Layer.Layer<TerminalEnv, never, Stdio.Stdio> {
     return Layer.effect(TerminalEnv, snapshot(options, O.none()))
@@ -355,9 +346,10 @@ export class TerminalEnv extends Context.Service<TerminalEnv, TerminalEnvShape>(
    * console.log(Effect.runSync(program)) // 80
    * ```
    *
-   * @param partial - the fields to set; `stdout` and `stderr` are merged over the quiet stream
+   * Pass the fields to set in `partial`. Both `stdout` and `stderr` inherit unspecified fields from the
+   * quiet stream.
+   *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layerTest = (partial?: TerminalEnvTestOptions.Encoded): Layer.Layer<TerminalEnv> => {
     const stdout = StreamEnv.make({ ...quiet, ...partial?.stdout })
@@ -390,9 +382,9 @@ export class TerminalEnv extends Context.Service<TerminalEnv, TerminalEnvShape>(
    * console.log(Effect.isEffect(program)) // true
    * ```
    *
-   * @param _stream - the stream to decide for; only `stdout` is available, since `Stdio` reports no other
+   * Only `stdout` is available for `_stream` because `Stdio` reports no other stream.
+   *
    * @category utilities
-   * @since 0.0.0
    */
   static readonly colorLevel = Effect.fn("TerminalEnv.colorLevel")(function* (
     _stream: "stdout"

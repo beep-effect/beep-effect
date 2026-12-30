@@ -28,7 +28,6 @@ const $I = $GateReportId.create("StrayOutput")
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class StrayOutputSample extends S.Opaque<StrayOutputSample, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -54,7 +53,6 @@ export class StrayOutputSample extends S.Opaque<StrayOutputSample, { readonly br
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class StrayOutput extends S.Opaque<StrayOutput, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -90,7 +88,6 @@ const streamsOf = (stray: StrayOutput): string =>
  * ```
  *
  * @category formatting
- * @since 0.0.0
  */
 export const strayOutputNote = (stray: StrayOutput): ReadonlyArray<string> => {
   const shown = A.take(stray.samples, MAX_NOTE_SAMPLES)

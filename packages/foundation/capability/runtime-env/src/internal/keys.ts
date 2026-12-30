@@ -29,6 +29,5 @@ import { terminalKeys } from "./osc8/detect.ts"
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const allKeys: ReadonlyArray<string> = A.dedupe([...agentCiKeys, ...colorKeys, ...terminalKeys])
