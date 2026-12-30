@@ -9,7 +9,7 @@
 import * as DateTime from "effect/DateTime"
 import * as S from "effect/Schema"
 
-import { $GateReportId } from "@beep/identity/packages"
+import { $GateReportId } from "./internal/GateReportId.ts"
 
 const $I = $GateReportId.create("Scalars")
 

@@ -28,11 +28,11 @@ import * as Result from "effect/Result"
 import * as S from "effect/Schema"
 import type * as Digest from "effect/crypto/Digest"
 
-import { $JsoncId } from "@beep/identity/packages"
 import { ContentHash, DomainTag } from "@beep/schema/ContentHash"
 
 import type { JsoncCanonicalizeError, JsoncDigest } from "./JsoncFingerprint.ts"
 import { JsoncFingerprint } from "./JsoncFingerprint.ts"
+import { $JsoncId } from "./internal/JsoncId.ts"
 
 const $I = $JsoncId.create("Mint")
 

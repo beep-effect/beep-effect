@@ -21,16 +21,16 @@
   "sideEffects": [],
   "exports": {
     ".": "./src/index.ts",
-    "./*": "./src/*.ts",
-    "./internal/*": null,
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./IsoDateTimeString": "./src/IsoDateTimeString.ts",
+    "./index": "./src/index.ts"
   },
   "publishConfig": {
     "exports": {
       ".": "./dist/index.js",
-      "./*": "./dist/*.js",
-      "./internal/*": null,
-      "./package.json": "./package.json"
+      "./package.json": "./package.json",
+      "./IsoDateTimeString": "./dist/IsoDateTimeString.js",
+      "./index": "./dist/index.js"
     },
     "access": "public",
     "provenance": true

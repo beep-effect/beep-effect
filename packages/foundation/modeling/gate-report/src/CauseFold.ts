@@ -13,11 +13,10 @@ import * as O from "effect/Option"
 import * as R from "effect/Record"
 import * as S from "effect/Schema"
 
-import { $GateReportId } from "@beep/identity/packages"
-
 import { FoldLine } from "./ConsoleDocument.ts"
 import { Item } from "./Item.ts"
 import { Text } from "./Scalars.ts"
+import { $GateReportId } from "./internal/GateReportId.ts"
 
 const $I = $GateReportId.create("CauseFold")
 
