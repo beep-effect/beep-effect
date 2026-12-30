@@ -35,9 +35,6 @@ const PATHS_WITH_IMPORT_RULES_ONLY = ["**/.claude/**", "**/generated/**", "**/*.
 const PATHS_WITH_OLD_COMMENTS = [
   "apps/oip-web/**",
   "apps/practice-kg-mcp/**",
-  "packages/drivers/github/**",
-  "packages/drivers/github-actions/**",
-  "packages/drivers/occt/**",
   "packages/foundation/capability/chalk/**",
   "packages/foundation/capability/cli-kit/**",
   "packages/foundation/capability/colors/**",
