@@ -2,8 +2,6 @@
  * The in-memory history backend: the store's runs and observations held in
  * a `Ref` for the life of a layer, with the same idempotence, absent-key and
  * retention rules as the SQLite backend.
- *
- * @since 0.0.0
  */
 
 import * as A from "effect/Array"
@@ -46,7 +44,7 @@ const $I = $RepoGateRunId.create("internal/MemoryHistoryBackend")
 /**
  * One stored observation with its series coordinates.
  *
- * @since 0.0.0
+ * @category models
  */
 export class StoredObservation extends S.Opaque<StoredObservation, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -244,7 +242,7 @@ const itemSeriesOf = (state: State, query: HistoryItemQuery): ReadonlyArray<Hist
  * Build an in-memory backend that lives as long as the effect's caller holds
  * it.
  *
- * @since 0.0.0
+ * @category constructors
  */
 export const makeMemoryBackend = Effect.fnUntraced(function* (config: HistoryConfig) {
   const state = yield* Ref.make<State>({ baselines: [], runs: [], rows: [], ingested: HashMap.empty() })

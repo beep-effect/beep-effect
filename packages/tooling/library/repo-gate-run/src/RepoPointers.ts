@@ -36,7 +36,6 @@ const $I = $RepoGateRunId.create("RepoPointers")
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const REPO_CLI_PREFIX = "bun run beep "
 
@@ -56,7 +55,6 @@ export const REPO_CLI_PREFIX = "bun run beep "
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const CommandStatus = LiteralKit(["live", "planned"]).pipe(
   $I.annoteSchema("CommandStatus", {
@@ -66,7 +64,6 @@ export const CommandStatus = LiteralKit(["live", "planned"]).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type CommandStatus = typeof CommandStatus.Type
 
@@ -80,7 +77,6 @@ export type CommandStatus = typeof CommandStatus.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class RepoCommand extends S.Opaque<RepoCommand, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -104,10 +100,10 @@ export class RepoCommand extends S.Opaque<RepoCommand, { readonly brand: unique 
  * console.log(commandText(RepoCommand.make({ words: ["gate", "show", "test"], status: "planned" })).endsWith("gate show test")); // true
  * ```
  *
- * @param command - the repo CLI command to print
- * @returns the command line an agent can run from the repository root
+ * - `command` — the repo CLI command to print
+ * - **Result** — the command line an agent can run from the repository root
+ *
  * @category projections
- * @since 0.0.0
  */
 export const commandText = (command: RepoCommand): string => `${REPO_CLI_PREFIX}${A.join(command.words, " ")}`
 
@@ -125,7 +121,6 @@ export const commandText = (command: RepoCommand): string => `${REPO_CLI_PREFIX}
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class GateQueryCommands extends S.Opaque<GateQueryCommands, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -156,7 +151,6 @@ const liveQueries = (gate: ContractGate): GateQueryCommands =>
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const ContractGate = LiteralKit(["test", "check"]).pipe(
   $I.annoteSchema("ContractGate", {
@@ -166,7 +160,6 @@ export const ContractGate = LiteralKit(["test", "check"]).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type ContractGate = typeof ContractGate.Type
 
@@ -182,7 +175,6 @@ export type ContractGate = typeof ContractGate.Type
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const repoGateCommands: Readonly<Record<ContractGate, GateQueryCommands>> = {
   test: liveQueries("test"),
@@ -202,7 +194,6 @@ export const repoGateCommands: Readonly<Record<ContractGate, GateQueryCommands>>
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const repoPointerTable: PointerTable = R.map(repoGateCommands, (commands) =>
   GatePointers.make({ failure: commandText(commands.showRun) })
@@ -220,7 +211,6 @@ export const repoPointerTable: PointerTable = R.map(repoGateCommands, (commands)
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const repoCommands: ReadonlyArray<RepoCommand> = A.flatMap(R.values(repoGateCommands), (commands) => [
   commands.showRun,
@@ -249,10 +239,10 @@ const targetFlags: (target: RecordTarget) => ReadonlyArray<string> = RecordTarge
  * // bun run beep gate show check --dir packages/foundation/modeling/text
  * ```
  *
- * @param target - The record a console was rendered for.
- * @returns Its show and item queries, each pinned to that record.
+ * - `target` — The record a console was rendered for.
+ * - **Result** — Its show and item queries, each pinned to that record.
+ *
  * @category constructors
- * @since 0.0.0
  */
 export const repoGateCommandsFor = (target: RecordTarget): GateQueryCommands =>
   GateQueryCommands.make({
@@ -275,10 +265,10 @@ export const repoGateCommandsFor = (target: RecordTarget): GateQueryCommands =>
  * console.log(table.test?.failure); // bun run beep gate show test --run 20261119T000000000Z-0001
  * ```
  *
- * @param target - The record a console was rendered for.
- * @returns A pointer table with that record's gate only.
+ * - `target` — The record a console was rendered for.
+ * - **Result** — A pointer table with that record's gate only.
+ *
  * @category constructors
- * @since 0.0.0
  */
 export const repoPointerTableFor = (target: RecordTarget): PointerTable =>
   R.singleton(target.gate, GatePointers.make({ failure: commandText(repoGateCommandsFor(target).showRun) }))
@@ -296,7 +286,6 @@ export const repoPointerTableFor = (target: RecordTarget): PointerTable =>
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const PointerViolation = LiteralKit(["mcp-tool", "bare-tool", "documentation", "unknown-command"]).pipe(
   $I.annoteSchema("PointerViolation", {
@@ -306,7 +295,6 @@ export const PointerViolation = LiteralKit(["mcp-tool", "bare-tool", "documentat
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type PointerViolation = typeof PointerViolation.Type
 
@@ -320,7 +308,6 @@ export type PointerViolation = typeof PointerViolation.Type
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class PointerLineError extends S.TaggedError<PointerLineError, { readonly brand: unique symbol }>(
   $I`PointerLineError`
@@ -391,7 +378,6 @@ const resolveCommand =
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const verifyPointerLine: {
   (line: string, table: ReadonlyArray<RepoCommand>): Result.Result<ReadonlyArray<RepoCommand>, PointerLineError>

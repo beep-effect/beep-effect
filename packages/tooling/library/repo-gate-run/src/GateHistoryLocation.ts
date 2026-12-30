@@ -59,10 +59,10 @@ const hostAndPath = (canonical: string): boolean => /^[^/]+\/.*[^/]$/u.test(cano
  * console.log(O.getOrNull(canonicalGitUrl("git@github.com:Acme/App.git"))); // github.com/acme/app
  * ```
  *
- * @param url - the remote URL as git prints it
- * @returns the lower-cased host and path without scheme, user or `.git`
+ * - `url` — the remote URL as git prints it
+ * - **Result** — the lower-cased host and path without scheme, user or `.git`
+ *
  * @category utilities
- * @since 0.0.0
  */
 export const canonicalGitUrl: (url: string) => O.Option<string> = flow(
   Str.trim,
@@ -90,10 +90,10 @@ export const canonicalGitUrl: (url: string) => O.Option<string> = flow(
  * console.log(O.getOrNull(repositoryKeyFromOrigin("https://token@github.com/acme/app.git"))); // github.com__acme__app
  * ```
  *
- * @param url - the `origin` remote URL
- * @returns the key, or none when the URL names no host and path
+ * - `url` — the `origin` remote URL
+ * - **Result** — the key, or none when the URL names no host and path
+ *
  * @category utilities
- * @since 0.0.0
  */
 export const repositoryKeyFromOrigin: (url: string) => O.Option<string> = flow(
   canonicalGitUrl,
@@ -118,10 +118,10 @@ export const repositoryKeyFromOrigin: (url: string) => O.Option<string> = flow(
  * console.log(key.startsWith("local__")); // true
  * ```
  *
- * @param commonDir - the real path of the repository's git common directory
- * @returns the key, computed with the `Digest` service
+ * - `commonDir` — the real path of the repository's git common directory
+ * - **Result** — the key, computed with the `Digest` service
+ *
  * @category utilities
- * @since 0.0.0
  */
 export const repositoryKeyFromCommonDir = (commonDir: string): Effect.Effect<string, never, Digest.Digest> =>
   S.decodeEffect(Sha256HexFromBytes)(new TextEncoder().encode(commonDir)).pipe(
@@ -141,7 +141,6 @@ export const repositoryKeyFromCommonDir = (commonDir: string): Effect.Effect<str
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const STORE_DIRECTORY = "gate-history"
 
@@ -156,9 +155,9 @@ export const STORE_DIRECTORY = "gate-history"
  * console.log(storeFileName("github.com__acme__app")); // github.com__acme__app.sqlite
  * ```
  *
- * @param repositoryKey - the key {@link repositoryKeyFromOrigin} or {@link repositoryKeyFromCommonDir} produced
- * @returns the file name under {@link STORE_DIRECTORY}
+ * - `repositoryKey` — the key {@link repositoryKeyFromOrigin} or {@link repositoryKeyFromCommonDir} produced
+ * - **Result** — the file name under {@link STORE_DIRECTORY}
+ *
  * @category utilities
- * @since 0.0.0
  */
 export const storeFileName = (repositoryKey: string): string => `${repositoryKey}.sqlite`

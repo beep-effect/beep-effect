@@ -102,7 +102,6 @@ const $I = $RepoGateRunId.create("GateHistorySqlite")
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class GateHistorySqliteOptions extends S.Opaque<GateHistorySqliteOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -148,10 +147,10 @@ const messageOf = (error: unknown): string => {
  * console.log(translateStoreError("write-failed")(new Error("disk I/O error")).reason); // write-failed
  * ```
  *
- * @param reason - the reason when the failure is not contention
- * @returns a function from the driver's failure to a `GateHistoryError`
+ * - `reason` — the reason when the failure is not contention
+ * - **Result** — a function from the driver's failure to a `GateHistoryError`
+ *
  * @category errors
- * @since 0.0.0
  */
 export const translateStoreError =
   (reason: GateHistoryErrorReason) =>
@@ -240,7 +239,6 @@ const MIGRATIONS: ReadonlyArray<(sql: Sql) => Effect.Effect<unknown, SqlError.Sq
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const SCHEMA_VERSION = MIGRATIONS.length
 
@@ -657,10 +655,10 @@ const makeStore = Effect.fnUntraced(function* (options: GateHistorySqliteOptions
  * console.log(Layer.isLayer(store)); // true
  * ```
  *
- * @param options - the database file and the history configuration
- * @returns a layer providing the history store
+ * - `options` — the database file and the history configuration
+ * - **Result** — a layer providing the history store
+ *
  * @category layers
- * @since 0.0.0
  */
 export const layerSqlite = (options: GateHistorySqliteOptions): Layer.Layer<GateHistoryStore> =>
   Layer.effect(GateHistoryStore, makeStore(options)).pipe(Layer.provide(Reactivity.layer))

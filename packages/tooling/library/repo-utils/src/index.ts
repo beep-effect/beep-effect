@@ -8,22 +8,18 @@
 
 /**
  * @category errors
- * @since 0.0.0
  */
 export {
   /**
    * @category errors
-   * @since 0.0.0
    */
   CyclicDependencyError,
   /**
    * @category errors
-   * @since 0.0.0
    */
   DomainError,
   /**
    * @category errors
-   * @since 0.0.0
    */
   NoSuchFileError
 } from "./errors/index.ts"
@@ -38,7 +34,6 @@ export {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export { FsUtils } from "./FsUtils.ts"
 /**
@@ -52,7 +47,6 @@ export { FsUtils } from "./FsUtils.ts"
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export { FsUtilsLive } from "./FsUtils.ts"
 /**
@@ -67,7 +61,6 @@ export { FsUtilsLive } from "./FsUtils.ts"
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type { FsUtilsShape } from "./FsUtils.ts"
 /**
@@ -82,149 +75,121 @@ export type { FsUtilsShape } from "./FsUtils.ts"
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export { GlobOptions } from "./FsUtils.ts"
 /**
  * @category utilities
- * @since 0.0.0
  */
 export {
   /**
    * @category predicates
-   * @since 0.0.0
    */
   exists
 } from "./FsUtils.ts"
 /**
  * @category utilities
- * @since 0.0.0
  */
 export {
   /**
    * @category utilities
-   * @since 0.0.0
    */
   computeTransitiveClosure,
   /**
    * @category utilities
-   * @since 0.0.0
    */
   detectCycles,
   /**
    * @category utilities
-   * @since 0.0.0
    */
   topologicalSort
 } from "./Graph.ts"
 /**
  * @category serialization
- * @since 0.0.0
  */
 export {
   /**
    * @category serialization
-   * @since 0.0.0
    */
   jsonParse,
   /**
    * @category serialization
-   * @since 0.0.0
    */
   jsonStringifyPretty
 } from "./JsonUtils.ts"
 /**
  * @category utilities
- * @since 0.0.0
  */
 export {
   /**
    * @category utilities
-   * @since 0.0.0
    */
   findRepoRoot
 } from "./Root.ts"
 /**
  * @category utilities
- * @since 0.0.0
  */
 export {
   /**
    * @category constants
-   * @since 0.0.0
    */
   END_OF_OPTIONS,
   /**
    * @category guards
-   * @since 0.0.0
    */
   guardLiteralArg,
   /**
    * @category combinators
-   * @since 0.0.0
    */
   insertEndOfOptions,
   /**
    * @category predicates
-   * @since 0.0.0
    */
   isOptionLike
 } from "./ProcessArgs.ts"
 /**
  * @category utilities
- * @since 0.0.0
  */
 export { shellQuote } from "./Shell.ts"
 /**
  * @category schemas
- * @since 0.0.0
  */
 export {
   /**
    * @category schemas
-   * @since 0.0.0
    */
   decodePackageJsonEffect,
   /**
    * @category parsing
-   * @since 0.0.0
    */
   readPackageJsonFile,
   /**
    * @category utilities
-   * @since 0.0.0
    */
   toSortedRecord
 } from "./schemas/PackageJson.ts"
 /**
  * @category schemas
- * @since 0.0.0
  */
 export {
   /**
    * @category schemas
-   * @since 0.0.0
    */
   encodePackageJsonCanonicalPrettyEffect
 } from "./schemas/PackageJsonTools.ts"
 /**
  * @category utilities
- * @since 0.0.0
  */
 export * from "./TSMorph/index.ts"
 /**
  * @category utilities
- * @since 0.0.0
  */
 export {
   /**
    * @category utilities
-   * @since 0.0.0
    */
   collectTsConfigPaths
 } from "./TsConfig.ts"
 /**
  * @category utilities
- * @since 0.0.0
  */
 export * from "./TypeScript/index.ts"

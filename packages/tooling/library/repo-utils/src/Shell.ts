@@ -32,9 +32,9 @@ import { Str } from "@beep/utils"
  * console.log(shellQuote("it's")) // 'it'\''s'
  * ```
  *
- * @param value - The raw shell argument value to quote.
- * @returns A single POSIX shell token with embedded quotes escaped.
+ * - `value` — The raw shell argument value to quote.
+ * - **Result** — A single POSIX shell token with embedded quotes escaped.
+ *
  * @category utilities
- * @since 0.0.0
  */
 export const shellQuote = (value: string): string => `'${Str.replace(/'/gu, "'\\''")(value)}'`

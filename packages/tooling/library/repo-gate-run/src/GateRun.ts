@@ -55,7 +55,6 @@ const $I = $RepoGateRunId.create("GateRun")
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const DEFAULT_RECORD_DEADLINE_MS = 10_000
 
@@ -84,7 +83,6 @@ export const DEFAULT_RECORD_DEADLINE_MS = 10_000
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class GateRunRequest extends S.Opaque<GateRunRequest, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -126,7 +124,6 @@ export class GateRunRequest extends S.Opaque<GateRunRequest, { readonly brand: u
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class GateRunResult extends S.Opaque<GateRunResult, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -188,11 +185,11 @@ const statedRun = (request: GateRunRequest, startedAt: DateTime.Utc) => ({
  * console.log(fallbackReport(request, DateTime.makeUnsafe(0)).reason); // errored
  * ```
  *
- * @param request - the finished run whose events did not reduce
- * @param startedAt - when the entry settled the run, the report's start
- * @returns an errored report with no item, of the request's gate and subject
+ * - `request` — the finished run whose events did not reduce
+ * - `startedAt` — when the entry settled the run, the report's start
+ * - **Result** — an errored report with no item, of the request's gate and subject
+ *
  * @category constructors
- * @since 0.0.0
  */
 export const fallbackReport: {
   (request: GateRunRequest, startedAt: DateTime.Utc): GateReport
@@ -351,7 +348,6 @@ const readHistory = (history: GateHistoryShape, report: GateReport, deadlineMs: 
  * ```
  *
  * @category use-cases
- * @since 0.0.0
  */
 export const runGate = Effect.fn("GateRun.runGate")(function* <E, R>(
   request: GateRunRequest,

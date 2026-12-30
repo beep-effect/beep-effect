@@ -60,10 +60,10 @@ const findMarkedAncestor = Effect.fn(function* (start: string) {
  * console.log(program)
  * ```
  *
- * @param startFrom - Optional starting directory. Defaults to `process.cwd()`.
- * @returns An Effect that succeeds with the absolute path of the repo root.
+ * - `startFrom` — Optional starting directory. Defaults to `process.cwd()`.
+ * - **Result** — An Effect that succeeds with the absolute path of the repo root.
+ *
  * @category utilities
- * @since 0.0.0
  */
 export const findRepoRoot: (
   startFrom?: undefined | string

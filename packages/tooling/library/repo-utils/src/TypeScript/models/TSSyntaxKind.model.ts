@@ -422,7 +422,6 @@ const TSSyntaxKindNames = toNameOptions(TSSyntaxKindEntries)
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const TSSyntaxKindCode = Struct.fromEntries(TSSyntaxKindEntries) as {
   readonly [K in TSSyntaxKindEntries[number][0]]: Extract<TSSyntaxKindEntries[number], readonly [K, number]>[1]
@@ -451,7 +450,6 @@ const TSSyntaxKindBase = LiteralKit(TSSyntaxKindNames)
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const TSSyntaxKind = TSSyntaxKindBase.pipe(
   SchemaUtils.withStatics(() => ({
@@ -472,21 +470,18 @@ export const TSSyntaxKind = TSSyntaxKindBase.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export declare namespace TSSyntaxKind {
   /**
    * Decoded representation of a TSSyntaxKind value.
    *
    * @category models
-   * @since 0.0.0
    */
   export type Type = typeof TSSyntaxKind.Type
   /**
    * Encoded representation of a TSSyntaxKind value.
    *
    * @category models
-   * @since 0.0.0
    */
   export type Encoded = typeof TSSyntaxKind.Encoded
 }

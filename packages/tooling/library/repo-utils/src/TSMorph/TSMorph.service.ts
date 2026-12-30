@@ -112,7 +112,6 @@ const decodeNonNegativeInt = S.decodeUnknownEffect(S.Natural)
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class TsMorphServiceUnavailableError extends S.TaggedError<
   TsMorphServiceUnavailableError,
@@ -141,7 +140,6 @@ export class TsMorphServiceUnavailableError extends S.TaggedError<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class TsMorphScopeResolutionError extends S.TaggedError<
   TsMorphScopeResolutionError,
@@ -170,7 +168,6 @@ export class TsMorphScopeResolutionError extends S.TaggedError<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class TsMorphProjectLoadError extends S.TaggedError<TsMorphProjectLoadError, { readonly brand: unique symbol }>(
   $I`TsMorphProjectLoadError`
@@ -198,7 +195,6 @@ export class TsMorphProjectLoadError extends S.TaggedError<TsMorphProjectLoadErr
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class TsMorphSourceFileError extends S.TaggedError<TsMorphSourceFileError, { readonly brand: unique symbol }>(
   $I`TsMorphSourceFileError`
@@ -217,12 +213,12 @@ export class TsMorphSourceFileError extends S.TaggedError<TsMorphSourceFileError
   /**
    * Construct a source-file error from a raw file path (decoded to an `Option`) and message.
    *
-   * @param filePathInput - Raw file path decoded to an `Option<TypeScriptFilePath>`.
-   * @param message - Human-readable explanation of the source-file failure.
-   * @param scopeId - Optional project scope the failing file belongs to.
-   * @returns A `TsMorphSourceFileError` carrying the decoded path, message, and scope.
+   * - `filePathInput` — Raw file path decoded to an `Option<TypeScriptFilePath>`.
+   * - `message` — Human-readable explanation of the source-file failure.
+   * - `scopeId` — Optional project scope the failing file belongs to.
+   * - **Result** — A `TsMorphSourceFileError` carrying the decoded path, message, and scope.
+   *
    * @category constructors
-   * @since 0.0.0
    */
   static at(
     filePathInput: string,
@@ -249,7 +245,6 @@ export class TsMorphSourceFileError extends S.TaggedError<TsMorphSourceFileError
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class TsMorphSymbolNotFoundError extends S.TaggedError<
   TsMorphSymbolNotFoundError,
@@ -281,7 +276,6 @@ export class TsMorphSymbolNotFoundError extends S.TaggedError<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class TsMorphUnsupportedFileError extends S.TaggedError<
   TsMorphUnsupportedFileError,
@@ -308,7 +302,6 @@ export class TsMorphUnsupportedFileError extends S.TaggedError<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const TSMorphServiceError = S.Union([
   TsMorphProjectLoadError,
@@ -333,7 +326,6 @@ export const TSMorphServiceError = S.Union([
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type TSMorphServiceError = typeof TSMorphServiceError.Type
 
@@ -358,7 +350,6 @@ export type TSMorphServiceError = typeof TSMorphServiceError.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type TSMorphServiceShape = {
   readonly resolveProjectScope: (
@@ -414,7 +405,6 @@ export type TSMorphServiceShape = {
  * ```
  *
  * @category ports
- * @since 0.0.0
  */
 export class TSMorphService extends Context.Service<TSMorphService, TSMorphServiceShape>()($I`TSMorphService`) {}
 
@@ -763,16 +753,18 @@ const collectOutlineEntries = Effect.fn(function* (
  * console.log(program)
  * ```
  *
- * @returns Live service implementation backed by filesystem, path, and ts-morph project loading.
- * @effects
+ * - **Result** — Live service implementation backed by filesystem, path, and ts-morph project loading.
+ *
+ * **Effects**
+ *
  * - Requires `Digest.Digest`, `FileSystem.FileSystem`, and `Path.Path`.
  * - Resolves repository roots from `process.cwd()`, reads tsconfig/source
  *   files, loads ts-morph projects, computes content hashes, and reads
  *   diagnostics/symbol outlines.
  * - Caches resolved scopes and symbol indexes in memory for the returned
  *   service instance; only `updateSourceFile` persists source edits.
+ *
  * @category models
- * @since 0.0.0
  */
 export const createTSMorphService = Effect.fn("createTSMorphService")(function* (): Effect.fn.Return<
   TSMorphServiceShape,
@@ -1461,7 +1453,6 @@ export const createTSMorphService = Effect.fn("createTSMorphService")(function* 
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const TSMorphServiceLive: Layer.Layer<TSMorphService, never, Digest.Digest | FileSystem.FileSystem | Path.Path> =
   Layer.effect(TSMorphService, createTSMorphService().pipe(Effect.map(TSMorphService.of)))

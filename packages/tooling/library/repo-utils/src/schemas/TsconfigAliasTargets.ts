@@ -33,7 +33,6 @@ const wildcardFileStemPattern = /(?:^|\/)\*\.tsx?$/u
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const RootAliasTarget = S.String.check(S.isPattern(rootAliasTargetPattern)).pipe(
   $I.annoteSchema("RootAliasTarget", {
@@ -51,7 +50,6 @@ export const RootAliasTarget = S.String.check(S.isPattern(rootAliasTargetPattern
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type RootAliasTarget = typeof RootAliasTarget.Type
 
@@ -68,7 +66,6 @@ export type RootAliasTarget = typeof RootAliasTarget.Type
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const WildcardAliasTarget = S.String.check(S.isPattern(wildcardAliasTargetPattern)).pipe(
   $I.annoteSchema("WildcardAliasTarget", {
@@ -86,7 +83,6 @@ export const WildcardAliasTarget = S.String.check(S.isPattern(wildcardAliasTarge
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type WildcardAliasTarget = typeof WildcardAliasTarget.Type
 
@@ -103,7 +99,6 @@ export type WildcardAliasTarget = typeof WildcardAliasTarget.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CanonicalAliasTargets extends S.Opaque<CanonicalAliasTargets, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -174,10 +169,10 @@ const firstRelativeDotPath = (value: unknown): O.Option<string> => {
  * console.log(O.getOrUndefined(target)) // "./dist/index.d.ts"
  * ```
  *
- * @param exportsField - Package `exports` field value the root entry is resolved from.
- * @returns The resolved root export target path, or `Option.none` when only subpaths exist.
+ * - `exportsField` — Package `exports` field value the root entry is resolved from.
+ * - **Result** — The resolved root export target path, or `Option.none` when only subpaths exist.
+ *
  * @category models
- * @since 0.0.0
  */
 export const resolveRootExportTarget = (exportsField: unknown): O.Option<string> => {
   if (isReadonlyUnknownRecord(exportsField)) {
@@ -208,7 +203,6 @@ export const resolveRootExportTarget = (exportsField: unknown): O.Option<string>
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const resolveSubpathExportTarget: {
   (exportsField: unknown, subpath: string): O.Option<string>
@@ -233,10 +227,10 @@ export const resolveSubpathExportTarget: {
  * console.log(O.getOrUndefined(wildcard)) // "./src/*.ts"
  * ```
  *
- * @param exportsField - Package `exports` field value the wildcard entry is resolved from.
- * @returns The resolved wildcard export target path, or `Option.none` when absent.
+ * - `exportsField` — Package `exports` field value the wildcard entry is resolved from.
+ * - **Result** — The resolved wildcard export target path, or `Option.none` when absent.
+ *
  * @category models
- * @since 0.0.0
  */
 export const resolveWildcardExportTarget = (exportsField: unknown): O.Option<string> =>
   resolveSubpathExportTarget(exportsField, "./*")
@@ -260,7 +254,6 @@ export const resolveWildcardExportTarget = (exportsField: unknown): O.Option<str
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const buildCanonicalAliasTargets: {
   (packagePath: string, rootExportTarget: string): CanonicalAliasTargets
@@ -303,7 +296,6 @@ export const buildCanonicalAliasTargets: {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const deriveWildcardAliasTargetFromExport: {
   (packagePath: string, wildcardExportTarget: string): WildcardAliasTarget
@@ -337,10 +329,10 @@ export const deriveWildcardAliasTargetFromExport: {
  * console.log(isFileStemWildcardExportTarget("./src/aggregates/*" + "/index.ts")) // false
  * ```
  *
- * @param exportTarget - Wildcard export target path from a package `exports` field.
- * @returns `true` when the target's `*` names a `.ts`/`.tsx` file stem.
+ * - `exportTarget` — Wildcard export target path from a package `exports` field.
+ * - **Result** — `true` when the target's `*` names a `.ts`/`.tsx` file stem.
+ *
  * @category validation
- * @since 0.0.0
  */
 export const isFileStemWildcardExportTarget = (exportTarget: string): boolean =>
   wildcardFileStemPattern.test(Str.replace(/^\.\//, "")(exportTarget))

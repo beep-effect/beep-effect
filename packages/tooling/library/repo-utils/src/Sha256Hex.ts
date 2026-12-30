@@ -22,7 +22,6 @@ import * as Hex from "effect/encoding/Hex"
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const sha256Hex = Effect.fn("RepoUtils.sha256Hex")(function* (
   text: string

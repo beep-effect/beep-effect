@@ -24,15 +24,6 @@ import { A } from "@beep/utils"
 
 import { CyclicDependencyError } from "./errors/index.ts"
 
-/**
- * Convert a `HashMap<string, HashSet<string>>` adjacency list into an
- * `G.DirectedGraph<string, void>` and a bidirectional lookup
- * between package names and node indices.
- *
- * @internal
- * @param adjacencyList - Package dependency adjacency list.
- * @returns Graph plus lookup maps for package names and node indices.
- */
 const fromAdjacencyList = (
   adjacencyList: HashMap.HashMap<string, HashSet.HashSet<string>>
 ): {
@@ -95,7 +86,6 @@ const fromAdjacencyList = (
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export const topologicalSort: (
   adjacencyList: HashMap.HashMap<string, HashSet.HashSet<string>>
@@ -166,10 +156,10 @@ const cyclePathFromComponent = (
  * Effect.runPromise(program).then(console.log)
  * ```
  *
- * @param adjacencyList - Package dependency adjacency list.
- * @returns Effect producing all detected cycle paths.
+ * - `adjacencyList` — Package dependency adjacency list.
+ * - **Result** — Effect producing all detected cycle paths.
+ *
  * @category services
- * @since 0.0.0
  */
 export const detectCycles: (
   adjacencyList: HashMap.HashMap<string, HashSet.HashSet<string>>
@@ -195,17 +185,6 @@ export const detectCycles: (
   )
 })
 
-/**
- * Build an explicit cycle path through an SCC by DFS, returning a path of
- * the form `[start, ..., start]`.
- *
- * @internal
- * @param graph - Directed dependency graph.
- * @param startIdx - Starting node index for cycle reconstruction.
- * @param memberSet - Node-index membership set for the SCC.
- * @param indexToName - Lookup map from node index to package name.
- * @returns Cycle path as package names when found, otherwise an empty array.
- */
 const buildCyclePath = (
   graph: G.DirectedGraph<string, void>,
   startIdx: G.NodeIndex,
@@ -271,11 +250,11 @@ const buildCyclePath = (
  * Effect.runPromise(program).then(console.log)
  * ```
  *
- * @param adjacencyList - Package dependency adjacency list.
- * @param pkg - Package name whose dependency closure should be computed.
- * @returns Effect producing all transitively reachable dependencies.
+ * - `adjacencyList` — Package dependency adjacency list.
+ * - `pkg` — Package name whose dependency closure should be computed.
+ * - **Result** — Effect producing all transitively reachable dependencies.
+ *
  * @category services
- * @since 0.0.0
  */
 export const computeTransitiveClosure: {
   (
