@@ -2485,9 +2485,8 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem
       const root = yield* findRepoRoot()
-      const workflow = parseWorkflowYaml(
-        yield* fs.readFileString(`${root}/.github/workflows/property-laws-nightly.yml`)
-      )
+      const text = yield* fs.readFileString(`${root}/.github/workflows/property-laws-nightly.yml`)
+      const workflow = parseWorkflowYaml(text)
       const jobs = yield* workflowJobs(workflow)
       const publisher = "record-model-violation"
       expect(yamlAt(workflow, ["jobs", "nightly-models", "permissions"])).toEqual({ contents: "read" })
