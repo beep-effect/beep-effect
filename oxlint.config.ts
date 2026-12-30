@@ -361,10 +361,8 @@ const config: OxlintConfig = {
         "packages/drivers/github-actions/**",
         "packages/drivers/occt/**",
         "packages/foundation/capability/chalk/**",
-        "packages/foundation/capability/cli-kit/**",
         "packages/foundation/capability/observability/**",
         "packages/foundation/capability/runtime-env/**",
-        "packages/foundation/capability/technical-drawing/**",
         "packages/foundation/modeling/github-commands/**",
         "packages/foundation/modeling/identity/**",
         "packages/foundation/modeling/schema/**",
@@ -442,15 +440,10 @@ const config: OxlintConfig = {
       files: [
         "packages/foundation/modeling/schema/src/internal/email.ts",
         "packages/tooling/library/repo-workspaces/src/internal/enumerate.ts",
-        "packages/foundation/capability/cli-kit/src/internal/displayWidth.ts",
         "packages/tooling/tool/cli/src/commands/Ci/CiOperational.schemas.ts",
         "packages/drivers/m365-mcp/src/OutboxAttachmentSource.ts"
       ],
       rules: { "typescript/no-inferrable-types": "off" }
-    },
-    {
-      files: ["packages/foundation/capability/cli-kit/src/internal/displayWidth.ts"],
-      rules: { "no-misleading-character-class": "off" }
     },
     {
       files: ["packages/tooling/tool/corpus-restore/src/internal/RestorationTransformations.ts"],
@@ -464,12 +457,7 @@ const config: OxlintConfig = {
       rules: { "prefer-const": "off" }
     },
     {
-      files: [
-        "packages/foundation/capability/cli-kit/test/internal/renderMarkdown.coverage.test.ts",
-        "packages/foundation/capability/cli-kit/test/Render.markdown.oracle.test.ts",
-        "packages/foundation/capability/cli-kit/test/CliLinks.test.ts",
-        "packages/foundation/ui-system/ui/test/url.test.ts"
-      ],
+      files: ["packages/foundation/ui-system/ui/test/url.test.ts"],
       rules: { "no-script-url": "off" }
     },
     {

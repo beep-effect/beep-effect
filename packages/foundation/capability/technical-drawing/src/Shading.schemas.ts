@@ -16,10 +16,10 @@
 import * as Effect from "effect/Effect"
 import * as S from "effect/Schema"
 
-import { $TechnicalDrawingId } from "@beep/identity/packages"
 import { LiteralKit, SchemaUtils } from "@beep/schema"
 
 import { BoundingBox, ShadingSkipReason, Vec3 } from "./Geometry.schemas.ts"
+import { $TechnicalDrawingId } from "./internal/TechnicalDrawingId.ts"
 
 const $I = $TechnicalDrawingId.create("Shading.schemas")
 
@@ -42,7 +42,6 @@ const SurfaceClassBase = LiteralKit(["level", "upright", "inclined"])
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const SurfaceClass = SurfaceClassBase.pipe(
   $I.annoteSchema("SurfaceClass", {
@@ -62,7 +61,6 @@ export const SurfaceClass = SurfaceClassBase.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type SurfaceClass = typeof SurfaceClass.Type
 
@@ -86,7 +84,6 @@ const FaceAspectBase = LiteralKit(["square-on", "oblique", "sliver"])
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const FaceAspect = FaceAspectBase.pipe(
   $I.annoteSchema("FaceAspect", {
@@ -106,7 +103,6 @@ export const FaceAspect = FaceAspectBase.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type FaceAspect = typeof FaceAspect.Type
 
@@ -130,7 +126,6 @@ const ShadingToneBase = LiteralKit(["faint", "light", "medium", "dark"])
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const ShadingTone = ShadingToneBase.pipe(
   $I.annoteSchema("ShadingTone", {
@@ -150,7 +145,6 @@ export const ShadingTone = ShadingToneBase.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type ShadingTone = typeof ShadingTone.Type
 
@@ -166,7 +160,6 @@ export type ShadingTone = typeof ShadingTone.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class FaceEdge extends S.Opaque<FaceEdge, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -207,7 +200,6 @@ export class FaceEdge extends S.Opaque<FaceEdge, { readonly brand: unique symbol
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class FaceFacts extends S.Opaque<FaceFacts, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -244,7 +236,6 @@ export class FaceFacts extends S.Opaque<FaceFacts, { readonly brand: unique symb
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ViewFacts extends S.Opaque<ViewFacts, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -281,7 +272,6 @@ export class ViewFacts extends S.Opaque<ViewFacts, { readonly brand: unique symb
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class FaceAnchor extends S.Opaque<FaceAnchor, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -339,7 +329,6 @@ const StrokeExtent = S.Finite.check(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ShadingCut extends S.Opaque<ShadingCut, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -371,7 +360,6 @@ export class ShadingCut extends S.Opaque<ShadingCut, { readonly brand: unique sy
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ShadingLines extends S.Opaque<ShadingLines, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -412,7 +400,6 @@ const CutIndex = S.Int.check(S.isGreaterThanOrEqualTo(0))
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ShadingRoom extends S.Opaque<ShadingRoom, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -456,7 +443,6 @@ export class ShadingRoom extends S.Opaque<ShadingRoom, { readonly brand: unique 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ShadingWindow extends S.Opaque<ShadingWindow, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -515,7 +501,6 @@ export class ShadingWindow extends S.Opaque<ShadingWindow, { readonly brand: uni
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ShadingProbe extends S.Opaque<ShadingProbe, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -560,7 +545,6 @@ const BandTaperBase = LiteralKit(["full", "lit", "lit-floor"])
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const BandTaper = BandTaperBase.pipe(
   $I.annoteSchema("BandTaper", {
@@ -580,7 +564,6 @@ export const BandTaper = BandTaperBase.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type BandTaper = typeof BandTaper.Type
 
@@ -600,7 +583,6 @@ export type BandTaper = typeof BandTaper.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class BandInk extends S.Opaque<BandInk, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -639,7 +621,6 @@ export class BandInk extends S.Opaque<BandInk, { readonly brand: unique symbol }
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class BandRun extends S.Opaque<BandRun, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -678,7 +659,6 @@ export class BandRun extends S.Opaque<BandRun, { readonly brand: unique symbol }
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class BandEdge extends S.Opaque<BandEdge, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -705,7 +685,6 @@ export class BandEdge extends S.Opaque<BandEdge, { readonly brand: unique symbol
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ShadingSkipped extends S.Opaque<ShadingSkipped, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -731,7 +710,6 @@ export class ShadingSkipped extends S.Opaque<ShadingSkipped, { readonly brand: u
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const FaceTreatment = S.Union([ShadingLines, ShadingSkipped]).pipe(
   S.toTaggedUnion("kind"),
@@ -752,6 +730,5 @@ export const FaceTreatment = S.Union([ShadingLines, ShadingSkipped]).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type FaceTreatment = typeof FaceTreatment.Type

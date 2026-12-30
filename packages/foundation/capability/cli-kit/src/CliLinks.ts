@@ -19,13 +19,13 @@ import * as Path from "effect/Path"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $CliKitId } from "@beep/identity/packages"
 import { CurrentRuntimeEnv } from "@beep/runtime-env"
 import { AudienceKind } from "@beep/runtime-env/Audience"
 import { LiteralKit } from "@beep/schema/LiteralKit"
 
 import { sanitize } from "./Fmt.ts"
 import type { LinkTargetInput } from "./LinkTarget.ts"
+import { $CliKitId } from "./internal/CliKitId.ts"
 import { LinksService } from "./internal/declared.ts"
 import { isAllowedLinkUrl } from "./internal/linkScheme.ts"
 import { DRIVE, UNC, encodeForOsc8, fileUrlPath } from "./internal/linkTarget.ts"
@@ -46,9 +46,7 @@ const $I = $CliKitId.create("CliLinks")
  * console.log(S.is(EditorLinks)("vscode")) // true
  * ```
  *
- * @public
  * @category schemas
- * @since 0.0.0
  */
 export const EditorLinks = LiteralKit(["auto", "vscode", "file", "off"]).pipe(
   $I.annoteSchema("EditorLinks", { description: "Whether file links open in an editor." })
@@ -57,18 +55,14 @@ export const EditorLinks = LiteralKit(["auto", "vscode", "file", "off"]).pipe(
 /**
  * The editor link setting accepted by {@link CliLinks}.
  *
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export type EditorLinks = typeof EditorLinks.Type
 
 /**
  * The shape of the {@link CliLinks} service: the mode decided, and the URL a link target becomes.
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export type CliLinksShape = (typeof CliLinks)["Service"]
 
@@ -82,9 +76,7 @@ export type CliLinksShape = (typeof CliLinks)["Service"]
  * console.log(S.is(CliLinksOptions)({ cwd: "/repo" })) // true
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class CliLinksOptions extends S.Opaque<CliLinksOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -114,12 +106,10 @@ export class CliLinksOptions extends S.Opaque<CliLinksOptions, { readonly brand:
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace CliLinksOptions {
   /** The plain, unbranded shape callers pass, so an object literal works.
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof CliLinksOptions.Encoded
 }
@@ -133,9 +123,7 @@ export declare namespace CliLinksOptions {
  * console.log(typeof CliLinksLinkerOptions.make) // function
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class CliLinksLinkerOptions extends S.Opaque<CliLinksLinkerOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -166,17 +154,14 @@ export class CliLinksLinkerOptions extends S.Opaque<CliLinksLinkerOptions, { rea
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace CliLinksLinkerOptions {
   /** The plain, unbranded shape callers pass, so an object literal works.
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof CliLinksLinkerOptions.Encoded
 }
 
-/** The most directories the ascent climbs above the working directory, so it looks at most at 65. */
 const MAX_ASCENT = 64
 
 const isEditorLinks = S.is(EditorLinks)
@@ -186,7 +171,6 @@ const parseSetting = (raw: string): EditorLinks | undefined => {
   return isEditorLinks(normalized) ? normalized : undefined
 }
 
-/** A URL with its control characters and line breaks removed: none is legal in one, and each could end an OSC 8 early. */
 const cleanUrl = (url: string): string => Str.replace(/[\r\n]/g, "")(sanitize(url))
 
 type LinkMode = "vscode" | "file" | "off"
@@ -236,13 +220,6 @@ const exists: {
   fs.exists(path).pipe(Effect.orElseSucceed(() => false))
 )
 
-/**
- * The nearest directory, from `cwd` up, that holds `.git` or `pnpm-workspace.yaml`.
- *
- * **Details**
- *
- * Probe the current directory and at most {@link MAX_ASCENT} ancestors, skipping unreadable markers.
- */
 const findRoot: {
   (fs: FileSystem.FileSystem, path: Path.Path, cwd: string): Effect.Effect<O.Option<string>>
   (path: Path.Path, cwd: string): (fs: FileSystem.FileSystem) => Effect.Effect<O.Option<string>>
@@ -275,7 +252,6 @@ interface Ambient {
 const resolveAbsolute =
   (path: Path.Path | undefined, cwd: string): Absolute =>
   (file: string): string | undefined => {
-    // A UNC path is not on this machine: it must not be resolved against the working directory as a filename.
     if (UNC.test(file)) return undefined
     if (DRIVE.test(file)) return file
     if (path === undefined) return Str.startsWith("/")(file) ? file : undefined
@@ -300,7 +276,6 @@ const selectMode = Effect.fnUntraced(function* (
   }
 })
 
-/** Read one configured mode and warn once for an invalid override. */
 const configuredSetting = Effect.fn("CliLinks.configuredSetting")(function* (options: CliLinksOptions.Encoded) {
   const raw =
     options.envVar === undefined
@@ -328,7 +303,6 @@ const build: {
     const runtime = yield* CurrentRuntimeEnv
     const setting = yield* configuredSetting(options)
 
-    // The working directory: the option, else PWD, else where the path service resolves ".".
     const pwd = options.cwd === undefined ? yield* readOption("PWD") : O.none<string>()
     const cwd = options.cwd ?? O.getOrUndefined(pwd) ?? (O.isSome(ambient.path) ? ambient.path.value.resolve(".") : ".")
     const path = O.getOrUndefined(ambient.path)
@@ -362,9 +336,7 @@ const build: {
  * console.log(Layer.isLayer(live)) // true
  * ```
  *
- * @public
  * @category services
- * @since 0.0.0
  */
 export class CliLinks extends Context.Service<
   CliLinks,
@@ -400,9 +372,9 @@ export class CliLinks extends Context.Service<
    * console.log(Layer.isLayer(live)) // true
    * ```
    *
-   * @param options - the setting, the environment variable that overrides it, and the working directory
+   * - `options` — the setting, the environment variable that overrides it, and the working directory
+   *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layer = (
     options: CliLinksOptions.Encoded = {}
@@ -433,9 +405,9 @@ export class CliLinks extends Context.Service<
    * console.log(Effect.runSync(program)) // file:///project/main.ts
    * ```
    *
-   * @param mode - `vscode`, `file` or `off`
+   * - `mode` — `vscode`, `file` or `off`
+   *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layerTest = (mode: "vscode" | "file" | "off"): LayerType.Layer<CliLinks> =>
     Layer.succeed(CliLinks, {
@@ -469,9 +441,9 @@ export class CliLinks extends Context.Service<
    * console.log(link({ file: "/project/main.ts" }, "source")) // source
    * ```
    *
-   * @param options - the links, whether hyperlinks are available, and the audience
+   * - `options` — the links, whether hyperlinks are available, and the audience
+   *
    * @category formatting
-   * @since 0.0.0
    */
   static readonly linker = (
     options: CliLinksLinkerOptions.Encoded
@@ -502,16 +474,14 @@ export class CliLinks extends Context.Service<
  * **Example** (Construct links with optional platform services)
  *
  * ```ts
- * import { ambientLinksLayer } from "@beep/cli-kit/CliLinks"
+ * import { ambientLinksLayer } from "@/CliLinks"
  * import * as Layer from "effect/Layer"
  *
  * const live = ambientLinksLayer({ editorLinks: "file" })
  * console.log(Layer.isLayer(live)) // true
  * ```
  *
- * @internal
  * @category layers
- * @since 0.0.0
  */
 export const ambientLinksLayer = (
   options: CliLinksOptions.Encoded = {}

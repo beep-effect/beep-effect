@@ -10,8 +10,9 @@ import * as Effect from "effect/Effect"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $TechnicalDrawingId } from "@beep/identity/packages"
 import { LiteralKit, SchemaUtils } from "@beep/schema"
+
+import { $TechnicalDrawingId } from "./internal/TechnicalDrawingId.ts"
 
 const $I = $TechnicalDrawingId.create("Validation.schemas")
 
@@ -27,7 +28,6 @@ const $I = $TechnicalDrawingId.create("Validation.schemas")
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export class PdfPageSize extends S.Opaque<PdfPageSize, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -52,7 +52,6 @@ export class PdfPageSize extends S.Opaque<PdfPageSize, { readonly brand: unique 
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export class PdfFontFact extends S.Class<PdfFontFact, { readonly brand: unique symbol }>($I`PdfFontFact`)(
   {
@@ -75,7 +74,6 @@ export class PdfFontFact extends S.Class<PdfFontFact, { readonly brand: unique s
    * ```
    *
    * @category validation
-   * @since 0.0.0
    */
   get baseName(): string {
     return Str.replace(/^[A-Z]{6}\+/, "")(this.name)
@@ -101,7 +99,6 @@ export class PdfFontFact extends S.Class<PdfFontFact, { readonly brand: unique s
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export class PdfStreamFact extends S.Opaque<PdfStreamFact, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -139,7 +136,6 @@ const PdfStreamCheckBase = LiteralKit(["complete", "encrypted", "limit-reached"]
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const PdfStreamCheck = PdfStreamCheckBase.pipe(
   $I.annoteSchema("PdfStreamCheck", {
@@ -160,7 +156,6 @@ export const PdfStreamCheck = PdfStreamCheckBase.pipe(
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export type PdfStreamCheck = typeof PdfStreamCheck.Type
 
@@ -184,7 +179,6 @@ export type PdfStreamCheck = typeof PdfStreamCheck.Type
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export class PdfFacts extends S.Opaque<PdfFacts, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -236,7 +230,6 @@ export class PdfFacts extends S.Opaque<PdfFacts, { readonly brand: unique symbol
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export class InkBounds extends S.Opaque<InkBounds, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -268,7 +261,6 @@ export class InkBounds extends S.Opaque<InkBounds, { readonly brand: unique symb
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export class PageMetrics extends S.Opaque<PageMetrics, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -326,7 +318,6 @@ const FindingCodeBase = LiteralKit([
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const FindingCode = FindingCodeBase.pipe(
   $I.annoteSchema("FindingCode", {
@@ -346,7 +337,6 @@ export const FindingCode = FindingCodeBase.pipe(
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export type FindingCode = typeof FindingCode.Type
 
@@ -364,7 +354,6 @@ export type FindingCode = typeof FindingCode.Type
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export class SheetFinding extends S.Opaque<SheetFinding, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -392,7 +381,6 @@ const SheetLabelBase = LiteralKit(["figure", "sheet-number"])
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const SheetLabel = SheetLabelBase.pipe(
   $I.annoteSchema("SheetLabel", {
@@ -412,7 +400,6 @@ export const SheetLabel = SheetLabelBase.pipe(
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export type SheetLabel = typeof SheetLabel.Type
 
@@ -429,7 +416,6 @@ export type SheetLabel = typeof SheetLabel.Type
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export class ValidationOptions extends S.Opaque<ValidationOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -525,7 +511,6 @@ export class ValidationOptions extends S.Opaque<ValidationOptions, { readonly br
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export class ValidationReport extends S.Class<ValidationReport, { readonly brand: unique symbol }>(
   $I`ValidationReport`
@@ -551,7 +536,6 @@ export class ValidationReport extends S.Class<ValidationReport, { readonly brand
    * ```
    *
    * @category validation
-   * @since 0.0.0
    */
   get ok(): boolean {
     return this.findings.length === 0

@@ -8,7 +8,7 @@
 import * as Runtime from "effect/Runtime"
 import * as S from "effect/Schema"
 
-import { $CliKitId } from "@beep/identity/packages"
+import { $CliKitId } from "./internal/CliKitId.ts"
 
 const $I = $CliKitId.create("NotInteractive")
 
@@ -29,9 +29,7 @@ const $I = $CliKitId.create("NotInteractive")
  * console.log(NotInteractive.make({})._tag) // NotInteractive
  * ```
  *
- * @public
  * @category errors
- * @since 0.0.0
  */
 export class NotInteractive extends S.TaggedError<NotInteractive, { readonly brand: unique symbol }>(
   $I`NotInteractive`
@@ -60,15 +58,12 @@ export class NotInteractive extends S.TaggedError<NotInteractive, { readonly bra
    * ```
    *
    * @category getters
-   * @since 0.0.0
    */
   override get message(): string {
     return "not interactive: run in a terminal or pass the flag"
   }
 
-  override set message(_value: string) {
-    // Ignored by design: see the getter.
-  }
+  override set message(_value: string) {}
 
   /**
    * The process exit code: `64`.
@@ -88,7 +83,6 @@ export class NotInteractive extends S.TaggedError<NotInteractive, { readonly bra
    * ```
    *
    * @category getters
-   * @since 0.0.0
    */
   override get [Runtime.errorExitCode](): number {
     return 64

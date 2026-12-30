@@ -270,6 +270,30 @@
       "@beep/mcp-kit": [
         "./packages/foundation/capability/mcp-kit/src/index.ts"
       ],
+      "@beep/mcp-kit/ApiKeyRequired": [
+        "./packages/foundation/capability/mcp-kit/src/ApiKeyRequired.ts"
+      ],
+      "@beep/mcp-kit/FieldTier": [
+        "./packages/foundation/capability/mcp-kit/src/FieldTier.ts"
+      ],
+      "@beep/mcp-kit/McpCaller": [
+        "./packages/foundation/capability/mcp-kit/src/McpCaller.ts"
+      ],
+      "@beep/mcp-kit/SanitizedSpan": [
+        "./packages/foundation/capability/mcp-kit/src/SanitizedSpan.ts"
+      ],
+      "@beep/mcp-kit/SourceAuth": [
+        "./packages/foundation/capability/mcp-kit/src/SourceAuth.ts"
+      ],
+      "@beep/mcp-kit/ToolAnnotations": [
+        "./packages/foundation/capability/mcp-kit/src/ToolAnnotations.ts"
+      ],
+      "@beep/mcp-kit/ToolkitComposition": [
+        "./packages/foundation/capability/mcp-kit/src/ToolkitComposition.ts"
+      ],
+      "@beep/mcp-kit/Version": [
+        "./packages/foundation/capability/mcp-kit/src/Version.ts"
+      ],
       "@beep/repo-cli/commands/Worktree": [
         "./packages/tooling/tool/cli/src/commands/Worktree/index.ts"
       ],
@@ -322,6 +346,9 @@
       "@beep/mcp-kit/client": [
         "./packages/foundation/capability/mcp-kit/src/client.ts"
       ],
+      "@beep/mcp-kit/index": [
+        "./packages/foundation/capability/mcp-kit/src/index.ts"
+      ],
       "@beep/mcp-kit/test/Conformance": [
         "./packages/foundation/capability/mcp-kit/src/test/Conformance.test-kit.ts"
       ],
@@ -350,9 +377,6 @@
       ],
       "@beep/technical-drawing": [
         "./packages/foundation/capability/technical-drawing/src/index.ts"
-      ],
-      "@beep/technical-drawing/*": [
-        "./packages/foundation/capability/technical-drawing/src/*"
       ],
       "@beep/law-practice-domain/values/ReviewItem": [
         "./packages/law-practice/domain/src/values/ReviewItem/index.ts"
@@ -429,9 +453,77 @@
       "@beep/cli-kit": [
         "./packages/foundation/capability/cli-kit/src/index.ts"
       ],
-      "@beep/cli-kit/*": ["./packages/foundation/capability/cli-kit/src/*"],
-      "@beep/cli-kit/internal/*": [
-        "./packages/foundation/capability/cli-kit/src/internal/*"
+      "@beep/cli-kit/Cancelled": [
+        "./packages/foundation/capability/cli-kit/src/Cancelled.ts"
+      ],
+      "@beep/cli-kit/CliAudience": [
+        "./packages/foundation/capability/cli-kit/src/CliAudience.ts"
+      ],
+      "@beep/cli-kit/CliColor": [
+        "./packages/foundation/capability/cli-kit/src/CliColor.ts"
+      ],
+      "@beep/cli-kit/CliEnv": [
+        "./packages/foundation/capability/cli-kit/src/CliEnv.ts"
+      ],
+      "@beep/cli-kit/CliExit": [
+        "./packages/foundation/capability/cli-kit/src/CliExit.ts"
+      ],
+      "@beep/cli-kit/CliFailure": [
+        "./packages/foundation/capability/cli-kit/src/CliFailure.ts"
+      ],
+      "@beep/cli-kit/CliInteractive": [
+        "./packages/foundation/capability/cli-kit/src/CliInteractive.ts"
+      ],
+      "@beep/cli-kit/CliLinks": [
+        "./packages/foundation/capability/cli-kit/src/public/CliLinks.ts"
+      ],
+      "@beep/cli-kit/CliLog": [
+        "./packages/foundation/capability/cli-kit/src/public/CliLog.ts"
+      ],
+      "@beep/cli-kit/CliLogger": [
+        "./packages/foundation/capability/cli-kit/src/public/CliLogger.ts"
+      ],
+      "@beep/cli-kit/CliPrompt": [
+        "./packages/foundation/capability/cli-kit/src/CliPrompt.ts"
+      ],
+      "@beep/cli-kit/CliRuntime": [
+        "./packages/foundation/capability/cli-kit/src/CliRuntime.ts"
+      ],
+      "@beep/cli-kit/CliTheme": [
+        "./packages/foundation/capability/cli-kit/src/public/CliTheme.ts"
+      ],
+      "@beep/cli-kit/Doc": [
+        "./packages/foundation/capability/cli-kit/src/Doc.ts"
+      ],
+      "@beep/cli-kit/Fmt": [
+        "./packages/foundation/capability/cli-kit/src/public/Fmt.ts"
+      ],
+      "@beep/cli-kit/GithubAnnotation": [
+        "./packages/foundation/capability/cli-kit/src/GithubAnnotation.ts"
+      ],
+      "@beep/cli-kit/Glyphs": [
+        "./packages/foundation/capability/cli-kit/src/Glyphs.ts"
+      ],
+      "@beep/cli-kit/LinkTarget": [
+        "./packages/foundation/capability/cli-kit/src/LinkTarget.ts"
+      ],
+      "@beep/cli-kit/NotInteractive": [
+        "./packages/foundation/capability/cli-kit/src/NotInteractive.ts"
+      ],
+      "@beep/cli-kit/Render": [
+        "./packages/foundation/capability/cli-kit/src/Render.ts"
+      ],
+      "@beep/cli-kit/Status": [
+        "./packages/foundation/capability/cli-kit/src/Status.ts"
+      ],
+      "@beep/cli-kit/TestTerminal": [
+        "./packages/foundation/capability/cli-kit/src/TestTerminal.ts"
+      ],
+      "@beep/cli-kit/Token": [
+        "./packages/foundation/capability/cli-kit/src/Token.ts"
+      ],
+      "@beep/cli-kit/index": [
+        "./packages/foundation/capability/cli-kit/src/index.ts"
       ],
       "@beep/cli-kit/testing": [
         "./packages/foundation/capability/cli-kit/src/testing.ts"
@@ -831,32 +923,62 @@
       "@beep/jsonl/index": [
         "./packages/foundation/modeling/jsonl/src/index.ts"
       ],
-      "@beep/mcp-kit/ApiKeyRequired": [
-        "./packages/foundation/capability/mcp-kit/src/ApiKeyRequired.ts"
+      "@beep/technical-drawing/Approval.rules": [
+        "./packages/foundation/capability/technical-drawing/src/Approval.rules.ts"
       ],
-      "@beep/mcp-kit/FieldTier": [
-        "./packages/foundation/capability/mcp-kit/src/FieldTier.ts"
+      "@beep/technical-drawing/Approval.schemas": [
+        "./packages/foundation/capability/technical-drawing/src/Approval.schemas.ts"
       ],
-      "@beep/mcp-kit/McpCaller": [
-        "./packages/foundation/capability/mcp-kit/src/McpCaller.ts"
+      "@beep/technical-drawing/Approval.service": [
+        "./packages/foundation/capability/technical-drawing/src/Approval.service.ts"
       ],
-      "@beep/mcp-kit/SanitizedSpan": [
-        "./packages/foundation/capability/mcp-kit/src/SanitizedSpan.ts"
+      "@beep/technical-drawing/FigureSet.service": [
+        "./packages/foundation/capability/technical-drawing/src/FigureSet.service.ts"
       ],
-      "@beep/mcp-kit/SourceAuth": [
-        "./packages/foundation/capability/mcp-kit/src/SourceAuth.ts"
+      "@beep/technical-drawing/Geometry.schemas": [
+        "./packages/foundation/capability/technical-drawing/src/Geometry.schemas.ts"
       ],
-      "@beep/mcp-kit/ToolAnnotations": [
-        "./packages/foundation/capability/mcp-kit/src/ToolAnnotations.ts"
+      "@beep/technical-drawing/Geometry.segments": [
+        "./packages/foundation/capability/technical-drawing/src/Geometry.segments.ts"
       ],
-      "@beep/mcp-kit/ToolkitComposition": [
-        "./packages/foundation/capability/mcp-kit/src/ToolkitComposition.ts"
+      "@beep/technical-drawing/Manifest.digest": [
+        "./packages/foundation/capability/technical-drawing/src/Manifest.digest.ts"
       ],
-      "@beep/mcp-kit/Version": [
-        "./packages/foundation/capability/mcp-kit/src/Version.ts"
+      "@beep/technical-drawing/Manifest.schemas": [
+        "./packages/foundation/capability/technical-drawing/src/Manifest.schemas.ts"
       ],
-      "@beep/mcp-kit/index": [
-        "./packages/foundation/capability/mcp-kit/src/index.ts"
+      "@beep/technical-drawing/Outline.rules": [
+        "./packages/foundation/capability/technical-drawing/src/Outline.rules.ts"
+      ],
+      "@beep/technical-drawing/Shading.rules": [
+        "./packages/foundation/capability/technical-drawing/src/Shading.rules.ts"
+      ],
+      "@beep/technical-drawing/Shading.schemas": [
+        "./packages/foundation/capability/technical-drawing/src/Shading.schemas.ts"
+      ],
+      "@beep/technical-drawing/Sheet.compose": [
+        "./packages/foundation/capability/technical-drawing/src/Sheet.compose.ts"
+      ],
+      "@beep/technical-drawing/Sheet.schemas": [
+        "./packages/foundation/capability/technical-drawing/src/Sheet.schemas.ts"
+      ],
+      "@beep/technical-drawing/TechnicalDrawing.errors": [
+        "./packages/foundation/capability/technical-drawing/src/TechnicalDrawing.errors.ts"
+      ],
+      "@beep/technical-drawing/TechnicalDrawing.ports": [
+        "./packages/foundation/capability/technical-drawing/src/TechnicalDrawing.ports.ts"
+      ],
+      "@beep/technical-drawing/Validation.rules": [
+        "./packages/foundation/capability/technical-drawing/src/Validation.rules.ts"
+      ],
+      "@beep/technical-drawing/Validation.schemas": [
+        "./packages/foundation/capability/technical-drawing/src/Validation.schemas.ts"
+      ],
+      "@beep/technical-drawing/View.schemas": [
+        "./packages/foundation/capability/technical-drawing/src/View.schemas.ts"
+      ],
+      "@beep/technical-drawing/index": [
+        "./packages/foundation/capability/technical-drawing/src/index.ts"
       ]
     }
   }

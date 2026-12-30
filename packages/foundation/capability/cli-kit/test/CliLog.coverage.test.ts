@@ -19,7 +19,7 @@ import * as Logger from "effect/Logger"
 import * as References from "effect/References"
 
 import { CliEnv } from "@beep/cli-kit/CliEnv"
-import { envBuildLogLayer } from "@beep/cli-kit/CliLog"
+import { envBuildLogLayer } from "@beep/cli-kit/internal/CliLog"
 
 const recordDate = DateTime.toDateUtc(DateTime.makeUnsafe("2026-01-01T01:02:03.000Z"))
 it.layer(

@@ -12,8 +12,8 @@ import { pipe } from "effect/Function"
 import * as Str from "effect/String"
 
 import { Doc } from "@beep/cli-kit/Doc"
-import { sanitize } from "@beep/cli-kit/Fmt"
 import { Render } from "@beep/cli-kit/Render"
+import { sanitize } from "@beep/cli-kit/internal/Fmt"
 import { renderAnsi } from "@beep/cli-kit/internal/renderAnsi"
 
 const ctx = Render.contextOf({ audience: "agent", color: "none" })

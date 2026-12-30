@@ -10,12 +10,14 @@
  * @since 0.0.0
  */
 
+import * as O from "effect/Option"
 import * as S from "effect/Schema"
 
 import type { FormattingOptions } from "jsonc-parser"
 import { applyEdits, modify } from "jsonc-parser"
 
 import { $RepoCliKitId } from "@beep/identity/packages"
+import { A } from "@beep/utils"
 
 const $I = $RepoCliKitId.create("cli/Jsonc")
 
@@ -43,7 +45,9 @@ export const JSONC_FORMATTING_OPTIONS: FormattingOptions = {
  *
  * `path` is a JSON path (string keys and natural-number indices);
  * `value` is the arbitrary JSON value to write, `undefined` deleting it;
- * `isArrayInsertion` inserts at an array index.
+ * `isArrayInsertion` inserts at an array index;
+ * `insertAfterKey` places a new object key after that sibling. Without the
+ * sibling a new key goes last, and an existing key always keeps its place.
  *
  * **Example** (Create modification request)
  *
@@ -62,10 +66,12 @@ export class JsoncModification extends S.Opaque<JsoncModification, { readonly br
     content: S.String,
     path: S.Array(S.Union([S.String, S.Natural])),
     value: S.Unknown,
-    isArrayInsertion: S.optionalKey(S.Boolean)
+    isArrayInsertion: S.optionalKey(S.Boolean),
+    insertAfterKey: S.optionalKey(S.String)
   }).pipe(
     $I.annoteSchema("JsoncModification", {
-      description: "A comment-preserving JSONC modification request (content, JSON path, value, array-insertion flag)."
+      description:
+        "A comment-preserving JSONC modification request (content, JSON path, value, and where to insert it)."
     })
   )
 ) {}
@@ -82,7 +88,7 @@ export class JsoncModification extends S.Opaque<JsoncModification, { readonly br
  * console.log(next.includes('"a": 2'))
  * ```
  *
- * @param request - The content, JSON path, value, and optional array-insertion flag.
+ * @param request - The content, JSON path, value, and optional insertion place.
  * @returns The edited JSONC text with comments and unrelated formatting preserved.
  * @throws When the path cannot be edited or the value encoded.
  * @category utilities
@@ -101,7 +107,16 @@ export const applyJsoncModification = (request: JsoncModification): string => {
     request.content,
     modify(request.content, [...request.path], request.value, {
       formattingOptions,
-      ...(request.isArrayInsertion === true ? { isArrayInsertion: true } : {})
+      ...(request.isArrayInsertion === true ? { isArrayInsertion: true } : {}),
+      ...(request.insertAfterKey === undefined
+        ? {}
+        : {
+            getInsertionIndex: (keys: ReadonlyArray<string>) =>
+              O.match(
+                A.findFirstIndex(keys, (key) => key === request.insertAfterKey),
+                { onNone: () => keys.length, onSome: (index) => index + 1 }
+              )
+          })
     })
   )
 }
