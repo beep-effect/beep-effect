@@ -89,4 +89,9 @@ preserving caller order and duplicates. It makes no cross-question snapshot
 guarantee. Withdrawal removes a question from the digest. A pending question
 returns on its specified calendar day.
 
+[CurrentAnswers](src/Question/CurrentAnswers.query.ts) returns one row per answered
+question among the IDs the host authorized. Withdrawn answers remain visible
+in this lookup. Both queries reject a latest answer whose item ID differs
+from the requested stream. The rejection names only the requested ID.
+
 These in-memory decisions do not write calendars or replace the answer log.
