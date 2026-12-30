@@ -8,9 +8,10 @@
 import * as Effect from "effect/Effect"
 import * as S from "effect/Schema"
 
-import { $OcctId } from "@beep/identity/packages"
 import { LiteralKit, SchemaUtils } from "@beep/schema"
 import { O, P } from "@beep/utils"
+
+import { $OcctId } from "./internal/OcctId.ts"
 
 const $I = $OcctId.create("Occt.errors")
 const OcctErrorReasonBase = LiteralKit(["kernel-init", "invalid-request", "solid-build", "projection"])

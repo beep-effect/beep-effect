@@ -33,7 +33,6 @@ import * as Struct from "effect/Struct"
 import type * as Tool from "effect/ai/Tool"
 import * as Digest from "effect/crypto/Digest"
 
-import { $M365McpId } from "@beep/identity/packages"
 import type { GraphMessage, M365Error, M365EventDraft } from "@beep/m365"
 import {
   GraphPathSegment,
@@ -123,6 +122,7 @@ import {
   OutboxToolError,
   OutboxToolkit
 } from "./OutboxTools.ts"
+import { $M365McpId } from "./internal/M365McpId.ts"
 import { odataEquals } from "./internal/ODataFilter.ts"
 
 const $I = $M365McpId.create("OutboxHandlers")

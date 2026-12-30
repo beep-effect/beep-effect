@@ -11,9 +11,10 @@
 import * as Effect from "effect/Effect"
 import * as S from "effect/Schema"
 
-import { $OcctId } from "@beep/identity/packages"
 import { LiteralKit, SchemaUtils } from "@beep/schema"
 import { Camera, ModelSpec, ShadingPlan } from "@beep/technical-drawing"
+
+import { $OcctId } from "./internal/OcctId.ts"
 
 /**
  * Geometry vocabulary shared with `@beep/technical-drawing`.

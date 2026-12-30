@@ -13,8 +13,9 @@ import * as SchemaGetter from "effect/SchemaGetter"
 import * as SchemaIssue from "effect/SchemaIssue"
 import * as SchemaTransformation from "effect/SchemaTransformation"
 
-import { $UsptoId } from "@beep/identity"
 import { Str } from "@beep/utils"
+
+import { $UsptoId } from "./internal/UsptoId.ts"
 
 const $I = $UsptoId.create("Uspto.models")
 

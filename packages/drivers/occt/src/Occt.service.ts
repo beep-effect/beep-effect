@@ -20,11 +20,10 @@ import * as replicad from "replicad"
 import type { OpenCascadeInstance } from "replicad-opencascadejs"
 import opencascade from "replicad-opencascadejs"
 
-import { $OcctId } from "@beep/identity/packages"
-
 import { OcctError } from "./Occt.errors.ts"
 import type { EdgeSet, ModelSummary } from "./Occt.models.ts"
 import { KernelInfo, ModelSpec, ProjectionRequest } from "./Occt.models.ts"
+import { $OcctId } from "./internal/OcctId.ts"
 import { buildCompound, buildParts, compoundParts, countOverlaps, project, summarize } from "./internal/kernel.ts"
 
 const $I = $OcctId.create("Occt.service")

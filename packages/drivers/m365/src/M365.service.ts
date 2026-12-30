@@ -37,7 +37,6 @@ import * as HttpClient from "effect/http/HttpClient"
 import * as HttpClientRequest from "effect/http/HttpClientRequest"
 import type * as HttpClientResponse from "effect/http/HttpClientResponse"
 
-import { $M365Id } from "@beep/identity"
 import { LiteralKit, URLStr } from "@beep/schema"
 import type { LocalDate } from "@beep/schema/LocalDate"
 import { addDays } from "@beep/schema/LocalDate"
@@ -60,6 +59,7 @@ import {
   GraphMessageAuthoredText,
   GraphOutlookCategory
 } from "./M365.schemas.ts"
+import { $M365Id } from "./internal/M365Id.ts"
 
 const PosInt = S.Int.check(S.isGreaterThan(0, { message: "Expected a positive integer" })).annotate({
   title: "PosInt",

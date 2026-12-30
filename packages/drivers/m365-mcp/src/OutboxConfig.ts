@@ -20,13 +20,13 @@ import * as Redacted from "effect/Redacted"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $M365McpId } from "@beep/identity/packages"
 import { GraphPathSegment, M365AppOnlyConfigInput, M365CertificateCredential } from "@beep/m365"
 import { getSomesStruct } from "@beep/utils/Option"
 import type { XdgBaseKind } from "@beep/xdg/XdgBase"
 import { XdgBase } from "@beep/xdg/XdgBase"
 
 import { OutboxAttachmentPolicy } from "./OutboxAttachmentSource.ts"
+import { $M365McpId } from "./internal/M365McpId.ts"
 
 const $I = $M365McpId.create("OutboxConfig")
 
