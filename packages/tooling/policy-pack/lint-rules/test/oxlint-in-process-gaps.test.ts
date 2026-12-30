@@ -20,6 +20,9 @@ import { OXLINT_SOURCES } from "./oxlint-sources.ts"
 type RuleName = keyof typeof plugin.rules
 type SourceText = (node: { readonly value?: string; readonly start?: number; readonly end?: number }) => string
 
+const oppositeExtension = (filename: string) =>
+  Str.endsWith("tsx")(filename) ? Str.slice(0, -1)(filename) : `${filename}x`
+
 const sliceFileCases: ReadonlyArray<{ readonly layers: ReadonlyArray<string>; readonly files: ReadonlyArray<string> }> =
   [
     {
@@ -293,7 +296,7 @@ describe("oxlint rules in process", () => {
         for (const file of files) {
           const filename = `/repo/packages/review/${layer}/src/${file}`
           check(filename, A.contains(layers, layer))
-          check(Str.endsWith("tsx")(filename) ? Str.slice(0, -1)(filename) : `${filename}x`, false)
+          check(oppositeExtension(filename), false)
         }
       }
     }
