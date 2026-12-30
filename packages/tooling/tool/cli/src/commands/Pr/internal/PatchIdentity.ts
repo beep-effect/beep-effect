@@ -18,13 +18,6 @@ import { $RepoCliId } from "@beep/identity/packages"
 
 const $I = $RepoCliId.create("commands/Pr/internal/PatchIdentity")
 
-// The lane's patch for one file, verbatim: the per-file header block (blob
-// ids, `---`/`+++` names) is dropped and hunk headers lose their line numbers,
-// so the same edit on a moved base still matches. Content lines keep every
-// byte, whitespace and invalid UTF-8 included. A `GIT binary patch` body is
-// kept byte for byte too, but its delta copies source bytes by offset, so it
-// cannot see a change to the bytes it copies; `PATCH_IDENTITY_DIFF_FLAGS`
-// diffs every file as text for that reason.
 const MarkerEncoder = new TextEncoder()
 const asciiBytes = (text: string): Uint8Array => MarkerEncoder.encode(text)
 
@@ -34,8 +27,6 @@ const HunkMarker = asciiBytes("@@")
 const BinaryPatchMarker = asciiBytes("GIT binary patch")
 const PatchHeaderPrefixes = A.map(["diff --git ", "index ", "--- ", "+++ "], asciiBytes)
 
-// A line is classified on its first bytes alone: one byte past the longest
-// marker tells an exact `GIT binary patch` line from a longer one.
 const ClassifyPrefixLength = BinaryPatchMarker.length + 1
 
 const bytesStartWith =
@@ -43,25 +34,18 @@ const bytesStartWith =
   (bytes: Uint8Array): boolean =>
     bytes.length >= marker.length && A.every(A.range(0, marker.length - 1), (at) => bytes[at] === marker[at])
 
-// The first bytes of one diff line: all of it when `complete`, otherwise
-// `ClassifyPrefixLength` bytes of a longer line.
 type LinePrefix = {
   readonly bytes: Uint8Array
   readonly complete: boolean
   readonly inBody: boolean
 }
 
-// One line's contribution to the identity: `emit` is what enters the digest
-// (none drops the line), and `streamRest` passes the line's remaining bytes
-// through verbatim.
 type LineVerdict = {
   readonly inBody: boolean
   readonly emit: O.Option<Uint8Array>
   readonly streamRest: boolean
 }
 
-// The header block ends at the first hunk header or binary patch marker; from
-// there every line is kept, hunk headers reduced to `@@`.
 const classifyLine: (line: LinePrefix) => LineVerdict = Match.type<LinePrefix>().pipe(
   Match.when(
     ({ bytes }) => bytesStartWith(HunkMarker)(bytes),
@@ -124,7 +108,6 @@ export const finalCheckPatchIdentityDigest = <E, R>(
     let prefixLength = 0
     let inBody = false
     let anyKept = false
-    // None while the current line is still being classified.
     let verdict = O.none<LineVerdict>()
 
     const decide = (complete: boolean): LineVerdict => {
@@ -139,7 +122,6 @@ export const finalCheckPatchIdentityDigest = <E, R>(
       return next
     }
 
-    // Bytes of the current line, never containing `\n`.
     const feed = (bytes: Uint8Array): void => {
       const rest = O.match(verdict, {
         onSome: () => bytes,
@@ -224,8 +206,4 @@ export const PATCH_IDENTITY_DIFF_FLAGS: ReadonlyArray<string> = [
   "--inter-hunk-context=0",
   "--diff-algorithm=myers",
   "--indent-heuristic"
-  // Left unpinned, because none of them can change the identity:
-  // `diff.relative` is a no-op, git running at the checkout's top level, where paths are top-level.
-  // `core.quotePath` respells only the per-file header lines the identity drops.
-  // `diff.suppressBlankEmpty` drops the space before an empty context line, one to one.
 ]

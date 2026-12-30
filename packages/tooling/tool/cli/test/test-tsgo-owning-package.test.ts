@@ -52,7 +52,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("test-tsgo package owner
       const madeTempDirectoryScoped2 = yield* fs.makeTempDirectoryScoped()
       const root = yield* fs.realPath(madeTempDirectoryScoped2)
       const repo = path.join(root, "repo")
-      // `/…/repo-worktrees` starts with `/…/repo` as a string but is not inside it.
       const sibling = path.join(root, "repo-worktrees", "lane")
       yield* writePackage(repo, "root")
       yield* writePackage(sibling, "foreign")

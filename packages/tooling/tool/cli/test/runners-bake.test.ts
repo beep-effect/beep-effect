@@ -79,7 +79,6 @@ const PinnedFileSystem = Layer.effect(
 ).pipe(Layer.provide(NodeFileSystem.layer))
 const PlatformLayer = Layer.mergeAll(NodeCrypto.layer, PinnedFileSystem, NodePath.layer)
 
-// `Git` is built over the scripted spawner, so the kit's `HEAD` read reaches the stub's answer (W2).
 const withGit = <ROut, E, RIn>(spawner: ScriptedSpawner, platform: Layer.Layer<ROut, E, RIn>) =>
   Layer.provideMerge(Git.layer, Layer.merge(spawner.layer, platform))
 const spawnArgv = (spawner: ScriptedSpawner) => A.map(spawner.spawns, (spawn) => [spawn.command, ...spawn.args])
@@ -164,7 +163,6 @@ const argumentAfter = (argv: ReadonlyArray<string>, flag: string): O.Option<stri
     A.head
   )
 
-// Each kit read of the bake guard, failed without an exit code (git never ran) and with one, and the wording it keeps.
 const bakeSpawnFailure = { detail: "ENOENT" }
 const bakeExitFailure = { exitCode: 128 }
 const NO_CANONICAL_REMOTE = "No Git remote points at github.com/beep-effect/beep-effect"
@@ -191,9 +189,6 @@ const bakeGitFailureCases = [
   { operation: "status", fields: bakeExitFailure, expected: "Failed to inspect runner bake inputs in Git." }
 ] as const
 
-// Unexpected commands exit nonzero with the old guard's message instead of dying.
-// The scripted git answers the kit's argv: `config --list -z` names the remotes, `remote get-url` prints one, and
-// `branch --list --remotes --contains` prints `%(HEAD)%00%(refname:short)%00%(objectname)` lines (W7b).
 const BAKE_SHA = "0123456789abcdef0123456789abcdef01234567"
 const scriptedBakeGit = (
   args: ReadonlyArray<string>,
@@ -479,7 +474,6 @@ describe("runner bake planning and argv", () => {
       )
       expect(missingSecurityGroup.message).toBe("runners bake: --security-group is required.")
 
-      // --instance-profile is optional: launcher guardrails deny profiled launches.
       yield* runWithStubService(true, { ...bakeOptions(), instanceProfile: O.none() })
     })
   )
@@ -499,8 +493,6 @@ describe("runner bake planning and argv", () => {
     )
   })
 
-  // The `HEAD` read fails before git answers (no exit code) or after git refuses (exit 128); the
-  // clean-input probe still runs through the scripted spawner and reports a clean tree.
   const revisionFailures = [
     {
       label: "an unspawnable HEAD read",
@@ -613,7 +605,6 @@ describe("runner bake planning and argv", () => {
   it.effect("plans and checks freshness through the live service with a scripted spawner", () =>
     Effect.gen(function* () {
       const localPlan = yield* Ref.make(O.none<BakePlan>())
-      // The script is synchronous, so it reads the plan the test stores through `Ref.getUnsafe`.
       const spawner = ScriptedSpawner.make((command, args) =>
         Match.value(command).pipe(
           Match.when("git", () => ({
@@ -673,7 +664,6 @@ describe("runner bake planning and argv", () => {
       withTempDirectory(
         Effect.fnUntraced(function* (tmpDir) {
           const path = yield* Path.Path
-          // AWS CLI v2 hands back get-console-output's Output already decoded.
           const consoleOutput = "BEEP_RUNNERS_BAKE_COMPLETE"
           const spawner = makeBakeSpawner(consoleOutput)
           const testLayer = RunnersServiceLive.pipe(Layer.provide(withGit(spawner, PlatformLayer)))
@@ -705,8 +695,6 @@ describe("runner bake planning and argv", () => {
             )
           ).toBe(true)
           expect(A.contains("--iam-instance-profile")(runInstances)).toBe(false)
-          // Only the bake mode ships the revision to a guest clone, and it must
-          // prove reachability against the canonical remote before AWS calls.
           expect(A.some(captured, A.contains("--contains"))).toBe(true)
           expect(A.some(captured, A.contains("get-url"))).toBe(true)
           assertSome(
@@ -733,8 +721,6 @@ describe("runner bake planning and argv", () => {
 
   it.effect("maps propagation NotFound errors into the pending retry signal", () =>
     Effect.gen(function* () {
-      // A just-created EC2 resource can 404 on describe until propagation
-      // completes; that class must fold into the pending-state retry.
       const pending = yield* Effect.flip(
         pendingWhileNotFoundForTesting({
           self: Effect.fail(
@@ -763,16 +749,11 @@ describe("runner bake planning and argv", () => {
   it.layer(NodeCrypto.layer, { timeout: "10 seconds" })((it) => {
     it.effect("classifies an unposted post-stop console read as pending", () =>
       Effect.gen(function* () {
-        // EC2 posts a stopped instance's console minutes after the stop; an
-        // empty read is the propagation window, never a bake verdict.
         const pending = yield* Effect.flip(
           readPostedConsoleForTesting("us-east-1", "i-bake").pipe(provideSpawner(makeBakeSpawner("")))
         )
         expect(pending._tag).toBe("AwsResourcePending")
 
-        // A partial publication (boot noise, no marker either way) is the same
-        // propagation window: the narrating script writes from its first
-        // command, so nonempty is not terminal.
         const partial = yield* Effect.flip(
           readPostedConsoleForTesting("us-east-1", "i-bake").pipe(
             provideSpawner(makeBakeSpawner("cloud-init boot noise without any marker"))
@@ -802,7 +783,6 @@ describe("runner bake planning and argv", () => {
             )
           )
           expect(error.message).toContain("No Git remote points at github.com/beep-effect/beep-effect")
-          // The guard must refuse before any AWS call reaches the spawner.
           expect(A.some(spawnArgv(spawner), A.contains("aws"))).toBe(false)
         })
       )
@@ -861,7 +841,6 @@ describe("runner bake planning and argv", () => {
 
   it.effect("refuses dirty lockfile inputs before making an AWS call", () =>
     Effect.gen(function* () {
-      // `git status --porcelain=v1 -z`: one NUL-terminated record.
       const spawner = ScriptedSpawner.make(() => ({ stdout: " M bun.lock\0" }))
       const testLayer = RunnersServiceLive.pipe(Layer.provide(withGit(spawner, PlatformLayer)))
       const error = yield* Effect.gen(function* () {
@@ -905,8 +884,6 @@ describe("runner bake planning and argv", () => {
     expect(script).not.toContain("bun.sh/install")
     expect(script).toContain("/tmp/bun-linux-x64/bun-linux-x64/bun /usr/local/bin/bun")
     expect(script).not.toContain("/tmp/bun-linux-x64/bun-linux-x64/bun /home/ec2-user/.bun/bin/bun")
-    // The release zip ships only the bun binary. Both entrypoints must stay
-    // root-owned and execute before the bake stamps the verified toolchain.
     expect(script).toContain("ln -sfn bun /usr/local/bin/bunx")
     expect(script).toContain("chown -h root:root /usr/local/bin/bunx")
     expect(script).toContain("/usr/local/bin/bunx --version")
@@ -923,8 +900,6 @@ describe("runner bake planning and argv", () => {
     expect(script).not.toContain("bun-install-cache")
     expect(script).toContain("install -o root -g root -m 0444 /dev/null /etc/beep-ci/baked-runner")
     expect(script).toContain("/home/ec2-user/.bun/bin /home/ec2-user/.bun/install/cache")
-    // AL2023's cloud-init lacks the newer --machine-id flag; the reset is
-    // explicit so first boot regenerates a fresh machine identity.
     expect(script).toContain("cloud-init clean --logs\n")
     expect(script).toContain("truncate -s 0 /etc/machine-id")
     expect(script).toContain("rm -f /var/lib/dbus/machine-id")
@@ -943,7 +918,6 @@ describe("runner bake planning and argv", () => {
         const repoRoot = yield* findRepoRoot()
         const caller = yield* fs.readFileString(path.join(repoRoot, ".cursor", "install.sh"))
         const script = yield* fs.readFileString(path.join(repoRoot, "scripts", "cloud", "bootstrap.sh"))
-        // The download worker is bootstrap.sh's own `--fetch-worker` mode.
         const worker = O.getOrElse(A.get(Str.split(script, "\nfetch_worker() {\n"), 1), constant(""))
 
         expect(caller).toContain('BEEP_CLOUD_VENDOR=cursor exec bash "${REPO_ROOT}/scripts/cloud/bootstrap.sh"')
@@ -1005,7 +979,6 @@ describe("runner bake planning and argv", () => {
           cwd: repoRoot,
           env: {
             HOME: home,
-            // Keep an inherited host nvm installation out of this allocation-failure fixture.
             NVM_DIR: path.join(home, ".nvm"),
             PATH: `${fakeBin}:/usr/bin:/bin`,
             XDG_CACHE_HOME: path.join(fixtureRoot, "cache")

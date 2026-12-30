@@ -16,15 +16,6 @@ import { A, Str } from "@beep/utils"
 
 const UnknownJson = S.fromJsonString(S.Unknown)
 
-// A package's build may write only its own package directory. `tsc -b` is a
-// subgraph builder: it rebuilds every project in the tsconfig reference
-// closure, writing sibling packages' dist/tsbuildinfo outside Turbo's task
-// graph — the torn-dist TS2306 race class (six occurrences, 2026-08-14/16).
-// `tsc -p` compiles the single project and fails loud (TS6305) when an
-// upstream dist is missing, which is Turbo's `^build` contract made visible.
-// This test is the textual tripwire: no build script may reintroduce the
-// subgraph builder or its `--force` closure re-emit.
-
 const collectWorkspaceManifests = Effect.fnUntraced(function* (rootDir: string) {
   const fs = yield* FileSystem.FileSystem
   const path = yield* Path.Path
@@ -62,8 +53,6 @@ const commandBasename = (word: string): string =>
     O.getOrElse(() => "")
   )
 
-// Launcher flags belong to the launcher, including their separate operands.
-// `--` ends launcher options; the child compiler still has its own `--`.
 const skipLauncherOptions = (
   words: ReadonlyArray<string>,
   start: number,
@@ -84,7 +73,6 @@ const skipLauncherOptions = (
 }
 
 const compilerArguments = (words: ReadonlyArray<string>): O.Option<ReadonlyArray<string>> => {
-  // Attached option bodies may themselves execute commands (env -S, npm --call).
   if (A.some(words, (word) => Str.startsWith("-")(word) && containsCompilerBuildTokens(word))) return O.none()
   let index = 0
   const packageOptions = ["-p", "--package", "--cache", "--registry", "--userconfig", "--prefix"]
@@ -129,7 +117,6 @@ const compilerArguments = (words: ReadonlyArray<string>): O.Option<ReadonlyArray
         return launcher === "pnpm" ? O.some(start) : O.none<number>()
       }),
       Match.when(Match.is("echo", "printf"), () => O.some(words.length)),
-      // Unknown prefixes remain subject to the conservative lexical tripwire.
       Match.orElse(() => O.none<number>())
     )
     if (O.isNone(next)) return O.none()
@@ -142,12 +129,7 @@ const containsCompilerBuildTokens = (text: string): boolean =>
   /(?:^|[\s/"'=(`])(?:tsrs|tsc|tsgo)(?=\s|["')`]|$)/u.test(text) &&
   /(?:^|[\s"'=])(?:-b|--build|--force)(?=\s|["')`<>\\;&|]|$)/u.test(text)
 
-// Known launchers distinguish executable arguments from their own option values.
-// Unknown prefixes remain review candidates when compiler/build tokens occur,
-// including nested shell strings. This guard does not evaluate shell programs.
 const usesSubgraphBuilder = (script: string): boolean => {
-  // These shell forms can evaluate across command separators. Keep their whole
-  // text on the conservative tripwire instead of classifying fragments as inert.
   if (/[\\`()<>$]/u.test(script)) return containsCompilerBuildTokens(script)
   const tokens = Str.matchAll(/(?:[^\s"'\\;&|]+|"(?:\\.|[^"\\])*"|'[^']*'|\\[\s\S])+|[;&|\n]+/g)(script)
   const commandUsesBuild = (words: ReadonlyArray<string>): boolean =>
@@ -181,9 +163,6 @@ const usesSubgraphBuilder = (script: string): boolean => {
   return commandUsesBuild(words)
 }
 
-// `rm -rf dist` breaks single-project emit differently: the incremental
-// tsbuildinfo survives outside dist, so `tsc -p` sees an up-to-date build,
-// emits nothing, and the package is left without its declarations.
 const deletesOwnEmit = (script: string): boolean => Str.includes("rm -rf dist")(script)
 
 const violatesSingleProjectEmit = (script: string): boolean => usesSubgraphBuilder(script) || deletesOwnEmit(script)

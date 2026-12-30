@@ -169,7 +169,6 @@ const packagesWithTheirPropertyFiles = Effect.fnUntraced(function* (
 ) {
   const fs = yield* FileSystem.FileSystem
   const path = yield* Path.Path
-  // Workspace directories are resolved through links, so the root they are relative to is too.
   const root = yield* fs.realPath(repoRoot)
   const workspaces = yield* workspaceManifests(root)
   const candidates = pipe(

@@ -218,13 +218,8 @@ const flakeClassIn = (normalized: string): O.Option<YeetMonitorFlakeClass> => {
 export const detectYeetMonitorFlakeClass = (log: string): O.Option<YeetMonitorFlakeClass> =>
   classifyNormalizedLog(stripYeetMonitorLogDecoration(log))
 
-// CSI colour sequences and OSC hyperlinks (`ESC]8;;<url> BEL`), both of which
-// hosted job logs carry.
 const GITHUB_LOG_ANSI_ESCAPE_PATTERN = /\u001B\[[0-9;?]*[0-9A-Za-z]|\u001B\][^\u0007\u001B]*(?:\u0007|\u001B\\)/gu
 const GITHUB_LOG_BYTE_ORDER_MARK_PATTERN = /^\uFEFF/u
-// Every step boundary the raw job log writes: `Run <script|owner/action@ref>`
-// headers for run and `uses:` steps alike, the `start-action` markers around
-// composite sub-steps, and the line that opens each post step.
 const GITHUB_JOB_LOG_STEP_START_MARKERS: ReadonlyArray<string> = [
   "##[group]Run ",
   "##[start-action ",

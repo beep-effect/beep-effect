@@ -1,9 +1,3 @@
-// The package gates and the task path against a throwaway repository: the
-// check gate's probe and compiler paths, the test gate's fresh-record and
-// fallback paths, the `gate run check` command, the root fold over a Turbo
-// run summary, and `beep test` / `beep check` routing through the gates. The
-// tools are small shell scripts, never a workspace package's own compiler.
-
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto"
 import * as NodeServices from "@effect/platform-node/NodeServices"
 import { assert, describe, it } from "@effect/vitest"
@@ -78,8 +72,6 @@ const greenReport = GateReport.make({
   totals: Totals.make({ collected: 3, passed: 3 })
 })
 
-// A repository root (`turbo.json`, workspaces, `.git`) with one package whose
-// scripts are the given shell lines.
 const tempRepo = Effect.fn("GateTaskPathTest.tempRepo")(function* (scripts: Readonly<Record<string, string>>) {
   const fs = yield* FileSystem.FileSystem
   const path = yield* Path.Path
@@ -98,7 +90,6 @@ const tempRepo = Effect.fn("GateTaskPathTest.tempRepo")(function* (scripts: Read
 const writeRecordSource = Effect.fn("GateTaskPathTest.writeRecordSource")(function* (packageRoot: string) {
   const fs = yield* FileSystem.FileSystem
   const path = yield* Path.Path
-  // Generated far in the future, so it reads as written by the run that copies it.
   const text = yield* encodeRecord(
     GateRecord.make({ generatedAt: DateTime.makeUnsafe(4_102_444_800_000), report: greenReport })
   )
@@ -107,7 +98,6 @@ const writeRecordSource = Effect.fn("GateTaskPathTest.writeRecordSource")(functi
 
 const COPY_RECORD = "mkdir -p .beep/gates/test && cp record.src.json .beep/gates/test/report.json"
 
-// Pin the working directory the task path reads for the rest of the test.
 const pinCwd = (dir: string) =>
   Effect.acquireRelease(
     Effect.sync(() => {
@@ -132,10 +122,8 @@ const invocation = (argv: ReadonlyArray<string>) => O.getOrThrow(parseQualityTas
 
 const encodeSummary = S.encodeEffect(S.fromJsonString(TurboRunSummary))
 
-// Far in the future, so the summary reads as written by the run under test.
 const FRESH_MS = 4_102_444_800_000
 
-// Name a lane ledger for the rest of the scope, as a wrapper lane's parent does.
 const nameLaneLedger = (ledger: string) =>
   Effect.acquireRelease(
     Effect.sync(() => {
@@ -152,7 +140,6 @@ const nameLaneLedger = (ledger: string) =>
       })
   )
 
-// Turbo rejects a repeated flag; the CI lane already passes the summary flag to a root check.
 describe("root gate summary flag", () => {
   it("adds the flag once and keeps a caller's own", () => {
     assert.deepStrictEqual(withTurboSummaryForTesting(["--affected"]), ["--affected", "--summarize"])
@@ -162,7 +149,6 @@ describe("root gate summary flag", () => {
 })
 
 describe("package gates", { concurrent: false }, () => {
-  // The task path also reads git and digests, as the CLI runtime provides them.
   it.layer(Layer.provideMerge(Git.layer, Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)), {
     timeout: "60 seconds"
   })("on disk", (it) => {
@@ -195,7 +181,6 @@ describe("package gates", { concurrent: false }, () => {
         const text = yield* logText
         assert.isTrue(Str.startsWith("check @beep/demo")(text))
         assert.isTrue(Str.includes("TS2322")(text))
-        // The pointer is pinned to the record this run wrote.
         assert.isTrue(Str.includes("next: bun run beep gate show check --dir packages/demo")(text), text)
       }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
     )
@@ -219,7 +204,6 @@ describe("package gates", { concurrent: false }, () => {
       }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
     )
 
-    // A test script that exits 0 and leaves no record (the adapter never loaded) is recorded as run.
     it.effect("records a script that exits 0 without a record, and keeps its exit code", () =>
       Effect.gen(function* () {
         const { repoRoot, packageRoot } = yield* tempRepo({ "beep:test": "exit 0" })
@@ -292,7 +276,6 @@ describe("package gates", { concurrent: false }, () => {
         )
         const summary = path.join(repoRoot, ".turbo/runs/one.json")
         yield* fs.makeDirectory(path.dirname(summary), { recursive: true })
-        // The hit's restored record counts; the miss left only an older record.
         yield* fs.writeFileString(
           summary,
           '{"tasks":[{"task":"test","package":"@beep/demo","directory":"packages/demo","cache":{"status":"HIT"},"execution":{"exitCode":0}},{"task":"test","package":"@beep/stale","directory":"packages/demo","cache":{"status":"MISS"},"execution":{"exitCode":0}},{"task":"transit","package":"@beep/demo","directory":"packages/demo"},{"task":"test","package":"//","directory":"","cache":{"status":"HIT"}}]}'
@@ -335,15 +318,12 @@ describe("package gates", { concurrent: false }, () => {
         const filtered = yield* Effect.flip(runQualityTask(invocation(["check", "--filter=@beep/demo", "--agent"])))
         assert.strictEqual(filtered._tag, "GateToolExit")
         const text = yield* logText
-        // Outside CI the quarantine may name its verdict on a red lane before the console.
         assert.isTrue(Str.includes("check workspace: ERRORED")(text), `console: ${text}`)
         const whole = yield* Effect.flip(runQualityTask(invocation(["check", "--agent"])))
         assert.strictEqual(whole._tag, "QualityTaskGroupFailed")
       }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
     )
 
-    // A wrapper lane (`beep ci lane check` or `test-unit`) names a ledger; the root gate step runs
-    // captured, and must still declare the digest of the Turbo run it made and close its group.
     it.effect("declares the root check's and the root unit lane's Turbo digest to a named lane ledger", () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem
@@ -384,8 +364,6 @@ describe("package gates", { concurrent: false }, () => {
       }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
     )
 
-    // No Turbo answers in the throwaway repository, so the root run reports itself
-    // errored with the tool's output, prints one console and fails with its code.
     it.effect("runs the root unit lane as one gate console and fails with Turbo's code", () =>
       Effect.gen(function* () {
         const { repoRoot } = yield* tempRepo({})

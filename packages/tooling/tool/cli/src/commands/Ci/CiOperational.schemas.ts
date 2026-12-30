@@ -142,12 +142,7 @@ export class CiOperationalPatterns extends S.Opaque<CiOperationalPatterns, { rea
   )
 ) {}
 
-// JavaScript and TypeScript sources and their module variants.
 const JS_TS_SOURCES = "^.*\\.[cm]?[jt]sx?$"
-// Dependency manifests and lockfiles: every file GitHub's dependency graph recognizes (dependency
-// review compares them all, docs.github.com "Dependency graph supported package ecosystems"),
-// plus the Bun, uv and Go checksum files OSV and the workspace install read. Case variants are
-// spelled out because the graph matches some names case-insensitively.
 const DEPENDENCY_MANIFESTS = `^(.*/)?(${A.join(
   [
     "package\\.json",
@@ -189,11 +184,6 @@ const DEPENDENCY_MANIFESTS = `^(.*/)?(${A.join(
   ],
   "|"
 )})$`
-// The workspace closure of @beep/repo-cli, which implements every source-dispatched hosted check
-// (`bun run beep ...`): Security's dependency review and GitHub policy reads, SAST's dispatcher.
-// `packages/tooling/tool/cli/test/ci-docs-policy.test.ts` walks the workspace dependency graph and
-// fails when a closure member falls outside these roots. The root runtime configuration `bun run`
-// resolves modules and scripts through is included.
 const REPO_CLI_RUNTIME_CLOSURE = A.join(
   [
     "^packages/(tooling|foundation|drivers)/",
@@ -236,12 +226,9 @@ const REPO_CLI_RUNTIME_CLOSURE = A.join(
 export const ciCodeShapedPathPatterns: A.NonEmptyReadonlyArray<string> = [
   JS_TS_SOURCES,
   DEPENDENCY_MANIFESTS,
-  // Tool configuration that repo-wide globs read.
   "^(.*/)?(\\.gitignore|\\.gitattributes|tsconfig[^/]*\\.json|jsconfig[^/]*\\.json|\\.oxfmtrc\\.jsonc?|turbo\\.jsonc?|components\\.json|\\.oxlintrc[^/]*)$"
 ]
 
-// Every relevance lane also runs when its own gate can change: the lane bodies, the pattern data
-// and classifier, the workflow that hosts the job, and the shared setup actions every job runs.
 const CI_GATE_SOURCES = A.join(
   [
     "^packages/tooling/tool/cli/src/commands/Ci/(CiLane\\.ts$|CiOperational)",
@@ -284,12 +271,10 @@ const relevance = (...rows: A.NonEmptyReadonlyArray<string>): string => A.join([
 export const ciOperationalPatterns = CiOperationalPatterns.make({
   goals:
     "^(goals/(INDEX|README)\\.md|goals/[^/]+/(GOAL|PLAN|README|SPEC|DECISIONS)\\.md|goals/[^/]+/ops/manifest\\.json|goals/[^/]+/(history(/reflections)?|research)/\\.gitkeep)$",
-  // Goal packets include temporary helpers; root governance inventories retain verification.
   docs: "^docs/|^goals/[^/]+/|^explorations/|\\.md$",
   codeRoots: A.join(["^(packages|apps|infra)/", ...ciCodeShapedPathPatterns], "|"),
   skills: relevance(
     "^\\.claude/skills/",
-    // `.agents/skills` is a tracked symlink, so a diff names the bare path and never a file under it.
     "^\\.agents/skills(/|$)",
     "^skills-lock\\.json$",
     "^\\.codex/config\\.toml$",
@@ -297,11 +282,7 @@ export const ciOperationalPatterns = CiOperationalPatterns.make({
     "^packages/tooling/library/ai-sync/"
   ),
   lanes: CiLaneRelevancePatterns.make({
-    // Root dependency resolution changes the resolved generator or formatter, so the root
-    // manifest and lockfile are drift inputs.
     codegen: relevance(REPO_CLI_RUNTIME_CLOSURE),
-    // Semgrep scans changed JavaScript and TypeScript; its rules, its setup and the CLI closure that
-    // dispatches it are inputs too.
     sast: relevance(
       JS_TS_SOURCES,
       "^\\.semgrep/",
@@ -309,8 +290,6 @@ export const ciOperationalPatterns = CiOperationalPatterns.make({
       "^\\.github/actions/setup-bun/",
       REPO_CLI_RUNTIME_CLOSURE
     ),
-    // OSV and dependency review read manifests; the GitHub policy reads run through the CLI closure
-    // against the expected contexts and the workflow.
     security: relevance(
       DEPENDENCY_MANIFESTS,
       "^osv-scanner\\.toml$",

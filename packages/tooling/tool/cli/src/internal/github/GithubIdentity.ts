@@ -248,7 +248,6 @@ export const selectGithubIdentity = Effect.fn("GithubIdentity.select")(function*
   return GithubIdentity.make({ kind: "github-app", tokenRef: O.none(), appId, installationId, privateKeyRef })
 })
 
-// What a failed secret read reports: the command and how it ended, never its output.
 const secretReadFailure = (command: string, what: string, error: CommandFailedError | CommandOutputError): string =>
   error._tag === "CommandFailedError" && error.kind === "spawn"
     ? `could not run ${command} to read ${what}`
@@ -261,10 +260,6 @@ const readSecretOutput = Effect.fn("GithubIdentity.readSecretOutput")(function* 
   reason: typeof GithubIdentityErrorReason.Type,
   what: string
 ) {
-  // `Run.text` returns trimmed stdout only, so stderr diagnostics never mix
-  // into the secret. The secret is the output, so no value is known before
-  // the read for `RunOptions.redact` to scrub; instead the failure message
-  // names the command and its exit, never the captured streams.
   const value = yield* Run.text(ChildProcess.make(command, args, { cwd })).pipe(
     Effect.mapError((error) => identityError(reason, secretReadFailure(command, what, error)))
   )
@@ -403,9 +398,7 @@ export const layerGithubClientFor: {
                 cwd,
                 "the GitHub token"
               )
-            : // KEEP (D-05): the gh login token is repo-cli identity policy, read on `@beep/commands`
-              // `Run.text` through `readSecretOutput`; `@beep/github` takes only a token.
-              yield* readSecretOutput("gh", ["auth", "token"], cwd, "token-unavailable", "a gh login token")
+            : yield* readSecretOutput("gh", ["auth", "token"], cwd, "token-unavailable", "a gh login token")
         return GitHubClient.layerFromToken({ ...base, token })
       })
     )
@@ -462,9 +455,6 @@ export const layerGithubRepoFor = (
   Layer.unwrap(
     Effect.gen(function* () {
       const override = yield* configStringOption("GH_REPO")
-      // Any git failure (no origin, not a repository, spawn failure) reads as
-      // "no remote", the same answer the old capture's non-zero exit gave. The
-      // leaf `Git.make` keeps `Git` out of the Yeet GitHub layer unions (W4 lifts them).
       const slug = O.isSome(override)
         ? override
         : yield* Git.use((git) => git.remoteUrl(cwd)).pipe(

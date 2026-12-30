@@ -183,8 +183,8 @@ const config: OxlintConfig = {
     "beep/model-file-folder": "error",
     "beep/model-role-exports": "error",
     "beep/model-role-imports": "error",
-    "beep/namespace-node-imports": "warn",
-    "beep/no-global-process-runtime": "warn",
+    "beep/namespace-node-imports": "error",
+    "beep/no-global-process-runtime": "error",
     "beep/no-direct-process-io": "error",
     "beep/no-inline-schema-compile": "error",
     "beep/no-effect-barrel-reference": "error",
@@ -354,15 +354,6 @@ const config: OxlintConfig = {
       }
     },
     {
-      files: [
-        "apps/oip-web/**",
-        "packages/foundation/ui-system/ui/**",
-        "packages/tooling/infra/ci-runners/**",
-        "packages/tooling/tool/cli/**"
-      ],
-      rules: { "beep/no-comments": "warn" }
-    },
-    {
       files: ["**/.claude/**", "**/generated/**", "**/*.gen.*"],
       rules: {
         "beep/no-comments": "off",
@@ -411,10 +402,6 @@ const config: OxlintConfig = {
     {
       files: ["packages/foundation/ui-system/ui/src/themes/theme.ts"],
       rules: { "import/no-empty-named-blocks": "off" }
-    },
-    {
-      files: ["packages/foundation/ui-system/ui/test/url.test.ts"],
-      rules: { "no-script-url": "off" }
     }
   ]
 }

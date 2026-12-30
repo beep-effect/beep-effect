@@ -1200,6 +1200,22 @@ export const OXLINT_SOURCES: {
   "no-manual-effect-runtime-in-tests": {
     invalid: [
       {
+        scenario: "Effect runners used as pipeline steps, including aliases and computed members.",
+        count: 5,
+        filename: "pipeline.test.ts",
+        source: lines(
+          'import * as E from "effect/Effect";',
+          'import { runPromise as run } from "effect/Effect";',
+          'import { pipe as chain } from "effect/Function";',
+          "program.pipe(E.runSync);",
+          'program["pipe"](transform, E.runSyncExit);',
+          'import * as F from "effect/Function";',
+          "F.pipe(program, E.runFork);",
+          "export const execute = (F: E.Effect<number>) => F.pipe(E.runSync);",
+          "chain(program, transform, run);"
+        )
+      },
+      {
         scenario: "Direct Effect.runPromise in a *.test.ts file.",
         count: 1,
         filename: "fixture.test.ts",
@@ -1270,6 +1286,23 @@ export const OXLINT_SOURCES: {
       }
     ],
     valid: [
+      {
+        scenario: "A pipe input, an unrelated callback and shadowed bindings are not runner steps.",
+        count: 0,
+        filename: "values.test.ts",
+        source: lines(
+          'import * as E from "effect/Effect";',
+          'import { pipe } from "effect/Function";',
+          'import * as F from "effect/Function";',
+          'import * as Other from "./other";',
+          "F.pipe(E.runSync, describeFunction);",
+          "Other.pipe(program, E.runSync);",
+          "pipe(E.runSync, describeFunction);",
+          "register(E.runSync);",
+          "export const other = (pipe) => pipe(program, E.runSync);",
+          "export const shadowed = (E) => program.pipe(E.runSync);"
+        )
+      },
       {
         scenario: "The SAME manual runner outside a *.test.ts file is not gated by this rule.",
         count: 0,

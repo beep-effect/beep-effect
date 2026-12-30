@@ -12,8 +12,6 @@ import * as ChildProcess from "effect/process/ChildProcess"
 import { coverageNodeVersion } from "@beep/repo-cli/test/Quality"
 import { it } from "@beep/test-runner"
 
-// Delegates to the real timeout, except that a named fetch worker reports a
-// deadline expiry (exit 124) at once, so the attribution path runs in ms.
 const timeoutStub = `#!/bin/sh
 real=/usr/bin/gnutimeout
 [ -x "$real" ] || real=/usr/bin/timeout
@@ -180,9 +178,6 @@ case "$FIXTURE_MKTEMP_FAIL:$*" in
 esac
 exec /usr/bin/mktemp "$@"
 `,
-  // Fault injection for the publication-tool install path; anything not named
-  // by the scenario runs the real tool. "copy" writes partial bytes to its
-  // destination first, so a non-staged install would corrupt the old binary.
   install: `#!/bin/sh
 for arg in "$@"; do last="$arg"; done
 case "$FIXTURE_INSTALL_FAIL" in
@@ -209,10 +204,6 @@ exec /usr/bin/mv "$@"
 case "$*" in *typos.tar.gz*|*gitleaks.tar.gz*) printf 'tar %s\\n' "$*" >> "$FIXTURE/events" ;; esac
 exec /usr/bin/tar "$@"
 `,
-  // No sudo by default. With FIXTURE_SUDO=capable it answers `sudo -n true` and
-  // re-dispatches `sudo -n ln ...` to the ln stub above, so link_global reaches
-  // the same stubbed ln whether /usr/local/bin is writable (a root runner) or
-  // not (a non-root runner). Nothing is ever run with real privilege.
   sudo: `#!/bin/sh
 [ "$FIXTURE_SUDO" = capable ] || exit 1
 [ "$1" = -n ] && shift
@@ -222,7 +213,6 @@ case "$1" in
   *) echo "sudo stub: unexpected $1" >&2; exit 1 ;;
 esac
 `,
-  // Pre-existing publication tools: pinned unless the scenario marks them stale.
   typos: `#!/bin/sh
 v=$(cat "$FIXTURE/typos.version"); [ "\${FIXTURE_TYPOS:-pinned}" = stale ] && v=0.0.1
 printf 'typos-cli %s\\n' "$v"
@@ -253,7 +243,6 @@ type Scenario = {
   readonly unreachable?: string
   readonly proxy?: string
   readonly badSum?: "1"
-  // "failing" prints the pinned version but exits non-zero.
   readonly typos?: "pinned" | "stale" | "failing"
   readonly gitleaks?: "pinned" | "stale" | "failing"
   readonly tool404?: string
@@ -268,8 +257,6 @@ type Scenario = {
   readonly rmFail?: "staged"
 }
 
-// Each scenario field becomes one stub-facing environment variable; fields a
-// scenario omits stay unset, which the stubs read as empty.
 const scenarioEnvKeys: { readonly [K in keyof Scenario]-?: string } = {
   bun: "FIXTURE_BUN",
   node: "FIXTURE_NODE",
@@ -307,15 +294,9 @@ const scenarioEnv = (scenario: Scenario): Record<string, string> =>
     )
   )
 
-// Expected pins, stated independently of the script under test so that a base
-// script without provisioning still runs the fixture and fails on behavior.
 const TYPOS_VERSION = "1.50.3"
 const GITLEAKS_VERSION = "8.30.1"
 
-// Builds the fixture release archives (each holds a stub binary that reports
-// the pinned version) and, when `fixturePins` is set, rewrites only the copied
-// fetch-worker digests in bootstrap.sh to those archives' hashes. The repo's
-// bootstrap.sh is untouched.
 const tarballScript = `set -eu
 for tool in typos gitleaks; do
   v=$(cat "$tool.version")
@@ -347,7 +328,6 @@ const prepareFixture = Effect.fn("CloudBootstrapDeniedHostTest.prepareFixture")(
   for (const file of ["scripts/cloud/bootstrap.sh", ".bun-version", ".nvmrc", ".bun-linux-x64.sha256", "mise.toml"]) {
     yield* fs.copyFile(path.join(repoRoot, file), path.join(root, file))
   }
-  // Stand-ins for the files the install and prepare stamps hash.
   yield* fs.writeFileString(path.join(root, "bun.lock"), "fixture lock\n")
   yield* fs.writeFileString(path.join(root, "package.json"), "{}\n")
   const pruneSource = path.join(root, "packages/tooling/tool/cli/src/commands/VersionSync/VersionSync.prune.ts")
@@ -395,8 +375,6 @@ const prepareFixture = Effect.fn("CloudBootstrapDeniedHostTest.prepareFixture")(
 const runBootstrap = Effect.fn("CloudBootstrapDeniedHostTest.runBootstrap")(function* (
   fixture: { readonly root: string; readonly bin: string; readonly home: string },
   scenario: Scenario,
-  // A run ended by a signal has no exit code for ChildProcess to report; the
-  // reporting wrapper prints the shell's status for it instead (143 for TERM).
   options: { readonly reportStatus?: boolean } = {}
 ) {
   const path = yield* Path.Path
@@ -764,11 +742,8 @@ done`
       const prepareStamp = path.join(fixture.root, "node_modules/.beep-cloud-bootstrap.prepare.sha256")
       const preparedBeforeReinstall = yield* fs.exists(prepareStamp)
       expect(preparedBeforeReinstall).toBe(true)
-      // A cache may retain preparation while its install stamp is missing.
       yield* fs.remove(path.join(fixture.root, "node_modules/.beep-cloud-bootstrap.lock.sha256"))
       yield* fs.writeFileString(path.join(fixture.root, "events"), "")
-      // Fail only a late invalidation, after the fake installer replaced the
-      // compiler. An early invalidation succeeds; no real installer runs.
       yield* fs.writeFileString(
         path.join(fixture.bin, "rm"),
         `#!/bin/sh
@@ -843,8 +818,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("cloud bootstrap publica
   it.effect("refuses readiness when a tool prints the pinned version but exits non-zero", () =>
     Effect.gen(function* () {
       const fixture = yield* prepareFixture()
-      // The probe fails, so the tool counts as missing and is re-fetched; the
-      // fetch then 404s, leaving only the failing binary on PATH.
       const result = yield* runBootstrap(fixture, {
         bun: "pinned",
         node: "pinned",
@@ -896,7 +869,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("cloud bootstrap publica
       }
       expect(first.stdout).toContain(`publication tools: ready (typos ${typosVersion}, gitleaks ${gitleaksVersion})`)
 
-      // The installed binaries now precede the stale stubs on PATH.
       yield* fs.writeFileString(path.join(fixture.root, "events"), "")
       const second = yield* runBootstrap(fixture, { bun: "pinned", node: "pinned", typos: "stale", gitleaks: "stale" })
       expect(second.exitCode, second.stderr).toBe(0)
@@ -910,7 +882,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("cloud bootstrap publica
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem
       const path = yield* Path.Path
-      // Real pins against fixture archives: both digests mismatch.
       const fixture = yield* prepareFixture()
       const result = yield* runBootstrap(fixture, { bun: "pinned", node: "pinned", typos: "stale", gitleaks: "stale" })
       expect(result.exitCode, result.stderr).toBe(0)
@@ -960,7 +931,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("cloud bootstrap publica
     })
   )
 
-  // A previously installed, stale typos: the run must try to replace it.
   const OLD_TYPOS = "#!/bin/sh\nprintf 'typos-cli 0.0.9\\n'\n"
   const placeOldTypos = Effect.fn("CloudBootstrapDeniedHostTest.placeOldTypos")(function* (home: string) {
     const fs = yield* FileSystem.FileSystem
@@ -1040,7 +1010,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("cloud bootstrap publica
         sudo: "capable"
       })
       yield* expectCorePrepared(fixture, result)
-      // The link was attempted on either branch (direct ln or sudo -n ln).
       const readEvents16 = yield* readEvents(fixture.root)
       expect(readEvents16).toMatch(/^ln -sf \S+\/\.bun\/bin\/typos \/usr\/local\/bin\/typos$/m)
       expect(result.stderr).toContain("typos: installed in")
@@ -1087,7 +1056,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("cloud bootstrap publica
       const readFileString18 = yield* fs.readFileString(path.join(fixture.home, ".bun/bin/typos"))
       expect(readFileString18).toBe(OLD_TYPOS)
       expect(result.stderr).toContain(`publication tools: NOT ready (missing typos ${TYPOS_VERSION})`)
-      // The trap's failed retry did not skip the run-directory cleanup.
       const readDirectory19 = yield* fs.readDirectory(path.join(fixture.root, "cache/beep/cloud-bootstrap"))
       expect(readDirectory19).toEqual([])
     })

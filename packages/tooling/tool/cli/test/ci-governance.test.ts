@@ -68,9 +68,6 @@ describe("CI governance policy", () => {
       expect(workflowPolicyDiagnostics5).toContain("writer: write token requires the trusted Turbo writer environment")
     })
   )
-  // Turbo-cache stage 2 renamed the writer secret; every writer-isolation rule must
-  // fire for the Worker cache's TURBO_CACHE_WRITE_TOKEN exactly as for TURBO_TOKEN,
-  // which P6 retires.
   it.effect("applies every writer-isolation rule to both Turbo write-token secrets", () =>
     Effect.gen(function* () {
       for (const secret of ["TURBO_TOKEN", "TURBO_CACHE_WRITE_TOKEN"]) {
@@ -140,8 +137,6 @@ describe("CI governance policy", () => {
   )
 })
 
-// The live governance client reads its token through `gh auth token` and calls GitHub through the
-// `@beep/github` transport; both are faked, so no test reaches the network.
 const ghAuthToken = ScriptedSpawner.make((command, args) =>
   A.join([command, ...args], " ") === "gh auth token"
     ? { stdout: "gho_fixture\n" }

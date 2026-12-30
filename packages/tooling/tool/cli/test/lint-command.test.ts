@@ -277,8 +277,6 @@ it.layer(testLayer, { concurrent: false, timeout: "5 seconds" })((it) => {
             const fs = yield* FileSystem.FileSystem
             const path = yield* Path.Path
 
-            // `test/**/*.test.ts` selects the test files but not the helper
-            // sitting beside them, so the helper is never typechecked.
             yield* writeTestTypecheckPackage({
               directory: "packages/example",
               name: "@beep/example",
@@ -319,8 +317,6 @@ it.layer(testLayer, { concurrent: false, timeout: "5 seconds" })((it) => {
           Effect.gen(function* () {
             const fs = yield* FileSystem.FileSystem
 
-            // Same glob shape as the case above; here every test source is a
-            // .test.ts file, so nothing is left unselected.
             yield* writeTestTypecheckPackage({
               directory: "packages/example",
               name: "@beep/example",
@@ -437,8 +433,6 @@ it.layer(testLayer, { concurrent: false, timeout: "5 seconds" })((it) => {
             const fs = yield* FileSystem.FileSystem
             const path = yield* Path.Path
 
-            // `test` would cover everything, but the excluded helper is pulled
-            // back out of the program, so no project typechecks it.
             yield* writeTestTypecheckPackage({
               directory: "packages/example",
               name: "@beep/example",
@@ -479,8 +473,6 @@ it.layer(testLayer, { concurrent: false, timeout: "5 seconds" })((it) => {
           Effect.gen(function* () {
             const fs = yield* FileSystem.FileSystem
 
-            // --silent, --filter=<pkg>, and the two-token --cwd <path> form all
-            // sit between `bun run` and the script name.
             yield* writeTestTypecheckPackage({
               directory: "packages/example",
               name: "@beep/example",

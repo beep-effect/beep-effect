@@ -226,8 +226,7 @@ const greenTestUnitShards = Effect.fn("CiPartitionTimingSource.greenShards")(fun
   if (A.isReadonlyArrayEmpty(shards)) {
     return yield* CiCommandError.make({ message: `Run ${runId} has no Test Unit shard jobs.` })
   }
-  // A red shard reports partial timings, so every Test Unit shard must be green; other lanes of
-  // the run (Heavy, Doctest) do not change what the unit shards measured.
+  // hazard: a failed shard reports partial timings that bias the next partition plan.
   const red = A.filter(shards, (shard) => shard.conclusion !== "success")
   if (A.isReadonlyArrayNonEmpty(red)) {
     return yield* CiCommandError.make({

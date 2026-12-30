@@ -33,16 +33,12 @@ const STATUS_PARENT_LINE = /^PPid:\s*(\d+)\s*$/mu
 const STATUS_VOLUNTARY_SWITCHES_LINE = /^voluntary_ctxt_switches:\s*(\d+)\s*$/mu
 const STATUS_INVOLUNTARY_SWITCHES_LINE = /^nonvoluntary_ctxt_switches:\s*(\d+)\s*$/mu
 const INIT_PID = 1
-// Zero-based positions in the space-separated tail of `/proc/<pid>/stat` that
-// follows the parenthesized command name: state, ppid, pgrp, session, tty_nr, tpgid.
 const STAT_PROCESS_GROUP_FIELD = 2
 const STAT_TERMINAL_FIELD = 4
 const STAT_FOREGROUND_GROUP_FIELD = 5
 const NO_TERMINAL = 0
 const NO_FOREGROUND_GROUP = -1
 const GROUP_SCAN_CONCURRENCY = 16
-// The link target of an inotify instance's descriptor. Its fdinfo lists one
-// watch per line: `inotify wd:<hex> ino:<hex> sdev:<hex> mask:<hex> ...`.
 const INOTIFY_LINK_TARGET = "anon_inode:inotify"
 const HEX_RADIX = 16
 
@@ -775,8 +771,6 @@ export class ProcessSessionRoot extends S.Opaque<ProcessSessionRoot, { readonly 
 const isSessionCommand = S.is(ProcessSessionCommand)
 const isManagerCommand = S.is(ProcessManagerCommand)
 
-// A session chain ends where the service manager begins: at init or at the
-// per-user manager, whichever the walk reaches first.
 const isChainBoundary = (status: ProcessStatus): boolean => status.pid === INIT_PID || isManagerCommand(status.command)
 
 /**
@@ -1016,15 +1010,6 @@ export type DesktopTerminalShellState = typeof DesktopTerminalShellState.Type
 const isDesktopHostCommand = S.is(ProcessDesktopHostCommand)
 const isShellCommand = S.is(ProcessShellCommand)
 
-// Nothing but the shell itself may belong to its group: a shell without job
-// control runs its foreground commands in its own group, so the foreground
-// group alone would read such a shell as idle mid-command. A table that cannot
-// be listed proves nothing, so the shell counts as busy. A listed pid whose
-// stat cannot be read is skipped: `/proc/<pid>/stat` is world-readable, so an
-// unreadable one has exited between the listing and the read and belongs to no
-// group. Counting it as a member would read every shell as busy whenever any
-// process on the machine exits mid-scan. A foreground job under job control is
-// caught by the foreground-group check, which does not depend on this scan.
 const groupHasOtherMembers = Effect.fnUntraced(function* (
   table: ProcessTableShape,
   shell: number

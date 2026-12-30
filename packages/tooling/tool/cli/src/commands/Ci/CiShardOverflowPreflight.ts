@@ -342,12 +342,8 @@ const groupFails =
   (facts: ShardOverflowPreflightFacts): boolean =>
     O.exists(facts.group, (group) => failing(group, facts))
 
-// A Lambda function URL is printed with its root path ("/"), and GitHub keeps
-// whichever spelling the operator entered: both name the same endpoint.
 const withoutTrailingSlash = Str.replace(/\/$/u, "")
 
-// The fleet's endpoint is a Lambda function URL. The Pulumi overflow pool's API Gateway webhook is still a live
-// repository hook during the overlap, so a URL of any other shape never counts, even when a hook matches it.
 const isFleetFunctionUrl = (url: string): boolean =>
   /^https:\/\/[a-z0-9]+\.lambda-url\.[a-z0-9-]+\.on\.aws\/?$/u.test(url)
 

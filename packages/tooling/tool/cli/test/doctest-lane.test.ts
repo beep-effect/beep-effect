@@ -26,15 +26,11 @@ import { FsUtils, FsUtilsLive, findRepoRoot, readPackageJsonFile, toSortedRecord
 import { currentCheckoutInventory, skipWhenCheckoutPruned } from "./support/CheckoutSkip.ts"
 import { NodeTestLayer } from "./support/CommandTest.ts"
 
-// vitest 5: `resolveConfig` returns Vite's ResolvedConfig; the `test` key is a module augmentation from "vitest/config".
 import "vitest/config"
 
 const PlatformLayer = FsUtilsLive.pipe(Layer.provideMerge(NodeTestLayer))
 const fixture = NodeURL.fileURLToPath(new URL("./fixtures/doctest-lane/package/", import.meta.url))
 
-// These packages' configs override test.include (coverage.include is a different selector). Each is
-// read from wherever the workspace lives. Only a declared product leaf the checkout pruned skips
-// (@beep/repo-cli-kit/ProductLeaves); any other missing package fails.
 const includeOverrides = ["@beep/practice-kg-mcp", "@beep/oip-web", "@beep/duckdb"]
 
 const ResolvedDoctestConfig = S.Struct({
@@ -51,8 +47,6 @@ const ConfigOrFailure = S.Union([ResolvedDoctestConfig, S.String])
 const decodeConfigs = S.decodeEffect(S.fromJsonString(S.Record(S.String, ConfigOrFailure)))
 const TurboTask = S.Struct({ taskId: S.String, inputs: S.Record(S.String, S.String) })
 const decodeTurboInputs = S.decodeEffect(S.fromJsonString(S.Struct({ tasks: S.Array(TurboTask) })))
-// A fresh config process observes the startup flag exactly as the package script does.
-// Vite and Effect retain boot snapshots in a long-lived test worker.
 const resolvedConfigs = Effect.fn("DoctestTest.resolvedConfigs")(function* (
   root: string,
   packageRoots: ReadonlyArray<string>,
@@ -161,7 +155,6 @@ const resolvedConfig = Effect.fn("DoctestTest.resolvedConfig")(function* (direct
   return config
 })
 
-// Every source that spells the marker must carry a marked fence (Amendment 1 parity).
 const expectMarkedFencesOnly = Effect.fn("DoctestLaneTest.expectMarkedFencesOnly")(function* (
   dir: string,
   name: string
@@ -178,7 +171,6 @@ const expectMarkedFencesOnly = Effect.fn("DoctestLaneTest.expectMarkedFencesOnly
   }
 })
 
-// Production Turbo input expansion must cover every resolved setup/global setup file.
 const expectSetupInputsCovered = Effect.fn("DoctestLaneTest.expectSetupInputsCovered")(function* (
   dir: string,
   name: string,
@@ -228,8 +220,6 @@ it.layer(DoctestLaneLayer, { concurrent: false, timeout: "150 seconds" })("docte
         expect(config.includeSource, name).toEqual(["src/**/*.{ts,tsx}"])
         expect(config.passWithNoTests, name).toBe(false)
         expect(config.pool, name).toBe("forks")
-        // Package configs merge after the shared one; a literal testTimeout there would clamp
-        // doctest mode back to the focused value (Greptile, PR #1102).
         expect(config.testTimeout, name).toBe(120_000)
         expect(scripts["beep:doctest"], name).toBe("BEEP_VITEST_DOCTEST=1 bunx vitest run")
         const sources = yield* fsUtils.globFiles(config.includeSource ?? [], { cwd: dir, ignore: config.exclude })

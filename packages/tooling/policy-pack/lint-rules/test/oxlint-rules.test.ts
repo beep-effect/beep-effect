@@ -3,10 +3,8 @@ import { describe, expect } from "@effect/vitest"
 import * as A from "effect/Array"
 import * as Context from "effect/Context"
 import * as Effect from "effect/Effect"
-import * as FileSystem from "effect/FileSystem"
 import * as HashMap from "effect/HashMap"
 import * as Layer from "effect/Layer"
-import * as Path from "effect/Path"
 import * as P from "effect/Predicate"
 import * as Result from "effect/Result"
 import * as S from "effect/Schema"
@@ -35,13 +33,6 @@ const RootOxlintConfig = S.Struct({
   overrides: S.Array(S.Struct({ files: S.Array(S.String), rules: RuleSeverities.pipe(S.optionalKey) }))
 })
 const PATHS_WITH_IMPORT_RULES_ONLY = ["**/.claude/**", "**/generated/**", "**/*.gen.*"]
-
-const PATHS_WITH_OLD_COMMENTS = [
-  "apps/oip-web/**",
-  "packages/foundation/ui-system/ui/**",
-  "packages/tooling/infra/ci-runners/**",
-  "packages/tooling/tool/cli/**"
-]
 
 const ReportedNode = S.Struct({ node: S.Unknown })
 const decodeReportedNode = S.decodeUnknownResult(ReportedNode)
@@ -264,27 +255,18 @@ describe("oxlint rules", () => {
   })
 })
 
-describe("no-manual-effect-runtime-in-tests legacy baseline", () => {
+describe("manual Effect runtimes in tests", () => {
   it.layer(NodeServices.layer, { timeout: "60 seconds" })((it) =>
-    it.effect("matches each listed file's live violation count", () =>
+    it.effect("rejects the first runner even in the formerly exempt OIP suite", () =>
       Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem
-        const path = yield* Path.Path
-        const repoRoot = yield* path.fromFileUrl(new URL("../../../../../", import.meta.url))
-        for (const [repoPath, count] of MANUAL_EFFECT_RUNTIME_LEGACY_BASELINE) {
-          const absolutePath = path.join(repoRoot, repoPath)
-          const exists = yield* fs.exists(absolutePath)
-          expect(exists, `${repoPath} is listed but missing`).toBe(true)
-          const source = yield* fs.readFileString(absolutePath)
-          const linted = yield* lintOxlintFixtures([
-            { id: repoPath, rule: "no-manual-effect-runtime-in-tests", source, filename: path.basename(repoPath) }
-          ])
-          const findings = yield* Effect.fromOption(HashMap.get(linted, repoPath))
-          expect(
-            findings.length,
-            `${repoPath} live count, linted under its bare basename where no row matches: a row above it admits new violations`
-          ).toBe(count)
-        }
+        expect(HashMap.size(MANUAL_EFFECT_RUNTIME_LEGACY_BASELINE)).toBe(0)
+        const rows = yield* lintWithRootConfig([
+          [
+            "apps/oip-web/test/oip-web.test.tsx",
+            'import * as Effect from "effect/Effect"\nexport const value = Effect.runSync(Effect.succeed(1))'
+          ]
+        ])
+        expect(rows).toEqual(["apps/oip-web/test/oip-web.test.tsx:2 beep(no-manual-effect-runtime-in-tests) error"])
       })
     )
   )
@@ -345,7 +327,7 @@ describe("root oxlint config", () => {
   )
 
   it.layer(NodeServices.layer, { timeout: "10 seconds" })((it) =>
-    it.effect("relaxes the comment rule for no path beyond those that still hold old comments", () =>
+    it.effect("enforces the comment rule outside generated files and agent configuration", () =>
       Effect.gen(function* () {
         const source = yield* Effect.promise(() => import(rootConfigPath))
         const config = yield* S.decodeUnknownEffect(RootOxlintConfig)(source.default)
@@ -354,9 +336,31 @@ describe("root oxlint config", () => {
           return P.isUndefined(severity) ? [] : [{ files, severity }]
         })
         expect(config.rules["beep/no-comments"]).toBe("error")
-        expect(relaxed).toEqual([
-          { files: PATHS_WITH_OLD_COMMENTS, severity: "warn" },
-          { files: PATHS_WITH_IMPORT_RULES_ONLY, severity: "off" }
+        expect(relaxed).toEqual([{ files: PATHS_WITH_IMPORT_RULES_ONLY, severity: "off" }])
+      })
+    )
+  )
+
+  it.layer(NodeServices.layer, { timeout: "60 seconds" })((it) =>
+    it.effect("requires canonical Node imports and confines host reads to the runtime and compiler shim", () =>
+      Effect.gen(function* () {
+        const host = "export const platform = process.platform;"
+        const rows = yield* lintWithRootConfig([
+          ["pkg/src/platform.ts", host],
+          ["pkg/test/arch.test.ts", "export const arch = globalThis.process.arch;"],
+          ["tools/other.js", host],
+          ["tools/tsgo-shim/tsgo.js", host],
+          ["packages/foundation/modeling/utils/src/HostProcess.ts", host],
+          ["pkg/src/os.ts", 'import * as NodeOS from "node:os";\nexport const arch = NodeOS.arch();'],
+          ["pkg/test/fs.test.ts", 'import { readFile } from "node:fs/promises";\nexport { readFile };'],
+          ["pkg/src/fs.ts", 'import * as NodeFSP from "node:fs/promises";\nexport { NodeFSP };']
+        ])
+        expect(rows).toEqual([
+          "pkg/src/os.ts:2 beep(no-global-process-runtime) error",
+          "pkg/src/platform.ts:1 beep(no-global-process-runtime) error",
+          "pkg/test/arch.test.ts:1 beep(no-global-process-runtime) error",
+          "pkg/test/fs.test.ts:1 beep(namespace-node-imports) error",
+          "tools/other.js:1 beep(no-global-process-runtime) error"
         ])
       })
     )

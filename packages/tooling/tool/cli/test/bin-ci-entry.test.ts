@@ -6,8 +6,6 @@ import { vi } from "vitest"
 
 import { ciBinaryRunMainOptions } from "@beep/repo-cli/commands/Ci"
 
-// The slim entry's top level, imported with the runner replaced: no CLI runs and nothing exits.
-// The teardown is then driven directly, with `process.exit` stubbed.
 const runtime = vi.hoisted(() => ({ runMain: vi.fn() }))
 vi.mock("@effect/platform-bun/BunRuntime", () => ({ runMain: runtime.runMain }))
 

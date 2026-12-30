@@ -98,7 +98,6 @@ describe("coverage baseline subtraction", () => {
         expect(R.keys(decoded.exemptions)).toStrictEqual([])
         expect(R.keys(decoded.follow_ups)).toStrictEqual(["@beep/alpha"])
         assertSome(R.get(decoded.packages, "@beep/alpha"), { path: "packages/foundation/modeling/alpha" })
-        // Provenance is inherited, matching how scoped merges carry it through.
         expect(decoded.generated_at).toBe(baselineFixture.generated_at)
         expect(decoded.git_sha).toBe(baselineFixture.git_sha)
       })

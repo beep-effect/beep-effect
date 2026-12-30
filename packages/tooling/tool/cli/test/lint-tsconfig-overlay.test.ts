@@ -18,7 +18,6 @@ import { A } from "@beep/utils"
 
 import { expectReportedExit, withTempWorkingDirectory } from "./support/CommandTest.ts"
 
-// `Git` rides beside the platform services: repo-cli's typed git readers take it from the context (W1a).
 const gitLayer = Git.layer.pipe(Layer.provide(NodeServices.layer))
 
 const runLintCommand = Command.runWith(lintCommand, { version: "0.0.0" })
@@ -27,8 +26,6 @@ const testLayer = Layer.mergeAll(FsUtilsLive, TSMorphServiceLive, TestConsole.la
   Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer))
 )
 
-// A reference-free package: its tsconfig.json has no references, so the
-// overlay's `[]` is exact.
 const CLEAN_OVERLAY = `{
   "$schema": "https://json.schemastore.org/tsconfig",
   "extends": "./tsconfig.json",
@@ -60,7 +57,6 @@ const CANONICAL_WITH_TWO_REFERENCES = `{
 }
 `
 
-// The same two references, permuted: order is part of the contract.
 const REVERSED_OVERLAY = `{
   "extends": "./tsconfig.json",
   "references": [{ "path": "../other/tsconfig.json" }, { "path": "../dep/tsconfig.json" }],
@@ -71,7 +67,6 @@ const REVERSED_OVERLAY = `{
 }
 `
 
-// The post-switch shape: the overlay repeats the canonical reference verbatim.
 const MIRRORED_OVERLAY = `{
   "$schema": "https://json.schemastore.org/tsconfig",
   "extends": "./tsconfig.json",
@@ -91,7 +86,6 @@ const MIRRORED_OVERLAY = `{
 }
 `
 
-// An overlay that never carried the key at all reads as no references.
 const KEYLESS_OVERLAY = `{
   "extends": "./tsconfig.json",
   "compilerOptions": {
@@ -101,9 +95,6 @@ const KEYLESS_OVERLAY = `{
 }
 `
 
-// JSONC on purpose: comments and a trailing comma must parse, and the widening
-// keys must be reported at both scopes. `module` / `moduleResolution` left the
-// allowlist with the reference-keeping switch (quality-lane audit D3).
 const WIDENING_OVERLAY = `{
   // editor metadata is tolerated, the rest is not
   "$schema": "https://json.schemastore.org/tsconfig",
@@ -141,9 +132,7 @@ describe("tsconfig-overlay lint command", { concurrent: false }, () => {
         Effect.gen(function* () {
           yield* writeCanonical("packages/drivers/example", CANONICAL_WITH_REFERENCE)
           yield* writeOverlay("packages/drivers/example", MIRRORED_OVERLAY)
-          // No tsconfig.json beside it: a reference-free overlay is exact.
           yield* writeOverlay("apps/example", CLEAN_OVERLAY)
-          // Build output and fixtures are never overlays to judge.
           yield* writeOverlay("packages/drivers/example/node_modules/dep", WIDENING_OVERLAY)
           yield* writeOverlay("packages/drivers/example/test/fixtures/mock", WIDENING_OVERLAY)
 
@@ -186,13 +175,10 @@ describe("tsconfig-overlay lint command", { concurrent: false }, () => {
     it.effect("fails when an overlay's references drift from its tsconfig.json", () =>
       withTempWorkingDirectory(
         Effect.gen(function* () {
-          // The pre-switch shape: canonical references, overlay `[]`.
           yield* writeCanonical("packages/drivers/lagging", CANONICAL_WITH_REFERENCE)
           yield* writeOverlay("packages/drivers/lagging", CLEAN_OVERLAY)
-          // No `references` key at all reads as an empty list.
           yield* writeCanonical("packages/drivers/keyless", CANONICAL_WITH_REFERENCE)
           yield* writeOverlay("packages/drivers/keyless", KEYLESS_OVERLAY)
-          // An extra reference the canonical file never declared.
           yield* writeOverlay("packages/drivers/extra", MIRRORED_OVERLAY)
 
           const exit = yield* Effect.exit(runLintCommand(["tsconfig-overlay"]))
@@ -252,9 +238,6 @@ describe("tsconfig-overlay lint command", { concurrent: false }, () => {
       withTempWorkingDirectory(
         Effect.gen(function* () {
           const path = yield* Path.Path
-          // tsconfig-sync writes references into tsconfig.build.json when a
-          // package has one, so the overlay must repeat that file, not
-          // tsconfig.json.
           yield* writeCanonical("packages/drivers/owner", CANONICAL_WITH_REFERENCE)
           yield* writePackageFile(
             "packages/drivers/owner",
@@ -282,8 +265,6 @@ describe("tsconfig-overlay lint command", { concurrent: false }, () => {
       withTempWorkingDirectory(
         Effect.gen(function* () {
           const path = yield* Path.Path
-          // tsconfig-sync writes both lists in one canonical order, so a
-          // permutation is drift with nothing missing and nothing extra.
           yield* writeCanonical("packages/drivers/shuffled", CANONICAL_WITH_TWO_REFERENCES)
           yield* writeOverlay("packages/drivers/shuffled", REVERSED_OVERLAY)
 

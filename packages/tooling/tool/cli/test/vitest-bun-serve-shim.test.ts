@@ -32,12 +32,6 @@ class VitestBunServeShimTestOperationError extends S.TaggedError<
   { description: "A failed external operation in vitest-bun-serve-shim.test.ts." }
 ) {}
 
-// These cases exercise the Bun.serve shim that vitest.setup.ts installs for Node runs, which names
-// its port lock directory on the Bun global; real Bun binds port 0 itself and has no such property.
-// The reserved range sits below the Linux ephemeral floor of 32768. Lock files are read and
-// read through Bun.file; fixture writes publish a complete inode without replacing another owner.
-// This is the native boundary being tested, not a substitute FileSystem service. Vitest loads
-// the real module so the race control can intercept the shim's unlink and retain real sockets.
 interface ShimFileSystemBoundary {
   readonly default: {
     readonly rmSync: (path: string, options: { readonly force: boolean; readonly recursive?: boolean }) => void
@@ -52,7 +46,6 @@ const nativeFileSystem = Effect.promise(() => vi.importActual<ShimFileSystemBoun
   Effect.map((module) => module.default)
 )
 
-// A plain TCP listener stands in for a process outside the test run (an IDE helper, a dev server).
 interface ForeignNetBoundary {
   readonly default: {
     readonly createServer: (onSocket: (socket: { readonly end: (data: string) => void }) => void) => {
@@ -72,7 +65,6 @@ const shimActive = lockDirectory !== ""
 const shimPortFloor = 20_000
 const ephemeralPortFloor = 32_768
 const shimPortCount = 12_000
-// No process can hold this pid: Linux caps pids at 2^22.
 const exitedPid = 2_147_483_647
 
 const lockPath = (port: number) => `${lockDirectory}/${port}.lock`
@@ -81,8 +73,6 @@ const readLock = (port: number) =>
     try: () => Bun.file(lockPath(port)).text(),
     catch: (cause) => VitestBunServeShimTestOperationError.make({ cause })
   })
-// Publish a fully written marker exclusively. A fixture may retire only its own live marker;
-// cooperative allocators cannot replace that marker while this process is still alive.
 const writeLock = Effect.fnUntraced(function* (port: number, owner: number, retireOwned?: boolean) {
   const fs = yield* nativeFileSystem
   if (retireOwned === true) {
@@ -109,7 +99,6 @@ const followingPort = (port: number, offset = 1) => shimPortFloor + ((port - shi
 const serveText = (text: string) =>
   Effect.sync(() => Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: () => new Response(text) }))
 
-// Bun types `port` as optional (a Unix-socket server has none); a TCP server always has one.
 const portOf = (server: { readonly port?: number | undefined }): number => server.port ?? -1
 
 const stop = (server: { readonly stop: () => Promise<void> }) => Effect.promise(() => server.stop())
@@ -120,15 +109,12 @@ const fetchText = (port: number) =>
     Effect.orDie
   )
 
-// Serves once and stops at once, returning the port the shim handed out.
 const servedPort = Effect.fnUntraced(function* (text: string) {
   const server = yield* serveText(text)
   yield* stop(server)
   return portOf(server)
 })
 
-// Retry only exclusive fixture acquisition when another process owns the candidate. Assertions
-// and the controlled reclaimer interleaving run once after acquisition, outside this retry.
 const reserveFixturePorts = Effect.fnUntraced(function* (owners: ReadonlyArray<number>, label: string) {
   return yield* Effect.gen(function* () {
     const first = yield* servedPort(label)
@@ -184,8 +170,6 @@ it.layer(FetchHttpClient.layer)("vitest Bun.serve shim", (it) => {
     })
   )
 
-  // A listener outside every shim process holds no lock file. The shim reads the kernel's listening
-  // sockets so it never hands out that port and loses the bind after `serve` returned.
   it.effect.skipIf(!shimActive || currentHostPlatform !== "linux")(
     "skips a port another process is already listening on",
     () =>
@@ -217,8 +201,6 @@ it.layer(FetchHttpClient.layer)("vitest Bun.serve shim", (it) => {
       const fs = yield* nativeFileSystem
       const remove = fs.rmSync
       let interleaved = false
-      // Pause at the actual unlink boundary: another allocator observes the same abandoned port
-      // before the first allocator can remove it. Requests still exercise real Node HTTP servers.
       const removal = vi.spyOn(fs, "rmSync").mockImplementation((path, options) => {
         if (path === lockPath(abandoned) && !interleaved) {
           interleaved = true
@@ -316,9 +298,7 @@ it.layer(FetchHttpClient.layer)("vitest Bun.serve shim", (it) => {
 
   it.effect.skipIf(!shimActive)("skips a port a live process reserved and reclaims one whose owner exited", () =>
     Effect.gen(function* () {
-      // Ports are handed out in order after the last one this process claimed.
       const first = yield* reserveFixturePorts([process.pid, exitedPid], "first")
-      // Afterwards the stand-in live reservation names an exited owner, so any process may reclaim it.
       const reclaimed = yield* servedPort("reclaimed").pipe(
         Effect.ensuring(writeLock(followingPort(first), exitedPid, true).pipe(Effect.orDie))
       )
@@ -327,7 +307,6 @@ it.layer(FetchHttpClient.layer)("vitest Bun.serve shim", (it) => {
   )
 })
 
-// Exercise the same public adapter and real socket used by managed launch clients.
 it.layer(NodeServices.layer, { excludeTestServices: true })("vitest Bun.serve Unix socket", (it) => {
   it.effect("serves, reloads, stops and rebinds a Unix socket without a TCP reservation", () =>
     Effect.gen(function* () {
@@ -389,7 +368,6 @@ it.layer(NodeServices.layer, { excludeTestServices: true })("vitest Bun.serve Un
       const duplicate = yield* Effect.gen(function* () {
         const build13 = yield* Layer.build(BunHttpServer.layer({ unix: socket }))
         const second = Context.get(build13, HttpServer.HttpServer)
-        // Node reports listen failures asynchronously; reload surfaces the retained bind error.
         yield* Effect.sleep("50 millis")
         yield* second.serve(Effect.succeed(HttpServerResponse.text("replacement")))
       }).pipe(Effect.scoped, Effect.exit)

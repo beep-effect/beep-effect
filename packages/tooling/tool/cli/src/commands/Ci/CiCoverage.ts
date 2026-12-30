@@ -61,8 +61,6 @@ import type { CiLanePartitionShard } from "./CiLanePartitions.ts"
 import { CI_LANE_PARTITIONS, ciLaneStartOrder, withCiLaneDefaultPlacements } from "./CiLanePartitions.ts"
 
 const $I = $RepoCliId.create("commands/Ci/CiCoverage")
-// Only `[ci] <message>` reaches the log, so a refusal's reason has to travel in the message. A failed
-// ratchet has already printed its rows and its cause carries no message, so nothing is appended for it.
 const coverageCommandError = (message: string) => (cause: unknown) =>
   CiCommandError.new(
     cause,
@@ -108,7 +106,6 @@ class CanonicalVitestInvocation extends S.Opaque<CanonicalVitestInvocation, { re
 const decodeInvocations = S.decodeUnknownEffect(S.NonEmptyArray(CanonicalVitestInvocation))
 const decodePreparations = S.decodeUnknownEffect(CoverageProducerPackage.fields.preparationCommands)
 
-// Whole quoted words and escaped characters retain pathname-expansion provenance.
 const canonicalWordValue = (word: string) => {
   if (Str.startsWith("'")(word)) return Str.slice(1, -1)(word)
   if (Str.startsWith('"')(word)) return Str.replace(/\\(["\\$`])/gu, "$1")(Str.slice(1, -1)(word))
@@ -117,8 +114,6 @@ const canonicalWordValue = (word: string) => {
 const expandCanonicalWord = Effect.fnUntraced(function* (word: string, cwd: string) {
   const value = canonicalWordValue(word)
   if (P.or(Str.startsWith("'"), Str.startsWith('"'))(word) || Str.startsWith("-")(value)) return [value]
-  // Support the simple pathname stars used by canonical package scripts. Other
-  // shell pattern dialects require their own package-script parity qualification.
   const active = Str.replace(/\\./gu, "")(word)
   if (/[?[\]]|\*\*/u.test(active))
     return yield* CiCommandError.make({ message: `Unsupported canonical pathname pattern: ${word}.` })
@@ -237,7 +232,6 @@ const coverageTestInventory = Effect.fn("CiCoverage.testInventory")(function* (
 ) {
   const path = yield* Path.Path
   const runtimeArgs = command.args[0] === "--bun" ? ["--bun"] : []
-  // Vitest's optional JSON output path must not consume a positional test filter.
   const result = yield* runCaptured({
     command: command.command,
     args: [...runtimeArgs, "vitest", "list", "--filesOnly", ...A.drop(command.args, runtimeArgs.length + 2), "--json"],

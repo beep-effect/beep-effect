@@ -30,7 +30,6 @@ import { ActionOutputs } from "@beep/github-actions/ActionOutputs"
 
 import { CiCommandError } from "./Ci.errors.ts"
 
-/** The variables `ActionOutputs` reads: the three runner files and the line-ending host fact. */
 const RUNNER_VARIABLES = ["GITHUB_OUTPUT", "GITHUB_ENV", "GITHUB_STEP_SUMMARY", "RUNNER_OS"] as const
 
 const runnerVariable = (name: string) =>
@@ -39,7 +38,6 @@ const runnerVariable = (name: string) =>
     Effect.map((value) => O.map(O.filter(value, Str.isNonEmpty), (present) => [name, present] as const))
   )
 
-/** The present, non-empty runner variables, read through the current `ConfigProvider`. */
 const runnerEnvironment = Effect.map(
   Effect.forEach(RUNNER_VARIABLES, runnerVariable, { concurrency: 1 }),
   (entries): Readonly<Record<string, string>> => R.fromEntries(A.getSomes(entries))

@@ -114,9 +114,6 @@ const rootLeafSlug = (declaration: VariableDeclaration): O.Option<string> =>
 
 const PURE_COMMENT_PATTERN = /\/\*\s*[#@]__PURE__\s*\*\//
 
-// The `/*#__PURE__*/` (or `@__PURE__`) comment that lets bundlers drop an unused leaf. It is read
-// from the initializer's leading trivia: ts-morph files a same-line comment after `=` as a
-// trailing comment of the `=` token, so `getLeadingCommentRanges` misses the unwrapped form.
 const hasPureAnnotation = (declaration: VariableDeclaration): boolean =>
   pipe(
     O.fromNullishOr(declaration.getInitializer()),

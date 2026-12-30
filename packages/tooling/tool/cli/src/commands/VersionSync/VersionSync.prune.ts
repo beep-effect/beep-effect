@@ -32,7 +32,6 @@ import { A, O, P, Str } from "@beep/utils"
 
 const LOG_PREFIX = "[prune-tsgo-backups]"
 
-// `.original.12` is a rotated-out patched binary; `.patched` a restore leftover. Never the plain `.original`.
 const isReclaimable: (name: string) => boolean = flow(Str.match(/(?:\.original\.\d+|\.patched)$/u), O.isSome)
 
 const pruneDirectory = Effect.fnUntraced(function* (directory: string) {
@@ -100,7 +99,6 @@ export const pruneTsgoBackups = Effect.fn("VersionSync.pruneTsgoBackups")(
     const fs = yield* FileSystem.FileSystem
     const path = yield* Path.Path
     const typescriptPackagesRoot = path.join(root, "node_modules", "@typescript")
-    // `effect-tsgo patch --tsrs` keeps its backup beside the binary at the @tsrs/<platform> package root.
     const tsrsPackagesRoot = path.join(root, "node_modules", "@tsrs")
     if (!(yield* fs.exists(typescriptPackagesRoot)) && !(yield* fs.exists(tsrsPackagesRoot))) {
       return

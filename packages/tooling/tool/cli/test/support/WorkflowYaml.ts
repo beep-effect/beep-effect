@@ -1,8 +1,3 @@
-// Readers for the workflow and action YAML the CI policy tests inspect. The
-// files are parsed with `effect/encoding/Yaml` (the reader the repo-cli
-// workflow sites use), and values are read by path the way a document `getIn`
-// would: an absent key or index reads as `undefined`.
-
 import * as A from "effect/Array"
 import { dual } from "effect/Function"
 import * as P from "effect/Predicate"

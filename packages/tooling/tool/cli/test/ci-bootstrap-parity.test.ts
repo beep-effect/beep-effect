@@ -20,13 +20,6 @@ import { findRepoRoot } from "@beep/repo-utils/Root"
 import { it } from "@beep/test-runner"
 import { A } from "@beep/utils"
 
-// Golden outputs for the pre-toolchain commands of the compiled CI binary.
-// The expected strings were captured from the retired shell adapters
-// (ci-change-profile.sh, ci-prune-apt-sources.sh) on 2026-11-07, before they
-// were deleted, so the typed commands keep the bytes the workflows `eval`.
-// The typed side runs the slim entry (src/bin-ci.ts) that
-// `beep ci compile-binary` compiles.
-
 const CLI_ENTRY = "packages/tooling/tool/cli/src/bin-ci.ts"
 
 const gitIn =
@@ -135,12 +128,10 @@ it.layer(NodeServices.layer, { timeout: "120 seconds" })("CI bootstrap command g
       const full = profileLines(false, false, CI_RELEVANCE_LANE_VALUES)
       const none = profileLines(false, false)
       const sourceOnly = profileLines(false, false, ["sast"])
-      // [label, event, positional args, pinned base, pinned head, golden stdout, warns unavailable]
       const cases: ReadonlyArray<readonly [string, string, ReadonlyArray<string>, string, string, string, boolean]> = [
         ["goals-only", "pull_request", [base, heads.goals], "", "", profileLines(true, true, []), false],
         ["docs-only", "pull_request", [base, heads.docs], "", "", profileLines(false, true, []), false],
         ["actual PR 2932 paths", "pull_request", [base, heads.pr2932], "", "", profileLines(false, true, []), false],
-        // The workflow that hosts every relevance lane selects all of them.
         ["workflow with docs", "pull_request", [base, heads.workflow], "", "", full, false],
         [
           "security config with docs",
@@ -152,7 +143,6 @@ it.layer(NodeServices.layer, { timeout: "120 seconds" })("CI bootstrap command g
           false
         ],
         ["root config with docs", "pull_request", [base, heads.config], "", "", full, false],
-        // A deleted or renamed source still names a JavaScript or TypeScript path (--no-renames).
         ["source deletion", "pull_request", [base, deletedSource], "", "", sourceOnly, false],
         ["source renamed to docs", "pull_request", [base, renamedSource], "", "", sourceOnly, false],
         ["mixed", "pull_request", [base, heads.mixed], "", "", sourceOnly, false],
@@ -304,7 +294,6 @@ it.layer(NodeServices.layer, { timeout: "120 seconds" })("CI bootstrap command g
       const path = yield* Path.Path
       const repoRoot = yield* findRepoRoot()
       const tempRoot = yield* fs.makeTempDirectoryScoped()
-      // 2026-01-02T03:04:05Z in epoch seconds, the unit `utimes` takes for a number.
       const stamp = 1767323045
       const fixture = Effect.fnUntraced(function* (name: string) {
         const directory = path.join(tempRoot, name, "sources.list.d")
@@ -328,8 +317,6 @@ it.layer(NodeServices.layer, { timeout: "120 seconds" })("CI bootstrap command g
       const typedDir = yield* fixture("typed")
       const typed = run(["bun", path.join(repoRoot, CLI_ENTRY), "ci", "prune-apt", typedDir], tempRoot, {})
       assert.strictEqual(typed.exitCode, 0, typed.stderr)
-      // `ls -l` owner, mode and size columns vary by host; keep each entry's
-      // name (with its link target), the `total` line and the headings.
       const entryName = /^[-dlbcps][-rwxsStT.+@]{9,}\s+\d+\s+\S+\s+\S+\s+\d+\s+\S+\s+\S+\s+\S+\s(.+)$/u
       const normalized = (stdout: string) => {
         const lines = A.filter(Str.split(Str.replaceAll(typedDir, "<dir>")(stdout), "\n"), Str.isNonEmpty)
@@ -382,12 +369,10 @@ it.layer(NodeServices.layer, { timeout: "120 seconds" })("CI bootstrap command g
       const repoRoot = yield* findRepoRoot()
       const tempRoot = yield* fs.makeTempDirectoryScoped()
       const ambientPath = yield* Config.String("PATH")
-      // The real executable: PATH's `bun` may be a wrapper script needing other tools.
       const bun = Str.trim(run(["bun", "-e", "console.log(process.execPath)"], tempRoot, { PATH: ambientPath }).stdout)
       const emptyPath = path.join(tempRoot, "empty-path")
       const receipt = path.join(tempRoot, "lane-runs")
       yield* fs.makeDirectory(emptyPath)
-      // No `bash` on PATH: the measured spawn fails before the lane starts.
       const result = Bun.spawnSync(
         [
           bun,
@@ -428,8 +413,6 @@ it.layer(NodeServices.layer, { timeout: "120 seconds" })("CI bootstrap command g
       const tempRoot = yield* fs.makeTempDirectoryScoped()
       const started = path.join(tempRoot, "started")
       const terminated = path.join(tempRoot, "terminated")
-      // bash owns the background process: start the measured lane, wait for it,
-      // signal the CLI, and report the CLI's exit status.
       const driver = A.join(
         [
           'bun "$1" ci runner-resources check -- bash -c \'trap "printf term > \\"$1\\"; exit 143" TERM; printf up > "$2"; sleep 30 & wait\' fixture "$2" "$3" &',

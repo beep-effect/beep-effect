@@ -70,7 +70,6 @@ import { githubFetch, reply } from "./support/GithubFetch.ts"
 import { provideSpawner } from "./support/ScriptedProcess.ts"
 import { restPullRequest } from "./support/YeetGithub.ts"
 
-// `Git` rides beside the platform services: repo-cli's typed git readers take it from the context (W1a).
 const gitLayer = Git.layer.pipe(Layer.provide(NodeServices.layer))
 
 const PosInt = S.Int.check(S.isGreaterThan(0, { message: "Expected a positive integer" }))
@@ -166,7 +165,6 @@ const initScratchRepo = Effect.fn("WorktreeCommandTest.initScratchRepo")(functio
   yield* runGit(repoRoot, ["commit", "-m", "init"])
 })
 
-// Archive-retire one lane under the scratch residue root, with extra env (#2167 material cases).
 const removeArchivedLane = Effect.fn("WorktreeCommandTest.removeArchivedLane")(function* (
   context: { readonly mainCheckout: string; readonly worktreesRoot: string },
   name: string,
@@ -228,7 +226,6 @@ const withScratchRepo = <A, E, R>(use: (repoRoot: string) => Effect.Effect<A, E,
     }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
   )
 
-// The probe builds its own client from `gh auth token` and `GH_REPO`; the transport fetch answers the REST reads.
 const ghAuthToken = ScriptedSpawner.make((command, args) =>
   A.join([command, ...args], " ") === "gh auth token"
     ? { stdout: "ghs_fixture\n" }
@@ -501,7 +498,6 @@ describe("WorktreeResidueManifest", () => {
       }`)
       expect(manifest.upstream).toEqual({ _tag: "unset" })
       expect(manifest.untrackedFiles).toEqual(["notes.txt"])
-      // Written before `.beep` material was preserved (#2167): no entries.
       expect(manifest.materialEntries).toEqual([])
       expect(manifest.archiveRef).toBe("refs/archive/worktrees/feature-x/20260902-123456")
       const decoded = yield* encodeResidueManifest(manifest).pipe(Effect.flatMap(decodeResidueManifest))
@@ -1090,8 +1086,6 @@ describe("worktree git operations", () => {
                   expect(exists28).toBe(true)
                   const exists29 = yield* fs.exists(nested)
                   expect(exists29).toBe(true)
-                  // Unregister the nested lane but leave a stale directory behind:
-                  // the registered sibling still wins and the stale one is untouched.
                   yield* runGit(repoRoot, ["worktree", "remove", "--force", nested])
                   yield* runGit(repoRoot, ["branch", "-D", "claude/dup"])
                   yield* fs.makeDirectory(nested, { recursive: true })
@@ -1621,7 +1615,6 @@ describe("worktree git operations", () => {
   })
 
   it.layer(testLayer, { timeout: "60 seconds" })((it) => {
-    // One kit member fails; every other member is the real `Git`, so the archive flow runs as built.
     const kitFailures = [
       {
         name: "archive-ref-refused",
@@ -1686,7 +1679,6 @@ describe("worktree git operations", () => {
               )
               expect(failed).toMatchObject({ _tag: "WorktreePreservationError", step: failure.step })
               expect(failed.message).toContain(failure.message)
-              // The fenced checkout is renamed back, so nothing was lost.
               const dirty = yield* fs.readFileString(path.join(targetPath, "dirty.txt"))
               expect(dirty).toBe("dirty\n")
             })
@@ -1926,7 +1918,6 @@ describe("worktree git operations", () => {
           const path = yield* Path.Path
           const removalService = yield* WorktreeRemovalService
           const context = yield* resolveWorktreeContext(repoRoot)
-          // `.beep/` is git-ignored, as in the repository, so none of it is untracked residue.
           yield* fs.writeFileString(path.join(repoRoot, ".git", "info", "exclude"), ".beep/\n")
 
           const retireWithMaterial = Effect.fnUntraced(function* (name: string, env: Record<string, string>) {
@@ -1971,7 +1962,6 @@ describe("worktree git operations", () => {
             return { receipt, sourceInode, targetPath }
           })
 
-          // A clean lane still gets a residue root, because its ignored material would otherwise be deleted.
           const moved = yield* retireWithMaterial("material-demo", {})
           expect(moved.receipt.reason).toBe("clean")
           const manifest = O.getOrThrow(moved.receipt.manifest)
@@ -1983,7 +1973,6 @@ describe("worktree git operations", () => {
           const archived = path.join(manifest.residueRoot, "beep-material", "fallow", "report.json")
           const readFileString62 = yield* fs.readFileString(archived)
           expect(readFileString62).toBe('{"findings":[]}\n')
-          // Within the rename cap and on one filesystem the entry is moved, not copied.
           expect((yield* fs.stat(archived)).ino).toEqual(moved.sourceInode)
           const exists63 = yield* fs.exists(path.join(manifest.residueRoot, "beep-material", "yeet"))
           expect(exists63).toBe(true)
@@ -1994,7 +1983,6 @@ describe("worktree git operations", () => {
             .pipe(Effect.flatMap(decodeResidueManifest))
           expect(persisted.materialEntries).toEqual(manifest.materialEntries)
 
-          // Restore is the exact inverse: the entry returns under its recorded digest, and a second restore is refused.
           const restorePath = path.join(context.worktreesRoot, "material-restored")
           yield* runGit(repoRoot, ["worktree", "add", "--detach", restorePath, manifest.archiveRef])
           const lines = yield* collectRemovalReceiptLines(moved.receipt, true)
@@ -2017,7 +2005,6 @@ describe("worktree git operations", () => {
           const again = yield* Effect.flip(restoreBeepMaterial(manifest, restorePath))
           expect(again.message).toContain("already exists")
 
-          // Above the cap the entry is copied and verified, so the archive holds a new inode.
           const copied = yield* retireWithMaterial("material-copy-demo", {
             BEEP_WORKTREE_MATERIAL_RENAME_CAP_BYTES: "1"
           })
@@ -2047,7 +2034,6 @@ describe("worktree git operations", () => {
             yield* fs.writeFileString(path.join(beep, "notes.txt"), "n\n")
             yield* fs.symlink("../shared-cache", path.join(beep, "cache"))
             if (withFifo) {
-              // The file puts the entry over a 1-byte cap, so copy mode reaches the FIFO.
               yield* fs.makeDirectory(path.join(beep, "pipes"))
               yield* fs.writeFileString(path.join(beep, "pipes", "note.txt"), "p\n")
               yield* makeFifo(path.join(beep, "pipes", "fifo"))
@@ -2055,7 +2041,6 @@ describe("worktree git operations", () => {
             return targetPath
           })
 
-          // Renamed: a top-level file, a relative symbolic link and a FIFO survive, and restore inverts them.
           const renamedLane = yield* seed("material-kinds", true)
           const renamed = O.getOrThrow((yield* removeArchivedLane(context, "material-kinds", renamedLane)).manifest)
           expect(A.map(renamed.materialEntries, ({ name }) => name)).toEqual(["cache", "notes.txt", "pipes"])
@@ -2071,7 +2056,6 @@ describe("worktree git operations", () => {
           const readFileString70 = yield* fs.readFileString(path.join(restorePath, ".beep", "notes.txt"))
           expect(readFileString70).toBe("n\n")
 
-          // Copied (cap of 1 byte): the relative link is kept verbatim, not rewritten as an absolute path.
           const copiedLane = yield* seed("material-copy-kinds", false)
           const nested = path.join(copiedLane, ".beep", "nested")
           yield* fs.makeDirectory(nested)
@@ -2087,7 +2071,6 @@ describe("worktree git operations", () => {
           const nestedLink = yield* fs.readLink(path.join(copied.residueRoot, "beep-material", "nested", "link"))
           expect(nestedLink).toBe("data")
 
-          // A special file cannot be copied, so a copy-mode retirement refuses and the lane stays in place.
           const fifoLane = yield* seed("material-copy-fifo", true)
           const refused = yield* Effect.flip(
             removeArchivedLane(context, "material-copy-fifo", fifoLane, {
@@ -2165,7 +2148,6 @@ describe("worktree git operations", () => {
           )
           expect(badCap.message).toContain("Could not read BEEP_WORKTREE_MATERIAL_RENAME_CAP_BYTES")
 
-          // A manifest written before material was preserved restores nothing.
           const legacy = WorktreeResidueManifest.make({ ...tampered.manifest, materialEntries: [] })
           const restoreBeepMaterial80 = yield* restoreBeepMaterial(legacy, path.join(context.worktreesRoot, "absent"))
           expect(restoreBeepMaterial80).toEqual([])
@@ -2231,8 +2213,6 @@ describe("worktree git operations", () => {
                 })
               )
               .pipe(Effect.provideService(ConfigProvider.ConfigProvider, configProvider))
-          // GitHub deletes the head branch after the merge; the next `git fetch --prune`
-          // drops the remote-tracking ref while branch configuration keeps naming it.
           const pruneUpstream = Effect.fn(function* (targetPath: string, branch: string) {
             yield* runGit(repoRoot, ["push", "origin", "--delete", branch])
             yield* runGit(repoRoot, ["fetch", "--prune", "origin"])
@@ -2269,7 +2249,6 @@ describe("worktree git operations", () => {
           const exists87 = yield* fs.exists(mergedPath)
           expect(exists87).toBe(false)
 
-          // The default branch comes from origin/HEAD, not a hardcoded main.
           yield* runGit(repoRoot, ["branch", "trunk", "main"])
           yield* runGit(repoRoot, ["push", "origin", "trunk"])
           yield* runGit(repoRoot, ["remote", "set-head", "origin", "trunk"])
@@ -2298,7 +2277,6 @@ describe("worktree git operations", () => {
               }
             })
           )
-          // The manifest records the same upstream state the residue decision was made under.
           expect(manifest.upstream).toEqual(O.getOrThrow(unpushedReceipt.unpushedInspection).upstream)
           const persistedManifest = yield* fs
             .readFileString(path.join(manifest.residueRoot, "manifest.json"))
@@ -2311,8 +2289,6 @@ describe("worktree git operations", () => {
           const exists91 = yield* fs.exists(unpushedPath)
           expect(exists91).toBe(false)
 
-          // A dangling origin/HEAD names no default branch, so the probe falls back to main
-          // instead of archiving a merged lane as unpushed.
           yield* runGit(repoRoot, ["symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/gone"])
           const danglingBranch = defaultWorktreeBranch("dangling-lane")
           const danglingPath = yield* addWorktree(context, "dangling-lane", danglingBranch)
@@ -2343,12 +2319,10 @@ describe("worktree git operations", () => {
           yield* fs.writeFileString(path.join(targetPath, "README.md"), "# squash-merged lane\n")
           yield* runGit(targetPath, ["commit", "-am", "squash-merged lane commit"])
           const head = yield* runGitText(targetPath, ["rev-parse", "HEAD"])
-          // Branch configuration still names the upstream, but the ref was never fetched.
           yield* runGit(targetPath, ["config", `branch.${branch}.remote`, "origin"])
           yield* runGit(targetPath, ["config", `branch.${branch}.merge`, `refs/heads/${branch}`])
 
           const probeCalls = yield* Ref.make(0)
-          // The probe answers only for the exact branch and head the service must ask about.
           const probe = Layer.succeed(
             WorktreeMergedPullRequestProbe,
             WorktreeMergedPullRequestProbe.of({
@@ -2375,8 +2349,6 @@ describe("worktree git operations", () => {
               })
             )
           }).pipe(
-            // The enclosing layer already contains the live probe. Build a fresh removal
-            // service so this invocation captures the stub probe instead.
             Effect.provideServiceEffect(
               WorktreeRemovalService,
               WorktreeRemovalServiceLayer.pipe(
@@ -2391,8 +2363,6 @@ describe("worktree git operations", () => {
 
           const got95 = yield* Ref.get(probeCalls)
           expect(got95).toBe(1)
-          // A squash merge leaves the tip off origin/main, so the commits are still
-          // archived; the manifest and receipt record which pull request proved them pushed.
           const expectedUpstream = {
             _tag: "pruned",
             ref: `refs/remotes/origin/${branch}`,
@@ -2445,17 +2415,12 @@ describe("worktree git operations", () => {
             Effect.catchTag("WorktreeCommandError", (error) => Effect.succeed(error.message))
           )
 
-          // This process holds an open descriptor inside the checkout: the rename fence
-          // cannot detach it, so it could still write into the fenced copy after the
-          // residue is captured. Retirement must refuse and put the checkout back.
           const refusal = yield* Effect.scoped(
             Effect.gen(function* () {
               yield* fs.open(path.join(targetPath, "README.md"), { flag: "r" })
               return yield* outcome
             })
           )
-          // The fence names each holder by its kernel command name, which is the
-          // runtime running this test (`bun` or `node`), so read it rather than guess.
           const readFileString98 = yield* fs.readFileString("/proc/self/comm")
           const ownName = Str.trim(readFileString98)
           expect(refusal).toContain(`Refusing to retire ${targetPath}: pid ${process.pid} (${ownName}) via descriptor`)
@@ -2468,7 +2433,6 @@ describe("worktree git operations", () => {
           const resultGitText102 = yield* runGitText(repoRoot, ["rev-parse", "--verify", `refs/heads/${branch}`])
           expect(resultGitText102).toHaveLength(40)
 
-          // With the descriptor closed the identical request retires the checkout.
           const outcome103 = yield* outcome
           expect(outcome103).toBe("retired")
           const exists104 = yield* fs.exists(targetPath)
@@ -2498,11 +2462,6 @@ describe("worktree git operations", () => {
                 HOME: context.worktreesRoot
               }
             })
-            // The scripted session: the user manager (50) runs the agent session
-            // (60), which owns the tool shell (70) running the CLI (100, the table's
-            // `self`); another session's shell (90) hangs off the manager directly.
-            // This test process holds an open descriptor in the checkout and is
-            // placed under one shell, then the other.
             const session = [
               ProcessTableEntry.make({ pid: 1, parent: 0, command: "systemd" }),
               ProcessTableEntry.make({ pid: 50, parent: 1, command: "systemd" }),
@@ -2549,15 +2508,12 @@ describe("worktree git operations", () => {
               yield* fs.open(path.join(targetPath, "README.md"), { flag: "r" })
               const readFileString106 = yield* fs.readFileString("/proc/self/comm")
               const ownName = Str.trim(readFileString106)
-              // Under the other session's shell the descriptor is a foreign holder.
               const removeUnder107 = yield* removeUnder(90)
               expect(removeUnder107).toContain(
                 `Refusing to retire ${targetPath}: pid ${process.pid} (${ownName}) via descriptor`
               )
               const exists108 = yield* fs.exists(targetPath)
               expect(exists108).toBe(true)
-              // A shared terminal is not a proven agent session: both a sibling
-              // pipeline and another tab below it must retain the archive fence.
               const removeUnder109 = yield* removeUnder(70, "ghostty")
               expect(removeUnder109).toContain(
                 `Refusing to retire ${targetPath}: pid ${process.pid} (${ownName}) via descriptor`
@@ -2568,8 +2524,6 @@ describe("worktree git operations", () => {
               )
               const exists111 = yield* fs.exists(targetPath)
               expect(exists111).toBe(true)
-              // A recognized session exempts its descendants. A terminal fallback
-              // must also permit the holder when it is the invoking process itself.
               const removeUnder112 = yield* removeUnder(70, rootCommand, rootCommand === "ghostty" ? process.pid : 100)
               expect(removeUnder112).toBe("retired")
               {
@@ -2624,8 +2578,6 @@ describe("worktree git operations", () => {
                   expect(error.message).toContain("still hold it")
                   const exists113 = yield* fs.exists(targetPath)
                   expect(exists113).toBe(true)
-                  // The same scripted topology permits retirement only when the caller
-                  // requests command-name inference without supplying an explicit proof.
                   yield* removal.remove(request)
                   const exists114 = yield* fs.exists(targetPath)
                   expect(exists114).toBe(false)
@@ -2720,7 +2672,6 @@ describe("worktree git operations", () => {
               Effect.catchTag("WorktreeCommandError", (error) => Effect.succeed(error.message))
             )
 
-          // A read-only worktrees root denies the rename that would fence the checkout.
           const refusal = yield* Effect.acquireUseRelease(
             fs.chmod(context.worktreesRoot, 0o500),
             () => outcome,
@@ -2778,8 +2729,6 @@ describe("worktree git operations", () => {
               Effect.catchTag("WorktreeCommandError", (error) => Effect.succeed(error.message))
             )
 
-          // A read-only directory inside the checkout is captured fine (capture only reads
-          // it) but denies the recursive deletion of the fenced copy that follows.
           const failure = yield* Effect.acquireUseRelease(
             fs.chmod(sealed, 0o500),
             () => outcome,
@@ -2795,8 +2744,6 @@ describe("worktree git operations", () => {
           const survivor = path.join(context.worktreesRoot, O.getOrThrow(A.head(copies)), "sealed", "keep.txt")
           const readFileString125 = yield* fs.readFileString(survivor)
           expect(readFileString125).toBe("sealed\n")
-          // Retirement stopped before the branch compare-and-swap, so the archive ref
-          // exists and the branch survives alongside the named fenced copy.
           const resultGitText126 = yield* runGitText(repoRoot, ["for-each-ref", "refs/archive/worktrees/sticky-demo/"])
           expect(resultGitText126).not.toBe("")
           const resultGitText127 = yield* runGitText(repoRoot, ["branch", "--list", branch])

@@ -163,7 +163,6 @@ it.layer(reviewReadPlatform, { timeout: "30 seconds" })("review window read", (i
       yield* TestClock.setTime(millis("2026-10-06T10:07:00Z"))
       const first = yield* readWith(answers)
       expect(first.window).toMatchObject({ _tag: "open", anchor: "head-push", remainingMs: 13 * 60_000 })
-      // A pull request with a ready-for-review event needs no creation read.
       expect(first.calls).toHaveLength(2)
       expect(A.some(first.calls, Str.includes("issues/42/timeline"))).toBe(true)
       expect(A.some(first.calls, Str.includes(`commits/${headSha}/check-suites`))).toBe(true)
@@ -192,8 +191,6 @@ it.layer(reviewReadPlatform, { timeout: "30 seconds" })("review window read", (i
 
   it.effect("a force-push back to a commit GitHub already knew restarts the window", () =>
     Effect.gen(function* () {
-      // Flip 10:00, A first received 10:05, B 10:10, A force-pushed again 10:30:
-      // A's check suites still say 10:05, so the force-push event is the push.
       yield* TestClock.setTime(millis("2026-10-06T10:40:00Z"))
       const forced = yield* readWith({
         timeline: "ready_for_review\t2026-10-06T10:00:00Z\nhead_ref_force_pushed\t2026-10-06T10:30:00Z",
@@ -205,14 +202,11 @@ it.layer(reviewReadPlatform, { timeout: "30 seconds" })("review window read", (i
         anchoredAt: "2026-10-06T10:30:00.000Z",
         remainingMs: 10 * 60_000
       })
-      // A force-push older than the head's first receipt never moves the push back.
       const older = yield* readWith({
         timeline: "ready_for_review\t2026-10-06T10:00:00Z\nhead_ref_force_pushed\t2026-10-06T09:50:00Z",
         suites: "2026-10-06T10:05:00Z"
       })
       expect(older.window).toMatchObject({ _tag: "elapsed", anchoredAt: "2026-10-06T10:05:00.000Z" })
-      // Any other timeline event is not a push and moves nothing: the window still
-      // runs from the head's first receipt.
       const other = yield* readWith({
         timeline: "ready_for_review\t2026-10-06T10:00:00Z\nlabeled\t2026-10-06T10:35:00Z",
         suites: "2026-10-06T10:05:00Z"
@@ -252,8 +246,6 @@ it.layer(reviewReadPlatform, { timeout: "30 seconds" })("review window read", (i
       { timeline: "clipped", suites: "2026-10-06T10:00:00Z" },
       "timeline of pull request #42"
     ],
-    // Fail closed: one event the window counts from without an instant voids the
-    // read, so a push that cannot be dated never lets the window look elapsed.
     [
       "a ready event whose instant does not parse",
       { timeline: "ready_for_review\tnot-a-date", suites: "2026-10-06T10:00:00Z", pull: "2026-10-06T09:00:00Z" },
@@ -294,7 +286,6 @@ it.layer(reviewReadPlatform, { timeout: "30 seconds" })("review window read", (i
     ]
   ] as const)("reports %s as unknown, never as elapsed", ([, answers, reason]) =>
     Effect.gen(function* () {
-      // Far past any window: only a successful read may call it elapsed.
       yield* TestClock.setTime(millis("2027-01-01T00:00:00Z"))
       const { window } = yield* readWith(answers)
       expect(window._tag).toBe("unknown")

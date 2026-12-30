@@ -14,16 +14,10 @@ import { it } from "@beep/test-runner"
 
 import { parseWorkflowYaml, yamlAt } from "./support/WorkflowYaml.ts"
 
-// Non-test hosted lanes also wait on Test Plan so GitHub creates them no earlier than the test
-// shards, and they do not depend on its result: `!cancelled()` keeps a lane running when it fails
-// and the explicit Change Profile check keeps the fail-closed skip.
 const afterShardsNeeds = ["change-profile", "test-plan"]
 const afterShardsGuard = "${{ !cancelled() && needs.change-profile.result == 'success' }}"
 const afterShardsDocsGuard =
   "${{ !cancelled() && needs.change-profile.result == 'success' && needs.change-profile.outputs.docs_only != 'true' }}"
-// Lanes with a `lanes.<id>` row in the change-profile pattern data also skip, before runner
-// allocation, when the profile reports them irrelevant. `!= 'false'` keeps a pinned binary that
-// predates the output (empty) running the lane.
 const afterShardsRelevanceGuard = (lane: string) =>
   `\${{ !cancelled() && needs.change-profile.result == 'success' && needs.change-profile.outputs.docs_only != 'true' && needs.change-profile.outputs.${lane}_relevant != 'false' }}`
 const sameRepository = "github.event.pull_request.head.repo.full_name == github.repository"
@@ -64,8 +58,6 @@ const verificationLaneContracts = [
     job: "verify",
     id: "repo-sanity",
     name: "Repo Sanity",
-    // No job guard: a goals_only diff skips the lane body but still runs the
-    // private home path law (see the lane gate's home_paths_only output).
     guard: afterShardsGuard
   },
   {
@@ -82,7 +74,6 @@ const aggregateCases = A.flatMap(["success", "failure", "skipped", "cancelled", 
   )
 )
 const passingStates = ["success:true:skipped", "success:false:success"]
-// The test lanes also read the run's partition plan: its job result and the planned list.
 const planCases = A.flatMap(["success", "failure", "skipped", "cancelled", ""], (plan) =>
   A.map(["[]", '["int-rest"]', '["unit-a","int-rest"]', "", "null", '"unit-a"'], (planned) => ({ plan, planned }))
 )
@@ -91,13 +82,11 @@ const encodeJson = flow(S.encodeUnknownResult(S.fromJsonString(S.Unknown)), Resu
 const isWorkflowText = S.is(S.String)
 const isWorkflowTextList = S.is(S.Array(S.String))
 const isWorkflowRecord = S.is(S.Record(S.String, S.Unknown))
-// A mapping node's entries; anything else (an absent `outputs`, a scalar) has none.
 const workflowRecord = (value: unknown): Readonly<Record<string, unknown>> => (isWorkflowRecord(value) ? value : {})
 const changeProfileOk = "needs.change-profile.result == 'success'"
 const docsTrue = "needs.change-profile.outputs.docs_only == 'true'"
 const docsFalse = "needs.change-profile.outputs.docs_only == 'false'"
 const planOk = "needs.test-plan.result == 'success'"
-// Test Unit's two halves (shard overflow): each succeeded, or held nothing and was skipped.
 const hostedHalfOk =
   "((needs.test-plan.outputs.test_unit_hosted != '[]' && needs.test-unit-shard.result == 'success') || (needs.test-plan.outputs.test_unit_hosted == '[]' && needs.test-unit-shard.result == 'skipped'))"
 const overflowHalfOk =
@@ -130,8 +119,6 @@ type AggregateState = {
   readonly plan: string
   readonly planned: string
   readonly result: string
-  // Test Unit's overflow half (shard overflow, 2026-11-13). Absent, the overflow step routed nothing:
-  // the hosted half is the whole plan and the overflow job was skipped.
   readonly hosted?: string
   readonly overflow?: string
   readonly overflowResult?: string
@@ -140,8 +127,6 @@ const hostedOf = (state: AggregateState): string => state.hosted ?? state.planne
 const overflowOf = (state: AggregateState): string => state.overflow ?? "[]"
 const overflowResultOf = (state: AggregateState): string => state.overflowResult ?? "skipped"
 
-// One bash process judges a batch of entries, each printing its exit status on one line, so the exhaustive
-// suites below spawn once per batch instead of once per state and stay fast on a busy host.
 const bashBatch = (entries: ReadonlyArray<string>): ReadonlyArray<boolean> => {
   const ran = Bun.spawnSync(["bash"], {
     stdin: new TextEncoder().encode(`${A.join(entries, "\n")}\n`),
@@ -153,8 +138,6 @@ const bashBatch = (entries: ReadonlyArray<string>): ReadonlyArray<boolean> => {
   return A.map(statuses, (status) => status === "0")
 }
 
-// One aggregate's real script with every `needs` expression rendered, run in a subshell with the plan in its
-// environment; the subshell keeps the script's `set -e` in force and prints its exit status.
 const aggregateScriptEntry = (script: string, shard: string, state: AggregateState): string =>
   `( export PLANNED_PARTITIONS='${state.planned}' HOSTED_PARTITIONS='${hostedOf(state)}' OVERFLOW_PARTITIONS='${overflowOf(state)}'\n${pipe(
     script,
@@ -174,16 +157,11 @@ type PlannedLane = {
   readonly job: string
   readonly needs: ReadonlyArray<string>
   readonly output: string
-  // The Test Plan output the hosted shard matrix reads.
   readonly shardOutput: string
   readonly shard: string
-  // The lane's own extra dimension over the shared states: the overflow half for Test Unit.
   readonly expand: (state: AggregateState) => ReadonlyArray<AggregateState>
 }
 
-// Test Unit's overflow dimension: every exact split of each plan (all hosted, part routed, all routed)
-// against every result of the overflow caller. A successful Test Plan publishes only an exact split (its
-// settle step is executed below), so no other split exists beside one.
 const routedSplits: Readonly<Record<string, ReadonlyArray<readonly [hosted: string, overflow: string]>>> = {
   '["int-rest"]': [["[]", '["int-rest"]']],
   '["unit-a","int-rest"]': [
@@ -198,9 +176,6 @@ const overflowStates = (state: AggregateState): ReadonlyArray<AggregateState> =>
     ([hosted, overflow]) => A.map(jobResults, (overflowResult) => ({ ...state, hosted, overflow, overflowResult }))
   )
 
-// A planned lane passes in exactly these states: a documentation-only diff whose shards were
-// skipped, a plan that allocated shards which all passed, and (Test Unit only) a plan that
-// selected no partition. Test Integration always plans its catch-all, so an empty plan fails.
 const plannedLanes: ReadonlyArray<PlannedLane> = [
   {
     job: "test-unit",
@@ -237,8 +212,6 @@ const plannedLaneShouldPass = (lane: PlannedLane, state: AggregateState): boolea
   return healthy && stated
 }
 
-// What one aggregate does in one state: skipped at job level by its condition (a passing required
-// check), or started, when its script passes or fails.
 type AggregateOutcome = "skipped" | "passed" | "failed"
 const aggregateOutcomes = (
   workflow: unknown,
@@ -272,11 +245,8 @@ const aggregateOutcomes = (
   )
 }
 
-// One half of a split passed: it held partitions and succeeded, or held none and was skipped.
 const halfPassed = (partitions: string, result: string): boolean =>
   partitions === "[]" ? result === "skipped" : result === "success"
-// A code diff's shards all passed: each half passed and at least one of them ran. A lane without an
-// overflow half reads as its whole plan hosted and an overflow half that held nothing.
 const codeShardsPassed = (planned: boolean, state: AggregateState): boolean =>
   planned
     ? halfPassed(hostedOf(state), state.result) &&
@@ -286,10 +256,6 @@ const codeShardsPassed = (planned: boolean, state: AggregateState): boolean =>
 const docsShardsSkipped = (state: AggregateState): boolean =>
   state.result === "skipped" && overflowResultOf(state) === "skipped"
 
-// The fail-closed property: an aggregate is skipped only beside shards that all succeeded on a code diff
-// (for Test Unit, both the hosted and the overflow half), or that were all skipped on a documentation
-// diff; never beside a failed, cancelled or otherwise skipped shard of either half, an unsuccessful
-// Change Profile, or (planned lanes) an unsuccessful Test Plan.
 const skipIsSound = (planned: boolean, state: AggregateState): boolean =>
   state.classification === "success" &&
   (!planned || state.plan === "success") &&
@@ -308,13 +274,11 @@ it.effect(
       const outcomes = aggregateOutcomes(workflow, job, shard, "unused", states)
       A.forEach(A.zip(states, outcomes), ([state, outcome]) => {
         const label = `${job}: ${state.classification}/${state.docs}/${state.result} -> ${outcome}`
-        // The verdict is the script's, whether or not the job ran.
         assert.strictEqual(
           outcome !== "failed",
           A.contains(passingStates, `${state.classification}:${state.docs}:${state.result}`),
           label
         )
-        // Every passing state takes no runner, and no failing one is skipped.
         assert.strictEqual(outcome === "skipped", skipIsSound(false, state), label)
       })
       assert.deepEqual(yamlAt(workflow, ["jobs", job, "needs"]), ["change-profile", shard])
@@ -323,12 +287,8 @@ it.effect(
       assert.deepEqual(yamlAt(workflow, ["jobs", job, "needs"]), afterShardsNeeds)
       assert.strictEqual(yamlAt(workflow, ["jobs", job, "if"]), afterShardsDocsGuard)
     }
-    // Property Laws is a test lane: its slices wait on what the test shards wait on and keep the same
-    // fail-closed condition.
     assert.deepEqual(yamlAt(workflow, ["jobs", "property-laws-shard", "needs"]), ["change-profile", "test-plan"])
     assert.strictEqual(yamlAt(workflow, ["jobs", "property-laws-shard", "if"]), afterShardsDocsGuard)
-    // Security and SAST start once Change Profile reports; a docs_only diff or an
-    // irrelevant change skips them, and a failed profile (empty outputs) runs them.
     for (const lane of ["security", "sast"]) {
       assert.deepEqual(yamlAt(workflow, ["jobs", lane, "needs"]), ["change-profile"])
       assert.strictEqual(
@@ -336,14 +296,11 @@ it.effect(
         `\${{ !cancelled() && needs.change-profile.outputs.docs_only != 'true' && needs.change-profile.outputs.${lane}_relevant != 'false' }}`
       )
     }
-    // Secret scanning and commitlint read every change, prose included.
     assert.isUndefined(yamlAt(workflow, ["jobs", "secrets", "if"]))
     assert.isUndefined(yamlAt(workflow, ["jobs", "commitlint", "if"]))
   })
 )
 
-// Test Plan publishes only a JSON array its publish step validated (jq, compact output), so a malformed
-// plan exists only beside an unsuccessful Test Plan; the cases pair them that way.
 const validPlans = ["[]", '["int-rest"]', '["unit-a","int-rest"]']
 const plannedStates = (classifications: ReadonlyArray<string>, docsValues: ReadonlyArray<string>) =>
   A.flatMap(classifications, (classification) =>
@@ -358,13 +315,9 @@ const plannedStates = (classifications: ReadonlyArray<string>, docsValues: Reado
     )
   )
 
-// Test Unit multiplies the shared states by the overflow half's splits and results. Every Change Profile result but
-// `success` reads the same to a condition and a script, as does every docs value but `true` and `false`,
-// so one of each stands for the rest.
 const plannedLaneStates = (lane: PlannedLane): ReadonlyArray<AggregateState> =>
   A.flatMap(plannedStates(["success", "failure", ""], ["true", "false", "invalid"]), (state) => lane.expand(state))
 
-// A documentation diff: nothing was planned and every shard was skipped.
 const isDocumentationPass = (state: AggregateState): boolean =>
   state.classification === "success" &&
   state.docs === "true" &&
@@ -372,9 +325,6 @@ const isDocumentationPass = (state: AggregateState): boolean =>
   state.planned === "[]" &&
   docsShardsSkipped(state)
 
-// The hosted shards' result as the Test Unit script reads it with the overflow half folded in: an empty
-// overflow half must be skipped, a routed one must succeed, and an empty hosted half beside a routed one
-// was never allocated. A lane without an overflow half reads its shard result unchanged.
 const foldedShardResult = (state: AggregateState): string => {
   if (overflowOf(state) === "[]") {
     return overflowResultOf(state) === "skipped" ? state.result : "failure"
@@ -388,14 +338,12 @@ const foldedShardResult = (state: AggregateState): string => {
 const plannedVerdict = (lane: PlannedLane, state: AggregateState): boolean =>
   isDocumentationPass(state) || plannedLaneShouldPass(lane, { ...state, result: foldedShardResult(state) })
 
-// One state's outcome against its expected verdict, and a skip only where it is sound.
 const assertPlannedOutcome = (lane: PlannedLane, state: AggregateState, outcome: AggregateOutcome): void => {
   const label = `${lane.job}: ${state.classification}/${state.docs}/${state.result}/${state.plan}/${state.planned}/${hostedOf(state)}+${overflowOf(state)}:${overflowResultOf(state)} -> ${outcome}`
   assert.strictEqual(outcome !== "failed", plannedVerdict(lane, state), label)
   assert.isTrue(outcome !== "skipped" || skipIsSound(true, state), label)
 }
 
-// Skip on success: a code diff whose planned shards all passed takes no aggregate runner.
 const greenCodeState: AggregateState = {
   classification: "success",
   docs: "false",
@@ -403,8 +351,6 @@ const greenCodeState: AggregateState = {
   planned: '["unit-a","int-rest"]',
   result: "success"
 }
-// Skip on success across both Test Unit halves: part of the plan routed with both halves green, and every
-// partition routed with the empty hosted half skipped.
 const greenRoutedStates: ReadonlyArray<AggregateState> = [
   { ...greenCodeState, hosted: '["int-rest"]', overflow: '["unit-a"]', overflowResult: "success" },
   { ...greenCodeState, hosted: "[]", overflow: greenCodeState.planned, result: "skipped", overflowResult: "success" }
@@ -462,7 +408,6 @@ it.effect(
     for (const result of ["failure", "cancelled", "skipped", ""]) {
       assert.isFalse(passes({ ...split, result, overflowResult: "success" }), `hosted ${result}`)
     }
-    // An empty half that reports anything but a skip, and halves that lose or repeat a partition.
     assert.isFalse(
       passes({ planned: plan, hosted: plan, overflow: "[]", result: "success", overflowResult: "success" })
     )
@@ -483,7 +428,6 @@ it.effect(
     )
     assert.isFalse(passes({ ...split, hosted: "null", result: "success", overflowResult: "success" }))
 
-    // The overflow caller: the routed half only, never for a fork, proving the whole plan.
     assert.deepEqual(yamlAt(workflow, ["jobs", "test-unit-overflow", "needs"]), ["change-profile", "test-plan"])
     assert.strictEqual(
       yamlAt(workflow, ["jobs", "test-unit-overflow", "if"]),
@@ -497,7 +441,6 @@ it.effect(
       yamlAt(workflow, ["jobs", "test-unit-overflow", "with", "planned_partitions"]),
       "${{ needs.test-plan.outputs.test_unit }}"
     )
-    // The halves are published by the settle step alone, which is executed below.
     assert.strictEqual(
       yamlAt(workflow, ["jobs", "test-plan", "outputs", "test_unit_hosted"]),
       "${{ steps.split.outputs.test_unit_hosted }}"
@@ -509,9 +452,6 @@ it.effect(
   })
 )
 
-// Test Plan's settle step: the routed split is published only when it holds the plan exactly once; anything
-// else publishes every partition hosted. A successful Test Plan therefore never carries a split that drops,
-// repeats or invents a partition, which the Test Unit aggregate's skip on success relies on.
 const settleCases: ReadonlyArray<
   readonly [label: string, plan: string, hosted: string, overflow: string, expected: readonly [string, string]]
 > = [
@@ -545,7 +485,6 @@ it.effect(
       ROUTED_HOSTED: "${{ steps.overflow.outputs.test_unit_hosted }}",
       ROUTED_OVERFLOW: "${{ steps.overflow.outputs.test_unit_overflow }}"
     })
-    // It runs after the routing step, and nothing lets it fail without failing Test Plan.
     assert.isUndefined(yamlAt(settle, ["if"]))
     assert.isUndefined(yamlAt(settle, ["continue-on-error"]))
     const position = (id: string) => O.getOrThrow(A.findFirstIndex(steps, (step) => yamlAt(step, ["id"]) === id))
@@ -563,11 +502,6 @@ it.effect(
   })
 )
 
-// Runner-request simulation. Each check.yml job's real `if` is rendered with its `needs` and `github`
-// contexts and judged by bash, the way the aggregate scripts above are. A job with no status function
-// in its `if` is skipped when a needed job did not succeed (GitHub's implicit `success()`), and a
-// skipped job publishes no outputs. A job that starts is taken to succeed unless the scenario forces
-// its result.
 type JobResult = "success" | "failure" | "skipped"
 type RunnerScenario = {
   readonly forced: Readonly<Record<string, JobResult>>
@@ -580,7 +514,6 @@ const jobNeeds = (job: unknown): ReadonlyArray<string> => {
   return isWorkflowTextList(needs) ? needs : isWorkflowText(needs) ? [needs] : []
 }
 
-// A job condition rendered for bash: every context name replaced by its quoted value.
 const renderCondition = (expression: string, context: Readonly<Record<string, string>>): string => {
   const rendered = pipe(
     R.toEntries(context),
@@ -592,7 +525,6 @@ const renderCondition = (expression: string, context: Readonly<Record<string, st
         Str.replaceAll("}}", ""),
         Str.replaceAll("!cancelled()", "'ok' == 'ok'"),
         Str.replaceAll("always()", "'ok' == 'ok'"),
-        // GitHub's `contains(text, 'item')` on a string is a substring test: a bash glob match.
         Str.replaceAll(/contains\(([a-z0-9_.-]+), ('[^']*')\)/gu, "$1 == *$2*"),
         Str.replaceAll("!(", "! ("),
         Str.trim
@@ -600,7 +532,6 @@ const renderCondition = (expression: string, context: Readonly<Record<string, st
       (text, [name, value]) => Str.replaceAll(name, `'${value}'`)(text)
     )
   )
-  // Every context the expression reads must be one the simulation supplies.
   for (const unresolved of ["needs.", "github.", "inputs.", "()"]) {
     assert.isFalse(Str.includes(unresolved)(rendered), `unresolved ${unresolved} in: ${rendered}`)
   }
@@ -649,7 +580,6 @@ const simulateJobs = (workflow: unknown, scenario: RunnerScenario): Readonly<Rec
   return R.fromEntries(A.map(R.keys(jobs), (id) => [id, resultOf(id)] as const))
 }
 
-// The jobs that asked GitHub for a runner: they started and they declare `runs-on`.
 const runnerRequests = (workflow: unknown, results: Readonly<Record<string, JobResult>>): ReadonlyArray<string> =>
   pipe(
     R.keys(results),
@@ -682,8 +612,6 @@ it.effect(
     const results = simulateJobs(workflow, { forced: {}, github: thisRepository, outputs: docsOutputs })
 
     assert.deepEqual(runnerRequests(workflow, results), docsRunnerJobs)
-    // The required aggregates are skipped at job level: no runner, no queue slot, and GitHub reports a
-    // job-level skip as a passing required check.
     for (const job of [
       ...aggregateJobs,
       ...shardJobs,
@@ -694,15 +622,11 @@ it.effect(
     ]) {
       assert.strictEqual(R.get(results, job).pipe(O.getOrThrow), "skipped", job)
     }
-    // The Heavy caller still starts, with `admitted: false`, so every `Heavy / <lane>` context exists
-    // and reports skipped (each lane's guard in heavy.yml begins with `inputs.admitted`, pinned below).
     assert.strictEqual(R.get(results, "heavy").pipe(O.getOrThrow), "success")
     assert.isUndefined(yamlAt(workflow, ["jobs", "heavy", "runs-on"]))
     const admitted = yamlAt(workflow, ["jobs", "heavy", "with", "admitted"])
     assertTrue(isWorkflowText(admitted))
     assert.isFalse(expressionHolds(admitted, { "needs.change-profile.outputs.docs_only": "true" }))
-    // Repo Sanity, the required documentation gate, waits on nothing that queues for a runner after
-    // Change Profile: Test Plan starts with the run.
     assert.deepEqual(jobNeeds(yamlAt(workflow, ["jobs", "verify"])), ["change-profile", "test-plan"])
     assert.deepEqual(jobNeeds(yamlAt(workflow, ["jobs", "test-plan"])), [])
   })
@@ -717,7 +641,6 @@ it.effect(
       yamlAt(workflow, ["jobs", "heavy", "with", "admitted"]),
       "${{ needs.change-profile.outputs.docs_only != 'true' }}"
     )
-    // A pull request that leaves its draft state starts a run, which is the run that starts the lanes.
     assert.deepEqual(yamlAt(workflow, ["on", "pull_request", "types"]), [
       "opened",
       "synchronize",
@@ -752,7 +675,6 @@ const codeOutputs = {
   "test-plan.test_unit_overflow": "[]",
   "test-plan.test_integration": '["int-rest"]'
 }
-// The same code diff with part of the Test Unit plan, or all of it, routed to the overflow pool.
 const routedOutputs = {
   ...codeOutputs,
   "test-plan.test_unit_hosted": '["unit-a"]',
@@ -789,7 +711,6 @@ const heavyCallerRows = A.flatMap(
   ]
 )
 
-// Which of the four aggregates a simulated code run starts: exactly `started`, every other one skipped.
 const assertAggregatesStarted = (
   results: Readonly<Record<string, JobResult>>,
   started: ReadonlyArray<string>,
@@ -803,9 +724,6 @@ const assertAggregatesStarted = (
     )
   )
 
-// A red shard, a failed plan and an unreadable profile each start the aggregates they reach,
-// whose scripts (executed above) then fail; an aggregate whose own shards and checks passed still takes no
-// runner. An empty or malformed docs_only output is not a documentation diff.
 const startedAggregateCases: ReadonlyArray<{
   readonly forced: Readonly<Record<string, JobResult>>
   readonly docs: string
@@ -828,8 +746,6 @@ it.effect(
   Effect.fnUntraced(function* () {
     const workflow = yield* readCheckWorkflow
     const code = simulateJobs(workflow, { forced: {}, github: thisRepository, outputs: codeOutputs })
-    // A green code diff requests every hosted job except Docs Policy and the four aggregates, whose
-    // shards all passed (skip on success).
     const hosted = pipe(
       R.keys(code),
       A.filter((id) => isWorkflowText(yamlAt(workflow, ["jobs", id, "runs-on"]))),
@@ -852,8 +768,6 @@ it.effect(
         `under ${R.keys(forced)} with docs_only=${docs}`
       )
     )
-    // Both Test Unit halves green, or every partition routed and green, still skip the aggregate; a routed
-    // half that failed, or was skipped although it held partitions, starts it.
     for (const outputs of [routedOutputs, allRoutedOutputs]) {
       assertAggregatesStarted(simulateJobs(workflow, { forced: {}, github: thisRepository, outputs }), [], "routed")
       for (const overflow of ["failure", "skipped"] as const) {
@@ -864,7 +778,6 @@ it.effect(
         )
       }
     }
-    // The routed half runs only from this repository: a fork's routed plan starts no overflow caller.
     const fork = { ...thisRepository, "github.event.pull_request.head.repo.full_name": "contributor/fork" }
     const forked = simulateJobs(workflow, { forced: {}, github: fork, outputs: routedOutputs })
     assert.strictEqual(R.get(forked, "test-unit-overflow").pipe(O.getOrThrow), "skipped")
@@ -873,8 +786,6 @@ it.effect(
       github: thisRepository,
       outputs: codeOutputs
     })
-    // A failed Change Profile leaves the Heavy caller unstarted, so the heavy contexts stay "Expected"
-    // and the pull request stays blocked.
     assert.strictEqual(R.get(unknown, "heavy").pipe(O.getOrThrow), "skipped")
   })
 )
@@ -884,7 +795,6 @@ const readRepositoryFile = (path: string) =>
     try: () => Bun.file(new URL(`../../../../../${path}`, import.meta.url)).text(),
     catch: CiCommandError.new(`Unable to read ${path} for the workflow path-filter contract.`)
   })
-// JSON is YAML, so the manifests and the VERCEL_APPS table read through the same parser and guards.
 const isWorkflowList = S.is(S.Array(S.Unknown))
 
 it.effect(
@@ -906,7 +816,6 @@ it.effect(
       ...roots,
       ".github/workflows/vercel-deploy.yml"
     ])
-    // Main pushes diff against the last production deployment, not the push: never filtered.
     assert.deepEqual(yamlAt(workflow, ["on", "push"]), { branches: ["main"] })
   })
 )

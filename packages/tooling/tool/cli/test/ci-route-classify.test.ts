@@ -35,18 +35,15 @@ import {
 import { runRepoCommandCapture } from "@beep/repo-cli/test/RepoRun"
 import { fcRuns } from "@beep/test-runner/FastCheckRuns"
 
-// `Git` rides beside the platform services: repo-cli's typed git readers take it from the context (W1a).
 const gitLayer = Git.layer.pipe(Layer.provide(NodeServices.layer))
 
 const ROOT_MANIFEST = '{ "name": "@fixture/root", "workspaces": ["packages/*"] }'
 
-/** A read source over an in-memory tree keyed `ref:path`. */
 const memoryReadAt =
   (files: Readonly<Record<string, string>>): RouteReadAt =>
   (ref, file) =>
     Effect.succeed(R.get(files, `${ref}:${file}`))
 
-/** A read source over `test/fixtures/ci-route/classify/<fixture>/<ref>/<path>`. */
 const fixtureReadAt = Effect.fn("routeClassifyTest.fixtureReadAt")(function* (fixture: string) {
   const path = yield* Path.Path
   const root = yield* path.fromFileUrl(new URL(`./fixtures/ci-route/classify/${fixture}`, import.meta.url))
@@ -67,7 +64,6 @@ const diffOf = (entries: ReadonlyArray<readonly [string, ChangedPathStatus]>, co
     commits
   })
 
-/** `[path, kind, pkg, detail]` per atom, with `-` for an absent option. */
 const rows = (changeSet: ChangeSet): ReadonlyArray<ReadonlyArray<string>> =>
   A.map(changeSet.atoms, (atom) => [
     atom.path,
@@ -115,7 +111,6 @@ const entriesArbitrary = Arbitrary.array(
 const CommitCount = S.Literals([0, 1, 3])
 const StringRecord = S.Record(S.String, S.String)
 const StringArray = S.Array(S.String)
-/** Manifest-shaped documents that hit every field family, or raw text that rarely parses. */
 const ManifestText = S.Union([
   S.String,
   S.Struct({
@@ -515,7 +510,6 @@ it.layer(TestLayer, { timeout: "60 seconds" })("verification route classify", (i
         const unchanged = yield* classifier.classify(ClassifyInput.make({ repoRoot: root, base: head, head: "HEAD" }))
         expect(unchanged.atoms).toEqual([])
 
-        // A head whose tree equals its base still adds commits (PR #1399's merge-of-main heads).
         yield* git("commit", "--quiet", "--no-verify", "--allow-empty", "-m", "empty one")
         yield* git("commit", "--quiet", "--no-verify", "--allow-empty", "-m", "empty two")
         const emptyHead = yield* git("rev-parse", "HEAD")
@@ -532,7 +526,6 @@ it.layer(TestLayer, { timeout: "60 seconds" })("verification route classify", (i
       })
     )
 
-    // A kit parser refusal (`unparseable ...`) keeps the classifier's own "does not parse" wording (W7b, SPEC D-19).
     it.effect("folds an unparseable listing or count into the parse wording", () =>
       Effect.gen(function* () {
         const sha = Str.repeat(40)("a")
@@ -562,7 +555,6 @@ it.layer(TestLayer, { timeout: "60 seconds" })("verification route classify", (i
           revListCount: () => Effect.fail(unparseable("rev-list"))
         })
         expect(count.message).toContain("printed a count that does not parse")
-        // git's exit code and a git that never ran keep the route's two wordings.
         const exited = yield* classifyWith({
           nameStatus: () =>
             Effect.fail(

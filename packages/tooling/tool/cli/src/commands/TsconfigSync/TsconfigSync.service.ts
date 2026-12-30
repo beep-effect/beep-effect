@@ -123,8 +123,6 @@ export const syncTsconfigAtRoot: {
     const rootReferenceChange = yield* planRootReferenceSync(rootDir, workspaces)
     const rootAliasChange = yield* planRootAliasSync(rootDir, workspaces)
     const rootSyncpackChange = yield* planRootSyncpackSync(rootDir)
-    // The Vitest alias mirror is planned against the alias content scheduled
-    // above, so one sync never leaves it a run behind the root tsconfig.
     const rootVitestAliasChange = yield* planRootVitestAliasSync(
       rootDir,
       O.map(rootAliasChange, (change) => change.content)
@@ -146,8 +144,6 @@ export const syncTsconfigAtRoot: {
     const packageChanges = yield* planPackageReferenceSync(rootDir, workspaces, adjacency)
     A.appendAllInPlace(plannedChanges, packageChanges)
 
-    // Overlays are planned against the canonical content scheduled above so a
-    // single sync never leaves tsconfig.check.json one run behind tsconfig.json.
     const plannedCanonicalContent = HashMap.fromIterable(
       A.map(packageChanges, (change) => [change.filePath, change.content] as const)
     )

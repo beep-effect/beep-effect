@@ -50,7 +50,6 @@ const stillPending: GithubAnswer = { body: pendingBody("Merge request is in prog
 const strict = GithubAsyncMergeRequest.make({ action: "direct_merge", method: "squash", sha: HEAD })
 const noWait = YeetAsyncMergePoll.make({ attempts: 2, interval: Duration.zero })
 
-// PUT answers `put`; each result poll takes the next of `polls` (the last one repeats).
 const github = (put: GithubAnswer, polls: ReadonlyArray<GithubAnswer> = [merged]) => {
   let reads = 0
   return recordedGithub((call: GithubCall) => {
@@ -220,7 +219,6 @@ describe("settleYeetMerge", () => {
           uuid: O.none()
         })
       )
-      // Without a request uuid the line names none.
       expect(renderYeetMergeSettlement(settled)).toBe(
         "merge-async unsettled: enqueued, not merged: Pull request was added to the merge queue."
       )
@@ -231,7 +229,6 @@ describe("settleYeetMerge", () => {
   const inFlightDetails = pendingBody("A merge request already exists for this pull request.").details
   const otherHead = Str.repeat(40)("c")
 
-  // A field GitHub did not report counts as a difference, and is named as unreported.
   it.effect.each([
     [
       "a different head",
@@ -255,7 +252,6 @@ describe("settleYeetMerge", () => {
       const settled = yield* settle(recorded)
       assertTrue(YeetMergeSettlement.guards.Unsettled(settled))
       expect(settled.message).toBe(`another merge request is in flight with ${named}`)
-      // Nothing is polled: the in-flight merge is someone else's.
       expect(A.map(recorded.calls, githubCallLine)).toEqual([`PUT {repo}/pulls/${PR}/merge-async`])
     })
   )
@@ -266,7 +262,6 @@ describe("settleYeetMerge", () => {
       const settled = yield* settle(recorded)
       assertTrue(YeetMergeSettlement.guards.Unsettled(settled))
       assertSome(settled.uuid, UUID)
-      // One read, then the budget's two more.
       expect(A.filter(recorded.calls, (call) => call.method === "GET")).toHaveLength(3)
     })
   )

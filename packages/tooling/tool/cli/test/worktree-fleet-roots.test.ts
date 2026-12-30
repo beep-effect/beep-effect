@@ -58,7 +58,6 @@ describe("fleet discovery roots", () => {
         expect(O.getOrThrow(fromEnv).roots[0]).toEqual(
           FleetRootEntry.make({ path: stateRoot, namePrefix: "beep-effect" })
         )
-        // An unexpanded `~` (or any relative entry) would resolve against the cwd and shrink the fleet silently.
         const relative = yield* readConfiguredFleetRoots(O.some(repository)).pipe(
           withEnv({ BEEP_FLEET_STATE_ROOT: stateRoot, BEEP_FLEET_ROOTS: "~/projects/beep/seats" }),
           Effect.flip
@@ -87,7 +86,6 @@ describe("fleet discovery roots", () => {
         )
         const unset = yield* readConfiguredFleetRoots(O.some(repository)).pipe(withState)
         expect(O.isNone(unset)).toBe(true)
-        // A directory where the state file should be is not "missing": the read fails instead of reading as unset.
         const blocked = path.join(stateRoot, "github.com__beep-effect__beep-effect", "roots.json")
         yield* fs.makeDirectory(blocked, { recursive: true })
         const refused = yield* readConfiguredFleetRoots(O.some(repository)).pipe(withState, Effect.flip)

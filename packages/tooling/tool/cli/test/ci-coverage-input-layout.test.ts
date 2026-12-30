@@ -59,7 +59,6 @@ const manifest = (partitionId: string, runId: string, runAttempt: number) => ({
 type Verdict = "accepted" | "refused"
 type Layout = {
   readonly name: string
-  // What the download left under the input directory: a manifest, or raw text.
   readonly files: ReadonlyArray<readonly [path: string, content: unknown]>
   readonly verdict: Verdict
   readonly after: ReadonlyArray<string>

@@ -23,8 +23,6 @@ import { findRepoRoot } from "@beep/repo-utils/Root"
 
 const encodeJson = S.encodeUnknownEffect(S.fromJsonString(S.Unknown))
 
-// The fixture's `beep:check` stands in for the compiler: its marker in the
-// output proves the compiler ran, its absence proves nothing was spawned.
 const COMPILER_MARKER = "compiler-ran"
 const EXPECTED_LINE =
   "[beep-cli] @fixture/consumer check: unbuilt upstream declarations: 1 missing (first: ../upstream/dist/index.d.ts); build them with: bun x turbo run build --filter=@fixture/consumer^..."
@@ -50,15 +48,10 @@ const writeJson = Effect.fn("CheckProbeTest.writeJson")(function* (
   yield* writeFile(root, relativePath, `${json}\n`)
 })
 
-// A consumer that references two projects: `built` has its declaration index,
-// `upstream` (referenced by directory) does not until `buildUpstream` runs.
-// The consumer's `check` is the generated script text.
 const writeFixtureRepo = Effect.fn("CheckProbeTest.writeFixtureRepo")(function* () {
   const fs = yield* FileSystem.FileSystem
   const path = yield* Path.Path
   const repoRoot = yield* findRepoRoot()
-  // Under the checkout's node_modules/.tmp, so `bun`
-  // resolves `beep-cli` from the checkout's node_modules/.bin.
   const tempRoot = path.join(repoRoot, "node_modules", ".tmp")
   yield* fs.makeDirectory(tempRoot, { recursive: true })
   const root = yield* fs.makeTempDirectoryScoped({ directory: tempRoot, prefix: "check-probe-" })
@@ -108,13 +101,8 @@ const unbuiltReferences = Effect.fn("CheckProbeTest.unbuiltReferences")(function
 const outputLines = (output: string): ReadonlyArray<string> =>
   A.filter(Str.split(Str.trim(output), "\n"), Str.isNonEmpty)
 
-// Bun's script runner echoes `$ <script>` and reports `error: script ... exited`;
-// those lines are Bun's own, not the check's.
 const isBunRunnerLine = (line: string): boolean => Str.startsWith("$ ")(line) || Str.startsWith("error: script ")(line)
 
-// The check gate's agent console for the unbuilt reference: the verdict, one
-// fold line naming the cause and the build command, the record and log paths,
-// the pointer, the verdict again. At most five lines, whatever the cascade.
 const expectFoldedConsole = (lines: ReadonlyArray<string>): void => {
   expect(lines.length).toBeLessThanOrEqual(5)
   expect(A.head(lines)).toStrictEqual(A.last(lines))
@@ -129,14 +117,12 @@ const expectGreenConsole = (lines: ReadonlyArray<string>): void => {
   expect(A.getUnsafe(lines, 0)).toMatch(/^check @fixture\/consumer: PASSED, 0 errors/)
 }
 
-// `bin` leads PATH so `beep-cli` resolves to this checkout's entry.
 const runIn = Effect.fn("CheckProbeTest.runIn")(function* (cwd: string, bin: string, args: ReadonlyArray<string>) {
   const inheritedPath = yield* Config.String("PATH")
   return yield* runCaptured({
     command: "bun",
     args,
     cwd,
-    // The gate prints the agent console, whoever runs the suite.
     env: { PATH: `${bin}:${inheritedPath}`, BEEP_TURBO_HOST_CACHE_DISABLED: "true", AI_AGENT: "1" },
     extendEnv: true,
     source: "all",
@@ -364,7 +350,6 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer), { timeout: "120 s
         const built = yield* runIn(fixture.consumerDir, binDir, ["run", "check"])
         expect(built.exitCode).toBe(0)
         expectGreenConsole(A.filter(outputLines(built.output), (line) => !isBunRunnerLine(line)))
-        // The compiler's own output goes to the raw log, never to the console.
         expect(built.output).not.toContain(COMPILER_MARKER)
         const log = yield* fs.readFileString(fixture.consumerLog)
         expect(log).toContain(COMPILER_MARKER)
@@ -400,8 +385,6 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer), { timeout: "120 s
         const fixture = yield* writeFixtureRepo()
         const binDir = path.join(fixture.repoRoot, "node_modules", ".bin")
         const bin = path.join(fixture.repoRoot, "packages", "tooling", "tool", "cli", "src", "bin.ts")
-        // The infra kind: `beep:check` builds the referenced projects itself, so
-        // the generator writes a plain `check`.
         yield* writeJson(fixture.consumerDir, "package.json", {
           name: "@fixture/consumer",
           private: true,

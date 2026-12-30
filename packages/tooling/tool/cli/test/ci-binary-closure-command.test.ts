@@ -17,9 +17,6 @@ import {
 } from "@beep/repo-cli/commands/Ci/CiBinaryClosure"
 import { FsUtilsLive, findRepoRoot } from "@beep/repo-utils"
 
-// beep-ci-binary.yml runs `beep ci binary-closure --out <asset>` with no `--list`. The first main
-// pushes after #3145 failed there because `--list` had no default and the CLI required it.
-
 const platform = Layer.mergeAll(FsUtilsLive.pipe(Layer.provideMerge(NodeServices.layer)), Digest.layerWebCrypto)
 const runClosureCommand = Command.runWith(ciBinaryClosureCommand, { version: "0.0.0" })
 const decodeClosureJson = S.decodeEffect(S.fromJsonString(CiBinaryClosure))
@@ -29,7 +26,6 @@ describe("ci binary-closure command", () => {
     it.effect("runs the workflow's --out-only invocation and prints the digest it writes", () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem
-        // The closure's paths are relative to the canonical checkout root the command walked.
         const found = yield* findRepoRoot()
         const root = yield* fs.realPath(found)
         const directory = yield* fs.makeTempDirectoryScoped()

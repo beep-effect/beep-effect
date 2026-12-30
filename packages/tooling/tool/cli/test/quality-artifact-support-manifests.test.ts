@@ -223,7 +223,6 @@ const CountedFileSystem = MemoryFileSystem.layerWith(
     )
   },
   {
-    // A spy, not a stub: every read is recorded, then answered by the volume.
     faults: (base) => ({
       readFileString: (path: string, encoding?: string) => {
         manifestReads.push(path)
@@ -266,7 +265,6 @@ const faultedRepository = {
   )
 }
 
-// The member manifest exists but cannot be read.
 const UnreadableMember = MemoryFileSystem.layerWith(faultedRepository, {
   faults: {
     readFileString: (path: string) =>
@@ -287,8 +285,6 @@ it.layer(Layer.mergeAll(UnreadableMember, Path.layer), { timeout: "30 seconds" }
   }
 )
 
-// The root manifest reads once for the strict reader, then stops reading, so
-// the kit's root ascent finds no workspace root.
 let rootReads = 0
 const VanishingRoot = MemoryFileSystem.layerWith(faultedRepository, {
   faults: (base) => ({

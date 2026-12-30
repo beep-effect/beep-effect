@@ -26,15 +26,14 @@ import noManualEffectRuntimeInTests from "./no-manual-effect-runtime-in-tests.ts
 import noOpaqueInstanceFields from "./no-opaque-instance-fields.ts"
 
 /**
- * **Example** (Look up one file's allowance)
+ * **Example** (Confirm that the compatibility map is empty)
  *
  * ```ts
  * import { strictEqual } from "node:assert/strict"
  * import { MANUAL_EFFECT_RUNTIME_LEGACY_BASELINE } from "@beep/lint-rules/oxlint"
  * import * as HashMap from "effect/HashMap"
- * import * as O from "effect/Option"
  *
- * strictEqual(O.isNone(HashMap.get(MANUAL_EFFECT_RUNTIME_LEGACY_BASELINE, "unlisted.test.ts")), true)
+ * strictEqual(HashMap.size(MANUAL_EFFECT_RUNTIME_LEGACY_BASELINE), 0)
  * ```
  *
  * @category configuration
