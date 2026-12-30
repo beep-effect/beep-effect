@@ -256,3 +256,11 @@ when a writable client set `PRAGMA query_only` before inspection. Both drivers
 start writable transactions with `BEGIN IMMEDIATE`. Open the file again with
 `readonly: true` to test inspection in a deferred transaction and prove the
 seal survives a new connection.
+
+### Turbo cache integration output
+
+Both local Worker suites passed all four tests under `bun run test:integration`
+in the Turbo cache package. The Worker also logged `OTLP collector rejected
+spans` with HTTP 404. Distinguish a local trace receiver failure from a cache
+request failure in the test harness and check telemetry separately before
+claiming that spans arrived.

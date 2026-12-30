@@ -20,12 +20,11 @@ import * as Namespace from "alchemy/Namespace"
 import { retain } from "alchemy/RemovalPolicy"
 import { Stage } from "alchemy/Stage"
 
-import { $InfraTurboCacheId } from "@beep/identity/packages"
-
 import { bindReadWriteBucket } from "./Bucket.ts"
 import type { PrincipalName, TeamSlug } from "./CachePolicy.ts"
 import { CachePolicy, tokenHolders } from "./CachePolicy.ts"
 import { Credential, artifactHandler } from "./Protocol.ts"
+import { $InfraTurboCacheId } from "./internal/InfraTurboCacheId.ts"
 
 const $I = $InfraTurboCacheId.create("TurboCache")
 
@@ -42,7 +41,6 @@ const $I = $InfraTurboCacheId.create("TurboCache")
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const productionStage = "prod"
 
@@ -66,7 +64,6 @@ export const productionStage = "prod"
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const productionNames = { bucket: "beep-turbo-cache", worker: "beep-turbo-cache" } as const
 
@@ -86,7 +83,6 @@ export const productionNames = { bucket: "beep-turbo-cache", worker: "beep-turbo
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class TurboCacheOptions extends S.Opaque<TurboCacheOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -103,7 +99,8 @@ type TokenHolder = {
 }
 
 /**
- * Logical id of the namespace that groups the bucket and the tokens.
+ * Derive the namespace ID from the resource name prefix in `options`.
+ * This namespace groups the bucket and tokens.
  *
  * **Example** (Derive the foundation id)
  *
@@ -113,11 +110,7 @@ type TokenHolder = {
  * console.log(foundationId({ resourceNamePrefix: "TurboCache" })) // "TurboCacheFoundation"
  * ```
  *
- * @param options - Supplies the resource id prefix.
- * @returns The namespace's logical id.
- *
  * @category utilities
- * @since 0.0.0
  */
 export const foundationId = (options: Pick<TurboCacheOptions, "resourceNamePrefix">): string =>
   `${options.resourceNamePrefix}Foundation`
@@ -136,7 +129,6 @@ export const foundationId = (options: Pick<TurboCacheOptions, "resourceNamePrefi
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const tokenId: {
   (holder: TokenHolder): (options: Pick<TurboCacheOptions, "resourceNamePrefix">) => string
@@ -148,7 +140,7 @@ export const tokenId: {
 )
 
 /**
- * Logical id of the Worker.
+ * Derive the Worker ID from the resource name prefix in `options`.
  *
  * **Example** (Derive the Worker id)
  *
@@ -158,11 +150,7 @@ export const tokenId: {
  * console.log(workerId({ resourceNamePrefix: "TurboCache" })) // "TurboCache"
  * ```
  *
- * @param options - Supplies the resource id prefix.
- * @returns The Worker's logical id.
- *
  * @category utilities
- * @since 0.0.0
  */
 export const workerId = (options: Pick<TurboCacheOptions, "resourceNamePrefix">): string => options.resourceNamePrefix
 
@@ -196,7 +184,6 @@ export const workerId = (options: Pick<TurboCacheOptions, "resourceNamePrefix">)
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const turboCache = Effect.fn("TurboCache.turboCache")(function* (options: TurboCacheOptions) {
   const deployTime = globalThis.__ALCHEMY_RUNTIME__ !== true

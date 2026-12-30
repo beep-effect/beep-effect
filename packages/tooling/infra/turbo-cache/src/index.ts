@@ -7,23 +7,8 @@
  * @since 0.0.0
  */
 
-/**
- * @since 0.0.0
- */
 export * from "./Bucket.ts"
-/**
- * @since 0.0.0
- */
 export * from "./CachePolicy.ts"
-/**
- * @since 0.0.0
- */
 export * from "./Protocol.ts"
-/**
- * @since 0.0.0
- */
 export * from "./TokenHandoff.ts"
-/**
- * @since 0.0.0
- */
 export * from "./TurboCache.ts"

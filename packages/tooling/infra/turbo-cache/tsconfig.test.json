@@ -4,6 +4,7 @@
   "include": ["src", "test", "alchemy.run.ts", "token.ts"],
   "compilerOptions": {
     "composite": false,
+    "paths": { "@beep/infra-turbo-cache/internal/StateReader": ["./src/internal/StateReader.ts"] },
     "declaration": false,
     "declarationMap": false,
     "incremental": false,

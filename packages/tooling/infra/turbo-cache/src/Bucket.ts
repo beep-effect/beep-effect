@@ -33,6 +33,5 @@ import { makeBucketBinding } from "@alchemy.run/cloudflare/R2/BucketBinding"
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const bindReadWriteBucket = makeBucketBinding({ makeClient: Cloudflare.R2.makeReadWrite })

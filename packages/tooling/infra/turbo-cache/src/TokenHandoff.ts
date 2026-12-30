@@ -21,10 +21,9 @@ import * as Stream from "effect/Stream"
 import * as ChildProcess from "effect/process/ChildProcess"
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
 
-import { $InfraTurboCacheId } from "@beep/identity/packages"
-
 import { CachePolicy, PrincipalName, TeamSlug, tokenHolders } from "./CachePolicy.ts"
 import { foundationId, tokenId, workerId } from "./TurboCache.ts"
+import { $InfraTurboCacheId } from "./internal/InfraTurboCacheId.ts"
 
 const $I = $InfraTurboCacheId.create("TokenHandoff")
 
@@ -53,7 +52,6 @@ const WorkerRecord = S.Struct({
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class TokenHandoffError extends S.TaggedError<TokenHandoffError, { readonly brand: unique symbol }>(
   $I`TokenHandoffError`
@@ -79,7 +77,6 @@ export class TokenHandoffError extends S.TaggedError<TokenHandoffError, { readon
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class TokenHandoffOptions extends S.Opaque<TokenHandoffOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -108,7 +105,6 @@ export class TokenHandoffOptions extends S.Opaque<TokenHandoffOptions, { readonl
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class TokenHandoffResult extends S.Opaque<TokenHandoffResult, { readonly brand: unique symbol }>()(
   S.Struct({ TURBO_API: S.NonEmptyString, TURBO_TEAM: TeamSlug }).pipe(
@@ -155,7 +151,6 @@ const failure = (message: string) => TokenHandoffError.make({ message })
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const handoffToken = Effect.fn("TurboCache.handoffToken")(function* (
   read: (fqn: string) => Effect.Effect<unknown, TokenHandoffError>,
@@ -230,11 +225,7 @@ const SourceFailure = S.Struct({
  * console.log(error.message.includes("StateStoreError: no such bucket")) // true
  * ```
  *
- * @param cause - Why reading the stack's state failed; only its tag and message survive.
- * @returns A handoff error naming the source tag and message.
- *
  * @category constructors
- * @since 0.0.0
  */
 export const stateReadFailure = (cause: Cause.Cause<unknown>): TokenHandoffError => {
   const source = cause.pipe(Cause.squash, S.decodeUnknownOption(SourceFailure))
