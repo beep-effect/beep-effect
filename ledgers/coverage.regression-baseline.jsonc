@@ -10693,19 +10693,7 @@
             "functions": 0
           }
         },
-        "packages/shared/domain/src/values/ClaimLifecycle/ClaimLifecycle.model.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/shared/domain/src/values/ClaimLifecycle/index.ts": {
+        "packages/shared/domain/src/values/ClaimLifecycle.schema.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -10729,7 +10717,31 @@
             "functions": 0
           }
         },
+        "packages/shared/domain/src/values/KgAttributionSource.schema.ts": {
+          "lines": 100,
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "uncovered": {
+            "lines": 0,
+            "statements": 0,
+            "branches": 0,
+            "functions": 0
+          }
+        },
         "packages/shared/domain/src/values/MatterId.id.ts": {
+          "lines": 100,
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "uncovered": {
+            "lines": 0,
+            "statements": 0,
+            "branches": 0,
+            "functions": 0
+          }
+        },
+        "packages/shared/domain/src/values/PracticeKgEpistemicStatus.schema.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,

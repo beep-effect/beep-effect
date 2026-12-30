@@ -26,7 +26,6 @@ const $I = $SharedDomainId.create("identity/Shared")
  * ```
  *
  * @category entity-ids
- * @since 0.0.0
  */
 export const UserId = EntityIdValue.pipe(
   S.brand("SharedUserId"),
@@ -53,6 +52,5 @@ export const UserId = EntityIdValue.pipe(
  * ```
  *
  * @category entity-ids
- * @since 0.0.0
  */
 export type UserId = typeof UserId.Type
