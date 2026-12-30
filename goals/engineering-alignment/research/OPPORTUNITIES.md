@@ -265,3 +265,11 @@ against 99.44% and statement coverage was 99.71% against 99.72%. Compare
 the four summary percentages with the committed ledger before opening a
 migration PR. Exercising grayscale hex conversion and both public call forms
 of `ColorLevel.fromEnv` brought those metrics above their floors.
+
+## 2026-12-30 · Schema topology fixtures
+
+Running the CLI package tests from its package directory can leave the schema
+collector looking under the wrong root. Missing files yield no diagnostics, so
+an empty result alone cannot establish that the real schema is canonical.
+Populate the valid fixture explicitly and check the repository separately with
+`bun run beep lint schema-topology`.

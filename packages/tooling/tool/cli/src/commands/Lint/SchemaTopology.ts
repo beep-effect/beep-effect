@@ -242,39 +242,22 @@ const collectSourcePathViolations = Effect.fn("SchemaTopology.collectSourcePathV
 ): Effect.fn.Return<ReadonlyArray<SchemaTopologyViolation>, never, FileSystem.FileSystem | Path.Path> {
   const fs = yield* FileSystem.FileSystem
   const path = yield* Path.Path
-  let violations = A.empty<SchemaTopologyViolation>()
-
-  for (const segment of LEGACY_TOPICAL_SEGMENTS) {
-    const topicalPath = path.join(repoRoot, SCHEMA_SOURCE_ROOT, segment)
-    const topicalPathExists = yield* exists(fs, topicalPath)
-
-    if (topicalPathExists) {
-      violations = A.append(
-        violations,
-        SchemaTopologyViolation.make({
-          file: normalizePath(path.relative(repoRoot, topicalPath)),
-          detail: `retired lowercase schema source directory "${segment}" must not exist`
-        })
-      )
-    }
-  }
-
-  for (const concept of PROMOTED_CONCEPT_ROOT_SHIMS) {
-    const shimPath = path.join(repoRoot, SCHEMA_SOURCE_ROOT, `${concept}.ts`)
-    const shimExists = yield* exists(fs, shimPath)
-
-    if (shimExists) {
-      violations = A.append(
-        violations,
-        SchemaTopologyViolation.make({
-          file: normalizePath(path.relative(repoRoot, shimPath)),
-          detail: `promoted schema concept "${concept}" must live behind ${concept}/index.ts, not a root shim file`
-        })
-      )
-    }
-  }
-
   const schemaSourcePath = path.join(repoRoot, SCHEMA_SOURCE_ROOT)
+  const candidates = [
+    ...A.map(LEGACY_TOPICAL_SEGMENTS, (segment) =>
+      topologyViolation(
+        `${SCHEMA_SOURCE_ROOT}/${segment}`,
+        `retired lowercase schema source directory "${segment}" must not exist`
+      )
+    ),
+    ...A.map(PROMOTED_CONCEPT_ROOT_SHIMS, (concept) =>
+      topologyViolation(
+        `${SCHEMA_SOURCE_ROOT}/${concept}.ts`,
+        `promoted schema concept "${concept}" must live behind ${concept}/index.ts, not a root shim file`
+      )
+    )
+  ]
+  let violations = yield* Effect.filter(candidates, ({ file }) => exists(fs, path.join(repoRoot, file)))
   const entries = yield* fs.readDirectory(schemaSourcePath).pipe(Effect.orElseSucceed(A.empty<string>))
 
   for (const entry of entries) {
@@ -337,67 +320,48 @@ const collectTsconfigViolations = Effect.fn("SchemaTopology.collectTsconfigViola
   const path = yield* Path.Path
   const tsconfigFile = path.join(repoRoot, ROOT_TSCONFIG_PATH)
   const content = yield* fs.readFileString(tsconfigFile).pipe(Effect.orElseSucceed(() => Str.empty))
-  let violations = A.empty<SchemaTopologyViolation>()
+  return [
+    ...A.flatMap(LEGACY_TOPICAL_SEGMENTS, (segment) =>
+      Str.includes(`@beep/schema/${segment}`)(content) || Str.includes(`${SCHEMA_SOURCE_ROOT}/${segment}/`)(content)
+        ? [
+            topologyViolation(
+              ROOT_TSCONFIG_PATH,
+              `root tsconfig contains retired lowercase schema topology segment "${segment}"`
+            )
+          ]
+        : []
+    ),
+    ...A.flatMap(RETIRED_SUITE_EXPORT_PREFIXES, (concept) => {
+      const aliasPattern = new RegExp(`"@beep/schema/${concept}(?:/\\*|")`, "u")
 
-  for (const segment of LEGACY_TOPICAL_SEGMENTS) {
-    if (
-      Str.includes(`@beep/schema/${segment}`)(content) ||
-      Str.includes(`${SCHEMA_SOURCE_ROOT}/${segment}/`)(content)
-    ) {
-      violations = A.append(
-        violations,
-        SchemaTopologyViolation.make({
-          file: ROOT_TSCONFIG_PATH,
-          detail: `root tsconfig contains retired lowercase schema topology segment "${segment}"`
-        })
-      )
-    }
-  }
+      return aliasPattern.test(content) || Str.includes(`${SCHEMA_SOURCE_ROOT}/${concept}/`)(content)
+        ? [
+            topologyViolation(
+              ROOT_TSCONFIG_PATH,
+              `root tsconfig contains retired schema suite aggregator alias "${concept}"`
+            )
+          ]
+        : []
+    }),
+    ...A.flatMap(RETIRED_INTERNAL_EXPORT_KEYS, (retiredInternalExportKey) => {
+      const aliasKey = `@beep/schema/${Str.replace("./", "")(retiredInternalExportKey)}`
 
-  for (const concept of RETIRED_SUITE_EXPORT_PREFIXES) {
-    const aliasPattern = new RegExp(`"@beep/schema/${concept}(?:/\\*|")`, "u")
-
-    if (aliasPattern.test(content) || Str.includes(`${SCHEMA_SOURCE_ROOT}/${concept}/`)(content)) {
-      violations = A.append(
-        violations,
-        SchemaTopologyViolation.make({
-          file: ROOT_TSCONFIG_PATH,
-          detail: `root tsconfig contains retired schema suite aggregator alias "${concept}"`
-        })
-      )
-    }
-  }
-
-  for (const retiredInternalExportKey of RETIRED_INTERNAL_EXPORT_KEYS) {
-    const aliasKey = `@beep/schema/${Str.replace("./", "")(retiredInternalExportKey)}`
-
-    if (
-      Str.includes(`"${aliasKey}"`)(content) ||
-      Str.includes(`${SCHEMA_SOURCE_ROOT}/${Str.replace("./", "")(retiredInternalExportKey)}.`)(content)
-    ) {
-      violations = A.append(
-        violations,
-        SchemaTopologyViolation.make({
-          file: ROOT_TSCONFIG_PATH,
-          detail: `root tsconfig contains retired public parser seam alias "${aliasKey}"`
-        })
-      )
-    }
-  }
-
-  for (const concept of PROMOTED_CONCEPT_ROOT_SHIMS) {
-    if (Str.includes(`${SCHEMA_SOURCE_ROOT}/${concept}.ts`)(content)) {
-      violations = A.append(
-        violations,
-        SchemaTopologyViolation.make({
-          file: ROOT_TSCONFIG_PATH,
-          detail: `root tsconfig points at promoted schema root shim ${concept}.ts`
-        })
-      )
-    }
-  }
-
-  return violations
+      return Str.includes(`"${aliasKey}"`)(content) ||
+        Str.includes(`${SCHEMA_SOURCE_ROOT}/${Str.replace("./", "")(retiredInternalExportKey)}.`)(content)
+        ? [
+            topologyViolation(
+              ROOT_TSCONFIG_PATH,
+              `root tsconfig contains retired public parser seam alias "${aliasKey}"`
+            )
+          ]
+        : []
+    }),
+    ...A.flatMap(PROMOTED_CONCEPT_ROOT_SHIMS, (concept) =>
+      Str.includes(`${SCHEMA_SOURCE_ROOT}/${concept}.ts`)(content)
+        ? [topologyViolation(ROOT_TSCONFIG_PATH, `root tsconfig points at promoted schema root shim ${concept}.ts`)]
+        : []
+    )
+  ]
 })
 
 /**
