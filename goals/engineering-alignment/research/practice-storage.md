@@ -187,6 +187,12 @@ then starts the service against the same temporary directory with only the
 hub enabled. All three clients must receive the exact storage error above
 while the claim remains intact. Sealing also fences the SQLite writer.
 
+The fixture first checks the durable seal against the position immediately
+before the accepted withdrawal. The mismatch keeps the claim in place.
+The restarted client still receives the storage error and the file stays
+unchanged. Retry reconciliation with the position from the acceptance
+receipt and compare the installed bytes and legacy reader count.
+
 Once the fixture releases the claim, the second client retries successfully.
 The file must contain the original revision 7, the exported withdrawal at
 revision 8 and its lock at revision 9. The lock preserves the withdrawal's

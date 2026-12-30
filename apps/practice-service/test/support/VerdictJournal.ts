@@ -1,8 +1,18 @@
+import * as Bytes from "effect/Bytes"
+import * as Context from "effect/Context"
 import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
+import * as Path from "effect/Path"
 import * as P from "effect/Predicate"
 import * as S from "effect/Schema"
 import * as Digest from "effect/crypto/Digest"
 import * as SqlClient from "effect/sql/SqlClient"
+
+import { ReviewFilesConfig, makeReviewFilesLayer } from "@beep/law-practice-server/ReviewFiles"
+import { VerdictLog } from "@beep/law-practice-use-cases/ReviewQueue"
+import { readSealedVerdictExport } from "@beep/review-host"
 
 const provideJournal = (readOnly: boolean) => (filename: string) =>
   Effect.provideServiceEffect(
@@ -30,3 +40,32 @@ export const snapshot = Effect.fn("test.snapshot")(function* (bytes: Uint8Array)
 
 /** File states at which the parent stops the synthetic replacement process. */
 export const Checkpoint = S.Literals(["partial", "before", "after"])
+
+/** Release the synthetic claim only after the old reader and the sealed journal agree. */
+export const releaseVerifiedHistory = Effect.fn("test.releaseVerifiedHistory")(function* (
+  dir: string,
+  expectedPosition: number
+) {
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const file = path.join(dir, "verdicts.jsonl")
+  const claim = `${file}.lock`
+  const backup = yield* fs.readFile(path.join(dir, "frozen.jsonl"))
+  const input = yield* snapshot(new Uint8Array(backup))
+  const sealed = yield* readSealedVerdictExport(input).pipe(
+    inspectJournal(path.join(dir, "candidate.sqlite")),
+    Effect.scoped
+  )
+  if (O.isNone(sealed)) return yield* Effect.fail("Active")
+  const { bytes, position } = sealed.value
+  if (position !== expectedPosition) return yield* Effect.fail("Position")
+  const installed = yield* fs.readFile(file)
+  if (!Bytes.Equivalence(installed, bytes)) return yield* Effect.fail("History")
+  const stores = makeReviewFilesLayer(ReviewFilesConfig.make({ dataDirectory: dir }))
+  const context = yield* Layer.build(stores)
+  const rows = yield* Context.get(context, VerdictLog).rows
+  if (rows.length !== position) return yield* Effect.fail("Count")
+  const owner = yield* fs.readFileString(claim)
+  if (owner !== "synthetic handover") return yield* Effect.fail("Owner")
+  yield* fs.remove(claim)
+})

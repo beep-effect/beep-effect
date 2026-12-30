@@ -27,7 +27,7 @@ import {
 } from "@beep/review-host"
 
 import { interruptReplacement } from "./support/InterruptReplacement.ts"
-import { Checkpoint, inspectJournal, journal, snapshot } from "./support/VerdictJournal.ts"
+import { Checkpoint, inspectJournal, journal, releaseVerifiedHistory, snapshot } from "./support/VerdictJournal.ts"
 
 const itemId = "kg-answer:1"
 const item = ReviewItem.cases["kg-answer"].make({ itemId, text: "Synthetic answer", sourceRefs: [] })
@@ -104,32 +104,6 @@ const reconcileLegacy = Effect.fn("test.reconcileLegacy")(function* (dir: string
   const open = yield* queue.openItems([item])
   expect(open).toEqual([item])
   return { queue, rows }
-})
-
-const releaseVerifiedHistory = Effect.fn("test.releaseVerifiedHistory")(function* (
-  dir: string,
-  expectedPosition: number
-) {
-  const fs = yield* FileSystem.FileSystem
-  const path = yield* Path.Path
-  const file = path.join(dir, "verdicts.jsonl")
-  const claim = `${file}.lock`
-  const backup = yield* fs.readFile(path.join(dir, "frozen.jsonl"))
-  const input = yield* snapshot(new Uint8Array(backup))
-  const sealed = yield* readSealedVerdictExport(input).pipe(
-    inspectJournal(path.join(dir, "candidate.sqlite")),
-    Effect.scoped
-  )
-  if (O.isNone(sealed)) return yield* Effect.fail("Active")
-  const { bytes, position } = sealed.value
-  if (position !== expectedPosition) return yield* Effect.fail("Position")
-  const installed = yield* fs.readFile(file)
-  if (!Bytes.Equivalence(installed, bytes)) return yield* Effect.fail("History")
-  const { rows } = yield* Effect.scoped(reconcileLegacy(dir))
-  if (rows.length !== position) return yield* Effect.fail("Count")
-  const owner = yield* fs.readFileString(claim)
-  if (owner !== "synthetic handover") return yield* Effect.fail("Owner")
-  yield* fs.remove(claim)
 })
 
 const appendLegacy = Effect.fn("test.appendLegacy")(function* (dir: string) {
@@ -339,6 +313,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, Reactivity.layer, Digest.layerWebCry
           expect(checked).toEqual(recovered)
           yield* fs.rename(staging, file)
         }
+        yield* Effect.scoped(reconcileLegacy(dir))
         yield* releaseVerifiedHistory(dir, position)
         const saved = yield* Effect.scoped(appendLegacy(dir))
         yield* Effect.scoped(readLegacy(dir, saved))
