@@ -3,10 +3,19 @@ import * as Arbitrary from "effect/Arbitrary"
 import * as Effect from "effect/Effect"
 import * as S from "effect/Schema"
 
-import { ColorLevel } from "@beep/runtime-env/ColorLevel"
+import { ColorLevel, fromEnv } from "@beep/runtime-env/ColorLevel"
 import { fcRuns } from "@beep/test-runner/FastCheckRuns"
 
 const runs = { arbitrary: fcRuns(100) }
+
+describe("ColorLevel.fromEnv", () => {
+  it("honors forced color over NO_COLOR on a pipe in both call forms", () => {
+    const env = { FORCE_COLOR: "2", NO_COLOR: "1" }
+    assert.strictEqual(fromEnv(env, false), "256")
+    assert.strictEqual(fromEnv(false)(env), "256")
+    assert.strictEqual(fromEnv({ NO_COLOR: "1" }, true), "none")
+  })
+})
 
 describe("ColorLevel schema property floor", () => {
   it.effect.prop(

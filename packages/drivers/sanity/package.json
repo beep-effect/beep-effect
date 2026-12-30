@@ -21,14 +21,20 @@
   "sideEffects": [],
   "exports": {
     ".": "./src/index.ts",
-    "./*": "./src/*.ts",
+    "./Sanity.config": "./src/Sanity.config.ts",
+    "./Sanity.errors": "./src/Sanity.errors.ts",
+    "./Sanity.service": "./src/Sanity.service.ts",
+    "./index": "./src/index.ts",
     "./internal/*": null,
     "./package.json": "./package.json"
   },
   "publishConfig": {
     "exports": {
       ".": "./dist/index.js",
-      "./*": "./dist/*.js",
+      "./Sanity.config": "./dist/Sanity.config.js",
+      "./Sanity.errors": "./dist/Sanity.errors.js",
+      "./Sanity.service": "./dist/Sanity.service.js",
+      "./index": "./dist/index.js",
       "./internal/*": null,
       "./package.json": "./package.json"
     },

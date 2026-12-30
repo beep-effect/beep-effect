@@ -21,14 +21,18 @@
   "sideEffects": [],
   "exports": {
     ".": "./src/index.ts",
-    "./*": "./src/*.ts",
+    "./Sqlite.errors": "./src/Sqlite.errors.ts",
+    "./SqliteClient.service": "./src/SqliteClient.service.ts",
+    "./index": "./src/index.ts",
     "./internal/*": null,
     "./package.json": "./package.json"
   },
   "publishConfig": {
     "exports": {
       ".": "./dist/index.js",
-      "./*": "./dist/*.js",
+      "./Sqlite.errors": "./dist/Sqlite.errors.js",
+      "./SqliteClient.service": "./dist/SqliteClient.service.js",
+      "./index": "./dist/index.js",
       "./internal/*": null,
       "./package.json": "./package.json"
     },

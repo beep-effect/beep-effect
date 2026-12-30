@@ -27,11 +27,11 @@ import * as Order from "effect/Order"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $M365McpId } from "@beep/identity/packages"
 import type { GraphDateTimeTimeZone, GraphEvent, GraphMessage } from "@beep/m365"
 import { GraphPathSegment } from "@beep/m365"
 import { LiteralKit } from "@beep/schema"
 
+import { $M365McpId } from "./internal/M365McpId.ts"
 import { emptyByDefault } from "./internal/OutboxFields.ts"
 
 const $I = $M365McpId.create("OutboxBasis")

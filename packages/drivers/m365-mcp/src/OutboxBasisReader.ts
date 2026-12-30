@@ -28,7 +28,6 @@ import * as O from "effect/Option"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $M365McpId } from "@beep/identity/packages"
 import type { M365Error } from "@beep/m365"
 import { GraphPathSegment, M365, M365GetEventRequest, M365GetMessageRequest, M365ListMessagesRequest } from "@beep/m365"
 
@@ -43,6 +42,7 @@ import {
   eventViewOf,
   messageViewOf
 } from "./OutboxBasis.ts"
+import { $M365McpId } from "./internal/M365McpId.ts"
 import { odataEquals } from "./internal/ODataFilter.ts"
 
 const $I = $M365McpId.create("OutboxBasisReader")

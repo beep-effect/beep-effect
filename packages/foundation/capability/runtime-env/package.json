@@ -21,16 +21,22 @@
   "sideEffects": [],
   "exports": {
     ".": "./src/index.ts",
-    "./*": "./src/*.ts",
-    "./internal/*": "./src/internal/*.ts",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./Audience": "./src/Audience.ts",
+    "./ColorLevel": "./src/ColorLevel.ts",
+    "./RuntimeEnv": "./src/RuntimeEnv.ts",
+    "./TerminalEnv": "./src/TerminalEnv.ts",
+    "./index": "./src/index.ts"
   },
   "publishConfig": {
     "exports": {
       ".": "./dist/index.js",
-      "./*": "./dist/*.js",
-      "./internal/*": "./dist/internal/*.js",
-      "./package.json": "./package.json"
+      "./package.json": "./package.json",
+      "./Audience": "./dist/Audience.js",
+      "./ColorLevel": "./dist/ColorLevel.js",
+      "./RuntimeEnv": "./dist/RuntimeEnv.js",
+      "./TerminalEnv": "./dist/TerminalEnv.js",
+      "./index": "./dist/index.js"
     },
     "access": "public",
     "provenance": true

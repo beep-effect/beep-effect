@@ -256,3 +256,12 @@ when a writable client set `PRAGMA query_only` before inspection. Both drivers
 start writable transactions with `BEGIN IMMEDIATE`. Open the file again with
 `readonly: true` to test inspection in a deferred transaction and prove the
 seal survives a new connection.
+
+## Coverage can drift while package tests stay green
+
+At `af0154a773f`, package-local `bun run coverage` passed but Chalk branch
+coverage was 80.88% against 82.71%. Runtime Env function coverage was 99.43%
+against 99.44% and statement coverage was 99.71% against 99.72%. Compare
+the four summary percentages with the committed ledger before opening a
+migration PR. Exercising grayscale hex conversion and both public call forms
+of `ColorLevel.fromEnv` brought those metrics above their floors.

@@ -13,9 +13,9 @@ import { $BeepId } from "@beep/identity/Root"
  * **Example** (Identify Anchored)
  *
  * ```ts
- * import { $BeepId } from "@beep/identity/Root"
+ * import { $TextId } from "./TextId.ts"
  *
- * const id = $BeepId.create("text").create("Occurrence")
+ * const id = $TextId.create("Occurrence")
  * console.log(id.make("Anchored"))
  * // "@beep/text/Occurrence/Anchored"
  * ```
