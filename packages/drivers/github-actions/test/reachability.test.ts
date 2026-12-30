@@ -53,7 +53,9 @@ describe("bundle reachability", () => {
     for (const exportsMap of [manifest.exports, manifest.publishConfig.exports]) {
       assert.isNull(exportsMap["./internal/*"])
       assert.isString(exportsMap["."])
-      assert.isString(exportsMap["./*"])
+      assert.notProperty(exportsMap, "./*")
+      assert.isString(exportsMap["./ActionEnvironment"])
+      assert.isString(exportsMap["./ActionOutputs"])
       assert.deepStrictEqual(A.filter(R.keys(exportsMap), Str.startsWith("./internal/")), ["./internal/*"])
     }
   })

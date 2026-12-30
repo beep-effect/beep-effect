@@ -141,3 +141,10 @@ reported cyclomatic complexity 12 in `failedLockReplay`. Checking the isolated
 report counts and file cardinality together with a schema keeps the validation
 explicit. Running the affected health check alongside the focused tests would
 have caught this before the local commit.
+
+## Package tests need their own aliases
+
+Removing the Commands wildcard exposed three suites that relied on the
+root alias. The test project type-checked, but Vitest reported that
+`./internal/capture` was not exported. Check both a separate workspace
+consumer and the owning Vitest project after changing export maps.

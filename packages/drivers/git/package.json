@@ -21,14 +21,22 @@
   "sideEffects": [],
   "exports": {
     ".": "./src/index.ts",
-    "./*": "./src/*.ts",
+    "./Git.errors": "./src/Git.errors.ts",
+    "./Git.models": "./src/Git.models.ts",
+    "./Git": "./src/Git.ts",
+    "./GitCommand": "./src/GitCommand.ts",
+    "./index": "./src/index.ts",
     "./internal/*": null,
     "./package.json": "./package.json"
   },
   "publishConfig": {
     "exports": {
       ".": "./dist/index.js",
-      "./*": "./dist/*.js",
+      "./Git.errors": "./dist/Git.errors.js",
+      "./Git.models": "./dist/Git.models.js",
+      "./Git": "./dist/Git.js",
+      "./GitCommand": "./dist/GitCommand.js",
+      "./index": "./dist/index.js",
       "./internal/*": null,
       "./package.json": "./package.json"
     },

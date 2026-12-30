@@ -31,7 +31,10 @@ missing-module diagnostics and three missing-export diagnostics. A separate
 Node resolver probe placed files at every target in each map. It resolved
 the roots and public paths 30 times and rejected all 18 internal requests
 with ERR_PACKAGE_PATH_NOT_EXPORTED. This tests package resolution.
-The workspace wildcard aliases still resolve source files for local tooling.
+Explicit public entries replace the three workspace wildcard aliases. A separate
+consumer using the generated root paths previously accepted all three private
+imports. It now reports TS2307 for each while resolving the three public
+modules. Only the owning Vitest projects alias helpers used by their tests.
 
 Commands passed 136 unit tests. Git passed 663 unit and 76 integration
 tests. Both passed package verification and the regenerated workspace
