@@ -33,6 +33,25 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer))("nightl
       const verify = (rev: string, a: string, b: string, c: string) =>
         verifyFindingSource(root, base, { revision: rev, inputs: [a, b, c] })
       yield* verify(revision, packages, lock, alchemy)
+      yield* git(root, [
+        "-c",
+        "user.name=Fixture",
+        "-c",
+        "user.email=fixture@example.invalid",
+        "tag",
+        "-a",
+        "failure",
+        "-m",
+        "failure",
+        revision
+      ])
+      const tag = yield* git(root, ["rev-parse", "refs/tags/failure"])
+      const tagged = yield* Effect.flip(verify(tag, packages, lock, alchemy))
+      expect(tagged.message).toContain("commit object")
+      const taggedBase = yield* Effect.flip(
+        verifyFindingSource(root, tag, { revision, inputs: [packages, lock, alchemy] })
+      )
+      expect(taggedBase.message).toContain("commit object")
       for (const check of [
         verify(revision, base, lock, alchemy),
         verify(revision, packages, base, alchemy),

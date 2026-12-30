@@ -44,6 +44,10 @@ export const verifyFindingSource = Effect.fn("Pr.verifyFindingSource")(function*
   }
   const git = yield* Git
   const { revision } = record
+  for (const id of [revision, base]) {
+    const commit = yield* git.revParse(root, id, { peel: "commit" })
+    if (commit !== id) return yield* PrError.make({ message: `Nightly provenance requires a commit object at ${id}.` })
+  }
   if (!(yield* git.isAncestor(root, revision, base))) {
     return yield* PrError.make({ message: `Nightly revision ${revision} is outside the history of ${base}.` })
   }
