@@ -2,6 +2,23 @@
 set -euo pipefail
 export LC_ALL=C
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd -P)
+if [[ $# == 1 && $1 == --scope ]]; then
+  exec systemd-run --user --quiet --scope -p MemoryAccounting=yes bash -euo pipefail -c '
+    group=$(sed -n "s/^0:://p" /proc/self/cgroup)
+    [[ $group == /*.scope ]]
+    counter="/sys/fs/cgroup$group/memory.peak"
+    [[ -r $counter ]]
+    "$1"
+    read -r peak < "$counter"
+    [[ $peak =~ ^[1-9][0-9]*$ ]]
+    printf "Scope peak: %s bytes\n" "$peak"
+    (( peak < 1073741824 ))
+  ' bash "$root/.claude/hooks/edit-feedback.bench.sh"
+fi
+if (( $# )); then
+  echo "Usage: edit-feedback.bench.sh [--scope]" >&2
+  exit 2
+fi
 hook=.claude/hooks/edit-feedback.sh
 scratch=$(mktemp -d /tmp/edit-feedback.XXXXXXXX)
 trap 'rm -rf -- "$scratch"' EXIT

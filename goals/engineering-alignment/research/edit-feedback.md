@@ -52,3 +52,20 @@ for the largest process across all 21 runs. This measures individual process
 peaks, not the combined memory of concurrent processes. The first run starts
 fresh processes with the existing OS cache. Editor dispatch, editor revision
 checks and physical disk latency remain outside this temporary filesystem test.
+
+## Aggregate memory on Linux
+
+Run `.claude/hooks/edit-feedback.bench.sh --scope` from a user session with
+systemd and cgroup v2 memory accounting. This starts a fresh scope for the
+whole benchmark and reads its `memory.peak` after the last sample. Missing
+counters, zero or malformed readings and peaks at or above 1 GiB fail the run.
+Without this option the script measures individual process RSS only.
+
+With the same base and hook, the scope peaked at **225132544 bytes** across
+42 samples including setup, writes, checks and cleanup. Neither input skipped
+a check. The Intake first run took 0.60 s and its repeat p95 was 0.63 s.
+The CLI first run took 0.61 s and its repeat p95 was 0.64 s. Individual peak
+RSS reached 232076 KiB and 257024 KiB respectively. A scope accounts for
+memory charged to its processes, including cache, while RSS includes mapped
+pages that can be charged elsewhere. The two counters need not rank in the
+same order. This still excludes the editor process.
