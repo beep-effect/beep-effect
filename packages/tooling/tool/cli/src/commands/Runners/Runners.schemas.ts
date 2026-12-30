@@ -141,9 +141,6 @@ export class BakeConfig extends S.Opaque<BakeConfig, { readonly brand: unique sy
     region: S.NonEmptyString,
     subnetId: S.NonEmptyString,
     securityGroupId: S.NonEmptyString,
-    // The launcher's guardrails DENY RunInstances whenever an instance
-    // profile is present (bake guests get no AWS identity); the console-marker
-    // driver needs no in-guest AWS calls, so the profile is opt-in only.
     instanceProfile: S.OptionFromOptionalKey(S.NonEmptyString),
     bakeTimestamp: S.Int.check(S.isGreaterThanOrEqualTo(0)),
     baseAmiSsmParameter: defaultBaseAmiParameter,

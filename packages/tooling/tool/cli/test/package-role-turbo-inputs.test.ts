@@ -23,15 +23,10 @@ import { fcRuns } from "@beep/test-runner/FastCheckRuns"
 
 import { currentCheckoutInventory, skipWhenCheckoutPruned } from "./support/CheckoutSkip.ts"
 
-// Quality audit K3 and M10 (2026-11-02): package prose never enters a build, check, test or transit
-// hash, and test sources stay out of `build` and `transit`, so neither cascades through `^build` or
-// `^transit` into dependents. Every other default input stays keyed.
-
 const $I = $RepoCliId.create("test/package-role-turbo-inputs")
 
 const PROSE = ["!README.md", "!CHANGELOG.md", "!LICENSE"]
 const TESTS = "!test/**"
-// Workspaces whose build program compiles their tests.
 const TEST_COMPILING_WORKSPACES = ["@beep/oip-web", "@beep/practice-service"]
 const EXTENDS = "$TURBO_EXTENDS$"
 const Strings = S.Array(S.String)
@@ -79,7 +74,6 @@ const readRoot = Effect.fnUntraced(function* () {
   return { repo, config: yield* decodeRoot(readFileString1) }
 })
 
-// The `include` a tsconfig resolves to, following relative `extends`.
 const tsconfigInclude = Effect.fnUntraced(function* (file: string) {
   const fs = yield* FileSystem.FileSystem
   const path = yield* Path.Path
@@ -95,8 +89,6 @@ const tsconfigInclude = Effect.fnUntraced(function* (file: string) {
   return A.empty<string>()
 })
 
-// Whether a workspace's build compiles its `test` directory: a `tsrs -p <config>` whose program includes
-// it, or a `next build`, which typechecks the `tsconfig.json` program.
 const buildCompilesTests = Effect.fnUntraced(function* (directory: string) {
   const fs = yield* FileSystem.FileSystem
   const path = yield* Path.Path
@@ -118,7 +110,6 @@ const buildCompilesTests = Effect.fnUntraced(function* (directory: string) {
   return A.some(A.flatten(includes), (entry) => entry === "test" || Str.startsWith("test/")(entry))
 })
 
-// A workspace's effective build inputs: its overlay's, through `$TURBO_EXTENDS$`, or the root's.
 const effectiveBuildInputs = Effect.fnUntraced(function* (directory: string, root: ReadonlyArray<string>) {
   const fs = yield* FileSystem.FileSystem
   const path = yield* Path.Path
@@ -176,7 +167,6 @@ describe("package role task inputs", () => {
         )
         for (const [directory, compiles, inputs] of rows) {
           expect(A.contains(inputs, TESTS), directory).toBe(!compiles)
-          // An override restates the root boundary rather than diverging from it.
           if (compiles)
             expect(A.take(inputs, A.length(config.tasks.build.inputs) - 1), directory).toEqual(
               A.filter(config.tasks.build.inputs, (input) => input !== TESTS)
@@ -186,10 +176,6 @@ describe("package role task inputs", () => {
       { timeout: 60_000 }
     )
 
-    // The noEmit apps typecheck `tsconfig.check.json`, which includes tests; the Next apps typecheck
-    // theirs. Each one must be detected, so the per-workspace boundary above is never proved over an
-    // empty compiling set. Only a declared product leaf the checkout pruned skips
-    // (@beep/repo-cli-kit/ProductLeaves); any other missing name fails.
     for (const name of TEST_COMPILING_WORKSPACES) {
       it.effect(`detects that the build program of ${name} compiles its tests`, (ctx) =>
         Effect.gen(function* () {
@@ -248,7 +234,6 @@ describe("package role task inputs", () => {
           "packages/downstream/README.md"
         ]
         yield* Effect.forEach(files, (file) => write(file, "initial\n"), { concurrency: 1 })
-        // The shared utils edge names a workspace this fixture does not have.
         const tasks = R.fromEntries(
           A.map(R.toEntries(config.tasks), ([name, task]) =>
             Tuple.make(name, {
@@ -276,7 +261,6 @@ describe("package role task inputs", () => {
           return A.map(ids, (id) => O.getOrThrow(A.findFirst(summary.tasks, (row) => row.taskId === id)).hash)
         })
         const baseline = yield* hashes
-        // Expected misses, in `ids` order: upstream build/check/test, then downstream build/check/test.
         const expectMisses = Effect.fnUntraced(function* (file: string, misses: ReadonlyArray<string>) {
           yield* write(file, "edited\n")
           const changed = yield* hashes
@@ -290,10 +274,8 @@ describe("package role task inputs", () => {
           yield* expectMisses(`packages/upstream/${file}`, [])
         }
         yield* expectMisses("packages/downstream/README.md", [])
-        // A test edit replays its own package's check and test, never its build or any dependent.
         yield* expectMisses("packages/upstream/test/upstream.test.ts", [up("check"), up("test")])
         yield* expectMisses("packages/downstream/test/downstream.test.ts", [down("check"), down("test")])
-        // Source, runtime data outside `src`, and Markdown inside `src` still reach every dependent.
         const everything = [...A.map(["build", "check", "test"], up), ...A.map(["build", "check", "test"], down)]
         for (const file of ["src/index.ts", "data/table.json", "src/nested/README.md"]) {
           yield* expectMisses(`packages/upstream/${file}`, everything)

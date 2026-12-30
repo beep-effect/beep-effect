@@ -40,15 +40,11 @@ const expectChange = (verdict: Awaited<Effect.Success<ReturnType<typeof classify
   if (verdict._tag === "changed") expect(verdict.change, verdict.detail).toBe(change)
 }
 const gitLayer = Git.layer.pipe(Layer.provide(NodeServices.layer))
-// Thirty numbered lines under `shifted` header lines; the lane and the base each retag one line,
-// keeping its length, so a binary delta would copy the same offsets on both sides.
 const numbered = (laneAt: number, baseAt: number, shifted: number) =>
   `${Str.repeat(shifted)("header\n")}${A.join(
     A.map(A.range(100, 129), (n) => `line ${n} ${n === laneAt ? "lane" : n === baseAt ? "main" : "base"}`),
     "\n"
   )}\n`
-// The lane retags line 120 of `file`; the base retags `baseAt` and inserts `shifted` lines above
-// it; GitHub replays the lane commit onto the moved base.
 const rewriteOver = Effect.fn("HeadMoveTest.rewriteOver")(function* (
   root: string,
   file: string,
@@ -68,14 +64,10 @@ const rewriteOver = Effect.fn("HeadMoveTest.rewriteOver")(function* (
   )
   return yield* classify(root, lane, rewrite, moved)
 })
-// A `-diff` file diffs as a binary delta unless the read forces text; read as pathspec magic,
-// `:(top)a` names the absent top-level `a`, so both of its patches would be empty.
 const contextCases = [
   { label: "a -diff file", file: "data.txt", attributes: "data.txt -diff\n" },
   { label: "a path shaped like pathspec magic", file: ":(top)a", attributes: "" }
 ]
-// One commit whose tree is its parent's with `vendor/lib` pointing at `pointer`, authored like the
-// stack fixtures; `committer` is the lane mailbox or a GitHub cascade mailbox.
 const gitlinkCommit = Effect.fn("HeadMoveTest.gitlinkCommit")(function* (
   root: string,
   parent: string,
@@ -163,7 +155,6 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
       Effect.gen(function* () {
         const s = yield* stack()
         const interruptCause = Cause.interrupt(42)
-        // The local mailbox and object probes run on `Git.configGet` / `Git.refExists` (W8, SPEC D-22).
         const interrupted = Git.layerTest({
           configGet: () => Effect.succeedNone,
           refExists: () => Effect.succeed(true),
@@ -285,7 +276,6 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
         expectChange(verdict7, "metadata")
         const crossLayer = yield* classify(s.root, s.l2, s.c3, s.c2)
         expectChange(crossLayer, "patch")
-        // Also isolate the raw-entry mismatch while holding metadata constant.
         const deletion = yield* commit(
           s.root,
           [s.c2],
@@ -348,7 +338,6 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
     it.effect("catches relocated identical hunks with exact replay-tree equality", () =>
       Effect.gen(function* () {
         const root = yield* init()
-        // Repeated context makes the normalized per-path patches equal at two distinct locations.
         const block = "before-one\nbefore-two\nbefore-three\nold\nafter-one\nafter-two\nafter-three\n"
         const base = yield* commit(root, [], { "repeat.txt": O.some(`${block}separator\n${block}`) }, "base")
         const before = yield* commit(
@@ -415,7 +404,6 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
         const path = yield* Path.Path
         const bin = yield* fs.makeTempDirectoryScoped({ prefix: "yeet-head-move-ssh-" })
         const log = path.join(bin, "argv.log")
-        // A stand-in transport: record argv, answer the variant probe, run the remote command locally.
         const transport = Effect.fnUntraced(function* (name: string) {
           const file = path.join(bin, name)
           yield* fs.writeFileString(
@@ -454,8 +442,6 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
         const remote = yield* stack()
         const local = yield* init()
         yield* git(local, ["remote", "add", "origin", remote.root])
-        // A GIT_SSH program with no configured command adds no GIT_SSH_COMMAND override;
-        // a local-path origin proves the fetch still completes without one.
         const verdict = yield* classify(local, remote.l2, remote.c2, remote.squash).pipe(
           Effect.provideService(
             ConfigProvider.ConfigProvider,
@@ -477,8 +463,6 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
         const remote = yield* stack()
         const local = yield* init()
         yield* git(local, ["remote", "add", "origin", remote.root])
-        // Every `Git.refExists` probe fails (W8, SPEC D-22): the first pass reads each object as
-        // missing and fetches it, and the post-fetch check failing keeps the verdict unknown.
         const failingProbes = Git.layerTest({
           configGet: () => Effect.succeedNone,
           refExists: (cwd, ref) =>

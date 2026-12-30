@@ -48,9 +48,6 @@ const isFallowFeature = S.is(
 )
 const PlatformLayer = FsUtilsLive.pipe(Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)))
 
-// Stands in for `beep quality fallow <feature> --out <envelope>`: it writes the envelope
-// and the raw evidence it cites at the wrapper's own paths, counts its runs outside every
-// Turbo input and output, and exits 1 while a fail marker exists.
 const STUB = `import { appendFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 const [task, out, raw] = process.argv.slice(2);
@@ -132,8 +129,6 @@ it.layer(PlatformLayer, { timeout: "30 seconds" })("Fallow Turbo cache restore",
       const manifest = yield* decodeManifest(readFileString2)
       const fallowEntries = A.filter(R.toEntries(configuration.tasks), ([id]) => Str.startsWith("//#fallow:")(id))
       const cached = yield* cachedEntries(fallowEntries)
-      // Audit diffs against BEEP_PROOF_BASE, a ref name whose commit can move under an
-      // unchanged key, so it is the one Fallow row that must stay uncached.
       const uncached = A.filter(fallowEntries, ([id]) => !A.some(cached, ([cachedId]) => cachedId === id))
       expect(A.map(uncached, ([id]) => id)).toEqual(["//#fallow:audit:check"])
       const rows = yield* Effect.forEach(cached, ([id]) => fallowRow(id, manifest.scripts), { concurrency: 1 })
@@ -192,8 +187,6 @@ it.layer(PlatformLayer, { timeout: "30 seconds" })("Fallow Turbo cache restore",
       const runAll = Effect.fnUntraced(function* () {
         return yield* StepExec.runCaptured({
           command: path.join(repoRoot, "node_modules/.bin/turbo"),
-          // A fixture-local cache dir: the developer's shared Turbo cache would replay
-          // an earlier test run's entries for these identical fixture hashes.
           args: [
             "run",
             ...A.map(rows, (row) => row.script),
@@ -239,8 +232,6 @@ it.layer(PlatformLayer, { timeout: "30 seconds" })("Fallow Turbo cache restore",
       expect(resultCounts).toEqual(counts(1))
       const produced = yield* evidence()
 
-      // Second run with the verdicts deleted: every row restores instead of running, and
-      // the restored envelope still points at raw evidence that exists.
       yield* fs.remove(path.join(root, ".beep"), { recursive: true })
       const restored = yield* runAll()
       expect(restored.exitCode, restored.output).toBe(0)
@@ -258,13 +249,11 @@ it.layer(PlatformLayer, { timeout: "30 seconds" })("Fallow Turbo cache restore",
         }
       }
 
-      // Prose outside the Fallow inputs keeps every row cached.
       yield* writeFile(root, "goals/fixture/notes.md", "# notes\n")
       expect((yield* runAll()).exitCode).toBe(0)
       const resultCounts7 = yield* runCounts()
       expect(resultCounts7).toEqual(counts(1))
 
-      // A failing run is never cached: with the marker in place the row runs every time.
       const failing = O.getOrThrow(A.findFirst(rows, (row) => row.script === "fallow:health:check"))
       yield* writeFile(root, `.stub/fail-${runKey(failing.script)}`, "")
       yield* writeFile(root, "packages/fixture/src/index.ts", "export const fixture = 2;\n")

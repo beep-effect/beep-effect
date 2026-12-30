@@ -54,15 +54,12 @@ export type BaseServices =
   | Git
   | Scope.Scope
 
-// The service each `RuntimeService` key provides; a type-level map, never a value.
 interface RuntimeServiceTypes {
   readonly "command-tree": CommandTree
   readonly "fs-utils": FsUtils
   readonly "ts-morph": TSMorphService
 }
 
-// One manifest entry: the schema-modeled help and service keys, plus the facade loader. The
-// loader is behavior, so the entry is not a schema; consumers name it as `CommandGroupRoute`.
 interface CommandGroupRoute {
   readonly help: CommandGroupHelp
   readonly load: () => Promise<Command.Command.Any>

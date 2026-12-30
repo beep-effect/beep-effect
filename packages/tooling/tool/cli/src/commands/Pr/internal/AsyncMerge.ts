@@ -146,7 +146,6 @@ export type YeetMergeSettlement = typeof YeetMergeSettlement.Type
 
 const Settlement = YeetMergeSettlement.cases
 
-// Every non-pending outcome, as the settlement it ends a merge with.
 const settleOutcome = (outcome: AsyncOutcome, attached: boolean, bypassRules: boolean): YeetMergeSettlement =>
   GithubAsyncMergeOutcome.match(outcome, {
     Merged: ({ sha, message }) => Settlement.Merged.make({ sha, message, attached, bypassRules }),
@@ -164,10 +163,6 @@ const settleOutcome = (outcome: AsyncOutcome, attached: boolean, bypassRules: bo
       })
   })
 
-// How an in-flight request (from a 409) differs from the one this caller asked for, if it does,
-// as the phrase that follows "in flight with": "head <sha>" or "an unreported head", then
-// "bypass_rules <bool>" or "an unreported bypass".
-// A field GitHub did not report counts as a difference: the caller cannot vouch for it.
 const inFlightMismatch = (
   inFlight: typeof GithubAsyncMergeOutcome.cases.Pending.Type,
   request: GithubAsyncMergeRequest
@@ -224,8 +219,6 @@ export const settleYeetMerge = Effect.fn("Yeet.settleMerge")(function* (
   yield* Effect.annotateCurrentSpan({ pullRequestNumber, accepted: accepted._tag, bypassRules: request.bypassRules })
   if (!GithubAsyncMergeOutcome.guards.Pending(accepted)) return settleOutcome(accepted, false, request.bypassRules)
   if (accepted.inFlight) {
-    // Attach only to a request this caller could have sent itself: the same pinned head and the
-    // same bypass. Anything else is another session's merge, which this one must not report as its own.
     const mismatch = inFlightMismatch(accepted, request)
     if (O.isSome(mismatch)) {
       return Settlement.Unsettled.make({
@@ -235,8 +228,6 @@ export const settleYeetMerge = Effect.fn("Yeet.settleMerge")(function* (
     }
     yield* Console.log(`#${pullRequestNumber}: a merge request was already in flight (${accepted.uuid}); waiting on it`)
   }
-  // GitHub holds the accepted request: a poll that cannot be read leaves it unsettled, never failed,
-  // because the merge may still land.
   return yield* rest.asyncMergeResult(pullRequestNumber, accepted.uuid).pipe(
     Effect.repeat({
       schedule: Schedule.spaced(poll.interval),
@@ -255,8 +246,6 @@ export const settleYeetMerge = Effect.fn("Yeet.settleMerge")(function* (
   )
 })
 
-// GitHub's rule sentences arrive multi-line ("Repository rule violations found\n\nA
-// conversation must be resolved..."); a hold detail and a log line are one line.
 const oneLine = flow(Str.replace(/\s+/gu, " "), Str.trim)
 
 /**

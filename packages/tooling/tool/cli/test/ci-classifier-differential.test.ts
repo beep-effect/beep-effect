@@ -1,4 +1,4 @@
-import { gunzipSync } from "node:zlib"
+import * as NodeZlib from "node:zlib"
 
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto"
 import * as NodeServices from "@effect/platform-node/NodeServices"
@@ -164,7 +164,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))((it) => {
         )
         const { files, cases } = yield* fs
           .readFile(fixture)
-          .pipe(Effect.flatMap((bytes) => decodePaths(new TextDecoder().decode(gunzipSync(bytes)))))
+          .pipe(Effect.flatMap((bytes) => decodePaths(new TextDecoder().decode(NodeZlib.gunzipSync(bytes)))))
         const heads = A.flatMap(cases, ([heads]) => heads)
         expect(heads).toHaveLength(8321)
         expect(A.dedupe(heads)).toHaveLength(heads.length)

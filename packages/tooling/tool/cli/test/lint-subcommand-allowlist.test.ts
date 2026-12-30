@@ -24,7 +24,6 @@ import { findRepoRoot } from "@beep/repo-utils/Root"
 import { it } from "@beep/test-runner"
 import { A, Str } from "@beep/utils"
 
-// `Git` rides beside the platform services: repo-cli's typed git readers take it from the context (W1a).
 const gitLayer = Git.layer.pipe(Layer.provide(NodeServices.layer))
 
 const CommandTestLayer = Layer.provideMerge(
@@ -125,10 +124,6 @@ const inspectModuleLoads = (project: Project, source: string, stopBeforeFastPath
 
 it.layer(CommandTestLayer, { timeout: "5 seconds" })((it) => {
   describe("commands/Lint fast-path allowlist binding", () => {
-    // bin-main.ts routes `beep lint <sub>` to the full command tree only when
-    // <sub> is in the LintPolicySubcommand domain; a registered subcommand
-    // missing from the domain is silently swallowed by the turbo lint aggregate
-    // (the judge-rubric incident, 2026-08-08). This binds the two surfaces.
     it("LintPolicySubcommand exactly matches the subcommands registered on lintCommand", () => {
       const registered = pipe(
         lintCommand.subcommands,
@@ -142,9 +137,6 @@ it.layer(CommandTestLayer, { timeout: "5 seconds" })((it) => {
       expect(LintPolicySubcommand.literals).toContain("package-scripts")
     })
 
-    // `beep lint --log-level=<level>` misses the quality-task route and lands on
-    // this group with no subcommand. It once printed the index and exited 0, a
-    // green sweep that never ran (P61). Every bare invocation must fail instead.
     it.effect(
       "fails a bare lint group invocation with a pointer to the sweep and the full subcommand index",
       Effect.fnUntraced(function* () {
@@ -186,22 +178,10 @@ it.layer(CommandTestLayer, { timeout: "5 seconds" })((it) => {
   })
 })
 
-// Every module bin-main.ts imports eagerly is paid on every `beep` invocation
-// before dispatch picks a route, so each one is held to the same zero-import
-// contract as LintRouting.ts and enumerated in the allowlist below.
-// FailureRendering.ts left this list in 4-C-A: it now holds the
-// `CliRuntime.main` render hook and loads lazily beside `@beep/cli-kit`.
 const PRE_FAST_PATH_MODULES: ReadonlyArray<string> = ["packages/tooling/library/repo-cli-kit/src/cli/LintRouting.ts"]
 
 it.layer(CommandTestLayer, { timeout: "5 seconds" })((it) => {
   describe("cli dependency-free boundary", () => {
-    // bin-main.ts pays every eager import on every `beep` invocation before its
-    // fast-path branches run; routing data hidden behind a heavier module cost
-    // ~1.1s/415MB of startup (the round-1 ARCH-BOUNDARY-01 regression). Existing
-    // tests only compare routing values, so a routine helper import added to
-    // LintRouting.ts would restore the regression while staying green. Guard the
-    // boundary at the source level — a timing assertion would be
-    // environment-sensitive.
     it.effect(
       "pre-fast-path modules stay import-free and bin-main keeps an explicit module-load allowlist",
       Effect.fnUntraced(function* () {
@@ -268,8 +248,6 @@ it.layer(CommandTestLayer, { timeout: "5 seconds" })((it) => {
             inspectModuleLoads(project, binMainSource, true)
           )
 
-          // The dispatch manifest is read on every invocation to pick the one group to import, so at
-          // load time it may reach only its schemas; every group facade stays behind a dynamic import.
           const manifestLoads = inspectModuleLoads(project, manifestSource, false)
           expect(A.filter(manifestLoads, (load) => !Str.startsWith("import():../../commands/")(load))).toEqual([
             "import:./Dispatch.schemas.ts"

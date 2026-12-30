@@ -43,11 +43,9 @@ const decodeSummary = S.decodeEffect(S.fromJsonString(Summary))
 const decodeProjection = S.decodeEffect(S.fromJsonString(Projection))
 const PlatformLayer = FsUtilsLive.pipe(Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)))
 const projectionFile = "ledgers/root-package.projection.generated.json"
-// Catalog maps the property draws: arbitrary dependency names to arbitrary version text.
 const CatalogMap = S.Record(S.String, S.String).pipe(
   $I.annoteSchema("CatalogMap", { description: "A root catalog: dependency name to version text." })
 )
-// A full tracked-tree copy and three whole-workspace dry runs are deliberately opt-in.
 const fullProofEnabled = atRegistration(Config.Boolean("BEEP_LAYER1_DRYRUN").pipe(Config.withDefault(false)))
 const writeFile = Effect.fn("Layer1Test.writeFile")(function* (root: string, file: string, content: string) {
   const fs = yield* FileSystem.FileSystem
@@ -194,7 +192,6 @@ it.layer(PlatformLayer, { timeout: "180 seconds", buildPerTest: true })("verific
         Str.replace(`"${dependency}": "${version}"`, `"${dependency}": "${bumpedVersion}"`)(manifestText)
       )
       const lock = yield* fs.readFileString(path.join(root, "bun.lock"))
-      // Lockfile-only hash probe; no install and no registry or integrity claim.
       const bumpedLock = A.join(
         A.map(Str.split(lock, "\n"), (line) =>
           Str.includes(`"${dependency}`)(line) ? Str.replaceAll(version, bumpedVersion)(line) : line
@@ -217,8 +214,6 @@ it.layer(PlatformLayer, { timeout: "180 seconds", buildPerTest: true })("verific
         { concurrency: 16 }
       )
       const names = A.getSomes(dependents)
-      // The dependents' own tasks change, plus tasks downstream of them through ^build; the rest of
-      // the graph keeps its hash, where the raw root manifest input used to invalidate all of it.
       expect(A.every(names, (name) => A.some(catalogChanges, (task) => task.package === name))).toBe(true)
       expect(A.length(catalogChanges) * 10).toBeLessThan(A.length(baseline))
     }),

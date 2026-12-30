@@ -63,10 +63,6 @@ import { Sha256Hex } from "@beep/schema"
 import { it } from "@beep/test-runner"
 import { fcRuns } from "@beep/test-runner/FastCheckRuns"
 
-// Every fixture here is synthetic: three text-free sheets drawn with pdf-lib
-// and reviewer pages that copy a sheet and type notes over it, the way a
-// flattened reviewer export comes back.
-
 const hashA = Sha256Hex.make(Str.repeat(64)("a"))
 const hashB = Sha256Hex.make(Str.repeat(64)("b"))
 const hashC = Sha256Hex.make(Str.repeat(64)("c"))
@@ -124,8 +120,6 @@ describe("drawing review rules", () => {
   })
 
   it("refuses a sparse sheet that a denser sheet's page also covers", () => {
-    // FIG. 3 is one stroke that also sits on FIG. 1: both reach full coverage,
-    // and the covered-ink count picks FIG. 1.
     const sparse = matchSheet({
       sheetSetSha256: hashA,
       candidates: [candidate(3, 60, 60), candidate(1, 900, 900)],
@@ -219,7 +213,6 @@ describe("drawing review rules", () => {
       ["A1-02", "all-sheets", [], 2, "P1", "open"],
       ["A1-03", "sheet", [2], 1, "P1", "open"]
     ])
-    // the merged finding keeps each page's text exactly as written
     assertSome(
       O.map(A.get(findings, 1), (finding) => A.map(finding.notes, (n) => [n.text, n.source.file])),
       [
@@ -246,10 +239,8 @@ describe("drawing review rules", () => {
       ["A1-03", "sheet", [2, 3], ["Flip the oval", "Flip the oval"]]
     ])
     expect(A.map(findings, findingFigures)).toEqual(["all", "1", "2, 3"])
-    // a fourth sheet that did not come back keeps the border note on the sheets it was read on
     const partial = findingsOf(pages, [1, 2, 3, 4])
     expect([nth(partial, 0).scope, nth(partial, 0).figures]).toEqual(["sheet", [1, 2, 3]])
-    // a one-sheet set never turns a sheet note into an all-sheets one
     const single = findingsOf([pageOf("Fig1.pdf", 1, [note("Add a border", "Fig1.pdf")])], [1])
     expect([nth(single, 0).scope, nth(single, 0).figures]).toEqual(["sheet", [1]])
   })
@@ -317,7 +308,6 @@ describe("drawing review rules", () => {
       specSha256: O.some(specX),
       rounds: [
         { round: round(1, hashA, O.some(specX)), findings: O.some(findings) },
-        // the shaded twin: another set rendered from the same spec
         { round: round(2, hashB, O.some(specX)), findings: O.some(findings) },
         { round: round(3, hashA, O.some(specX)), findings: O.none() },
         { round: round(4, hashB, O.some(specX)), findings: O.some([]) },
@@ -404,8 +394,6 @@ describe("drawing review rules", () => {
     assertTrue(decode({ ...base, figures: [] }).pipe(Result.isSuccess))
   })
 
-  // The round files are JSON on disk: every value the schemas admit must
-  // survive an encode/decode through JSON unchanged.
   const roundTrips = <A, I>(schema: S.Codec<A, I>, value: A) => {
     const codec = S.fromJsonString(schema)
     const decoded = S.encodeResult(codec)(value).pipe(Result.getOrThrow, S.decodeResult(codec), Result.getOrThrow)
@@ -434,10 +422,6 @@ describe("drawing review rules", () => {
   )
 })
 
-// ---------------------------------------------------------------------------
-// Service and command coverage over a synthetic corpus root.
-// ---------------------------------------------------------------------------
-
 const toJson = S.encodeUnknownEffect(S.fromJsonString(S.Unknown))
 const sha256 = (bytes: Uint8Array) =>
   Effect.promise(() => crypto.subtle.digest("SHA-256", bytes.slice().buffer)).pipe(
@@ -445,7 +429,6 @@ const sha256 = (bytes: Uint8Array) =>
   )
 
 const black = rgb(0, 0, 0)
-// A short stroke shared by FIG. 1 and the sparse FIG. 3.
 const stroke = (page: PDFPage) =>
   page.drawLine({ start: { x: 200, y: 250 }, end: { x: 320, y: 250 }, thickness: 3, color: black })
 const SHEETS: ReadonlyArray<(page: PDFPage) => void> = [
@@ -461,7 +444,6 @@ const SHEETS: ReadonlyArray<(page: PDFPage) => void> = [
   stroke
 ]
 
-// The sent set, with `blankPages` extra empty pages to make a different set.
 const sheetSetPdf = Effect.fnUntraced(function* (blankPages = 0) {
   const doc = yield* Effect.promise(() => PDFDocument.create())
   A.forEach(SHEETS, (draw) => draw(doc.addPage([612, 792])))
@@ -474,7 +456,6 @@ const sheetSetPdf = Effect.fnUntraced(function* (blankPages = 0) {
   return yield* Effect.promise(() => doc.save())
 })
 
-// A reviewer page: the drawing (or a foreign one) with typed notes on top.
 const reviewerPdf = Effect.fnUntraced(function* (
   draw: (page: PDFPage) => void,
   notes: ReadonlyArray<readonly [string, number, number]>
@@ -518,7 +499,6 @@ const manifestJson = (pdfSha256: string, specSha256: string) =>
     validation: null
   })
 
-// <root>/matter/work/<set>/{sheets.pdf,manifest.json} and <root>/matter/inputs/*.pdf
 const makeCorpus = Effect.fnUntraced(function* () {
   const fs = yield* FileSystem.FileSystem
   const path = yield* Path.Path
@@ -536,10 +516,8 @@ const makeCorpus = Effect.fnUntraced(function* () {
   })
   const sheetSetPdf1 = yield* sheetSetPdf()
   const sent = yield* writeSet("sent", sheetSetPdf1)
-  // the same spec rendered again (a shaded twin): one more blank page, so another hash
   const sheetSetPdf2 = yield* sheetSetPdf(1)
   const other = yield* writeSet("other", sheetSetPdf2)
-  // a set rendered from another spec of the matter
   const sheetSetPdf3 = yield* sheetSetPdf(2)
   const foreign = yield* writeSet("foreign", sheetSetPdf3, Str.repeat(64)("1"))
   const inputs = path.join(matter, "inputs")
@@ -584,7 +562,6 @@ const writeReviewerFiles = Effect.fnUntraced(function* (inputs: string) {
   )
 })
 
-// Writes `value` as JSON and returns the hash of the bytes written.
 const writeJsonFile = Effect.fnUntraced(function* <A, I>(schema: S.Codec<A, I>, file: string, value: A) {
   const fs = yield* FileSystem.FileSystem
   const argument1 = new TextEncoder()
@@ -603,8 +580,6 @@ const inventoryOf = (round: ReviewRound, findings: ReadonlyArray<ReviewFinding>)
     findings
   })
 
-// An ingested round without running poppler: round.json plus a synthetic
-// inventory, its hash recorded as ingest records it.
 const seedIngested = Effect.fnUntraced(function* (options: { readonly roundDir: string; readonly round: ReviewRound }) {
   const path = yield* Path.Path
   const findings = findingsOf(sharedPages)
@@ -795,7 +770,6 @@ describe("beep drawings review", () => {
         )
         expect(status.round.status).toBe("ingested")
         const intake = O.getOrThrow(status.intake)
-        // FIG. 1's page also covers the sparse FIG. 3 fully; the denser sheet wins
         expect(A.map(intake.pages, (p) => [p.file, p.match.figure, p.match.basis])).toEqual([
           ["Fig1.pdf", 1, "ink-coverage"],
           ["Fig2.pdf", 2, "ink-coverage"]
@@ -807,7 +781,6 @@ describe("beep drawings review", () => {
           ["A1-02", "all-sheets", [], ["Margins: 1 inch top (all sheets)", "Margins: 1 inch top (all sheets)"]],
           ["A1-03", "sheet", [2], ["Flip the oval"]]
         ])
-        // rects in the top-left frame: the first note's baseline sits 92 pt below the top edge
         const first = findings[0]?.notes[0]
         expect(first?.rect.xMin).toBeCloseTo(72, 0)
         expect(first?.rect.yMax).toBeGreaterThan(84)
@@ -816,7 +789,6 @@ describe("beep drawings review", () => {
         const exists11 = yield* fs.exists(`${status.roundDir}/intake.json`)
         expect(exists11).toBe(true)
 
-        // the foreign page contains FIG. 3's stroke but is refused, then accepted by --figure
         const refused = yield* Effect.flip(
           review.ingest(
             ReviewIngestRequest.make({
@@ -1068,7 +1040,6 @@ describe("beep drawings review", () => {
         expect(refused.message).toContain("Rendering another set does not clear a round.")
         expect(refused.message).not.toContain("render a new set")
 
-        // the shaded twin: another PDF rendered from the spec the attorney marked up
         const twin = yield* Effect.flip(runDrawings(["statement", "--manifest", corpus.other.manifest]))
         expect(twin.message).toContain(`on sheet set ${sent}, rendered from this set's spec: A1-01@${sent}`)
         const foreign = yield* Effect.flip(runDrawings(["statement", "--manifest", corpus.foreign.manifest]))
@@ -1076,7 +1047,6 @@ describe("beep drawings review", () => {
         const logged14 = yield* logged
         expect(logged14).not.toContain("I approve design-figure sheet set")
 
-        // sign is guarded as well: an approval line printed earlier, or derived by hand, is not recorded
         const signed = yield* Effect.flip(
           runDrawings([
             "sign",
@@ -1102,7 +1072,6 @@ describe("beep drawings review", () => {
         const exists15 = yield* fs.exists(path.join(corpus.other.dir, "approval.json"))
         expect(exists15).toBe(false)
 
-        // declining every required finding clears the round for every set of the matter
         const dispositionsFile = path.join(corpus.matter, "dispositions-draft.json")
         yield* writeJsonFile(
           ReviewDispositions,
@@ -1118,11 +1087,9 @@ describe("beep drawings review", () => {
         const logged16 = yield* logged
         expect(logged16).toContain(`I approve design-figure sheet set ${corpus.other.hash} for filing.`)
 
-        // an explicit review directory with no rounds guards nothing
         const none = yield* review.guard(corpus.sent.manifest, O.some(corpus.inputs))
         expect([none.refusals, none.warnings]).toEqual([[], []])
 
-        // no review/ directory at or above the manifest: a warning, never silence
         const elsewhere = yield* fs.makeTempDirectoryScoped()
         const loose = path.join(elsewhere, "manifest.json")
         yield* fs.copyFile(corpus.sent.manifest, loose)
@@ -1152,7 +1119,6 @@ describe("beep drawings review", () => {
         const roundFile = path.join(opened.roundDir, "round.json")
         const inventoryFile = path.join(opened.roundDir, "inventory.json")
 
-        // marking every finding resolved by hand is caught by status, the guard, and the judge pack
         const resolved = A.map(findings, (finding) =>
           ReviewFinding.make({ ...finding, status: "resolved", disposition: O.some(specChange) })
         )
@@ -1171,7 +1137,6 @@ describe("beep drawings review", () => {
         )
         expect(judged.message).toContain("changed outside beep drawings review")
 
-        // a recorded file that went missing, and a file round.json records no hash for
         yield* fs.remove(inventoryFile)
         const missing = yield* Effect.flip(review.status(corpus.location))
         expect(missing.message).toContain("is missing, but round.json records sha256")
@@ -1180,7 +1145,6 @@ describe("beep drawings review", () => {
         const unrecorded = yield* Effect.flip(review.status(corpus.location))
         expect(unrecorded.message).toContain("round.json records no hash for it")
 
-        // once planned, dispositions.json is checked too; a draft before planning is not
         yield* seedIngested({ roundDir: opened.roundDir, round: ReviewRound.make(opened.round) })
         const dispositionsFile = path.join(opened.roundDir, "dispositions.json")
         const write = (entries: ReadonlyArray<DispositionEntry>) =>
@@ -1193,7 +1157,6 @@ describe("beep drawings review", () => {
         expect((yield* review.status(corpus.location)).round.status).toBe("ingested")
         yield* write([entry("A1-01", declined), entry("A1-02", declined), entry("A1-03", declined)])
         yield* review.plan(ReviewPlanRequest.make({ location: corpus.location, dispositionsPath: dispositionsFile }))
-        // re-planning from the round's own, edited dispositions.json is allowed
         yield* write([entry("A1-01", declined), entry("A1-02", specChange), entry("A1-03", declined)])
         const replanned = yield* review.plan(
           ReviewPlanRequest.make({ location: corpus.location, dispositionsPath: dispositionsFile })
@@ -1376,7 +1339,6 @@ describe("beep drawings review plan command", () => {
             deliveryPath: O.none()
           })
         )
-        // An ingested round with its intake, recorded the way ingest records it, without running poppler.
         const round = ReviewRound.make(opened.round)
         const intakeSha256 = yield* writeJsonFile(
           ReviewIntake,
@@ -1429,7 +1391,6 @@ describe("beep drawings review plan command", () => {
         expect(output).toContain(`review round 1: planned, sheet set ${corpus.sent.hash}`)
         expect(output).toContain("  Fig1.pdf page 1 → FIG. 1 (ink-coverage, coverage 1.000), 2 note(s)")
         expect(output).toContain("  Fig2.pdf page 1 → FIG. 2 (ink-coverage, coverage 1.000), 2 note(s)")
-        // a planned spec change stays open until a re-render answers it
         expect(output).toContain("  3 finding(s), 2 open required, 3 required in all")
         expect(output).toContain(
           `  A1-02@${Str.slice(0, 12)(corpus.sent.hash)} P1 declined all sheets: Margins: 1 in (all sheets) (×2)`

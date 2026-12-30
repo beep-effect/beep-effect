@@ -58,7 +58,6 @@ const failingTemplateListHandle = ChildProcessSpawner.makeHandle({
   stdout: Stream.empty,
   unref: Effect.succeed(Effect.void)
 })
-// `Git` is built over the failing spawner, so the kit's template listing reaches the failing handle (W7b).
 const TemplateListFailureLayer = CatalogUsageSourceLive.pipe(
   Layer.provide(Layer.fresh(Git.layer)),
   Layer.provide(
@@ -66,7 +65,6 @@ const TemplateListFailureLayer = CatalogUsageSourceLive.pipe(
       ChildProcessSpawner.ChildProcessSpawner,
       Effect.gen(function* () {
         const real = yield* ChildProcessSpawner.ChildProcessSpawner
-        // Own double: decorates the real platform spawner, failing only the generator-template listing.
         return ChildProcessSpawner.make((command) =>
           ChildProcess.isStandardCommand(command) &&
           command.command === "git" &&
@@ -79,7 +77,6 @@ const TemplateListFailureLayer = CatalogUsageSourceLive.pipe(
   ),
   Layer.provideMerge(NodeCommandTestLayer)
 )
-// A `Git` whose template listing never spawns (a kit failure without an exit code), every other listing real.
 const TemplateSpawnFailureLayer = CatalogUsageSourceLive.pipe(
   Layer.provide(
     Layer.effect(
@@ -449,7 +446,6 @@ describe("catalog usage", () => {
           const report = yield* runCatalogUsageCheck(repoRoot)
 
           expect(report.findings).toEqual([])
-          // The full checkout prunes nothing, so nothing is excused.
           expect(report.prunedConsumers).toEqual([])
           expect(report.catalogEntries).toBeGreaterThan(0)
         }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
@@ -474,7 +470,6 @@ describe("catalog usage", () => {
             },
             fixtureLockfile
           )
-          // @beep/replaced is live; the checkout replaced its manifest, which no longer names its entry.
           yield* writeJson(tmpDir, "packages/replaced/package.json", { name: "@beep/replaced" })
           const record = (name: string, dependency: string) => ({ name, dependencies: { [dependency]: "catalog:" } })
           yield* writeJson(tmpDir, "bun.lock", {

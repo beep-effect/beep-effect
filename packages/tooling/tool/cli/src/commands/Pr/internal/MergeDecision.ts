@@ -436,7 +436,6 @@ const names = (runs: ReadonlyArray<MergeGateCheckRun>): string =>
 
 const sameHead = (want: string, head: string): boolean => Str.startsWith(want)(head) || want === head
 
-// Cheap structural refusals, before any check is read.
 const structuralHolds = ({ read, options }: MergeGateInput): ReadonlyArray<O.Option<MergeGateHold>> => [
   holdWhen(
     !sameHead(options.wantSha, read.headSha),
@@ -474,9 +473,6 @@ const isRed = ({ conclusion, name }: MergeGateCheckRun): boolean =>
   name === GATE_CHECK ? conclusion !== "success" : !mergeGateGoodConclusion(conclusion)
 const isFinishedRed = (run: MergeGateCheckRun): boolean => !isPending(run) && isRed(run)
 
-// The check runs the gate counts: a required context's only in a suite the
-// base ruleset reads (none a newer run of the same workflow and event
-// replaced), every other check's wherever it reported.
 const countedRuns = (read: MergeGateRead, contexts: ReadonlyArray<string>): ReadonlyArray<MergeGateCheckRun> => {
   const counts = gateCountsCheck(read.workflowSuites, contexts)
   return A.filter(read.checkRuns, (run) => counts(run.name, run.checkSuiteId))
@@ -485,8 +481,6 @@ const countedRuns = (read: MergeGateRead, contexts: ReadonlyArray<string>): Read
 const verdictOf = (run: MergeGateCheckRun): HeadCheckVerdict =>
   isPending(run) ? "pending" : isRed(run) ? "red" : "green"
 
-// Required contexts with no run the ruleset reads, each judged by its newest
-// copy in a suite a newer run of the same workflow and event replaced.
 const hiddenOf = (read: MergeGateRead, contexts: ReadonlyArray<string>): ReadonlyArray<HiddenRequiredCheck> =>
   hiddenRequiredChecksOf({ requiredContexts: contexts, runs: read.checkRuns, suites: read.workflowSuites, verdictOf })
 
@@ -498,8 +492,6 @@ const hiddenIn = (
 const isHidden = (hidden: ReadonlyArray<HiddenRequiredCheck>, context: string): boolean =>
   A.some(hidden, (entry) => entry.context === context)
 
-// A hidden red holds as a red; a passing copy whose replacing run finished
-// needs a person; a copy or replacing run still going may yet report it.
 const hiddenHolds = (
   read: MergeGateRead,
   hidden: ReadonlyArray<HiddenRequiredCheck>
@@ -749,7 +741,6 @@ export const decideMergeGate = (input: MergeGateInput): MergeGateDecision => {
       headSha: read.headSha,
       commitTitle: read.squashCommitlint.message.header,
       commitMessage: read.squashCommitlint.message.body,
-      // Every hold above is None here, so the ruleset and window steps succeeded.
       windowAgeSeconds: Result.getOrThrow(window),
       tolerated: A.filter(options.tolerate, (tolerance) => HashMap.has(live, tolerance.check))
     })

@@ -10,7 +10,6 @@ import * as ChildProcess from "effect/process/ChildProcess"
 
 import { it } from "@beep/test-runner"
 
-// `beep ci prune-apt` through the slim entry the compiled CI binary is built from.
 const runPruneApt = Effect.fn("RetainedScriptAdaptersTest.runPruneApt")(function* (cwd: string, directory: string) {
   const path = yield* Path.Path
   const entry = yield* path.fromFileUrl(
@@ -71,8 +70,6 @@ const cloudDownloadScenarios = [
   {
     signal: "TERM",
     phase: "exit-cleanup",
-    // Node is awaited after a Bun failure; the optional op worker is what is
-    // still in flight when cleanup starts.
     worker: "op",
     exitCode: 143,
     name: "TERM at failed-download cleanup entry"
@@ -126,8 +123,6 @@ const prepareCloudDownloadFixture = Effect.fn("RetainedScriptAdaptersTest.prepar
   if (scenario.phase === "cleanup" || scenario.phase === "exit-cleanup") {
     const bootstrapPath = path.join(root, "scripts/cloud/bootstrap.sh")
     const bootstrap = yield* fs.readFileString(bootstrapPath)
-    // Deliver the next signal at the copied function's entry, before its
-    // first mask. The marker prevents a recursive cleanup from reinjecting.
     yield* fs.writeFileString(
       bootstrapPath,
       Str.replace(
@@ -140,10 +135,6 @@ const prepareCloudDownloadFixture = Effect.fn("RetainedScriptAdaptersTest.prepar
       )(bootstrap)
     )
   }
-  // Deliver signals only after the selected fake child is running. A DEBUG
-  // hook covers the gap between launch and PID registration without sleeps.
-  // Expiry cases deliver GNU timeout's ALRM event after child readiness,
-  // avoiding a deadline that expires before a loaded runner starts the child.
   const bashEnv = path.join(root, "bash-env")
   yield* fs.writeFileString(
     bashEnv,
@@ -316,7 +307,6 @@ const holdStaleCloudRuns = Effect.fn("RetainedScriptAdaptersTest.holdStaleCloudR
     ["--exclusive", path.join(cache, "run.active/.lock"), "sh", "-c", "printf 'locked\\n'; sleep 30"],
     { stdin: "ignore", stdout: "pipe", stderr: "ignore" }
   )
-  // The child prints only after acquiring the lock, before bootstrap sweeps.
   yield* Stream.runHead(owner.stdout)
 })
 
@@ -368,8 +358,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("retained install and pr
           stdout: "pipe",
           stderr: "pipe"
         })
-        // Finalizers run in reverse acquisition order: release the fixture worker
-        // before the child-process finalizer runs on an interrupted test.
         yield* Effect.addFinalizer(() => fs.writeFileString(path.join(root, "release-workers"), "").pipe(Effect.orDie))
         const [exitCode, stderr] = yield* Effect.all(
           [handle.exitCode, handle.stderr.pipe(Stream.decodeText, Stream.mkString), Stream.runDrain(handle.stdout)],

@@ -163,7 +163,6 @@ export const PoolName = LiteralKit(["heavy", "overflow"]).pipe(
  */
 export type PoolName = typeof PoolName.Type
 
-// An IPv4 CIDR read as its first address (an unsigned 32-bit integer) and its address count.
 const cidrPattern = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})\/(\d{1,2})$/u
 
 const readCidr = (cidr: string): O.Option<{ readonly first: number; readonly size: number; readonly prefix: number }> =>
@@ -174,7 +173,6 @@ const readCidr = (cidr: string): O.Option<{ readonly first: number; readonly siz
     return A.every(octets, (octet) => octet <= 255) ? O.some({ first, size: 2 ** (32 - prefix), prefix }) : O.none()
   })
 
-// AWS accepts VPC and subnet blocks from /16 to /28; the block must start on its own boundary.
 const isAwsCidr = (cidr: string): boolean =>
   O.exists(readCidr(cidr), (block) => block.prefix >= 16 && block.prefix <= 28 && block.first % block.size === 0)
 
@@ -198,8 +196,6 @@ const apart = (left: string, right: string): boolean =>
     ([a, b]) => a.first + a.size <= b.first || b.first + b.size <= a.first
   )
 
-// The private ranges of RFC 1918. AWS reserves or refuses parts of the rest for a VPC (169.254.0.0/16 link-local,
-// 224.0.0.0/4 multicast, 0.0.0.0/8, 127.0.0.0/8), and the fleet needs no public block, so a VPC block must lie in one.
 const privateRanges = ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"]
 
 const isPrivateBlock = (cidr: string): boolean => A.some(privateRanges, (range) => contains(range)(cidr))
@@ -207,7 +203,6 @@ const isPrivateBlock = (cidr: string): boolean => A.some(privateRanges, (range) 
 const disjoint = (blocks: ReadonlyArray<string>): boolean =>
   A.every(blocks, (cidr, index) => A.every(A.drop(blocks, index + 1), (other) => apart(cidr, other)))
 
-// The retention periods CloudWatch Logs PutRetentionPolicy accepts.
 const FlowLogRetentionDays = S.Literals([
   1, 3, 5, 7, 14, 30, 60, 90, 120, 150, 180, 365, 400, 545, 731, 1096, 1827, 2192, 2557, 2922, 3288, 3653
 ])
@@ -293,7 +288,6 @@ export class NetworkSettings extends S.Opaque<NetworkSettings, { readonly brand:
       S.makeFilter((network) => isPrivateBlock(network.vpcCidr), {
         message: "The VPC block must lie in an RFC 1918 private range (10/8, 172.16/12 or 192.168/16)"
       }),
-      // One CreateFleet request takes at most one subnet per Availability Zone, and scale-up passes every subnet.
       S.makeFilter(
         (network) =>
           A.length(A.dedupe(A.map(network.subnets, (subnet) => subnet.availabilityZone))) === A.length(network.subnets),
@@ -337,7 +331,6 @@ export class ImageSettings extends S.Opaque<ImageSettings, { readonly brand: uni
     amiId: S.String.check(S.isPattern(/^ami-[0-9a-f]{8,17}$/u)),
     rootDeviceName: S.String.check(S.isPattern(/^\/dev\/[a-z0-9]+$/u)),
     rootVolumeGb: S.Int.check(S.isBetween({ minimum: 30, maximum: 1000 })),
-    // The post-install grants its IMDS helper to `ec2-user` only (RunnerBootstrap), so no other run-as user is accepted.
     runAs: S.tag("ec2-user")
   }).pipe($I.annoteSchema("ImageSettings", { description: "AMI, root device and run-as user of every runner." }))
 ) {}
@@ -454,9 +447,6 @@ const SpotBudgetFields = S.Struct({
   repositoryAllowList: S.Array(S.String)
 })
 
-// Scale-up caps each pool per runner owner (`ScaleUp.program` counts runners by environment and owner), and it
-// derives the owner as `ownerOf` does: the organization for Org runners, `owner/repo` for Repo runners, compared
-// exactly. The worst case is the pools' caps times the distinct owners the allow list admits (at least one).
 const ownerOf = (runnerType: RunnerType, repository: string): string =>
   runnerType === "Org" ? A.headNonEmpty(Str.split("/")(repository)) : repository
 
@@ -529,7 +519,6 @@ export class CiRunnersConfig extends S.Opaque<CiRunnersConfig, { readonly brand:
       S.makeFilter((config) => spotVcpuCommitted(config) <= config.spotQuotaVcpu, {
         message: "The pools' worst-case Spot vCPU plus the live-fleet reserve exceeds the Spot vCPU quota"
       }),
-      // Each slot names its own pool: two pools under one name would share resource ids and ghr:environment.
       S.makeFilter(
         (config) => config.heavy.name === PoolName.Enum.heavy && config.overflow.name === PoolName.Enum.overflow,
         { message: "The heavy slot must hold the heavy pool and the overflow slot the overflow pool" }

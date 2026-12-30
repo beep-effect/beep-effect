@@ -4,10 +4,6 @@ import * as Order from "effect/Order"
 import { CoverageReaderSource, CoverageScopeOwner } from "@beep/repo-cli/test/Quality"
 import { A, Str } from "@beep/utils"
 
-// Fixture workspaces for the scanned coverage owner rows (hosted-setup-tax TURB-01): one package
-// per row owner, whose test tree reads exactly the reader paths its rows give it. Test-tree reads
-// add no dependents, so the reader scan over these sources equals the rows.
-
 type OwnerRow = readonly [readerPath: string, ownerPattern: string, packageName: string]
 
 /** Fixture directory of a row owner: `@beep/repo-cli` lives at `packages/repo-cli`. */

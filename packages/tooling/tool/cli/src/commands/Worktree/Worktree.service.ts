@@ -155,8 +155,6 @@ export class WorktreeMergedPullRequest extends S.Opaque<WorktreeMergedPullReques
 
 const decodeMergedPullRequest = S.decodeUnknownEffect(WorktreeMergedPullRequest)
 
-// The identity `gh pr list` spoke as: the operator's own `gh` login (`gh auth token`, which
-// also answers `GH_TOKEN`), so the REST reads see exactly the pull requests the CLI saw.
 const WORKTREE_GH_LOGIN_IDENTITY = GithubIdentity.make({
   kind: "gh-cli",
   tokenRef: O.none(),
@@ -310,8 +308,6 @@ const githubMergedAtHead = Effect.fn("WorktreeMergedPullRequestProbe.githubMerge
   branch: string,
   head: GitObjectId
 ): Effect.fn.Return<O.Option<PosInt>, never, SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner> {
-  // Any GitHub failure or undecodable payload answers none: an unavailable probe can only
-  // make the retirement more conservative, never fail it.
   const rows = yield* mergedPullRequestsForBranch(cwd, branch)
   return pipe(
     rows,
@@ -623,8 +619,6 @@ const preservationErrorAdapter = (
   onTruncated: O.none()
 })
 
-// Folds one kit member's failure through the preservation adapter, so every migrated
-// probe keeps its step, its failure message and the affected path.
 const preservationFailure =
   (
     invocation: GitInvocation,
@@ -636,7 +630,6 @@ const preservationFailure =
   (error: GitKitError): WorktreePreservationError =>
     adaptGitKitError(error, invocation, preservationErrorAdapter(step, failMessage, path), onMalformed)
 
-// A pre-spawn refusal (`kind: "refused"`): for `updateRef`, a refname `check-ref-format` rejects.
 const isRefusal = (error: GitKitError): boolean => P.isTagged("GitCommandError")(error) && error.kind === "refused"
 
 const countCommits = Effect.fn("WorktreeRemovalService.countCommits")(function* (
@@ -669,8 +662,6 @@ const refExists = Effect.fn("WorktreeRemovalService.refExists")(function* (
   failMessage: string
 ): Effect.fn.Return<boolean, WorktreePreservationError, Git> {
   const git = yield* Git
-  // for-each-ref also lists refs nested under the pattern, so only an exact
-  // refname row proves that the ref itself exists.
   const entries = yield* git
     .forEachRef(targetPath, { patterns: [ref] })
     .pipe(Effect.mapError(preservationFailure(GitCommand.forEachRef([ref]), step, failMessage, targetPath)))
@@ -693,8 +684,6 @@ const resolveOriginDefaultBranch = Effect.fn("WorktreeRemovalService.resolveOrig
         )
       )
     )
-  // symbolic-ref still names the target of a dangling origin/HEAD, so only a branch
-  // whose remote-tracking ref exists counts; anything else falls back to `main`.
   const resolved = yield* O.match(named, {
     onNone: () => Effect.succeedNone,
     onSome: (name) =>
@@ -733,12 +722,6 @@ const judgePrunedUpstream = Effect.fn("WorktreeRemovalService.judgePrunedUpstrea
   base: O.Option<string>,
   baseCount: number
 ): Effect.fn.Return<WorktreeUpstreamVerdict, WorktreePreservationError, UpstreamProbeRequirements> {
-  // The pruned upstream can no longer be counted against, so the verdict records what
-  // proved the tip pushed instead. A tip already reachable from the remote default
-  // branch needs no further evidence; otherwise only a merged pull request at exactly
-  // this head proves it. This evidence does not change the base-range count:
-  // a squash-merged tip still gets an archive ref when its commits are absent
-  // from the default branch, whether the verdict is merged or unverified.
   if (O.isSome(base) && baseCount === 0) {
     return { _tag: "ancestor-of-base", base: base.value }
   }
@@ -778,9 +761,6 @@ const inspectUpstreamState = Effect.fn("WorktreeRemovalService.inspectUpstreamSt
         return UPSTREAM_UNSET
       }
       const ref = upstream.value
-      // Branch configuration keeps naming the upstream after `git fetch --prune`
-      // drops the remote-tracking ref of a merged branch, so `<ref>..HEAD` would
-      // be unresolvable; report it pruned instead of failing the inspection.
       const resolves = yield* refExists(
         targetPath,
         ref,
@@ -821,7 +801,6 @@ const inspectUnpushed = Effect.fn("WorktreeRemovalService.inspectUnpushed")(func
   const upstream = yield* inspectUpstreamState(targetPath, branch, (branchName) =>
     judgePrunedUpstream(targetPath, branchName, base, baseCount)
   )
-  // A pruned upstream leaves nothing to count, so the default-branch range answers for it.
   const upstreamCount = yield* WorktreeUpstreamState.match(upstream, {
     unset: () => Effect.succeed(S.Natural.make(0)),
     pruned: () => Effect.succeed(baseCount),
@@ -970,9 +949,6 @@ const listBeepMaterialEntries = Effect.fn("WorktreeRemovalService.listBeepMateri
   return A.sort(A.filter(entries, isRetainedCheckoutResidueName), Str.Order)
 })
 
-// Entries larger than this are copied and verified rather than renamed, so the
-// fenced source stays intact until the copy is proven; a rename is used only on
-// the same filesystem as the residue root.
 const MATERIAL_RENAME_CAP_ENV = "BEEP_WORKTREE_MATERIAL_RENAME_CAP_BYTES"
 const DEFAULT_MATERIAL_RENAME_CAP_BYTES = 64 * 1024 * 1024
 
@@ -985,9 +961,6 @@ type MaterialTree = {
 const materialError = (step: "preserve-beep-material" | "restore-beep-material", message: string, path: string) =>
   Effect.mapError((cause: unknown) => WorktreePreservationError.new(step, message, { cause, path }))
 
-// The tree digest is the SHA-256 of one sorted line per path: its kind, plus a
-// file's size and content SHA-256 or a link's target. `readLink` succeeds only on
-// symbolic links, so they are recorded as links and never followed.
 const describeMaterialTree = Effect.fn("WorktreeRemovalService.describeMaterialTree")(function* (
   step: "preserve-beep-material" | "restore-beep-material",
   root: string
@@ -1042,9 +1015,6 @@ const describeMaterialTree = Effect.fn("WorktreeRemovalService.describeMaterialT
   }
 })
 
-// A copy that keeps every symbolic link verbatim: the platform's recursive copy
-// rewrites a relative link as an absolute one, which would point a restored lane
-// back into the archive. A special file (socket, FIFO, device) is refused.
 const copyMaterialTree: (
   step: "preserve-beep-material" | "restore-beep-material",
   source: string,
@@ -1077,9 +1047,6 @@ const copyMaterialTree: (
 const sameMaterialTree = (left: MaterialTree, right: MaterialTree): boolean =>
   left.files === right.files && left.bytes === right.bytes && Str.Equivalence(left.digest, right.digest)
 
-// Move one entry with proof: describe the source, rename it when it is within the
-// cap and on the destination's filesystem, otherwise copy it, then describe the
-// destination and refuse unless the two trees are identical.
 const transferMaterialEntry = Effect.fn("WorktreeRemovalService.transferMaterialEntry")(function* (
   step: "preserve-beep-material" | "restore-beep-material",
   source: string,
@@ -1095,8 +1062,6 @@ const transferMaterialEntry = Effect.fn("WorktreeRemovalService.transferMaterial
   const fs = yield* FileSystem.FileSystem
   const path = yield* Path.Path
   const before = yield* describeMaterialTree(step, source)
-  // The entry's own directory, not the entry: `stat` follows a symbolic link, and the
-  // link (which is what a rename moves) lives on its parent's filesystem.
   const sourceParent = path.dirname(source)
   const sourceDevice = yield* fs
     .stat(sourceParent)
@@ -1170,8 +1135,6 @@ const preserveBeepMaterial = Effect.fn("WorktreeRemovalService.preserveBeepMater
               Effect.gen(function* () {
                 const source = path.join(plan.materialRoot, name)
                 const destination = path.join(targetPath, ".beep", name)
-                // This is the lane's newest data, even if a writer changed it after
-                // the move. Return it without requiring the pre-move digest.
                 yield* fs
                   .rename(source, destination)
                   .pipe(
@@ -1273,7 +1236,6 @@ export const restoreBeepMaterial = Effect.fn("WorktreeRemovalService.restoreBeep
     }),
     { concurrency: 1, discard: true }
   )
-  // Every source and destination passes preflight before the first transfer.
   yield* Effect.forEach(
     manifest.materialEntries,
     (entry) =>
@@ -1338,8 +1300,6 @@ const preserveResidue = Effect.fn("WorktreeRemovalService.preserveResidue")(func
 
   const git = yield* Git
   const archiveInvocation = GitCommand.updateRef(plan.archiveRef, { create: head })
-  // `updateRef` runs `check-ref-format` first and refuses an invalid name before writing;
-  // the refusal keeps its own message, and a create that loses the race keeps the other.
   yield* git
     .updateRef(request.mainCheckout, plan.archiveRef, { create: head })
     .pipe(
@@ -1383,8 +1343,6 @@ const preserveResidue = Effect.fn("WorktreeRemovalService.preserveResidue")(func
       Effect.Effect<void, WorktreePreservationError, FileSystem.FileSystem | Path.Path | SecureRandom.SecureRandom>
     >
   >([])
-  // The journal is independent of manifest.json: a failed capture or manifest write
-  // restores every renamed entry before restoreFencedCheckout puts the lane back.
   return yield* Effect.gen(function* () {
     const preservedMaterial = yield* preserveBeepMaterial(request.targetPath, plan, materialEntries, rollback)
 
@@ -1429,8 +1387,6 @@ const preserveResidue = Effect.fn("WorktreeRemovalService.preserveResidue")(func
             .remove(plan.manifestPath, { force: true })
             .pipe(materialError("preserve-beep-material", "Could not remove the failed manifest.", plan.manifestPath))
         ]
-        // Failed moves remain recoverable in materialRoot. Only copied entries
-        // remain when every journal step succeeded; their originals never moved.
         if (A.every(restored, Exit.isSuccess)) {
           cleanup.push(
             fs
@@ -1471,10 +1427,6 @@ const removalFenceRefusal = (request: WorktreeRemovalRequest) => () =>
     path: request.targetPath
   })
 
-// A lane sits directly under one of its clone's worktree roots: the sibling
-// `-worktrees` directory, the Claude Code nested root, the T3 Code root, or a
-// root the fleet roots registry lists. A root only says where a lane may sit;
-// registration and the Git common directory decide whether it is one.
 const rootedRemovalCandidates = Effect.fnUntraced(function* (request: WorktreeRemovalRequest) {
   const path = yield* Path.Path
   const target = path.resolve(request.targetPath)
@@ -1489,8 +1441,6 @@ const rootedRemovalCandidates = Effect.fnUntraced(function* (request: WorktreeRe
   return candidates
 })
 
-// The real target must still be `<root>/<name>` for one admitting root once
-// symbolic links resolve. Returns the canonical target.
 const canonicalRootedTarget = Effect.fnUntraced(function* (
   request: WorktreeRemovalRequest,
   candidates: ReadonlyArray<{ readonly root: WorktreeRemovalRoot }>
@@ -1510,10 +1460,6 @@ const canonicalRootedTarget = Effect.fnUntraced(function* (
   return canonicalTarget
 })
 
-// The target must share the clone's Git common directory and never be the
-// primary checkout: that one is registered and shares the common directory, and
-// a root that happens to hold it (a fleet root over the projects directory)
-// must not make the clone itself removable.
 const assertSameCommonDirectory = Effect.fnUntraced(function* (
   request: WorktreeRemovalRequest,
   canonicalTarget: string
@@ -1637,8 +1583,6 @@ const assertNoDirtySubmodules = Effect.fn("WorktreeRemovalService.assertNoDirtyS
         )
       )
     )
-  // `--quiet` keeps git's own `Entering '<path>'` lines off stdout, where the NUL
-  // parse below would read them as a dirty submodule.
   const patient = yield* patientGit
   const dirtySubmoduleOutput = yield* patient
     .submoduleForeach(request.targetPath, DIRTY_SUBMODULE_SCRIPT, { recursive: true, quiet: true })
@@ -1675,9 +1619,6 @@ const inspectArchiveHead = Effect.fn("WorktreeRemovalService.inspectArchiveHead"
 
 const RESIDUE_PATCH_OPTIONS = { base: "HEAD", binary: true } as const
 
-// The tracked patch was read unbounded before W7. It now runs on its own instance with a
-// 512 MiB ceiling and the patient timeout: a larger patch fails the retirement closed
-// (kind `truncated`, the checkout stays), never a silently partial residue.
 const RESIDUE_PATCH_GIT_OPTIONS = GitOptions.make({
   maxOutputBytes: 512 * 1024 * 1024,
   timeout: PATIENT_GIT_OPTIONS.timeout
@@ -1747,8 +1688,6 @@ const planArchiveRemoval = Effect.fn("WorktreeRemovalService.planArchiveRemoval"
 ): Effect.fn.Return<ArchiveRemovalPlan, WorktreePreservationError, WorktreeRemovalServiceRequirements> {
   const unpushedInspection = yield* inspectUnpushed(request.targetPath, request.branch)
   const reason = worktreeResidueReason(dirty, unpushedInspection.unpushed)
-  // Material alone is enough to preserve a residue root: a clean, merged lane
-  // still carries git-ignored `.beep` state its removal would delete.
   const materialEntries = yield* listBeepMaterialEntries(request.targetPath)
   const manifest = yield* preserveArchiveResidue(
     request,
@@ -1770,7 +1709,6 @@ const removeWorktree = Effect.fn("WorktreeRemovalService.removeWorktree")(functi
   FileSystem.FileSystem | Path.Path | SecureRandom.SecureRandom | ChildProcessSpawner.ChildProcessSpawner | Git
 > {
   yield* validateRemovalRequest(request)
-  // Removal deletes the whole checkout (node_modules included), so it gets the patient timeout.
   const patient = yield* patientGit
   yield* patient
     .worktreeRemove(request.mainCheckout, request.targetPath, { force: allowDirtyRemoval })
@@ -1998,11 +1936,6 @@ const MAX_REPORTED_HOLDERS = 8
 const DESKTOP_TERMINAL_SHELL_HINT =
   " A Claude Desktop Terminal panel shell is the shell behind a Code session's Terminal tab: the app starts it in the session folder even when the tab was never opened, and starts a new one there when it exits, so closing the tab does not free the checkout. Let its command finish (or stop it), run `cd ~` in that Terminal tab, then rerun."
 
-// `comm` is the kernel's short executable name: enough to tell an operator
-// which holder (a `zsh` terminal panel, a `node` editor helper) to close. A
-// Claude Desktop Terminal panel shell is named as such, because the operator
-// may never have opened that tab. `note` says what the fence knows about the
-// holder beyond its link family.
 const describeHolder = Effect.fnUntraced(function* (
   holder: ProcessAttachment,
   note: string
@@ -2039,14 +1972,6 @@ const describeAttachedProcesses = Effect.fnUntraced(function* (
   }
 })
 
-// The party asking for the retirement is the invoker's own chain (CLI, shell,
-// agent session) and, when the request carries a session marker, everything
-// that session spawned: a holder whose ancestry reaches the session pid is one
-// of its helpers, not a writer the archive could lose. The marker is proven
-// against /proc first (the entry immediately before the named session in the
-// nearest-first chain, toward index 0 and the invoker, must carry it), so init,
-// the desktop host, or a pid copied from elsewhere can
-// never widen the fence.
 const holdersOutsideInvoker = Effect.fnUntraced(function* (
   request: WorktreeRemovalRequest,
   attachments: ReadonlyArray<ProcessAttachment>
@@ -2070,11 +1995,6 @@ const holdersOutsideInvoker = Effect.fnUntraced(function* (
   return yield* Effect.filter(attachments, (holder) => Effect.map(isExempt(holder), Bool.not))
 })
 
-// The invoking session (its root process and everything running under it: the
-// CLI, its shell, the agent session, that session's MCP servers and tool
-// pipelines) is the party asking for the retirement, so a request that says so
-// exempts holders under a recognized session command. Without that proof,
-// only the invoking ancestry is exempt; terminal/worker siblings still block.
 const pidsOutsideInvokerSession = Effect.fnUntraced(function* (
   pids: ReadonlyArray<number>
 ): Effect.fn.Return<HashSet.HashSet<number>, never, FileSystem.FileSystem> {
@@ -2106,8 +2026,6 @@ const foreignHolderPids = (
   })
 }
 
-// pid -> context-switch count of each idle desktop Terminal panel shell a fence
-// scan set aside.
 type QuietShells = HashMap.HashMap<number, number>
 
 type FenceHolders = {
@@ -2115,8 +2033,6 @@ type FenceHolders = {
   readonly quietShells: QuietShells
 }
 
-// A process is an idle Claude Desktop Terminal panel shell standing in the
-// checkout only by cwd: any open descriptor inside it keeps the process a holder.
 const isIdleTerminalShell = (
   attachments: ReadonlyArray<ProcessAttachment>,
   pid: number
@@ -2128,12 +2044,6 @@ const isIdleTerminalShell = (
     ? Effect.map(desktopTerminalShellState(pid), O.exists(DesktopTerminalShellState.is.idle))
     : Effect.succeed(false)
 
-// Idle at two scans is not quiet between them: a builtin redirect such as
-// `echo x >> notes` runs inside the shell with no child and no foreground-group
-// change. A shell at its prompt is blocked in a read and makes no context
-// switch until something wakes it, so the first scan records the count and a
-// later scan sets the shell aside again only at the same count. A shell whose
-// count cannot be read is never set aside.
 const quietShellCount = Effect.fnUntraced(function* (
   attachments: ReadonlyArray<ProcessAttachment>,
   pid: number,
@@ -2156,16 +2066,6 @@ const quietShellCount = Effect.fnUntraced(function* (
 const isSelfRetirement = (request: WorktreeRemovalRequest): boolean =>
   O.exists(O.fromUndefinedOr(request.exemptInvoker), (exemption) => exemption.selfRetirement)
 
-// The desktop app starts a Terminal-panel login shell in each Code session's
-// folder whether or not the panel is ever opened, and starts a new one there
-// when it exits, so a session retiring its own lane always finds one standing
-// in it that the operator cannot see. At its prompt it writes nothing, so a
-// self-retirement (the invoker started inside the lane it retires) leaves an
-// idle one in place and removes the lane under it; its cwd becomes a deleted
-// directory until the operator runs `cd`. One running a command, one that woke
-// between scans, an editor, or another session still refuses. Any other
-// request, including a `--lane` retirement of some other session's lane, keeps
-// every holder blocking.
 const setAsideIdleTerminalShells = Effect.fnUntraced(function* (
   request: WorktreeRemovalRequest,
   holders: ReadonlyArray<ProcessAttachment>,
@@ -2191,15 +2091,6 @@ const setAsideIdleTerminalShells = Effect.fnUntraced(function* (
   }
 })
 
-// An inotify watch is a subscription to events, not a handle: nothing can be
-// written through it, so a holder whose only hold on the fenced copy is a
-// watch on its root (an editor's file watcher, such as WebStorm's
-// fsnotifier) is `watching`, named in the receipt rather than refused. The
-// fence's own rename makes such a watcher walk the moved tree again, opening
-// each directory in turn to add its watch. A directory descriptor is a handle
-// (`openat` creates through it), so that walk is waited out, never exempted:
-// a watcher whose other holds are all directory descriptors is `walking`, and
-// any other hold (a cwd, an open file) leaves a process `holding`.
 const FenceHolderStanding = LiteralKit(["watching", "walking", "holding"]).pipe(
   $I.annoteSchema("FenceHolderStanding", {
     description:
@@ -2219,7 +2110,6 @@ const isDirectoryTarget = Effect.fnUntraced(function* (
   return O.exists(info, (stat) => stat.type === "Directory")
 })
 
-// The standing of one process, from every attachment the scan found for it.
 const holderStanding = Effect.fnUntraced(function* (
   attachments: ReadonlyArray<ProcessAttachment>
 ): Effect.fn.Return<FenceHolderStanding, never, FileSystem.FileSystem> {
@@ -2312,9 +2202,6 @@ const scanFence = Effect.fnUntraced(function* (
       message: `Refusing to retire ${request.targetPath}: the processes attached to it could not be enumerated, so the archive cannot be proven complete.`
     })
   }
-  // A shell can write after capture and then leave the fenced directory (or
-  // exit) before this scan. It is no longer an attachment, but its earlier
-  // exemption still needs to be revalidated before the copy is removed.
   if (O.isSome(earlier)) {
     const table = yield* ProcessTable
     for (const [pid, before] of HashMap.toEntries(earlier.value)) {
@@ -2360,8 +2247,6 @@ const assertQuiescentFence = Effect.fnUntraced(function* (
   earlier: O.Option<QuietShells>
 ): Effect.fn.Return<FenceQuiescence, WorktreeCommandError, FileSystem.FileSystem> {
   const policy = yield* WorktreeFenceSettle
-  // Once capture has finished, any observed walker may have written uncaptured
-  // bytes. Preserve that observation instead of waiting for its handles to close.
   const scan = yield* O.isSome(earlier)
     ? scanFence(request, fencedPath, earlier)
     : settleFence(request, fencedPath, earlier, policy, policy.attempts)
@@ -2396,16 +2281,6 @@ const fencedArchivePlan = Effect.fn("WorktreeRemovalService.fencedArchivePlan")(
   WorktreeCommandError | WorktreePreservationError,
   WorktreeRemovalServiceRequirements
 > {
-  // The fence froze the writer set: nothing reaches the retiring tree by path any
-  // more, so the processes attached to it now — by cwd or an open descriptor — are
-  // exactly the ones able to write after the residue below is captured. The archive
-  // is complete only if that set is empty, so any holder refuses the retirement (the
-  // caller renames the checkout back) instead of racing its writes to the deletion.
-  // The one exception is an idle desktop Terminal panel shell on a self-retirement:
-  // at its prompt it writes nothing (see `setAsideIdleTerminalShells`), and the
-  // rescan after capture holds it to the context-switch count recorded here.
-  // An inotify watcher holds no handle at all, so it never blocks; its walk of
-  // the renamed tree, which does open directories, is waited out (`settleFence`).
   const { quietShells } = yield* assertQuiescentFence(request, fenced.targetPath, O.none())
   yield* assertRegistrationSurvivedFence(request, adminDir)
   const changes = yield* inspectRemovalChanges(
@@ -2413,18 +2288,12 @@ const fencedArchivePlan = Effect.fn("WorktreeRemovalService.fencedArchivePlan")(
     preservationErrorAdapter("inspect-residue", `Failed to inspect ${fenced.targetPath}.`, fenced.targetPath)
   )
   const head = yield* inspectArchiveHead(fenced)
-  // Authority is re-tied to the state actually being archived: the fenced HEAD must
-  // still be the object id the caller's decision was made under.
+  // hazard: a commit made before the rename can invalidate the head authorized for removal.
   yield* assertAuthorizedHead(request, head)
   const plan = yield* planArchiveRemoval(fenced, head, A.isReadonlyArrayNonEmpty(changes))
   return { ...plan, head, quietShells }
 })
 
-// A writer that reopens the lane by path, such as a detached job appending its log
-// under `.beep/`, can recreate the original path while the fence holds the checkout
-// aside. A plain rename back onto that path then fails and strands the checkout at
-// its fenced name (#2130). The late writes are moved aside and named instead, so the
-// checkout and its git link are back where they were and a rerun can finish.
 const restoreFencedCheckout = Effect.fn("WorktreeRemovalService.restoreFencedCheckout")(function* (
   targetPath: string,
   retirePath: string,
@@ -2453,18 +2322,9 @@ const removeArchivedWorktree = Effect.fn("WorktreeRemovalService.removeArchivedW
   const fs = yield* FileSystem.FileSystem
   yield* assertNoDirtySubmodules(request)
   const preFenceHead = yield* inspectArchiveHead(request)
-  // Fail fast before mutating anything when the checkout already advanced past the
-  // caller's authority; the binding check runs again inside the fence below.
   yield* assertAuthorizedHead(request, preFenceHead)
-  // Validate the residue root against the ORIGINAL path before fencing: the fenced
-  // copy carries a different name, so the containment refusal below would no longer
-  // recognize a root configured inside the retiring worktree.
+  // hazard: after the rename a residue root inside the checkout would pass the containment check.
   yield* residueBaseRoot(request.targetPath)
-  // ATOMIC FENCE: rename the checkout aside before capturing anything. After this
-  // instant no new file can appear under the original path, while writers holding the
-  // directory as cwd or via open descriptors follow the inode into the fenced copy.
-  // The fenced copy is captured only once no such holder remains (below), and its
-  // quiescence is re-verified after capture before the destructive removal.
   const now6 = yield* DateTime.now
   const stamp = DateTime.toEpochMillis(now6)
   const retirePath = `${request.targetPath}.retiring-${stamp}`
@@ -2508,8 +2368,7 @@ const removeArchivedWorktree = Effect.fn("WorktreeRemovalService.removeArchivedW
   const fenced = WorktreeRemovalRequest.make({ ...request, targetPath: retirePath })
   const planned = yield* Effect.exit(fencedArchivePlan(request, fenced, adminDir))
   if (Exit.isFailure(planned)) {
-    // A refusal inside the fence restores the checkout exactly where it was; a failed
-    // restore must name the fenced path loudly so nothing is presumed lost.
+    // hazard: a writer may have recreated the original path while the checkout was fenced.
     const lateWrites = yield* restoreFencedCheckout(request.targetPath, retirePath, stamp)
     const released = yield* Effect.exit(releaseOwnedFenceLock(request, ownedLock))
     const refusal = Exit.isFailure(released) ? Cause.combine(planned.cause, released.cause) : planned.cause
@@ -2529,13 +2388,6 @@ const removeArchivedWorktree = Effect.fn("WorktreeRemovalService.removeArchivedW
     })
   }
   const { reason, manifest, head, unpushedInspection, quietShells } = planned.value
-  // Re-verify quiescence after capture and before the destructive remove. A scan is a
-  // one-time observation, so a same-uid process could have attached to the fenced copy
-  // during the capture phase (git status, patch, file copy) — the longest part of the
-  // window. If one did, its later writes are not in the archive, so the fenced copy is
-  // PRESERVED (named) instead of deleted, turning a would-be silent loss into a
-  // recoverable directory. Only the tiny gap between this scan and the remove itself
-  // stays open, which no one-time check on a POSIX tree can close.
   const reQuiescent = yield* Effect.result(assertQuiescentFence(request, retirePath, O.some(quietShells)))
   if (Result.isFailure(reQuiescent)) {
     yield* releaseOwnedFenceLock(request, ownedLock)
@@ -2553,9 +2405,6 @@ const removeArchivedWorktree = Effect.fn("WorktreeRemovalService.removeArchivedW
   )
   yield* liftRegisteredLock(request)
   yield* pruneWorktreeMetadata(request.mainCheckout)
-  // New commits can never be orphaned by any of the above: directory removal leaves
-  // the shared object store intact, and the branch ref falls only to this
-  // compare-and-swap on the archived head.
   const branchDeleted = yield* deleteArchivedBranch(request, head)
   const argument1 = O.some(unpushedInspection)
   const argument2 = A.sort(reQuiescent.success.quietShells.pipe(HashMap.keys, A.fromIterable), N.Order)

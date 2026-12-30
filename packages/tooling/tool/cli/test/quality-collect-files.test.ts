@@ -9,8 +9,6 @@ import * as PlatformError from "effect/PlatformError"
 import { collectFiles } from "@beep/repo-cli/test/Quality"
 import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem"
 
-// Lists one entry that no longer exists by the time it is stat'ed: the shape of
-// a scoped temporary directory another test tears down mid-walk.
 const racingFileSystem = Layer.effect(
   FileSystem.FileSystem,
   Effect.map(FileSystem.FileSystem, (fs) => ({

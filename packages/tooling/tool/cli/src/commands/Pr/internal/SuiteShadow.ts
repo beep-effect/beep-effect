@@ -372,7 +372,6 @@ const newerSuite: Order.Order<HeadWorkflowSuite> = Order.combine(
   Order.mapInput(Order.Number, (suite: HeadWorkflowSuite) => suite.runId)
 )
 
-// The newest run per (event, workflow file): the run whose suite the ruleset reads.
 const liveRunPerKey = (suites: ReadonlyArray<HeadWorkflowSuite>): HashMap.HashMap<string, HeadWorkflowSuite> =>
   A.reduce(suites, HashMap.empty<string, HeadWorkflowSuite>(), (live, suite) =>
     HashMap.set(
@@ -385,7 +384,6 @@ const liveRunPerKey = (suites: ReadonlyArray<HeadWorkflowSuite>): HashMap.HashMa
     )
   )
 
-// Every replaced suite, keyed by its id, to its own run and the live run that replaced it.
 const replacedSuites = (
   suites: ReadonlyArray<HeadWorkflowSuite>
 ): HashMap.HashMap<number, { readonly hiddenIn: HeadWorkflowSuite; readonly replacedBy: HeadWorkflowSuite }> => {
@@ -511,14 +509,11 @@ export const gateCountsCheck: {
   }
 )
 
-// The newest replaced suite first (its run's createdAt, then run id), then the newest attempt in it;
-// never check-run id across suites, since a re-run of an older run takes higher ids.
 const newerCopy: Order.Order<HiddenRequiredCheck> = Order.combine(
   Order.mapInput(newerSuite, (hidden: HiddenRequiredCheck) => hidden.hiddenIn),
   Order.mapInput(Order.Number, (hidden: HiddenRequiredCheck) => hidden.copy.id)
 )
 
-// A red copy is red whatever the replacing run does; a green one waits on a replacing run still going.
 const hiddenState = (copy: HeadSuiteCheck, replacedBy: HeadWorkflowSuite): HiddenRequiredState =>
   HeadCheckVerdict.match(copy.verdict, {
     red: (): HiddenRequiredState => "red",
@@ -526,7 +521,6 @@ const hiddenState = (copy: HeadSuiteCheck, replacedBy: HeadWorkflowSuite): Hidde
     green: (): HiddenRequiredState => (replacedBy.status === "completed" ? "shadowed" : "pending")
   })
 
-// One check run judged as a hidden copy of its context; none when the ruleset reads it.
 const hiddenCopy =
   (context: string, replaced: ReturnType<typeof replacedSuites>) =>
   (copy: HeadSuiteCheck): O.Option<HiddenRequiredCheck> =>
@@ -536,7 +530,6 @@ const hiddenCopy =
       )
     )
 
-// Any run the ruleset reads leaves the context to the gates; a context with no run at all is missing.
 const hiddenContext = (
   context: string,
   runs: ReadonlyArray<HeadSuiteCheck>,
@@ -700,7 +693,6 @@ const describeRun = (run: HeadWorkflowSuite): string =>
 
 const conclusionOf = (copy: HeadSuiteCheck): string => O.getOrElse(copy.conclusion, () => "none")
 
-// What the newest hidden copy did, as a verb phrase.
 const copyOutcome = (copy: HeadSuiteCheck): string =>
   HeadCheckVerdict.match(copy.verdict, {
     green: () => "passed",

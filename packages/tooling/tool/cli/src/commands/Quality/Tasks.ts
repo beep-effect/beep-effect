@@ -1389,8 +1389,6 @@ const isUnscopedInvocation = (args: ReadonlyArray<string>): boolean => A.isReado
 
 const isTurboPassthroughDelimiter = (arg: string): boolean => arg === "--"
 
-// Split turbo args at the `--` passthrough delimiter so injected turbo options
-// never leak into the child task argv (coverage steps forward Vitest args).
 const splitAtTurboPassthrough = (
   args: ReadonlyArray<string>
 ): readonly [ReadonlyArray<string>, ReadonlyArray<string>] =>
@@ -1569,10 +1567,6 @@ export const withoutUnusableRemoteCacheForTesting = withoutUnusableRemoteCache
  */
 export const turboSecretSessionStepForTesting = turboSecretSessionStep
 
-// Who reports the checkout `.env` health warning for a Turbo step that loads the local environment.
-// `step` probes and warns before the step, as every route except the bare lint sweep does. `route`
-// leaves both to the caller: `runRootLintTask` forks one shared probe as its sweep starts and warns
-// once when the sweep ends, so the probe's `op` calls never hold the first stage (perf plan P1).
 const TurboEnvironmentHealthReport = LiteralKit(["step", "route"])
 type TurboEnvironmentHealthReport = typeof TurboEnvironmentHealthReport.Type
 
@@ -2434,9 +2428,6 @@ const runGithubCheckWave = Effect.fn("QualityTasks.runGithubCheckWave")(function
       journaledCount += 1
     }
   })
-  // A lane blocked by an earlier lane of its wave starts only once that lane
-  // finished; the pool starts lanes in declaration order, so a waiting lane
-  // never holds the slot its blocker needs.
   const laneFinished = yield* Effect.forEach(wave.lanes, () => Deferred.make<void>(), { concurrency: 1 })
   const awaitBlockers = (lane: GithubCheckWaveLane, index: number) =>
     Effect.forEach(
@@ -2804,7 +2795,6 @@ const runStepGroup = Effect.fn("QualityTasks.runStepGroup")(function* (
   }
 
   yield* Console.log(`[beep-cli] ${label}: running ${A.length(steps)} step(s) with concurrency ${concurrency}`)
-  // Not point-free: `forEach` passes the index second, where it would land in `environmentHealth`.
   const resolvedSteps = yield* Effect.forEach(steps, (step) => withTurboSecretSession(step), { concurrency: 1 })
   yield* Effect.forEach(
     resolvedSteps,
@@ -3084,8 +3074,6 @@ const deprecatedApisTurboStep = (
 // decision: policy-cheap-tasks-partition
 const policyCheapTasks = ["lint:package-scripts", "lint:judge-rubric"]
 const policyMediumTasks = ["lint:circular", "lint:holds", "lint:tsconfig-overlay", "lint:package-test-typecheck"]
-// Index-only membership changes cannot drive native affected selection until
-// the complete discovery boundary is qualified, even with result caching off.
 const policyTrackedDiscoveryTasks = [
   "docs:links",
   "lint:private-home-paths",
@@ -3221,8 +3209,6 @@ const withPolicyCaptureTimeout =
 
 const policyStage = (...steps: A.NonEmptyReadonlyArray<QualityTaskStep>): LintPolicyStage => steps
 
-// The test lane's own Turbo task is `package-test-typecheck` (uncached by tripwire
-// ruling); the orchestrating command stays a repo-cli step.
 const testTsgoStep = (repoRoot: string): QualityTaskStep =>
   repoCliStep(repoRoot, "quality:test-tsgo", ["quality", "test-tsgo"])
 
@@ -3528,8 +3514,6 @@ export const rootLintPolicyStagesForTesting: {
   )
 )
 
-// Turbo's dry-run plan carries every task's input hash map (tens of MiB on this graph), so the
-// probe reads stdout under its own bound instead of the step output bound.
 const LINT_POLICY_TARGET_PROBE_BOUND = OutputBound.make({
   maxChars: 512 * 1024 * 1024,
   truncatedNotice: "\n[beep-cli] lint:policy:targets: dry-run plan truncated"
@@ -3683,8 +3667,6 @@ const rootLintStages = (
   ...rootLintPolicyStages(repoRoot, args, fix, docsConfig, plan)
 ]
 
-// An interrupted sweep has no reader for the environment-health warning, and joining the probe from
-// an uninterruptible finalizer would hold Ctrl-C until its `op` calls return.
 const isInterruptOnlyExit = <A, E>(exit: Exit.Exit<A, E>): boolean =>
   Exit.isFailure(exit) && Cause.hasInterruptsOnly(exit.cause)
 
@@ -3713,14 +3695,6 @@ const runRootLintTask = Effect.fn("QualityTasks.runRootLintTask")(function* (
     return
   }
 
-  // The `.env` health probe only prints a warning, yet inline it held the first Turbo step for a
-  // whole-file `op run` plus one isolated probe per reference (perf plan P1). The sweep owns it
-  // instead, and only when a step loads the local environment, the same condition under which a
-  // step would probe. One cached probe is forked as the sweep starts. Every stage resolves its
-  // sessions with `route`, so no step starts a second sweep while it is in flight (the EnvConfig
-  // memo is written only when a probe finishes). The warning prints once from `onExit`, because
-  // `runPolicyStages` fails a red sweep and a join placed after it would be skipped exactly when
-  // the operator reads the log.
   if (!A.some(A.flatten(stages), loadsLocalEnvironment)) {
     yield* runPolicyStages(stages, true)
     return
@@ -3859,8 +3833,6 @@ const coverageShardedSteps = (
   serial: boolean,
   plan: QualityConcurrencyPlan
 ): readonly [QualityTaskStep, ...ReadonlyArray<QualityTaskStep>] => {
-  // A shard count above the owner count leaves empty shards; an empty shard
-  // would hand turbo a filter-less `coverage` run over the whole workspace.
   const shards = pipe(
     planCoverageFullShards(packageNames, COVERAGE_FULL_SHARD_COUNT),
     A.filter((shard) => A.isReadonlyArrayNonEmpty(shard.packageNames))
@@ -3923,10 +3895,6 @@ const coverageSelectedShardedSteps = (
     plan
   )
 
-// Baseline writes and ratchet checks must use the same worker topology. Repo-cli
-// deliberately changes file parallelism in the weighted executor; falling back
-// to Turbo's local scheduling therefore produces a different per-file V8
-// coverage snapshot that the writer's own baseline cannot satisfy.
 const usesShardedCoverageExecutor = (_hosted: boolean, _writeBaseline: boolean): boolean => true
 
 const isWideSelectedCoverage = (options: CoverageTaskOptions): boolean =>

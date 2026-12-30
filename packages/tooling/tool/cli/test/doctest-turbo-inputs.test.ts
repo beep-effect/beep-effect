@@ -179,8 +179,6 @@ it.layer(PlatformLayer, { timeout: "30 seconds" })("doctest Turbo inputs", (it) 
         "packages/tooling/tool/cli/test/global-cleanup.ts",
         "packages/upstream/src/index.ts"
       ]
-      // A fixture package's own Vitest result cache lives under a nested `node_modules`;
-      // it is rewritten by every run and must never feed the doctest hash (audit G4).
       const unrelated = [
         "README.md",
         "packages/consumer/README.md",

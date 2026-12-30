@@ -29,8 +29,6 @@ import { it } from "@beep/test-runner"
 
 import { provideSpawner } from "./support/ScriptedProcess.ts"
 
-// The slim CI binary's command values, run in-process: the platform is real, every child
-// process is scripted, and the environment comes from a ConfigProvider instead of the host.
 const runCi = Command.runWith(ciBinaryCommand, { version: "0.0.0" })
 
 const withEnvironment = (environment: Readonly<Record<string, string>>) =>
@@ -158,7 +156,6 @@ it.layer(Layer.mergeAll(NodeServices.layer, Digest.layerWebCrypto), { timeout: "
         const fs = yield* FileSystem.FileSystem
         const path = yield* Path.Path
         const temp = yield* fs.makeTempDirectoryScoped({ prefix: "ci-binary-lane-" })
-        // No /proc snapshot under the fixture root: measurement is unavailable, the lane still runs.
         const environment = withEnvironment({ BEEP_CI_PROC_ROOT: path.join(temp, "proc"), RUNNER_TEMP: temp })
         const passing = ScriptedSpawner.make(() => ({ exit: 0 }))
         yield* runCi(["ci", "runner-resources", "check", "true"]).pipe(environment, provideSpawner(passing))
@@ -200,7 +197,6 @@ it.layer(Layer.mergeAll(NodeServices.layer, Digest.layerWebCrypto), { timeout: "
         const root = yield* findRepoRoot()
         const dist = yield* fs.makeTempDirectoryScoped({ prefix: "ci-binary-compile-" })
         const outfile = path.join(dist, "bin", "beep")
-        // The scripted `bun build` leaves the executable a previous build wrote in place.
         yield* fs.makeDirectory(path.dirname(outfile), { recursive: true })
         yield* fs.writeFileString(outfile, "compiled executable\n")
         const expected = yield* digest
@@ -252,7 +248,6 @@ it.layer(Layer.mergeAll(NodeServices.layer, Digest.layerWebCrypto), { timeout: "
           message: "bun build --compile exited 2.",
           exitCode: 1
         })
-        // A build that exits 0 without writing the executable fails on the read, wrapped once.
         const silent = ScriptedSpawner.make(() => ({ exit: 0 }))
         const unreadable = yield* compileCiBinary(outfile, "bun-linux-x64").pipe(provideSpawner(silent), Effect.flip)
         expect(unreadable._tag).toBe("CiCommandError")

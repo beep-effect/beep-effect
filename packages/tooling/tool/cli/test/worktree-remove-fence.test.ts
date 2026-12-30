@@ -46,13 +46,7 @@ import { it, provideScopedLayer } from "@beep/test-runner"
 
 import { spawnInotifyWatcher } from "./support/InotifyWatcher.ts"
 
-// `Git` rides beside the platform services: repo-cli's typed git readers take it from the context (W1a).
 const gitLayer = Git.layer.pipe(Layer.provide(NodeServices.layer))
-
-// The same fence `yeet sweep --retire` runs behind, reached through
-// `worktree remove --archive --delete-branch`: the invoker's ancestry and its
-// proven session are exempt, an idle desktop Terminal panel shell is set aside
-// only when the command starts inside the lane, and every other holder refuses.
 
 const platformLayer = Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer)
 const testLayer = Layer.mergeAll(
@@ -88,8 +82,6 @@ const runGitText = Effect.fn("WorktreeRemoveFenceTest.runGitText")(function* (
   return Str.trim(output)
 })
 
-// The `process.cwd` override the command resolves its clone from, as the
-// nested-removal test installs it; the OS-level cwd is a separate matter.
 const withCwd = <A, E, R>(cwd: string, effect: Effect.Effect<A, E, R>) =>
   Effect.acquireUseRelease(
     Effect.sync(() => {
@@ -104,9 +96,6 @@ const withCwd = <A, E, R>(cwd: string, effect: Effect.Effect<A, E, R>) =>
       })
   )
 
-// The real working directory: the archive fence reads `/proc`, so only the
-// OS-level cwd counts for it, and the command moves it when it starts inside
-// the lane it removes.
 const withRealCwd = <A, E, R>(cwd: string, effect: Effect.Effect<A, E, R>) =>
   Effect.acquireUseRelease(
     Effect.sync(() => {
@@ -141,16 +130,11 @@ const captureOutput = Effect.fnUntraced(function* <A, E, R>(effect: Effect.Effec
 const failureMessage = (error: unknown): string =>
   P.hasProperty(error, "message") && P.isString(error.message) ? error.message : String(error)
 
-// A clone with a nested Claude Code lane whose only commit is already on
-// origin/main, so archive mode finds nothing to preserve and deletes the branch.
 const withScratchRepo = Effect.fnUntraced(function* <A, E, R>(
   use: (fixture: { repoRoot: string; lane: string; env: Record<string, string> }) => Effect.Effect<A, E, R>
 ) {
   const fs = yield* FileSystem.FileSystem
   const path = yield* Path.Path
-  // The command moves its own cwd into the clone while removing the lane it
-  // stands in, and that clone is this scratch tree; put the process back
-  // before the tree is deleted so the next test does not inherit a vanished cwd.
   const previousCwd = process.cwd()
   yield* Effect.addFinalizer(() => Effect.sync(() => process.chdir(previousCwd)))
   const tmp = yield* fs.makeTempDirectoryScoped({ prefix: "worktree-remove-fence-test-" })
@@ -172,8 +156,6 @@ const withScratchRepo = Effect.fnUntraced(function* <A, E, R>(
   yield* runGit(repoRoot, ["push", "--set-upstream", "origin", "main"])
   const lane = path.join(repoRoot, CLAUDE_WORKTREES_RELATIVE_ROOT, "lane")
   yield* runGit(repoRoot, ["worktree", "add", "-b", "claude/lane", lane])
-  // The fixture env stands in for the process environment, so the real
-  // session's CLAUDE_PID never leaks into a test: each case names its own.
   const env = { HOME: tmp, BEEP_WORKTREE_RESIDUE_ROOT: path.join(tmp, "test-residue") }
   yield* use({ repoRoot, lane, env }).pipe(
     Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromEnv({ env }))
@@ -189,9 +171,6 @@ const remove = (cwd: string) =>
 const spawnSleepIn = (cwd: string) =>
   ChildProcess.make("sleep", ["60"], { cwd, stdin: "ignore", stdout: "ignore", stderr: "ignore" })
 
-// A holder that descends from this process without being it: `sh` forks the
-// sleep, so the lane is held by a child and a grandchild of the test process,
-// which is where a session's MCP servers and their workers sit.
 const spawnLaneHolder = (lane: string) =>
   ChildProcess.make("sh", ["-c", "sleep 60; true"], {
     cwd: lane,
@@ -200,9 +179,6 @@ const spawnLaneHolder = (lane: string) =>
     stderr: "ignore"
   })
 
-// A real lane holder dressed, through scripted lineage, as the Claude Desktop
-// app's Terminal-panel shell at its prompt: a `zsh` row whose parent is the
-// app (55), that owns a pty, and whose foreground group is its own pid.
 const desktopPanelTable = (holder: number) =>
   processTableWithLineage({
     base: procProcessTable,
@@ -220,10 +196,6 @@ const desktopPanelTable = (holder: number) =>
     ]
   })
 
-// A real process standing outside the lane, dressed through a scripted table
-// as an editor's file watcher answering the fence's rename: it watches the
-// lane's inode throughout and, for its first `walkingScans` scans, holds the
-// renamed lane open the way a recursive watcher's `opendir` walk does.
 const walkingWatcherTable = Effect.fn("WorktreeRemoveFenceTest.walkingWatcherTable")(function* (
   walker: number,
   lane: string,
@@ -255,7 +227,6 @@ const walkingWatcherTable = Effect.fn("WorktreeRemoveFenceTest.walkingWatcherTab
               count >= firstWalkingScan && count <= walkingScans ? fencedCopy : Effect.succeed(A.empty<string>())
           )
         : procProcessTable.descriptors(pid),
-    // The fence asks about the renamed copy, which keeps the lane's inode.
     watching: (pid, target) =>
       pid === walker
         ? Effect.succeed(target.inode === watch.inode && target.device === watch.device)
@@ -264,8 +235,6 @@ const walkingWatcherTable = Effect.fn("WorktreeRemoveFenceTest.walkingWatcherTab
   return table
 })
 
-// A zero interval rescans at once, so the settle loop runs under the test clock
-// without advancing it.
 const quickSettle = (attempts: number) => WorktreeFenceSettlePolicy.make({ interval: Duration.zero, attempts })
 
 const concurrentPruneTable = Effect.fn("WorktreeRemoveFenceTest.concurrentPruneTable")(function* (
@@ -315,10 +284,6 @@ const WORKTREE_REMOVE_FENCE_INVOKER = NodeURL.fileURLToPath(
 const RemoveInvokerOutcome = S.Struct({ ok: S.Boolean, message: S.String })
 const decodeRemoveInvokerOutcome = S.decodeUnknownEffect(S.fromJsonString(RemoveInvokerOutcome))
 
-// The removal in its own process, started inside the lane, with this test
-// process as the agent session above it: whatever CLAUDE_PID `env` carries
-// lands in the invoker's real initial environment, which is the /proc view the
-// fence proves against.
 const runRemoveInvoker = Effect.fn("WorktreeRemoveFenceTest.runRemoveInvoker")(function* (
   lane: string,
   env: Record<string, string>
@@ -342,8 +307,6 @@ describe("worktree remove archive fence", { concurrent: false }, () => {
   it.effect("names the invoker and steps out of the lane only when standing inside it", () =>
     withScratchRepo(({ repoRoot, lane, env }) =>
       Effect.gen(function* () {
-        // Started inside the lane: the process moves to the clone and the
-        // exemption says so; a malformed session pid is no session at all.
         const inside = yield* withRealCwd(
           lane,
           Effect.gen(function* () {
@@ -354,7 +317,6 @@ describe("worktree remove archive fence", { concurrent: false }, () => {
         )
         expect(inside.selfRetirement).toBe(true)
         assertNone(inside.sessionMarker)
-        // Started elsewhere: nothing moves, and a well-formed pid names the session.
         const outside = yield* withRealCwd(
           repoRoot,
           withEnv({ ...env, CLAUDE_PID: String(process.pid) }, invokerExemption(lane, repoRoot))
@@ -372,8 +334,6 @@ describe("worktree remove archive fence", { concurrent: false }, () => {
     withScratchRepo(({ repoRoot, lane }) =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem
-        // The real cwd is inside the lane, exactly where an agent's shell and
-        // session sit; the command moves itself out and the fence exempts the rest.
         yield* withRealCwd(
           lane,
           Effect.gen(function* () {
@@ -410,11 +370,7 @@ describe("worktree remove archive fence", { concurrent: false }, () => {
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem
         const path = yield* Path.Path
-        // An editor's file watcher once its walk is done: an inotify watch on the
-        // lane and no handle, standing outside it. Started outside the lane too,
-        // so no exemption applies: the watch alone never refuses.
         const watcher = yield* spawnInotifyWatcher(lane, path.dirname(repoRoot))
-        // The kernel name of the Bun binary on PATH (`bun`, or `bun.native` behind a shim).
         const processName6 = yield* processName(watcher.pid)
         const name = O.getOrThrow(processName6)
         const output = yield* captureOutput(remove(repoRoot)).pipe(Effect.ensuring(Effect.ignore(watcher.kill())))
@@ -433,7 +389,6 @@ describe("worktree remove archive fence", { concurrent: false }, () => {
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem
         const path = yield* Path.Path
-        // The watch alone would be advisory, but an open file is a handle.
         const watcher = yield* spawnInotifyWatcher(lane, path.dirname(repoRoot), path.join(lane, "README.md"))
         const processName9 = yield* processName(watcher.pid)
         const name = O.getOrThrow(processName9)
@@ -473,8 +428,6 @@ describe("worktree remove archive fence", { concurrent: false }, () => {
         const fs = yield* FileSystem.FileSystem
         const path = yield* Path.Path
         const walker = yield* spawnSleepIn(path.dirname(repoRoot))
-        // First fenced scan is quiet; only the post-capture scan sees the
-        // directory handle. A later quiet scan cannot prove archive completeness.
         const table = yield* walkingWatcherTable(walker.pid, lane, 2, 2)
         const writing: ProcessTableShape = {
           ...table,
@@ -536,8 +489,6 @@ describe("worktree remove archive fence", { concurrent: false }, () => {
     withScratchRepo(({ repoRoot, lane }) =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem
-        // The app starts this shell in the session folder whether or not the
-        // operator ever opened the panel; at its prompt it writes nothing.
         const holder = yield* spawnSleepIn(lane)
         const output = yield* captureOutput(remove(lane)).pipe(
           Effect.provideService(ProcessTable, desktopPanelTable(holder.pid)),
@@ -558,8 +509,6 @@ describe("worktree remove archive fence", { concurrent: false }, () => {
     withScratchRepo(({ repoRoot, lane }) =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem
-        // Not started inside the lane: the shell may belong to the session that
-        // still has the lane open, so the lane is not removed under it.
         const holder = yield* spawnSleepIn(lane)
         const error = yield* Effect.flip(remove(repoRoot)).pipe(
           Effect.provideService(ProcessTable, desktopPanelTable(holder.pid)),
@@ -579,9 +528,6 @@ describe("worktree remove archive fence", { concurrent: false }, () => {
     withScratchRepo(({ repoRoot, lane, env }) =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem
-        // This test process is the session: it exports its own pid as CLAUDE_PID
-        // to the invoker it spawns, and the lane holder is its other child, a
-        // sibling of the invoker's chain, exactly where an MCP server sits.
         const holder = yield* spawnLaneHolder(lane)
         const outcome = yield* runRemoveInvoker(lane, { ...env, CLAUDE_PID: String(process.pid) }).pipe(
           Effect.ensuring(Effect.ignore(holder.kill()))
@@ -599,9 +545,6 @@ describe("worktree remove archive fence", { concurrent: false }, () => {
     withScratchRepo(({ lane, env }) =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem
-        // Same topology, but the marker in the invoker's real environment claims
-        // pid 1: an ancestor of everything that never exported it, so nothing on
-        // the invoker's path vouches for it and the sibling holder still blocks.
         const holder = yield* spawnLaneHolder(lane)
         const outcome = yield* runRemoveInvoker(lane, { ...env, CLAUDE_PID: "1" }).pipe(
           Effect.ensuring(Effect.ignore(holder.kill()))
@@ -620,8 +563,6 @@ describe("worktree remove archive fence", { concurrent: false }, () => {
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem
         const holder = yield* spawnLaneHolder(lane)
-        // The holder's own pid sits in its ancestry but nowhere on the invoker's
-        // path, so no process below it can carry the marker and the proof fails.
         const error = yield* Effect.flip(withEnv({ ...env, CLAUDE_PID: String(holder.pid) }, remove(lane))).pipe(
           Effect.ensuring(Effect.ignore(holder.kill()))
         )

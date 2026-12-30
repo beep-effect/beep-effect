@@ -21,7 +21,6 @@ const lines = (logged: ReadonlyArray<unknown>) => A.map(logged, (line) => `${lin
 const loggedLines = Effect.map(TestConsole.logLines, lines)
 const errorLines = Effect.map(TestConsole.errorLines, lines)
 
-// TestConsole records only log and error lines, so the prune warnings are read as errors.
 const warningsAsErrors = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
   Console.consoleWith((console) =>
     Effect.provideService(effect, Console.Console, { ...console, warn: (...args) => console.error(...args) })
@@ -38,7 +37,6 @@ it.layer(platformWithGit, { timeout: "60 seconds" })("repo maintenance commands 
       const fs = yield* FileSystem.FileSystem
       const path = yield* Path.Path
       const root = yield* fs.makeTempDirectoryScoped({ prefix: "toolchain-command-" })
-      // Only the @tsrs scope exists: the absent @typescript scope contributes no directories.
       const binary = path.join(root, "node_modules", "@tsrs", "linux-x64")
       yield* fs.makeDirectory(binary, { recursive: true })
       yield* fs.writeFileString(path.join(binary, "tsrs.original.3"), "rotation")

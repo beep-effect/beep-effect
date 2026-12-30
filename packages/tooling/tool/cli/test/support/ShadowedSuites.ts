@@ -21,10 +21,8 @@ import { HeadWorkflowSuite } from "@beep/repo-cli/commands/Pr/internal/SuiteShad
 const CHECK_WORKFLOW = ".github/workflows/check.yml"
 export const HEAVY_ADMIT_WORKFLOW = ".github/workflows/heavy-admit.yml"
 
-/** Check's own run on the head (stand-in ids, created before both labels). */
 const CHECK_RUN = 43328811111
 export const CHECK_SUITE = 117334100000
-/** The `ready-for-heavy` Heavy Admit run: its suite reported the heavy matrix green. */
 const ADMITTED_RUN = 43329058531
 export const ADMITTED_SUITE = 117334542882
 /** The `unblocks-main` Heavy Admit run: both jobs skipped. */
@@ -34,7 +32,6 @@ export const SKIPPED_SUITE = 117334931047
 /** The required contexts the ruleset read as "expected". */
 export const SHADOWED_CONTEXTS = ["Heavy / Check", "Heavy / Docgen", "Heavy / Doctest"]
 
-/** The heavy matrix lanes the admitted Heavy Admit run reported (required or not). */
 const ADMITTED_LANES = [...SHADOWED_CONTEXTS, "Heavy / Build"]
 
 export const workflowSuite = (

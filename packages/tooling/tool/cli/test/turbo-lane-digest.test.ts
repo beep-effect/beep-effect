@@ -103,8 +103,6 @@ describe("Turbo lane digests", () => {
     )
   })
 
-  // TTC ruling 72: a selected task folds whatever its exit code, so a red run records the key a
-  // green run of the same inputs records; only a selection that matched nothing folds to None.
   it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer), { timeout: "30 seconds" })("red-run folding", (it) => {
     it.effect(
       "folds a failed task's hash as an observation and refuses only an empty selection",
@@ -148,7 +146,6 @@ describe("Turbo lane digests", () => {
         yield* write("newest-red.json", summary("red", startedAt + 2_000, [task("//#lint:circular", "bad", "MISS", 2)]))
         yield* fs.writeFileString(path.join(runs, "broken.json"), "{not json")
 
-        // TTC ruling 72: the newest fresh summary's hash wins even when that run was red.
         const digest = yield* readTurboLaneDigest(root, "2026-09-12T04:00:00.000Z", ["lint:circular"])
         assertSome(
           O.map(digest, (value) => A.map(value.tasks, (row) => `${row.taskId}=${row.hash}`)),
@@ -209,7 +206,6 @@ describe("Turbo lane digests", () => {
         yield* encodeSummary(summary("fresh", 1_789_185_601_000, [task("//#lint:circular", "new", "MISS")])).pipe(
           Effect.flatMap((text) => fs.writeFileString(freshPath, text))
         )
-        // Include a same-second write even when the filesystem rounds its mtime.
         yield* fs.utimes(freshPath, 1_789_185_600, 1_789_185_600)
         const reads = yield* Ref.make(A.empty<string>())
         const digest = yield* readTurboLaneDigest(root, "2026-09-12T04:00:00.500Z", ["lint:circular"]).pipe(
@@ -255,7 +251,6 @@ describe("Turbo lane digests", () => {
         })
         yield* appendTurboLaneLedger(ledger, first)
         yield* appendTurboLaneLedger(ledger, second)
-        // Unclosed ledgers read as none: the child may still be declaring, or it died mid-way.
         const readTurboLaneLedger5 = yield* readTurboLaneLedger(ledger)
         assertNone(readTurboLaneLedger5)
         yield* closeTurboLaneLedger(ledger, 2)
@@ -271,7 +266,6 @@ describe("Turbo lane digests", () => {
         const expectation = expect(folded)
         const foldTurboLaneDigests1 = yield* foldTurboLaneDigests([first, second])
         expectation.toEqual(foldTurboLaneDigests1)
-        // A close record naming more attempts than declarations marks a lost declaration.
         yield* closeTurboLaneLedger(ledger, 1)
         const readTurboLaneLedger6 = yield* readTurboLaneLedger(ledger)
         assertNone(readTurboLaneLedger6)
@@ -295,7 +289,6 @@ describe("Turbo lane digests", () => {
         const startedAt = DateTime.toEpochMillis(DateTime.makeUnsafe(startedAtIso))
         const write = (name: string, value: TurboRunSummary) =>
           Effect.flatMap(encodeSummary(value), (text) => fs.writeFileString(path.join(runs, name), text))
-        // The child's own direct step shares `.turbo/runs` with a concurrent lane whose task failed.
         yield* write("own.json", summary("own", startedAt + 1_000, [task("//#lint:typos", "mine", "MISS")]))
         yield* write("other.json", summary("other", startedAt + 1_500, [task("//#lint:circular", "theirs", "MISS", 1)]))
 
@@ -323,7 +316,6 @@ describe("Turbo lane digests", () => {
           args: ["turbo", "run", "lint:nothing-ran", "--summarize"],
           cwd: root
         })
-        // An attempted declaration with no matching summary is reported, not silently skipped.
         const recordTurboLaneLedgerRowForTesting9 = yield* recordTurboLaneLedgerRowForTesting(
           O.some(ledger),
           outcome(unmatched)
@@ -336,7 +328,6 @@ describe("Turbo lane digests", () => {
           outcome(child)
         )
         assertSome(recordTurboLaneLedgerRowForTesting11, true)
-        // A digest that cannot be appended (the ledger directory is a file) is an attempt that did not land.
         const unwritable = path.join(runs, "own.json", "nested", "ledger.jsonl")
         const recordTurboLaneLedgerRowForTesting12 = yield* recordTurboLaneLedgerRowForTesting(
           O.some(unwritable),
@@ -365,7 +356,6 @@ describe("Turbo lane digests", () => {
         )
         const resolved = yield* resolveLaneInputDigestForTesting(outcome(wrapper), O.none())
         assertSome(resolved, declaredDigest)
-        // The ledger directory is consumed once read; a wrapper without one reports no digest at all.
         const exists13 = yield* fs.exists(path.dirname(ledger))
         expect(exists13).toBe(false)
         const bare = QualityTaskStep.make({ label: "quality:lint", command: "bun", args: wrapperArgs, cwd: root })
@@ -373,7 +363,6 @@ describe("Turbo lane digests", () => {
         assertNone(bareResolved)
         const declaredResolved = yield* resolveLaneInputDigestForTesting(outcome(wrapper), O.some("declared"))
         assertSome(declaredResolved, "declared")
-        // A direct step still selects only its own task rows from the shared runs directory.
         const directResolved = yield* resolveLaneInputDigestForTesting(outcome(child), O.none())
         assertSome(directResolved, declaredDigest)
       })
@@ -419,7 +408,6 @@ describe("Turbo lane digests", () => {
         const direct = yield* resolveLaneInputDigestForTesting(outcome(child), O.none())
         assertSome(O.map(direct, Str.isNonEmpty), true)
 
-        // The wrapper path reads the same digest back out of the lane ledger its child wrote.
         const ledger = path.join(root, "lane-scope", "ledger.jsonl")
         const recordTurboLaneLedgerRowForTesting14 = yield* recordTurboLaneLedgerRowForTesting(
           O.some(ledger),
@@ -450,8 +438,6 @@ describe("Turbo lane digests", () => {
     )
   })
 
-  // TTC ruling 72: the wrapper child (`bun run beep ci lane <id>`) declares a red direct Turbo
-  // step's digest too, so the parent resolves a failed wrapper lane to the key a pass records.
   it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer), { timeout: "30 seconds" })(
     "red wrapper child",
     (it) => {
@@ -503,7 +489,6 @@ describe("Turbo lane digests", () => {
             env: { [TURBO_LANE_LEDGER_ENV]: ledger }
           })
           const resolved = yield* resolveLaneInputDigestForTesting(failedOutcome(wrapper), O.none())
-          // The key is the one a green run of the same task hash records.
           const turboLaneDigestFromSummary19 = yield* turboLaneDigestFromSummary(
             summary("green", writtenAtMillis, [task("@beep/x#check", "hx1", "HIT")]),
             ["check"]

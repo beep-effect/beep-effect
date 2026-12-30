@@ -15,10 +15,8 @@ import * as S from "effect/Schema"
 import { Git } from "@beep/git/Git"
 import { WorktreeRemovalServiceLive } from "@beep/repo-cli/commands/Worktree"
 
-// `Git` rides beside the platform services: repo-cli's typed git readers take it from the context (W1a).
 const gitLayer = Git.layer.pipe(Layer.provide(NodeServices.layer))
 
-/** Node services plus the live worktree removal service. */
 const platformLayer = Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer)
 export const FenceInvokerLayer = Layer.mergeAll(
   platformLayer,

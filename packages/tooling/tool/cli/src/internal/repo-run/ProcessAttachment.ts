@@ -125,16 +125,11 @@ export class ProcessAttachment extends S.Opaque<ProcessAttachment, { readonly br
   )
 ) {}
 
-// Internal call-argument shape (never decoded or serialized), so it stays a private
-// type alias like the other repo-run request shapes rather than an exported schema.
 type ProcessAttachmentScan = {
   readonly directory: string
   readonly kinds: ReadonlyArray<ProcessAttachmentKind>
 }
 
-// What one scan compares every process against: the resolved directory, a
-// path test for the handle kinds, and the inotify identity of the directory
-// itself for `watch` (`None` when it could not be read).
 type ProcessAttachmentProbe = {
   readonly root: string
   readonly within: (candidate: string) => boolean
@@ -146,16 +141,11 @@ const isPathWithin =
   (candidate: string): boolean =>
     Str.Equivalence(candidate, root) || Str.startsWith(`${root}/`)(candidate)
 
-// A mount point covers itself and everything below it; `/` covers every path.
 const isMountedUnder =
   (path: string) =>
   (mountPoint: string): boolean =>
     mountPoint === "/" || isPathWithin(mountPoint)(path)
 
-// `/proc/self/mountinfo` fields: mount id, parent id, `major:minor` of the
-// superblock, root within it, and the mount point, which escapes space, tab,
-// newline, and backslash as three-digit octal (the backslash goes last, so an
-// escaped backslash never starts another escape).
 const MOUNTINFO_LINE = /^\d+ \d+ (\d+):(\d+) \S+ (\S+)/u
 const KERNEL_MINOR_BITS = BigInt(20)
 
@@ -384,7 +374,6 @@ export const scanProcessAttachments = Effect.fnUntraced(function* (
 
 const PARENT_PID_LINE = /^PPid:\s*(\d+)\s*$/mu
 
-// The walk ends at init, whose parent is 0; a shared thunk, not a lambda per call.
 const noParent = constant(0)
 
 const parentPidOf = (status: string): O.Option<number> =>
@@ -416,8 +405,6 @@ export const ancestryChainOf = Effect.fnUntraced(function* (
   pid: number
 ): Effect.fn.Return<ReadonlyArray<number>, never, FileSystem.FileSystem> {
   const fs = yield* FileSystem.FileSystem
-  // Read the real kernel ancestry for marker proofs even when attachment scans
-  // use a scripted table. An unreadable status retains the current pid and stops.
   const chain = yield* processLineage(pid, (current) =>
     fs.readFileString(`/proc/${current}/status`).pipe(
       Effect.option,
@@ -595,8 +582,6 @@ export const sessionRootOf = Effect.fnUntraced(function* (
 ): Effect.fn.Return<O.Option<number>, never, FileSystem.FileSystem> {
   const chain = yield* ancestryChainOf(invoker)
   const index = A.findFirstIndex(chain, (pid) => pid === marker.pid)
-  // The chain is nearest-first: the entry before the session, toward index 0
-  // and the invoker, is its child. Only that child's environment proves the claim.
   const child = O.flatMap(index, (at) => A.get(chain, at - 1))
   if (O.isNone(child)) {
     return O.none()

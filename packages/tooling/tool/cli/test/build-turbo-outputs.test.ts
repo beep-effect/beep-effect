@@ -84,18 +84,14 @@ const writeFile = Effect.fn("BuildTurboOutputsTest.writeFile")(function* (root: 
   yield* fs.writeFileString(target, content)
 })
 
-// The generated library `beep:build`, split into the compiler and its arguments, so the
-// fixtures below build exactly what every library package builds.
 const [BUILD_COMPILER, ...BUILD_ARGS] = Str.split(DECLARATION_ONLY_BUILD_COMMAND, " ")
 const EMITTING_KINDS = ["library", "tool", "ecosystem"] as const
-// The fixture's public subpaths, each pointing at its source like every workspace `exports` map.
 const FIXTURE_EXPORTS = {
   ".": "./src/index.ts",
   "./value": "./src/value.ts",
   "./nested/deep": "./src/nested/deep.ts"
 }
 const isJavaScriptOutput = (file: string): boolean => Str.endsWith(".js")(file) || Str.endsWith(".js.map")(file)
-// `./src/nested/deep.ts` -> `nested/deep`, relative to `dist`.
 const distStem = (target: string): string => pipe(target, Str.replace(/^\.\/src\//u, ""), Str.replace(/\.ts$/u, ""))
 
 const compile = Effect.fn("BuildTurboOutputsTest.compile")(function* (repoRoot: string, cwd: string) {
@@ -141,8 +137,6 @@ const writeFixturePackage = Effect.fn("BuildTurboOutputsTest.writeFixturePackage
   yield* writeFile(root, "src/nested/deep.ts", "export const deep = (input: string): string => `${input}!`;\n")
 })
 
-// A `beep:build` emits JavaScript when one of its `&&` segments runs the package's
-// `tsconfig.json` program as anything but the generated declaration-only command.
 const buildSegments = flow(Str.split("&&"), A.map(Str.trim))
 const runsBuildProgram = Str.startsWith("tsrs -p tsconfig.json")
 const emitsJavaScript = (command: string): boolean =>
@@ -160,7 +154,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "90 seconds" })("build inc
 
       expect(base.compilerOptions.incremental).toBe(true)
       expect(Str.startsWith(CONFIG_DIR)(base.compilerOptions.outDir)).toBe(true)
-      // A dist-only clean must also clear the incremental state, or a later emit skips unchanged files.
       expect(Str.startsWith(`${base.compilerOptions.outDir}/`)(base.compilerOptions.tsBuildInfoFile)).toBe(true)
       expect(build.cache).toBe(true)
       expect(build.outputs).toContain(`${Str.slice(CONFIG_DIR.length)(base.compilerOptions.outDir)}/**`)
@@ -255,17 +248,11 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "90 seconds" })("declarati
   )
 })
 
-// Check once: a declaration-only package's `beep:check` leads with its build program, which the
-// root `check` task's own-build edge has just run. Every other package keeps `check` off its own
-// build (a bundle or a no-emit check) through `tasks.check.dependsOn` in its own `turbo.json`.
 const OWN_BUILD_EDGE = "build"
 const UPSTREAM_BUILD_EDGE = "^build"
 const TURBO_EXTENDS = "$TURBO_EXTENDS$"
 const CHECK_TSCONFIG_EXTENDS = "./tsconfig.json"
-// Top-level keys a `tsconfig.check.json` the build serves may declare; `include`, `files` and
-// `exclude` would change the program's file set.
 const CHECK_TSCONFIG_KEYS = ["$schema", "extends", "references", "compilerOptions"]
-// compilerOptions that change what a program emits or where its state lives, never which files it holds.
 const EMIT_ONLY_OPTIONS = [
   "composite",
   "declaration",
@@ -323,13 +310,10 @@ const leadingSegment = flow(
   A.head,
   O.getOrElse(() => "")
 )
-// The build program opens the check, alone or followed by compiler flags of its own.
 const leadsWithBuild = (member: CheckGraphMember): boolean => O.exists(member.check, checkLeadsWithBuild)
 const buildsDeclarationOnly = (member: CheckGraphMember): boolean => O.exists(member.build, isDeclarationOnlyBuild)
 const runsBuildConfig = (member: CheckGraphMember): boolean => O.exists(member.check, checkRunsBuildConfig)
 
-// The check dependsOn Turbo resolves for a package: its own list replaces the root list unless it
-// extends it with `$TURBO_EXTENDS$`.
 const effectiveCheckDependsOn = (root: ReadonlyArray<string>, member: CheckGraphMember): ReadonlyArray<string> =>
   O.match(member.checkDependsOn, {
     onNone: () => root,
@@ -345,8 +329,6 @@ const nonDeclarationOnlyViolations = (member: CheckGraphMember, edges: ReadonlyA
   ...(leadsWithBuild(member) ? [`${member.manifest}: beep:check leads with the declaration-only build`] : [])
 ]
 
-// Every package with a check task: a declaration-only one depends on its own build; any other one
-// does not, still depends on its upstream builds, and was never rewritten to lead with the build.
 const ownBuildEdgeViolations = (
   root: ReadonlyArray<string>,
   members: ReadonlyArray<CheckGraphMember>
@@ -418,9 +400,6 @@ const readTsconfig = Effect.fn("BuildTurboOutputsTest.readTsconfig")(function* (
 const referencePaths = (program: typeof ProgramTsconfig.Type): ReadonlyArray<string> =>
   A.map(program.references ?? [], (reference) => reference.path)
 
-// What a `tsconfig.check.json` adds to its package's build program: a key that changes the file
-// set, a base other than the build config, a compilerOption outside the emit-only set, or
-// project references that differ from the build's (references are never inherited).
 const additionsToBuildProgram = Effect.fn("BuildTurboOutputsTest.additionsToBuildProgram")(function* (dir: string) {
   const check = yield* readTsconfig(`${dir}/tsconfig.check.json`)
   const build = yield* readTsconfig(`${dir}/tsconfig.json`)
@@ -441,7 +420,6 @@ const additionsToBuildProgram = Effect.fn("BuildTurboOutputsTest.additionsToBuil
   ]
 })
 
-// Edge spellings a check dependsOn list can hold, for the resolution property below.
 const CHECK_EDGES = [UPSTREAM_BUILD_EDGE, OWN_BUILD_EDGE, TURBO_EXTENDS, "@beep/ui#check"] as const
 
 it.layer(PlatformLayer, { concurrent: false, timeout: "90 seconds" })("check once", (it) => {
@@ -462,7 +440,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "90 seconds" })("check onc
         served,
         O.none()
       )
-      // Membership oracle: an own list replaces the root list unless it carries `$TURBO_EXTENDS$`.
       const resolves = (edge: string) =>
         A.contains(declared, edge) || (A.contains(declared, TURBO_EXTENDS) && A.contains(root, edge))
       const bundledClean = resolves(UPSTREAM_BUILD_EDGE) && !resolves(OWN_BUILD_EDGE)
@@ -519,8 +496,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "90 seconds" })("check onc
       const members = yield* checkGraphMembers(repoRoot)
       expect(root).toContain(UPSTREAM_BUILD_EDGE)
       expect(root).toContain(OWN_BUILD_EDGE)
-      // The check gate writes its record through the record library, so the record
-      // format is part of every cached check.
       expect(root).toContain("@beep/repo-gate-record#transit")
       expect(A.filter(members, (member) => member.hasCheck && buildsDeclarationOnly(member)).length).toBeGreaterThan(50)
       expect(A.filter(members, (member) => member.hasCheck && !buildsDeclarationOnly(member)).length).toBeGreaterThan(0)
@@ -535,7 +510,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "90 seconds" })("check onc
       const workspaces = yield* checkGraphMembers(repoRoot)
       const members = A.filter(workspaces, (member) => member.hasCheck && buildsDeclarationOnly(member))
       const overridden = A.map(ownSourceCheckOverrides, (row) => row.manifest)
-      // No exemption for flags: a first segment that still names `tsconfig.check.json` is an offender.
       const offending = A.flatMap(members, (member) => {
         const first = O.getOrElse(O.map(member.check, leadingSegment), () => "")
         if (A.contains(overridden, member.manifest))
@@ -804,9 +778,6 @@ const decodeRootCheckInputs = S.decodeEffect(S.fromJsonString(RootCheckInputs))
 
 const TURBO_ROOT = "$TURBO_ROOT$/"
 
-// The code that builds a package's check record and its log. A cached check restores both, so a
-// change here must change every package's check hash. Its package closure is not a dependency of
-// check (it reaches the repo CLI kit's drivers): these directories are hashed as files instead.
 const CHECK_RECORD_WRITERS = [
   "packages/tooling/library/repo-gate-run/src",
   "packages/tooling/tool/cli/src/commands/Gate"
@@ -838,7 +809,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "90 seconds" })("check rec
       const sources = A.filter(A.flatten(listed), Str.endsWith(".ts"))
       expect(sources.length).toBeGreaterThan(10)
       expect(A.filter(sources, (file) => PathFilter.match(hashed, file)._tag !== "Include")).toEqual([])
-      // A named file renamed away would leave the hash without a sound: every named input exists.
       const named = A.filter(rooted, (input) => !pipe(input, Str.includes("*")))
       const present = yield* Effect.forEach(named, (file) => fs.exists(path.join(repoRoot, file)), {
         concurrency: 1
@@ -853,8 +823,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "90 seconds" })("check rec
   )
 })
 
-// A script that chains Vitest runs writes one gate record only when every run after the first
-// continues the chain's record.
 const vitestRuns = (script: string): ReadonlyArray<string> =>
   A.filter(A.map(Str.split(script, "&&"), Str.trim), (command) => pipe(command, Str.includes("vitest run")))
 

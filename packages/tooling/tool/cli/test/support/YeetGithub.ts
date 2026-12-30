@@ -70,7 +70,6 @@ const respond = (url: string, answer: GithubAnswer): Response => {
             status,
             headers: { "content-type": "application/json", ...answer.headers }
           })
-  // octokit reads `response.url` back on paginated reads; a hand-built Response has none.
   Object.defineProperty(response, "url", { value: url })
   return response
 }
@@ -122,8 +121,6 @@ export interface RecordedGithub {
 export const recordedGithub = (routes: GithubRoutes): RecordedGithub => {
   const calls: Array<GithubCall> = []
   const fetch = githubFetch(routes, calls)
-  // Fresh: a recorded GitHub provided inside another must not reuse that one's
-  // memoized services (`Layer.build` forks the surrounding memo map).
   const layer = Layer.mergeAll(layerGithubRest, ReviewThread.layer, GitHubRepository.layer, PullRequest.layer).pipe(
     Layer.provideMerge(
       Layer.mergeAll(

@@ -131,7 +131,6 @@ export const requireFencedNames = Effect.fn("CiRunners.requireFencedNames")(func
  */
 export const maxStageSlugLength = 16
 
-// Each rule: when it refuses a stage, and the reason it gives. `stage` is the stage name, `slug` its name slug.
 const stageRules: ReadonlyArray<{
   readonly refuses: (stage: string, slug: string) => boolean
   readonly reason: (slug: string) => string
@@ -145,14 +144,10 @@ const stageRules: ReadonlyArray<{
     refuses: (stage, slug) => stage !== slug,
     reason: (slug) => `it is not canonical: use "${slug}", lower case letters, digits and "-" only`
   },
-  // The termination watcher matches `ghr:environment` exactly; this keeps the fleet names apart by prefix, so no
-  // `beep-fleet-<slug>-*` name pattern of one stage (grants, the boundary, the live-fleet fence) reaches the other.
   {
     refuses: (_stage, slug) => Str.startsWith(productionStage)(slug) || Str.startsWith(slug)(productionStage),
     reason: (slug) => `its fleet name beep-fleet-${slug} and the ${productionStage} fleet name prefix one another`
   },
-  // The prod boundary matches Alchemy's generated names by `CiRunners-*-prod-*`, which a personal slug with a `prod`
-  // segment (`alice-prod`) would also produce.
   {
     refuses: (_stage, slug) => /(?:^|-)prod(?:-|$)/u.test(slug),
     reason: () => "stage slug contains a 'prod' segment, reserved for production"

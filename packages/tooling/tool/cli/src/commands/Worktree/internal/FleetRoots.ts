@@ -32,8 +32,6 @@ const FLEET_ROOTS_ENV = "BEEP_FLEET_ROOTS"
 
 const FLEET_STATE_ROOT_ENV = "BEEP_FLEET_STATE_ROOT"
 
-// `/p/beep-effect*` is the root `/p` with prefix `beep-effect`; any other entry is an unfiltered root.
-// Entries stay in encoded form: `readConfiguredFleetRoots` decodes them, which refuses a relative path.
 const parseRootEntry = (entry: string): typeof FleetRootEntry.Encoded =>
   pipe(
     Str.lastIndexOf("/")(entry),
@@ -173,7 +171,6 @@ export const readConfiguredFleetRoots = Effect.fn("FleetRoots.readConfigured")(f
   return O.isSome(repository) ? yield* readRootsFile(repository.value) : O.none()
 })
 
-// The `[remote "origin"]` section body runs to the next `[` section header or the end of the text.
 const ORIGIN_SECTION = /^\s*\[\s*remote\s+"origin"\s*\]\s*$([^[]*)/mu
 const URL_ENTRY = /^\s*url\s*=\s*(.+?)\s*$/mu
 

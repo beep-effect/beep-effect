@@ -197,8 +197,6 @@ const bootstrapWorkspace = Effect.fn(function* (
     `export const workspaceName = "${options.packageName}";\n`
   )
   if (options.checkReferences !== undefined) {
-    // JSONC on purpose: the overlay writer must keep the comment while it
-    // rewrites `references`.
     yield* writeTextFile(
       path.join(workspaceDir, "tsconfig.check.json"),
       `{
@@ -297,10 +295,6 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
       20_000
     )
 
-    // Pinned shift (4-A2, SPEC W4-f): the deleted `readRootPackageJson` decoded the
-    // whole root manifest through the strict `WorkspacesField`, so a `workspaces`
-    // field with a non-string entry failed the syncpack plan. Through the kit the
-    // plan reads the string entries the field carries, as `WorkspaceDiscovery` does.
     it.effect("plans the syncpack sources from the string entries of a mixed workspaces field", () =>
       Effect.andThen(
         temporaryRepository,
@@ -654,10 +648,6 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
           expect(paths.compilerOptions.paths).toMatchObject({
             "@beep/example-slices/flat/*": ["./packages/example-slices/src/flat/*"]
           })
-          // Directory-shaped scoped wildcards must not become aliases: an
-          // unconditional alias rewrite would shadow the mid-star
-          // `./aggregates/*/server` export that only package-exports
-          // resolution can serve.
           expect(paths.compilerOptions.paths).not.toHaveProperty("@beep/example-slices/aggregates/*")
           expect(paths.compilerOptions.paths).not.toHaveProperty("@beep/example-slices/aggregates/*/server")
           expect(paths.compilerOptions.paths).not.toHaveProperty("@beep/example-slices/internal/*")
@@ -691,9 +681,6 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
               relativeDir: "packages/example-orphan",
               packageName: "@beep/example-orphan"
             })
-            // The undeclared orphan reference is exactly the torn-dist race
-            // enabler: tsc -b would build the orphan while Turbo, seeing no
-            // dependency edge, schedules the orphan's own build concurrently.
             yield* bootstrapWorkspace(rootDir, {
               relativeDir: "packages/example-domain",
               packageName: "@beep/example-domain",
@@ -747,8 +734,6 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
             const path = yield* Path.Path
             const rootDir = process.cwd()
 
-            // Root references, aliases, and syncpack sources are pre-synced so
-            // the drift below isolates the two package-level files.
             yield* bootstrapRootConfig(rootDir, {
               workspaces: ["packages/foundation/*/*", "packages/example-domain"],
               references: ["packages/example-domain", "packages/foundation/modeling/identity"],
@@ -768,10 +753,6 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
               relativeDir: "packages/foundation/modeling/identity",
               packageName: "@beep/identity"
             })
-            // tsconfig.json has no references yet and the overlay carries the
-            // historical `[]`: one sync must plan both, and the overlay must
-            // copy the references planned for tsconfig.json in this run, not
-            // the stale list on disk.
             yield* bootstrapWorkspace(rootDir, {
               relativeDir: "packages/example-domain",
               packageName: "@beep/example-domain",
@@ -839,7 +820,6 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
             const readJsoncFile12 = yield* readJsoncFile(overlayPath)
             const overlayRefs = yield* decodeTsconfigReferences(readJsoncFile12)
             expect(A.map(overlayRefs.references, (entry) => entry.path)).toEqual(expectedReferences)
-            // The overlay is edited in place: its comment and unrelated keys survive.
             const overlayText = yield* fs.readFileString(overlayPath)
             expect(overlayText).toContain("// check overlay: references mirror tsconfig.json")
             expect(overlayText).toContain('"noEmit": true')
@@ -852,7 +832,6 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
               "../../foundation/modeling/identity/tsconfig.json"
             ])
 
-            // Steady state: the mirrored overlay causes no further drift.
             const steadyState = yield* syncTsconfigAtRoot(
               rootDir,
               TsconfigSyncRunOptionsCheck.make({
@@ -889,15 +868,11 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
                 "packages/example-domain/package.json"
               ]
             })
-            // The identity workspace owns an overlay that already agrees with
-            // its (reference-free) tsconfig.json, so it plans nothing.
             yield* bootstrapWorkspace(rootDir, {
               relativeDir: "packages/foundation/modeling/identity",
               packageName: "@beep/identity",
               checkReferences: []
             })
-            // tsconfig.json is already in sync; only the overlay lags behind
-            // with a hand-edited, extra reference.
             yield* bootstrapWorkspace(rootDir, {
               relativeDir: "packages/example-domain",
               packageName: "@beep/example-domain",
@@ -977,7 +952,6 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
             })
             yield* bootstrapWorkspace(rootDir, { relativeDir: "packages/core", packageName: "@beep/core" })
             yield* bootstrapWorkspace(rootDir, { relativeDir: "packages/app", packageName: "@beep/app" })
-            // Both generated files are committed but predate the two hand-made packages.
             yield* writeTextFile(aliasesPath, "{}\n")
             yield* writeTextFile(boundariesPath, "{}\n")
 
@@ -1004,7 +978,6 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
             expect((yield* runMode("check")).changedFiles).toBe(0)
             expect((yield* runMode("sync")).changedFiles).toBe(0)
 
-            // A new workspace dependency edge leaves tsconfig aliases alone but stales the boundary rules.
             const appManifestPath = path.join(rootDir, "packages", "app", "package.json")
             const readJsonFile22 = yield* readJsonFile(appManifestPath)
             const appManifest = yield* decodeUnknownRecord(readJsonFile22)

@@ -61,7 +61,6 @@ const appNames = [
   "LIVEBLOCKS_SECRET_KEY"
 ]
 const PATTERN_FILE = "packages/tooling/tool/cli/src/commands/Ci/CiOperational.patterns.json"
-/** The hosted image's apt source directory; only it is pruned with `sudo`. */
 const SYSTEM_APT_SOURCES = "/etc/apt/sources.list.d"
 const environmentEntry = S.Tuple([S.String, S.Redacted(S.String)])
 const decodeNumber = S.decodeUnknownEffect(S.FiniteFromString)
@@ -78,7 +77,6 @@ const unavailableDirect = Console.error(
 const diffUnavailable = Console.error(
   "ci-change-profile: pinned PR diff unavailable; keeping every verification profile active"
 )
-/** The profile of a run with no diff to scope: every verification stays active. */
 const fullProfile = CiChangeProfile.make({
   goalsOnly: false,
   docsOnly: false,
@@ -131,7 +129,6 @@ const renderChangeProfile = (profile: CiChangeProfile): string =>
     "\n"
   )
 
-// `$(git diff ...)` drops the trailing newlines; each remaining line is one path.
 const diffLines = (stdout: string): ReadonlyArray<string> =>
   A.filter(Str.split(Str.replace(/\n+$/u, "")(stdout), "\n"), Str.isNonEmpty)
 
@@ -167,9 +164,6 @@ export const readPinnedPrDiff = Effect.fn("Ci.readPinnedPrDiff")(function* (
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner
   return yield* Effect.gen(function* () {
     const handle = yield* spawner.spawn(
-      // KEEP (D-22): the change profile reads git's C-quoted `--name-only` lines, so a path with a non-ASCII
-      // or special byte never matches a docs pattern and keeps every profile active (pinned by the `quoted
-      // path` golden in `ci-bootstrap-parity`); `Git.changedFiles`' `-z` paths are raw.
       ChildProcess.make("git", ["diff", "--name-only", "--no-renames", `${base}...${head}`], {
         stdin: "ignore",
         stdout: "pipe",
@@ -299,7 +293,6 @@ export const CiOperationalLive = Layer.effect(
       },
       Effect.mapError(CiCommandError.new("Failed to synchronize CI patterns. Run bun run beep ci patterns --write."))
     )
-    // A spawned command's stdout and exit status; stderr stays on the job log.
     const capture = Effect.fn("Ci.capture")(function* (command: string, args: ReadonlyArray<string>) {
       const handle = yield* spawner.spawn(
         ChildProcess.make(command, args, { stdin: "ignore", stdout: "pipe", stderr: "inherit" })
@@ -319,7 +312,6 @@ export const CiOperationalLive = Layer.effect(
     const emitChangeProfile = Effect.fn("Ci.emitChangeProfile")(
       function* (positionalBase: O.Option<string>, positionalHead: O.Option<string>) {
         const event = yield* Config.String("GITHUB_EVENT_NAME").pipe(Config.withDefault("local"))
-        // Hosted callers pin the refs; explicit arguments are the local seam.
         const pinned = Effect.fn("Ci.pinnedRef")(function* (name: string, positional: O.Option<string>) {
           const value = yield* text(name)
           return Str.isNonEmpty(value) ? value : O.getOrElse(positional, () => "")
@@ -348,7 +340,6 @@ export const CiOperationalLive = Layer.effect(
 
     const pruneAptSources = Effect.fn("Ci.pruneAptSources")(
       function* (directory: string) {
-        // Echo a command's stdout like the shell did and fail on a non-zero exit.
         const echoed = Effect.fn("Ci.echoAptCommand")(function* (
           label: string,
           command: string,
@@ -383,9 +374,7 @@ export const CiOperationalLive = Layer.effect(
             "-delete"
           ])
         } else {
-          // `find -maxdepth 1 -type f` without privilege: regular files only, symlinks excluded.
           const prefix = Str.endsWith("/")(directory) ? directory : `${directory}/`
-          // Sorted so the deletion log is stable; readDirectory order is filesystem-defined.
           const entries = yield* Effect.map(fs.readDirectory(directory), A.sort(Order.String))
           const pruned = A.filter(
             entries,
@@ -412,9 +401,6 @@ export const CiOperationalLive = Layer.effect(
     )
 
     const entry = (name: string, value: string): typeof environmentEntry.Type => [name, Redacted.make(value)]
-    // `same` is a same-repository pull request; `mainRead` a scheduled or
-    // dispatched run on `refs/heads/main`. Both read, neither writes: only a
-    // push holds the write token.
     const turboEnvironment = Effect.fn("Ci.selectTurboEnvironment")(function* (
       trusted: boolean,
       same: boolean,
@@ -472,11 +458,6 @@ export const CiOperationalLive = Layer.effect(
       )
       return CiEnvironmentSelection.make({ mode: trusted ? "exported (trusted push)" : "blank", entries })
     })
-    // `ActionOutputs` frames each entry as a `GITHUB_ENV` heredoc block whose
-    // delimiter is derived from the value, so no value can close its block early.
-    // Entries append one at a time, in order: a runner-file write failure fails
-    // the step with the earlier entries written, and no later step reads them
-    // (reuse-ledger #93).
     const exportEnvironmentEntry = ([name, value]: readonly [string, Redacted.Redacted<string>]) =>
       outputs.exportVariable(name, Redacted.value(value))
     const jobEnvironment = Effect.gen(function* () {
@@ -501,7 +482,6 @@ export const CiOperationalLive = Layer.effect(
       Effect.withSpan("Ci.jobEnvironment")
     )
 
-    // The lane without measurement: the shell adapter's `exec "$@"` fallback.
     const directRun = Effect.fn("Ci.runLaneDirectly")(function* (command: string, args: ReadonlyArray<string>) {
       yield* unavailableDirect
       const child = yield* spawner.spawn(ChildProcess.make(command, args, inherited))
@@ -633,8 +613,6 @@ export const CiOperationalLive = Layer.effect(
       }
       return status
     })
-    // A measurement that cannot start the lane still runs it, exactly once:
-    // only a failure before the measured spawn falls back to a direct run.
     const runnerResources = Effect.fn("Ci.runnerResources")(
       function* (lane: string, command: string, args: ReadonlyArray<string>) {
         const started = yield* Ref.make(false)

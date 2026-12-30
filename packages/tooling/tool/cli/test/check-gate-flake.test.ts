@@ -1,8 +1,3 @@
-// The no-location TS2589 flake detector after the check gate: a failed
-// `check` task's compiler lines live in the package's raw log, so the lane
-// output the detector scans is joined with those logs, prefixed as Turbo
-// prefixes task output, and the detector sees the diagnostics it saw before.
-
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto"
 import * as NodeServices from "@effect/platform-node/NodeServices"
 import { assert, describe, it } from "@effect/vitest"
@@ -28,7 +23,6 @@ import {
   failedTurboTasks
 } from "@beep/repo-cli/test/Quality"
 
-// The quarantine runs only outside CI; a hosted runner sets these.
 const withoutCi = <A, E, R>(use: Effect.Effect<A, E, R>) =>
   Effect.acquireUseRelease(
     Effect.sync(() => {
@@ -119,9 +113,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("check gate logs", (it) 
   )
 })
 
-// The root check gate captures its Turbo step and settles the quarantine on
-// that output: a quarantined lane counts as green and the artifact is written,
-// and anything else keeps the step's own exit code.
 const flakyLane = A.join(
   [
     'const statePath = "settle-state.txt";',
@@ -136,7 +127,6 @@ const flakyLane = A.join(
   "\n"
 )
 
-// Settling reruns steps through the task path, which also reads git and digests.
 it.layer(Layer.provideMerge(Git.layer, Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)), {
   timeout: "30 seconds"
 })("settling a captured gate step", (it) => {

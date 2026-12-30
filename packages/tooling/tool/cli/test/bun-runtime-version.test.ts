@@ -60,7 +60,6 @@ describe("Bun runtime version comparison", () => {
   )
 })
 
-// Keep pin I/O in memory; the local CLI gate separately exercises the real Bun process.
 const runtimeLayer = Layer.mergeAll(
   MemoryFileSystem.layer,
   Path.layer,
@@ -96,7 +95,6 @@ it.layer(commandLayer, { timeout: "30 seconds" })("version-sync runtime command"
         "bun-version: .bun-version=1.4.3; bun --version=1.4.3",
         "bun-version: .bun-version=1.4.3; bun --version=1.4.3"
       ])
-      // No package.json exists: entering the normal sync handler would fail.
       const exists3 = yield* fs.exists(path.join(root, "package.json"))
       expect(exists3).toBe(false)
     }).pipe(
@@ -185,7 +183,6 @@ it.layer(runtimeLayer, { timeout: "30 seconds" })("Bun runtime preflight I/O", (
       const root = yield* fs.makeTempDirectoryScoped()
       yield* fs.writeFileString(path.join(root, ".bun-version"), "1.4.3\n")
       const error = yield* checkBunRuntimeVersion(root).pipe(
-        // Own double: a never-spawn guard; ScriptedSpawner has no defect outcome.
         Effect.provideService(
           ChildProcessSpawner.ChildProcessSpawner,
           ChildProcessSpawner.make(() => Effect.die("must not spawn"))

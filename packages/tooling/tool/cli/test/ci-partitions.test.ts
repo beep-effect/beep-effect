@@ -338,7 +338,6 @@ const timingSource = (timings: CiPartitionRunTimings) =>
     collect: Effect.fn("CiPartitionsTest.collect")(() => Effect.succeed(timings))
   })
 
-/** A bare workspace checkout: a root manifest naming the packages and one manifest per package. */
 const fixtureRepo = Effect.fn("CiPartitionsTest.fixtureRepo")(function* () {
   const fs = yield* FileSystem.FileSystem
   const path = yield* Path.Path

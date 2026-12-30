@@ -222,8 +222,7 @@ the agent 1Password lane take precedence; a dialog never replaces those routes.
   file; an invariant a plausible edit breaks in one exact
   `// hazard: <invariant>` line inside the function body. Directives
   keep their exact tokens with a one-line reason. The oxlint rule
-  `beep/no-comments` (`bun run lint:oxlint`) enforces it; `oxlint.config.ts`
-  lists the packages that still hold old comments.
+  `beep/no-comments` (`bun run lint:oxlint`) enforces it as an error across workspaces.
 - In `packages/**/test/**/*.{ts,tsx}`, import package source through
   `@beep/*` aliases instead of relative paths into any workspace `src/`;
   relatives only for local helpers, fixtures, snapshots, and other

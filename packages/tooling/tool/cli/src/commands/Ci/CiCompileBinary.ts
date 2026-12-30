@@ -22,7 +22,6 @@ import { findRepoRoot } from "@beep/repo-utils/Root"
 
 import { CiCommandError } from "./Ci.errors.ts"
 
-/** The entry `bun build --compile` bundles: the pre-toolchain `ci` commands only. */
 const CI_ENTRY = "packages/tooling/tool/cli/src/bin-ci.ts"
 const isCiCommandError = S.is(CiCommandError)
 

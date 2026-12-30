@@ -218,7 +218,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("ci unit-timings", (it) 
         "packages/b/coverage/unit-results.json",
         report(root, true, [{ file: "packages/b/test/one.test.ts", start: 0, end: 10, tests: 1 }])
       )
-      // A kept self-hosted workspace: package b's report predates this job.
       const setupStartedAt = 1_800_000_000
       yield* fs.utimes(
         path.join(root, "packages/a/coverage/unit-results.json"),
@@ -238,7 +237,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("ci unit-timings", (it) 
         A.map(projection.packages, (row) => row.packageName),
         ["@beep/a"]
       )
-      // When this attempt's manifest selects b, its stale report is not read back as a result: it is `missing`.
       yield* write(".beep/ci-coverage/unit-a/manifest.json", {
         schemaVersion: "coverage-producer/v1",
         identity: { runId: "7", runAttempt: 1 },
@@ -316,11 +314,9 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("ci unit-timings", (it) 
         shard("push", 1, 2, 4),
         shard("pull_request", 2, 1, 6),
         shard("pull_request", 2, 2, 3),
-        // "Re-run failed jobs": shard 2 failed on attempt 1 and passed on attempt 2; shard 1 stays on attempt 1.
         shard("merge_group", 3, 1, 6),
         shard("merge_group", 3, 2, 4, 2),
         shard("merge_group", 3, 2, 1),
-        // A local projection carries no run identity; both shards ran in it.
         UnitTimingProjection.make({ ...shard("local", 0, 1, 6), runId: O.none(), runAttempt: O.none() }),
         UnitTimingProjection.make({ ...shard("local", 0, 2, 4), runId: O.none(), runAttempt: O.none() }),
         UnitTimingProjection.make({ ...shard("local", 0, 2, 4), runId: O.none(), runAttempt: O.none() })
@@ -350,14 +346,12 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("ci unit-timings", (it) 
         ["@beep/c", "packages/c"],
         ["@beep/d", "packages/d"]
       ])
-      // Package c ran only its second invocation, and its report names files relative to the checkout.
       yield* write("packages/c/coverage/invocation-1/unit-results.json", {
         success: true,
         testResults: [
           { name: "packages/c/test/one.test.ts", status: "passed", startTime: 0, endTime: 4, assertionResults: [] }
         ]
       })
-      // Package d ran no test file.
       yield* write("packages/d/coverage/unit-results.json", report(root, true, []))
       yield* write(".beep/ci-coverage/repo-cli-1/manifest.json", {
         schemaVersion: "coverage-producer/v1",
@@ -413,7 +407,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("ci unit-timings", (it) 
         [written.event, written.runId, written.runAttempt, written.sealed, A.length(written.packages)],
         ["merge_group", O.some(99), O.some(2), false, 1]
       )
-      // Outside Actions the event is `local` and no attempt filters the manifest, so the shard seals.
       yield* write(".beep/ci-coverage/unit-a/manifest.json", {
         schemaVersion: "coverage-producer/v1",
         identity: { runId: "7", runAttempt: 1 },
@@ -427,8 +420,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("ci unit-timings", (it) 
   )
 })
 
-// The command resolves the checkout it runs in, so it projects this repository's own workspaces (whatever
-// reports they hold) and writes only to the scratch path it is given.
 const CommandLayer = Layer.mergeAll(
   NodeServices.layer,
   Stdio.layerTest({ stdinIsTerminal: Effect.succeed(false), stdoutIsTerminal: Effect.succeed(false) }),

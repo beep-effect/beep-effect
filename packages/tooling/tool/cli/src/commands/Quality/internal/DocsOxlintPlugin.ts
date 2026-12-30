@@ -51,12 +51,8 @@ export const DOCS_OXLINT_CONFIG = ".oxlintrc.docs.json"
 export const PREBUILT_DOCS_OXLINT_CONFIG = ".oxlintrc.docs.prebuilt.json"
 
 const DOCS_PLUGIN_SOURCE = "./packages/tooling/policy-pack/lint-rules/src/rules/docs.index.ts"
-// The bundle sits at the same depth as `src/rules/`: `tsdoc-syntax` resolves the repository
-// `tsdoc.json` relative to its own module URL, which is the bundle's URL once bundled.
 const DOCS_PLUGIN_BUNDLE_DIR = "packages/tooling/policy-pack/lint-rules/.prebuilt/rules"
 const DOCS_PLUGIN_BUNDLE = `${DOCS_PLUGIN_BUNDLE_DIR}/docs.index.js`
-// Left as installed packages: `@microsoft/tsdoc-config` reads its schema JSON next to its own
-// module, and the other two are plain CommonJS the bundle gains nothing from inlining.
 const DOCS_PLUGIN_EXTERNALS = ["@microsoft/*", "comment-parser", "are-docs-informative"]
 
 const DocsOxlintConfigDocument = S.Record(S.String, S.Unknown)

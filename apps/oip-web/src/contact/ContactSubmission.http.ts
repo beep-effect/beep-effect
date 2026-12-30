@@ -126,20 +126,6 @@ export const ContactSubmissionPayload = ContactSubmissionFormPayload.pipe(
  */
 export type ContactSubmissionPayload = typeof ContactSubmissionPayload.Type
 
-/**
- * HttpApi group for OIP contact intake endpoints, composed into {@link OipHttpApi}.
- *
- * **Example** (Accessing contact group identifier)
- *
- * ```ts
- * import { OipHttpApi } from "@/contact"
- *
- * console.log(OipHttpApi.groups.contact.identifier)
- * ```
- *
- * @category models
- * @since 0.0.0
- */
 const OipContactHttpApiGroup = HttpApiGroup.make("contact").add(
   HttpApiEndpoint.post("submit", "/api/contact", {
     payload: ContactSubmissionPayload,
@@ -151,12 +137,13 @@ const OipContactHttpApiGroup = HttpApiGroup.make("contact").add(
 /**
  * Public OIP HttpApi contract.
  *
- * **Example** (Logging public API identifier)
+ * **Example** (Reading API and contact group identifiers)
  *
  * ```ts
  * import { OipHttpApi } from "@/contact"
  *
  * console.log(OipHttpApi.identifier)
+ * console.log(OipHttpApi.groups.contact.identifier)
  * ```
  *
  * @category models

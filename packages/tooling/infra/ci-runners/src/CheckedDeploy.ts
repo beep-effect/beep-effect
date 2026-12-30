@@ -259,7 +259,6 @@ export class CheckedPlan extends S.Opaque<CheckedPlan, { readonly brand: unique 
  */
 export const CheckedPlanJson = S.fromJsonString(CheckedPlan)
 
-// The FQNs only in the deploy's plan, only in the checked plan, and in both but different.
 const PlanDifferences = S.Struct({
   added: S.Array(S.String),
   removed: S.Array(S.String),
@@ -364,8 +363,6 @@ const declaredProps = (node: unknown): O.Option<unknown> =>
 const isPlainRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   P.isObject(value) && !A.isArray(value) && [Object.prototype, null].includes(Object.getPrototypeOf(value))
 
-// Alchemy's display renders an Effect `Duration` as `(opaque)`, so a 60 s and a 90 s timeout would digest alike.
-// Before formatting, each Duration becomes its value in milliseconds; redaction is untouched (Redacted passes through).
 const withDurations = (value: unknown): unknown =>
   Duration.isDuration(value)
     ? { duration: `${Duration.toMillis(value)}ms` }
@@ -385,8 +382,6 @@ const digestOf = Effect.fn("CiRunners.propsDigest")(function* (props: O.Option<u
   })
 })
 
-// Every `Redacted` value under a declared value, as `<path>=<value>` in key order. Values known only after
-// apply, effects and functions carry no declared secret and are skipped.
 const redactedEntries = (value: unknown, path: string): ReadonlyArray<string> => {
   if (Redacted.isRedacted(value)) return [`${path}=${String(Redacted.value(value))}`]
   if (Output.isExpr(value) || Effect.isEffect(value)) return []
@@ -396,8 +391,6 @@ const redactedEntries = (value: unknown, path: string): ReadonlyArray<string> =>
     : []
 }
 
-// A keyed fingerprint of the declared secrets: HMAC-SHA256 under the plan's random salt, never the values.
-// The declared values of a node that can hold a secret: its props and each binding's payload.
 const secretBearing = (node: CRUD): ReadonlyArray<unknown> => [
   O.getOrUndefined(declaredProps(node)),
   ...A.map(node.bindings, (binding) => binding.data)
@@ -406,9 +399,6 @@ const secretBearing = (node: CRUD): ReadonlyArray<unknown> => [
 const entriesOf = (node: CRUD): ReadonlyArray<string> =>
   A.flatMap(secretBearing(node), (value, index) => redactedEntries(value, `${index}`))
 
-// The HMAC covers the plan's whole secret material, then the node's own entries. A resource that holds one
-// low-entropy value (the App id parameter) is thus never fingerprinted alone: guessing it offline also needs the
-// App key and the webhook secret, which the loader holds to 128 bits.
 const secretsDigestOf = Effect.fn("CiRunners.secretsDigest")(function* (
   salt: string,
   planSecrets: string,
@@ -419,12 +409,10 @@ const secretsDigestOf = Effect.fn("CiRunners.secretsDigest")(function* (
     : ""
 })
 
-// An update whose state still holds an unfinished replacement: applying it also deletes the old generation.
 const isPendingReplacement = (node: CRUD): boolean => node.action === "update" && node.state.status === "replaced"
 
 const eventSourceMapping = "AWS.Lambda.EventSourceMapping"
 
-// A row the failed deploy had started: Alchemy keeps its state `creating` until the create finishes.
 const isCreating = (node: CRUD): boolean => P.isObject(node.state) && node.state.status === "creating"
 
 const recordedOutputs = (node: CRUD): boolean => P.hasProperty(node.state, "attr") && P.isNotUndefined(node.state.attr)
@@ -432,7 +420,6 @@ const recordedOutputs = (node: CRUD): boolean => P.hasProperty(node.state, "attr
 const incompleteProps = (node: CRUD): boolean =>
   P.hasProperty(node.state, "propsIncomplete") && node.state.propsIncomplete === true
 
-// See ResumeKind: the replace of a mapping generation that never existed, and every other resumed create.
 const resumeOf = (node: CRUD, resourceType: string): ResumeKind =>
   !isCreating(node)
     ? "none"
@@ -446,9 +433,6 @@ const resumeOf = (node: CRUD, resourceType: string): ResumeKind =>
         ? "empty-replace"
         : "none"
 
-// The state an update or delete starts from: the props last applied and the attributes last observed. A plan that
-// changes retention 7 -> 30 and one that changes it 90 -> 30 declare the same props; only this tells them apart.
-// Keyed by the plan's salt like the secrets fingerprint, because state attributes can hold secret values.
 const baselineOf = (node: CRUD): O.Option<unknown> =>
   node.action === "create" || !P.isObject(node.state)
     ? O.none()
@@ -509,16 +493,11 @@ const propsOf = (state: unknown): O.Option<unknown> => (P.hasProperty(state, "pr
 
 const statusOf = (node: CRUD): unknown => (P.hasProperty(node.state, "status") ? node.state.status : undefined)
 
-// The props a change is read against. An interrupted update has already committed its in-flight new props as
-// `props` and keeps the ones it last applied under `old` (alchemy Apply), so it is read against `old.props`, or
-// against its own `props` when that snapshot is missing. Every other state is read against its `props`.
 const priorProps = (node: CRUD): O.Option<unknown> =>
   statusOf(node) === "updating" && P.hasProperty(node.state, "old")
     ? O.orElse(propsOf(node.state.old), () => propsOf(node.state))
     : propsOf(node.state)
 
-// Each key is compared on its own with Alchemy's generic comparison. That comparison also reports a new value that
-// still holds an unresolved Output, so such a key is labelled: the plan cannot yet say whether its value changes.
 const changedKeys = (node: CRUD): ReadonlyArray<string> => {
   const olds = propsRecord(priorProps(node))
   const news = propsRecord(declaredProps(node))
@@ -537,9 +516,6 @@ const isRenamed = (node: CRUD): boolean =>
 
 const repairsDrift = (node: CRUD): boolean => P.hasProperty(node, "drift") && P.isNotUndefined(node.drift)
 
-// Why an update runs that its declared properties may not explain: the engine plans `update` for an interrupted
-// update and for a renamed row whatever the diff says, and a drift repair or an unfinished replacement is not a
-// settled starting point either. Each is named, and any one of them withholds the inferred code label.
 const updateNotes = (node: CRUD): ReadonlyArray<string> =>
   A.getSomes([
     Match.value(statusOf(node)).pipe(
@@ -562,13 +538,9 @@ const updateChanges = (node: CRUD, resourceType: string): ReadonlyArray<string> 
     : [...notes, ...changed]
 }
 
-// A stopped create checkpointed without the props it could not yet resolve: a key missing from that checkpoint is
-// no change, so the replace names the checkpoint instead of its keys.
 const replaceChanges = (node: CRUD): ReadonlyArray<string> =>
   isCreating(node) && incompleteProps(node) ? ["(incomplete checkpoint)"] : changedKeys(node)
 
-// What an update or replace changes, by name. A resumed row reads as the create it continues, and its checkpointed
-// props are incomplete by design, so it lists nothing.
 const changedPropertiesOf = (node: CRUD, resourceType: string, resume: ResumeKind): ReadonlyArray<string> =>
   Match.value({ action: node.action, resume }).pipe(
     Match.when({ action: "update", resume: "none" }, () => updateChanges(node, resourceType)),
@@ -704,8 +676,6 @@ export const toReading = (plan: CheckedPlan): PlanReading =>
     resources: A.map(plan.resources, (resource) =>
       PlannedResource.make({
         fqn: resource.fqn,
-        // Step 1a reads the replace of a mapping generation that never existed as the create it is. Every other
-        // expectation keeps `replace`, which the plan check refuses.
         action: plan.expectation === "bootstrap" && resource.resume === "empty-replace" ? "create" : resource.action,
         bindings: resource.bindings,
         changedProperties: resource.changedProperties
@@ -732,7 +702,6 @@ const bindingAction = (binding: string): string => A.lastNonEmpty(Str.split(" ")
 const unexpected = (expectation: PlanExpectation, fqn: string, change: string) =>
   PlanViolation.cases.UnexpectedChange.make({ fqn, change, expectation })
 
-// Bindings whose action is not one of `allowed`, as violations of `expectation`.
 const bindingViolations = (
   expectation: PlanExpectation,
   resource: CheckedResource,
@@ -743,14 +712,9 @@ const bindingViolations = (
     (binding) => unexpected(expectation, resource.fqn, `binding ${binding}`)
   )
 
-// The failed deploy saved a started row's bindings with it, so a resumed row's bindings diff `noop` or `update`,
-// never `create`. A row planned for the first time takes only `create`; a finished row only `noop`.
 const bootstrapBindings = (resource: CheckedResource): ReadonlyArray<string> =>
   resource.action === "noop" ? ["noop"] : resource.resume === "none" ? ["create"] : ["create", "noop", "update"]
 
-// Step 1a creates. A re-run after a partial bootstrap also meets the resources the failed run finished, as noops,
-// and the ones it had started, as resumed creates (ResumeKind). Nothing else passes: no update, delete or adoption,
-// no replace but the empty one, and a noop resource takes only noop bindings.
 const bootstrapViolations = (resource: CheckedResource): ReadonlyArray<PlanViolation> => [
   ...(resource.fqn === defaultSecurityGroup ? [unexpected("bootstrap", resource.fqn, "planned in step 1a")] : []),
   ...(resource.action === "create" ||
@@ -761,7 +725,6 @@ const bootstrapViolations = (resource: CheckedResource): ReadonlyArray<PlanViola
   ...bindingViolations("bootstrap", resource, ...bootstrapBindings(resource))
 ]
 
-// Alchemy reads the VPC's AWS-made default group before it has a state row and plans it `adopted`, not `create`.
 const isDefaultGroupFirstPlan = (action: PlanAction): boolean => action === "adopted" || action === "create"
 
 const defaultGroupViolations = (resource: CheckedResource): ReadonlyArray<PlanViolation> =>
@@ -804,8 +767,6 @@ const missingDefaultGroup = (plan: CheckedPlan): ReadonlyArray<PlanViolation> =>
  */
 export const expectationViolations = (plan: CheckedPlan): ReadonlyArray<PlanViolation> =>
   PlanExpectation.match(plan.expectation, {
-    // An adoption takes over a resource nobody declared through this stack; only step 1b may adopt, and only the
-    // default group.
     routine: () =>
       A.map(
         A.filter(plan.resources, (resource) => resource.action === "adopted"),
@@ -844,8 +805,6 @@ export const checkEnginePlan = (plan: CheckedPlan) =>
 
 const changesSegment = (name: string): string => `changes ${name}`
 
-// One signature per FQN: type, action, bindings, digests and changed property names for a resource; the action for
-// a stack action.
 const keyed = (plan: CheckedPlan) =>
   HashMap.fromIterable([
     ...A.map(
@@ -955,7 +914,6 @@ export const applyIfUnchanged = Effect.fn("CiRunners.applyIfUnchanged")(function
   return yield* write
 })
 
-// A resumed row is labelled, so the gate reads it apart from a first create, and the digest covers the label.
 const rowLabel = (resource: CheckedResource): string =>
   ResumeKind.match(resource.resume, {
     none: () => resource.action,

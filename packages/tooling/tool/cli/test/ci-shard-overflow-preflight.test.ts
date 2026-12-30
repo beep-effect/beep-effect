@@ -40,8 +40,6 @@ import { githubFetch, reply } from "./support/GithubFetch.ts"
 import { provideSpawner } from "./support/ScriptedProcess.ts"
 
 const REPOSITORY = "beep-effect/beep-effect"
-// The new fleet serves both pools from one Lambda function URL; the Pulumi fleet
-// keeps its own API Gateway controller webhook until it is destroyed.
 const ENDPOINT = "https://fixturefleetwebhook.lambda-url.us-east-1.on.aws/"
 const LIVE_ENDPOINT = "https://heavy.execute-api.us-east-1.amazonaws.com/webhook"
 const ALLOWED = shardOverflowAllowedWorkflow(REPOSITORY)
@@ -50,7 +48,6 @@ const WORKFLOWS = shardOverflowAllowedWorkflows(REPOSITORY)
 const REPOSITORIES = shardOverflowAllowedRepositories(REPOSITORY)
 const PARTNER_CI = `${PARTNER}/.github/workflows/fleet-ci.yml@refs/heads/main`
 const without = (entries: ReadonlyArray<string>, dropped: string) => A.filter(entries, (entry) => entry !== dropped)
-// A webhook secret as GitHub would redact it, plus a fixture value no output may echo.
 const HOOK_SECRET = "fixture-hook-secret-never-printed"
 
 const group = (values: Partial<ShardOverflowRunnerGroup> = {}) =>
@@ -100,7 +97,6 @@ describe("decideShardOverflowPreflight", () => {
     expect(
       decideShardOverflowPreflight(withGroup({ restricted_to_workflows: false, selected_workflows: [] }))
     ).toStrictEqual(["workflows-unrestricted"])
-    // GitHub keeps the old list when the restriction is switched off; the list proves nothing then.
     expect(decideShardOverflowPreflight(withGroup({ restricted_to_workflows: false }))).toStrictEqual([
       "workflows-unrestricted"
     ])
@@ -142,7 +138,6 @@ describe("decideShardOverflowPreflight", () => {
   })
 
   it("refuses when no active workflow_job webhook delivers to the overflow endpoint", () => {
-    // The live Pulumi fleet's webhook already delivers workflow_job to its own controller.
     for (const hooks of [
       [],
       [hook({ url: LIVE_ENDPOINT })],
@@ -154,7 +149,6 @@ describe("decideShardOverflowPreflight", () => {
   })
 
   it("refuses the Pulumi pool's API Gateway URL even when a live hook delivers to it", () => {
-    // During the overlap that hook exists and is active, so an operator passing the old URL must not pass.
     expect(
       decideShardOverflowPreflight(facts({ webhookUrl: LIVE_ENDPOINT, hooks: [hook({ url: LIVE_ENDPOINT })] }))
     ).toStrictEqual(["missing-webhook"])
@@ -165,7 +159,6 @@ describe("decideShardOverflowPreflight", () => {
     expect(bare).not.toBe(ENDPOINT)
     expect(decideShardOverflowPreflight(facts({ hooks: [hook({ url: bare })] }))).toStrictEqual([])
     expect(decideShardOverflowPreflight(facts({ webhookUrl: bare }))).toStrictEqual([])
-    // Only the one trailing slash is dropped; another path is another endpoint.
     expect(decideShardOverflowPreflight(facts({ hooks: [hook({ url: `${ENDPOINT}webhook` })] }))).toStrictEqual([
       "missing-webhook"
     ])
@@ -239,7 +232,6 @@ describe("decideShardOverflowPreflight", () => {
   })
 })
 
-// The REST shapes as GitHub returns them, extra fields included.
 const groupRest = (values: Record<string, unknown> = {}) => ({
   id: 7,
   name: SHARD_OVERFLOW_RUNNER_GROUP,
@@ -325,9 +317,6 @@ const printed = Effect.gen(function* () {
   return A.join(A.map([...logs, ...errors], String), "\n")
 })
 
-// The command reads GitHub only, through the fake client above. Its file system answers the repository
-// root search (`.git` exists in the starting directory) and refuses everything else; it reads no terminal
-// input, and the console is the test console.
 const CommandLayer = Layer.mergeAll(
   FileSystem.layerNoop({ exists: (file) => Effect.succeed(Str.endsWith("/.git")(file)) }),
   Path.layer,
@@ -358,7 +347,6 @@ it.layer(CommandLayer, { timeout: "30 seconds" })("ci shard-overflow-preflight",
         WORKFLOWS
       )
       expect(read.repositories).toStrictEqual(REPOSITORIES)
-      // Only the active flag, events and payload URL survive the decode; the secret never does.
       expect(read.hooks).toStrictEqual([hook({ url: LIVE_ENDPOINT }), hook()])
       expect(decideShardOverflowPreflight(read)).toStrictEqual([])
     })
@@ -456,7 +444,6 @@ it.layer(CommandLayer, { timeout: "30 seconds" })("ci shard-overflow-preflight",
   it.effect("names every problem it finds, one line each", () =>
     Effect.gen(function* () {
       const seen: Array<string> = []
-      // A group with GitHub's defaults, and a webhook whose payload URL GitHub did not return.
       const defaults = yield* runCommand(["--webhook-url", ENDPOINT]).pipe(
         withApi(
           {

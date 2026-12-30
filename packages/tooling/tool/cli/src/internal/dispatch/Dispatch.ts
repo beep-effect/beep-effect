@@ -82,10 +82,8 @@ const ROOT_GLOBAL_FLAG_NAMES: ReadonlyArray<string> = [
   "-v"
 ]
 
-// Built-in root flags that take their value as the next token.
 export { ROOT_VALUE_FLAG_NAMES } from "./RootFlags.ts"
 
-// Built-in root flags that walk every group, so the whole tree must load.
 const FULL_TREE_FLAG_NAMES: ReadonlyArray<string> = ["--completions", "--wizard"]
 
 const isFlagNamed =
@@ -101,7 +99,6 @@ const isQualityTaskInvocation = (argv: ReadonlyArray<string>): boolean =>
   !A.some(argv, isRootGlobalFlag) &&
   !(argv[0] === "lint" && O.exists(A.get(argv, 1), P.not(Str.startsWith("-"))))
 
-// The first token that is neither a root flag nor a root flag's value names the group.
 const firstPositional = (argv: ReadonlyArray<string>, index: number): O.Option<string> =>
   O.flatMap(A.get(argv, index), (token) =>
     token === "--"

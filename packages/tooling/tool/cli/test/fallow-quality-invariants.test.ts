@@ -14,8 +14,6 @@ import {
   workflowYamlValueForTesting
 } from "@beep/repo-cli/test/Quality"
 
-// Without a section flag Fallow also computes hotspots and change coupling from git
-// history, about 110 s per run here after any commit that changes a file (audit M17).
 it.each(["origin/main", "refs/heads/parent"])(
   "runs health against %s on the complexity and file-score sections only",
   (base) => {
@@ -156,8 +154,6 @@ it.effect("fails malformed workflow YAML with the file, the parser cause and exi
   })
 )
 
-// The lane scripts pass `--base "$BEEP_PROOF_BASE"`; with the variable unset that is `--base ""`, which
-// once failed fallow:audit:check as `unable to resolve base ref : unknown ref ''` (2026-11-19).
 it("never resolves an empty Fallow base ref", () => {
   expect(resolveFallowBaseRefForTesting("", {})).toBe("origin/main")
   expect(resolveFallowBaseRefForTesting("  ", {})).toBe("origin/main")

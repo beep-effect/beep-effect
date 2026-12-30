@@ -242,7 +242,6 @@ export class CoverageProducerCompareOptions extends S.Opaque<
 ) {}
 
 const Point = S.Struct({ line: Positive, column: S.Natural })
-// Source-map remapping encodes an open-ended column (Infinity) as JSON null.
 const Range = S.Struct({ start: Point, end: S.Struct({ line: Positive, column: S.NullOr(S.Natural) }) })
 const EmptyPoint = S.Struct({ line: S.optionalKey(S.Never), column: S.optionalKey(S.Never) })
 const BranchRange = S.Union([Range, S.Struct({ start: EmptyPoint, end: EmptyPoint })])

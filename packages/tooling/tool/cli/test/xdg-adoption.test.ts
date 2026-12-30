@@ -22,7 +22,6 @@ const inEnv =
       Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown(env))
     )
 
-/** An expected value resolved against the working directory, as `path.resolve` does. */
 const fromCwd = (relative: string) => `cwd:${relative}`
 
 const expectedIn = (expected: string | null) =>
@@ -81,9 +80,6 @@ matrix(
   ]
 )
 
-// `XdgBase` is POSIX-only, so a drive or UNC root (`@beep/xdg/Absolute` `isAbsoluteWin32`) keeps
-// its rung beside it instead of falling through to TMPDIR. Under the POSIX `Path` layer these rows
-// pin the selected rung; on Windows the same values were what the hand-written resolver used.
 matrix(
   "resolveBeepCacheRoot Windows roots",
   (env) => resolveBeepCacheRoot().pipe(inEnv(env)),

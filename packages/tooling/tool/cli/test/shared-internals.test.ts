@@ -11,7 +11,6 @@ import { it } from "@beep/test-runner"
 
 it.layer(Layer.merge(BunCrypto.layer, Path.layer), { timeout: "10 seconds" })((it) => {
   describe("ChangedFiles kit error fold", { concurrent: false }, () => {
-    // A `GitCommandError` without an exit code is a spawn that never ran git.
     const spawnFailure = GitCommandError.make({
       kind: "failed",
       args: ["diff"],

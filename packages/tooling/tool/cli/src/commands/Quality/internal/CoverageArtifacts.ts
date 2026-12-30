@@ -637,8 +637,7 @@ const structuralZero = Effect.fn("CoverageArtifacts.structuralZero")(function* (
         ignoreClassMethods: [],
         ignoreLines: true
       })
-      // Istanbul 2 parses JavaScript/JSX. Erase types without downleveling runtime
-      // syntax or eliding value imports before asking it to prove zero units.
+      // hazard: lowering syntax or dropping value imports changes the coverage units being counted.
       const { outputText } = ts.transpileModule(source, {
         fileName: file,
         compilerOptions: {
@@ -663,8 +662,6 @@ const structuralZero = Effect.fn("CoverageArtifacts.structuralZero")(function* (
   )
 })
 
-// ast-v8-to-istanbul derives a missing else count as parent minus consequent.
-// Preserve that signed residual: the coverage library sums it and counts only >0.
 const rawBranch = CoverageRawFile.fields.branchMap.value
 const rawBranchRange = rawBranch.fields.loc
 const sameRawBranchRange = S.toEquivalence(rawBranchRange)
@@ -751,9 +748,6 @@ const normalizedRaw = Effect.fn("CoverageArtifacts.normalizedRaw")(function* (
   return R.fromEntries(A.sortWith(entries, (entry) => entry[0], Order.String))
 })
 
-// V8 deliberately removes SSR imported-member aliases from its own unit map.
-// Admit only immutable aliases rooted in an import, then require the actual
-// configured provider to independently reproduce the zero-unit map.
 const isV8ImportBindingSource = (file: string, source: string) => {
   const project = new Project({ useInMemoryFileSystem: true })
   const parsed = project.createSourceFile(file, source)

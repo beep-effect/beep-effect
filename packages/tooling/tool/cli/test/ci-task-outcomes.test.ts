@@ -104,12 +104,9 @@ it.effect("maps exit codes to outcomes and keeps the strongest evidence across s
           { taskId: "@beep/c#test", execution: { exitCode: 0 } },
           { taskId: "@beep/a#test", execution: { exitCode: 2 } },
           { taskId: "@beep/b#test" },
-          // Turbo writes a killed task, or a failure with no code, as `exitCode: null`.
           { taskId: "@beep/d#test", execution: { exitCode: null } },
-          // e passed, then a later invocation killed it; f was killed in one and never ran in the other.
           { taskId: "@beep/e#test", execution: { exitCode: 0 } },
           { taskId: "@beep/f#test", execution: { exitCode: null } },
-          // g was killed, then passed; h was killed, then failed.
           { taskId: "@beep/g#test", execution: { exitCode: null } },
           { taskId: "@beep/h#test", execution: { exitCode: null } }
         ]
@@ -229,7 +226,6 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer), { timeout: "30 se
         yield* fs.writeFileString(path.join(root, "packages", "a", ".beep", "gates", "test", "report.json"), "{}")
         const refused = yield* Effect.flip(findJobGateRecords(root))
         strictEqual(refused.message, "packages/a/.beep/gates/test/report.json is not a readable gate-report/v1 record.")
-        // A job that stopped before Turbo ran leaves no `.turbo/runs/`: its record has no tasks.
         const bare = yield* fs.makeTempDirectoryScoped({ prefix: "beep-ci-task-outcomes-bare-" })
         const none = yield* writeTaskOutcomes(bare, "Lint (lint-1)", "record.json").pipe(
           Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromEnvRecord({}))
@@ -239,8 +235,6 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer), { timeout: "30 se
   )
 })
 
-// The command resolves the checkout it runs in, so it reads this checkout's own `.turbo/runs/` (whatever summaries
-// it holds) and writes only to the scratch path it is given.
 const CommandLayer = Layer.mergeAll(
   NodeServices.layer,
   Stdio.layerTest({ stdinIsTerminal: Effect.succeed(false), stdoutIsTerminal: Effect.succeed(false) }),

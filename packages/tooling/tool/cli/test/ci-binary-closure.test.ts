@@ -18,8 +18,6 @@ import { FsUtilsLive, findRepoRoot } from "@beep/repo-utils"
 
 import { NodeTestLayer } from "./support/CommandTest.ts"
 
-// These fixtures overlay single files on the live checkout and prove which edits move the digest.
-
 type ClosureSource = Required<Parameters<typeof ciBinaryClosureOf>[0]>
 type SourceTree = ClosureSource["tree"]
 type ParseModule = ClosureSource["parseModule"]
@@ -27,11 +25,9 @@ type ParseModule = ClosureSource["parseModule"]
 const platform = Layer.mergeAll(FsUtilsLive.pipe(Layer.provideMerge(NodeTestLayer)), Digest.layerWebCrypto)
 
 const CI_BINARY = "packages/tooling/tool/cli/src/commands/Ci/CiBinary.ts"
-// bun.lock names a patch by path only, so the patch content is a closure input of its own.
 const PATCH_FILE = "patches/alchemy-aws-role-delete-keeps-boundary.patch"
 const PATTERNS_JSON = "packages/tooling/tool/cli/src/commands/Ci/CiOperational.patterns.json"
 
-// The live tree with some files' content replaced (an edit) or created (a new file).
 const overlay = (tree: SourceTree, edits: HashMap.HashMap<string, (text: O.Option<string>) => string>): SourceTree => ({
   files: tree.files,
   read: (file) =>
@@ -154,7 +150,6 @@ describe("ci binary closure", () => {
           ".bun-version",
           ".github/workflows/beep-ci-binary.yml",
           PATCH_FILE,
-          // Bun reads `compilerOptions.paths` and emit options when it bundles.
           "tsconfig.base.json",
           "tsconfig.json"
         ]) {

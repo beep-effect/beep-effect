@@ -30,10 +30,6 @@ import {
 } from "@beep/repo-cli/test/Worktree"
 import { it } from "@beep/test-runner"
 
-// T3 Code adds each lane as a linked worktree at `<home>/.t3/worktrees/<clone name>/<lane>`.
-// The removal fence admits such a lane only when it is registered to the same clone;
-// a stray directory there, a lane of another clone, or the clone itself still refuses.
-
 const gitLayer = Git.layer.pipe(Layer.provide(NodeServices.layer))
 const platformLayer = Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer)
 const testLayer = Layer.mergeAll(
@@ -60,8 +56,6 @@ const runGitText = Effect.fn("WorktreeRemoveT3RootTest.runGitText")(function* (
   return Str.trim(output)
 })
 
-// A clone named `main` whose only commit is on origin/main, so archive mode has
-// nothing to preserve.
 const makeClone = Effect.fn("WorktreeRemoveT3RootTest.makeClone")(function* (tmp: string, name: string) {
   const fs = yield* FileSystem.FileSystem
   const path = yield* Path.Path
@@ -114,8 +108,6 @@ const withFixture = Effect.fnUntraced(function* <A, E, R>(
   )
 })
 
-// Point the `process.cwd` override the command resolves its clone from at
-// `cwd` until the test's scope closes.
 const overrideCwd = Effect.fnUntraced(function* (cwd: string) {
   const previous = process.cwd
   process.cwd = () => cwd

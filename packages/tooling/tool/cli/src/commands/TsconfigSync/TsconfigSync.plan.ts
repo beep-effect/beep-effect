@@ -185,9 +185,6 @@ const buildWorkspaceDescriptors = Effect.fn(function* (rootDir: string) {
         })
       )
     )
-    // The package.json decoder accepts any string export, but a root alias
-    // cannot be a wildcard; reject it here as a typed error instead of letting
-    // the canonical alias constructor throw.
     const rootExportTarget = yield* pipe(
       O.fromUndefinedOr(packageJson.exports),
       O.flatMap(resolveRootExportTarget),
@@ -348,13 +345,6 @@ const buildPackageSubpathAliasTargets = (
     sourceAliasTarget
   )
 
-// Scoped wildcard export keys (`./<scope>/*`, single trailing star) with
-// file-stem targets need their own aliases: the package-level `@beep/<pkg>/*`
-// alias rewrites unconditionally in vitest, so without a longer scoped alias a
-// flat-file scope like `./SchemaUtils/*` would rewrite through the package
-// wildcard target and miss. Directory-shaped scoped targets are excluded —
-// their alias would shadow sibling mid-star export keys (`./aggregates/*` +
-// `/server`) that only package-exports resolution can serve.
 const isScopedWildcardExportKey = (exportKey: string): boolean =>
   Str.startsWith("./")(exportKey) &&
   exportKey !== "./*" &&
@@ -819,13 +809,6 @@ const planPackageReferenceSync = Effect.fn(function* (
   return plannedChanges
 })
 
-// Check and test overlays may extend `tsconfig.json`, but `references` is not
-// inherited through `extends`: an overlay with `"references": []` typechecks
-// every upstream package from source, while one that carries the canonical
-// references consumes their built declarations (quality-lane audit D3). The
-// planner therefore copies the canonical reference targets, reading them
-// from the content planned for `tsconfig.json` in this run when there is one
-// so a single sync leaves both files in agreement.
 const planOnePackageCheckReferenceSync = Effect.fnUntraced(function* (
   workspace: WorkspaceDescriptor,
   plannedCanonicalContent: HashMap.HashMap<string, string>,

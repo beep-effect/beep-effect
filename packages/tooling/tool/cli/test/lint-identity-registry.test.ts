@@ -27,7 +27,6 @@ import { A, Str } from "@beep/utils"
 
 import { expectReportedExit, gitFixture, temporaryWorkingDirectory } from "./support/CommandTest.ts"
 
-// `Git` rides beside the platform services: repo-cli's typed git readers take it from the context (W1a).
 const gitLayer = Git.layer.pipe(Layer.provide(NodeServices.layer))
 
 const runLintCommand = Command.runWith(lintCommand, { version: "0.0.0" })
@@ -324,8 +323,6 @@ it.layer(testLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
             const fs = yield* FileSystem.FileSystem
             yield* writeWorkspaceFixture({ registrySlugs: ["identity", "widget", "gadget"] })
             const registryContent = yield* fs.readFileString(IDENTITY_REGISTRY_PATH)
-            // An untyped leaf whose literal is a listed slug, an untyped vocabulary leaf over a segment no group
-            // lists, and a legacy read whose name is the accessor of no listed slug.
             const untyped = Str.replace(
               'export const $WidgetId: Identity.IdentityComposer<"@beep/widget"> = /*#__PURE__*/ $I.create("widget");',
               'export const $WidgetId = /*#__PURE__*/ $I.create("widget");'
@@ -348,7 +345,6 @@ it.layer(testLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
             const widgetRow = O.getOrThrow(leafRow("@beep/widget"))
             expect(widgetRow).toContain('it is not typed `Identity.IdentityComposer<"@beep/widget">`')
             expect(widgetRow).not.toContain("its initializer is not")
-            // The legacy read is attributed to the slug its own name spells.
             const orphanRow = O.getOrThrow(leafRow("@beep/orphan-thing"))
             expect(orphanRow).toContain('its initializer is not `$I.create("orphan-thing")`')
             assertNone(leafRow("@beep/qa"))

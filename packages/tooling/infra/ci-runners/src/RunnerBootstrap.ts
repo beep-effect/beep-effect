@@ -24,7 +24,6 @@ import * as Base64 from "effect/encoding/Base64"
 
 import type * as IAM from "@alchemy.run/aws/IAM"
 
-// The runner agent and every job step both run as this user (ImageSettings.runAs in prod).
 const runnerRunAs = "ec2-user"
 
 const playwrightChromiumLibraries = A.join(
@@ -71,19 +70,6 @@ const runnerToolbeltPostInstall = `(
 )
 `
 
-// CSF-003 rework: a per-job ACTIONS_RUNNER_HOOK_JOB_STARTED hook installs the
-// uid-scoped IMDS DROP after the agent has registered (JIT config happens as
-// root at boot; the agent's own traffic is GitHub HTTPS long-poll, never IMDS
-// once running) but before any job step executes. The hook process runs as
-// runnerRunAs with no CAP_NET_ADMIN, so the privilege transition is explicit:
-// a wrapper execs the root-owned installer through a sudoers entry scoped to
-// exactly that one non-writable script. Re-invocation from a malicious step is
-// harmless — the installer is idempotent and only re-asserts the DROP. Every
-// firewall prerequisite and hook invocation fails CLOSED before job steps can
-// run. A missing runner directory aborts post-install before the module can
-// register the runner. Gate E still proves the hook on a live worker; the whole
-// snippet stays subshell-scoped for the same inline-user-data reason as the
-// toolbelt above.
 const imdsJobHookPostInstall = `(
   set -eu
   dnf install -y iptables-nft
@@ -127,14 +113,6 @@ BEEP_IMDS_DROP
 )
 `
 
-// The pinned module fetches and deletes the one-use JIT configuration before
-// invoking /opt/actions-runner/run.sh as ec2-user. Replacing that entrypoint in
-// post-install puts the one-way metadata shutdown after the last bootstrap
-// credential use but before the runner can accept a job. The two sudo targets
-// are root-owned and job-non-writable. They deliberately remain callable by a
-// job: metadata disable is idempotent, and powering off one ephemeral worker is
-// only self-denial of service. Keep the whole installer subshell-scoped because
-// the module inlines it into the surrounding user-data shell.
 const imdsWorkloadBoundaryPostInstall = `(
   set -eu
   beep_log() { logger -t "$1" -- "$2"; printf '%s %s: %s\\n' "$(date -u +%FT%TZ)" "$1" "$2" > /dev/console 2>/dev/null || true; }

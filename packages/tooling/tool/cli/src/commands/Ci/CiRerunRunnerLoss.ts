@@ -63,12 +63,9 @@ import { CiWorkflowJob, CiWorkflowJobsPage, ghApiJson, githubStatusSuffix, withC
 
 const $I = $RepoCliId.create("commands/Ci/CiRerunRunnerLoss")
 
-// GitHub answers 502 to a 100-job page of a rerun attempt's listing; pages of 30 succeed.
 const JOBS_PER_PAGE = 30
 const ANNOTATIONS_PER_PAGE = 100
-// Ten pages bound the loop; a failed heavy job carries one or two annotations.
 const ANNOTATIONS_MAX_PAGES = 10
-// Thirty-four pages of 30 is 1020 jobs, the bound the loop had at 100 per page; a full Check run has about eighty.
 const JOBS_MAX_PAGES = 34
 
 /**
@@ -253,8 +250,6 @@ const readAnnotationsPage = Effect.fn("Ci.rerunRunnerLoss.readAnnotationsPage")(
   )
 })
 
-// The lost-communication annotation can sit behind other annotations, so every
-// page is read; a short page is the last one.
 const readAnnotations = (jobId: number): Effect.Effect<ReadonlyArray<string>, CiCommandError, GhRequirements> => {
   const go = (
     page: number,
@@ -477,9 +472,6 @@ const readFailedJobs = Effect.fn("Ci.rerunRunnerLoss.readFailedJobs")(function* 
   ) {
     return A.empty()
   }
-  // Every attempt up to the evaluated one: a rerun attempt copies the jobs it
-  // did not re-run without their annotations, so a copied job is judged by
-  // its original, and each job's prior reruns are counted across attempts.
   const runJobs = yield* Effect.forEach(A.range(1, attempt), (each) => readAttemptJobs(run.id, each), {
     concurrency: 2
   }).pipe(Effect.map(A.flatten))
@@ -543,14 +535,9 @@ const readPullRequestHead = Effect.fn("Ci.rerunRunnerLoss.readPullRequestHead")(
     }),
     { concurrency: 1 }
   )
-  // Only the pull requests the run belongs to decide: the ones whose head is
-  // the run's own branch. Another pull request on the same commit has its own
-  // concurrency group, so its head says nothing about this run.
   const ownsRun = (pullRequest: RunnerLossPullRequest) =>
     pullRequest.head_ref === run.head_branch && pullRequest.head_owner === run.head_owner
   const owning = A.filter(listed, ownsRun)
-  // A fork pull request is absent from the run's `pull_requests`; find it by
-  // the head label instead.
   const found =
     A.isReadonlyArrayNonEmpty(owning) || run.head_owner === null || run.head_branch === null
       ? owning
