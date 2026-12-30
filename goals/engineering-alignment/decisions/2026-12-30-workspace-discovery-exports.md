@@ -9,8 +9,12 @@ index and five public modules in both export maps. Block internal paths there
 and give the package's own tests a local alias. This keeps the traversal limits
 private when their declaration annotations change.
 
-With comments removed, all twelve declaration files matched the original
-output. With internal declarations stripped, only the private limits module
-changed. An isolated TypeScript consumer checked all five modules against
-the root in both modes and rejected all six internal paths. Node resolved
-the expected public paths and rejected the same private paths in both maps.
+The package TypeScript configuration also maps its own internal paths so
+Fallow can resolve test imports. The alias stays inside this workspace.
+Helpers used only within their declaring file stay local.
+
+All six public declaration files matched the original output with comments
+removed, both with and without internal declarations stripped. An isolated
+TypeScript consumer checked all five modules against the root in both modes
+and rejected all six internal paths. Node resolved the expected public paths
+and rejected the same private paths in both maps.

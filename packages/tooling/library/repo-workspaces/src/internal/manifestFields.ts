@@ -86,19 +86,7 @@ export declare namespace DependencyBlocks {
   export type Encoded = typeof DependencyBlocks.Encoded
 }
 
-/**
- * **Example** (Check a partial set of dependency records)
- *
- * ```ts
- * import { PresentDependencyBlocks } from "@beep/repo-workspaces/internal/manifestFields";
- * import * as S from "effect/Schema";
- *
- * console.log(S.is(PresentDependencyBlocks)({ dependencies: { effect: "^4.0.0" } })); // true
- * ```
- *
- * @category schemas
- */
-export class PresentDependencyBlocks extends S.Opaque<PresentDependencyBlocks, { readonly brand: unique symbol }>()(
+class PresentDependencyBlocks extends S.Opaque<PresentDependencyBlocks, { readonly brand: unique symbol }>()(
   S.Struct({
     dependencies: S.optionalKey(DependencyBlock).pipe(
       $I.annoteKey("PresentDependencyBlocks.dependencies", { description: "Runtime dependencies, when usable." })
@@ -120,17 +108,6 @@ export class PresentDependencyBlocks extends S.Opaque<PresentDependencyBlocks, {
     })
   )
 ) {}
-/**
- * @category type-level
- */
-export declare namespace PresentDependencyBlocks {
-  /**
-   * The plain, unbranded encoded shape of a {@link PresentDependencyBlocks}.
-   *
-   * @category type-level
-   */
-  export type Encoded = typeof PresentDependencyBlocks.Encoded
-}
 
 /**
  * Merges a model's four dependency records into one.
@@ -217,7 +194,9 @@ export const manifestVersionOf = (version: unknown): Result.Result<string | unde
  *
  * @category getters
  */
-export const dependencyBlocksOf = (manifest: Readonly<Record<string, unknown>>): PresentDependencyBlocks.Encoded => ({
+export const dependencyBlocksOf = (
+  manifest: Readonly<Record<string, unknown>>
+): typeof PresentDependencyBlocks.Encoded => ({
   ...(isDependencyBlock(manifest.dependencies) ? { dependencies: manifest.dependencies } : {}),
   ...(isDependencyBlock(manifest.devDependencies) ? { devDependencies: manifest.devDependencies } : {}),
   ...(isDependencyBlock(manifest.peerDependencies) ? { peerDependencies: manifest.peerDependencies } : {}),

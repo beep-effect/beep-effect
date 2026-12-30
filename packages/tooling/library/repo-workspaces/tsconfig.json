@@ -4,6 +4,7 @@
   "include": ["src"],
   "compilerOptions": {
     "types": ["node"],
+    "paths": { "@beep/repo-workspaces/internal/*": ["./src/internal/*.ts"] },
     "outDir": "dist",
     "rootDir": "src"
   },

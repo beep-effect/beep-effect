@@ -33,21 +33,7 @@ class EnumerationOptionsError extends S.TaggedError<EnumerationOptionsError, { r
   })
 ) {}
 
-/**
- * A directory the enumerator accepted: its root-relative POSIX path and its absolute path.
- *
- * **Example** (Recognize an accepted package directory)
- *
- * ```ts
- * import { EnumeratedDirectory } from "@beep/repo-workspaces/internal/enumerate";
- * import * as S from "effect/Schema";
- *
- * console.log(S.is(EnumeratedDirectory)({ relativePath: "packages/core", path: "/repo/packages/core" })); // true
- * ```
- *
- * @category models
- */
-export class EnumeratedDirectory extends S.Opaque<EnumeratedDirectory, { readonly brand: unique symbol }>()(
+class EnumeratedDirectory extends S.Opaque<EnumeratedDirectory, { readonly brand: unique symbol }>()(
   S.Struct({
     relativePath: S.String.pipe(
       $I.annoteKey("EnumeratedDirectory.relativePath", { description: "The root-relative POSIX package directory." })
@@ -59,17 +45,6 @@ export class EnumeratedDirectory extends S.Opaque<EnumeratedDirectory, { readonl
     })
   )
 ) {}
-/**
- * @category type-level
- */
-export declare namespace EnumeratedDirectory {
-  /**
-   * The plain, unbranded encoded shape of a {@link EnumeratedDirectory}.
-   *
-   * @category type-level
-   */
-  export type Encoded = typeof EnumeratedDirectory.Encoded
-}
 
 /**
  * Classifies why an enumeration failed.
@@ -100,10 +75,7 @@ export const EnumerationFailureKind = LiteralKit([
     description: "The caller-visible reasons workspace enumeration can fail."
   })
 )
-/**
- * @category type-level
- */
-export type EnumerationFailureKind = typeof EnumerationFailureKind.Type
+type EnumerationFailureKind = typeof EnumerationFailureKind.Type
 
 const plainFailureCaseNoDefault = <const Kind extends EnumerationFailureKind>(kind: S.Literal<Kind>) => {
   const identifier = `EnumerationFailure.${kind.literal}`
@@ -120,21 +92,7 @@ const plainFailureCaseNoDefault = <const Kind extends EnumerationFailureKind>(ki
   }).pipe($I.annoteSchema(identifier, { description: `The existing ${kind.literal} failure record.` }))
 }
 
-/**
- * The enumerator's raw failure record; the facade materializes the typed error.
- *
- * **Example** (Recognize an enumeration failure)
- *
- * ```ts
- * import { EnumerationFailure } from "@beep/repo-workspaces/internal/enumerate";
- * import * as S from "effect/Schema";
- *
- * console.log(S.is(EnumerationFailure)({ kind: "missingBaseDir", pattern: "packages/*", detail: "missing packages" })); // true
- * ```
- *
- * @category models
- */
-export const EnumerationFailure = EnumerationFailureKind.mapMembers(
+const EnumerationFailure = EnumerationFailureKind.mapMembers(
   ([missingBaseDir, depthExceeded, budgetExceeded, unreadableDirectory]) => [
     plainFailureCaseNoDefault(missingBaseDir),
     plainFailureCaseNoDefault(depthExceeded),
@@ -147,29 +105,9 @@ export const EnumerationFailure = EnumerationFailureKind.mapMembers(
     description: "A plain enumeration failure record materialized by the facade."
   })
 )
-/**
- * The readonly enumeration failure described by {@link EnumerationFailure}.
- *
- * @category type-level
- */
-export type EnumerationFailure = typeof EnumerationFailure.Type
+type EnumerationFailure = typeof EnumerationFailure.Type
 
-/**
- * Controls the descent bound, root containment, missing-base tolerance and
- * skipped directory names for {@link enumerate}.
- *
- * **Example** (Leave enumeration defaults unresolved)
- *
- * ```ts
- * import { EnumerateOptions } from "@beep/repo-workspaces/internal/enumerate";
- * import * as S from "effect/Schema";
- *
- * console.log(S.is(EnumerateOptions)({})); // true
- * ```
- *
- * @category configuration
- */
-export class EnumerateOptions extends S.Opaque<EnumerateOptions, { readonly brand: unique symbol }>()(
+class EnumerateOptions extends S.Opaque<EnumerateOptions, { readonly brand: unique symbol }>()(
   S.Struct({
     /** Descent cap below a wildcard's enumeration prefix. Defaults to 32 at use. */
     maxDepth: S.optionalKey(S.declare(P.isNumber)).pipe(
@@ -203,17 +141,6 @@ export class EnumerateOptions extends S.Opaque<EnumerateOptions, { readonly bran
     $I.annoteSchema("EnumerateOptions", { description: "Plain enumeration options retaining the lazy depth default." })
   )
 ) {}
-/**
- * @category type-level
- */
-export declare namespace EnumerateOptions {
-  /**
-   * The plain, unbranded encoded shape of a {@link EnumerateOptions}.
-   *
-   * @category type-level
-   */
-  export type Encoded = typeof EnumerateOptions.Encoded
-}
 
 const hasMagic = (segment: string) => /[*?{[]/u.test(segment)
 const wildcardOf = (source: string) => {
@@ -402,7 +329,7 @@ const enumerateWildcard = Effect.fnUntraced(function* (scope: EnumerationScope, 
   }
 })
 
-const resolvedOptionsOf = (options: EnumerateOptions.Encoded = {}) => ({
+const resolvedOptionsOf = (options: typeof EnumerateOptions.Encoded = {}) => ({
   maxDepth: options.maxDepth ?? MAX_ENUMERATION_DEPTH,
   containWithinRoot: options.containWithinRoot ?? false,
   skipMissingBaseDirs: options.skipMissingBaseDirs ?? false,
@@ -447,21 +374,21 @@ const resolvedOptionsOf = (options: EnumerateOptions.Encoded = {}) => ({
 export const enumerate: {
   (
     globs: ReadonlyArray<string>,
-    options?: EnumerateOptions.Encoded
+    options?: typeof EnumerateOptions.Encoded
   ): (
     root: string
   ) => Effect.Effect<ReadonlyArray<EnumeratedDirectory>, EnumerationFailure, FileSystem.FileSystem | Path.Path>
   (
     root: string,
     globs: ReadonlyArray<string>,
-    options?: EnumerateOptions.Encoded
+    options?: typeof EnumerateOptions.Encoded
   ): Effect.Effect<ReadonlyArray<EnumeratedDirectory>, EnumerationFailure, FileSystem.FileSystem | Path.Path>
 } = dual(
   (args) => P.isString(args[0]) && args.length >= 2,
   Effect.fnUntraced(function* (
     root: string,
     globs: ReadonlyArray<string>,
-    options?: EnumerateOptions.Encoded
+    options?: typeof EnumerateOptions.Encoded
   ): Effect.fn.Return<ReadonlyArray<EnumeratedDirectory>, EnumerationFailure, FileSystem.FileSystem | Path.Path> {
     const { maxDepth, containWithinRoot, skipMissingBaseDirs, skipDirectoryNames } = resolvedOptionsOf(options)
     if (!isValidMaxDepth(maxDepth)) {

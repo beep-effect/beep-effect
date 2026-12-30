@@ -87,18 +87,6 @@ export class DepthStop extends S.Opaque<DepthStop, { readonly brand: unique symb
 ) {}
 
 /**
- * @category type-level
- */
-export declare namespace DepthStop {
-  /**
-   * The plain, unbranded encoded shape of a {@link DepthStop}.
-   *
-   * @category type-level
-   */
-  export type Encoded = typeof DepthStop.Encoded
-}
-
-/**
  * **Example** (Describe a budget stop)
  *
  * ```ts
@@ -122,48 +110,13 @@ export class BudgetStop extends S.Opaque<BudgetStop, { readonly brand: unique sy
   }).pipe($I.annoteSchema("BudgetStop", { description: "A traversal stopped at its directory-read budget." }))
 ) {}
 
-/**
- * @category type-level
- */
-export declare namespace BudgetStop {
-  /**
-   * The plain, unbranded encoded shape of a {@link BudgetStop}.
-   *
-   * @category type-level
-   */
-  export type Encoded = typeof BudgetStop.Encoded
-}
-
-/**
- * Describes why a traversal stopped early.
- *
- * **Details**
- *
- * Both bounds are caller-visible conditions, never defects.
- *
- * **Example** (Recognize an existing traversal stop)
- *
- * ```ts
- * import { TraversalStop } from "@beep/repo-workspaces/internal/traverse";
- * import * as S from "effect/Schema";
- *
- * console.log(S.is(TraversalStop)({ kind: "budgetExceeded", detail: "visited more than 1 directories" })); // true
- * ```
- *
- * @category models
- */
-export const TraversalStop = S.Union([DepthStop, BudgetStop]).pipe(
+const TraversalStop = S.Union([DepthStop, BudgetStop]).pipe(
   S.toTaggedUnion("kind"),
   $I.annoteSchema("TraversalStop", {
     description: "The existing plain-record reasons a workspace traversal stops early."
   })
 )
-/**
- * The readonly bound failure described by {@link TraversalStop}.
- *
- * @category type-level
- */
-export type TraversalStop = typeof TraversalStop.Type
+type TraversalStop = typeof TraversalStop.Type
 
 /**
  * Identifies directory names never descended into.
