@@ -1,5 +1,5 @@
 /**
- * Private identity for @beep/ai-sync.
+ * Private identity for ai-sync.
  *
  * @packageDocumentation
  * @since 0.0.0

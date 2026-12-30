@@ -265,3 +265,11 @@ against 99.44% and statement coverage was 99.71% against 99.72%. Compare
 the four summary percentages with the committed ledger before opening a
 migration PR. Exercising grayscale hex conversion and both public call forms
 of `ColorLevel.fromEnv` brought those metrics above their floors.
+
+## Tooling identity headers escaped documentation checks
+
+Oxlint reported "No files found to lint" for the AI Sync identity module.
+Running the same documentation configuration with `--no-ignore` exposed
+`tsdoc-characters-after-block-tag` on its package name. Include tooling
+identity modules when checking documentation so new composers get the
+same syntax checks as application identities.
