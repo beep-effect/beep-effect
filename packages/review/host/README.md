@@ -76,3 +76,16 @@ fails the comparison and must never be interpreted as an empty queue.
 
 The returned log and latest index cover the entire journal. Candidate IDs
 only constrain the open list. Keep the snapshot inside the trusted host.
+
+## Compare a question digest
+
+Pass decoded answer log text, a local calendar day and authorized question
+IDs to [readAnswerSnapshot](src/AnswerSnapshot.host.ts). Use empty text
+for a missing file only after confirming it is absent. Propagate read errors.
+The caller handles UTF-8 decoding and any leading byte order mark.
+
+The snapshot reports the first unfinished line and only imports complete
+rows. Count blank lines in diagnostics. Stop a migration if an unfinished
+line remains. The private model cannot append answers or dispatch writes.
+Keep the entire log inside the host. Only the digest and question states
+are filtered by the supplied candidates.
