@@ -27,3 +27,83 @@ These timings exclude editor dispatch and the editor's own write. The OS
 page cache was not flushed. Live client handling of a race at the editor's
 write still needs independent verification. The hook has no disk write
 fallback for clients without a revision-aware editing operation.
+
+## Isolated write and diagnostic check
+
+On base `1865b648339`, the hook digest above was unchanged. Run
+`.claude/hooks/edit-feedback.bench.sh` from the checkout with dependencies
+installed. The benchmark copies the two inputs, hook and configurations into
+a temporary directory. It uses the checkout's tools and lint plugin. For each
+sample it restores the original copy, submits a Write with `debugger;;` on
+a new first line, writes the returned bytes to that copy, and runs the
+post-write hook. The first line must become `debugger` and the response must
+locate `no-debugger` at line 1, column 1 of that file. A disposable copy of
+the hook that exited successfully without post-write output failed sample 1.
+
+| Original input | Bytes | First run | Next 20 runs, p95 | Peak RSS in KiB | Skipped |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Intake Docket.test.ts | 9019 | 0.59 s | 0.74 s | 231776 | 0 |
+| CLI Quality.command.ts | 73729 | 0.69 s | 0.75 s | 232068 | 0 |
+
+GNU time includes process startup, formatting, JSON transfer, the shell write
+and diagnostics. Fixture setup and assertions are outside the timer. Each file
+must stay below five seconds at the 19th sorted repeat and below 1048576 KiB
+for the largest process across all 21 runs. This measures individual process
+peaks, not the combined memory of concurrent processes. The first run starts
+fresh processes with the existing OS cache. Editor dispatch, editor revision
+checks and physical disk latency remain outside this temporary filesystem test.
+
+## Aggregate memory on Linux
+
+Run `.claude/hooks/edit-feedback.bench.sh --scope` from a user session with
+systemd and cgroup v2 memory accounting. This starts a fresh scope for the
+whole benchmark and reads its `memory.peak` after the last sample. Missing
+counters, zero or malformed readings and peaks at or above 1 GiB fail the run.
+Without this option the script measures individual process RSS only.
+
+With the same base and hook, the scope peaked at **225132544 bytes** across
+42 samples including setup, writes, checks and cleanup. Neither input skipped
+a check. The Intake first run took 0.60 s and its repeat p95 was 0.63 s.
+The CLI first run took 0.61 s and its repeat p95 was 0.64 s. Individual peak
+RSS reached 232076 KiB and 257024 KiB respectively. A scope accounts for
+memory charged to its processes, including cache, while RSS includes mapped
+pages that can be charged elsewhere. The two counters need not rank in the
+same order. This still excludes the editor process.
+
+## Formatter exclusions
+
+On base `1865b64`, hook SHA-256
+`ea90bc205985f83bf8262ee131868c5356e7ad62db155ef226d715f944119cfd`,
+the scoped run passed all 42 samples with a peak of **243363840 bytes**.
+Intake took 0.79 s on the first run and 0.60 s at repeat p95 with peak RSS
+of 223892 KiB on the first run and 232056 KiB overall. The CLI took 0.63 s
+on the first run and 0.75 s at repeat p95 with peak RSS of 257964 KiB.
+Neither input skipped a check.
+
+The fixture checks exclusions before and after a write, including vendor
+files and the identity registry. A similarly named vendor-tools directory
+still receives formatting. The hook matches the current repository patterns
+with Bash case globs. New glob syntax needs a matching fixture.
+
+## Independent safety fixtures
+
+The full Repo Sanity lane runs the sandbox suite without an editor. Node
+executes the formatted module and the two imports must print `za` in that
+order. During formatting a second writer edits, replaces, deletes, creates
+or redirects the target. Each case must deny the pending write, preserve
+the competing result and leave the sibling and Git index unchanged. This
+tests the interval before the hook returns. A client still owns the final
+revision check between receiving the response and writing the file.
+
+## Diagnostic attribution
+
+On base `1865b64`, hook SHA-256
+`ba8b950f8db2c3db2dc8064905bc6c49c37139106279495122da2ee348f12924`,
+the scoped run passed all 42 samples with zero skipped checks and a peak of
+244973568 bytes. Intake took 0.66 s on the first run and 0.67 s at repeat
+p95 with peak RSS of 230788 KiB. The CLI took 0.65 s on the first run and
+0.66 s at repeat p95 with peak RSS of 255788 KiB.
+
+The sandbox rejects multiple JSON reports, a different filename and missing
+coordinates. Seven diagnostics must produce a summary naming the six shown
+and the total count.
