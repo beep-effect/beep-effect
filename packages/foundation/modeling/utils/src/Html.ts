@@ -25,7 +25,6 @@ import * as Str from "effect/String"
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const escapeHtml = flow(
   Str.replaceAll("&", "&amp;"),

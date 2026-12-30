@@ -19,7 +19,6 @@ import { dual } from "effect/Function"
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export * from "effect/Record"
 
@@ -50,7 +49,6 @@ export * from "effect/Record"
  * ```
  *
  * @category setters
- * @since 0.0.0
  */
 export const setOwnProperty: {
   (key: string, value: unknown): (target: Record<string, unknown>) => void

@@ -26,7 +26,6 @@ type LazyArg<A> = () => A
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const thunk =
   <A>(value: A): LazyArg<A> =>
@@ -48,7 +47,6 @@ export const thunk =
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const thunkNull = thunk(null)
 
@@ -67,7 +65,6 @@ export const thunkNull = thunk(null)
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const thunkUndefined = thunk(undefined)
 
@@ -86,7 +83,6 @@ export const thunkUndefined = thunk(undefined)
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const thunkTrue = thunk<true>(true)
 
@@ -105,7 +101,6 @@ export const thunkTrue = thunk<true>(true)
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const thunkFalse = thunk<false>(false)
 
@@ -124,7 +119,6 @@ export const thunkFalse = thunk<false>(false)
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const thunkEmptyStr = thunk<"">("")
 
@@ -143,7 +137,6 @@ export const thunkEmptyStr = thunk<"">("")
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const thunk0 = thunk<0>(0)
 
@@ -160,10 +153,9 @@ export const thunk0 = thunk<0>(0)
  * console.log(eff)
  * ```
  *
- * @effects Creates a pure `Effect.void` value for callers to execute later; no
- * services are required while constructing the thunk.
+ * Constructing the thunk needs no services. It returns `Effect.void` for the caller to run later.
+ *
  * @category utilities
- * @since 0.0.0
  */
 export const thunkEffectVoid = (..._: ReadonlyArray<unknown>) => Effect.void
 
@@ -181,6 +173,5 @@ export const thunkEffectVoid = (..._: ReadonlyArray<unknown>) => Effect.void
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const thunkEmptyRecord = <K extends string | symbol = never, V = never>() => R.empty<K, V>()

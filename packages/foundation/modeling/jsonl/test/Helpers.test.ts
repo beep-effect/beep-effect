@@ -1,12 +1,20 @@
 import { assert, describe, it } from "@effect/vitest"
 import * as S from "effect/Schema"
+import * as SchemaAST from "effect/SchemaAST"
 
+import { ParsedLine } from "@beep/jsonl/Line"
 import { ByteCount, LineSlice } from "@beep/jsonl/LineSlice"
 import { utf8Length } from "@beep/jsonl/internal/utf8"
 import { fcRuns } from "@beep/test-runner/FastCheckRuns"
 
 const Utf16Text = S.String
 describe("JSONL helper boundaries", () => {
+  it("preserves the stored schema identifiers when deriving the package identity locally", () => {
+    assert.strictEqual(SchemaAST.resolveIdentifier(ParsedLine.ast), "@beep/jsonl/Line/ParsedLine")
+    assert.strictEqual(SchemaAST.resolveIdentifier(LineSlice.ast), "@beep/jsonl/LineSlice/LineSlice")
+    assert.strictEqual(SchemaAST.resolveIdentifier(ByteCount.ast), "@beep/jsonl/LineSlice/ByteCount")
+  })
+
   it.prop(
     "matches TextEncoder for arbitrary UTF-16 strings",
     [Utf16Text],

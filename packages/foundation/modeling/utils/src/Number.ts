@@ -19,7 +19,6 @@ import { defect } from "@beep/identity/Defect"
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export * from "effect/Number"
 
@@ -42,7 +41,6 @@ export * from "effect/Number"
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export type CapAssertion = {
   (name: string, value: number): number
@@ -78,11 +76,10 @@ export type CapAssertion = {
  * console.log(assertCap(64)("maxDepth")) // 64
  * ```
  *
- * @param owner - Package name rendered at the start of the failure message.
- * @param onInvalid - Builds the tagged error the defect carries, from the rendered message.
- * @returns A dual assertion over `(name, value)`.
+ * The dual assertion accepts `(name, value)`. The failure message starts with the package name `owner`.
+ * The defect carries the tagged error that `onInvalid` builds from this message.
+ *
  * @category validation
- * @since 0.0.0
  */
 export const makeCapAssertion: {
   (onInvalid: (message: string) => CapError): (owner: string) => CapAssertion
@@ -99,6 +96,5 @@ export const makeCapAssertion: {
  * The tagged error a {@link makeCapAssertion} failure carries.
  *
  * @category type-level
- * @since 0.0.0
  */
 export type CapError = Error & { readonly _tag: string }

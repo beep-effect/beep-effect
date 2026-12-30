@@ -36,7 +36,6 @@ import { thunkFalse, thunkTrue } from "./thunk.ts"
  * ```
  *
  * @category predicates
- * @since 0.0.0
  */
 export const matchToBoolean = flow(
   A.match({
@@ -71,7 +70,6 @@ export const matchToBoolean = flow(
  * ```
  *
  * @category combinators
- * @since 0.0.0
  */
 export const mapNonEmpty: {
   <T, U>(f: (a: T, i: number) => U): (self: A.NonEmptyReadonlyArray<T>) => A.NonEmptyArray<U>
@@ -106,7 +104,6 @@ export const mapNonEmpty: {
  * ```
  *
  * @category combinators
- * @since 0.0.0
  */
 export const flatMapNonEmpty: {
   <T, U>(f: (a: T, i: number) => A.NonEmptyReadonlyArray<U>): (self: A.NonEmptyReadonlyArray<T>) => A.NonEmptyArray<U>
@@ -144,7 +141,6 @@ export const flatMapNonEmpty: {
  * ```
  *
  * @category combinators
- * @since 0.0.0
  */
 export const mapNonEmptyReadonly: {
   <T, U>(f: (a: T, i: number) => U): (self: A.NonEmptyReadonlyArray<T>) => A.NonEmptyReadonlyArray<U>
@@ -187,7 +183,6 @@ export const mapNonEmptyReadonly: {
  * ```
  *
  * @category combinators
- * @since 0.0.0
  */
 export const flatMapNonEmptyReadonly: {
   <T, U>(
@@ -249,7 +244,6 @@ const optionFromNativeIndex = (index: number): O.Option<number> => (index === -1
  * ```
  *
  * @category elements
- * @since 0.0.0
  */
 export const indexOf: IndexLookupSignature = dual(
   hasArrayAndValueArgs,
@@ -282,7 +276,6 @@ export const indexOf: IndexLookupSignature = dual(
  * ```
  *
  * @category elements
- * @since 0.0.0
  */
 export const lastIndexOf: IndexLookupSignature = dual(
   hasArrayAndValueArgs,
@@ -312,7 +305,6 @@ export const lastIndexOf: IndexLookupSignature = dual(
  * ```
  *
  * @category getters
- * @since 0.0.0
  */
 export const slice: {
   (options?: { readonly start?: number; readonly end?: number }): <T>(self: ReadonlyArray<T>) => Array<T>
@@ -338,7 +330,6 @@ export const slice: {
  * ```
  *
  * @category getters
- * @since 0.0.0
  */
 export const entries = <T>(self: ReadonlyArray<T>): Array<readonly [number, T]> =>
   A.map(self, (value, index) => [index, value] as const)
@@ -356,7 +347,6 @@ export const entries = <T>(self: ReadonlyArray<T>): Array<readonly [number, T]> 
  * ```
  *
  * @category getters
- * @since 0.0.0
  */
 export const keys = (self: ReadonlyArray<unknown>): Array<number> => A.makeBy(self.length, (index) => index)
 
@@ -376,7 +366,6 @@ export const keys = (self: ReadonlyArray<unknown>): Array<number> => A.makeBy(se
  * ```
  *
  * @category getters
- * @since 0.0.0
  */
 export const values = <T>(self: ReadonlyArray<T>): Array<T> => A.copy(self)
 
@@ -402,7 +391,6 @@ export const values = <T>(self: ReadonlyArray<T>): Array<T> => A.copy(self)
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const appendInPlace: {
   <T>(value: T): (self: Array<T>) => Array<T>
@@ -432,7 +420,6 @@ export const appendInPlace: {
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const appendAllInPlace: {
   <T>(values: Iterable<T>): (self: Array<T>) => Array<T>
@@ -466,7 +453,6 @@ export const appendAllInPlace: {
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const sortInPlace: {
   <T>(order: Order.Order<T>): (self: Array<T>) => Array<T>
@@ -501,7 +487,6 @@ export const sortInPlace: {
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const spliceInPlace: {
   <T>(options: {
@@ -538,7 +523,6 @@ export const spliceInPlace: {
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export * from "effect/Array"
 
@@ -566,7 +550,6 @@ export * from "effect/Array"
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const makeReadonly = <T>(a: T | Array<T>): ReadonlyArray<T> => A.ensure(a)
 /**
@@ -590,7 +573,6 @@ export const makeReadonly = <T>(a: T | Array<T>): ReadonlyArray<T> => A.ensure(a
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const fromIterableNonEmpty = <const TArray>(
   collection: Iterable<TArray>
@@ -619,6 +601,5 @@ export const fromIterableNonEmpty = <const TArray>(
  * @see {@link of} — create a single-element array
  * @see {@link make} — create from multiple values
  * @category constructors
- * @since 0.0.0
  */
 export const emptyReadonly: <A = never>() => ReadonlyArray<A> = () => []
