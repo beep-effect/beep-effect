@@ -52,3 +52,21 @@ padding at the start and none at the end in each direction.
 
 This isolated check covers computed styles before hydration. It does not
 exercise application navigation or the packaged build.
+
+## Contact form hydration on 30 December
+
+Chromium 159 loaded the server-rendered contact form and the OIP stylesheet
+in an isolated page. The test typed a name before loading the client bundle.
+At 390 and 1120 px, in both text directions, hydration kept the focused
+control, its value and the field IDs. Six textboxes were accessible. The
+document fit the viewport.
+
+Tab from the message field and Enter submitted the form. While the intercepted
+POST was pending, two more submit attempts produced no second request. The
+four cases covered both a synthetic 202 receipt and a 400 rejection. No
+request reached a provider. This checks the component in isolation. It leaves
+full-page navigation and browser autofill untested.
+
+The OIP contact form suite repeats the early edit against server markup,
+checks the outgoing JSON and verifies that rejection preserves the draft,
+enables another submission and offers the direct email link.
