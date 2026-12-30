@@ -18,6 +18,7 @@ import { Git, GitCommandError } from "@beep/git/Git"
 import {
   YeetHeadMoveClassifier,
   layerYeetHeadMoveClassifierTest,
+  prospectivePaths,
   provideYeetHeadMoveClassifier
 } from "@beep/repo-cli/commands/Pr/internal/HeadMove"
 import { YeetHeadMoveRequest, YeetHeadMoveUnknown } from "@beep/repo-cli/commands/Pr/internal/HeadMove.schemas"
@@ -96,6 +97,54 @@ const gitlinkCommit = Effect.fn("HeadMoveTest.gitlinkCommit")(function* (
 it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeout: "120 seconds" })(
   "head-move real Git",
   (it) => {
+    it.effect("reports both rename paths on the prospective base without counting a main-only edit", () =>
+      Effect.gen(function* () {
+        const root = yield* init()
+        const start = yield* commit(root, [], { "review/item.ts": O.some("one") }, "start")
+        const head = yield* commit(
+          root,
+          [start],
+          {
+            "review/item.ts": O.none(),
+            "site/item.ts": O.some("one")
+          },
+          "move"
+        )
+        const base = yield* commit(root, [start], { "main.txt": O.some("other") }, "advance")
+        const before = yield* git(root, ["write-tree"])
+        const paths = yield* prospectivePaths(root, base, head)
+        const after = yield* git(root, ["write-tree"])
+        expect(paths).toEqual(["review/item.ts", "site/item.ts"])
+        expect(after).toEqual(before)
+      })
+    )
+
+    it.effect("refuses shallow history even when the prospective commits are available", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem
+        const path = yield* Path.Path
+        const root = yield* init()
+        const base = yield* commit(root, [], { file: O.some("one") }, "start")
+        const head = yield* commit(root, [base], { file: O.some("two") }, "candidate")
+        yield* fs.writeFileString(path.join(root, ".git", "shallow"), `${base}\n`)
+        const shallow = yield* Effect.flip(prospectivePaths(root, base, head))
+        expect(shallow.message).toContain("shallow history")
+      })
+    )
+
+    it.effect("refuses moving refs and conflicted prospective merges", () =>
+      Effect.gen(function* () {
+        const root = yield* init()
+        const start = yield* commit(root, [], { file: O.some("one") }, "start")
+        const head = yield* commit(root, [start], { file: O.some("two") }, "candidate")
+        const base = yield* commit(root, [start], { file: O.some("three") }, "advance")
+        const unpinned = yield* Effect.flip(prospectivePaths(root, base, "HEAD"))
+        const conflict = yield* Effect.flip(prospectivePaths(root, base, head))
+        expect(unpinned.message).toContain("full base and head")
+        expect(conflict.message).toContain("merge conflicts")
+      })
+    )
+
     it.effect("keeps a moved gitlink in the patch identity under diff.ignoreSubmodules=all", () =>
       Effect.gen(function* () {
         const root = yield* init()
