@@ -34,7 +34,6 @@ const DEFAULT_MAX_OUTPUT_BYTES = 16 * 1024 * 1024
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class OutputTooLarge extends S.TaggedError<OutputTooLarge, { readonly brand: unique symbol }>(
   $I`OutputTooLarge`
@@ -86,7 +85,6 @@ const collectBounded = (
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class Collected extends S.Opaque<Collected, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -134,7 +132,6 @@ export class Collected extends S.Opaque<Collected, { readonly brand: unique symb
  * ```
  *
  * @category processes
- * @since 0.0.0
  */
 export const runCollected = Effect.fnUntraced(function* (
   command: ChildProcess.Command,

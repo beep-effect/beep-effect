@@ -8,7 +8,7 @@
  * of each face show in the view and have every stretch shaded at its own
  * shadow side.
  *
- * @internal
+ * @packageDocumentation
  */
 
 import type { LazyArg } from "effect/Function"
@@ -116,8 +116,6 @@ const longEnough =
  * coordinates, under the camera's own projection (perspective included). The
  * kernel supplies it, so the stroke pass and the kernel judge a stretch's
  * room by the same measure.
- *
- * @internal
  */
 export type ViewedLength = (stroke: readonly [V3, V3]) => number
 
@@ -133,8 +131,6 @@ const BAND_STROKES = 2
  *
  * A band is at least two strokes: one line beside an outline reads as a
  * doubled edge, never as shading.
- *
- * @internal
  */
 export const hasBandRoom = (options: {
   readonly plan: ShadingPlan
@@ -153,8 +149,6 @@ const endsOf = (edge: replicad.Edge): readonly [V3, V3] => [vec(edge.startPoint)
  * alongside the edge beyond the band (`ladderPitch` of
  * `@beep/technical-drawing`), or none. The band is then planned behind the
  * gutter `bandLead` gives for that spacing.
- *
- * @internal
  */
 export type GroupBeyond = (band: BandEdge) => O.Option<number>
 
@@ -301,8 +295,6 @@ const probeFace =
  *
  * Translating a replicad edge frees the original, so each probe's ends are
  * read before it is lifted off the face.
- *
- * @internal
  */
 export const probeEdges = (options: {
   readonly oc: OpenCascadeInstance
@@ -402,8 +394,6 @@ const strokesOf =
  * rather than behind a part in front of the face, and the probe (as the
  * kernel describes it) that saw it, so the kernel can keep the piece's strokes
  * to what that probe crossed.
- *
- * @internal
  */
 export type StretchPiece<P> = {
   /** Index of the probe's height among the face's probe heights, lowest first. */
@@ -774,8 +764,6 @@ type PlannedStroke = {
  * was planned (1 for a full chord, whether or not the stroke is drawn
  * tapered), and its `rank` is its line's place in the band, nearest the
  * shadow edge first; its `ends` are in model coordinates.
- *
- * @internal
  */
 export type HatchedFace<P> = {
   readonly treatment: FaceTreatment
@@ -879,8 +867,6 @@ const hatchedStretch = <P>(set: StrokeSet<P>): HatchedFace<P>["stretches"][numbe
  * ladder. Translating a replicad edge frees the original and compounding
  * consumes the strokes, so every stroke is cut from its own sections and
  * its ends are read before it is lifted or compounded.
- *
- * @internal
  */
 export const hatchCompound = <P>(options: {
   readonly oc: OpenCascadeInstance
@@ -1016,8 +1002,6 @@ const areaColumns = <P>(input: {
  * `to` ends (model space) are read before it is lifted off the face. Its
  * `offset` runs along the face's step from the shadow anchor, and `area`
  * indexes the face's visible areas.
- *
- * @internal
  */
 export const roomColumns = <P>(options: {
   readonly oc: OpenCascadeInstance

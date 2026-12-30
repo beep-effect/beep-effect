@@ -27,7 +27,6 @@ const OcctErrorReasonBase = LiteralKit(["kernel-init", "invalid-request", "solid
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export const OcctErrorReason = OcctErrorReasonBase.pipe(
   $I.annoteSchema("OcctErrorReason", {
@@ -47,7 +46,6 @@ export const OcctErrorReason = OcctErrorReasonBase.pipe(
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export type OcctErrorReason = typeof OcctErrorReason.Type
 
@@ -69,7 +67,6 @@ const isOcctError = (cause: unknown): cause is OcctError => S.is(OcctError)(caus
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class OcctError extends S.TaggedError<OcctError, { readonly brand: unique symbol }>($I`OcctError`)(
   "OcctError",
@@ -98,7 +95,6 @@ export class OcctError extends S.TaggedError<OcctError, { readonly brand: unique
    * ```
    *
    * @category errors
-   * @since 0.0.0
    */
   static readonly fromUnknown = (reason: OcctErrorReason, message: string, cause: unknown): OcctError =>
     isOcctError(cause) ? cause : OcctError.make({ reason, message, cause: causeText(cause) })

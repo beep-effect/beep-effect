@@ -5,7 +5,7 @@
  * cross-reference streams included) a strict inflate rejects; and the
  * annotation objects a reviewer left.
  *
- * @internal
+ * @packageDocumentation
  */
 
 import * as NodeBuffer from "node:buffer"
@@ -312,8 +312,6 @@ const undecodableStreamsOf = (options: {
  * early (`streamCheck: "limit-reached"`) and never fails the inspection.
  * `containerDiscovery` independently reports whether raw container discovery
  * completed; both statuses must be complete for an exhaustive stream check.
- *
- * @internal
  */
 export const structureOf = (options: {
   readonly bytes: Uint8Array
@@ -398,8 +396,6 @@ const rectFromCropBoxTopLeft = (
 /**
  * Every annotation object on every page, in page order; entries without a
  * readable `/Rect` are skipped.
- *
- * @internal
  */
 export const annotationsOf = (doc: PDFDocument): ReadonlyArray<PdfAnnotation> =>
   A.flatMap(doc.getPages(), (page, index) => {

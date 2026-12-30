@@ -2,7 +2,7 @@
  * Private raster ink-coverage comparison between two binary PPM (P6) pages:
  * how much of the base page's ink the marked page's (dilated) ink covers.
  *
- * @internal
+ * @packageDocumentation
  */
 
 import { InkCoverage } from "../PdfTools.models.ts"
@@ -74,8 +74,6 @@ const squareDilate = (options: { readonly mask: InkMask; readonly radius: number
 /**
  * Compare two P6 rasters with zero offset from the top-left corner. Base ink
  * outside the marked raster's extent counts as uncovered.
- *
- * @internal
  */
 export const inkCoverageOf = (options: {
   readonly base: Uint8Array
