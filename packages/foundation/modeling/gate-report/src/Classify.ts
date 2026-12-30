@@ -13,7 +13,6 @@ import * as HashSet from "effect/HashSet"
 import * as O from "effect/Option"
 import * as Str from "effect/String"
 
-import { $GateReportId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
 
 import type { GateReport } from "./GateReport.ts"
@@ -24,6 +23,7 @@ import type { PolicyRenderState } from "./Policy.ts"
 import type { DurationMs } from "./Scalars.ts"
 import type { RunOutcome, RunShape } from "./Vocabulary.ts"
 import { FailureKind, ItemOutcome, RunReason, UnitKind } from "./Vocabulary.ts"
+import { $GateReportId } from "./internal/GateReportId.ts"
 
 const $I = $GateReportId.create("Classify")
 

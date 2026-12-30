@@ -12,10 +12,9 @@ import * as Num from "effect/Number"
 import * as O from "effect/Option"
 import * as S from "effect/Schema"
 
-import { $GateReportId } from "@beep/identity/packages"
-
 import { Count, Text } from "./Scalars.ts"
 import { CoverageMetric } from "./Vocabulary.ts"
+import { $GateReportId } from "./internal/GateReportId.ts"
 import { optionalSlot } from "./internal/slots.ts"
 
 const $I = $GateReportId.create("Policy")

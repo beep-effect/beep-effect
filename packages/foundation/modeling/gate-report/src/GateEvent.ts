@@ -8,8 +8,6 @@
 
 import * as S from "effect/Schema"
 
-import { $GateReportId } from "@beep/identity/packages"
-
 import { Unit } from "./GateReport.ts"
 import { Item, ItemDetail, Location } from "./Item.ts"
 import { ItemKey } from "./ItemKey.ts"
@@ -17,6 +15,7 @@ import { PolicyBreach } from "./Policy.ts"
 import { Count, DurationMs, IsoInstant, Text } from "./Scalars.ts"
 import { StrayOutput } from "./StrayOutput.ts"
 import { FailureKind, HistoryLabel, ItemKind, RunReason } from "./Vocabulary.ts"
+import { $GateReportId } from "./internal/GateReportId.ts"
 import { optionalSlot } from "./internal/slots.ts"
 
 const $I = $GateReportId.create("GateEvent")

@@ -7,7 +7,7 @@
 
 import * as S from "effect/Schema"
 
-import { $TextId } from "@beep/identity/packages"
+import { $TextId } from "./internal/TextId.ts"
 
 const $I = $TextId.create("Selector")
 

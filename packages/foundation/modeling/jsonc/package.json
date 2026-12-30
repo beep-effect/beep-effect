@@ -21,16 +21,20 @@
   "sideEffects": [],
   "exports": {
     ".": "./src/index.ts",
-    "./*": "./src/*.ts",
-    "./internal/*": "./src/internal/*.ts",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./JsoncFingerprint": "./src/JsoncFingerprint.ts",
+    "./Mint": "./src/Mint.ts",
+    "./index": "./src/index.ts",
+    "./internal/limits": "./src/internal/limits.ts"
   },
   "publishConfig": {
     "exports": {
       ".": "./dist/index.js",
-      "./*": "./dist/*.js",
-      "./internal/*": "./dist/internal/*.js",
-      "./package.json": "./package.json"
+      "./package.json": "./package.json",
+      "./JsoncFingerprint": "./dist/JsoncFingerprint.js",
+      "./Mint": "./dist/Mint.js",
+      "./index": "./dist/index.js",
+      "./internal/limits": "./dist/internal/limits.js"
     },
     "access": "public",
     "provenance": true
