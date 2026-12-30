@@ -20,6 +20,99 @@ import { OXLINT_SOURCES } from "./oxlint-sources.ts"
 type RuleName = keyof typeof plugin.rules
 type SourceText = (node: { readonly value?: string; readonly start?: number; readonly end?: number }) => string
 
+const sliceFileCases: ReadonlyArray<{ readonly layers: ReadonlyArray<string>; readonly files: ReadonlyArray<string> }> =
+  [
+    {
+      layers: ["contract", "domain"],
+      files: [
+        "values/Example.id.ts",
+        "Example.rejection.ts",
+        "commands/Example.command.ts",
+        "Example.external.ts",
+        "Example.port.ts"
+      ]
+    },
+    { layers: ["contract", "domain", "web"], files: ["values/Example.value.ts", "Example.rules.ts"] },
+    { layers: ["contract", "domain", "local"], files: ["Example.schema.ts"] },
+    { layers: ["contract"], files: ["Example.read.ts", "Example.payload.ts", "Example.contract.ts"] },
+    { layers: ["contract", "web"], files: ["Example.catalog.ts"] },
+    {
+      layers: ["domain"],
+      files: [
+        "events/Example.event.ts",
+        "Example.transition.ts",
+        "Example.union.ts",
+        "Example.sealed.ts",
+        "Example.aggregate.ts",
+        "Example.decision.ts",
+        "Example.reference.ts",
+        "Example.context.ts",
+        "Example.model.ts",
+        "Example.middleware.ts",
+        "Example.api.ts",
+        "Example.view.ts",
+        "Example.query.ts",
+        "Example.stream.ts",
+        "Example.projection.ts",
+        "Example.policy.ts",
+        "Example.saga.ts",
+        "Example.rewrite.ts",
+        "Example.compaction.ts",
+        "Example.ports.ts",
+        "Example.handler.ts",
+        "Example.handlers.ts",
+        "Example.memory.ts"
+      ]
+    },
+    { layers: ["domain", "web"], files: ["Example.state.ts"] },
+    {
+      layers: ["host"],
+      files: [
+        "Example.adapter.ts",
+        "Example.http.ts",
+        "Example.test-layer.ts",
+        "Example.host.ts",
+        "Example.cron.ts",
+        "Example.singleton.ts",
+        "Example.cli.ts",
+        "Example.toolkit.ts",
+        "Example.mcp.ts",
+        "Example.route.ts",
+        "Example.config.ts",
+        "Example.table.ts",
+        "Example.relations.ts"
+      ]
+    },
+    {
+      layers: ["web"],
+      files: [
+        "Example.screen.tsx",
+        "Example.atoms.ts",
+        "Example.runtime.ts",
+        "Example.form.ts",
+        "Example.data.ts",
+        "Example.component.tsx",
+        "Example.hook.ts"
+      ]
+    },
+    {
+      layers: [],
+      files: [
+        "Example.service.ts",
+        "Example.errors.ts",
+        "Example.layer.ts",
+        "Example.stack.ts",
+        "Example.vocab.ts",
+        "Example.check.ts",
+        "Example.task.ts",
+        "Example.fixture.ts"
+      ]
+    },
+    { layers: ["host", "web", "local"], files: ["bin.main.ts"] },
+    { layers: ["domain", "host"], files: ["Example.metrics.ts"] },
+    { layers: ["web", "local"], files: ["Example.browser.ts"] }
+  ]
+
 const identifier = (name: string) => ({ name, type: "Identifier" })
 const literal = (value: string) => ({
   range: [0, value.length + 2],
@@ -185,6 +278,27 @@ describe("oxlint rules in process", () => {
 
   it("checks Alchemy role names and exports", () => checkProgram("model-role-exports"))
   it("checks namespace imports of model roles", () => checkProgram("model-role-imports"))
+  it("checks all 67 file kinds and their extensions in each slice layer", () => {
+    const files = A.flatMap(sliceFileCases, (group) => group.files)
+    expect(A.dedupe(files)).toHaveLength(67)
+    const program = parseSync("fixture.ts", "export {}").program
+    const check = (filename: string, accepted: boolean) => {
+      const reports: Array<unknown> = []
+      const rule = createRule("model-file-folder", filename, reports)
+      rule.Program?.(program as never)
+      expect(reports, filename).toHaveLength(accepted ? 0 : 1)
+    }
+    for (const { layers, files } of sliceFileCases) {
+      for (const layer of ["contract", "domain", "host", "web", "local"]) {
+        for (const file of files) {
+          const filename = `/repo/packages/review/${layer}/src/${file}`
+          check(filename, A.contains(layers, layer))
+          check(Str.endsWith("tsx")(filename) ? Str.slice(0, -1)(filename) : `${filename}x`, false)
+        }
+      }
+    }
+  })
+
   it("checks file kinds and folders across slice layers", () => checkProgram("model-file-folder"))
   it("reports exported data types only in the source of a domain package", () =>
     checkProgram("no-exported-data-type-in-domain"))
