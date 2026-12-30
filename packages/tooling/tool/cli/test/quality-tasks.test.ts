@@ -982,6 +982,34 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       })
     )
 
+    it.effect("scans the entire pinned merge group without refreshing main", () =>
+      Effect.gen(function* () {
+        const base = Str.repeat(40)("a")
+        const head = Str.repeat(40)("b")
+        const spawner = ScriptedSpawner.make((_command, args) => ({
+          stdout: A.contains(args, "rev-parse") ? head : ""
+        }))
+        yield* runGithubChecks("sast").pipe(
+          Effect.provideServiceEffect(Git, Git.make),
+          provideSpawner(spawner),
+          Effect.provideServiceEffect(Console.Console, TestConsole.make),
+          Effect.provideService(
+            ConfigProvider.ConfigProvider,
+            ConfigProvider.fromUnknown({
+              GITHUB_EVENT_NAME: "merge_group",
+              GITHUB_SHA: head,
+              BEEP_CI_MERGE_GROUP_BASE_SHA: base,
+              BEEP_CI_MERGE_GROUP_HEAD_SHA: head
+            })
+          ),
+          TestClock.withLive
+        )
+        const calls = spawnedArgv(spawner)
+        expect(A.some(calls, (args) => A.contains(args, `${base}...HEAD`))).toBe(true)
+        expect(A.some(calls, (args) => A.contains(args, "fetch"))).toBe(false)
+      })
+    )
+
     it.effect("scans changed ignored paths through root discovery instead of explicit targets", () =>
       Effect.gen(function* () {
         const ignored = ".semgrep/first-party.ts"

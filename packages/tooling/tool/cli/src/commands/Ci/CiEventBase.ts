@@ -41,9 +41,12 @@ import { configStringOption } from "@beep/repo-cli-kit/cli/EnvConfig"
 import { findRepoRoot } from "@beep/repo-utils"
 
 import { CiCommandError } from "./Ci.errors.ts"
+import { CommitSha } from "./DependencyReviewSchemas.ts"
 
 const $I = $RepoCliId.create("commands/Ci/CiEventBase")
 
+const MERGE_GROUP_EVENT = "merge_group"
+const isCommitSha = S.is(CommitSha)
 const PULL_REQUEST_EVENT = "pull_request"
 
 /**
@@ -68,6 +71,7 @@ export const CI_LANE_DEFAULT_BASE = "origin/main"
  * **Details**
  *
  * The event facts come from `GITHUB_EVENT_NAME`, `GITHUB_SHA`,
+ * the merge group base and head variables for queued candidates, or
  * `BEEP_CI_PR_BASE_SHA` (`pull_request.base.sha`) and `BEEP_CI_PR_HEAD_SHA`
  * (`pull_request.head.sha`); an unset or empty variable is `None`. The checkout
  * facts are HEAD and its parents, of which at most three are read: enough to
@@ -163,7 +167,7 @@ export class CiEventBasePullRequestBase extends S.Opaque<
 ) {}
 
 /**
- * The base of a run that is not a pull request: its own `GITHUB_SHA`.
+ * A push uses its own `GITHUB_SHA`.
  *
  * **Example** (Build a push base)
  *
@@ -183,6 +187,27 @@ export class CiEventBaseEventCommit extends S.Opaque<CiEventBaseEventCommit, { r
 ) {}
 
 /**
+ * **Example** (Identify the start of a merge group)
+ *
+ * ```ts
+ * import { CiEventBaseMergeGroup } from "@beep/repo-cli/commands/Ci"
+ *
+ * const base = CiEventBaseMergeGroup.make({ sha: "0123456789abcdef0123456789abcdef01234567" })
+ * console.log(base._tag)
+ * ```
+ *
+ * @category models
+ * @since 0.0.0
+ */
+export class CiEventBaseMergeGroup extends S.Opaque<CiEventBaseMergeGroup, { readonly brand: unique symbol }>()(
+  S.TaggedStruct("merge-group-base", { sha: CommitSha }).pipe(
+    $I.annoteSchema("CiEventBaseMergeGroup", {
+      description: "The pinned base of the entire merge group whose candidate is checked out."
+    })
+  )
+) {}
+
+/**
  * The resolved lane base and how it was chosen.
  *
  * **Example** (Match a resolved base)
@@ -197,13 +222,14 @@ export class CiEventBaseEventCommit extends S.Opaque<CiEventBaseEventCommit, { r
  * @since 0.0.0
  */
 export const CiEventBase = S.Union([
+  CiEventBaseMergeGroup,
   CiEventBaseMergeFirstParent,
   CiEventBasePullRequestBase,
   CiEventBaseEventCommit
 ]).pipe(
   S.toTaggedUnion("_tag"),
   $I.annoteSchema("CiEventBase", {
-    description: "A merge commit's first parent, the event base fallback, or a non-pull-request event's own commit."
+    description: "The merge group base, verified PR first parent, PR fallback, or event commit."
   })
 )
 
@@ -237,7 +263,8 @@ const provenMergeFirstParent = (facts: CiEventBaseFacts): Result.Result<string, 
  *
  * **Details**
  *
- * A non-pull-request event uses its own `GITHUB_SHA` and fails without one. A
+ * A merge group requires its pinned base and matching candidate.
+ * A push uses its own `GITHUB_SHA` and fails without one. A
  * pull request uses the first parent of the verified merge commit, falls back
  * to `pull_request.base.sha` when the proof fails, and fails when that is unset
  * too: diffing a pull request against itself would select nothing.
@@ -270,6 +297,20 @@ const provenMergeFirstParent = (facts: CiEventBaseFacts): Result.Result<string, 
 export const resolveCiEventBase = Effect.fn("CiEventBase.resolve")(function* (
   facts: CiEventBaseFacts
 ): Effect.fn.Return<CiEventBase, CiCommandError> {
+  if (O.contains(facts.eventName, MERGE_GROUP_EVENT)) {
+    const sha = O.getOrUndefined(facts.eventBaseSha)
+    if (!isCommitSha(sha) || sha === facts.checkoutSha) {
+      return yield* CiCommandError.make({ message: "--event-base needs a distinct full merge_group.base_sha." })
+    }
+    if (
+      !isCommitSha(facts.checkoutSha) ||
+      !O.contains(facts.eventSha, facts.checkoutSha) ||
+      !O.contains(facts.eventHeadSha, facts.checkoutSha)
+    ) {
+      return yield* CiCommandError.make({ message: "HEAD must match GITHUB_SHA and merge_group.head_sha." })
+    }
+    return CiEventBaseMergeGroup.make({ sha })
+  }
   if (!O.contains(facts.eventName, PULL_REQUEST_EVENT)) {
     return yield* O.match(facts.eventSha, {
       onNone: () =>
@@ -314,6 +355,7 @@ export const resolveCiEventBase = Effect.fn("CiEventBase.resolve")(function* (
  */
 export const renderCiEventBase = (base: CiEventBase): string =>
   `[ci] base ${base.sha}: ${CiEventBase.match(base, {
+    "merge-group-base": () => "merge_group.base_sha for the complete candidate",
     "merge-first-parent": ({ sha, eventBaseSha }) =>
       `first parent of the pull request merge commit; pull_request.base.sha ${O.match(eventBaseSha, {
         onNone: () => "is unset",
@@ -377,11 +419,13 @@ export const readCiEventBaseFacts = Effect.fn("CiEventBase.readFacts")(function*
       CiCommandError.mapError(`--event-base could not read parent ${index} of HEAD in ${repoRoot}.`)
     )
   const parents = yield* Effect.forEach([1, 2, 3], parent, { concurrency: 1 })
+  const eventName = yield* readEventValue("GITHUB_EVENT_NAME")
+  const group = O.contains(eventName, MERGE_GROUP_EVENT)
   return CiEventBaseFacts.make({
-    eventName: yield* readEventValue("GITHUB_EVENT_NAME"),
+    eventName,
     eventSha: yield* readEventValue("GITHUB_SHA"),
-    eventBaseSha: yield* ciPullRequestBaseSha,
-    eventHeadSha: yield* readEventValue("BEEP_CI_PR_HEAD_SHA"),
+    eventBaseSha: yield* group ? readEventValue("BEEP_CI_MERGE_GROUP_BASE_SHA") : ciPullRequestBaseSha,
+    eventHeadSha: yield* readEventValue(group ? "BEEP_CI_MERGE_GROUP_HEAD_SHA" : "BEEP_CI_PR_HEAD_SHA"),
     checkoutSha: yield* commit("HEAD"),
     checkoutParents: A.getSomes(parents)
   })
@@ -407,6 +451,15 @@ export const readCiEventBaseFacts = Effect.fn("CiEventBase.readFacts")(function*
 export const resolveCiEventBaseAt = Effect.fn("CiEventBase.resolveAt")(function* (repoRoot: string) {
   const facts = yield* readCiEventBaseFacts(repoRoot)
   const base = yield* resolveCiEventBase(facts)
+  if (base._tag === "merge-group-base") {
+    const git = yield* Git
+    const ancestor = yield* git
+      .isAncestor(repoRoot, base.sha, facts.checkoutSha)
+      .pipe(CiCommandError.mapError("Cannot verify merge_group.base_sha ancestry."))
+    if (!ancestor) {
+      return yield* CiCommandError.make({ message: "merge_group.base_sha must be an ancestor of HEAD." })
+    }
+  }
   yield* Console.log(renderCiEventBase(base))
   return base
 })

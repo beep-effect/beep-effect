@@ -7,6 +7,7 @@ pass compatibility checks.
 | Step | Status | Evidence required |
 | --- | --- | --- |
 | Establish the architecture rules | in-progress | Paired fixtures for a Review command, event and aggregate, plus Intake host and domain imports. Check unreadable inputs and generator parity. |
+| Verify merge queue admission | in-progress | [Merge queue decision](decisions/2026-12-30-merge-queue.md). Test event-bound workflow inputs and all three required checks. Add exact-head enqueue and hold handling. Preserve direct gated merges without a queue. Save and verify the rollback configuration before activation, then record accepted and refused merges and update operator instructions. |
 | Reconcile enforcement | pending | Law and standards coverage, temporary finding counts, safe edit measurements, CI selection tests and documented repairs. |
 | Migrate GitHub Commands | complete | [Caller replay and isolated declarations](research/github-commands.md) cover all 11 baseline files, escaping, identity, exact exports and rejection of obsolete imports. |
 | Migrate remaining shared code | in-progress | [Eight foundation packages](research/foundation-declaration-tags.md) retain their emitted types. Account for 571 baseline registry consumers. Compare identity snapshots, schema examples and actual consumers. |
