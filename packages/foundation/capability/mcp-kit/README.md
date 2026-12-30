@@ -139,6 +139,7 @@ const program = Effect.scoped(
 
 Over stdio, `layerProtocolNdjson` takes any line transport.
 
+The conformance suite is available only in the workspace. The publish map excludes test helpers.
 Install `@effect/vitest` as a development dependency of the host when using
 `@beep/mcp-kit/test/Conformance`. The root and client modules do not require Vitest.
 The following test runs the conformance suite against a host.

@@ -362,7 +362,6 @@ const config: OxlintConfig = {
         "packages/drivers/occt/**",
         "packages/foundation/capability/chalk/**",
         "packages/foundation/capability/cli-kit/**",
-        "packages/foundation/capability/mcp-kit/**",
         "packages/foundation/capability/observability/**",
         "packages/foundation/capability/runtime-env/**",
         "packages/foundation/capability/technical-drawing/**",
