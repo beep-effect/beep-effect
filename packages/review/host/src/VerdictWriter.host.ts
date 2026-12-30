@@ -191,7 +191,7 @@ export const openVerdictWriter = Effect.fn("ReviewHost.openVerdictWriter")(funct
 }) {
   const sql = (yield* SqlClient.SqlClient).withoutTransforms()
   yield* outside(sql)
-  const model = yield* Layer.build(ReviewMemory)
+  const model = yield* Layer.build(Layer.fresh(ReviewMemory))
   const { head } = yield* sql.withTransaction(Effect.provide(restore(sql, input, "Open"), model))
   const active = yield* Ref.make(true)
   const permit = yield* Semaphore.make(1)
@@ -242,7 +242,7 @@ export const sealVerdictJournal = Effect.fn("ReviewHost.sealVerdictJournal")(fun
   yield* outside(sql)
   return yield* Effect.scoped(
     Effect.gen(function* () {
-      const model = yield* Layer.build(ReviewMemory)
+      const model = yield* Layer.build(Layer.fresh(ReviewMemory))
       return yield* sql.withTransaction(
         Effect.gen(function* () {
           const { events } = yield* Effect.provide(restore(sql, { source: input.source, bytes }, "Seal"), model)

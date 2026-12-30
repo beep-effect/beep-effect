@@ -11,7 +11,7 @@ import * as Digest from "effect/crypto/Digest"
 import * as Reactivity from "effect/reactivity/Reactivity"
 import * as SqlClient from "effect/sql/SqlClient"
 
-import { Judgment, LockBatch, RecordVerdict } from "@beep/review-domain"
+import { Judgment, LockBatch, RecordVerdict, ReviewMemory } from "@beep/review-domain"
 import { openVerdictWriter, readVerdictSnapshot, resumeVerdictImport, sealVerdictJournal } from "@beep/review-host"
 
 const first = '{"batchId":"A","itemId":"x","verdict":"right","revision":7,"recordedAt":200}'
@@ -48,7 +48,7 @@ const journalFile = Effect.gen(function* () {
   return path.join(dir, "history.sqlite")
 })
 
-const journal = it.layer(Layer.mergeAll(NodeServices.layer, Reactivity.layer, Digest.layerWebCrypto))
+const journal = it.layer(Layer.mergeAll(ReviewMemory, NodeServices.layer, Reactivity.layer, Digest.layerWebCrypto))
 journal("SQLite journal recovery", (it) => {
   it.effect("binds even an empty destination to its original source", () =>
     Effect.gen(function* () {

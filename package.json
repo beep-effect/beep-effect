@@ -160,7 +160,7 @@
   },
   "overrides": {
     "glob": "14.0.6",
-    "minimatch": "11.0.10",
+    "minimatch": "11.0.25",
     "next": "catalog:",
     "postcss-selector-parser": "^7.1.8",
     "sharp": "catalog:",
