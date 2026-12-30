@@ -29,7 +29,6 @@ const $I = $UsptoId.create("Uspto.config")
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const USPTO_API_URL = "https://api.uspto.gov"
 
@@ -72,7 +71,6 @@ const UsptoApiUrl = S.String.pipe(
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export class UsptoConfigInput extends S.Opaque<UsptoConfigInput, { readonly brand: unique symbol }>()(
   S.Struct({

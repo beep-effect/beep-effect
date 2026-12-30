@@ -31,7 +31,6 @@ const patentNumberPattern = /^(?:RE|PP|D|H|T)?\d{5,8}$/
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const UsptoApplicationNumber = S.String.check(
   S.isPattern(
@@ -61,7 +60,6 @@ export const UsptoApplicationNumber = S.String.check(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type UsptoApplicationNumber = typeof UsptoApplicationNumber.Type
 
@@ -96,7 +94,6 @@ const encodeUsptoApplicationNumberToText = (value: string): Effect.Effect<string
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const UsptoApplicationNumberFromText = S.String.pipe(
   S.decodeTo(UsptoApplicationNumber, {
@@ -120,7 +117,6 @@ export const UsptoApplicationNumberFromText = S.String.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type UsptoApplicationNumberFromText = typeof UsptoApplicationNumberFromText.Type
 
@@ -136,7 +132,6 @@ export type UsptoApplicationNumberFromText = typeof UsptoApplicationNumberFromTe
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const UsptoPatentNumber = S.String.check(
   S.isPattern(
@@ -166,7 +161,6 @@ export const UsptoPatentNumber = S.String.check(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type UsptoPatentNumber = typeof UsptoPatentNumber.Type
 
@@ -204,7 +198,6 @@ const encodeUsptoPatentNumberToText = (value: string): Effect.Effect<string> => 
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const UsptoPatentNumberFromText = S.String.pipe(
   S.decodeTo(UsptoPatentNumber, {
@@ -228,12 +221,11 @@ export const UsptoPatentNumberFromText = S.String.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type UsptoPatentNumberFromText = typeof UsptoPatentNumberFromText.Type
 
 /**
- * Normalize free-text into a USPTO application number candidate.
+ * Return the eight-digit USPTO application number from free text, or `None` for invalid input.
  *
  * **Details**
  *
@@ -250,10 +242,7 @@ export type UsptoPatentNumberFromText = typeof UsptoPatentNumberFromText.Type
  * console.log(O.isNone(normalizeUsptoApplicationNumber("not a number"))) // true
  * ```
  *
- * @param text - Free-text application number candidate.
- * @returns The normalized eight-digit form, or none.
  * @category parsers
- * @since 0.0.0
  */
 export const normalizeUsptoApplicationNumber = (text: string): O.Option<string> =>
   pipe(
@@ -262,7 +251,7 @@ export const normalizeUsptoApplicationNumber = (text: string): O.Option<string> 
   )
 
 /**
- * Normalize free-text into a USPTO patent number candidate.
+ * Return the normalized USPTO patent number from free text, or `None` for invalid input.
  *
  * **Details**
  *
@@ -278,10 +267,7 @@ export const normalizeUsptoApplicationNumber = (text: string): O.Option<string> 
  * console.log(O.isSome(normalizeUsptoPatentNumber("US 10,772,255 B2"))) // true
  * ```
  *
- * @param text - Free-text patent number candidate.
- * @returns The normalized form, or none.
  * @category parsers
- * @since 0.0.0
  */
 export const normalizeUsptoPatentNumber: (text: string) => O.Option<string> = flow(
   S.decodeUnknownOption(UsptoPatentNumberFromText),
@@ -339,7 +325,6 @@ const optionalUsptoMetadataText = (description: string) =>
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class UsptoPublishedDocumentReference extends S.Opaque<
   UsptoPublishedDocumentReference,
@@ -368,7 +353,6 @@ export class UsptoPublishedDocumentReference extends S.Opaque<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class UsptoApplicationMetadata extends S.Opaque<UsptoApplicationMetadata, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -415,7 +399,6 @@ export class UsptoApplicationMetadata extends S.Opaque<UsptoApplicationMetadata,
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class UsptoContinuity extends S.Opaque<UsptoContinuity, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -450,7 +433,6 @@ export class UsptoContinuity extends S.Opaque<UsptoContinuity, { readonly brand:
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class UsptoDocumentDownloadOption extends S.Opaque<
   UsptoDocumentDownloadOption,
@@ -476,7 +458,6 @@ export class UsptoDocumentDownloadOption extends S.Opaque<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class UsptoDocumentReference extends S.Opaque<UsptoDocumentReference, { readonly brand: unique symbol }>()(
   S.Struct({

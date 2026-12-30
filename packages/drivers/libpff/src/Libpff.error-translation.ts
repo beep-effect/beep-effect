@@ -32,7 +32,6 @@ import type { LibpffError } from "./Libpff.errors.ts"
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const LIBPFF_ENGINE_NAME = "libpff"
 
@@ -48,7 +47,6 @@ export const LIBPFF_ENGINE_NAME = "libpff"
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const LIBPFF_ENGINE_UNAVAILABLE_MESSAGE = "pffexport is not available on this host."
 
@@ -67,6 +65,9 @@ const operationErrorContext = (operation: ExportArchiveOperation) => ({
  * Translate a technical {@link LibpffError} into a file-processing operation error.
  *
  * **Details**
+ *
+ * The sanitized error carries the source artifact ID, archive format and
+ * operation ID from the export request.
  *
  * Missing-runtime failures surface as `engine-unavailable`; timeouts surface
  * as `operation-timed-out`; budget overruns surface as
@@ -105,11 +106,7 @@ const operationErrorContext = (operation: ExportArchiveOperation) => ({
  * Effect.runPromise(program).then(console.log) // "operation-timed-out"
  * ```
  *
- * @param operation - Archive export operation whose artifact, format, and operation id annotate the error.
- * @param error - Technical driver failure being translated.
- * @returns The sanitized operation error for this failure.
  * @category constructors
- * @since 0.0.0
  */
 export const libpffOperationError: {
   (error: LibpffError): (operation: ExportArchiveOperation) => FileProcessingOperationError
