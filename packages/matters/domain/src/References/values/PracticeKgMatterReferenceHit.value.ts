@@ -1,9 +1,7 @@
 import * as S from "effect/Schema"
 
-import { $LawPracticeServerId } from "@beep/identity/packages"
 import { PracticeKgMatterMatchedOn } from "@beep/matters-contract"
-
-const $I = $LawPracticeServerId.create("PracticeKg.matters")
+import { StoredMatterIdentity } from "@beep/shared-domain/identity/StoredIdentity"
 
 /**
  * **Example** (A hit on a docket key)
@@ -24,9 +22,8 @@ export class PracticeKgMatterReferenceHit extends S.Opaque<
   S.Struct({
     familyKey: S.NonEmptyString,
     matchedOn: PracticeKgMatterMatchedOn
-  }).pipe(
-    $I.annoteSchema("PracticeKgMatterReferenceHit", {
-      description: "A matter named by one reference found in free text, with the matter field it matched."
-    })
-  )
+  }).annotate({
+    description: "A matter named by one reference found in free text, with the matter field it matched.",
+    ...StoredMatterIdentity.PracticeKgMatterReferenceHit
+  })
 ) {}

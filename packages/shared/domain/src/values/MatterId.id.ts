@@ -8,8 +8,8 @@
 
 import * as S from "effect/Schema"
 
-import { StoredIdentity } from "../internal/identity.ts"
 import { EntityIdValue } from "./EntityIdValue.id.ts"
+import { StoredIdentity } from "./StoredIdentity.id.ts"
 
 /**
  * Matter entity identifier.

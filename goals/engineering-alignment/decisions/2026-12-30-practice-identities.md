@@ -14,12 +14,14 @@ directly under a slice. Other workspaces keep the composer filename. The
 registry check accepts one location per workspace and still rejects foreign
 slugs. The private module adds no public entry point.
 
-Shared domain owns its own composer. Four stored schemas still carry the
-law-practice namespace. Keep their original annotations in a closed set in
-the private module so consumers cannot mint other law-practice names through
-shared domain. The nine schema tests pin the symbol, title, identifier, IRI
-and CURIE independently of the module. To reverse the shared change, restore
-the registry imports and annotation calls together, keeping the tests.
+Shared domain owns its own private composer. The explicit
+`@beep/shared-domain/identity/StoredIdentity` entry point exposes fixed
+annotation records for four shared and eleven Matters schemas, plus the
+lookup service key. These names come from the original domain, use cases
+and server. Keep the constructor private so consumers cannot generate
+arbitrary identifiers in another package namespace. The lookup key must
+retain its literal type as well as its runtime value. To reverse, restore
+the registry dependencies and annotation calls together and keep the tests.
 
 The Intake contract and Matters host use their own slice composers. List
 each entry point explicitly in source and published exports. Preserve the

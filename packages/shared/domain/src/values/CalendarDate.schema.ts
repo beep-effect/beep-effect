@@ -1,6 +1,6 @@
 import { LocalDateFromString } from "@beep/schema/LocalDate"
 
-import { StoredIdentity } from "../internal/identity.ts"
+import { StoredIdentity } from "./StoredIdentity.id.ts"
 
 /**
  * **Details**

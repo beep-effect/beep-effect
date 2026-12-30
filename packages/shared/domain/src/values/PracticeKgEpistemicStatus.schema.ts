@@ -1,6 +1,6 @@
 import { LiteralKit } from "@beep/schema"
 
-import { StoredIdentity } from "../internal/identity.ts"
+import { StoredIdentity } from "./StoredIdentity.id.ts"
 
 /**
  * Epistemic labels stored on practice knowledge-graph projections.

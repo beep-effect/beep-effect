@@ -1,6 +1,6 @@
 import { LiteralKit } from "@beep/schema"
 
-import { StoredIdentity } from "../internal/identity.ts"
+import { StoredIdentity } from "./StoredIdentity.id.ts"
 
 /**
  * How a node earned its family, docket, or client attribution.
