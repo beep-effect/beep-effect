@@ -279,20 +279,7 @@ const readUint = (view: DataView, offset: number, width: 2 | 4): O.Option<number
     ? O.some(width === 2 ? view.getUint16(offset, true) : view.getUint32(offset, true))
     : O.none()
 
-/**
- * Whether Portable Executable bytes carry an Authenticode certificate table
- * that lies inside the file.
- *
- * **Details**
- *
- * This proves a signature is present, not that it is valid: validity comes
- * from the pinned digest of the release archive the file was unpacked from.
- * Anything that is not a well-formed PE file, a truncated unpack included,
- * counts as unsigned.
- *
- * @category utilities
- */
-export const hasCertificateTable = (bytes: Uint8Array): boolean =>
+const hasCertificateTable = (bytes: Uint8Array): boolean =>
   O.gen(function* () {
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
     const dosMagic = yield* readUint(view, 0, 2)

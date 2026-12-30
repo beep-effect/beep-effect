@@ -10,6 +10,11 @@ in both export maps. A top-level scan would omit callers' imports of
 Repo Utils schemas, errors, JSDoc helpers and TypeScript utilities. Preserve
 the nested index paths as well as the package roots.
 
+Keep `hasCertificateTable` local to the MCPB packaging steps. Its only
+caller checks for an in-bounds certificate table in the unpacked executable.
+That check alone cannot verify a signature. The pinned release archive
+digest remains a separate check.
+
 Against `af0154a773f`, import each non-internal source module and compare
 its exports by package, path, name, schema identifier, string key and
 literal tag. The 355 entries matched, including re-exports, 235 identifiers,

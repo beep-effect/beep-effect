@@ -13,9 +13,9 @@ import { $BeepId } from "@beep/identity/Root"
  * **Example** (Identify CodegenDriftError)
  *
  * ```ts
- * import { $BeepId } from "@beep/identity/Root"
+ * import { $CodegenKitId } from "./CodegenKitId.ts"
  *
- * const id = $BeepId.create("codegen-kit").create("CodegenKit.errors")
+ * const id = $CodegenKitId.create("CodegenKit.errors")
  * console.log(id.make("CodegenDriftError"))
  * // "@beep/codegen-kit/CodegenKit.errors/CodegenDriftError"
  * ```

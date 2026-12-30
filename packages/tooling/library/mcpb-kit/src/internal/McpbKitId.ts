@@ -13,9 +13,9 @@ import { $BeepId } from "@beep/identity/Root"
  * **Example** (Identify McpbPackageFailure)
  *
  * ```ts
- * import { $BeepId } from "@beep/identity/Root"
+ * import { $McpbKitId } from "./McpbKitId.ts"
  *
- * const id = $BeepId.create("mcpb-kit").create("McpbKit.errors")
+ * const id = $McpbKitId.create("McpbKit.errors")
  * console.log(id.make("McpbPackageFailure"))
  * // "@beep/mcpb-kit/McpbKit.errors/McpbPackageFailure"
  * ```

@@ -13,9 +13,9 @@ import { $BeepId } from "@beep/identity/Root"
  * **Example** (Identify FsUtils)
  *
  * ```ts
- * import { $BeepId } from "@beep/identity/Root"
+ * import { $RepoUtilsId } from "./RepoUtilsId.ts"
  *
- * const id = $BeepId.create("repo-utils").create("FsUtils")
+ * const id = $RepoUtilsId.create("FsUtils")
  * console.log(id.make("FsUtils"))
  * // "@beep/repo-utils/FsUtils/FsUtils"
  * ```
