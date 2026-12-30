@@ -169,8 +169,11 @@ const fetchObjects = Effect.fn("Yeet.headMoveFetchObjects")(function* (root: str
 // Step 10 runs first. The object probes run on `Git.refExists` (`cat-file -e`, W8, SPEC D-22); a
 // failed probe reads as missing, as the capture it replaces did. An object this process already tried
 // to fetch for the same head is not fetched again, so it stays missing and the verdict is unknown.
-const ensureObjects = Effect.fn("Yeet.headMoveEnsureObjects")(function* (root: string, request: YeetHeadMoveRequest) {
-  const shas = [request.before, request.after, request.base]
+const ensureObjects = Effect.fn("Yeet.headMoveEnsureObjects")(function* (
+  root: string,
+  head: string,
+  shas: ReadonlyArray<string>
+) {
   const git = yield* Git
   const refs = A.dedupe(shas)
   yield* Effect.forEach(refs, guardLiteralArg, { concurrency: 1 })
@@ -181,7 +184,7 @@ const ensureObjects = Effect.fn("Yeet.headMoveEnsureObjects")(function* (root: s
     )
   )
   if (A.isReadonlyArrayEmpty(missing)) return
-  const fresh = yield* claimFetch(root, request.after, missing)
+  const fresh = yield* claimFetch(root, head, missing)
   if (A.isReadonlyArrayNonEmpty(fresh)) yield* fetchObjects(root, fresh)
   yield* Effect.forEach(
     missing,
@@ -333,6 +336,44 @@ const rawEntries = Effect.fn("Yeet.headMoveRawEntries")(function* (root: string,
   }
   return entries
 })
+
+const isPinnedCommit = S.is(S.String.check(S.isPattern(/^[0-9a-f]{40}$/u)))
+
+/**
+ * List the changes a clean merge would introduce on the pinned base.
+ *
+ * **Details**
+ *
+ * Both paths of a rename participate in model impact. A conflict or shallow
+ * history cannot establish independence. Git writes the prospective tree
+ * without changing the index, branch or working files.
+ *
+ * **Example** (Prepare a comparison)
+ *
+ * ```ts
+ * import { prospectivePaths } from "@beep/repo-cli/commands/Pr/internal/HeadMove"
+ * import * as Effect from "effect/Effect"
+ *
+ * console.log(Effect.isEffect(prospectivePaths(".", "a".repeat(40), "b".repeat(40)))) // true
+ * ```
+ *
+ * @category queries
+ */
+export const prospectivePaths = Effect.fn("Pr.prospectivePaths")(function* (root: string, base: string, head: string) {
+  if (!isPinnedCommit(base) || !isPinnedCommit(head)) {
+    return yield* PrError.make({ message: "Model impact requires full base and head commit IDs." })
+  }
+  const git = yield* Git
+  const shallow = yield* git.isShallow(root)
+  if (shallow) return yield* PrError.make({ message: "Cannot establish model impact from shallow history." })
+  yield* ensureObjects(root, head, [base, head])
+  const merged = yield* git.mergeTree(root, base, head)
+  if (merged._tag === "conflicted") {
+    return yield* PrError.make({ message: "Resolve merge conflicts before determining model impact." })
+  }
+  const entries = yield* rawEntries(root, PatchRange.make({ from: base, to: merged.tree }))
+  return A.map(entries, (entry) => entry.path)
+})
 // KEEP (D-22): the per-path patch identity is a streamed byte fold that keeps invalid UTF-8 (the
 // Y33 reason, D-18); the kit buffers decoded text. The flags are the refresh rule's, so local
 // config cannot change the bytes, and `--text` diffs a file git treats as binary as text: a binary
@@ -442,7 +483,7 @@ const classifyKnown = Effect.fn("Yeet.headMoveClassifyKnown")(function* (
   localEmail: O.Option<string>
 ) {
   const git = yield* Git
-  yield* ensureObjects(root, request)
+  yield* ensureObjects(root, request.after, [request.before, request.after, request.base])
   const ff = yield* lanePush(root, request)
   yield* requireStep(ff)
   const first = yield* git.revList(root, `${request.base}..${request.after}`, { firstParent: true })
@@ -522,7 +563,7 @@ const classifyBaseMergeKnown = Effect.fn("Yeet.headMoveClassifyBaseMergeKnown")(
   request: YeetHeadMoveRequest
 ) {
   const git = yield* Git
-  yield* ensureObjects(root, request)
+  yield* ensureObjects(root, request.after, [request.before, request.after, request.base])
   // A shallow boundary hides parents and merge bases, so the identity cannot be established.
   const shallow = yield* git.isShallow(root)
   if (shallow) return yield* PrError.make({ message: "Base-merge evidence needs a full history." })
