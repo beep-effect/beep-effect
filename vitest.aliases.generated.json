@@ -35,9 +35,6 @@
   "@beep/repo-configs": [
     "./packages/tooling/policy-pack/repo-configs/src/index.ts"
   ],
-  "@beep/repo-configs/*": [
-    "./packages/tooling/policy-pack/repo-configs/src/*"
-  ],
   "@beep/chalk": [
     "./packages/foundation/capability/chalk/src/index.ts"
   ],
@@ -493,6 +490,9 @@
   ],
   "@beep/repo-configs/cache": [
     "./packages/tooling/policy-pack/repo-configs/src/cache/index.ts"
+  ],
+  "@beep/repo-configs/index": [
+    "./packages/tooling/policy-pack/repo-configs/src/index.ts"
   ],
   "@beep/mcp-kit/client": [
     "./packages/foundation/capability/mcp-kit/src/client.ts"

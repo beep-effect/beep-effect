@@ -9,3 +9,9 @@ The editor and CI load these rules as plugins. Derive the existing
 require loading the registry for rule identifiers. Keep every rule suffix,
 plugin name, diagnostic and entry point unchanged. The existing explicit
 maps already exclude the private composer.
+
+The cache policy also has a private composer. Export only the package
+root, index, cache entry and package metadata. The previous wildcard
+allowed TypeScript and Vitest to address private implementation files
+even though the package blocked deep cache imports. Restore the old
+registry import and wildcard maps and regenerate aliases to reverse this.
