@@ -1,6 +1,9 @@
+import * as NodeURL from "node:url"
+
 import * as NodeServices from "@effect/platform-node/NodeServices"
 import { expect, it } from "@effect/vitest"
 import * as A from "effect/Array"
+import * as Bytes from "effect/Bytes"
 import * as Context from "effect/Context"
 import * as DateTime from "effect/DateTime"
 import * as Effect from "effect/Effect"
@@ -9,7 +12,9 @@ import * as HashMap from "effect/HashMap"
 import * as Layer from "effect/Layer"
 import * as O from "effect/Option"
 import * as Path from "effect/Path"
+import * as Stream from "effect/Stream"
 import * as Digest from "effect/crypto/Digest"
+import * as ChildProcess from "effect/process/ChildProcess"
 import * as Reactivity from "effect/reactivity/Reactivity"
 import * as TestClock from "effect/testing/TestClock"
 
@@ -19,7 +24,7 @@ import { RecordVerdictInput, ReviewQueue, ReviewQueueLive } from "@beep/law-prac
 import { Judgment, LockBatch, RecordVerdict } from "@beep/review-domain"
 import { openVerdictWriter, readVerdictSnapshot, resumeVerdictImport, sealVerdictJournal } from "@beep/review-host"
 
-import { journal } from "./support/VerdictJournal.ts"
+import { Checkpoint, journal, snapshot } from "./support/VerdictJournal.ts"
 
 const itemId = "kg-answer:1"
 const item = ReviewItem.cases["kg-answer"].make({ itemId, text: "Synthetic answer", sourceRefs: [] })
@@ -28,10 +33,27 @@ const original = new TextEncoder().encode(
   '\uFEFF{"itemId":"kg-answer:1","batchId":"A","verdict":"right","revision":7,"recordedAt":300}\r\n'
 )
 
-const snapshot = Effect.fn("test.snapshot")(function* (bytes: Uint8Array) {
-  const digest = yield* Digest.Digest
-  const sha256 = yield* digest.digestHex(Digest.sha256, bytes)
-  return { source: { identity: "synthetic", size: bytes.length, sha256 }, bytes }
+const replacementFile = NodeURL.fileURLToPath(new URL("./support/Replacement.child.ts", import.meta.url))
+
+const interruptReplacement = Effect.fn("test.interruptReplacement")(function* (
+  cwd: string,
+  checkpoint: typeof Checkpoint.Type
+) {
+  const child = yield* ChildProcess.make("bun", [replacementFile, checkpoint], {
+    cwd,
+    stdout: "pipe",
+    stderr: "inherit"
+  })
+  const marker = yield* child.stdout.pipe(
+    Stream.decodeText(),
+    Stream.splitLines,
+    Stream.filter((line) => line === checkpoint),
+    Stream.runHead
+  )
+  expect(marker).toEqual(O.some(checkpoint))
+  yield* child.kill({ killSignal: "SIGKILL" })
+  const status = yield* child.exitStatus
+  expect(status).toEqual({ _tag: "Signaled", signal: "SIGKILL" })
 })
 
 const exportHistory = Effect.gen(function* () {
@@ -258,8 +280,9 @@ it.layer(Layer.mergeAll(NodeServices.layer, Reactivity.layer, Digest.layerWebCry
     })
   )
 
-  for (const replaced of [false, true]) {
-    it.effect(`reopens a sealed journal with both writers fenced ${replaced ? "after" : "before"} replacement`, () =>
+  for (const checkpoint of Checkpoint.literals) {
+    const replaced = checkpoint === "after"
+    it.effect(`fences both writers after killing the rollback process at the ${checkpoint} checkpoint`, () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem
         const path = yield* Path.Path
@@ -273,8 +296,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, Reactivity.layer, Digest.layerWebCry
         yield* fs.writeFileString(claim, "synthetic handover", { flag: "wx" })
         yield* fs.copyFile(file, backup)
         const output = yield* exportHistory.pipe(database, Effect.scoped)
-        yield* fs.writeFile(staging, output, { flag: "wx" })
-        if (replaced) yield* fs.rename(staging, file)
+        yield* interruptReplacement(dir, checkpoint)
 
         const readBytes = (name: string) => Effect.map(fs.readFile(name), (bytes) => new Uint8Array(bytes))
         const frozen = yield* readBytes(backup)
@@ -297,7 +319,15 @@ it.layer(Layer.mergeAll(NodeServices.layer, Reactivity.layer, Digest.layerWebCry
         expect(current).toEqual(replaced ? recovered : original)
         if (!replaced) {
           const candidate = yield* readBytes(staging)
-          expect(candidate).toEqual(recovered)
+          const complete = Bytes.Equivalence(candidate, recovered)
+          expect(complete).toBe(checkpoint === "before")
+          if (!complete) {
+            expect(candidate).toEqual(recovered.slice(0, -1))
+            yield* fs.rename(staging, path.join(dir, "torn.jsonl"))
+            yield* fs.writeFile(staging, recovered, { flag: "wx" })
+          }
+          const checked = yield* readBytes(staging)
+          expect(checked).toEqual(recovered)
           yield* fs.rename(staging, file)
         }
         const installed = yield* readBytes(file)

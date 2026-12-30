@@ -1,5 +1,7 @@
 import * as Effect from "effect/Effect"
 import * as P from "effect/Predicate"
+import * as S from "effect/Schema"
+import * as Digest from "effect/crypto/Digest"
 import * as SqlClient from "effect/sql/SqlClient"
 
 /** Provide a SQLite journal from the driver supported by the test runtime. */
@@ -13,3 +15,13 @@ export const journal = (filename: string) =>
       return yield* driver.make({ filename })
     })
   )
+
+/** Bind synthetic journal input to the exact backup bytes. */
+export const snapshot = Effect.fn("test.snapshot")(function* (bytes: Uint8Array) {
+  const digest = yield* Digest.Digest
+  const sha256 = yield* digest.digestHex(Digest.sha256, bytes)
+  return { source: { identity: "synthetic", size: bytes.length, sha256 }, bytes }
+})
+
+/** File states at which the parent stops the synthetic replacement process. */
+export const Checkpoint = S.Literals(["partial", "before", "after"])

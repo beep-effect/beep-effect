@@ -181,10 +181,13 @@ recording time. The service releases its claim after appending.
 
 ## Restart at the replacement boundary
 
-Run the Practice Service rollback tests under Bun and Node. The two
-replacement cases leave the file claim in place and reopen SQLite from
-disk with a separate frozen backup. One case still has a staged file.
-In the other the rename has already consumed it. A fresh journal writer
+Run the Practice Service rollback tests under Bun and Node. The parent
+waits for a Bun child to report its checkpoint, sends SIGKILL and checks
+the exit signal. The child either holds a staged file missing the final
+newline, has finished staging, or has renamed the file. The parent keeps
+the file claim in place and reopens SQLite using a separate frozen backup.
+It preserves a torn copy and rebuilds staging from the sealed export.
+A fresh journal writer
 must be fenced, and the old queue must refuse a write to the open batch.
 
 Sealing again must reproduce the original export byte for byte. Compare
@@ -199,6 +202,6 @@ verify the result and compare the backup with the original bytes.
 
 The fixture coordinates both stores directly. The running service still
 uses the file queue. Verify writer selection at the service boundary,
-refusal on each reconciliation discrepancy and recovery from a process kill
-during replacement. The synthetic rename alone does not prove durability
+refusal on each reconciliation discrepancy and service restart after an
+interrupted replacement. The synthetic rename alone does not prove durability
 across power loss.
