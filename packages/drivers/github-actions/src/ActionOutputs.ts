@@ -314,11 +314,6 @@ export type ActionOutputError =
   | OutputEncodeError
   | DetachedOutputError
 
-/**
- * The runner file each member appends to — spelled once, so the real layer,
- * the detached layer and the recording double cannot disagree about which
- * file a member's failure names.
- */
 const RUNNER_FILE = {
   set: "GITHUB_OUTPUT",
   setJson: "GITHUB_OUTPUT",
@@ -327,11 +322,6 @@ const RUNNER_FILE = {
   addPath: "GITHUB_PATH"
 } as const
 
-/**
- * Run `effect` only if `name` can head a heredoc block; otherwise fail typed,
- * naming the file. The one name check every construction of the service
- * applies before a named write.
- */
 const withUsableName: {
   <A, E, R>(file: string, name: string, effect: Effect.Effect<A, E, R>): Effect.Effect<A, E | InvalidOutputNameError, R>
   <A, E, R>(
@@ -366,11 +356,6 @@ const withUsablePath: {
   })
 )
 
-/**
- * The JSON text `setJson` publishes for `value`: encoded through `schema`,
- * then stringified. The one step of `setJson` that can fail, shared by the
- * real layer and both test doubles so that none of them can skip it.
- */
 const encodeJson: {
   <A, I>(name: string, value: A, schema: S.Codec<A, I>): Effect.Effect<string, OutputEncodeError>
   <A, I>(value: A, schema: S.Codec<A, I>): (name: string) => Effect.Effect<string, OutputEncodeError>

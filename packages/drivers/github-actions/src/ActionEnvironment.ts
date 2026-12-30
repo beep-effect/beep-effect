@@ -471,9 +471,6 @@ const make = Effect.fn("make")(function* (base: Readonly<Record<string, string |
   } satisfies ActionEnvironmentShape
 })
 
-/**
- * The `GITHUB_*` / `RUNNER_*` block a test double seeds so suites do not restate it.
- */
 const TEST_DEFAULTS: Readonly<Record<string, string>> = {
   GITHUB_REPOSITORY: "acme/example",
   GITHUB_REPOSITORY_OWNER: "acme",
