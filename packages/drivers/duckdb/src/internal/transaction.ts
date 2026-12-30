@@ -8,7 +8,6 @@
  * silently discards every write. The service runs {@link ABORT_PROBE_SQL}
  * before it commits a transaction in which a statement failed.
  *
- * @internal
  * @packageDocumentation
  * @since 0.0.0
  */
@@ -37,9 +36,7 @@ const ABORTED_TRANSACTION_PATTERN = /Current transaction is aborted/
  * console.log(ABORT_PROBE_SQL) // "SELECT 1 AS effect_sql_abort_probe"
  * ```
  *
- * @internal
  * @category utilities
- * @since 0.0.0
  */
 export const ABORT_PROBE_SQL = "SELECT 1 AS effect_sql_abort_probe"
 
@@ -73,9 +70,7 @@ const causeMessage = (cause: unknown): O.Option<string> =>
  * console.log(isAbortedTransactionError(error)) // true
  * ```
  *
- * @internal
  * @category utilities
- * @since 0.0.0
  */
 export const isAbortedTransactionError = (error: SqlError): boolean =>
   pipe(

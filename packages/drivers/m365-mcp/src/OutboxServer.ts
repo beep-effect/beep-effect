@@ -7,7 +7,6 @@
  * one configured mailbox.
  *
  * @category layers
- * @since 0.0.0
  */
 
 import type * as FileSystem from "effect/FileSystem"
@@ -52,7 +51,6 @@ const $I = $M365McpId.create("OutboxServer")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class M365McpServerConfig extends S.Opaque<M365McpServerConfig, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -82,7 +80,6 @@ export class M365McpServerConfig extends S.Opaque<M365McpServerConfig, { readonl
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const M365_OUTBOX_MCP_INSTRUCTIONS =
   "Microsoft 365 outbox for one configured mailbox: prepare a mail draft with attachments from local paths, prepare a reply, reply-all or forward draft from a message in the mailbox, read, correct or delete a draft, and create or update calendar events. A draft can be pinned to the calendar events and messages it was written from (basis on create_draft); get_draft reports whether they changed, and m365_outbox_check_drafts rechecks every open draft and marks a stale one with an Outlook category. Call check_drafts before preparing or reviewing outbox drafts. Automated sending is disabled: m365_outbox_send_draft checks the draft but refuses even a matching expectation with version-unbound, without calling Graph's send action. A person can review and send the draft in Outlook. Clients may open with an initialize handshake or call tools directly; both work."
@@ -101,7 +98,6 @@ export const M365_OUTBOX_MCP_INSTRUCTIONS =
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export type OutboxServices = M365 | OutboxAttachmentSource | OutboxAuditLog | OutboxBasisReader
 
@@ -121,7 +117,6 @@ export type OutboxServices = M365 | OutboxAttachmentSource | OutboxAuditLog | Ou
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const makeOutboxRegistrations = (
   settings: OutboxHandlerSettings
@@ -155,7 +150,6 @@ export const makeOutboxRegistrations = (
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const makeOutboxServerLayer: {
   (
@@ -197,7 +191,6 @@ export const makeOutboxServerLayer: {
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const outboxHandlerSettings = (config: OutboxConfig): OutboxHandlerSettings =>
   OutboxHandlerSettings.make({
@@ -226,7 +219,6 @@ export const outboxHandlerSettings = (config: OutboxConfig): OutboxHandlerSettin
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const makeOutboxLiveServices = (
   config: OutboxConfig

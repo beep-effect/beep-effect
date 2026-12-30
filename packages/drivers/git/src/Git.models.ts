@@ -32,9 +32,7 @@ const $I = $GitId.create("Git")
  * entry.path // => "src/index.ts"
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class LsTreeEntry extends S.Opaque<LsTreeEntry, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -89,9 +87,7 @@ const NameStatusCode = LiteralKit([
  * [entry.status, entry.oldPath, entry.path, entry.score] // => ["renamed", "old.ts", "new.ts", 100]
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class NameStatusEntry extends S.Opaque<NameStatusEntry, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -136,9 +132,7 @@ export class NameStatusEntry extends S.Opaque<NameStatusEntry, { readonly brand:
  * Str.endsWith("\n")(entry.message) // => true
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class CommitInfo extends S.Opaque<CommitInfo, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -226,9 +220,7 @@ export class CommitInfo extends S.Opaque<CommitInfo, { readonly brand: unique sy
  * entry.changes?.[0]?.oldPath // => "old.ts"
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class CommitLogEntry extends S.Opaque<CommitLogEntry, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -309,9 +301,7 @@ const porcelainCode = LiteralKit([" ", "M", "T", "A", "D", "R", "C", "U", "?", "
  * options.renames // => "arrow"
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class StatusRenderOptions extends S.Opaque<StatusRenderOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -338,15 +328,12 @@ export class StatusRenderOptions extends S.Opaque<StatusRenderOptions, { readonl
  * options.renames // => "arrow"
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export declare namespace StatusRenderOptions {
   /**
    * The plain options object the status renderers accept.
    *
-   * @since 0.0.0
    */
   export type Encoded = typeof StatusRenderOptions.Encoded
 }
@@ -361,9 +348,7 @@ export declare namespace StatusRenderOptions {
  * entry.toLine() // => "R  new.ts"
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class StatusEntry extends S.Class<StatusEntry, { readonly brand: unique symbol }>($I`StatusEntry`)(
   {
@@ -416,7 +401,6 @@ export class StatusEntry extends S.Class<StatusEntry, { readonly brand: unique s
    * ```
    *
    * @category formatting
-   * @since 0.0.0
    */
   toLine(options?: StatusRenderOptions.Encoded): string {
     const rendered =
@@ -446,7 +430,6 @@ export class StatusEntry extends S.Class<StatusEntry, { readonly brand: unique s
    * ```
    *
    * @category formatting
-   * @since 0.0.0
    */
   static readonly format: {
     (entries: ReadonlyArray<StatusEntry>, options?: StatusRenderOptions.Encoded): string
@@ -481,9 +464,7 @@ export class StatusEntry extends S.Class<StatusEntry, { readonly brand: unique s
  * entry.state // => "uninitialized"
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class SubmoduleStatusEntry extends S.Opaque<SubmoduleStatusEntry, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -529,9 +510,7 @@ export class SubmoduleStatusEntry extends S.Opaque<SubmoduleStatusEntry, { reado
  * LsRemoteEntry.shortName(entry.ref) // => "v1"
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class LsRemoteEntry extends S.Opaque<LsRemoteEntry, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -557,7 +536,6 @@ export class LsRemoteEntry extends S.Opaque<LsRemoteEntry, { readonly brand: uni
    * ```
    *
    * @category formatting
-   * @since 0.0.0
    */
   static readonly shortName = (ref: string): string => {
     const base = Str.endsWith("^{}")(ref) ? Str.slice(0, -3)(ref) : ref
@@ -595,7 +573,6 @@ export class LsRemoteEntry extends S.Opaque<LsRemoteEntry, { readonly brand: uni
    * ```
    *
    * @category filtering
-   * @since 0.0.0
    */
   static readonly nearMatches: {
     (entries: ReadonlyArray<LsRemoteEntry>, ref: string): ReadonlyArray<LsRemoteEntry>
@@ -622,9 +599,7 @@ export class LsRemoteEntry extends S.Opaque<LsRemoteEntry, { readonly brand: uni
  * entry.ref // => "stash@{0}"
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class StashEntry extends S.Opaque<StashEntry, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -655,9 +630,7 @@ export class StashEntry extends S.Opaque<StashEntry, { readonly brand: unique sy
  * [entry.name, entry.current] // => ["main", true]
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class BranchEntry extends S.Opaque<BranchEntry, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -690,9 +663,7 @@ export class BranchEntry extends S.Opaque<BranchEntry, { readonly brand: unique 
  * entry.objectType // => "tag"
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class RefEntry extends S.Opaque<RefEntry, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -723,9 +694,7 @@ export class RefEntry extends S.Opaque<RefEntry, { readonly brand: unique symbol
  * entry.value === "" // => true
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class ConfigListEntry extends S.Opaque<ConfigListEntry, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -757,9 +726,7 @@ export class ConfigListEntry extends S.Opaque<ConfigListEntry, { readonly brand:
  * entry.detached // => true
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class WorktreeEntry extends S.Opaque<WorktreeEntry, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -820,9 +787,7 @@ export class WorktreeEntry extends S.Opaque<WorktreeEntry, { readonly brand: uni
  * entry.stage // => 2
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class LsFilesEntry extends S.Opaque<LsFilesEntry, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -879,9 +844,7 @@ export class LsFilesEntry extends S.Opaque<LsFilesEntry, { readonly brand: uniqu
  * MergeTreeResult.match(result, { clean: () => "merged", conflicted: (c) => c.paths.join(",") }) // => "goals/INDEX.md"
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export const MergeTreeResult = S.TaggedUnion({
   clean: {
@@ -915,7 +878,6 @@ export const MergeTreeResult = S.TaggedUnion({
 /**
  * @see {@link MergeTreeResult} for the runtime schema and its case constructors.
  * @category type-level
- * @since 0.0.0
  */
 export type MergeTreeResult = typeof MergeTreeResult.Type
 
@@ -964,9 +926,7 @@ const DEFAULT_TIMEOUT = Duration.seconds(30)
  * [options.maxOutputBytes, Duration.toSeconds(options.timeout)] // => [16777216, 30]
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class GitOptions extends S.Opaque<GitOptions, { readonly brand: unique symbol }>()(
   S.Struct({

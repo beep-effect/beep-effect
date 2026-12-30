@@ -15,7 +15,6 @@
  * changes on every edit, a category or a reminder included.
  *
  * @category guards
- * @since 0.0.0
  */
 
 import * as A from "effect/Array"
@@ -55,7 +54,6 @@ const $I = $M365McpId.create("OutboxBasis")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class OutboxEventInstant extends S.Opaque<OutboxEventInstant, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -82,7 +80,6 @@ export class OutboxEventInstant extends S.Opaque<OutboxEventInstant, { readonly 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class OutboxEventView extends S.Opaque<OutboxEventView, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -113,7 +110,6 @@ export class OutboxEventView extends S.Opaque<OutboxEventView, { readonly brand:
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class OutboxMessageView extends S.Opaque<OutboxMessageView, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -135,7 +131,6 @@ export class OutboxMessageView extends S.Opaque<OutboxMessageView, { readonly br
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const OutboxBasisKind = LiteralKit(["event", "message"]).pipe(
   $I.annoteSchema("OutboxBasisKind", { description: "The kind of Graph item a draft rests on." })
@@ -152,7 +147,6 @@ export const OutboxBasisKind = LiteralKit(["event", "message"]).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type OutboxBasisKind = typeof OutboxBasisKind.Type
 
@@ -188,7 +182,6 @@ const refId = GraphPathSegment.annotateKey({
  * ```
  *
  * @category tool-schemas
- * @since 0.0.0
  */
 export const OutboxBasisPinRef = OutboxBasisKind.toTaggedUnion("kind")({
   event: {
@@ -221,7 +214,6 @@ export const OutboxBasisPinRef = OutboxBasisKind.toTaggedUnion("kind")({
  * ```
  *
  * @category tool-schemas
- * @since 0.0.0
  */
 export type OutboxBasisPinRef = typeof OutboxBasisPinRef.Type
 
@@ -250,7 +242,6 @@ const pinStamp = {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const OutboxBasisObservation = OutboxBasisKind.toTaggedUnion("kind")({
   event: { view: OutboxEventView },
@@ -269,7 +260,6 @@ export const OutboxBasisObservation = OutboxBasisKind.toTaggedUnion("kind")({
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type OutboxBasisObservation = typeof OutboxBasisObservation.Type
 
@@ -305,7 +295,6 @@ export type OutboxBasisObservation = typeof OutboxBasisObservation.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const OutboxBasisPin = OutboxBasisKind.toTaggedUnion("kind")({
   event: { ...pinStamp, view: OutboxEventView },
@@ -332,7 +321,6 @@ export const OutboxBasisPin = OutboxBasisKind.toTaggedUnion("kind")({
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type OutboxBasisPin = typeof OutboxBasisPin.Type
 
@@ -347,7 +335,6 @@ export type OutboxBasisPin = typeof OutboxBasisPin.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const OutboxBasisChangedField = LiteralKit([
   "subject",
@@ -370,7 +357,6 @@ export const OutboxBasisChangedField = LiteralKit([
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type OutboxBasisChangedField = typeof OutboxBasisChangedField.Type
 
@@ -392,7 +378,6 @@ export type OutboxBasisChangedField = typeof OutboxBasisChangedField.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const OutboxBasisStatus = S.TaggedUnion({
   Changed: {
@@ -420,7 +405,6 @@ export const OutboxBasisStatus = S.TaggedUnion({
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type OutboxBasisStatus = typeof OutboxBasisStatus.Type
 
@@ -441,7 +425,6 @@ export type OutboxBasisStatus = typeof OutboxBasisStatus.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const OutboxBasisVerdict = LiteralKit(["unpinned", "pinned-current", "pinned-stale", "pinned-unverified"]).pipe(
   $I.annoteSchema("OutboxBasisVerdict", { description: "Overall basis verdict of one draft." })
@@ -458,7 +441,6 @@ export const OutboxBasisVerdict = LiteralKit(["unpinned", "pinned-current", "pin
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type OutboxBasisVerdict = typeof OutboxBasisVerdict.Type
 
@@ -476,7 +458,6 @@ export type OutboxBasisVerdict = typeof OutboxBasisVerdict.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class OutboxBasisReport extends S.Opaque<OutboxBasisReport, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -510,7 +491,6 @@ export class OutboxBasisReport extends S.Opaque<OutboxBasisReport, { readonly br
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const basisField = emptyByDefault(OutboxBasisPin, "Graph items the draft rested on; empty when unpinned.")
 
@@ -534,7 +514,6 @@ export const basisField = emptyByDefault(OutboxBasisPin, "Graph items the draft 
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export const OutboxBasisErrorReason = LiteralKit(["basis-unreadable", "basis-series-master", "basis-changed"]).pipe(
   $I.annoteSchema("OutboxBasisErrorReason", { description: "Why a pin could not be observed." })
@@ -551,7 +530,6 @@ export const OutboxBasisErrorReason = LiteralKit(["basis-unreadable", "basis-ser
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export type OutboxBasisErrorReason = typeof OutboxBasisErrorReason.Type
 
@@ -575,7 +553,6 @@ export type OutboxBasisErrorReason = typeof OutboxBasisErrorReason.Type
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class OutboxBasisError extends S.TaggedError<OutboxBasisError, { readonly brand: unique symbol }>(
   $I`OutboxBasisError`
@@ -626,7 +603,6 @@ const instantOf: (value: O.Option<GraphDateTimeTimeZone>) => O.Option<OutboxEven
  * ```
  *
  * @category guards
- * @since 0.0.0
  */
 export const eventViewOf = (event: GraphEvent): O.Option<OutboxEventView> =>
   pipe(
@@ -721,7 +697,6 @@ const newestOtherReplyIn = (
  * ```
  *
  * @category guards
- * @since 0.0.0
  */
 export const messageViewOf: {
   (pinned: {
@@ -835,7 +810,6 @@ const changedFields = (pin: OutboxBasisPin, now: OutboxBasisObservation): Readon
  * ```
  *
  * @category guards
- * @since 0.0.0
  */
 export const compareBasisPin: {
   (now: OutboxBasisObservation): (pin: OutboxBasisPin) => OutboxBasisStatus
@@ -877,7 +851,6 @@ const anyUnreadable = (statuses: ReadonlyArray<OutboxBasisStatus>): boolean =>
  * ```
  *
  * @category guards
- * @since 0.0.0
  */
 export const basisVerdict = (statuses: ReadonlyArray<OutboxBasisStatus>): OutboxBasisVerdict =>
   Match.value(statuses).pipe(
@@ -901,7 +874,6 @@ export const basisVerdict = (statuses: ReadonlyArray<OutboxBasisStatus>): Outbox
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const makeBasisReport: {
   (statuses: ReadonlyArray<OutboxBasisStatus>): (pins: ReadonlyArray<OutboxBasisPin>) => OutboxBasisReport

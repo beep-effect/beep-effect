@@ -38,7 +38,6 @@ const PdfVersionBase = LiteralKit(["1.4", "1.5", "1.6", "1.7"])
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const PdfVersion = PdfVersionBase.pipe(
   $I.annoteSchema("PdfVersion", {
@@ -58,7 +57,6 @@ export const PdfVersion = PdfVersionBase.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type PdfVersion = typeof PdfVersion.Type
 
@@ -72,7 +70,6 @@ export type PdfVersion = typeof PdfVersion.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const PageNumber = S.Int.check(
   S.isGreaterThanOrEqualTo(
@@ -100,7 +97,6 @@ export const PageNumber = S.Int.check(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type PageNumber = typeof PageNumber.Type
 
@@ -114,7 +110,6 @@ export type PageNumber = typeof PageNumber.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const Dpi = S.Int.check(
   S.isGreaterThanOrEqualTo(
@@ -142,7 +137,6 @@ export const Dpi = S.Int.check(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type Dpi = typeof Dpi.Type
 
@@ -170,7 +164,6 @@ const AbsoluteDirectory = S.NonEmptyString.check(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class FontFamilyAlias extends S.Opaque<FontFamilyAlias, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -209,7 +202,6 @@ export class FontFamilyAlias extends S.Opaque<FontFamilyAlias, { readonly brand:
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PinnedFonts extends S.Opaque<PinnedFonts, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -236,7 +228,6 @@ export class PinnedFonts extends S.Opaque<PinnedFonts, { readonly brand: unique 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PinnedFontconfigRequest extends S.Opaque<PinnedFontconfigRequest, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -275,7 +266,6 @@ export class PinnedFontconfigRequest extends S.Opaque<PinnedFontconfigRequest, {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class SvgToPdfRequest extends S.Opaque<SvgToPdfRequest, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -335,7 +325,6 @@ export class SvgToPdfRequest extends S.Opaque<SvgToPdfRequest, { readonly brand:
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class SvgToPdfResult extends S.Opaque<SvgToPdfResult, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -359,7 +348,6 @@ export class SvgToPdfResult extends S.Opaque<SvgToPdfResult, { readonly brand: u
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PageSize extends S.Opaque<PageSize, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -384,7 +372,6 @@ export class PageSize extends S.Opaque<PageSize, { readonly brand: unique symbol
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PdfFont extends S.Class<PdfFont, { readonly brand: unique symbol }>($I`PdfFont`)(
   {
@@ -407,7 +394,6 @@ export class PdfFont extends S.Class<PdfFont, { readonly brand: unique symbol }>
    * ```
    *
    * @category models
-   * @since 0.0.0
    */
   get baseName(): string {
     return Str.replace(/^[A-Z]{6}\+/, "")(this.name)
@@ -435,7 +421,6 @@ export class PdfFont extends S.Class<PdfFont, { readonly brand: unique symbol }>
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class UndecodableStream extends S.Opaque<UndecodableStream, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -471,7 +456,6 @@ const StreamCheckBase = LiteralKit(["complete", "encrypted", "limit-reached"])
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const StreamCheck = StreamCheckBase.pipe(
   $I.annoteSchema("StreamCheck", {
@@ -491,7 +475,6 @@ export const StreamCheck = StreamCheckBase.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type StreamCheck = typeof StreamCheck.Type
 
@@ -515,7 +498,6 @@ export type StreamCheck = typeof StreamCheck.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PdfStructure extends S.Opaque<PdfStructure, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -575,7 +557,6 @@ export class PdfStructure extends S.Opaque<PdfStructure, { readonly brand: uniqu
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class RasterRequest extends S.Opaque<RasterRequest, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -607,7 +588,6 @@ export class RasterRequest extends S.Opaque<RasterRequest, { readonly brand: uni
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PixelBox extends S.Opaque<PixelBox, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -652,7 +632,6 @@ export class PixelBox extends S.Opaque<PixelBox, { readonly brand: unique symbol
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class RasterMetrics extends S.Opaque<RasterMetrics, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -681,7 +660,6 @@ export class RasterMetrics extends S.Opaque<RasterMetrics, { readonly brand: uni
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PngRequest extends S.Opaque<PngRequest, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -706,7 +684,6 @@ export class PngRequest extends S.Opaque<PngRequest, { readonly brand: unique sy
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PageTextRequest extends S.Opaque<PageTextRequest, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -737,7 +714,6 @@ export class PageTextRequest extends S.Opaque<PageTextRequest, { readonly brand:
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PdfRect extends S.Opaque<PdfRect, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -773,7 +749,6 @@ export class PdfRect extends S.Opaque<PdfRect, { readonly brand: unique symbol }
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class TextBlock extends S.Opaque<TextBlock, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -796,7 +771,6 @@ export class TextBlock extends S.Opaque<TextBlock, { readonly brand: unique symb
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PdfPageRef extends S.Opaque<PdfPageRef, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -834,7 +808,6 @@ export class PdfPageRef extends S.Opaque<PdfPageRef, { readonly brand: unique sy
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class InkCoverageRequest extends S.Opaque<InkCoverageRequest, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -869,7 +842,6 @@ export class InkCoverageRequest extends S.Opaque<InkCoverageRequest, { readonly 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class InkCoverage extends S.Opaque<InkCoverage, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -904,7 +876,6 @@ export class InkCoverage extends S.Opaque<InkCoverage, { readonly brand: unique 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PdfAnnotation extends S.Opaque<PdfAnnotation, { readonly brand: unique symbol }>()(
   S.Struct({

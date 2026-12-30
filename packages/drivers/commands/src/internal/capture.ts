@@ -35,7 +35,6 @@ const NegativeInfinity = S.declare((input): input is number => input === Number.
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class OutputTooLarge extends S.TaggedError<OutputTooLarge, { readonly brand: unique symbol }>(
   $I`OutputTooLarge`
@@ -75,7 +74,6 @@ export class OutputTooLarge extends S.TaggedError<OutputTooLarge, { readonly bra
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const collectBounded: {
   (

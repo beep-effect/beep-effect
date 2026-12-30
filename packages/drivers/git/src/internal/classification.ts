@@ -274,7 +274,6 @@ const classify: {
  * ```
  *
  * @category processes
- * @since 0.0.0
  */
 export const runClassified: {
   <K extends ClassifyKind>(
@@ -326,6 +325,5 @@ export const runClassified: {
  * Mode-specific classification types used by the service implementation.
  *
  * @category type-level
- * @since 0.0.0
  */
 export type { ClassifiedFor, ClassifyKind, RunFor }

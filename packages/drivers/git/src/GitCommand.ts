@@ -50,9 +50,7 @@ const StandardCommandSchema = S.declare(
  * console.log(invocation.redactedArgs); // ["rev-parse", "--verify", "HEAD"]
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class GitInvocation extends S.Opaque<GitInvocation, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -409,9 +407,7 @@ const defaultBranch = (remote = "origin"): GitInvocation =>
  * console.log(S.is(CurrentBranchMode)("symbolic")) // false
  * ```
  *
- * @public
  * @category schemas
- * @since 0.0.0
  */
 export const CurrentBranchMode = LiteralKit(["abbrev-ref", "show-current"]).pipe(
   $I.annoteSchema("CurrentBranchMode", { description: "Which git question answers the current branch name." })
@@ -421,7 +417,6 @@ export const CurrentBranchMode = LiteralKit(["abbrev-ref", "show-current"]).pipe
  *
  * @see {@link CurrentBranchMode} for the runtime schema of accepted modes.
  * @category type-level
- * @since 0.0.0
  */
 export type CurrentBranchMode = typeof CurrentBranchMode.Type
 
@@ -520,9 +515,7 @@ const log = (
  * console.log(isScope("merged")) // false
  * ```
  *
- * @public
  * @category schemas
- * @since 0.0.0
  */
 export const GitConfigScope = LiteralKit(["local", "global", "system", "worktree"]).pipe(
   $I.annoteSchema("GitConfigScope", { description: "Which Git configuration file a read is scoped to." })
@@ -530,7 +523,6 @@ export const GitConfigScope = LiteralKit(["local", "global", "system", "worktree
 /**
  * @see {@link GitConfigScope} for the runtime schema of accepted scope names.
  * @category type-level
- * @since 0.0.0
  */
 export type GitConfigScope = typeof GitConfigScope.Type
 
@@ -558,9 +550,7 @@ const remoteUrl = (remote = "origin", push = false): GitInvocation =>
  * console.log(S.is(StatusUntrackedFiles)("-uall")) // false
  * ```
  *
- * @public
  * @category schemas
- * @since 0.0.0
  */
 export const StatusUntrackedFiles = LiteralKit(["all", "normal", "no"]).pipe(
   $I.annoteSchema("StatusUntrackedFiles", { description: "How `git status` reports untracked paths." })
@@ -568,7 +558,6 @@ export const StatusUntrackedFiles = LiteralKit(["all", "normal", "no"]).pipe(
 /**
  * @see {@link StatusUntrackedFiles} for the runtime schema of accepted modes.
  * @category type-level
- * @since 0.0.0
  */
 export type StatusUntrackedFiles = typeof StatusUntrackedFiles.Type
 
@@ -588,9 +577,7 @@ export type StatusUntrackedFiles = typeof StatusUntrackedFiles.Type
  * console.log(S.is(StatusIgnoreSubmodules)("never")) // false
  * ```
  *
- * @public
  * @category schemas
- * @since 0.0.0
  */
 export const StatusIgnoreSubmodules = LiteralKit(["none", "untracked", "dirty", "all"]).pipe(
   $I.annoteSchema("StatusIgnoreSubmodules", {
@@ -600,7 +587,6 @@ export const StatusIgnoreSubmodules = LiteralKit(["none", "untracked", "dirty", 
 /**
  * @see {@link StatusIgnoreSubmodules} for the runtime schema of accepted modes.
  * @category type-level
- * @since 0.0.0
  */
 export type StatusIgnoreSubmodules = typeof StatusIgnoreSubmodules.Type
 
@@ -1014,9 +1000,7 @@ const diffPatch = (options: DiffPatchOptions = {}): GitInvocation =>
  * console.log(invocation.redactedArgs.join(" ")) // config http.extraHeader <redacted>
  * ```
  *
- * @public
  * @category constructors
- * @since 0.0.0
  */
 export class GitCommand {
   private constructor() {}
@@ -1040,7 +1024,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly show = show
 
@@ -1086,7 +1069,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly lsTree = lsTree
 
@@ -1109,7 +1091,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly refExists = refExists
 
@@ -1139,7 +1120,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly mergeBase = mergeBase
 
@@ -1170,7 +1150,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly isAncestor = isAncestor
 
@@ -1236,7 +1215,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly changedFiles = changedFiles
 
@@ -1278,7 +1256,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly unstagedChanges = unstagedChanges
 
@@ -1318,7 +1295,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly stagedChanges = stagedChanges
 
@@ -1358,7 +1334,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly untrackedFiles = untrackedFiles
 
@@ -1397,7 +1372,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly revParse = revParse
 
@@ -1421,7 +1395,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly checkout = checkout
 
@@ -1475,7 +1448,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly fetch = fetch
 
@@ -1509,7 +1481,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly fetchUnshallow = fetchUnshallow
 
@@ -1538,7 +1509,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly isShallow = isShallow
 
@@ -1565,7 +1535,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly reset = reset
 
@@ -1596,7 +1565,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly clean = clean
 
@@ -1626,7 +1594,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly restore = restore
 
@@ -1662,7 +1629,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly branchCreate = branchCreate
 
@@ -1691,7 +1657,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly branchDelete = branchDelete
 
@@ -1730,7 +1695,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly submoduleUpdate = submoduleUpdate
 
@@ -1757,7 +1721,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly submoduleAdd = submoduleAdd
 
@@ -1782,7 +1745,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly sparseCheckoutSet = sparseCheckoutSet
 
@@ -1813,7 +1775,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly configSet = configSet
 
@@ -1847,7 +1808,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly add = add
 
@@ -1908,7 +1868,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly nameStatus = nameStatus
 
@@ -1937,7 +1896,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly defaultBranch = defaultBranch
 
@@ -1978,7 +1936,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly currentBranch = currentBranch
 
@@ -2001,7 +1958,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly repoRoot = repoRoot
 
@@ -2032,7 +1988,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly commonDir = commonDir
 
@@ -2066,7 +2021,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly gitDir = gitDir
 
@@ -2098,7 +2052,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly commitInfo = commitInfo
 
@@ -2213,7 +2166,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly log = log
 
@@ -2236,7 +2188,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly configGet = configGet
 
@@ -2271,7 +2222,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly remoteUrl = remoteUrl
 
@@ -2331,7 +2281,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly status = status
 
@@ -2363,7 +2312,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly submoduleStatus = submoduleStatus
 
@@ -2387,7 +2335,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly submoduleInit = submoduleInit
 
@@ -2412,7 +2359,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly submoduleDeinit = submoduleDeinit
 
@@ -2437,7 +2383,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly submoduleSync = submoduleSync
 
@@ -2465,7 +2410,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly submoduleSetUrl = submoduleSetUrl
 
@@ -2490,7 +2434,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly submoduleSetBranch = submoduleSetBranch
 
@@ -2514,7 +2457,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly submoduleAbsorbgitdirs = submoduleAbsorbgitdirs
 
@@ -2560,7 +2502,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly submoduleForeach = submoduleForeach
 
@@ -2591,7 +2532,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly lsRemote = lsRemote
 
@@ -2616,7 +2556,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly remoteAdd = remoteAdd
 
@@ -2639,7 +2578,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly remoteRemove = remoteRemove
 
@@ -2665,7 +2603,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly remoteSetUrl = remoteSetUrl
 
@@ -2702,7 +2639,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly stashPush = stashPush
 
@@ -2726,7 +2662,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly stashPop = stashPop
 
@@ -2750,7 +2685,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly stashApply = stashApply
 
@@ -2774,7 +2708,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly stashDrop = stashDrop
 
@@ -2802,7 +2735,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly stashList = stashList
 
@@ -2844,7 +2776,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly branchList = branchList
 
@@ -2868,7 +2799,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly tagCreate = tagCreate
 
@@ -2890,7 +2820,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly tagDelete = tagDelete
 
@@ -2913,7 +2842,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly tagList = tagList
 
@@ -2942,7 +2870,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly forEachRef = forEachRef
 
@@ -2965,7 +2892,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly revList = revList
 
@@ -2990,7 +2916,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly revListCount = revListCount
 
@@ -3016,7 +2941,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly localOnlyCommitCount = localOnlyCommitCount
 
@@ -3050,7 +2974,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly mergeTree = mergeTree
 
@@ -3082,7 +3005,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly upstream = upstream
 
@@ -3107,7 +3029,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly checkRefFormat = checkRefFormat
 
@@ -3136,7 +3057,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly updateRef = updateRef
 
@@ -3176,7 +3096,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly commit = commit
 
@@ -3202,7 +3121,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly push = push
 
@@ -3228,7 +3146,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly pull = pull
 
@@ -3258,7 +3175,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly configList = configList
 
@@ -3282,7 +3198,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly configGetAll = configGetAll
 
@@ -3313,7 +3228,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly configRemoveSection = configRemoveSection
 
@@ -3341,7 +3255,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly configRenameSection = configRenameSection
 
@@ -3366,7 +3279,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly rm = rm
 
@@ -3390,7 +3302,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly mv = mv
 
@@ -3433,7 +3344,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly checkIgnore = checkIgnore
 
@@ -3468,7 +3378,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly worktreeAdd = worktreeAdd
 
@@ -3493,7 +3402,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly worktreeList = worktreeList
 
@@ -3515,7 +3423,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly worktreeRemove = worktreeRemove
 
@@ -3539,7 +3446,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly worktreePrune = worktreePrune
 
@@ -3564,7 +3470,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly worktreeLock = worktreeLock
 
@@ -3588,7 +3493,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly worktreeUnlock = worktreeUnlock
 
@@ -3618,7 +3522,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly lsFiles = lsFiles
 
@@ -3666,7 +3569,6 @@ export class GitCommand {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly diffPatch = diffPatch
 }

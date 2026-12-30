@@ -52,9 +52,7 @@ const $I = $GitId.create("Git")
  * console.log(error.message); // git status in /repo failed (exit 1): failure
  * ```
  *
- * @public
  * @category errors
- * @since 0.0.0
  */
 export class GitCommandError extends S.TaggedError<GitCommandError, { readonly brand: unique symbol }>(
   $I`GitCommandError`
@@ -134,7 +132,6 @@ export class GitCommandError extends S.TaggedError<GitCommandError, { readonly b
    * console.log(error.message); // git status in /repo failed (exit 1): failure
    * ```
    *
-   * @since 0.0.0
    */
   override get message(): string {
     return this.detail !== undefined
@@ -153,9 +150,7 @@ export class GitCommandError extends S.TaggedError<GitCommandError, { readonly b
  * console.log(error.message); // not a git repository: /outside
  * ```
  *
- * @public
  * @category errors
- * @since 0.0.0
  */
 export class NotARepositoryError extends S.TaggedError<NotARepositoryError, { readonly brand: unique symbol }>(
   $I`NotARepositoryError`
@@ -181,7 +176,6 @@ export class NotARepositoryError extends S.TaggedError<NotARepositoryError, { re
    * console.log(error.message); // not a git repository: /outside
    * ```
    *
-   * @since 0.0.0
    */
   override get message(): string {
     return `not a git repository: ${this.cwd}`
@@ -198,9 +192,7 @@ export class NotARepositoryError extends S.TaggedError<NotARepositoryError, { re
  * console.log(error.message); // unknown ref 'missing' in /repo
  * ```
  *
- * @public
  * @category errors
- * @since 0.0.0
  */
 export class UnknownRefError extends S.TaggedError<UnknownRefError, { readonly brand: unique symbol }>(
   $I`UnknownRefError`
@@ -232,7 +224,6 @@ export class UnknownRefError extends S.TaggedError<UnknownRefError, { readonly b
    * console.log(error.message); // unknown ref 'missing' in /repo
    * ```
    *
-   * @since 0.0.0
    */
   override get message(): string {
     return `unknown ref '${this.ref}' in ${this.cwd}`
@@ -255,9 +246,7 @@ export class UnknownRefError extends S.TaggedError<UnknownRefError, { readonly b
  * console.log(error.message); // push of 'main' rejected as non-fast-forward in /repo
  * ```
  *
- * @public
  * @category errors
- * @since 0.0.0
  */
 export class NonFastForwardError extends S.TaggedError<NonFastForwardError, { readonly brand: unique symbol }>(
   $I`NonFastForwardError`
@@ -292,7 +281,6 @@ export class NonFastForwardError extends S.TaggedError<NonFastForwardError, { re
    * console.log(error.message); // push of 'main' rejected as non-fast-forward in /repo
    * ```
    *
-   * @since 0.0.0
    */
   override get message(): string {
     return this.refspec !== undefined
@@ -319,9 +307,7 @@ export class NonFastForwardError extends S.TaggedError<NonFastForwardError, { re
  * console.log(error.message); // merge conflict in /repo: fix conflicts (or abort) before continuing
  * ```
  *
- * @public
  * @category errors
- * @since 0.0.0
  */
 export class MergeConflictError extends S.TaggedError<MergeConflictError, { readonly brand: unique symbol }>(
   $I`MergeConflictError`
@@ -350,7 +336,6 @@ export class MergeConflictError extends S.TaggedError<MergeConflictError, { read
    * console.log(error.message); // merge conflict in /repo: fix conflicts (or abort) before continuing
    * ```
    *
-   * @since 0.0.0
    */
   override get message(): string {
     return `merge conflict in ${this.cwd}: fix conflicts (or abort) before continuing`
@@ -374,9 +359,7 @@ export class MergeConflictError extends S.TaggedError<MergeConflictError, { read
  * console.log(error.message); // local changes would be overwritten in /repo: commit or stash them first
  * ```
  *
- * @public
  * @category errors
- * @since 0.0.0
  */
 export class DirtyWorktreeError extends S.TaggedError<DirtyWorktreeError, { readonly brand: unique symbol }>(
   $I`DirtyWorktreeError`
@@ -407,7 +390,6 @@ export class DirtyWorktreeError extends S.TaggedError<DirtyWorktreeError, { read
    * console.log(error.message); // local changes would be overwritten in /repo: commit or stash them first
    * ```
    *
-   * @since 0.0.0
    */
   override get message(): string {
     return `local changes would be overwritten in ${this.cwd}: commit or stash them first`
@@ -425,7 +407,6 @@ export class DirtyWorktreeError extends S.TaggedError<DirtyWorktreeError, { read
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class NotStubbedError extends S.TaggedError<NotStubbedError, { readonly brand: unique symbol }>(
   $I`NotStubbedError`

@@ -15,7 +15,6 @@
  * events it created that have no attendee.
  *
  * @category tools
- * @since 0.0.0
  */
 
 import * as Effect from "effect/Effect"
@@ -95,7 +94,6 @@ const additiveWriteToolHints = FourHintAnnotations.make({
  * ```
  *
  * @category tool-schemas
- * @since 0.0.0
  */
 export class OutboxToolError extends S.Opaque<OutboxToolError, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -132,7 +130,6 @@ export class OutboxToolError extends S.Opaque<OutboxToolError, { readonly brand:
  * ```
  *
  * @category tool-schemas
- * @since 0.0.0
  */
 export class OutboxCreateDraftParams extends S.Opaque<OutboxCreateDraftParams, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -161,7 +158,6 @@ export class OutboxCreateDraftParams extends S.Opaque<OutboxCreateDraftParams, {
  * ```
  *
  * @category tool-schemas
- * @since 0.0.0
  */
 export class OutboxDraftCreated extends S.Opaque<OutboxDraftCreated, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -195,7 +191,6 @@ export class OutboxDraftCreated extends S.Opaque<OutboxDraftCreated, { readonly 
  * ```
  *
  * @category tool-schemas
- * @since 0.0.0
  */
 export class OutboxCreateReplyDraftParams extends S.Opaque<
   OutboxCreateReplyDraftParams,
@@ -244,7 +239,6 @@ export class OutboxCreateReplyDraftParams extends S.Opaque<
  * ```
  *
  * @category tool-schemas
- * @since 0.0.0
  */
 export class OutboxReplyDraftCreated extends S.Opaque<OutboxReplyDraftCreated, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -285,7 +279,6 @@ export class OutboxReplyDraftCreated extends S.Opaque<OutboxReplyDraftCreated, {
  * ```
  *
  * @category tool-schemas
- * @since 0.0.0
  */
 export class OutboxUpdateDraftParams extends S.Opaque<OutboxUpdateDraftParams, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -325,7 +318,6 @@ export class OutboxUpdateDraftParams extends S.Opaque<OutboxUpdateDraftParams, {
  * ```
  *
  * @category tool-schemas
- * @since 0.0.0
  */
 export class OutboxDraftUpdated extends S.Opaque<OutboxDraftUpdated, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -352,7 +344,6 @@ export class OutboxDraftUpdated extends S.Opaque<OutboxDraftUpdated, { readonly 
  * ```
  *
  * @category tool-schemas
- * @since 0.0.0
  */
 export class OutboxDraftRef extends S.Opaque<OutboxDraftRef, { readonly brand: unique symbol }>()(
   S.Struct({ draftId }).pipe($I.annoteSchema("OutboxDraftRef", { description: "A draft addressed by its Graph id." }))
@@ -383,7 +374,6 @@ export class OutboxDraftRef extends S.Opaque<OutboxDraftRef, { readonly brand: u
  * ```
  *
  * @category tool-schemas
- * @since 0.0.0
  */
 export class OutboxDraftView extends S.Opaque<OutboxDraftView, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -430,7 +420,6 @@ export class OutboxDraftView extends S.Opaque<OutboxDraftView, { readonly brand:
  * ```
  *
  * @category tool-schemas
- * @since 0.0.0
  */
 export class OutboxSendDraftParams extends S.Opaque<OutboxSendDraftParams, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -460,7 +449,6 @@ export class OutboxSendDraftParams extends S.Opaque<OutboxSendDraftParams, { rea
  * ```
  *
  * @category tool-schemas
- * @since 0.0.0
  */
 export class OutboxSendResult extends S.Opaque<OutboxSendResult, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -493,7 +481,6 @@ export class OutboxSendResult extends S.Opaque<OutboxSendResult, { readonly bran
  * ```
  *
  * @category tool-schemas
- * @since 0.0.0
  */
 export class OutboxEventCreated extends S.Opaque<OutboxEventCreated, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -520,7 +507,6 @@ export class OutboxEventCreated extends S.Opaque<OutboxEventCreated, { readonly 
  * ```
  *
  * @category tool-schemas
- * @since 0.0.0
  */
 export class OutboxUpdateEventParams extends S.Opaque<OutboxUpdateEventParams, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -547,7 +533,6 @@ export class OutboxUpdateEventParams extends S.Opaque<OutboxUpdateEventParams, {
  * ```
  *
  * @category tool-schemas
- * @since 0.0.0
  */
 export class OutboxEventUpdated extends S.Opaque<OutboxEventUpdated, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -574,7 +559,6 @@ export class OutboxEventUpdated extends S.Opaque<OutboxEventUpdated, { readonly 
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const OUTBOX_BASIS_STALE_CATEGORY = "Draft - recheck before sending"
 
@@ -599,7 +583,6 @@ export const OUTBOX_BASIS_STALE_CATEGORY = "Draft - recheck before sending"
  * ```
  *
  * @category tool-schemas
- * @since 0.0.0
  */
 export const OutboxDraftMarkOutcome = LiteralKit([
   "set",
@@ -625,7 +608,6 @@ export const OutboxDraftMarkOutcome = LiteralKit([
  * ```
  *
  * @category tool-schemas
- * @since 0.0.0
  */
 export type OutboxDraftMarkOutcome = typeof OutboxDraftMarkOutcome.Type
 
@@ -649,7 +631,6 @@ const recordedSubject = S.String.annotateKey({
  * ```
  *
  * @category tool-schemas
- * @since 0.0.0
  */
 export class OutboxDraftCheck extends S.Opaque<OutboxDraftCheck, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -678,7 +659,6 @@ export class OutboxDraftCheck extends S.Opaque<OutboxDraftCheck, { readonly bran
  * ```
  *
  * @category tool-schemas
- * @since 0.0.0
  */
 export class OutboxDraftClosed extends S.Opaque<OutboxDraftClosed, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -707,7 +687,6 @@ export class OutboxDraftClosed extends S.Opaque<OutboxDraftClosed, { readonly br
  * ```
  *
  * @category tool-schemas
- * @since 0.0.0
  */
 export class OutboxDraftUnreadable extends S.Opaque<OutboxDraftUnreadable, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -742,7 +721,6 @@ const verdictCount = (description: string) => S.Natural.annotateKey({ descriptio
  * ```
  *
  * @category tool-schemas
- * @since 0.0.0
  */
 export class OutboxDraftsChecked extends S.Opaque<OutboxDraftsChecked, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -781,7 +759,6 @@ export class OutboxDraftsChecked extends S.Opaque<OutboxDraftsChecked, { readonl
  * ```
  *
  * @category tools
- * @since 0.0.0
  */
 export const OutboxCreateDraftTool = annotateFourHints(
   Tool.make("m365_outbox_create_draft", {
@@ -808,7 +785,6 @@ export const OutboxCreateDraftTool = annotateFourHints(
  * ```
  *
  * @category tools
- * @since 0.0.0
  */
 export const OutboxCreateReplyDraftTool = annotateFourHints(
   Tool.make("m365_outbox_create_reply_draft", {
@@ -835,7 +811,6 @@ export const OutboxCreateReplyDraftTool = annotateFourHints(
  * ```
  *
  * @category tools
- * @since 0.0.0
  */
 export const OutboxUpdateDraftTool = annotateFourHints(
   Tool.make("m365_outbox_update_draft", {
@@ -862,7 +837,6 @@ export const OutboxUpdateDraftTool = annotateFourHints(
  * ```
  *
  * @category tools
- * @since 0.0.0
  */
 export const OutboxGetDraftTool = annotateFourHints(
   Tool.make("m365_outbox_get_draft", {
@@ -889,7 +863,6 @@ export const OutboxGetDraftTool = annotateFourHints(
  * ```
  *
  * @category tools
- * @since 0.0.0
  */
 export const OutboxDeleteDraftTool = annotateFourHints(
   Tool.make("m365_outbox_delete_draft", {
@@ -917,7 +890,6 @@ export const OutboxDeleteDraftTool = annotateFourHints(
  * ```
  *
  * @category tools
- * @since 0.0.0
  */
 export const OutboxSendDraftTool = annotateFourHints(
   Tool.make("m365_outbox_send_draft", {
@@ -944,7 +916,6 @@ export const OutboxSendDraftTool = annotateFourHints(
  * ```
  *
  * @category tools
- * @since 0.0.0
  */
 export const OutboxCreateEventTool = annotateFourHints(
   Tool.make("m365_outbox_create_event", {
@@ -972,7 +943,6 @@ export const OutboxCreateEventTool = annotateFourHints(
  * ```
  *
  * @category tools
- * @since 0.0.0
  */
 export const OutboxUpdateEventTool = annotateFourHints(
   Tool.make("m365_outbox_update_event", {
@@ -1000,7 +970,6 @@ export const OutboxUpdateEventTool = annotateFourHints(
  * ```
  *
  * @category tools
- * @since 0.0.0
  */
 export const OutboxCheckDraftsTool = annotateFourHints(
   Tool.make("m365_outbox_check_drafts", {
@@ -1025,7 +994,6 @@ export const OutboxCheckDraftsTool = annotateFourHints(
  * ```
  *
  * @category tools
- * @since 0.0.0
  */
 export const OutboxToolkit = Toolkit.make(
   OutboxCreateDraftTool,
@@ -1053,6 +1021,5 @@ export const OutboxToolkit = Toolkit.make(
  * ```
  *
  * @category tools
- * @since 0.0.0
  */
 export type OutboxToolkit = typeof OutboxToolkit

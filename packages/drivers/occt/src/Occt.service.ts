@@ -51,7 +51,6 @@ const decodePackageVersion = S.decodeUnknownEffect(PackageVersion)
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export interface OcctShape {
   readonly kernel: Effect.Effect<KernelInfo, OcctError>
@@ -157,7 +156,6 @@ const makeService = Effect.fn("Occt.makeService")(function* () {
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export class Occt extends Context.Service<Occt, OcctShape>()($I`Occt`) {
   /**
@@ -180,7 +178,6 @@ export class Occt extends Context.Service<Occt, OcctShape>()($I`Occt`) {
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layer: Layer.Layer<Occt, OcctError, FileSystem.FileSystem | Path.Path> = Layer.effect(
     Occt,

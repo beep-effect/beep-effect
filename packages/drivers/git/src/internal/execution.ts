@@ -69,7 +69,6 @@ const isNonBlank = (value: string): boolean => Str.isNonEmpty(Str.trim(value))
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export interface Execution {
   /** Local commands use fixed non-interactive pins without SSH config reads. */
@@ -100,7 +99,6 @@ export interface Execution {
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const makeWith = Effect.fnUntraced(function* (options: GitOptions) {
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner
