@@ -11,6 +11,7 @@ import * as DateTime from "effect/DateTime"
 import * as Duration from "effect/Duration"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
 import * as Schedule from "effect/Schedule"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
@@ -19,6 +20,7 @@ import * as Command from "effect/cli/Command"
 import * as Flag from "effect/cli/Flag"
 
 import { Git } from "@beep/git/Git"
+import { PullRequest } from "@beep/github/PullRequest"
 
 import { GithubAsyncMergeRequest } from "../../internal/github/GithubRest.ts"
 import { PrError } from "./Pr.errors.ts"
@@ -127,8 +129,28 @@ export const mergeCommand = Command.make(
     yield* Console.log(renderMergeGateDecision(decideMergeGate(input)))
     if (dryRun) return yield* Console.log(renderSquashCommitMessage(message))
     yield* requireMergeReservation(pr, head)
+    const pulls = yield* PullRequest
+    const candidate =
+      input.read.queue === undefined
+        ? O.none()
+        : yield* pulls.get(pr).pipe(orRefuse("Cannot identify queue candidate:"), Effect.asSome)
     const holdsNow = yield* judgeAgain(process.cwd(), input)
     yield* refuseHeld(pr, holdsNow)
+    if (O.isSome(candidate)) {
+      const entry = yield* pulls
+        .enqueuePullRequest(candidate.value, { expectedHeadOid: head })
+        .pipe(
+          Effect.mapError((error) =>
+            PrError.make({ message: `#${pr}: check queue membership before retrying: ${error.message}` })
+          )
+        )
+      if (O.isNone(entry)) {
+        return yield* PrError.make({
+          message: `#${pr}: GitHub returned no queue entry. Check membership before retrying.`
+        })
+      }
+      return yield* Console.log(`ENQUEUED #${pr} at ${head} (position ${entry.value.position})`)
+    }
     const settlement = yield* settleYeetMerge(
       pr,
       GithubAsyncMergeRequest.make({
