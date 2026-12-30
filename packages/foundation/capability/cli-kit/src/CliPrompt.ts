@@ -202,6 +202,9 @@ export abstract class CliPrompt {
    * attaches a reader to stdin and drops piped input. The gate makes that subscription harmless when the run is
    * not interactive.
    *
+   * - `prompt` — the prompt to show
+   * - `options` — the parameter it stands in for, and the non-interactive default
+   *
    * **Example** (Construct a non-interactive prompt fallback)
    *
    * ```ts
@@ -211,9 +214,6 @@ export abstract class CliPrompt {
    * const program = CliPrompt.fallback(Prompt.succeed("Ada"), { flag: "name", otherwise: "guest" })
    * console.log(Effect.isEffect(program)) // true
    * ```
-   *
-   * - `prompt` — the prompt to show
-   * - `options` — the parameter it stands in for, and the non-interactive default
    *
    * @category utilities
    */

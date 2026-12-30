@@ -52,6 +52,8 @@ const prefixHex = (hex: string): ContentHash => ContentHash.make(`sha256:${hex}`
  * Requires core's `Digest.Digest` service. Fails with the canonical JSON
  * owner's {@link JsoncCanonicalizeError} when the preimage is not plain JSON.
  *
+ * Hash the versioned `domainTag` first, followed by the plain JSON elements of `preimage`.
+ *
  * **Example** (Mint under a domain tag)
  *
  * ```ts
@@ -64,8 +66,6 @@ const prefixHex = (hex: string): ContentHash => ContentHash.make(`sha256:${hex}`
  *
  * Effect.runPromise(program).then((hash) => console.log(hash.startsWith("sha256:"))) // true
  * ```
- *
- * Hash the versioned `domainTag` first, followed by the plain JSON elements of `preimage`.
  *
  * @category constructors
  */
@@ -86,6 +86,8 @@ export const mintContentHash = Effect.fn("Mint.mintContentHash")(function* (
  * Use when no fiber can run the `Digest.Digest` service, such as a property
  * generator that mints dependent identifiers while it builds a value.
  *
+ * Pass your SHA-256 implementation as `digest` to obtain a minting function that uses it.
+ *
  * **Example** (Mint synchronously)
  *
  * ```ts import.meta.vitest name="Mint synchronously"
@@ -98,8 +100,6 @@ export const mintContentHash = Effect.fn("Mint.mintContentHash")(function* (
  *
  * Result.getOrThrow(hash).length // => 71
  * ```
- *
- * Pass your SHA-256 implementation as `digest` to obtain a minting function that uses it.
  *
  * @category constructors
  */
@@ -292,6 +292,9 @@ export type PreimageMintError = S.SchemaError | JsoncCanonicalizeError
  * result to be the recorded preimage byte for byte, then mints it and compares
  * the hash with the recorded one.
  *
+ * `Value` is the decoded preimage. `Encoded` contains the plain JSON elements hashed after the domain
+ * tag.
+ *
  * **Example** (Mint through a preimage)
  *
  * ```ts
@@ -314,9 +317,6 @@ export type PreimageMintError = S.SchemaError | JsoncCanonicalizeError
  *   console.log(hash.length)
  * ) // 71
  * ```
- *
- * `Value` is the decoded preimage. `Encoded` contains the plain JSON elements hashed after the domain
- * tag.
  *
  * @category models
  */
@@ -377,6 +377,8 @@ export class Preimage<Value, Encoded extends ReadonlyArray<unknown>> {
    * Mint the content hash of a value through a caller-supplied synchronous
    * SHA-256: the same bytes and hash as {@link Preimage.mint}.
    *
+   * Pass your SHA-256 implementation as `digest` to obtain a minting function that uses it.
+   *
    * **Example** (Mint a value synchronously)
    *
    * ```ts
@@ -398,7 +400,6 @@ export class Preimage<Value, Encoded extends ReadonlyArray<unknown>> {
    * console.log(Result.isSuccess(Example.mintResult(digest)(["a"]))) // true
    * ```
    *
-   * Pass your SHA-256 implementation as `digest` to obtain a minting function that uses it.
    */
   readonly mintResult =
     (digest: JsoncDigest) =>
@@ -411,6 +412,8 @@ export class Preimage<Value, Encoded extends ReadonlyArray<unknown>> {
    * Check the golden vector through a caller-supplied synchronous SHA-256:
    * decode its preimage, require that encoding it again gives the recorded
    * canonical bytes, mint it and compare the hash with the recorded one.
+   *
+   * Supply your SHA-256 implementation as `digest`.
    *
    * **Example** (Refuse a wrong golden)
    *
@@ -433,7 +436,6 @@ export class Preimage<Value, Encoded extends ReadonlyArray<unknown>> {
    * console.log(Result.isFailure(Example.verifyGoldenResult(digest))) // true
    * ```
    *
-   * Supply your SHA-256 implementation as `digest`.
    */
   readonly verifyGoldenResult = (digest: JsoncDigest): Result.Result<void, PreimageGoldenError> =>
     S.decodeUnknownResult(this.schema)(this.golden.preimage).pipe(
@@ -507,6 +509,9 @@ export class Preimage<Value, Encoded extends ReadonlyArray<unknown>> {
  * every declaration in a {@link PreimageRegistry} so a duplicate tag is refused
  * and every golden is checked.
  *
+ * `Value` is the decoded preimage. `Encoded` contains the plain JSON elements hashed after the domain
+ * tag. The declaration combines the supplied domain tag, schema and golden vector.
+ *
  * **Example** (Declare a preimage)
  *
  * ```ts
@@ -525,9 +530,6 @@ export class Preimage<Value, Encoded extends ReadonlyArray<unknown>> {
  *
  * console.log(Example.domainTag) // "example/v1"
  * ```
- *
- * `Value` is the decoded preimage. `Encoded` contains the plain JSON elements hashed after the domain
- * tag. The declaration combines the supplied domain tag, schema and golden vector.
  *
  * @category constructors
  */
@@ -588,6 +590,8 @@ export class PreimageRegistry {
   /**
    * Register declarations, refusing the first domain tag declared twice.
    *
+   * Pass the declarations for this scope to obtain the registry or the first {@link DuplicateDomainTag}.
+   *
    * **Example** (Register an empty scope)
    *
    * ```ts
@@ -597,7 +601,6 @@ export class PreimageRegistry {
    * console.log(Result.isSuccess(PreimageRegistry.make([]))) // true
    * ```
    *
-   * Pass the declarations for this scope to obtain the registry or the first {@link DuplicateDomainTag}.
    */
   static make(preimages: Iterable<Preimage.Any>): Result.Result<PreimageRegistry, DuplicateDomainTag> {
     const declared = A.fromIterable(preimages)
@@ -619,6 +622,8 @@ export class PreimageRegistry {
   /**
    * Look up the declaration of a domain tag.
    *
+   * Use `domainTag` as the lookup key.
+   *
    * **Example** (Miss an undeclared tag)
    *
    * ```ts
@@ -632,7 +637,6 @@ export class PreimageRegistry {
    * console.log(O.isNone(registry.get(DomainTag.make("example/v1")))) // true
    * ```
    *
-   * Use `domainTag` as the lookup key.
    */
   get(domainTag: DomainTag): O.Option<Preimage.Any> {
     return HashMap.get(this.preimages, domainTag)
@@ -641,6 +645,8 @@ export class PreimageRegistry {
   /**
    * Check every golden vector through a caller-supplied synchronous SHA-256,
    * stopping at the first failure.
+   *
+   * Supply your SHA-256 implementation as `digest`.
    *
    * **Example** (Check the goldens of a registry)
    *
@@ -654,7 +660,6 @@ export class PreimageRegistry {
    * console.log(Result.isSuccess(registry.verifyGoldensResult(digest))) // true
    * ```
    *
-   * Supply your SHA-256 implementation as `digest`.
    */
   verifyGoldensResult(digest: JsoncDigest): Result.Result<void, PreimageGoldenError> {
     return this.preimages.pipe(

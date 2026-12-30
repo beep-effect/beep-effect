@@ -55,6 +55,9 @@ export type ColorLevel = typeof ColorLevel.Type
  * reading `OS=Windows_NT` in place of the platform check. Pass the record as the host holds it: an `undefined` value
  * is unset, and an empty `FORCE_COLOR` counts as present.
  *
+ * Pass the host’s variable names and values in `env`. Set `isTTY` when the stream is connected to a
+ * terminal.
+ *
  * **Example** (Decide colour for a piped and a terminal stream)
  *
  * ```ts
@@ -64,9 +67,6 @@ export type ColorLevel = typeof ColorLevel.Type
  * console.log(ColorLevel.fromEnv({ COLORTERM: "truecolor" }, false)) // none
  * console.log(pipe({ COLORTERM: "truecolor" }, ColorLevel.fromEnv(true))) // truecolor
  * ```
- *
- * Pass the host’s variable names and values in `env`. Set `isTTY` when the stream is connected to a
- * terminal.
  *
  * @category utilities
  */

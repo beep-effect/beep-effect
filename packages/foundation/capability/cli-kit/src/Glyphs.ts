@@ -184,6 +184,8 @@ export abstract class Glyphs {
    * `TERM`, and nothing else in it decides ASCII, so the caller passes `term` when it wants `auto` to mean
    * something.
    *
+   * - `options` — whether to force ASCII or Unicode, and the `TERM` value `auto` reads
+   *
    * **Example** (Force Unicode on a dumb terminal)
    *
    * ```ts
@@ -191,8 +193,6 @@ export abstract class Glyphs {
    *
    * console.log(Glyphs.select({ ascii: false, term: "dumb" }).kind) // unicode
    * ```
-   *
-   * - `options` — whether to force ASCII or Unicode, and the `TERM` value `auto` reads
    *
    * @category utilities
    */

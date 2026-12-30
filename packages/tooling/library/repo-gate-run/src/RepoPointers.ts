@@ -92,6 +92,9 @@ export class RepoCommand extends S.Opaque<RepoCommand, { readonly brand: unique 
 /**
  * A command's text as the console prints it.
  *
+ * - `command` — the repo CLI command to print
+ * - **Result** — the command line an agent can run from the repository root
+ *
  * **Example** (Print a command)
  *
  * ```ts
@@ -99,9 +102,6 @@ export class RepoCommand extends S.Opaque<RepoCommand, { readonly brand: unique 
  *
  * console.log(commandText(RepoCommand.make({ words: ["gate", "show", "test"], status: "planned" })).endsWith("gate show test")); // true
  * ```
- *
- * - `command` — the repo CLI command to print
- * - **Result** — the command line an agent can run from the repository root
  *
  * @category projections
  */
@@ -228,6 +228,9 @@ const targetFlags: (target: RecordTarget) => ReadonlyArray<string> = RecordTarge
  * a package record or `--run <run id>` for a root run, so a printed pointer
  * still names its record after later runs.
  *
+ * - `target` — The record a console was rendered for.
+ * - **Result** — Its show and item queries, each pinned to that record.
+ *
  * **Example** (Pin a package record)
  *
  * ```ts
@@ -238,9 +241,6 @@ const targetFlags: (target: RecordTarget) => ReadonlyArray<string> = RecordTarge
  * console.log(commandText(repoGateCommandsFor(target).showRun));
  * // bun run beep gate show check --dir packages/foundation/modeling/text
  * ```
- *
- * - `target` — The record a console was rendered for.
- * - **Result** — Its show and item queries, each pinned to that record.
  *
  * @category constructors
  */
@@ -255,6 +255,9 @@ export const repoGateCommandsFor = (target: RecordTarget): GateQueryCommands =>
  * show query pinned to that record, so the next step works as printed after
  * any later run.
  *
+ * - `target` — The record a console was rendered for.
+ * - **Result** — A pointer table with that record's gate only.
+ *
  * **Example** (Point at a root run)
  *
  * ```ts
@@ -264,9 +267,6 @@ export const repoGateCommandsFor = (target: RecordTarget): GateQueryCommands =>
  * const table = repoPointerTableFor(RecordTarget.cases.RootTarget.make({ gate: "test", runId: "20261119T000000000Z-0001" }));
  * console.log(table.test?.failure); // bun run beep gate show test --run 20261119T000000000Z-0001
  * ```
- *
- * - `target` — The record a console was rendered for.
- * - **Result** — A pointer table with that record's gate only.
  *
  * @category constructors
  */

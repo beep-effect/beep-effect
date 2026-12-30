@@ -163,6 +163,8 @@ export class TestTerminal {
   /**
    * Build a test terminal.
    *
+   * - `options` — the reported size. 80 by 24 by default
+   *
    * **Example** (Create a terminal with a custom size)
    *
    * ```ts
@@ -180,8 +182,6 @@ export class TestTerminal {
    * })
    * console.log(await Effect.runPromise(program)) // 100
    * ```
-   *
-   * - `options` — the reported size. 80 by 24 by default
    *
    * @category constructors
    */

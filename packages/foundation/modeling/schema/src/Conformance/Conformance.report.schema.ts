@@ -320,6 +320,8 @@ export class IndeterminateReport extends S.Opaque<IndeterminateReport, { readonl
  * are unique, and every issue must name an identifier in
  * `checkedInvariantIds`.
  *
+ * Status controls issue kinds, identifiers are unique, and every issue names a checked invariant.
+ *
  * **Example** (Decode a conforming report)
  *
  * ```ts import.meta.vitest name="Decode a conforming report"
@@ -335,8 +337,6 @@ export class IndeterminateReport extends S.Opaque<IndeterminateReport, { readonl
  *
  * Result.isSuccess(result) // => true
  * ```
- *
- * Status controls issue kinds, identifiers are unique, and every issue names a checked invariant.
  *
  * @category diagnostics
  */

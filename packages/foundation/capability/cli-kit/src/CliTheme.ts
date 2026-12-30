@@ -389,6 +389,8 @@ export class CliTheme extends Context.Service<
    * Bind the layer to a constant and provide it once. With `glyphs: "auto"` the glyph set is ASCII only when
    * `TERM=dumb`, read through `Config`.
    *
+   * - `options` — token overrides and the glyph set
+   *
    * **Example** (Construct a terminal-dependent theme layer)
    *
    * ```ts
@@ -398,8 +400,6 @@ export class CliTheme extends Context.Service<
    * const themeLayer = CliTheme.layer({ glyphs: "ascii" });
    * console.log(Layer.isLayer(themeLayer)) // true
    * ```
-   *
-   * - `options` — token overrides and the glyph set
    *
    * @category layers
    */
@@ -438,6 +438,9 @@ export class CliTheme extends Context.Service<
    *
    * Pure: it reads nothing, so the audience is the caller's to pass, `undefined` when it is not known.
    *
+   * - `theme` — a stream's theme, such as `CliTheme.forStream("stdout")`
+   * - `audience` — who the output is for, or `undefined` when that is not known
+   *
    * **Example** (Construct a line for the current audience)
    *
    * ```ts
@@ -455,9 +458,6 @@ export class CliTheme extends Context.Service<
    * console.log(Effect.isEffect(line)) // true
    * ```
    *
-   * - `theme` — a stream's theme, such as `CliTheme.forStream("stdout")`
-   * - `audience` — who the output is for, or `undefined` when that is not known
-   *
    * @category formatting
    */
   static readonly forAudience: {
@@ -467,6 +467,8 @@ export class CliTheme extends Context.Service<
 
   /**
    * A fixed theme that needs nothing; `none` colour and Unicode glyphs unless told otherwise.
+   *
+   * - `options` — the colour level and glyph set
    *
    * **Example** (Keep stderr colour independent from stdout)
    *
@@ -481,8 +483,6 @@ export class CliTheme extends Context.Service<
    * const themeLayer = CliTheme.layerTest({ color: "none", stderrColor: "basic" });
    * console.log(Effect.runSync(Effect.provide(program, themeLayer))) // basic
    * ```
-   *
-   * - `options` — the colour level and glyph set
    *
    * @category layers
    */

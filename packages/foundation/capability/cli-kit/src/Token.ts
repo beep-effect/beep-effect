@@ -215,6 +215,9 @@ export class Token {
    * its default; a name that is not a token (including an `Object.prototype` member) resolves to the empty
    * style. This is the same resolution `CliTheme.paint` applies, which is what `StreamTheme.style` reports.
    *
+   * - `token` — a token name or an explicit style
+   * - `overrides` — styles that replace the default of a token, as `CliThemeOptions.tokens` does
+   *
    * **Example** (Resolve defaults and overrides)
    *
    * ```ts
@@ -223,9 +226,6 @@ export class Token {
    * console.log(Token.resolve("success").fg) // green
    * console.log(Token.resolve("success", { success: { fg: "blue" } }).fg) // blue
    * ```
-   *
-   * - `token` — a token name or an explicit style
-   * - `overrides` — styles that replace the default of a token, as `CliThemeOptions.tokens` does
    *
    * @category getters
    */
@@ -245,6 +245,8 @@ export class Token {
   /**
    * A foreground from a hex colour.
    *
+   * - `hex` — `#rrggbb` (or `#rgb`)
+   *
    * **Example** (Construct a hex foreground)
    *
    * ```ts
@@ -253,14 +255,14 @@ export class Token {
    * console.log(Token.hex("#123456").fg) // #123456
    * ```
    *
-   * - `hex` — `#rrggbb` (or `#rgb`)
-   *
    * @category constructors
    */
   static readonly hex = (hex: `#${string}`): Style.Encoded => ({ fg: hex })
 
   /**
    * A foreground from a named colour.
+   *
+   * - `color` — the colour
    *
    * **Example** (Construct a named foreground)
    *
@@ -270,14 +272,14 @@ export class Token {
    * console.log(Token.named("redBright").fg) // redBright
    * ```
    *
-   * - `color` — the colour
-   *
    * @category constructors
    */
   static readonly named = (color: NamedColor): Style.Encoded => ({ fg: color })
 
   /**
    * A style, as written. Exists so a style reads as a token at a call site.
+   *
+   * - `style` — the style
    *
    * **Example** (Keep an explicit style identity)
    *
@@ -287,8 +289,6 @@ export class Token {
    * const style = { bold: true }
    * console.log(Token.style(style) === style) // true
    * ```
-   *
-   * - `style` — the style
    *
    * @category constructors
    */

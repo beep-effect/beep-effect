@@ -24,6 +24,9 @@ const $I = $RepoUtilsId.create("schemas/PackageJson")
  * A `HashMap` keeps no insertion order, so every plain-record view of one is
  * sorted by key; the encoders of the map fields use the same ordering.
  *
+ * - `map` — The string map to render.
+ * - **Result** — A record holding the same entries, keys sorted.
+ *
  * **Example** (Render scripts as a sorted record)
  *
  * ```ts
@@ -33,9 +36,6 @@ const $I = $RepoUtilsId.create("schemas/PackageJson")
  * console.log(toSortedRecord(HashMap.make(["test", "vitest"], ["build", "tsc -b"])))
  * // { build: "tsc -b", test: "vitest" }
  * ```
- *
- * - `map` — The string map to render.
- * - **Result** — A record holding the same entries, keys sorted.
  *
  * @category utilities
  */

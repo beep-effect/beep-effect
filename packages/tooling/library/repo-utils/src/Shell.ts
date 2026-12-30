@@ -23,6 +23,9 @@ import { Str } from "@beep/utils"
  * rewritten as `'\''`, so the shell reads the whole value as one literal
  * token with no expansion.
  *
+ * - `value` — The raw shell argument value to quote.
+ * - **Result** — A single POSIX shell token with embedded quotes escaped.
+ *
  * **Example** (Quote a vault path and a path with a quote)
  *
  * ```ts
@@ -31,9 +34,6 @@ import { Str } from "@beep/utils"
  * console.log(shellQuote("op://vault/item/field")) // 'op://vault/item/field'
  * console.log(shellQuote("it's")) // 'it'\''s'
  * ```
- *
- * - `value` — The raw shell argument value to quote.
- * - **Result** — A single POSIX shell token with embedded quotes escaped.
  *
  * @category utilities
  */

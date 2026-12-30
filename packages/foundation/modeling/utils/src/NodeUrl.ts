@@ -56,6 +56,9 @@ const withNodeUrl = <A>(
  * Wraps Node's `fileURLToPath` in `Effect.try`, translating thrown errors
  * into a typed `BadArgument`.
  *
+ * Running the effect converts the `file:` URL to a platform path. Conversion exceptions become
+ * `PlatformError.BadArgument`.
+ *
  * **Example** (Convert file URL to path)
  *
  * ```ts
@@ -85,9 +88,6 @@ const withNodeUrl = <A>(
  * console.log(recovered)
  * ```
  *
- * Running the effect converts the `file:` URL to a platform path. Conversion exceptions become
- * `PlatformError.BadArgument`.
- *
  * @category utilities
  */
 export const fromFileUrl = (url: URL): Effect.Effect<string, PlatformError.BadArgument> =>
@@ -100,6 +100,9 @@ export const fromFileUrl = (url: URL): Effect.Effect<string, PlatformError.BadAr
  *
  * Wraps Node's `pathToFileURL` in `Effect.try`, translating thrown errors
  * into a typed `BadArgument`.
+ *
+ * Running the effect converts the platform path to a `file:` URL. Conversion exceptions become
+ * `PlatformError.BadArgument`.
  *
  * **Example** (Convert path to file URL)
  *
@@ -127,9 +130,6 @@ export const fromFileUrl = (url: URL): Effect.Effect<string, PlatformError.BadAr
  *
  * console.log(recovered)
  * ```
- *
- * Running the effect converts the platform path to a `file:` URL. Conversion exceptions become
- * `PlatformError.BadArgument`.
  *
  * @category utilities
  */

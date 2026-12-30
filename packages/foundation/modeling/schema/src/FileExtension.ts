@@ -58,6 +58,10 @@ const miscTypes = R.filter(mimeDb, (_, mimeType) => !A.some(namedKinds, (prefix)
  * The output preserves the encounter order from the input map while flattening
  * nested `extensions` arrays and removing duplicates.
  *
+ * - `mime` — The mime-type dictionary whose extensions should be collected.
+ *
+ * Returns a deduplicated non-empty list of extensions.
+ *
  * **Example** (Extract ordered unique extensions)
  *
  * ```ts import.meta.vitest name="Extract ordered unique extensions"
@@ -76,10 +80,6 @@ const miscTypes = R.filter(mimeDb, (_, mimeType) => !A.some(namedKinds, (prefix)
  *
  * extensions // => ["txt", "md", "markdown"]
  * ```
- *
- * - `mime` — The mime-type dictionary whose extensions should be collected.
- *
- * Returns a deduplicated non-empty list of extensions.
  *
  * @category utilities
  */

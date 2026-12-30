@@ -1191,6 +1191,9 @@ export abstract class Doc {
   /**
    * Creates inline text that can carry a semantic token or style.
    *
+   * - `value` — the text
+   * - `token` — a semantic token or a style to paint it with
+   *
    * **Example** (Preserve text content)
    *
    * ```ts
@@ -1198,9 +1201,6 @@ export abstract class Doc {
    *
    * console.log(Doc.text("Ready").value) // Ready
    * ```
-   *
-   * - `value` — the text
-   * - `token` — a semantic token or a style to paint it with
    *
    * @category constructors
    */
@@ -1211,6 +1211,8 @@ export abstract class Doc {
   /**
    * Marks inline code for monospace rendering.
    *
+   * - `value` — the code
+   *
    * **Example** (Preserve inline code)
    *
    * ```ts
@@ -1218,8 +1220,6 @@ export abstract class Doc {
    *
    * console.log(Doc.code("bun check").value) // bun check
    * ```
-   *
-   * - `value` — the code
    *
    * @category constructors
    */
@@ -1230,6 +1230,10 @@ export abstract class Doc {
   /**
    * A link to a URL or a file position.
    *
+   * - `target` — `{ url }` or `{ file, line?, col? }`
+   * - `label` — what the link says. When omitted, the bare URL or file path, which leaves out `line` and `col`
+   * - `options` — `suffix`, whether the target follows the label where the link cannot be followed
+   *
    * **Example** (Build a labelled URL)
    *
    * ```ts
@@ -1238,16 +1242,16 @@ export abstract class Doc {
    * console.log(Doc.link({ url: "https://example.com" }, "Docs")._tag) // Link
    * ```
    *
-   * - `target` — `{ url }` or `{ file, line?, col? }`
-   * - `label` — what the link says. When omitted, the bare URL or file path, which leaves out `line` and `col`
-   * - `options` — `suffix`, whether the target follows the label where the link cannot be followed
-   *
    * @category constructors
    */
   static link(target: LinkTargetInput, label?: InlineInput, options?: LinkOptions.Encoded): InlineOf<"Link">
   /**
    * A link when there is a target, and its label alone when there is none: a string label as a `Text`, every other
    * inline as itself.
+   *
+   * - `target` — `{ url }`, `{ file, line?, col? }`, or `undefined` for no link
+   * - `label` — what the link says
+   * - `options` — `suffix`, whether the target follows the label where the link cannot be followed
    *
    * **Example** (Keep an unlinked label)
    *
@@ -1256,10 +1260,6 @@ export abstract class Doc {
    *
    * console.log(Doc.link(undefined, "Offline")._tag) // Text
    * ```
-   *
-   * - `target` — `{ url }`, `{ file, line?, col? }`, or `undefined` for no link
-   * - `label` — what the link says
-   * - `options` — `suffix`, whether the target follows the label where the link cannot be followed
    *
    * @category constructors
    */
@@ -1287,6 +1287,9 @@ export abstract class Doc {
    *
    * A name the vocabulary does not have is a compile error.
    *
+   * - `vocab` — the vocabulary the name belongs to
+   * - `name` — a status name in it
+   *
    * **Example** (Resolve a success glyph)
    *
    * ```ts
@@ -1295,9 +1298,6 @@ export abstract class Doc {
    *
    * console.log(Doc.status(Status.core, "success").name) // success
    * ```
-   *
-   * - `vocab` — the vocabulary the name belongs to
-   * - `name` — a status name in it
    *
    * @category constructors
    */
@@ -1313,6 +1313,8 @@ export abstract class Doc {
   /**
    * Content in bold: markdown `**…**`, bold in `ansi`, and the content as is in plain and `githubLog`.
    *
+   * - `content` — an arbitrary number of strings, inlines or arrays of them, in order
+   *
    * **Example** (Group bold content)
    *
    * ```ts
@@ -1320,8 +1322,6 @@ export abstract class Doc {
    *
    * console.log(Doc.strong("3", " passed").content.length) // 2
    * ```
-   *
-   * - `content` — an arbitrary number of strings, inlines or arrays of them, in order
    *
    * @category constructors
    */
@@ -1333,6 +1333,8 @@ export abstract class Doc {
    * Content in italic: markdown `*…*` (which GFM reads inside a word too), italic in `ansi`, and the content as is in
    * plain and `githubLog`.
    *
+   * - `content` — an arbitrary number of strings, inlines or arrays of them, in order
+   *
    * **Example** (Group italic content)
    *
    * ```ts
@@ -1340,8 +1342,6 @@ export abstract class Doc {
    *
    * console.log(Doc.em("Retry", " later").content.length) // 2
    * ```
-   *
-   * - `content` — an arbitrary number of strings, inlines or arrays of them, in order
    *
    * @category constructors
    */
@@ -1352,6 +1352,8 @@ export abstract class Doc {
   /**
    * A file path, shown through the context's `displayPath` and never linked.
    *
+   * - `path` — the path, usually absolute
+   *
    * **Example** (Preserve a display path)
    *
    * ```ts
@@ -1359,8 +1361,6 @@ export abstract class Doc {
    *
    * console.log(Doc.file("/workspace/src/main.ts").path) // /workspace/src/main.ts
    * ```
-   *
-   * - `path` — the path, usually absolute
    *
    * @category constructors
    */
@@ -1371,6 +1371,8 @@ export abstract class Doc {
   /**
    * A path or breadcrumb; a renderer joins the segments with the audience's separator.
    *
+   * - `segments` — the segments, in order
+   *
    * **Example** (Build breadcrumb segments)
    *
    * ```ts
@@ -1378,8 +1380,6 @@ export abstract class Doc {
    *
    * console.log(Doc.path("src", "main.ts").segments.join("/")) // src/main.ts
    * ```
-   *
-   * - `segments` — the segments, in order
    *
    * @category constructors
    */
@@ -1390,6 +1390,9 @@ export abstract class Doc {
   /**
    * Introduces a document heading at the requested level.
    *
+   * - `level` — 1 to 4
+   * - `content` — the heading text
+   *
    * **Example** (Build a report heading)
    *
    * ```ts
@@ -1397,9 +1400,6 @@ export abstract class Doc {
    *
    * console.log(Doc.heading(2, "Results").level) // 2
    * ```
-   *
-   * - `level` — 1 to 4
-   * - `content` — the heading text
    *
    * @category constructors
    */
@@ -1415,6 +1415,8 @@ export abstract class Doc {
   /**
    * One logical line of content.
    *
+   * - `content` — an arbitrary number of strings, inlines or arrays of them, in order
+   *
    * **Example** (Normalize paragraph content)
    *
    * ```ts
@@ -1422,8 +1424,6 @@ export abstract class Doc {
    *
    * console.log(Doc.paragraph("Ready", Doc.code("bun check")).content.length) // 2
    * ```
-   *
-   * - `content` — an arbitrary number of strings, inlines or arrays of them, in order
    *
    * @category constructors
    */
@@ -1434,6 +1434,9 @@ export abstract class Doc {
   /**
    * Groups blocks into a list with optional row limits and overflow content.
    *
+   * - `items` — the items
+   * - `options` — `cap`, `overflow`, and `compact` for no blank lines inside an item
+   *
    * **Example** (Cap a list)
    *
    * ```ts
@@ -1441,9 +1444,6 @@ export abstract class Doc {
    *
    * console.log(Doc.list([Doc.paragraph("first"), Doc.paragraph("second")], { cap: 1 }).cap) // 1
    * ```
-   *
-   * - `items` — the items
-   * - `options` — `cap`, `overflow`, and `compact` for no blank lines inside an item
    *
    * @category constructors
    */
@@ -1463,6 +1463,10 @@ export abstract class Doc {
   /**
    * Arranges inline content into columns and rows for tabular rendering.
    *
+   * - `columns` — columns with a header and optional alignment
+   * - `rows` — the rows. Each cell takes a string, an inline or an array of either
+   * - `options` — `cap`, `overflow`, and `style: "pipe"` for istanbul's shape in plain and `ansi`
+   *
    * **Example** (Build an aligned table)
    *
    * ```ts
@@ -1471,10 +1475,6 @@ export abstract class Doc {
    * const table = Doc.table([{ header: "Time", align: "right" }], [["1.2s"]])
    * console.log(table.rows.length) // 1
    * ```
-   *
-   * - `columns` — columns with a header and optional alignment
-   * - `rows` — the rows. Each cell takes a string, an inline or an array of either
-   * - `options` — `cap`, `overflow`, and `style: "pipe"` for istanbul's shape in plain and `ansi`
    *
    * @category constructors
    */
@@ -1512,6 +1512,8 @@ export abstract class Doc {
   /**
    * Builds nested labels for tree rendering.
    *
+   * - `root` — the root. A node's `children` may be left out
+   *
    * **Example** (Normalize a child tree)
    *
    * ```ts
@@ -1519,8 +1521,6 @@ export abstract class Doc {
    *
    * console.log(Doc.tree({ label: "src", children: [{ label: "main.ts" }] }).root.children.length) // 1
    * ```
-   *
-   * - `root` — the root. A node's `children` may be left out
    *
    * @category constructors
    */
@@ -1531,6 +1531,10 @@ export abstract class Doc {
   /**
    * A titled body a renderer may fold.
    *
+   * - `title` — the title
+   * - `body` — the body
+   * - `options` — `open` asks for it to start unfolded
+   *
    * **Example** (Start a body unfolded)
    *
    * ```ts
@@ -1538,10 +1542,6 @@ export abstract class Doc {
    *
    * console.log(Doc.collapsible("Details", [Doc.paragraph("Ready")], { open: true }).open) // true
    * ```
-   *
-   * - `title` — the title
-   * - `body` — the body
-   * - `options` — `open` asks for it to start unfolded
    *
    * @category constructors
    */
@@ -1565,6 +1565,9 @@ export abstract class Doc {
   /**
    * Highlights a body of blocks with a callout kind.
    *
+   * - `kind` — `note`, `tip`, `important`, `warning` or `caution`
+   * - `body` — the body
+   *
    * **Example** (Build a warning body)
    *
    * ```ts
@@ -1572,9 +1575,6 @@ export abstract class Doc {
    *
    * console.log(Doc.callout("warning", [Doc.paragraph("Retry later")]).kind) // warning
    * ```
-   *
-   * - `kind` — `note`, `tip`, `important`, `warning` or `caution`
-   * - `body` — the body
    *
    * @category constructors
    */
@@ -1593,6 +1593,9 @@ export abstract class Doc {
   /**
    * Preserves code text with an optional language for fenced rendering.
    *
+   * - `text` — the text
+   * - `lang` — its language, for a renderer that fences it
+   *
    * **Example** (Select a code language)
    *
    * ```ts
@@ -1600,9 +1603,6 @@ export abstract class Doc {
    *
    * console.log(Doc.codeBlock("const ready = true", "ts").lang) // ts
    * ```
-   *
-   * - `text` — the text
-   * - `lang` — its language, for a renderer that fences it
    *
    * @category constructors
    */
@@ -1613,6 +1613,10 @@ export abstract class Doc {
   /**
    * Builds a comparison of expected and received text for diff rendering.
    *
+   * - `expected` — the expected text
+   * - `received` — the received text
+   * - `options` — `cap` limits the lines shown
+   *
    * **Example** (Cap an expected versus received diff)
    *
    * ```ts
@@ -1620,10 +1624,6 @@ export abstract class Doc {
    *
    * console.log(Doc.diff("expected", "received", { cap: 5 }).cap) // 5
    * ```
-   *
-   * - `expected` — the expected text
-   * - `received` — the received text
-   * - `options` — `cap` limits the lines shown
    *
    * @category constructors
    */
@@ -1649,6 +1649,9 @@ export abstract class Doc {
    * `Doc.section(undefined, blocks)` is the way to space a document's top-level blocks, which are otherwise joined with
    * no blank line.
    *
+   * - `title` — the title, or `undefined` for none
+   * - `children` — the blocks
+   *
    * **Example** (Group spaced top-level blocks)
    *
    * ```ts
@@ -1656,9 +1659,6 @@ export abstract class Doc {
    *
    * console.log(Doc.section(undefined, [Doc.paragraph("first"), Doc.paragraph("second")]).children.length) // 2
    * ```
-   *
-   * - `title` — the title, or `undefined` for none
-   * - `children` — the blocks
    *
    * @category constructors
    */
@@ -1683,6 +1683,11 @@ export abstract class Doc {
    * headline shown as a share of the total reads by that total, the noun it counts (`1/1 repo`, `1/3 repos`,
    * `2/3 repos`).
    *
+   * - `vocab` — the vocabulary the status belongs to
+   * - `name` — a status name in it
+   * - `options` — the counter's `key`, its `label` (one string, or `{ one, other }`), its count `n`, and `showZero`
+   * to keep it when `n` is zero
+   *
    * **Example** (Resolve a named count)
    *
    * ```ts
@@ -1692,11 +1697,6 @@ export abstract class Doc {
    * const counter = Doc.counter(Status.core, "success", { key: "passed", label: { one: "check", other: "checks" }, n: 3 })
    * console.log(counter.n) // 3
    * ```
-   *
-   * - `vocab` — the vocabulary the status belongs to
-   * - `name` — a status name in it
-   * - `options` — the counter's `key`, its `label` (one string, or `{ one, other }`), its count `n`, and `showZero`
-   * to keep it when `n` is zero
    *
    * @category constructors
    */
@@ -1716,6 +1716,8 @@ export abstract class Doc {
   /**
    * Builds a counter summary in the requested layout.
    *
+   * - `options` — the counters, the layout and the optional label, total rule, qualifier and duration
+   *
    * **Example** (Choose a counter layout)
    *
    * ```ts
@@ -1723,8 +1725,6 @@ export abstract class Doc {
    *
    * console.log(Doc.counts({ counters: [], layout: "inline" }).layout) // inline
    * ```
-   *
-   * - `options` — the counters, the layout and the optional label, total rule, qualifier and duration
    *
    * @category constructors
    */
@@ -1759,6 +1759,9 @@ export abstract class Doc {
    * `durationHeader` (`duration` by default); a row without one has an empty cell there and counts as zero in the
    * total row's summed duration.
    *
+   * - `rows` — each row's label, counters and optional duration
+   * - `options` — `totalRow` adds the sum, and `labelHeader` and `durationHeader` name the columns
+   *
    * **Example** (Request a summed table row)
    *
    * ```ts
@@ -1766,9 +1769,6 @@ export abstract class Doc {
    *
    * console.log(Doc.countsTable([{ label: "lint", counters: [] }], { totalRow: true }).totalRow) // true
    * ```
-   *
-   * - `rows` — each row's label, counters and optional duration
-   * - `options` — `totalRow` adds the sum, and `labelHeader` and `durationHeader` name the columns
    *
    * @category constructors
    */
@@ -1802,6 +1802,8 @@ export abstract class Doc {
   /**
    * Lines, one per entry, in every renderer: markdown joins them with hard breaks so they never collapse into one.
    *
+   * - `lines` — the entries. Each takes a string, an inline or an array of either
+   *
    * **Example** (Keep two separate lines)
    *
    * ```ts
@@ -1809,8 +1811,6 @@ export abstract class Doc {
    *
    * console.log(Doc.lines(["first", "second"]).lines.length) // 2
    * ```
-   *
-   * - `lines` — the entries. Each takes a string, an inline or an array of either
    *
    * @category constructors
    */
@@ -1830,6 +1830,9 @@ export abstract class Doc {
    * it still wraps. A line break inside it is still a space. With both `truncate` and `wrap: false`, `truncate` wins:
    * the line is cut to the width.
    *
+   * - `content` — the line
+   * - `options` — `truncate`, to cut it to the width. `wrap: false`, to keep it whole
+   *
    * **Example** (Keep a finding on one line)
    *
    * ```ts
@@ -1837,9 +1840,6 @@ export abstract class Doc {
    *
    * console.log(Doc.line("src/main.ts:12 rule message", { wrap: false }).wrap) // false
    * ```
-   *
-   * - `content` — the line
-   * - `options` — `truncate`, to cut it to the width. `wrap: false`, to keep it whole
    *
    * @category constructors
    */
@@ -1869,6 +1869,9 @@ export abstract class Doc {
    * A trailing line break ends the last line, as in a unified diff file, and adds no blank line after it: `"a\n"` is
    * one line. To end on a blank line, end the text with two line breaks.
    *
+   * - `unified` — the diff
+   * - `options` — `cap`, the most lines shown. `truncate`, to cut each line to the width
+   *
    * **Example** (Keep a unified diff whole)
    *
    * ```ts
@@ -1876,9 +1879,6 @@ export abstract class Doc {
    *
    * console.log(Doc.diffText("-old\n+new\n", { truncate: true }).truncate) // true
    * ```
-   *
-   * - `unified` — the diff
-   * - `options` — `cap`, the most lines shown. `truncate`, to cut each line to the width
    *
    * @category constructors
    */
@@ -1905,6 +1905,9 @@ export abstract class Doc {
    * It is the tool for a single line that must never wrap nor be cut, whatever the width: {@link Doc.line} wraps at
    * the width, or cuts with `truncate`, and `verbatim` does neither.
    *
+   * - `text` — the lines
+   * - `options` — `indent`, the spaces in front of every line. None by default
+   *
    * **Example** (Indent preformatted output)
    *
    * ```ts
@@ -1912,9 +1915,6 @@ export abstract class Doc {
    *
    * console.log(Doc.verbatim("fixed output", { indent: 2 }).indent) // 2
    * ```
-   *
-   * - `text` — the lines
-   * - `options` — `indent`, the spaces in front of every line. None by default
    *
    * @category constructors
    */
@@ -1940,6 +1940,9 @@ export abstract class Doc {
    * no text in them can end the command or start another. It is a command where a line starts: at the top level, as a
    * top-level section's child, or as a direct child of a group's body. Nested deeper, it is dropped.
    *
+   * - `options` — the level, and the optional file, position and title
+   * - `message` — what it says
+   *
    * **Example** (Build a workflow error)
    *
    * ```ts
@@ -1947,9 +1950,6 @@ export abstract class Doc {
    *
    * console.log(Doc.annotation({ level: "error", file: "src/main.ts", line: 12 }, "Invalid input").message) // Invalid input
    * ```
-   *
-   * - `options` — the level, and the optional file, position and title
-   * - `message` — what it says
    *
    * @category constructors
    */
@@ -1975,6 +1975,8 @@ export abstract class Doc {
    *
    * The rule sees every counter, including the ones a renderer hides, so hiding never changes the total.
    *
+   * - `block` — the `Counts` block
+   *
    * **Example** (Sum counter values)
    *
    * ```ts
@@ -1985,8 +1987,6 @@ export abstract class Doc {
    * console.log(Doc.total(block)) // 3
    * ```
    *
-   * - `block` — the `Counts` block
-   *
    * @category getters
    */
   static total(block: BlockOf<"Counts">): number {
@@ -1995,6 +1995,8 @@ export abstract class Doc {
 
   /**
    * The counters a renderer shows: every one except a zero counter that does not ask for `showZero`.
+   *
+   * - `block` — the `Counts` block
    *
    * **Example** (Hide a zero counter)
    *
@@ -2005,8 +2007,6 @@ export abstract class Doc {
    * const block = Doc.counts({ counters: [Doc.counter(Status.core, "success", { key: "passed", label: "passed", n: 0 })], layout: "inline" })
    * console.log(Doc.visibleCounters(block).length) // 0
    * ```
-   *
-   * - `block` — the `Counts` block
    *
    * @category getters
    */
@@ -2035,6 +2035,9 @@ export abstract class Doc {
    * GitHub's log format only when it says GitHub Actions, and plain text otherwise, including when it is
    * absent. An explicit `format` is honoured whatever the audience.
    *
+   * - `doc` — the document
+   * - `options` — the stream and the format
+   *
    * **Example** (Construct a report printing effect)
    *
    * ```ts
@@ -2044,9 +2047,6 @@ export abstract class Doc {
    * const program = Doc.print([Doc.paragraph("Ready")], { format: "plain" })
    * console.log(Effect.isEffect(program)) // true
    * ```
-   *
-   * - `doc` — the document
-   * - `options` — the stream and the format
    *
    * @category formatting
    */

@@ -185,6 +185,8 @@ export class FailureDetails extends S.Opaque<FailureDetails, { readonly brand: u
      * `spans` chooses the `in:` trail for these lines alone, as `CliFailureOptions.spans` does (`app`, `all` or
      * `off`); without it the run's own setting (`env.spans`, `app` by default) applies.
      *
+     * - `options` — `status: false` leaves off the leading status. `spans` chooses the span trail
+     *
      * **Example** (Prefix the first rendered failure line)
      *
      * ```ts
@@ -203,8 +205,6 @@ export class FailureDetails extends S.Opaque<FailureDetails, { readonly brand: u
      * }
      * console.log(render(new Error("invalid configuration"), details)[0]) // prog: invalid configuration
      * ```
-     *
-     * - `options` — `status: false` leaves off the leading status. `spans` chooses the span trail
      *
      * @category utilities
      */
@@ -551,6 +551,11 @@ export abstract class CliRuntime {
    * such as the program's name reads cleanly; for that AND the run's settings, use `details.lines({ status: false })`.
    * A custom `render` that only cares about its own errors delegates the rest:
    *
+   * - `error` — the squashed failure
+   * - `details` — what `render` is told about the failure. Accepted so a delegating `render` passes both
+   *   arguments through unchanged (only `cause` and `isDefect` are read)
+   * - `options` — `status: false` leaves off the leading status glyph or `[FAIL]` tag
+   *
    * **Example** (Delegate failures outside a custom error type)
    *
    * ```ts
@@ -568,11 +573,6 @@ export abstract class CliRuntime {
    * })
    * console.log(lines[0]) // invalid configuration
    * ```
-   *
-   * - `error` — the squashed failure
-   * - `details` — what `render` is told about the failure. Accepted so a delegating `render` passes both
-   *   arguments through unchanged (only `cause` and `isDefect` are read)
-   * - `options` — `status: false` leaves off the leading status glyph or `[FAIL]` tag
    *
    * @category formatting
    */
@@ -600,6 +600,8 @@ export abstract class CliRuntime {
    * Catch a program's failure, render it through the ambient logger, and re-fail with the exit code and the
    * no-double-report mark.
    *
+   * - `options` — how to render the failure and which exit codes to use
+   *
    * **Example** (Construct a failure-reporting program)
    *
    * ```ts
@@ -609,8 +611,6 @@ export abstract class CliRuntime {
    * const program = Effect.fail(new Error("invalid configuration")).pipe(CliRuntime.reportFailures({ exitCode: 3 }))
    * console.log(Effect.isEffect(program)) // true
    * ```
-   *
-   * - `options` — how to render the failure and which exit codes to use
    *
    * @category error-handling
    */
@@ -689,6 +689,9 @@ export abstract class CliRuntime {
    *
    * You still call your platform's runner.
    *
+   * - `program` — the CLI program, usually `Command.run(root, { version })`
+   * - `options` — the platform layer, and optionally the logger, environment services, exit codes and rendering
+   *
    * **Example** (Run a CLI with a custom failure exit code)
    *
    * ```ts
@@ -702,9 +705,6 @@ export abstract class CliRuntime {
    * const program = CliRuntime.main(Command.run(root, { version: "1.0.0" }), { platform: Layer.empty, exitCode: 3 })
    * console.log(Effect.isEffect(program)) // true
    * ```
-   *
-   * - `program` — the CLI program, usually `Command.run(root, { version })`
-   * - `options` — the platform layer, and optionally the logger, environment services, exit codes and rendering
    *
    * @category utilities
    */

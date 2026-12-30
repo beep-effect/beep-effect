@@ -429,6 +429,8 @@ const InvariantDescriptorValue = InvariantDescriptorFields.check(InvariantDescri
  * not-enforced evidence and cannot claim mechanical enforcement. Exact
  * duplicate references, enforcement evidence, and test identifiers are rejected.
  *
+ * Test identifiers, exact references, and enforcement evidence are unique and coherent with decidability.
+ *
  * **Example** (Decode a heading-content invariant)
  *
  * ```ts import.meta.vitest name="Decode a heading-content invariant"
@@ -449,8 +451,6 @@ const InvariantDescriptorValue = InvariantDescriptorFields.check(InvariantDescri
  *
  * Result.isSuccess(result) // => true
  * ```
- *
- * Test identifiers, exact references, and enforcement evidence are unique and coherent with decidability.
  *
  * @category models
  */
