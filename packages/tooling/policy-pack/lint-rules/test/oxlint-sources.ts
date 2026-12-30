@@ -47,6 +47,7 @@ const decision = lines(domainImport, "export class Accept extends D.Decision(Rec
 const failure = 'class Failure extends D.Rejection("Failure", {}) {}'
 const decide = "export const decide = () => []"
 const placedBlocks = [
+  ["Api", "api"],
   ["View", "view"],
   ["Stream", "stream"],
   ["Query", "query"],
@@ -59,6 +60,11 @@ const placedBlocks = [
   ["ExternalSystem", "external"]
 ]
 const externalSystem = lines(domainImport, 'class Mail extends D.ExternalSystem("Mail", {}) {}')
+const apiFile = "packages/review/domain/src/Replay.api.ts"
+const replayApi = lines(
+  'import { Api as Expose } from "@alchemy.run/domain"',
+  'class Replay extends Expose("ReplayApi", { model: Review }) {}'
+)
 const actorContext = 'export class Actor extends D.RequestContext<Actor>()("Matters/Actor", ActorSchema) {}'
 const actorFile = "packages/matters/domain/src/Actor/Actor.context.ts"
 const namedActor = lines(
@@ -392,7 +398,18 @@ export const OXLINT_SOURCES: {
       },
       { filename: "packages/review/contract/src/commands/RecordVerdict.command.ts", source: verdictCommand, count: 0 },
       { filename: "packages/tooling/tool/cli/src/commands/Run/Run.command.ts", source: "export {}", count: 0 },
-      { filename: "packages/review/host/src/Review.cli.ts", source: verdictCommand, count: 0 },
+      { filename: apiFile, source: replayApi, count: 0 },
+      { filename: "packages/review/host/src/Review.cli.ts", source: "class Reader extends Other.Api() {}", count: 0 },
+      {
+        filename: "packages/review/host/src/Journal.host.ts",
+        source: 'import * as C from "effect/Context"; class Journal extends C.Service<Journal>()("Journal") {}',
+        count: 0
+      },
+      {
+        filename: "packages/review/domain/src/Close.saga.ts",
+        source: lines(domainImport, 'class Close extends D.Saga("Close", {}) {}', failure),
+        count: 0
+      },
       { filename: eventFile, source: lines(verdictEvent, "export function evolve() {}"), count: 0 },
       {
         filename: commandFile,
@@ -407,7 +424,33 @@ export const OXLINT_SOURCES: {
         source: lines(domainImport, `class Batch extends D.${maker}("Batch", {}) {}`),
         count: 1
       })),
-      { filename: "packages/review/domain/src/Open.view.ts", source: namedQuery, count: 1 },
+      { filename: "packages/review/domain/src/Open.view.ts", source: namedQuery, count: 2 },
+      { filename: "packages/review/host/src/Review.cli.ts", source: verdictCommand, count: 1 },
+      { filename: "packages/review/host/src/VerdictJournal.host.ts", source: replayApi, count: 1 },
+      { filename: "packages/review/web/src/Client.tsx", source: namedQuery, count: 1 },
+      { filename: "packages/review/local/src/Client.ts", source: externalSystem, count: 1 },
+      { filename: "packages/matters/domain/src/Matters.model.ts", source: replayApi, count: 1 },
+      { filename: "packages/review/contract/src/Replay.api.ts", source: replayApi, count: 1 },
+      { filename: apiFile, source: "export {}", count: 1 },
+      { filename: apiFile, source: lines(replayApi, 'class Second extends Expose("Second", {}) {}'), count: 1 },
+      { filename: apiFile, source: lines(replayApi, domainImport, failure), count: 1 },
+      {
+        filename: apiFile,
+        source: lines(
+          replayApi,
+          'import * as C from "effect/Context"; class Store extends C.Service<Store>()("Store") {}'
+        ),
+        count: 1
+      },
+      {
+        filename: "packages/review/domain/src/Open.query.ts",
+        source: lines(namedQuery, 'class More extends Read("More", {}) {}'),
+        count: 1
+      },
+      { filename: "packages/review/domain/src/Old.projection.ts", source: "export {}", count: 1 },
+      { filename: "packages/review/contract/src/Mail.external.ts", source: "export {}", count: 1 },
+      { filename: actorFile, source: "export {}", count: 1 },
+      { filename: decisionFile, source: lines(decision, 'class Link extends D.Relation("Link", {}) {}'), count: 1 },
       { filename: "packages/matters/domain/src/Matters.model.ts", source: namedActor, count: 1 },
       { filename: "packages/matters/contract/src/Actor.context.ts", source: namedActor, count: 1 },
       { filename: commandFile, source: lines(verdictCommand, decide, actorContext), count: 1 },
@@ -464,8 +507,8 @@ export const OXLINT_SOURCES: {
         source: lines(batchAggregate, 'class Choice extends D.Decision("Choice", {}) {}'),
         count: 1
       },
-      { filename: "packages/review/domain/src/Batch/Batch.view.ts", source: verdictEvent, count: 1 },
-      { filename: "packages/review/domain/src/Batch/Batch.stream.ts", source: verdictEvent, count: 1 },
+      { filename: "packages/review/domain/src/Batch/Batch.view.ts", source: verdictEvent, count: 2 },
+      { filename: "packages/review/domain/src/Batch/Batch.stream.ts", source: verdictEvent, count: 2 },
       {
         filename: "packages/review/domain/src/Batch/Batch.rules.mts",
         source: lines('import {Command as Make} from "@alchemy.run/domain"', "class Cmd extends Make(tag, {}) {}"),
