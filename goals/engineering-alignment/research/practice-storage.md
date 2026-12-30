@@ -115,8 +115,11 @@ They exercise the replacement writer without switching practice data.
 - [Original queue rollback](../../../apps/practice-service/test/VerdictRollback.test.ts)
   compares each prefix of an interleaved history and keeps the old queue
   usable after a partial import. It opens the sealed export with the old
-  reader, appends through the old writer, reimports into a second journal
-  and checks the original byte prefix and subsequent revision numbering.
+  reader and appends through the old writer. A fresh connection to the
+  sealed journal must refuse to open a writer with `Fenced`. Sealing again
+  must return the same bytes as the first export. The test then reopens
+  the file queue and reimports its extended history into a second journal
+  to check the original byte prefix and subsequent revision numbering.
 
 Run `bun run beep:test` and `bun run beep:test:integration` in the Review
 host package. Repeat the integration file with Node running Vitest.
