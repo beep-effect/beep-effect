@@ -32,7 +32,7 @@ const RootOxlintConfig = S.Struct({
   rules: RuleSeverities,
   overrides: S.Array(S.Struct({ files: S.Array(S.String), rules: RuleSeverities.pipe(S.optionalKey) }))
 })
-const PATHS_WITH_IMPORT_RULES_ONLY = ["**/.claude/**", "**/generated/**", "**/*.gen.*"]
+const COMMENT_EXEMPT_PATHS = ["**/.claude/**", "**/generated/**", "**/*.gen.*"]
 
 const ReportedNode = S.Struct({ node: S.Unknown })
 const decodeReportedNode = S.decodeUnknownResult(ReportedNode)
@@ -336,7 +336,7 @@ describe("root oxlint config", () => {
           return P.isUndefined(severity) ? [] : [{ files, severity }]
         })
         expect(config.rules["beep/no-comments"]).toBe("error")
-        expect(relaxed).toEqual([{ files: PATHS_WITH_IMPORT_RULES_ONLY, severity: "off" }])
+        expect(relaxed).toEqual([{ files: COMMENT_EXEMPT_PATHS, severity: "off" }])
       })
     )
   )
@@ -494,7 +494,44 @@ describe("root oxlint config", () => {
       })
     )
 
-    it.effect("applies only the import rules to agent scripts and generated output", () =>
+    it.effect("allows TanStack's generated cast only in the site route tree", () =>
+      Effect.gen(function* () {
+        const cast = "export const route = {} as any"
+        const rows = yield* lintWithRootConfig([
+          ["apps/beep-effect-web/generated/routeTree.gen.ts", cast],
+          ["apps/beep-effect-web/generated/other.gen.ts", cast],
+          ["apps/other/generated/routeTree.gen.ts", cast]
+        ])
+        expect(rows).toEqual([
+          "apps/beep-effect-web/generated/other.gen.ts:1 typescript(no-explicit-any) error",
+          "apps/other/generated/routeTree.gen.ts:1 typescript(no-explicit-any) error"
+        ])
+      })
+    )
+
+    it.effect("rejects inline suppressions in agent scripts and generated output", () =>
+      Effect.gen(function* () {
+        const rows = yield* lintWithRootConfig([
+          [".claude/skills/x/scripts/planted.ts", "// @ts-nocheck\nexport const value = 1"],
+          [
+            "apps/beep-effect-web/generated/routeTree.gen.ts",
+            "/* eslint-disable */\n// @ts-nocheck\nexport const routeTree = {}"
+          ],
+          ["packages/x/src/generated/planted.ts", "// @ts-nocheck\nexport const value = 1"],
+          ["packages/x/src/planted.gen.ts", "// @ts-nocheck\nexport const value = 1"],
+          ["packages/x/src/clean.gen.ts", "// Generated file\nexport const value = 1"]
+        ])
+        expect(rows).toEqual([
+          ".claude/skills/x/scripts/planted.ts:1 beep(no-inline-suppression) error",
+          "apps/beep-effect-web/generated/routeTree.gen.ts:1 beep(no-inline-suppression) error",
+          "apps/beep-effect-web/generated/routeTree.gen.ts:1 beep(no-inline-suppression) error",
+          "packages/x/src/generated/planted.ts:1 beep(no-inline-suppression) error",
+          "packages/x/src/planted.gen.ts:1 beep(no-inline-suppression) error"
+        ])
+      })
+    )
+
+    it.effect("keeps import rules on agent scripts and generated output", () =>
       Effect.gen(function* () {
         const planted =
           'import { Effect } from "effect";\nexport const map = new Map<string, number>();\nexport const run = (n: number) => Effect.gen(function* () { return n; });\nexport const legacy = require("effect");'
