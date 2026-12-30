@@ -33,9 +33,9 @@ import {
   PracticeKgCorrespondentEvidence,
   PracticeKgCorrespondentLink,
   PracticeKgCorrespondentLookupResult,
-  PracticeKgMatterLookupError,
   resolvePracticeKgCorrespondent
 } from "@beep/law-practice-use-cases/server"
+import { PracticeKgMatterLookupError } from "@beep/matters-contract"
 import { LiteralKit } from "@beep/schema"
 
 import { PracticeKgContact } from "./PracticeKg.contacts.ts"
