@@ -9,7 +9,10 @@
     "rootDir": "src",
     "jsx": "react-jsx",
     "module": "ESNext",
-    "moduleResolution": "Bundler"
+    "moduleResolution": "Bundler",
+    "paths": {
+      "@beep/ui/components": ["./src/components"]
+    }
   },
   "references": [
     {

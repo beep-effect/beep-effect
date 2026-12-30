@@ -6,7 +6,9 @@ import * as Str from "effect/String"
 
 import { it } from "@beep/test-runner"
 
+import generator from "../components.json" with { type: "json" }
 import manifest from "../package.json" with { type: "json" }
+import config from "../tsconfig.json" with { type: "json" }
 
 const consumer = NodeModule.createRequire(import.meta.url)
 
@@ -28,4 +30,11 @@ it("keeps source and distribution exports explicit and aligned", () => {
     expect(leaf).not.toContain("*")
     expect(leaf).not.toContain("/src/")
   }
+})
+
+it("gives shadcn exact output directories without redirecting component imports", () => {
+  expect(generator.aliases.components).toBe(generator.aliases.ui)
+  expect(config.compilerOptions.paths).toEqual({ [generator.aliases.ui]: ["./src/components"] })
+  expect(manifest.imports).toEqual({ [generator.aliases.lib]: "./src/lib" })
+  expect(consumer.resolve(generator.aliases.utils)).toBe(consumer.resolve("@beep/ui/lib/utils"))
 })

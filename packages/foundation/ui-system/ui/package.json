@@ -24,6 +24,9 @@
   "sideEffects": [
     "**/*.css"
   ],
+  "imports": {
+    "#lib": "./src/lib"
+  },
   "exports": {
     "./package.json": "./package.json",
     ".": "./src/index.ts",
