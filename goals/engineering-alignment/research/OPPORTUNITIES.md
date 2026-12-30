@@ -191,3 +191,11 @@ A search for runner references found five pipeline steps in domain and CI
 runner tests that passed the direct-call lint rule. Include both standalone
 and fluent pipelines in the rule fixtures, with a runner as inert input to
 guard against reporting every reference.
+
+## Affected checks on a moving base
+
+The integration planner and worker in `check.yml` both used a remote branch
+name. A fresh checkout between jobs could give the same name two different
+commits. The same argument appeared in lint, property and heavy jobs. Use
+the event base for affected lanes and compare the selected owners before and
+after moving the remote ref in the Git fixture.
