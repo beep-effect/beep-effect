@@ -32,9 +32,7 @@ const $I = $XdgId.create("NativeDirs")
  * console.log(dirs.config === dirs.state); // true
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class NativeDirs extends S.Opaque<NativeDirs, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -88,7 +86,6 @@ export class NativeDirs extends S.Opaque<NativeDirs, { readonly brand: unique sy
    * ```
    *
    * @category utilities
-   * @since 0.0.0
    */
   static resolve(input: {
     readonly platform: XdgPlatform

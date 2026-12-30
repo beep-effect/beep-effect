@@ -26,7 +26,6 @@ const $I = $RuntimeEnvId.create("internal/types")
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const Env = S.Record(S.String, S.UndefinedOr(S.String)).pipe(
   $I.annoteSchema("Env", {
@@ -36,6 +35,5 @@ export const Env = S.Record(S.String, S.UndefinedOr(S.String)).pipe(
 
 /**
  * @category type-level
- * @since 0.0.0
  */
 export type Env = typeof Env.Type

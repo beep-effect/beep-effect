@@ -71,7 +71,6 @@ const $I = $JsoncId.create("JsoncFingerprint")
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const JsoncCanonicalizeErrorCode = LiteralKit([
   "UnrepresentableValue",
@@ -90,7 +89,6 @@ export const JsoncCanonicalizeErrorCode = LiteralKit([
 /**
  * @see {@link JsoncCanonicalizeErrorCode} for the runtime kit.
  * @category type-level
- * @since 0.0.0
  */
 export type JsoncCanonicalizeErrorCode = typeof JsoncCanonicalizeErrorCode.Type
 
@@ -114,7 +112,6 @@ export type JsoncCanonicalizeErrorCode = typeof JsoncCanonicalizeErrorCode.Type
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class JsoncCanonicalizeError extends S.TaggedError<JsoncCanonicalizeError, { readonly brand: unique symbol }>(
   $I.make("JsoncCanonicalizeError")
@@ -178,7 +175,6 @@ export class JsoncCanonicalizeError extends S.TaggedError<JsoncCanonicalizeError
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class JsoncCanonicalizeOptions extends S.Opaque<JsoncCanonicalizeOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -214,7 +210,6 @@ export class JsoncCanonicalizeOptions extends S.Opaque<JsoncCanonicalizeOptions,
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class JsoncTextHashOptions extends S.Opaque<JsoncTextHashOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -243,7 +238,6 @@ export class JsoncTextHashOptions extends S.Opaque<JsoncTextHashOptions, { reado
  *
  * @see {@link JsoncFingerprint.hashResult} for the synchronous value twin.
  * @category services
- * @since 0.0.0
  */
 export type JsoncDigest = (bytes: Uint8Array) => Uint8Array
 
@@ -521,7 +515,6 @@ const prepareText: {
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export abstract class JsoncFingerprint {
   /**
@@ -562,9 +555,8 @@ export abstract class JsoncFingerprint {
    * console.log(Result.isFailure(JsoncFingerprint.canonicalizeResult({ a: Number.NaN }, options))) // true
    * ```
    *
-   * @param value - The plain JSON value to serialize.
-   * @param options - Canonicalize options; omitted fields take their defaults.
-   * @returns The canonical JSON text, or a {@link JsoncCanonicalizeError}.
+   * Serializes a plain JSON value with defaults for omitted options. The result holds canonical JSON text
+   * or a {@link JsoncCanonicalizeError}.
    */
   static canonicalizeResult(
     value: unknown,
@@ -591,8 +583,7 @@ export abstract class JsoncFingerprint {
    * console.log(Effect.runSync(JsoncFingerprint.canonicalize([1, "x", true]))) // '[1,"x",true]'
    * ```
    *
-   * @param value - The plain JSON value to serialize.
-   * @param options - Canonicalize options; omitted fields take their defaults.
+   * Pass a plain JSON value. Omitted canonicalization options take their default values.
    */
   static readonly canonicalize = Effect.fn("JsoncFingerprint.canonicalize")(
     (value: unknown, options?: JsoncCanonicalizeOptions) =>
@@ -623,9 +614,8 @@ export abstract class JsoncFingerprint {
    * console.log(Result.isFailure(refused) && refused.failure.message.includes("BigIntValue")) // true
    * ```
    *
-   * @param value - The plain JSON value to serialize.
-   * @param options - Canonicalize options; omitted fields take their defaults.
-   * @returns The canonical JSON text, or an `S.SchemaError` naming the refusal.
+   * Serializes a plain JSON value with defaults for omitted options. The result holds canonical JSON text
+   * or an `S.SchemaError` describing the refusal.
    */
   static canonicalizeSchemaResult(
     value: unknown,
@@ -654,8 +644,7 @@ export abstract class JsoncFingerprint {
    * console.log(JsoncFingerprint.normalizeEol("a\r\nb\rc\nd")) // "a\nb\nc\nd"
    * ```
    *
-   * @param text - The text to normalize.
-   * @returns The text with every line ending as `\n`.
+   * Returns the input text with every line ending normalized to `\n`.
    */
   static normalizeEol(text: string): string {
     return normalizeEol(text)
@@ -682,12 +671,9 @@ export abstract class JsoncFingerprint {
    * console.log(Result.getOrThrow(JsoncFingerprint.hashResult({ a: 1 }, digest)).length) // 64
    * ```
    *
-   * @param value - The plain JSON value to fingerprint.
-   * @param digest - The consumer's SHA-256 implementation.
-   * @param options - Canonicalize options; omitted fields take their defaults.
-   * @returns The 64-character lowercase-hex SHA-256, or a
-   *   {@link JsoncCanonicalizeError} carrying the canonicalization failure or
-   *   `InvalidDigest`.
+   * Supply a plain JSON value and a SHA-256 implementation. Omitted canonicalization options use their
+   * defaults. The result holds 64 lowercase hexadecimal digits or a {@link JsoncCanonicalizeError}
+   * describing a canonicalization failure or `InvalidDigest`.
    */
   static readonly hashResult: {
     (
@@ -731,8 +717,7 @@ export abstract class JsoncFingerprint {
    * Effect.runPromise(program).then((hex) => console.log(hex.length)) // 64
    * ```
    *
-   * @param value - The plain JSON value to fingerprint.
-   * @param options - Canonicalize options; omitted fields take their defaults.
+   * Supply a plain JSON value to fingerprint. Omitted canonicalization options use their defaults.
    */
   static readonly hash = Effect.fn("JsoncFingerprint.hash")(
     (
@@ -762,11 +747,8 @@ export abstract class JsoncFingerprint {
    * console.log(Result.getOrThrow(crlf) === Result.getOrThrow(lf)) // true
    * ```
    *
-   * @param text - The text content to fingerprint.
-   * @param digest - The consumer's SHA-256 implementation.
-   * @param options - Hash options; omitted fields take their defaults.
-   * @returns The 64-character lowercase-hex SHA-256, or a
-   *   {@link JsoncCanonicalizeError} carrying `InvalidDigest`.
+   * Supply the text and a SHA-256 implementation. Omitted hash options use their defaults. The result
+   * holds 64 lowercase hexadecimal digits or a {@link JsoncCanonicalizeError} carrying `InvalidDigest`.
    */
   static readonly hashTextResult: {
     (text: string, digest: JsoncDigest, options?: JsoncTextHashOptions): Result.Result<string, JsoncCanonicalizeError>
@@ -806,8 +788,7 @@ export abstract class JsoncFingerprint {
    * Effect.runPromise(program).then((hex) => console.log(hex.length)) // 64
    * ```
    *
-   * @param text - The text content to fingerprint.
-   * @param options - Hash options; omitted fields take their defaults.
+   * Supply the text to fingerprint. Omitted hash options use their defaults.
    */
   static readonly hashText: {
     (text: string, options?: JsoncTextHashOptions): Effect.Effect<string, never, Digest.Digest>

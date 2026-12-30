@@ -37,7 +37,6 @@ const $I = $GateReportId.create("Classify")
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const TallyBucket = LiteralKit([
   "passed",
@@ -57,7 +56,6 @@ export const TallyBucket = LiteralKit([
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type TallyBucket = typeof TallyBucket.Type
 
@@ -108,7 +106,6 @@ const failedBucket = (item: Item): TallyBucket =>
  * ```
  *
  * @category domain-logic
- * @since 0.0.0
  */
 export const itemBucket = (item: Item): TallyBucket =>
   ItemOutcome.match(item.outcome, {
@@ -143,7 +140,6 @@ const zeroTally: Readonly<Record<TallyBucket, number>> = {
  * ```
  *
  * @category domain-logic
- * @since 0.0.0
  */
 export const tally = (input: {
   readonly items: ReadonlyArray<Item>
@@ -171,7 +167,6 @@ export const tally = (input: {
  * ```
  *
  * @category domain-logic
- * @since 0.0.0
  */
 export const failureCount = (totals: Totals): number =>
   totals.failed + totals.timedOut + totals.loadFailed + totals.hookFailed + totals.unhandled + totals.errored
@@ -209,7 +204,6 @@ type ClassifyOutcomeInput = Pick<GateReport, "reason" | "totals" | "policy">
  * ```
  *
  * @category domain-logic
- * @since 0.0.0
  */
 export const classifyOutcome = (input: ClassifyOutcomeInput): RunOutcome =>
   RunReason.match(input.reason, {
@@ -268,7 +262,6 @@ const unitShape = (report: GateReport): RunShape => {
  * ```
  *
  * @category domain-logic
- * @since 0.0.0
  */
 export const classifyShape = (report: GateReport): RunShape =>
   A.filter(report.units, (unit) => UnitKind.is.package(unit.kind)).length > 1 ? "workspace" : unitShape(report)
@@ -285,6 +278,5 @@ export const classifyShape = (report: GateReport): RunShape =>
  * ```
  *
  * @category domain-logic
- * @since 0.0.0
  */
 export const verdictWord = (reason: RunReason): string => Str.toUpperCase(reason)

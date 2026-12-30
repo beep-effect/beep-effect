@@ -43,7 +43,6 @@ const Percent = S.Finite.check(S.isBetween({ minimum: 0, maximum: 100 })).pipe(
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const PolicyBreach = S.TaggedUnion({
   CoverageBreach: { metric: CoverageMetric, expected: Percent, actual: Percent, pattern: optionalSlot(Text) },
@@ -57,7 +56,6 @@ export const PolicyBreach = S.TaggedUnion({
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type PolicyBreach = typeof PolicyBreach.Type
 
@@ -78,7 +76,6 @@ export type PolicyBreach = typeof PolicyBreach.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class PolicyRenderState extends S.Opaque<PolicyRenderState, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -125,7 +122,6 @@ const atFirstDistinguishingPrecisionElseAsGiven = (actual: number, expected: num
  * ```
  *
  * @category formatting
- * @since 0.0.0
  */
 export const breachLine: (breach: PolicyBreach) => string = PolicyBreach.match({
   CoverageBreach: (breach) =>

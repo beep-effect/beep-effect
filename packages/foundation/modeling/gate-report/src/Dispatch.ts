@@ -67,7 +67,6 @@ const $I = $GateReportId.create("Dispatch")
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class ConsoleInput extends S.Opaque<ConsoleInput, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -105,7 +104,6 @@ export class ConsoleInput extends S.Opaque<ConsoleInput, { readonly brand: uniqu
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class CellContext extends S.Opaque<CellContext, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -122,7 +120,6 @@ export class CellContext extends S.Opaque<CellContext, { readonly brand: unique 
  * One dispatch cell: a context to a console document.
  *
  * @category models
- * @since 0.0.0
  */
 export type Cell = (context: CellContext) => ConsoleDocument
 
@@ -130,7 +127,6 @@ export type Cell = (context: CellContext) => ConsoleDocument
  * The dispatch table type: a cell for every shape and outcome.
  *
  * @category models
- * @since 0.0.0
  */
 export type DispatchTable = { readonly [Shape in RunShape]: { readonly [Outcome in RunOutcome]: Cell } }
 
@@ -252,7 +248,6 @@ const strayEntries = (context: CellContext): ReadonlyArray<ConsoleEntry> =>
  * ```
  *
  * @category projections
- * @since 0.0.0
  */
 export const dominantLabel = (entries: ReadonlyArray<ConsoleEntry>): O.Option<HistoryLabel> =>
   A.findFirst(HistoryLabel.literals, (label) => A.some(entries, (entry) => isLabelled(entry, label)))
@@ -338,7 +333,6 @@ const row = (shape: RunShape): { readonly [Outcome in RunOutcome]: Cell } => ({
  * ```
  *
  * @category projections
- * @since 0.0.0
  */
 export const dispatchTable: DispatchTable = {
   item: row("item"),
@@ -366,7 +360,6 @@ export const dispatchTable: DispatchTable = {
  * ```
  *
  * @category projections
- * @since 0.0.0
  */
 export const dispatch = (input: ConsoleInput): ConsoleDocument => {
   const report = input.report

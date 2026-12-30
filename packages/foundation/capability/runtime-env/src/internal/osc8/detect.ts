@@ -40,7 +40,6 @@ const $I = $RuntimeEnvId.create("internal/osc8/detect")
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const Osc8Reason = LiteralKit([
   "force-env",
@@ -57,7 +56,6 @@ export const Osc8Reason = LiteralKit([
 )
 /**
  * @category type-level
- * @since 0.0.0
  */
 export type Osc8Reason = typeof Osc8Reason.Type
 
@@ -72,14 +70,12 @@ export type Osc8Reason = typeof Osc8Reason.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const Osc8Override = LiteralKit(["force-hyperlink", "no-hyperlink", "no-color"]).pipe(
   $I.annoteSchema("Osc8Override", { description: "Environment override that produced an OSC8 verdict." })
 )
 /**
  * @category type-level
- * @since 0.0.0
  */
 export type Osc8Override = typeof Osc8Override.Type
 
@@ -97,100 +93,75 @@ export type Osc8Override = typeof Osc8Override.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class Osc8Info extends S.Opaque<Osc8Info, { readonly brand: unique symbol }>()(
   S.Struct({
     /**
      * Final boolean verdict for stdout.
-     *
-     * @since 0.0.0
      */
     supported: S.Boolean.pipe($I.annoteKey("Osc8Info.supported", { description: "Final boolean verdict for stdout." })),
     /**
      * Final boolean verdict for stderr.
-     *
-     * @since 0.0.0
      */
     supportedForStderr: S.Boolean.pipe(
       $I.annoteKey("Osc8Info.supportedForStderr", { description: "Final boolean verdict for stderr." })
     ),
     /**
      * Discriminated reason for the stdout verdict.
-     *
-     * @since 0.0.0
      */
     reason: Osc8Reason.pipe(
       $I.annoteKey("Osc8Info.reason", { description: "Discriminated reason for the stdout verdict." })
     ),
     /**
      * Human-readable summary, useful for logging.
-     *
-     * @since 0.0.0
      */
     explanation: S.String.pipe(
       $I.annoteKey("Osc8Info.explanation", { description: "Human-readable summary, useful for logging." })
     ),
     /**
      * Detected terminal program, if matched against the allowlist.
-     *
-     * @since 0.0.0
      */
     terminal: S.Option(KnownTerminal).pipe(
       $I.annoteKey("Osc8Info.terminal", { description: "Detected terminal program, if matched against the allowlist." })
     ),
     /**
      * Raw env value used to identify the terminal.
-     *
-     * @since 0.0.0
      */
     terminalRaw: S.Option(S.String).pipe(
       $I.annoteKey("Osc8Info.terminalRaw", { description: "Raw env value used to identify the terminal." })
     ),
     /**
      * Detected terminal version, if available.
-     *
-     * @since 0.0.0
      */
     terminalVersion: S.Option(S.String).pipe(
       $I.annoteKey("Osc8Info.terminalVersion", { description: "Detected terminal version, if available." })
     ),
     /**
      * Multiplexer info, if inside one.
-     *
-     * @since 0.0.0
      */
     wrapper: S.Option(WrapperInfo).pipe(
       $I.annoteKey("Osc8Info.wrapper", { description: "Multiplexer info, if inside one." })
     ),
     /**
      * Whether stdout is a TTY at detection time.
-     *
-     * @since 0.0.0
      */
     isStdoutTTY: S.Boolean.pipe(
       $I.annoteKey("Osc8Info.isStdoutTTY", { description: "Whether stdout is a TTY at detection time." })
     ),
     /**
      * Whether stderr is a TTY at detection time.
-     *
-     * @since 0.0.0
      */
     isStderrTTY: S.Boolean.pipe(
       $I.annoteKey("Osc8Info.isStderrTTY", { description: "Whether stderr is a TTY at detection time." })
     ),
     /**
      * Which override produced the verdict, if any.
-     *
-     * @since 0.0.0
      */
     override: S.Option(Osc8Override).pipe(
       $I.annoteKey("Osc8Info.override", { description: "Which override produced the verdict, if any." })
     ),
     /**
      * Sub-feature capabilities of the detected terminal.
-     *
-     * @since 0.0.0
      */
     capabilities: Osc8Capabilities.pipe(
       $I.annoteKey("Osc8Info.capabilities", { description: "Sub-feature capabilities of the detected terminal." })
@@ -212,7 +183,6 @@ export class Osc8Info extends S.Opaque<Osc8Info, { readonly brand: unique symbol
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class ProcessSnapshot extends S.Opaque<ProcessSnapshot, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -234,14 +204,12 @@ export class ProcessSnapshot extends S.Opaque<ProcessSnapshot, { readonly brand:
 
 /**
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace ProcessSnapshot {
   /**
    * The plain, unbranded snapshot shape {@link detect} accepts, so a caller can pass an object literal.
    *
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof ProcessSnapshot.Encoded
 }
@@ -348,7 +316,6 @@ const explanationFor = (
  * ```
  *
  * @category parsing
- * @since 0.0.0
  */
 export const detect = (snap: ProcessSnapshot.Encoded): Osc8Info => {
   const { env, isStdoutTTY, isStderrTTY } = snap
@@ -411,7 +378,6 @@ export const detect = (snap: ProcessSnapshot.Encoded): Osc8Info => {
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class Osc8Detection extends S.Opaque<Osc8Detection, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -449,7 +415,6 @@ export class Osc8Detection extends S.Opaque<Osc8Detection, { readonly brand: uni
  * ```
  *
  * @category parsing
- * @since 0.0.0
  */
 export const detectOsc8: {
   (isStdoutTTY: boolean, isStderrTTY: boolean): (env: Env) => Osc8Detection
@@ -477,7 +442,6 @@ export const detectOsc8: {
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const terminalKeys: ReadonlyArray<string> = [
   "FORCE_HYPERLINK",

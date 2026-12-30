@@ -35,7 +35,6 @@ const $I = $RuntimeEnvId.create("internal/osc8/terminals")
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const KnownTerminal = LiteralKit([
   "iTerm.app",
@@ -68,7 +67,6 @@ export const KnownTerminal = LiteralKit([
  *
  * @see {@link KnownTerminal} for the runtime literal schema.
  * @category type-level
- * @since 0.0.0
  */
 export type KnownTerminal = typeof KnownTerminal.Type
 
@@ -89,7 +87,6 @@ export type KnownTerminal = typeof KnownTerminal.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class Osc8Capabilities extends S.Opaque<Osc8Capabilities, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -129,7 +126,6 @@ export class Osc8Capabilities extends S.Opaque<Osc8Capabilities, { readonly bran
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class IdentifyResult extends S.Opaque<IdentifyResult, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -166,7 +162,6 @@ export class IdentifyResult extends S.Opaque<IdentifyResult, { readonly brand: u
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class TerminalEntry extends S.Opaque<TerminalEntry, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -213,7 +208,6 @@ export class TerminalEntry extends S.Opaque<TerminalEntry, { readonly brand: uni
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class TerminalMatch extends S.Opaque<TerminalMatch, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -238,7 +232,6 @@ export class TerminalMatch extends S.Opaque<TerminalMatch, { readonly brand: uni
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const NO_CAPS: Osc8Capabilities = Osc8Capabilities.make({
   params: false,
@@ -431,7 +424,6 @@ const TERMINALS: ReadonlyArray<readonly [TerminalEntry, Identify]> = [
  * ```
  *
  * @category queries
- * @since 0.0.0
  */
 export const lookupTerminal = (env: Env): O.Option<TerminalMatch> =>
   A.findFirst(TERMINALS, ([entry, identify]) =>
