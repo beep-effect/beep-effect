@@ -364,7 +364,6 @@ const config: OxlintConfig = {
         "packages/foundation/capability/cli-kit/**",
         "packages/foundation/capability/mcp-kit/**",
         "packages/foundation/capability/observability/**",
-        "packages/foundation/capability/runtime-env/**",
         "packages/foundation/capability/technical-drawing/**",
         "packages/foundation/modeling/github-commands/**",
         "packages/foundation/modeling/identity/**",

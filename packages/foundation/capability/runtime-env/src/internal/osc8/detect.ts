@@ -214,7 +214,6 @@ export declare namespace ProcessSnapshot {
   export type Encoded = typeof ProcessSnapshot.Encoded
 }
 
-/** What the precedence ladder reads, once per snapshot; only the TTY state differs between the two streams. */
 type Signals = {
   readonly force: boolean
   readonly noHyperlink: boolean
@@ -223,10 +222,8 @@ type Signals = {
   readonly match: O.Option<TerminalMatch>
 }
 
-/** Outcome of running the precedence gate for a single stream's TTY state. */
 type Gate = Pick<Osc8Info, "supported" | "reason" | "override">
 
-/** One rung of the ladder: a verdict when it applies, `None` to defer to the next rung. */
 type GateRule = (signals: Signals, isTTY: boolean) => O.Option<Gate>
 
 const gate = (
@@ -236,7 +233,6 @@ const gate = (
   override: O.Option<Osc8Override>
 ): O.Option<Gate> => (applies ? O.some({ supported, reason, override }) : O.none())
 
-/** Whether a matched terminal is below its entry's minimum version, or has no version to compare. */
 const isTooOld = (match: TerminalMatch): boolean =>
   O.exists(O.filter(match.entry.minVersion, Str.isNonEmpty), (minVersion) =>
     O.match(match.identify.version, {
@@ -245,17 +241,12 @@ const isTooOld = (match: TerminalMatch): boolean =>
     })
   )
 
-/** The verdict for an identified terminal: unsupported, too old, or supported. */
 const terminalGate = (match: TerminalMatch): Gate => {
   if (!match.entry.supported) return { supported: false, reason: "terminal-known-unsupported", override: O.none() }
   if (isTooOld(match)) return { supported: false, reason: "terminal-known-too-old", override: O.none() }
   return { supported: true, reason: "terminal-known-supported", override: O.none() }
 }
 
-/**
- * The override and stream rungs of the 7-rule precedence ladder for a single stream's TTY state, in order; the
- * terminal allowlist decides when none applies. Shared by stdout and stderr so the two paths cannot drift.
- */
 const LADDER: ReadonlyArray<GateRule> = [
   (signals) => gate(signals.force, true, "force-env", O.some("force-hyperlink")),
   (signals) => gate(signals.noHyperlink, false, "no-hyperlink-env", O.some("no-hyperlink")),
@@ -280,7 +271,6 @@ const versionSuffix = (terminalVersion: O.Option<string>): string =>
     constant("")
   )
 
-// The terminal-known reasons only arise when a terminal matched, so the empty fallback is never printed.
 const terminalName = (terminal: O.Option<KnownTerminal>): string => O.getOrElse(terminal, constant(""))
 
 const explanationFor = (
@@ -352,11 +342,7 @@ export const detect = (snap: ProcessSnapshot.Encoded): Osc8Info => {
     isStdoutTTY,
     isStderrTTY,
     override: stdout.override,
-    // Capabilities are an intrinsic property of the detected terminal — not
-    // gated by stream TTY state. A piped stdout still tells us the terminal
-    // has params support; the gate decides whether to USE them. Without
-    // this decoupling, callers targeting stderr would see params silently
-    // dropped whenever stdout happens to be piped.
+    // hazard: Keep terminal capabilities independent of stdout so a piped stdout cannot disable stderr parameters.
     capabilities: O.getOrElse(
       O.map(match, (found) => found.entry.capabilities),
       () => NO_CAPS
