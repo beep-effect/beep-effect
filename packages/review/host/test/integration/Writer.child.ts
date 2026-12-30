@@ -75,19 +75,25 @@ const interruptTransaction = Effect.fn("test.interruptTransaction")(function* <A
 ) {
   if (Str.startsWith("during-")(phase)) {
     yield* Effect.provideService(operation, Statement.CurrentTransformer, intercept(pause(phase), statement))
-    return yield* Effect.die("Missed checkpoint " + phase)
+    return yield* Effect.die(`Missed checkpoint ${phase}`)
   }
   yield* operation
   return yield* pause(phase)
 })
+
+const isCompeting = S.is(S.Literals(["hold-lock", "hold-withdraw"]))
+const isCommitted = S.is(S.Literals(["after-commit", "during-projection"]))
+const isImport = S.is(S.Literals(["during-import", "after-import"]))
+const isSeal = S.is(S.Literals(["during-seal", "after-seal"]))
+const isWrite = S.is(S.Literals(["hold-lock", "hold-withdraw", "before-commit", "after-commit", "during-projection"]))
 
 const write = Effect.fn("test.write")(function* (
   mode: string,
   sql: SqlClient.SqlClient,
   input: Effect.Success<typeof frozen>
 ) {
-  const competing = S.is(S.Literals(["hold-lock", "hold-withdraw"]))(mode)
-  const committed = S.is(S.Literals(["after-commit", "during-projection"]))(mode)
+  const competing = isCompeting(mode)
+  const committed = isCommitted(mode)
   const writer = yield* openVerdictWriter(input).pipe(Effect.provideService(SqlClient.SqlClient, sql))
   const send =
     mode === "hold-lock"
@@ -115,18 +121,17 @@ const write = Effect.fn("test.write")(function* (
 const run = Effect.gen(function* () {
   const mode = process.argv[2]
   const sql = yield* make({ filename: "synthetic.sqlite" })
-  if (S.is(S.Literals(["during-import", "after-import"]))(mode)) {
+  if (isImport(mode)) {
     const source = yield* twoRows
     const resume = resumeVerdictImport({ ...source, limit: 1 }).pipe(Effect.provideService(SqlClient.SqlClient, sql))
     return yield* interruptTransaction(resume, mode, "UPDATE review_import SET committed")
   }
   const input = yield* frozen
-  if (S.is(S.Literals(["during-seal", "after-seal"]))(mode)) {
+  if (isSeal(mode)) {
     const seal = sealVerdictJournal(input).pipe(Effect.provideService(SqlClient.SqlClient, sql))
     return yield* interruptTransaction(seal, mode, "FROM review_actions ORDER BY attempt")
   }
-  if (!S.is(S.Literals(["hold-lock", "hold-withdraw", "before-commit", "after-commit", "during-projection"]))(mode))
-    return yield* Effect.die("Missing checkpoint")
+  if (!isWrite(mode)) return yield* Effect.die("Missing checkpoint")
   return yield* write(mode, sql, input)
 })
 
