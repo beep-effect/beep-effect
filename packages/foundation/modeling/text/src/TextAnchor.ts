@@ -21,7 +21,7 @@ import type * as SchemaAST from "effect/SchemaAST"
 import * as SchemaTransformation from "effect/SchemaTransformation"
 import * as Str from "effect/String"
 
-import { $TextId } from "@beep/identity/packages"
+import { $TextId } from "./internal/TextId.ts"
 
 const $I = $TextId.create("TextAnchor")
 const isNonNegativeInt = S.is(S.Natural)

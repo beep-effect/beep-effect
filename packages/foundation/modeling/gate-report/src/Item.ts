@@ -8,10 +8,9 @@
 
 import * as S from "effect/Schema"
 
-import { $GateReportId } from "@beep/identity/packages"
-
 import { Position, Text } from "./Scalars.ts"
 import { ItemOutcome } from "./Vocabulary.ts"
+import { $GateReportId } from "./internal/GateReportId.ts"
 import { itemAnnotationFields, itemIdentityFields } from "./internal/itemFields.ts"
 import { optionalSlot } from "./internal/slots.ts"
 

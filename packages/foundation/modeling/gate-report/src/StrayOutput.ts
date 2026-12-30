@@ -10,10 +10,9 @@ import * as A from "effect/Array"
 import { pipe } from "effect/Function"
 import * as S from "effect/Schema"
 
-import { $GateReportId } from "@beep/identity/packages"
-
 import { Count } from "./Scalars.ts"
 import { OutputStream } from "./Vocabulary.ts"
+import { $GateReportId } from "./internal/GateReportId.ts"
 
 const $I = $GateReportId.create("StrayOutput")
 

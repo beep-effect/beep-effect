@@ -13,9 +13,8 @@ import * as O from "effect/Option"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $GateReportId } from "@beep/identity/packages"
-
 import { Count, Position } from "./Scalars.ts"
+import { $GateReportId } from "./internal/GateReportId.ts"
 import { fnv1a64Hex } from "./internal/fnv.ts"
 import { optionalSlot } from "./internal/slots.ts"
 

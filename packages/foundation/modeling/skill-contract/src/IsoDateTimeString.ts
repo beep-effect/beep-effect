@@ -9,7 +9,7 @@ import * as DateTime from "effect/DateTime"
 import * as O from "effect/Option"
 import * as S from "effect/Schema"
 
-import { $SkillContractId } from "@beep/identity/packages"
+import { $SkillContractId } from "./internal/SkillContractId.ts"
 
 const $I = $SkillContractId.create("IsoDateTimeString")
 

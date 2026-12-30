@@ -7,9 +7,10 @@
 
 import * as S from "effect/Schema"
 
-import { $TextId } from "@beep/identity/packages"
 import { PosixPath, Sha256PrefixedDigest } from "@beep/schema"
 import { WellFormedText } from "@beep/schema/WellFormedText"
+
+import { $TextId } from "./internal/TextId.ts"
 
 const $I = $TextId.create("SourceTextIdentity")
 
