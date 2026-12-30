@@ -319,7 +319,6 @@ const changedSourceLayer = Layer.mergeAll(
     exists: (file) => Effect.succeed(Str.endsWith("packages/example/src/existing.ts")(file))
   }),
   Path.layer,
-  // The committed, dirty and untracked reads each list both paths; the deleted one must not survive.
   Git.layerTest({
     changedFiles: () => Effect.succeed(changedSourcePaths),
     unstagedChanges: () => Effect.succeed(changedSourcePaths),
@@ -327,7 +326,6 @@ const changedSourceLayer = Layer.mergeAll(
   })
 )
 
-// The discovery reads fold kit failures into the analysis error's two wordings (W7b, SPEC D-19).
 const failingDiscovery = (error: GitCommandError) =>
   discoverChangedDoctestFilesForTesting("/repo").pipe(
     Effect.provideService(Git, Git.makeTest({ changedFiles: () => Effect.fail(error) })),

@@ -30,7 +30,6 @@ import { ScriptedSpawner } from "@beep/commands/ScriptedSpawner"
 import { Git, GitCommandError, MergeTreeResult } from "@beep/git/Git"
 import { YeetHeadMoveClassifier } from "@beep/repo-cli/commands/Pr/internal/HeadMove"
 
-/** The replay's checkout root; nothing reads it, every answer is recorded. */
 const REPLAY_ROOT = "/replay/base-merge"
 
 /** The recorded commit ids. */
@@ -63,7 +62,6 @@ index ad7250d4ce646a6242adffe777ae898cebafeb9f..00a768d934b5388addb2630655ba994a
  export const line23 = 23;
 `
 
-// The same edit four lines lower: only the hunk header and the blob ids moved.
 const featureMerged = `diff --git a/src/feature.ts b/src/feature.ts
 index 3918cde5ceedbf01e46fab2395beca387879b4aa..800224baed0612b96302312ad8b320f9245cfa56 100644
 --- a/src/feature.ts
@@ -79,7 +77,6 @@ index 3918cde5ceedbf01e46fab2395beca387879b4aa..800224baed0612b96302312ad8b320f9
  export const line23 = 23;
 `
 
-// The base edited a context line of the PR hunk: the PR's own lines are equal, the context is not.
 const featureContext = `diff --git a/src/feature.ts b/src/feature.ts
 index b6552804c4026965225bd1a1ce4963e1491bae24..66d8187d24fc80d6ebd9c147b3bd39ccf7ec75b0 100644
 --- a/src/feature.ts
@@ -252,7 +249,6 @@ const binaryBlobs = {
 
 const dataEntry = ([from, to]: Blobs) => `:100644 100644 ${from} ${to} M\0data.txt\0`
 
-// The pinned read: the PR hunk at line `at`, with line 118 as the base left it.
 const dataText = ([from, to]: Blobs, at: number, line118: string) => `diff --git a/data.txt b/data.txt
 index ${from}..${to} 100644
 --- a/data.txt
@@ -268,7 +264,6 @@ index ${from}..${to} 100644
  line 123 base
 `
 
-// The `--binary` read: a forward and a reverse delta, each copying the bytes around the edit by offset.
 const dataDeltas = ([from, to]: Blobs, forward: string, reverse: string) => `diff --git a/data.txt b/data.txt
 index ${from}..${to} 100644
 GIT binary patch
@@ -338,9 +333,7 @@ const unrecorded = (args: ReadonlyArray<string>) =>
 const answer = <V>(table: Readonly<Record<string, V>>, key: string, args: ReadonlyArray<string>) =>
   Effect.fromOption(R.get(table, key)).pipe(Effect.mapError(() => unrecorded(args)))
 
-/** What a replayed checkout answers from: the recording, its root, and what its object store lacks. */
 interface CheckoutState {
-  /** Commits not in the local object store; a fetch that succeeds brings them all. */
   readonly absent: MutableHashSet.MutableHashSet<string>
   readonly fetchFails: boolean
   readonly fetchHangs: boolean
@@ -355,7 +348,6 @@ export interface ReplayCheckout extends CheckoutState {
 
 const isLocal = (state: CheckoutState, sha: string): boolean => !MutableHashSet.has(state.absent, sha)
 
-// The table an argv reads: what git printed without `pin` when it was recorded, else the pinned one.
 const pinnedOr = (
   args: ReadonlyArray<string>,
   pin: string,
@@ -363,8 +355,6 @@ const pinnedOr = (
   pinned: Readonly<Record<string, string>>
 ) => (A.contains(args, pin) ? pinned : (unpinned ?? pinned))
 
-// `show -s --format=%P <sha>` prints the parents and a newline (and fails for an absent commit);
-// `diff-tree ... <from> <to> --` and `diff ... <from> <to> -- <path>` print exactly what was recorded.
 const rawRead = (state: CheckoutState, args: ReadonlyArray<string>): O.Option<string> => {
   if (A.contains(args, "show"))
     return O.map(
@@ -383,7 +373,6 @@ const rawRead = (state: CheckoutState, args: ReadonlyArray<string>): O.Option<st
   return R.get(pinnedOr(args, "--text", state.replay.unpinnedDiffs, state.replay.diffs), `${from} ${to} ${path}`)
 }
 
-// A fetch from origin hangs, fails, or brings every commit the checkout lacked.
 const fetchAnswer = (state: CheckoutState) => {
   if (state.fetchHangs) return { hang: true }
   if (state.fetchFails) return { stderr: "fatal: unable to access origin", exit: 128 }
@@ -434,7 +423,6 @@ export const fetchesOf = (checkout: ReplayCheckout): ReadonlyArray<ReadonlyArray
     (args) => O.contains(A.head(args), "fetch")
   )
 
-/** The Git kit members a base-merge proof reads, answered from a replayed checkout. */
 const replayGit = (checkout: ReplayCheckout) =>
   Git.layerTest({
     configGet: () => Effect.succeedNone,
@@ -448,7 +436,6 @@ const replayGit = (checkout: ReplayCheckout) =>
     mergeBase: (_cwd, a, b) => answer(checkout.replay.mergeBases, `${a} ${b}`, ["merge-base", a, b])
   })
 
-/** A deterministic `SecureRandom` for the scripted child processes. */
 const replaySecureRandom = Layer.succeed(
   SecureRandom.SecureRandom,
   SecureRandom.make((size) => new Uint8Array(size))

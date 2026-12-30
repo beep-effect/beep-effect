@@ -10,7 +10,6 @@ import * as P from "effect/Predicate";
 import * as S from "effect/Schema";
 
 const $I = $RepoCliId.create("test/fixtures/bun-spawn-env");
-// Optional env deliberately models the native API boundary: absence means inherit.
 class SpawnEnvScenario extends S.Class<SpawnEnvScenario>($I`SpawnEnvScenario`)(
   {
     name: S.String,

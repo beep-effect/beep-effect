@@ -28,8 +28,6 @@ import { A } from "@beep/utils"
 
 import { NodeTestLayer } from "./support/CommandTest.ts"
 
-// Rejected users are assembled at runtime so this file never records a
-// non-placeholder home path and the law passes on its own test.
 const LEAKED_USER = A.join(["j", "doe"], "")
 const posixHome = (root: string, user: string): string => A.join(["", root, user], "/")
 const LEAKED_HOME = posixHome("home", LEAKED_USER)
@@ -187,13 +185,10 @@ describe("private home path law", () => {
             )
           )
         ).toEqual(forms)
-        // git prints a WSL checkout as `%(prefix)///wsl.localhost/...`; the
-        // legacy profile root keeps its shared accounts.
         expect(matchesOf(`safe.directory '%(prefix)///wsl.localhost/Ubuntu/home/${LEAKED_USER}/repo'`)).toEqual([
           `//wsl.localhost/Ubuntu/home/${LEAKED_USER}`
         ])
         expect(matchesOf("C:\\Documents and Settings\\All Users\\x")).toEqual([])
-        // A protocol-relative URL and a web URL are not UNC shares.
         expect(
           matchesOf(`src="//cdn.example.com/users/${LEAKED_USER}" and https://example.com/Users/${LEAKED_USER}`)
         ).toEqual([])
@@ -234,8 +229,6 @@ describe("private home path law", () => {
           )
         ).toEqual(A.replicate(LEAKED_HOME, authorities.length))
         expect(matchesOf("https://github.com/home/x and https://example.com/Users/x")).toEqual([])
-        // A deep link URL-encodes the Windows cwd; a real login is reported and
-        // the placeholder fixture passes.
         expect(matchesOf(`claude-cli://open?cwd=C%3A%5CUsers%5C${LEAKED_USER}%5CReview&amp;q=x`)).toEqual([
           `C%3A%5CUsers%5C${LEAKED_USER}`
         ])
@@ -267,7 +260,6 @@ describe("private home path law", () => {
           LEAKED_HOME,
           LEAKED_HOME
         ])
-        // Relative and composed paths stay out of scope.
         const composed = A.join(
           [
             `..${LEAKED_HOME}/x`,
@@ -317,8 +309,6 @@ describe("private home path law", () => {
         )
         expect(matchesOf(content)).toEqual([])
         expect(HomeRouteSegment.is.settings("settings")).toBe(true)
-        // A route word is not a pass for a real user beneath it, and a
-        // markdown link to a local file still reports its home.
         expect(matchesOf(`[notes](${LEAKED_HOME}/notes.md)`)).toEqual([LEAKED_HOME])
       })
     )
@@ -342,8 +332,6 @@ describe("private home path law", () => {
           "\n"
         )
         expect(matchesOf(content)).toEqual([encoded, windows, encoded, encoded, encoded])
-        // A further encoded segment counts anywhere, so a dash-led word in
-        // prose is reported until its first segment joins HomeRouteSegment.
         const dashedWord = A.join(["", "home", "page", "title"], "-")
         expect(matchesOf(`css ${dashedWord}`)).toEqual([A.join(["", "home", "page"], "-")])
       })
@@ -358,7 +346,6 @@ describe("private home path law", () => {
             '{"branch":"fix/-home-paths"}',
             '"-home-paths"',
             "myprojects/-home-paths",
-            // A string escape after the label ends it; no path continues.
             String.raw`b"label: worktrees/-home-paths\n"`,
             String.raw`"fix/-home-paths\""`
           ],
@@ -462,7 +449,6 @@ it.layer(PlatformLayer, { timeout: "120 seconds" })((it) => {
           "docs/fixture.md": "cwd /home/ada/x\n",
           "goals/x/history/sealed.txt": `${LEAKED_HOME}/a\n`,
           "docs/untracked.md": `cwd ${LEAKED_HOME}/x\n`,
-          // An emptied packet directory that holds only an untracked file is not pruned.
           "goals/emptied/notes.txt": "untracked\n",
           "docs/deleted.md": `cwd ${LEAKED_HOME}/x\n`
         }
@@ -474,14 +460,11 @@ it.layer(PlatformLayer, { timeout: "120 seconds" })((it) => {
           path.join(root, "docs/blob.bin"),
           new Uint8Array([0, ...new TextEncoder().encode(LEAKED_HOME)])
         )
-        // A Windows PowerShell 5.1 redirect: UTF-16LE with a byte order mark.
         const utf16 = A.flatMap(A.fromIterable(`cwd ${LEAKED_HOME}\n`), (char) => [
           O.getOrElse(Str.charCodeAt(char, 0), () => 0),
           0
         ])
         yield* fs.writeFile(path.join(root, "docs/powershell.log"), new Uint8Array([0xff, 0xfe, ...utf16]))
-        // The same UTF-16LE text without a byte order mark, a terminal capture
-        // with one stray NUL, and a binary whose NULs hide no home path.
         yield* fs.writeFile(path.join(root, "docs/utf16-nobom.log"), new Uint8Array(utf16))
         const utf16BigEndian = [0, ...A.dropRight(utf16, 1)]
         yield* fs.writeFile(path.join(root, "docs/utf16be-bom.log"), new Uint8Array([0xfe, 0xff, ...utf16BigEndian]))
@@ -511,16 +494,12 @@ it.layer(PlatformLayer, { timeout: "120 seconds" })((it) => {
         const exemptions = [
           PrivateHomePathExemption.make({ file: "goals/x/history/sealed.txt", count: 1, reason: "sealed capture" }),
           PrivateHomePathExemption.make({ file: "goals/x/history/gone.txt", count: 1, reason: "removed capture" }),
-          // A declared prunable packet the checkout does not hold (a fork removed it) skips its rows.
-          // goals/x is present, so its gone.txt row above stays stale, and goals/archived is absent but
-          // was never declared prunable, so its row is stale too.
           PrivateHomePathExemption.make({ file: "goals/pruned/history/sealed.txt", count: 1, reason: "pruned packet" }),
           PrivateHomePathExemption.make({
             file: "goals/archived/history/sealed.txt",
             count: 1,
             reason: "moved packet"
           }),
-          // goals/emptied is declared, but its directory still holds an untracked file: not pruned.
           PrivateHomePathExemption.make({ file: "goals/emptied/history/sealed.txt", count: 1, reason: "emptied" })
         ]
         const prunablePackets = [

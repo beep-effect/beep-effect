@@ -67,14 +67,11 @@ class CoverageArtifactsTestOperationError extends S.TaggedError<
   { description: "A failed external operation in coverage-artifacts.test.ts." }
 ) {}
 
-// `Git` rides beside the platform services: repo-cli's typed git readers take it from the context (W1a).
 const gitLayer = Git.layer.pipe(Layer.provide(NodeServices.layer))
 
 const nativeTestRuntime = process.versions.bun === undefined ? "node" : "bun"
 const nativeTestVersion = process.versions.bun ?? process.versions.node
 
-// The producer's runtime metadata is a boundary: fixtures exercise both admitted
-// Bun metadata and its rejection while retaining real filesystem/process services.
 const runtimeVersions = (bun: string | undefined) =>
   vi.stubGlobal(
     "process",
@@ -612,7 +609,6 @@ it.layer(Layer.provideMerge(CoverageRepositoryTemplateLive, CoverageDiscoveryRep
       it.effect("records the resolved CLI coverage-processing library version", () =>
         Effect.gen(function* () {
           const f = yield* sealedFixture()
-          // Resolve the same direct package as the CLI, independently of its manifest version pin.
           const packageJsonPath = yield* f.path.fromFileUrl(
             new URL("../package.json", import.meta.resolve("@vitest/istanbul-lib-coverage"))
           )
@@ -626,7 +622,6 @@ it.layer(Layer.provideMerge(CoverageRepositoryTemplateLive, CoverageDiscoveryRep
       it.effect("rejects a producer manifest claiming the stale coverage library version", () =>
         Effect.gen(function* () {
           const f = yield* sealedFixture()
-          // Tamper with serialized metadata rather than constructing a schema-valid manifest.
           const encoded2 = yield* encode({ ...f.manifest, coverageLibraryVersion: "1.0.2" })
           yield* f.fs.writeFileString(f.manifestPath, encoded2)
           const failure = yield* collectCoverageProducerArtifacts(f.root, f.options).pipe(Effect.flip)
@@ -1159,7 +1154,6 @@ it.layer(Layer.provideMerge(CoverageRepositoryTemplateLive, CoverageDiscoveryRep
           expect(R.values(raw)[0]?.b["0"]).toEqual([3, -2])
           const snapshots = yield* collectCoverageProducerArtifacts(f.root, f.options)
           const row = snapshots[0]?.baseline.files[`${f.packagePath}/src/choose.ts`]
-          // Native signed addition gives [3,-1]. Clamping before merge would falsely cover both branches.
           expect(row?.branches).toBe(50)
           expect(row?.uncovered.branches).toBe(1)
           expect(snapshots[0]?.uncoveredLines).toEqual({
@@ -1402,7 +1396,6 @@ it.layer(Layer.provideMerge(CoverageRepositoryTemplateLive, CoverageDiscoveryRep
           const argument13 = f.path.join(f.root, "ledgers/coverage.regression-baseline.jsonc")
           const encoded19 = yield* encode(baseline)
           yield* f.fs.writeFileString(argument13, encoded19)
-          // Removing local reports proves the adapter consumes sealed artifacts only.
           yield* f.fs.remove(f.path.join(f.packageRoot, "coverage"), { recursive: true })
           yield* compareCoverageProducerArtifacts(f.root, f.options).pipe(
             Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown({}))
@@ -1412,8 +1405,6 @@ it.layer(Layer.provideMerge(CoverageRepositoryTemplateLive, CoverageDiscoveryRep
         })
       )
 
-      // A pinned base judges against the floors committed at that base, so the comparison has to
-      // read them there; it never falls back to the checkout's own rows.
       it.effect("reads the floors from the pinned base instead of the checkout", () =>
         Effect.gen(function* () {
           const f = yield* fixture()
@@ -1693,8 +1684,6 @@ it.layer(Layer.provideMerge(CoverageRepositoryTemplateLive, CoverageDiscoveryRep
             f.path.join(f.root, ".beep/artifacts/old-shard-2")
           )
           yield* f.write(2, false, 2)
-          // The obsolete report is deliberately unreadable: only its envelope is
-          // authoritative; raw counts must come from the newer complete attempt.
           yield* f.fs.writeFileString(
             f.path.join(f.root, ".beep/artifacts/old-shard-2", f.entry.reportPath),
             "obsolete report"

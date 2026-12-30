@@ -21,7 +21,6 @@ import { StepExec } from "@beep/repo-cli/test/PackageScripts"
 import { CoverageRuntimeReceipt } from "@beep/repo-cli/test/Quality"
 import { currentHostPlatform } from "@beep/utils"
 
-// Match the existing native-Node parity fixture: Bun puts a node shim first on PATH.
 const hostNodeExecutable = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem
   const path = yield* Path.Path
@@ -184,7 +183,6 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer), { timeout: "60 se
         const destination = path.join(root, "runtime.json")
         vi.stubEnv("BEEP_COVERAGE_INVOCATION_ID", "bun-marker-boundary")
         vi.stubEnv("BEEP_COVERAGE_RUNTIME_RECEIPT", path.relative(process.cwd(), destination))
-        // Only this boundary assertion simulates the marker; child-process tests prove real runtimes.
         yield* Effect.acquireRelease(
           Effect.sync(() =>
             vi.stubGlobal(

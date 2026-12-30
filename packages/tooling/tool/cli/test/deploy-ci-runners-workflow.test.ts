@@ -15,9 +15,6 @@ import { it } from "@beep/test-runner"
 
 import { parseWorkflowYaml, yamlAt } from "./support/WorkflowYaml.ts"
 
-// The slice of GitHub's expression language `deploy-ci-runners.yml` writes its `if:` conditions in:
-// `||`, `&&`, `!`, `==`, `!=`, parentheses, single-quoted strings and dotted context reads. An absent
-// context value is null, as on a push, which carries no `inputs`.
 type Value = string | boolean | null
 type Context = Readonly<Record<string, Readonly<Record<string, Value>>>>
 
@@ -161,7 +158,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("deploy-ci-runners workf
       expect(yamlAt(deploy, ["env", "PLAN_ONLY"])).toBe("${{ inputs.plan_only && 'true' || 'false' }}")
       expect(yamlAt(deploy, ["env", "EXPECT_PLAN_DIGEST"])).toBe("${{ inputs.expect_plan_digest || '' }}")
       expect(yamlAt(deploy, ["env", "EXPECT_PLAN_HEAD"])).toBe("${{ inputs.expect_plan_head || '' }}")
-      // The plan step prints the head before it plans, so a refused plan-only run still shows both pins.
       const planScript = yamlAt(step("Plan and check the prod stage"), ["run"])
       expect(
         P.isString(planScript) &&
@@ -173,14 +169,11 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("deploy-ci-runners workf
       expect(
         P.isString(script) && Str.includes('${EXPECT_PLAN_DIGEST:+--expect-digest "$EXPECT_PLAN_DIGEST"}')(script)
       ).toBe(true)
-      // Only the plan and deploy steps hold the App secrets, and a plan_only run needs no write permission beyond them.
       expect(yamlAt(workflow, ["on", "workflow_dispatch", "inputs", "plan_only", "default"])).toBe(false)
       expect(yamlAt(workflow, ["on", "workflow_dispatch", "inputs", "plan_only", "type"])).toBe("boolean")
     })
   )
 
-  // The deploy step's own script, run by bash with a recording `bun` in place of the real one: "reached" means the
-  // script got as far as the deploy command, with the arguments it would pass.
   const head = Str.repeat(40)("a")
   const otherHead = Str.repeat(40)("b")
   const digest = Str.repeat(64)("c")
@@ -226,21 +219,17 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("deploy-ci-runners workf
       expect(Str.includes(`--expect-digest ${digest}`)(pinned.output)).toBe(true)
       const step1b = yield* runDeploy({ mode: "default-security-group", expectHead: head, expectDigest: digest })
       expect([step1b.exitCode, step1b.reached]).toStrictEqual([0, true])
-      // The prefixed form is the other one plan-check accepts, and it reaches plan-check as given.
       const prefixed = yield* runDeploy({ mode: "bootstrap", expectHead: head, expectDigest: `sha256:${digest}` })
       expect([prefixed.exitCode, prefixed.reached]).toStrictEqual([0, true])
       expect(Str.includes(`--expect-digest sha256:${digest}`)(prefixed.output)).toBe(true)
-      // A head mismatch refuses before anything plans, for a cutover mode and for a pinned routine dispatch.
       const refused = yield* Effect.forEach(
         [
           { mode: "bootstrap", expectHead: otherHead, expectDigest: digest },
           { mode: "default-security-group", expectHead: otherHead, expectDigest: digest },
           { mode: "routine", expectHead: otherHead, expectDigest: digest },
-          // A prefix is not a match, and neither is a longer or malformed value.
           { mode: "bootstrap", expectHead: Str.slice(0, 12)(head), expectDigest: digest },
           { mode: "bootstrap", expectHead: `${head}a`, expectDigest: digest },
           { mode: "bootstrap", expectHead: Str.toUpperCase(head), expectDigest: digest },
-          // A digest that plan-check would read as "no pin", or that is not a whole lower-case sha256, is refused.
           { mode: "bootstrap", expectHead: head, expectDigest: "sha256:" },
           { mode: "bootstrap", expectHead: head, expectDigest: " " },
           { mode: "bootstrap", expectHead: head, expectDigest: Str.slice(0, 63)(digest) },
@@ -248,15 +237,12 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("deploy-ci-runners workf
           { mode: "bootstrap", expectHead: head, expectDigest: `sha256:${Str.slice(0, 63)(digest)}` },
           { mode: "bootstrap", expectHead: head, expectDigest: ` ${digest}` },
           { mode: "routine", expectHead: head, expectDigest: "sha256:" },
-          // The pins travel together.
           { mode: "bootstrap", expectDigest: digest },
           { mode: "bootstrap", expectHead: head },
           { mode: "routine", expectDigest: digest },
           { mode: "routine", expectHead: head },
-          // A cutover mode without pins refuses.
           { mode: "bootstrap" },
           { mode: "default-security-group" },
-          // The script's own lock on plan_only.
           { mode: "bootstrap", planOnly: true, expectHead: head, expectDigest: digest }
         ],
         runDeploy,
@@ -274,7 +260,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("deploy-ci-runners workf
       expect([push.exitCode, push.reached]).toStrictEqual([0, true])
       expect(Str.includes("--expect-digest")(push.output)).toBe(false)
       expect(Str.includes("deploy --stage prod --expect routine")(push.output)).toBe(true)
-      // A routine dispatch may still pin itself to a plan-only run.
       const pinned = yield* runDeploy({ mode: "routine", expectHead: head, expectDigest: digest })
       expect([pinned.exitCode, pinned.reached]).toStrictEqual([0, true])
     })

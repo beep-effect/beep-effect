@@ -159,7 +159,6 @@ describe("lint policy plan stages", () => {
       docsConfig: PREBUILT_DOCS_OXLINT_CONFIG,
       plan: parallelPlan
     })
-    // The tail shares no inputs or outputs, so its three steps form one stage (perf plan P6).
     expect(labels(stages)).toEqual([
       ["lint:policy:cheap"],
       ["lint:policy:medium"],
@@ -233,7 +232,6 @@ layer(testLayer, { timeout: "60 seconds" })("documentation config prebuild", (it
         path.join(root, "packages/tooling/policy-pack/lint-rules/.prebuilt/rules/docs.index.js")
       )
       expect(readFileString6).toContain("beep")
-      // Only the bundle and the config remain: the staging directory is gone.
       const readDirectory7 = yield* fs.readDirectory(
         path.join(root, "packages/tooling/policy-pack/lint-rules/.prebuilt/rules")
       )

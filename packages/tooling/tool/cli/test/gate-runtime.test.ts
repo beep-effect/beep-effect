@@ -1,7 +1,3 @@
-// The gate module's shared pieces and the root fold, against throwaway
-// repositories on disk: audience flags, console settings, capture, rendering
-// a stored record, the tool exit, the summary path and the workspace events.
-
 import * as NodeServices from "@effect/platform-node/NodeServices"
 import { assert, describe, it } from "@effect/vitest"
 import { assertNone, assertSome } from "@effect/vitest/utils"

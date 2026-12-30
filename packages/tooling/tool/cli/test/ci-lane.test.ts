@@ -87,7 +87,6 @@ class CiLaneTestOperationError extends S.TaggedError<CiLaneTestOperationError, {
   { description: "A failed external operation in ci-lane.test.ts." }
 ) {}
 
-// `Git` rides beside the platform services: repo-cli's typed git readers take it from the context (W1a).
 const gitLayer = Git.layer.pipe(Layer.provide(NodeServices.layer))
 
 const REPO_ROOT = "/repo"
@@ -118,7 +117,6 @@ const expectedTurboCacheArgs = (args: ReadonlyArray<string>): ReadonlyArray<stri
 const spawnLine = (spawn: SpawnRecord) => A.join([spawn.command, ...spawn.args], " ")
 const spawnLines = (spawner: ScriptedSpawner) => A.map(spawner.spawns, spawnLine)
 
-// The kit reads `-z` output, so the scripted diff answers NUL-separated.
 const ciSpawner = (changedFiles: ReadonlyArray<string>, failedTask?: string) =>
   ScriptedSpawner.make((command, args) => ({
     stdout: command === "git" ? A.join(changedFiles, "\0") : "",
@@ -394,8 +392,6 @@ describe("CI lane descriptors", () => {
     })
   )
 
-  // hosted-setup-tax PERIH-02: Repo Sanity owns `lint:shadcn`, so the
-  // non-required Shadcn Lint context and its lane are retired.
   it("retires the Shadcn Lint context and lane", () => {
     expect(A.some(CI_LANE_DESCRIPTORS, (candidate) => candidate.contextName === "Shadcn Lint")).toBe(false)
     expect(A.some(CI_LANE_DESCRIPTORS, (candidate) => candidate.id === "repo-sanity" && candidate.required)).toBe(true)
@@ -653,8 +649,6 @@ describe("CI lane partitions", () => {
       const lintA = O.getOrThrow(A.findFirst(lintPartitions, (partition) => partition.id === "lint-a"))
       const lintB = O.getOrThrow(A.findFirst(lintPartitions, (partition) => partition.id === "lint-b"))
       const firstLintA = O.getOrThrow(A.head(lintA.packages))
-      // A lane whose every bin is sharded has no default bin, so an unlisted
-      // package stays unplaced and the coverage proof still fails closed.
       const missingTable = [
         CiLanePartition.make({
           id: "lint-a",
@@ -868,8 +862,6 @@ describe("CI lane partitions", () => {
             taskPackageNames,
             false
           )
-          // Default placements cover any workspace the curated table does not
-          // name yet, so this union needs no edit when a package is created.
           const lanePartitions = withCiLaneDefaultPlacements(
             A.filter(CI_LANE_PARTITIONS, (entry) => entry.lane === laneId),
             taskPackageNames
@@ -895,8 +887,6 @@ describe("CI lane partitions", () => {
     )
   })
 
-  // `!cancelled()` (not `always()`): a superseded run must not start aggregators
-  // that can only fail; a failed shard still fails its aggregator.
   it.effect("keeps literal required aggregators and fails closed on classification and shard outcomes", () =>
     Effect.gen(function* () {
       const workflowText = yield* Effect.tryPromise({
@@ -906,8 +896,6 @@ describe("CI lane partitions", () => {
       const workflow = parseWorkflowYaml(workflowText)
       expect(workflowText).not.toMatch(/ci lane (?:lint|test-unit)[^\n]*--force/u)
       expect(yamlAt(workflow, ["jobs", "lint", "name"])).toBe("Lint")
-      // Skipped at job level only on a passed verdict: a documentation diff, or green shards (skip on
-      // success); ci-docs-job-admission.test.ts runs every needs combination through both conditions.
       expect(yamlAt(workflow, ["jobs", "lint", "if"])).toBe(
         "${{ !cancelled() && !(needs.change-profile.result == 'success' && ((needs.change-profile.outputs.docs_only == 'true' && needs.lint-shard.result == 'skipped') || (needs.change-profile.outputs.docs_only == 'false' && needs.lint-shard.result == 'success'))) }}"
       )
@@ -919,10 +907,7 @@ describe("CI lane partitions", () => {
       expect(yamlAt(workflow, ["jobs", "test-unit-shard", "strategy", "fail-fast"])).toBe(false)
       expect(yamlAt(workflow, ["jobs", "test-integration-shard", "strategy", "fail-fast"])).toBe(false)
 
-      // The integration aggregate reports the exact context the heavy pool used to own.
       expect(yamlAt(workflow, ["jobs", "test-integration", "name"])).toBe("Heavy / Test Integration")
-      // Skipped only on a passed verdict (exact condition and every needs combination:
-      // ci-docs-job-admission.test.ts).
       expect(yamlAt(workflow, ["jobs", "test-integration", "if"])).toMatch(
         /^\$\{\{ !cancelled\(\) && !\(needs\.change-profile\.result == 'success' && /u
       )
@@ -946,11 +931,9 @@ describe("CI lane partitions", () => {
       )
       expect(integrationGate).toContain("true:*:skipped)")
       expect(integrationGate).toContain("false:some:success)")
-      // The catch-all partition is always planned, so an empty integration plan never passes as a skip.
       expect(integrationGate).not.toContain("false:none:skipped)")
       expect(integrationGate).toContain('*) echo "Unexpected classification, plan or partition result"; exit 1')
 
-      // Lint lists exactly its table's partitions, in table order.
       const lanePartitionIds = (laneId: PartitionedCiLane) =>
         pipe(
           CI_LANE_PARTITIONS,
@@ -961,11 +944,6 @@ describe("CI lane partitions", () => {
         lanePartitionIds("lint")
       )
 
-      // The test lanes allocate what Test Plan publishes. Its full lists (what a push runs and the
-      // bound every pull-request plan is checked against) are exactly the table's partitions, in
-      // table order, and each partition is handed the plan to prove it.
-      // Test Unit's hosted shards allocate the hosted half of the plan (the overflow step may route the
-      // rest to the self-hosted pool); every shard still proves the whole plan.
       for (const { job, laneId, all, output, matrixOutput, aggregate } of [
         {
           job: "test-unit-shard",
@@ -986,7 +964,6 @@ describe("CI lane partitions", () => {
       ] as const) {
         const fullPlan = yamlAt(workflow, ["jobs", "test-plan", "env", all])
         assertTrue(isWorkflowScript(fullPlan))
-        // The list is JSON, which the workflow YAML reader parses as a flow sequence.
         expect(parseWorkflowYaml(fullPlan)).toEqual(lanePartitionIds(laneId))
         expect(yamlAt(workflow, ["jobs", job, "strategy"])).toStrictEqual({
           "fail-fast": false,
@@ -1004,7 +981,6 @@ describe("CI lane partitions", () => {
           `\${{ needs.test-plan.outputs.${output} }}`
         )
       }
-      // The plan waits for nothing, classifies the diff itself and plans with the partitions' own shape.
       expect(yamlAt(workflow, ["jobs", "test-plan", "needs"])).toBeUndefined()
       expect(yamlAt(workflow, ["jobs", "test-plan", "if"])).toBeUndefined()
       expect(workflowText).toContain("bun run beep ci lane test-unit --plan-partitions --affected --event-base")
@@ -1042,8 +1018,6 @@ describe("CI lane partitions", () => {
       expect(unitGate).toContain('*) echo "Unexpected classification, plan or shard result"; exit 1')
 
       expect(yamlAt(workflow, ["jobs", "property-laws", "name"])).toBe("Property Laws")
-      // Skipped only on a passed verdict (exact condition and every needs combination:
-      // ci-docs-job-admission.test.ts).
       expect(yamlAt(workflow, ["jobs", "property-laws", "if"])).toMatch(
         /^\$\{\{ !cancelled\(\) && !\(needs\.change-profile\.result == 'success' && /u
       )
@@ -1062,7 +1036,6 @@ describe("CI lane partitions", () => {
         "drivers-tooling",
         "rest"
       ])
-      // A test lane: created with the other test shards, never behind the heavy lanes.
       expect(yamlAt(workflow, ["jobs", "property-laws-shard", "needs"])).toEqual(["change-profile", "test-plan"])
       expect(workflowText).toContain('repo-cli-1) shape_args+=(--filter "@beep/repo-cli" --shard 1/2) ;;')
       expect(workflowText).toContain('repo-cli-2) shape_args+=(--filter "@beep/repo-cli" --shard 2/2) ;;')
@@ -1309,20 +1282,17 @@ describe("partitioned CI lane execution", () => {
 
     expect(plannedCiLanePartitions("test-unit", unitPackages, [])).toEqual([])
     expect(plannedCiLanePartitions("test-unit", unitPackages, [unitPackage])).toEqual(["unit-a"])
-    // A sharded package needs every one of its slices.
     expect(plannedCiLanePartitions("test-unit", unitPackages, ["@beep/repo-cli"])).toEqual(
       A.filter(idsOf("test-unit", true), Str.startsWith("repo-cli-"))
     )
     expect(plannedCiLanePartitions("test-unit", unitPackages, unitPackages)).toEqual(idsOf("test-unit", false))
     expect(pipe("test-unit", plannedCiLanePartitions(unitPackages, [unitPackage]))).toEqual(["unit-a"])
 
-    // The integration catch-all runs Turbo's own affected scope, so it is planned even for an empty selection.
     expect(plannedCiLanePartitions("test-integration", ["@beep/pglite"], [])).toEqual(["int-rest"])
     expect(plannedCiLanePartitions("test-integration", ["@beep/pglite"], ["@beep/pglite"])).toEqual(
       idsOf("test-integration", false)
     )
 
-    // A package the table does not name is planned into its default bin, the bin its partition proves.
     const unlisted = "@beep/unlisted-plan-fixture"
     const defaultBin = firstOf(
       ciLaneDefaultPlacements(
@@ -1387,7 +1357,6 @@ describe("partitioned CI lane execution", () => {
         const selectedPackage = firstOf(partitionPackages("unit-b"))
         const dryRunOutput = turboDryRunOutput("test", [selectedPackage])
 
-        // unit-a was allocated and has nothing to run; unit-b has the selected task and no job.
         const omitted = yield* withPartitionShim({ dryRunOutput }, ({ commandLogPath }) =>
           Effect.gen(function* () {
             const fs = yield* FileSystem.FileSystem
@@ -1598,8 +1567,6 @@ describe("ciLaneStepsForTesting", () => {
     expect([...step.args]).toEqual(["run", "beep", "lint", "policy", "--full"])
   })
 
-  // Perf audit K1: the pull-request shape reaches `beep lint policy` as an explicit changed
-  // scope, which the policy command widens on escalating changes; it never inherits CI=true.
   it("passes the pull-request affected shape through to the lint-policy changed scope", () => {
     const step = firstOf(ciLaneStepsForTesting(REPO_ROOT, "lint-policy", prShapeOptions))
     expect([...step.args]).toEqual(["run", "beep", "lint", "policy", "--affected", "--base", "origin/main"])
@@ -1738,7 +1705,6 @@ describe("ciLaneStepsForTesting", () => {
       ["run", "beep", "laws", "private-home-paths", "--check"],
       ["run", "--cwd", "packages/tooling/tool/cli", "vitest", "run", "--config", "vitest.repo-scans.config.ts"],
       ["run", "beep", "vendor", "alchemy", "check"],
-      // A SKILL.md edit is a documentation diff, so the lock check sits on this path too.
       ["run", "beep", "skills", "check"]
     ])
   })
@@ -1747,12 +1713,10 @@ describe("ciLaneStepsForTesting", () => {
     const labelsOf = (options: CiLaneRunOptions) =>
       A.map(ciLaneStepsForTesting(REPO_ROOT, "repo-sanity", options), (step) => step.label)
     const lock = "ci:repo-sanity:skills-lock"
-    // The default (local replays, final-check, main pushes) always checks it.
     for (const shape of [{}, { docsOnly: true }]) {
       expect(labelsOf(CiLaneRunOptions.make({ ...baseOptions, ...shape }))).toContain(lock)
       const skipped = labelsOf(CiLaneRunOptions.make({ ...baseOptions, ...shape, skipSkillsLock: true }))
       expect(skipped).not.toContain(lock)
-      // The flag removes that one step and nothing else.
       expect(skipped).toEqual(
         A.filter(labelsOf(CiLaneRunOptions.make({ ...baseOptions, ...shape })), (label) => label !== lock)
       )
@@ -1768,7 +1732,6 @@ describe("ciLaneStepsForTesting", () => {
     for (const path of [
       ".claude/skills/explore/SKILL.md",
       ".claude/skills/orchestrate/HANDOFF.template.md",
-      // The mirror is a tracked symlink: a retargeted or deleted mirror shows as the bare path.
       ".agents/skills",
       "packages/tooling/library/ai-sync/src/schemas.ts",
       "skills-lock.json",
@@ -1842,8 +1805,6 @@ describe("ciLaneStepsForTesting", () => {
       args: ["turbo", "run", "lint:decisions", ...expectedTurboCacheArgs(["--summarize"]), "--summarize"],
       cwd: REPO_ROOT
     })
-    // A new standards reader in another package selects only that package's
-    // tests, so the owner row check runs on every Repo Sanity pass instead.
     expect(O.getOrThrow(A.findFirst(steps, (step) => step.label === "lint:coverage-owners"))).toMatchObject({
       command: "bun",
       args: ["run", "beep", "lint", "coverage-owners"],
@@ -1946,8 +1907,6 @@ describe("ciLaneStepsForTesting", () => {
     )
     expect(deep.env).toEqual({ BEEP_FC_NUM_RUNS: "1000", BEEP_FC_SEED: "20260708" })
 
-    // Commas separate several Turbo filters, and a Vitest shard rides behind Turbo's `--`, so hosted
-    // slices split the sweep by directory and by shard without a package table.
     const sliced = firstOf(
       ciLaneStepsForTesting(
         REPO_ROOT,
@@ -1967,9 +1926,6 @@ describe("ciLaneStepsForTesting", () => {
       "--shard=2/2"
     ])
 
-    // A blank or whitespace-only --runs must fall back to the 400 floor,
-    // never reach the lane as BEEP_FC_NUM_RUNS="" (which parsers read as
-    // absent, silently dropping to fast-check's 100-run default).
     for (const blank of ["", "   "]) {
       const step = firstOf(
         ciLaneStepsForTesting(REPO_ROOT, "property", CiLaneRunOptions.make({ ...baseOptions, runs: blank }))
@@ -1977,8 +1933,6 @@ describe("ciLaneStepsForTesting", () => {
       expect(step.env).toEqual({ BEEP_FC_NUM_RUNS: "400", BEEP_FC_SEED: "20260708" })
     }
 
-    // --seed overrides the deterministic default; blank/whitespace falls back
-    // to the fixed seed so the PR lane can never silently go non-deterministic.
     const seeded = firstOf(
       ciLaneStepsForTesting(REPO_ROOT, "property", CiLaneRunOptions.make({ ...baseOptions, seed: "12345" }))
     )
@@ -2002,8 +1956,6 @@ describe("ciLaneStepsForTesting", () => {
     expect([...summarized.args]).toEqual(["run", "build", "--", "--summarize"])
   })
 
-  // Quality-lane audit D12: pull requests build affected-scoped with the same
-  // TURBO_SCM_BASE shape the check lane uses; pushes stay unscoped.
   it("builds the PR-shape build lane with TURBO_SCM_BASE", () => {
     const step = firstOf(ciLaneStepsForTesting(REPO_ROOT, "build", prShapeOptions))
     expect(step.label).toBe("ci:build")
@@ -2049,7 +2001,6 @@ it.layer(Layer.mergeAll(PartitionLaneLayer, NodeStdio.layer, NodeTerminal.layer)
           ({ commandLogPath }) =>
             Effect.gen(function* () {
               for (const planned of ["lint-a", '["not-a-partition"]', "{}"]) {
-                // `Effect.flip` fails the test unless the command itself failed.
                 yield* Command.runWith(ciLaneCommand, { version: "0.0.0" })([
                   "lint",
                   "--partition",
@@ -2090,8 +2041,6 @@ const FALLOW_STATUS_LANES = ["audit", "dead-code", "health", "boundaries", "flag
 
 const fallowLaneProbe = (): FallowLaneProbe => ({ started: [], inFlight: 0, maxInFlight: 0, status: "" })
 
-// Own double: the Fallow concurrency probe holds each sub-lane's exit on a latch and counts
-// the lanes in flight, which a `ScriptCompletion` cannot express (SPEC D-14 KEEP).
 const fallowLaneHandle = (exitCode: Effect.Effect<ChildProcessSpawner.ExitCode>) =>
   ChildProcessSpawner.makeHandle({
     all: Stream.empty,
@@ -2108,9 +2057,6 @@ const fallowLaneHandle = (exitCode: Effect.Effect<ChildProcessSpawner.ExitCode>)
     unref: Effect.succeed(Effect.void)
   })
 
-// Each fake Fallow `turbo run` holds its exit until `released` sub-lanes have started (three
-// by default), so a runner that waits for one sub-lane before starting the next never gets past
-// the first and the test times out. A serial run releases after the first.
 const fallowCiLayer = (probe: FallowLaneProbe, failingTask?: string, released = 3) => {
   const threeInFlight = Latch.makeUnsafe(false)
   const fileSystemLayer = FileSystem.layerNoop({
@@ -2124,8 +2070,6 @@ const fallowCiLayer = (probe: FallowLaneProbe, failingTask?: string, released = 
   })
   const processLayer = Layer.succeed(
     ChildProcessSpawner.ChildProcessSpawner,
-    // Own double (D-14): exits held on a latch with an in-flight count (the Fallow sub-lane concurrency
-    // probe).
     ChildProcessSpawner.make((command) => {
       if (!ChildProcess.isStandardCommand(command)) {
         return Effect.die("the Fallow lane test never spawns a piped command")
@@ -2225,8 +2169,6 @@ describe("ciLaneDispatchStep", () => {
     ])
   })
 
-  // TTC ruling 58: a lane whose descriptor accepts --summarize replays it locally,
-  // because the run summary is the only source of the lane's Turbo input digest.
   it("replays --summarize for every local lane whose descriptor accepts it", () => {
     const summarizing = pipe(
       CI_LANE_DESCRIPTORS,
@@ -2587,8 +2529,6 @@ describe("public CI coverage lane dispatch", () => {
 })
 
 describe("the unfiltered property lane's second step", () => {
-  // A workspace with one swept package, and a `bunx` that logs its arguments and the sweep's
-  // environment, leaves the receipt when told to, and exits with the code given per task.
   const withSweepRepo = Effect.fn("withSweepRepo")(function* <A, E, R>(
     shim: { readonly firstExit: number; readonly secondExit: number; readonly receipt: boolean },
     use: (commands: Effect.Effect<ReadonlyArray<string>, PlatformError.PlatformError>) => Effect.Effect<A, E, R>

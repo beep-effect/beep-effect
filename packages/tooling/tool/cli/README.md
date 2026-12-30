@@ -182,6 +182,18 @@ bun run beep ci append-gate-reports --artifact <task-outcome-artifact>
 annotations and appends their summary (the same lines `beep gate show` prints)
 to the step summary.
 
+## Running CLI regression tests
+
+The default unit run excludes repository scans. Run the classifier against the
+pinned path corpus with `vitest run --config vitest.repo-scans.config.ts test/ci-classifier-differential.test.ts`
+from this package. Run `test/vitest-bun-serve-shim.test.ts` under Node to exercise
+the shim's port reservations. Bun supplies its own server and skips those cases.
+
+Keep shared fixtures read-only and give each cache-sensitive test its own Turbo
+cache directory. For worktree removal tests, use a real child process with its
+working directory inside the fixture. The archive fence reads the operating
+system's process directory, so mocking `process.cwd()` alone misses live holders.
+
 ## License
 
 MIT

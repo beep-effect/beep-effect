@@ -62,8 +62,6 @@ const baseFiles: ReadonlyArray<readonly [string, string]> = [
   [`${CLI}/src/dep.ts`, "export const dep = 1;\n"],
   [`${CLI}/src/unreached.ts`, "export const unreached = 2;\n"],
   ["patches/pkg@1.0.0.patch", "--- a\n+++ b\n"],
-  // The root tsconfig extends the base by an extensionless path in an array; the base extends a
-  // package (resolved in node_modules, pinned by bun.lock); the workspace extends the base again.
   ["tsconfig.json", '{\n  // aliases live here\n  "extends": ["./tsconfig.base"],\n  "compilerOptions": {}\n}\n'],
   [
     "tsconfig.base.json",

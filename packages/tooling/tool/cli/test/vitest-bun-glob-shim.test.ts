@@ -104,7 +104,6 @@ it.layer(NodeServices.layer)("Bun.Glob shim parity", (it) => {
         "src/nested/deep.ts",
         "test/a.test.ts"
       ])
-      // scanSync lists files only unless `onlyFiles: false` asks for directories too.
       deepStrictEqual(scan("*", { cwd }), ["a.ts", "b.json"])
       deepStrictEqual(scan("*", { cwd, dot: true }), [".env", "a.ts", "b.json"])
       deepStrictEqual(scan("*", { cwd, onlyFiles: false }), ["a.ts", "b.json", "src", "test"])

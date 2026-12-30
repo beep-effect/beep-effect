@@ -148,7 +148,6 @@ describe("critic report contract", () => {
       ])
       expect(schema).toHaveProperty("additionalProperties", false)
       expect(schema).toHaveProperty("properties.findings.items.required", expect.arrayContaining(["relation"]))
-      // The strict structured-output modes refuse an optional key; `of` is required and nullable.
       expect(schema).toHaveProperty("properties.findings.items.properties.relation.required", ["kind", "of"])
       expect(criticReportJsonSchema()).not.toMatch(/"(allOf|minLength|title|minimum|maximum|\$ref)"/)
     })
@@ -162,7 +161,6 @@ describe("critic report contract", () => {
         findings: [{ ...finding("X-01"), relation: { kind: "new", of: null }, category: "taste" }]
       })
       const exit = yield* Effect.exit(decodeCriticReport(text))
-      // The decoder fails on exactly the offending key, naming the category domain it expected.
       assertSome(
         O.map(Exit.findErrorOption(exit), (error) => error.message),
         'Expected @beep/repo-cli/commands/Drawings/Drawings.critics.schemas/CriticCategory\n  at ["findings"][0]["category"]'
@@ -205,7 +203,6 @@ describe("extractReportText", () => {
       })
       const extracted = extractReportText({ route: "claude", text: envelope })
       assertSome(extracted, reportText)
-      // The extracted text is the reviewer's report, not the envelope around it.
       const pipe1 = yield* extracted.pipe(O.getOrThrow, decodeCriticReport)
       expect(pipe1).toStrictEqual(report)
     })
@@ -236,14 +233,12 @@ describe("extractReportText", () => {
         { type: "assistant", message: { content: [{ type: "text", text: "Reading the sheets {}" }] } },
         { type: "result", subtype: "success", is_error: false, result: `Final:\n${document}\n` }
       ])
-      // Not one JSON value: the events are read line by line, never as the outermost braces of the text.
       assertSome(extractReportText({ route: "claude", text: stream }), document)
       const failed = yield* lines([
         { type: "system", subtype: "init" },
         { type: "result", subtype: "success", is_error: true, result: `API Error ${document}` }
       ])
       assertNone(extractReportText({ route: "claude", text: failed }))
-      // A stream cut off before its result event holds no report.
       const cut = yield* lines([{ type: "system", subtype: "init" }])
       assertNone(extractReportText({ route: "claude", text: `${cut}{"type":"assistant","message":{"con` }))
     })
@@ -299,7 +294,6 @@ describe("prior summaries", () => {
 
 describe("stroke table", () => {
   it("measures every shading stroke of a figure SVG in mm with its direction, offset and length", () => {
-    // Two vertical strokes 1.5 mm apart (in PDF points: 1.5 mm = 4.2520 pt) and one horizontal stroke.
     const svg = A.join(
       [
         '<svg xmlns="http://www.w3.org/2000/svg" width="612pt" height="792pt">',
@@ -345,14 +339,12 @@ describe("invocations", () => {
     expect(astra.args).toContain('model_reasoning_effort="xhigh"')
     expect(astra.args).toContain("read-only")
     expect(astra.args).toContain("/pack/render/pg-1.png")
-    // codex writes its report to the file it was handed; the other routes print it on stdout
     expect(astra.reportFrom).toStrictEqual(CriticReportSource.cases.file.make({ kind: "file", path: base.reportPath }))
     const grok = criticInvocation({ ...base, reviewer: O.getOrThrow(byName("grok-4.7")) })
     expect(grok.args).toContain("--json-schema")
     expect(grok.reportFrom).toStrictEqual(CriticReportSource.cases.stdout.make({ kind: "stdout" }))
     const fable = criticInvocation({ ...base, reviewer: O.getOrThrow(byName("claude-fable-5.2")) })
     expect(fable.args).toContain("claude-fable-5-2")
-    // session variables scrubbed; the seat's output and thinking caps added
     expect(fable.env).toStrictEqual({
       HOME: "/home/x",
       CLAUDE_CODE_MAX_OUTPUT_TOKENS: "96000",
@@ -481,13 +473,11 @@ describe("invocations", () => {
     })
     assertNone(run.workspace)
     assertNone(run.syntheticPack)
-    // loop numbers and timeouts start at 1, as the loop record requires
     assertNone(CriticRunRequest.makeOption({ ...run, loop: 0 }))
     assertNone(CriticRunRequest.makeOption({ ...run, timeoutMinutes: 0 }))
   })
 })
 
-// The refusal grok prints when its strict sandbox cannot resolve a runtime-socket deny path (synthetic path).
 const sandboxRefusal = (deniedPath: string) =>
   A.join(
     [
@@ -530,13 +520,11 @@ describe("grokSandboxRefusal", () => {
 
   it("does not swallow any other grok failure", () => {
     assertNone(grokSandboxRefusal("Error: 401 Unauthorized: run grok login again\n"))
-    // the same deny-list refusal for another cause is not the runtime-socket failure
     assertNone(
       grokSandboxRefusal(
         "error: sandbox deny-glob expansion failed; refusing to start\nerror: this sandbox could not enforce its deny list on Linux: the required bwrap plan could not be prepared. Refusing to start with denied paths unprotected.\n"
       )
     )
-    // the deny-path line without the refusal to start is not a startup failure
     assertNone(
       grokSandboxRefusal(
         "warning: could not resolve runtime-socket deny path /run/example/runtime.sock: Permission denied\n"
@@ -545,7 +533,6 @@ describe("grokSandboxRefusal", () => {
   })
 })
 
-// What `claude -p` prints when one response runs past the output-token cap: the CLI's own message.
 const OUTPUT_CAP_MESSAGE =
   "API Error: Claude's response exceeded the 64000 output token maximum. To configure this behavior, set the CLAUDE_CODE_MAX_OUTPUT_TOKENS environment variable."
 
@@ -578,7 +565,6 @@ describe("claudeOutputLimit", () => {
         O.map(seat, (s) => s.detail),
         "claude ended the run with api_error max_output_tokens: one response ran past the 64000 output-token cap"
       )
-      // the same stop as the last event of a stream-json run
       const stream = A.join(
         [yield* encodeJson({ type: "system", subtype: "init" }), yield* encodeJson(outputCapEnvelope("API Error"))],
         "\n"
@@ -677,12 +663,10 @@ describe("criticRunLine", () => {
   )
 })
 
-// Own double: seats stream forever (Stream.never, isRunning true), emit asserted pieces and gate exitCode on a sleep.
 const textStream = (text: string) => (text === "" ? Stream.empty : Stream.make(new TextEncoder().encode(text)))
 
 type SeatOutput = { readonly stdout: string; readonly stderr: string; readonly exitCode: number }
 
-// A seat that prints its output and exits, once `exited` has run.
 const seatHandle = ({ stdout, stderr, exitCode }: SeatOutput, exited: Effect.Effect<void> = Effect.void) => {
   const exit = Effect.as(exited, ChildProcessSpawner.ExitCode(exitCode))
   return ChildProcessSpawner.makeHandle({
@@ -701,7 +685,6 @@ const seatHandle = ({ stdout, stderr, exitCode }: SeatOutput, exited: Effect.Eff
   })
 }
 
-// A seat that never prints and never exits, until the harness stops it.
 const stuckHandle = ChildProcessSpawner.makeHandle({
   all: Stream.never,
   stdout: Stream.never,
@@ -717,9 +700,6 @@ const stuckHandle = ChildProcessSpawner.makeHandle({
   unref: Effect.succeed(Effect.void)
 })
 
-// What the stalled seat prints before it stalls: two progress lines, and a whole report envelope with one
-// finding, which the harness must keep in the seat's .raw and never read as the seat's report. Each arrives in
-// two pieces, as a pipe may split it, so the kept text shows the pieces were joined in order.
 const stalledStderrPieces = ["reading render/pg-1.png\n", "reading render/fig-1.svg\n"]
 const stalledStderr = A.join(stalledStderrPieces, "")
 const stalledStdout = Result.getOrThrowWith(
@@ -743,11 +723,9 @@ const stalledStdout = Result.getOrThrowWith(
 )
 const stalledStdoutPieces = [Str.slice(0, 40)(stalledStdout), Str.slice(40)(stalledStdout)]
 
-// The pieces as a byte stream that then never ends, as a process that printed them and stalled.
 const stalledStream = (pieces: ReadonlyArray<string>) =>
   Stream.concat(Stream.fromIterable(A.map(pieces, (piece) => new TextEncoder().encode(piece))), Stream.never)
 
-// A seat that prints, then never prints again and never exits, until the harness stops it.
 const stalledHandle = ChildProcessSpawner.makeHandle({
   all: Stream.never,
   stdout: stalledStream(stalledStdoutPieces),
@@ -781,14 +759,10 @@ const flagValue = (args: ReadonlyArray<string>, flag: string) =>
     (index) => A.get(args, index + 1)
   )
 
-// Every spawn the fake seats received, keyed by "<cwd> <executable>": its arguments and its environment.
 const spawned = MutableHashMap.empty<string, ReadonlyArray<string>>()
 const spawnedEnv = MutableHashMap.empty<string, Readonly<Record<string, string | undefined>>>()
-// The SIGKILL escalation each spawn asked for, keyed the same way.
 const spawnedForceKill = MutableHashMap.empty<string, ChildProcess.CommandOptions["forceKillAfter"]>()
 
-// Fake reviewer CLIs: the grok model name picks the failure; the claude model name picks an accept
-// report or a run that ended at the output-token cap.
 const seatOutput = (command: ChildProcess.StandardCommand): SeatOutput =>
   Match.value(command.command).pipe(
     Match.when("grok", () =>
@@ -823,8 +797,6 @@ const seatOutput = (command: ChildProcess.StandardCommand): SeatOutput =>
     Match.orElse(() => ({ stdout: "", stderr: `unexpected ${command.command}`, exitCode: 127 }))
   )
 
-// The handle a fake seat runs as, by the model it is spawned with: a seat that never exits, one that prints and
-// then stalls, one that reports after four of its five minutes, or the output its route and model pick.
 const fakeSeatHandle = (command: ChildProcess.StandardCommand) =>
   Match.value(O.getOrElse(flagValue(commandArgs(command), "--model"), () => "")).pipe(
     Match.when("claude-stuck", () => stuckHandle),
@@ -833,7 +805,6 @@ const fakeSeatHandle = (command: ChildProcess.StandardCommand) =>
     Match.orElse(() => command.pipe(seatOutput, seatHandle))
   )
 
-// Own double (D-14): never-ending streams whose piece split is asserted.
 const fakeSeats = ChildProcessSpawner.make((command) =>
   ChildProcess.isStandardCommand(command)
     ? Effect.sync(() => {
@@ -881,7 +852,6 @@ const opusSeat = CriticReviewer.make({
   scope: "matter"
 })
 
-// A repository root holding the critic prompt, and a pack and loop directory for one scenario, all in memory.
 const seatScenario = Effect.fnUntraced(function* (name: string) {
   const fs = yield* FileSystem.FileSystem
   const path = yield* Path.Path
@@ -912,20 +882,14 @@ const seatScenario = Effect.fnUntraced(function* (name: string) {
   return { packDir, loopDir }
 })
 
-// The last argument (the prompt) a fake seat was spawned with.
 const promptOf = (args: O.Option<ReadonlyArray<string>>) =>
   O.getOrElse(
     O.flatMap(args, (all) => A.last(all)),
     () => ""
   )
 
-// The most test minutes a seat sequence may take before the test fails instead of waiting on it.
 const SEQUENCE_TEST_MINUTES = 120
 
-// Moves the test clock on a minute at a time until the sequence ends. TestClock.adjust only fires sleeps
-// already registered, so the clock keeps moving for as long as the fiber runs, however late a seat registers
-// its time limit. Between steps the sequence gets up to 20 ms of real time for the work the test clock does not
-// drive (a report digest is a real promise). A sequence still running after SEQUENCE_TEST_MINUTES fails.
 const finishSequence = <A, E>(fiber: Fiber.Fiber<A, E>, minutesLeft: number): Effect.Effect<A, E> =>
   Fiber.await(fiber).pipe(
     Effect.timeoutOption("20 millis"),
@@ -941,8 +905,6 @@ const finishSequence = <A, E>(fiber: Fiber.Fiber<A, E>, minutesLeft: number): Ef
     )
   )
 
-// Runs the sequence with a 5-minute seat limit while the test clock moves on until it ends, so a stuck seat
-// reaches its limit whenever its run starts.
 const runSeats = Effect.fnUntraced(function* (name: string, reviewers: ReadonlyArray<CriticReviewer>) {
   const fs = yield* FileSystem.FileSystem
   const path = yield* Path.Path
@@ -971,7 +933,6 @@ describe("critic sequence seats", () => {
         const fs = yield* FileSystem.FileSystem
         const path = yield* Path.Path
         const run = yield* runSeats("refused", [grokSeat("grok-sandbox-refused"), opusSeat])
-        // the sequence went on: grok exited 1 without a report, opus reported
         expect(run.outcomes).toStrictEqual([
           ["grok-4.7", 1, null],
           ["claude-opus-5.6", 0, "claude-opus-5.6.json"]
@@ -981,13 +942,11 @@ describe("critic sequence seats", () => {
           "/run/example/runtime.sock"
         )
         assertNone(O.flatMap(A.last(run.record.runs), (opus) => opus.unavailable))
-        // loop.json states which seat was missing and why
         expect(run.loop.runs).toEqual(run.record.runs)
         const missing =
           "grok-4.7 (ids G-…) did not run: grok refused to start: its --sandbox strict profile could not resolve the runtime-socket deny path /run/example/runtime.sock on this host."
         expect(run.allFindings).toContain(missing)
         expect(run.summary).toContain(missing)
-        // the summary opus read names the missing seat; nothing points it at a grok report
         const readFileString5 = yield* fs.readFileString(path.join(run.packDir, "prior", "SUMMARY.md"))
         expect(readFileString5).toContain(missing)
         expect(run.opusPrompt).toContain("Review the drawing set.")
@@ -1021,7 +980,6 @@ describe("critic sequence seats", () => {
         const fs = yield* FileSystem.FileSystem
         const path = yield* Path.Path
         const run = yield* runSeats("time-limit", [fableSeat("claude-stuck"), opusSeat])
-        // the stuck seat was stopped and recorded; the sequence went on to opus
         expect(run.outcomes).toStrictEqual([
           ["claude-fable-5.2", CRITIC_TIME_LIMIT_EXIT_CODE, null],
           ["claude-opus-5.6", 0, "claude-opus-5.6.json"]
@@ -1046,9 +1004,7 @@ describe("critic sequence seats", () => {
           "1. claude-fable-5.2: stopped at its time limit, no report (the seat ran past its 5-minute limit and was stopped)"
         )
         expect(run.priorFiles).toStrictEqual(["2-claude-opus-5.6.json"])
-        // a seat that ignores SIGTERM is killed, so stopping it cannot hold the sequence
         assertSome(MutableHashMap.get(spawnedForceKill, `${run.packDir} claude`), "30 seconds")
-        // the stopped seat's log and raw output are written even though it printed nothing
         const readFileString8 = yield* fs.readFileString(path.join(run.loopDir, "claude-fable-5.2.log"))
         expect(readFileString8).toBe("")
         const readFileString9 = yield* fs.readFileString(path.join(run.loopDir, "claude-fable-5.2.raw"))
@@ -1073,18 +1029,15 @@ describe("critic sequence seats", () => {
         )
         expect(fable.findings).toBe(0)
         assertNone(fable.reportSha256)
-        // what the seat printed before it stalled is kept, in order, named as an exited seat's output is
         const readFileString10 = yield* fs.readFileString(path.join(run.loopDir, "claude-fable-5.2.log"))
         expect(readFileString10).toBe(stalledStderr)
         const readFileString11 = yield* fs.readFileString(path.join(run.loopDir, "claude-fable-5.2.raw"))
         expect(readFileString11).toBe(stalledStdout)
-        // what it printed is a whole report with F-01, so only the time limit keeps it out of the loop
         const printed = yield* extractReportText({ route: "claude", text: stalledStdout }).pipe(
           O.getOrThrow,
           decodeCriticReport
         )
         expect(A.map(printed.findings, (found) => found.id)).toStrictEqual(["F-01"])
-        // the report envelope it printed was never decoded: no report file, nothing in prior/, no F-01
         const exists12 = yield* fs.exists(path.join(run.loopDir, "claude-fable-5.2.json"))
         expect(exists12).toBe(false)
         expect(run.priorFiles).toStrictEqual(["2-claude-opus-5.6.json"])
@@ -1098,7 +1051,6 @@ describe("critic sequence seats", () => {
     it.effect(
       "stops a seat at its time limit however late in the sequence its run starts",
       Effect.fnUntraced(function* () {
-        // three seats that each report after four of their five minutes
         const slowSeat = CriticReviewer.make({ ...opusSeat, model: "claude-slow" })
         const run = yield* runSeats("late-limit", [slowSeat, slowSeat, slowSeat, fableSeat("claude-stuck")])
         expect(run.outcomes).toStrictEqual([
@@ -1112,7 +1064,6 @@ describe("critic sequence seats", () => {
           "2-claude-opus-5.6.json",
           "3-claude-opus-5.6.json"
         ])
-        // Measure from this sequence; earlier tests may already have advanced the shared clock.
         const first = O.getOrThrow(A.head(run.record.runs))
         const stuck = O.getOrThrow(A.last(run.record.runs))
         const elapsed =
@@ -1147,19 +1098,14 @@ describe("critic sequence seats", () => {
         expect(run.summary).toContain(missing)
         const readFileString14 = yield* fs.readFileString(path.join(run.packDir, "prior", "SUMMARY.md"))
         expect(readFileString14).toContain(missing)
-        // the raw output stays beside the record for the operator
         const readFileString15 = yield* fs.readFileString(path.join(run.loopDir, "claude-fable-5.2.raw"))
         expect(readFileString15).toContain("max_output_tokens")
-        // every claude seat runs with an output and a thinking cap
         expect(R.keys(run.opusEnv)).toEqual(expect.arrayContaining(R.keys(CRITIC_CLAUDE_LIMITS)))
       })
     )
   })
 })
 
-// A Letter sheet in points: a 100 × 140 mm outline from (50, 60) mm, a dashed broken line inside it, six
-// shading strokes (three parallel 1.5 mm apart, one collinear piece, one far parallel, one horizontal), a
-// stroked label above the top margin, an outlined label, and one text label.
 const syntheticSheet = A.join(
   [
     '<svg xmlns="http://www.w3.org/2000/svg" width="612.000pt" height="792.000pt" viewBox="0 0 612.000 792.000">',
@@ -1178,7 +1124,6 @@ describe("figure measurements", () => {
   it("measures the ink boxes against the 1.84(g) margins, the path layers, the shading, and the labels", () => {
     const figure = figureMeasurements({ figure: 1, view: "front", svgFile: "render/fig-1.svg", svg: syntheticSheet })
     expect([figure.sheetWidthMm, figure.sheetHeightMm]).toStrictEqual([215.9, 279.4])
-    // the view's box: the outline widened by half its 0.35 mm stroke
     assertSome(
       O.map(figure.drawing, (box) => [box.minXMm, box.minYMm, box.maxXMm, box.maxYMm]),
       [49.825, 59.825, 150.175, 200.175]
@@ -1191,7 +1136,6 @@ describe("figure measurements", () => {
       O.map(figure.drawing, (box) => [box.right.distanceMm, box.right.minimumMm]),
       [65.725, 15]
     )
-    // the stroked label sits 20.99 mm from the top edge: inside the 2.5 cm top margin
     assertSome(
       O.map(figure.ink, (box) => [box.top.distanceMm, box.top.minimumMm, box.top.meets]),
       [20.992, 25, false]
@@ -1235,9 +1179,6 @@ describe("figure measurements", () => {
   })
 
   it("pairs the converging hatch strokes of a two-point face and measures their gap across the strokes", () => {
-    // Eleven 40 mm strokes start 2 mm apart at x = 50 mm, all aimed at one vanishing point 200 mm to the right:
-    // each turns about 0.57° from the next, across 0° (a direction wraps at 180°), and half-way along they stand
-    // 1.8 mm apart. A twelfth stroke 8° off the band crosses its last stroke and is no parallel neighbour.
     const strokes = [
       "M141.732 283.465L254.977 289.127",
       "M141.732 289.134L255.028 293.666",
@@ -1307,7 +1248,6 @@ describe("PDF tool output", () => {
       [0, 0, 215.9],
       [10, 20, 208.844]
     ])
-    // a page that lists no CropBox gets its MediaBox
     const mediaOnly = parsePdfInfoBoxes("Page    1 MediaBox:      0.00     0.00   612.00   792.00\n")
     expect(A.map(mediaOnly, (page) => page.cropBox.heightPt)).toStrictEqual([792])
   })

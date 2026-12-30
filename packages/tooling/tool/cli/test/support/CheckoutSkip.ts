@@ -13,7 +13,6 @@ import {
 import { productLeaves } from "@beep/repo-cli-kit/ProductLeaves"
 import { findRepoRoot } from "@beep/repo-utils/Root"
 
-/** The part of a Vitest test context that marks the running test skipped. */
 type Skippable = { readonly skip: (note?: string) => void }
 
 /** The current checkout's packets, workspaces and pruned product leaves, read through the ambient file system. */

@@ -13,7 +13,6 @@ import { it } from "@beep/test-runner"
 
 const sheetSet = Sha256Hex.make("8d5be0c406afacf451f01d2343597810bc62dfee8f0f95bf001bf057bb894029")
 
-// Recorded reply shape: Graph v1.0 message, $select'd fields, text preference.
 const recordedReply = {
   "@odata.etag": 'W/"CQAAABYAAAA"',
   id: "AAMkAGI2",
@@ -31,7 +30,6 @@ const unused = Effect.fnUntraced(function* () {
   return yield* Effect.die("not used by drawings sign")
 })
 
-// Every Graph operation dies except the one `drawings sign` reads.
 const fakeM365 = (getMessageAuthoredText: M365Shape["getMessageAuthoredText"]) =>
   M365.of({
     addMessageAttachment: unused,
@@ -80,7 +78,6 @@ describe("beep drawings sign email", () => {
         const mail = yield* MailReader
         const confirmation = yield* mail.authoredText("AAMkAGI2")
         expect(confirmation.authoredText.length).toBeGreaterThan(0)
-        // addresses are normalised, so a capitalised `from` still matches
         expect(confirmation.from).toBe("attorney@example.com")
         const checked = verifyConfirmation({
           sheetSetSha256: sheetSet,

@@ -25,7 +25,6 @@ const owner = (packageName: string, packagePath: string) =>
 
 const owners = [owner("@beep/repo-cli", "packages/tooling/tool/cli"), owner("@beep/b", "packages/b")]
 
-// #3101 (cbc647e52e8): five goals-only paths that ran repo-cli coverage for 46 minutes.
 const PR_3101 = [
   "goals/alchemy-vault-sync-slice/README.md",
   "goals/alchemy-vault-sync-slice/SPEC.md",
@@ -89,7 +88,6 @@ it.layer(NodeServices.layer, { timeout: "60 seconds" })("goal packet paths in th
         const path = yield* Path.Path
         const inventory = yield* currentCheckoutInventory
         skipWhenCheckoutPruned(ctx, inventory, [workspaceSubject(entry.packageName)])
-        // Canonical, as workspace discovery resolves member containment against the real root.
         const found = yield* findRepoRoot()
         const repoRoot = yield* fs.realPath(found)
         const workspace = yield* workspaceCoverageScopeOwners(repoRoot)

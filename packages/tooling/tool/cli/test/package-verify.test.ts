@@ -44,7 +44,6 @@ const PlatformLayer = Layer.mergeAll(
   BunCrypto.layer,
   FileSystemLayer,
   SpawnerLayer,
-  // `Git` rides beside the platform services: the verify's `HEAD` read takes it from the context (W2).
   Git.layer.pipe(Layer.provide(SpawnerLayer)),
   FsUtilsLive.pipe(Layer.provideMerge(FileSystemLayer))
 )
@@ -146,8 +145,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "5 seconds" })((it) => {
       ])
     })
 
-    // The quick check typechecks against built dependency declarations too; without the closure
-    // build a stale or missing dependency build reported errors hosted Check never sees.
     it("builds upstream check dependencies through Turbo before the package script", () => {
       const plan = packageVerifyStepPlanForTesting(
         "/repo",
@@ -315,7 +312,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "5 seconds" })((it) => {
               const fs = yield* FileSystem.FileSystem
               const path = yield* Path.Path
               yield* seedWorkspaceRepository(tmpDir, { "beep:lint": "true", "beep:check": "true" })
-              // The quick check builds the upstream closure through the workspace's Turbo first.
               const turbo = path.join(tmpDir, "node_modules/.bin/turbo")
               yield* fs.makeDirectory(path.dirname(turbo), { recursive: true })
               yield* fs.writeFileString(turbo, "#!/bin/sh\nexit 0\n")
@@ -521,7 +517,6 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "5 seconds" })((it) => {
 
           expect(error.message).toContain(`Failed to decode ${path.join(packageDir, "package.json")}`)
 
-          // The retired projection required `name`; the lenient read keeps that verdict.
           const argument6 = path.join(packageDir, "package.json")
           const encodedJson5 = yield* encodeJson({ private: true })
           yield* fs.writeFileString(argument6, encodedJson5)

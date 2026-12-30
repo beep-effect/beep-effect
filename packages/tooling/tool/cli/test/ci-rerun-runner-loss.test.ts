@@ -120,7 +120,6 @@ const failedSteps = [step("Set up job", "success"), step("Run verification lane"
 const evidence = (annotations: ReadonlyArray<string>, reruns = 0) => RunnerLossJobEvidence.make({ annotations, reruns })
 const report = (decision: RunnerLossRerunDecision, dryRun = false) =>
   renderRunnerLossRerunSummary(RunnerLossRerunReport.make({ decision, dryRun }))
-// One job of a given attempt; `startedAt` tells a job that ran apart from a copy.
 const attemptJob = (
   id: number,
   name: string,
@@ -444,9 +443,6 @@ describe("runner-loss rerun decision", () => {
   })
 })
 
-// One scripted GitHub answer, keyed as the `gh` call it replaces: a REST read by its
-// `repos/{owner}/{repo}/...` endpoint, the job rerun by `run rerun --job <id>`. Exit 0 answers the output as
-// JSON, exit 1 a refusal (HTTP 403), and a negative exit a request that never reaches GitHub.
 type GhReply = readonly [key: string, exitCode: number, output: string]
 const REPO_PATH = "/repos/beep-effect/beep-effect"
 const RERUN_PATH = /^\/repos\/beep-effect\/beep-effect\/actions\/jobs\/(\d+)\/rerun$/u
@@ -479,7 +475,6 @@ const answer = (replies: ReadonlyArray<GhReply>) => (call: GithubFetchCall) => {
     }
   )
 }
-// The command resolves its own client from `gh auth token` and `GH_REPO`; the direct runs take this one.
 const ghAuthToken = ScriptedSpawner.make((command, args) =>
   A.join([command, ...args], " ") === "gh auth token"
     ? { stdout: "ghs_fixture\n" }
@@ -527,7 +522,6 @@ const jobsEndpoint = (page: number) =>
   `repos/{owner}/{repo}/actions/runs/36763005302/attempts/1/jobs?per_page=30&page=${page}`
 const annotationsEndpoint = (id: number, page = 1) =>
   `repos/{owner}/{repo}/check-runs/${id}/annotations?per_page=100&page=${page}`
-// The REST shapes, built from the fields the decision reads.
 const ownerRepository = (login: unknown) => (login === null ? null : { owner: { login } })
 const runJson = (values: Record<string, unknown> = {}) => {
   const { head_owner, pull_requests, ...fields } = {
@@ -559,7 +553,6 @@ const jobsJson = (totalCount: number, jobs: ReadonlyArray<CiWorkflowJob>) =>
   encodeJson({ total_count: totalCount, jobs })
 const pullJson = (state: string, headSha: string, number = 1338, headRef = "refactor/literal-kit-trim") =>
   encodeJson(pullRest({ number, state, head_sha: headSha, head_ref: headRef, head_owner: "beep-effect" }))
-// Page 1 holds a lost job and a genuine red; page 2 a green job.
 const failedAttemptReplies: ReadonlyArray<GhReply> = [
   [jobsEndpoint(1), 0, jobsJson(3, [restJob(11, "failure", lostSteps), restJob(12, "failure", failedSteps)])],
   [jobsEndpoint(2), 0, jobsJson(3, [restJob(13, "success", [step("Set up job", "success")])])],
@@ -572,7 +565,6 @@ const failedAttemptReplies: ReadonlyArray<GhReply> = [
   ]
 ]
 
-// The suite's runner outputs: only the step-summary test publishes through it.
 const rerunOutputs = ActionOutputs.recording()
 const platform = Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, TestConsole.layer, rerunOutputs.layer)
 const logs = TestConsole.logLines.pipe(Effect.map(A.map(String)), Effect.map(A.join("\n")))
@@ -620,8 +612,6 @@ it.layer(platform, { timeout: "30 seconds" })("ci rerun-runner-loss", (layerIt) 
         "repos/{owner}/{repo}/pulls/1338",
         "run rerun --job 11"
       ])
-      // Parity: the summary appended is exactly the report printed, the bytes the
-      // command wrote to $GITHUB_STEP_SUMMARY before the append moved to `ActionOutputs`.
       const summaries = A.filter(rerunOutputs.entries(), (entry) => entry.member === "summary")
       expect(A.map(summaries, (entry) => entry.value)).toEqual([renderRunnerLossRerunSummary(outcome)])
       const summary = summaries[0]?.value ?? ""
@@ -675,8 +665,6 @@ it.layer(platform, { timeout: "30 seconds" })("ci rerun-runner-loss", (layerIt) 
   layerIt.effect("judges a run only by the pull request whose branch it ran on", () =>
     Effect.gen(function* () {
       const commands = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([])
-      // PR 1338 (branch refactor/literal-kit-trim) advanced; PR 1339 (branch
-      // other/branch) still points at the run's SHA.
       const pulls: ReadonlyArray<GhReply> = [
         ["repos/{owner}/{repo}/pulls/1338", 0, pullJson("open", NEWER_SHA)],
         ["repos/{owner}/{repo}/pulls/1339", 0, pullJson("open", SHA, 1339, "other/branch")]
@@ -820,7 +808,6 @@ it.layer(platform, { timeout: "30 seconds" })("ci rerun-runner-loss", (layerIt) 
       const got9 = yield* Ref.get(commands)
       expect(A.contains(endpoints(got9), "run rerun --job 11")).toBe(true)
       const unreached = yield* rerun(["run rerun --job 11", -1, "fetch failed"]).pipe(Effect.flip)
-      // octokit reports a request that never reached GitHub as status 500.
       expect(unreached.message).toBe("GitHub API rerun of job 11 failed (HTTP 500): fetch failed")
     })
   )
@@ -869,9 +856,6 @@ it.layer(platform, { timeout: "30 seconds" })("ci rerun-runner-loss", (layerIt) 
     })
   )
 
-  // Drives the command through successive attempts of one run. Each attempt
-  // lists its jobs; a job that was not re-run is a copy with the original's
-  // timestamps and blank annotations, exactly as GitHub reports it.
   const evaluate = (
     attempts: ReadonlyArray<ReadonlyArray<CiWorkflowJob>>,
     lostIds: ReadonlyArray<number>,
@@ -2091,8 +2075,6 @@ it.layer(platform, { timeout: "30 seconds" })("ci rerun-runner-loss", (layerIt) 
         O.map(first.rerunJob, (job) => job.id),
         11
       )
-      // Attempt 2 re-ran Build (green); the other two are copies whose
-      // own annotations are blank, so their verdict comes from attempt 1.
       const attempt2 = [
         attemptJob(21, BUILD, 2, "2026-09-30T21:00:00Z", "success"),
         attemptJob(22, COVERAGE, 2, T1),
@@ -2188,10 +2170,6 @@ it.layer(platform, { timeout: "30 seconds" })("ci rerun-runner-loss", (layerIt) 
       expect(errors17).toContain("[ci] GitHub API repos/{owner}/{repo}/actions/runs/1 failed (HTTP 404)")
     })
   )
-  // The workflow runs on `workflow_run`, whose token can write Actions state
-  // for any run. It must stay on a hosted runner, read the triggering run only
-  // through the API, never check out or execute pull-request code, and
-  // receive no secrets.
   layerIt.effect("keeps the workflow on default-branch code with least privilege", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem
@@ -2225,8 +2203,6 @@ it.layer(platform, { timeout: "30 seconds" })("ci rerun-runner-loss", (layerIt) 
         ref: "${{ github.event.repository.default_branch }}",
         "persist-credentials": false
       })
-      // A GitHub-API command needs Bun and a script-free install, not the
-      // monorepo setup (quality audit M15).
       expect(job(["steps", 1, "uses"])).toBe("./.github/actions/setup-bun")
       expect(job(["steps", 2, "run"])).toBe("bun install --frozen-lockfile --ignore-scripts")
       expect(workflow.text).not.toContain("setup-monorepo-ci")
@@ -2249,10 +2225,6 @@ it.layer(platform, { timeout: "30 seconds" })("ci rerun-runner-loss", (layerIt) 
   )
 })
 
-// #1882: the dependency review's live layers run `gh api` through the shared
-// GithubPolicyClient. The scripted gh answers exact argument lists only, so the
-// test proves the argument lists, the raw reply for a failed call, and a spawn
-// failure reported as unknown, without reaching GitHub.
 const REVIEW_SHA = SHA
 const SPAWN_FAILURE_SHA = "d1f3330135e21c9646685097f1d6c8c8b09c77de"
 const reviewRow = {

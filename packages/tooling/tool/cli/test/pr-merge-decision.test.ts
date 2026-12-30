@@ -469,8 +469,6 @@ describe("Gate and its checks", () => {
 })
 
 describe("pr merge shadowed required checks (#3133)", () => {
-  // The recorded #1459 head, each run tagged with the suite it reported into on #3133, plus the
-  // skipped run's two jobs.
   const suiteRuns = (suiteOf: (name: string) => O.Option<number>) => [
     ...A.map(fixtureRuns, (run) => MergeGateCheckRun.make({ ...run, checkSuiteId: suiteOf(run.name) })),
     ...A.map(skippedSuiteChecks, ({ id, name }) =>
@@ -532,7 +530,6 @@ describe("pr merge shadowed required checks (#3133)", () => {
     expect(decide(observed)._tag).toBe("merge")
   })
 
-  // The heavy checks with one conclusion, all reported into `suite`, ids from `firstId`.
   const heavyRuns = (conclusion: string, suite: number, firstId: number) =>
     A.map(SHADOWED_CONTEXTS, (name, index) =>
       MergeGateCheckRun.make({
@@ -545,7 +542,6 @@ describe("pr merge shadowed required checks (#3133)", () => {
     )
 
   it("a newer successful run that re-reports the checks: no hold", () => {
-    // `skipped` is how a re-report (heavy.yml called with `admitted: false`) reports each lane.
     for (const conclusion of ["success", "skipped"]) {
       const observed = shadowRead({
         checkRuns: [...pr3133Runs, ...heavyRuns(conclusion, LIVE_SUITE, 112231400000)],
@@ -556,9 +552,6 @@ describe("pr merge shadowed required checks (#3133)", () => {
     }
   })
 
-  // rerun-runner-loss re-ran the admitted run after a later run reported the heavy checks: the
-  // re-run keeps the older created_at, so its suite stays replaced while its check runs take ids
-  // above the live suite's. The gate judges the live run, as the ruleset does.
   const rerunRead = (live: string, copy: string) =>
     shadowRead({
       checkRuns: [
@@ -581,7 +574,6 @@ describe("pr merge shadowed required checks (#3133)", () => {
     const strict = decide(observed)
     expect(holdReason(strict)).toBe("required-red")
     for (const context of SHADOWED_CONTEXTS) assertInclude(renderMergeGateDecision(strict), context)
-    // Relaxed mode gets the own-red check (green on the merge-base), so it holds: no merge, no bypass.
   })
 
   it("a newer run still going holds as required-pending, not as a remedy to apply", () => {
@@ -623,7 +615,6 @@ describe("pr merge shadowed required checks (#3133)", () => {
     expect(renderMergeGateDecision(decide(observed))).toBe(
       `#${pullFixture.number} HOLD required-red: required red in a replaced check suite: ${hiddenRed}`
     )
-    // A replacing run still going changes nothing: a red copy is red, never pending.
     const running = workflowSuite({ ...skippedSuite, status: "in_progress", conclusion: O.none() })
     const whileRunning = shadowRead({ checkRuns: hiddenRedRuns, workflowSuites: [checkSuite, admittedSuite, running] })
     expect(holdReason(decide(whileRunning))).toBe("required-red")
@@ -638,7 +629,6 @@ describe("pr merge shadowed required checks (#3133)", () => {
       createdAt: DateTime.makeUnsafe("2026-11-12T23:28:10Z"),
       conclusion: O.some("failure")
     })
-    // R1 was re-run after R2, so its green copies carry the highest ids: suite order decides, never id.
     const observed = shadowRead({
       checkRuns: [
         ...pr3133Runs,
@@ -653,14 +643,11 @@ describe("pr merge shadowed required checks (#3133)", () => {
     expect(holdReason(decide(observed))).toBe("required-red")
   })
 
-  // The ruleset reads required contexts only, so an optional check keeps origin/main's view, its
-  // newest run over every suite: a red the admitted run reported stays red after a later skip.
   const buildRed = A.map(pr3133Runs, (run) =>
     run.name === "Heavy / Build" ? MergeGateCheckRun.make({ ...run, conclusion: "failure" }) : run
   )
 
   it("an optional red in the replaced admitted suite holds", () => {
-    // On the #3133 shape itself the shadowed required lanes hold strict mode first.
     expect(holdReason(decide(shadowRead({ checkRuns: buildRed })))).toBe("required-shadowed")
     const checkSuiteLanes = A.map([...SHADOWED_CONTEXTS, "Heavy / Build"], (name, index) =>
       MergeGateCheckRun.make({
@@ -698,12 +685,10 @@ describe("pr merge shadowed required checks (#3133)", () => {
   })
 
   it("orders runs by creation, then run id, per workflow and event", () => {
-    // Same instant: the higher run id is the newer run.
     const tied = workflowSuite({ ...skippedSuite, createdAt: admittedSuite.createdAt })
     expect(
       A.map(hiddenOf(shadowRead({ workflowSuites: [checkSuite, admittedSuite, tied] })), (e) => e.context)
     ).toEqual(SHADOWED_CONTEXTS)
-    // An older run listed last never replaces a newer one, and the Check run never shadows a Heavy Admit suite.
     expect(hiddenOf(shadowRead({ workflowSuites: [skippedSuite, checkSuite, admittedSuite] }))).toHaveLength(3)
   })
 })

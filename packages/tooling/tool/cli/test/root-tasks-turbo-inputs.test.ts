@@ -89,10 +89,6 @@ const taskSummaryEquivalent = S.toEquivalence(TaskSummary)
 const rootTaskEquivalent = S.toEquivalence(RootTask)
 const fixtureArbitrary = Arbitrary.all([Arbitrary.schema(TaskSummary), Arbitrary.schema(RootTask)])
 
-// One direct read per §2.2 row, including expanded Fallow rows. These are independent
-// probes, not strings derived from the input globs whose behavior we are testing.
-// Tracked-file discovery remains fresh until its index state and actual scanner behavior are qualified.
-// Fallow rows retain their existing cache policy except the base-ref-dependent audit.
 const trackedDiscoveryTasks = LiteralKit([
   "docs:links",
   "lint:private-home-paths",
@@ -174,7 +170,6 @@ const expectedOutputs = (name: string): ReadonlyArray<string> => {
   }
   return []
 }
-// One row of the §2.2 contract: script presence, dependency edge, cache flag, env and outputs.
 const expectRootTaskContract = (id: string, task: RootTask, scripts: Readonly<Record<string, string>>): void => {
   const name = rootScriptName(id)
   expect(R.has(directInputs, name), id).toBe(true)
@@ -458,8 +453,6 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
       "keeps .turbo trees out of the typos inputs",
       Effect.fnUntraced(function* () {
         const { root, binary } = yield* fixture()
-        // typos honors `.gitignore` and skips hidden directories, so `.turbo` churn must not
-        // put the uncached task back into the affected set.
         const id = "//#lint:typos"
         const control = "packages/fixture/c3-typos-probe.md"
         const planted = ["packages/fixture/.turbo/x.md", ".turbo/x.md"]
@@ -529,8 +522,6 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
         expect(readmeIds).toEqual(expect.arrayContaining(["//#lint:typos"]))
         const dryRun6 = yield* dryRun(root, binary, A.map(ids, Str.slice(3)), true)
         expect(selectedIds(dryRun6)).toEqual(withDependencies(readmeIds, baseline))
-        // Scope each independent row probe to that row and the whole-tree walkers.
-        // Other production rows intentionally share source/config globs.
         const wholeTreeIds = A.map(
           A.filter(R.toEntries(tasks), ([, task]) => A.contains(task.inputs, "**/*")),
           ([id]) => id
@@ -550,8 +541,6 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
             })
           )
         }
-        // README is an input of the two whole-tree walkers. A non-input edit adds
-        // no selection to that committed baseline; all other requested rows stay absent.
         yield* mutate(
           root,
           nonInput,
@@ -594,7 +583,6 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
         yield* initializeGit(root)
         const ids = R.keys(tasks)
         const baseline = yield* dryRun(root, binary, ids, false)
-        // Non-input bytes are absent from the initial commit, so this creates a new object.
         yield* writeFile(root, nonInput, "untracked object payload\n")
         const candidate = yield* git(root, ["hash-object", "--", nonInput])
         const fs = yield* FileSystem.FileSystem
@@ -603,7 +591,6 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
           `${root}/.git/objects/${Str.slice(0, 2)(candidateHash)}/${Str.slice(2)(candidateHash)}`
         )
         expect(exists10).toBe(false)
-        // Hash a new blob without adding any working-tree input or updating refs.
         const object = yield* git(root, ["hash-object", "-w", "--", nonInput])
         const hash = Str.trim(object.output)
         const exists11 = yield* fs.exists(`${root}/.git/objects/${Str.slice(0, 2)(hash)}/${Str.slice(2)(hash)}`)
@@ -626,10 +613,6 @@ describe("Stage C root task inputs", { concurrent: false }, () => {
   })
 })
 
-// Turbo's strict env mode hides every variable a task does not declare, so a tool under Turbo
-// sees the agent only through the global pass-through list. The list follows the one agent table
-// in @beep/runtime-env, plus `AI_AGENT` (the explicit override), `EDITOR` (the `devin` pattern
-// row; `PATH` always reaches tasks) and `AGENT` (the repo CLI exports it for Bun's quiet mode).
 const GlobalPassThrough = S.Struct({ global: S.Struct({ passThroughEnv: S.Array(S.String) }) })
 const decodeGlobalPassThrough = S.decodeEffect(S.fromJsonString(GlobalPassThrough))
 

@@ -16,14 +16,10 @@ import { QualityTaskStep, collectStepOutput } from "@beep/repo-cli/test/Quality"
 import { it } from "@beep/test-runner"
 import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem"
 
-// The StepExec capture lifecycle suite moved to @beep/repo-cli-kit with the module; this one case
-// drives repo-cli's quality-step collector over the same capture deadline, so it stays here.
-
 const PosInt = S.Int.check(S.isGreaterThan(0, { message: "Expected a positive integer" }))
 
 const encoder = new TextEncoder()
 
-// A child that prints once and never exits until killed; kill() closes its pipe and settles exit 143.
 const makeNeverExitSpawner = Effect.fnUntraced(function* () {
   const closed = yield* Deferred.make<void>()
   const exited = yield* Deferred.make<ChildProcessSpawner.ExitCode>()
@@ -49,8 +45,6 @@ const makeNeverExitSpawner = Effect.fnUntraced(function* () {
     stdout: pipe,
     unref: Effect.succeed(Effect.void)
   })
-  // Own double: a handle that never exits until killed, to drive the capture timeout; `ScriptedSpawner`
-  // completes every script.
   return ChildProcessSpawner.make(() => Effect.succeed(handle))
 })
 

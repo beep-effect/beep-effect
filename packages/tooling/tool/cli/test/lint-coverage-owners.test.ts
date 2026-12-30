@@ -24,9 +24,6 @@ import { A } from "@beep/utils"
 import { expectReportedExit } from "./support/CommandTest.ts"
 import { readerListText, rowOwnerNames, rowOwnerPackagePath, rowReaderPathsOf } from "./support/CoverageOwnerRows.ts"
 
-// `beep lint coverage-owners` runs in Repo Sanity (hosted-setup-tax TURB-01):
-// these cases drive the real command over scoped fixture checkouts.
-
 const gitLayer = Git.layer.pipe(Layer.provide(NodeServices.layer))
 
 const testLayer = Layer.provideMerge(
@@ -59,7 +56,6 @@ const writeFile = Effect.fn("LintCoverageOwnersTest.writeFile")(function* (root:
 const workspacePackage = (name: string): string =>
   `{ "name": "${name}", "version": "0.0.0", "private": true, "scripts": { "coverage": "vitest run --coverage" } }\n`
 
-/** A scoped fixture checkout: a workspace root plus the given package manifests and sources. */
 const writeFixture = Effect.fn("LintCoverageOwnersTest.writeFixture")(function* (
   files: ReadonlyArray<readonly [string, string]>,
   workspaces: boolean
@@ -77,10 +73,6 @@ const writeFixture = Effect.fn("LintCoverageOwnersTest.writeFixture")(function* 
   return root
 })
 
-/**
- * One package per row owner, its test tree reading the owner's reader paths after `edit` adjusts
- * them, so the unedited fixture's scan equals the rows.
- */
 const rowOwnerFiles = (
   edit: (packageName: string, readerPaths: ReadonlyArray<string>) => ReadonlyArray<string> = (_, readerPaths) =>
     readerPaths
@@ -103,7 +95,6 @@ const enterDirectory = (directory: string) =>
     (previous) => Effect.sync(() => process.chdir(previous))
   )
 
-/** Error lines this run printed, after the lines earlier cases left in the shared TestConsole. */
 const runAndCollectErrors = Effect.fn("LintCoverageOwnersTest.runAndCollectErrors")(function* (root: string) {
   const priorErrorLines = yield* TestConsole.errorLines
   const before = A.length(priorErrorLines)

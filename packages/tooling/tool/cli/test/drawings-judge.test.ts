@@ -66,7 +66,6 @@ describe("beep drawings judge-ingest", () => {
         expect(result.requiredCount).toBe(1)
         const exists2 = yield* fs.exists(path.join(dir, "inventory.json"))
         expect(exists2).toBe(true)
-        // a bare JSON reply is accepted too
         const toJson3 = yield* toJson(inventory("view-agreement", "sheets/fig-1.png"))
         const bare = yield* ingest(dir, toJson3)
         expect(bare.findings[0]?.lens).toBe("view-agreement")

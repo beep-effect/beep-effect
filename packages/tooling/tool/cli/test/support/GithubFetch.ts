@@ -71,7 +71,6 @@ const responseOf = (url: URL, answered: unknown): Response => {
               headers: { "content-type": "application/json" }
             }
           )
-  // A network response carries its URL; octokit's paginator reads it back.
   return Object.defineProperty(response, "url", { value: url.href })
 }
 
@@ -92,7 +91,6 @@ export const githubFetch = (respond: (call: GithubFetchCall) => unknown) => {
       ? Promise.reject(new TypeError(answered[UnreachableTag]))
       : Promise.resolve(responseOf(call.url, answered))
   }
-  // Bun's `fetch` type also carries `preconnect`; the transport never calls it.
   const fetch: typeof globalThis.fetch = Object.assign(answer, { preconnect: () => undefined })
   return { calls, fetch }
 }

@@ -64,9 +64,6 @@ const runsShadcn = (step: QualityTaskStep): boolean => A.contains(step.args, SHA
 
 type HostedOwner = { readonly owner: string; readonly event: string }
 
-// Every place a hosted job could run a check: a check.yml job's CiLane body
-// (per event shape) where a step satisfies `runs`, or a literal `run:` script
-// containing `scriptNeedle`.
 const checkWorkflowOwners = (
   workflow: unknown,
   runs: (step: QualityTaskStep) => boolean,
@@ -105,7 +102,6 @@ const turboTaskNames = (step: QualityTaskStep): ReadonlyArray<string> =>
 const shadcnInLintPolicy = (step: QualityTaskStep): boolean =>
   A.contains(turboTaskNames(step), SHADCN_TASK) || runsShadcn(step)
 
-// The hosted Lint Policy plan in both scopes: full (no targets) and changed.
 const lintPolicyOwners = (
   runs: (step: QualityTaskStep) => boolean,
   requiredContexts: ReadonlyArray<string> = []
@@ -162,8 +158,6 @@ describe("one hosted lint:shadcn owner (PERIH-02)", () => {
     expect(A.some(scripts, Str.includes("shadcn-lint"))).toBe(false)
   })
 
-  // A separate check.yml step that fails before "Run verification lane" skips
-  // the whole lane body. Workflow policy therefore runs inside the body.
   it("runs workflow policy inside the Repo Sanity body, ahead of the shadcn step", () => {
     const workflow = readCheckWorkflow()
     const steps = yamlAt(workflow, ["jobs", "verify", "steps"])
@@ -237,9 +231,6 @@ describe("one hosted home path law owner", () => {
 
 const testLayer = Layer.mergeAll(NodeTestLayer, TestConsole.layer)
 
-// `beep ci lane repo-sanity` hands its planned body to runCiLaneSteps. Replay
-// the real body's labels through that runner with every step before `label`
-// red, and prove the `label` step still ran and the run collected every earlier red.
 const replayWithEarlierReds = Effect.fn("RepoSanityOwnersTest.replayWithEarlierReds")(function* (label: string) {
   const fs = yield* FileSystem.FileSystem
   const path = yield* Path.Path
@@ -252,7 +243,6 @@ const replayWithEarlierReds = Effect.fn("RepoSanityOwnersTest.replayWithEarlierR
     QualityTaskStep.make({
       label: step.label,
       command: "bun",
-      // Each step runs in `dir`, so the marker is written by relative path.
       args: ["-e", index === targetIndex ? `await Bun.write("${MARKER_FILE}", "yes")` : "process.exit(3)"],
       cwd: dir
     })
@@ -260,7 +250,6 @@ const replayWithEarlierReds = Effect.fn("RepoSanityOwnersTest.replayWithEarlierR
   const exit = yield* Effect.exit(runCiLaneSteps("repo-sanity", replay))
   const targetRan = yield* fs.exists(marker)
   expect(targetRan).toBe(true)
-  // A success leaves no failure, which the guard below rejects.
   const failure = exit.pipe(Exit.match({ onSuccess: () => undefined, onFailure: Cause.squash }))
   assertTrue(isQualityTaskGroupFailed(failure))
   expect(A.map(failure.failures, (step) => step.label)).toEqual(A.map(A.take(body, targetIndex), (step) => step.label))

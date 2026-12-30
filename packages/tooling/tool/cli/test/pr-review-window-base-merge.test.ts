@@ -52,9 +52,6 @@ import { recordedGithub, restPullRequest } from "./support/YeetGithub.ts"
 const noOverride = Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown({}))
 const millis = (iso: string) => DateTime.toEpochMillis(DateTime.makeUnsafe(iso))
 
-// --- The proof, replayed from recorded git output -----------------------------------------------
-
-// Every recorded commit local, so nothing is fetched.
 const local = (replay: BaseMergeReplay = recordedReplay) => replayClassifier(replayCheckout({ replay }))
 
 const classifyOn = (classifier: Layer.Layer<YeetHeadMoveClassifier>, before: string, after: string, base: string) =>
@@ -208,10 +205,7 @@ describe("base-merge proof replay", () => {
   )
 })
 
-// --- The window, replayed from recorded GitHub reads -------------------------------------------
-
 const PR = 77
-// Ready at 09:50; the pull request head B pushed at 10:05; the base merged in at 10:20.
 const READY_AT = "2026-11-13T09:50:00Z"
 const ROOT_PUSHED_AT = "2026-11-13T10:05:00Z"
 const MERGE_PUSHED_AT = "2026-11-13T10:20:00Z"
@@ -219,17 +213,12 @@ const MERGE_PUSHED_AT = "2026-11-13T10:20:00Z"
 interface WindowScene {
   readonly activity?: GithubAnswer
   readonly base: string
-  // Commits the timeline lists as pushed, with their parents.
   readonly commits?: ReadonlyArray<readonly [string, ReadonlyArray<string>]>
-  // Earlier force pushes the timeline records, with each one's commit and instant.
   readonly earlierForcePushes?: ReadonlyArray<readonly [string, string]>
   readonly forcePushed?: boolean
   readonly head: string
-  // Commits whose first check suite is the root push; every other commit's is the merge push.
   readonly roots?: ReadonlyArray<string>
-  // GitHub has no check suite for the root commit (its suites expired or were never created).
   readonly rootUnsuited?: boolean
-  // Commits whose first check suite has its own instant.
   readonly suites?: ReadonlyArray<readonly [string, string]>
 }
 
@@ -240,7 +229,6 @@ const pushRow = (before: string, after: string, timestamp: string) => ({
   timestamp
 })
 
-// The branch was created at B, so a walk that wrongly carried past B would still find a root row.
 const sceneActivity = (scene: WindowScene): GithubAnswer =>
   scene.activity ?? {
     body: [
@@ -265,7 +253,6 @@ const sceneRoutes = (scene: WindowScene): Readonly<Record<string, GithubAnswer>>
   [`{repo}/issues/${PR}/timeline`]: {
     body: [
       { event: "ready_for_review", created_at: READY_AT },
-      // A committed event without its parents never decides the probe.
       { event: "committed", sha: sha.O },
       ...A.map(scene.commits ?? [], ([commit, parents]) => ({
         event: "committed",
@@ -412,8 +399,6 @@ describe("base-merge window replay", () => {
     Effect.gen(function* () {
       const cascaded = "bbbbbbbbbb000000000000000000000000000000"
       const cascadedAt = "2026-11-13T10:12:00Z"
-      // The rewrite proof would carry the cascade (unchanged, committed at its activity instant), and
-      // the base-merge proof carries the merge on top; the merge walk never asks for the rewrite proof.
       const classifier = Layer.succeed(YeetHeadMoveClassifier, {
         committerInstant: Effect.fn("WindowTest.cascadeInstant")((_sha: string) =>
           Effect.succeedSome(DateTime.makeUnsafe(cascadedAt))
@@ -529,7 +514,6 @@ describe("base-merge fetch cost", () => {
   )
 })
 
-// One base merge `head` of `base` onto a branch created at `root`, read at 10:27.
 const readMergeOf = (replay: BaseMergeReplay, root: string, head: string, base: string) =>
   readScene(
     {

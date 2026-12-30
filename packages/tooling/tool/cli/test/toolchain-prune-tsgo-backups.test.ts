@@ -83,10 +83,8 @@ it.layer(NodeServices.layer, { timeout: "60 seconds" })("beep version-sync --pru
         path.join(root, "node_modules", "@tsrs", "linux-x64")
       ]
       yield* Effect.forEach(directories, seedBackupDirectory, { concurrency: 1, discard: true })
-      // A 3 MiB rotation proves the reclaimed size is reported in rounded MB.
       yield* fs.writeFile(path.join(directories[0] ?? root, "tsc.original.7"), new Uint8Array(3 * 1024 * 1024))
       yield* pruneTsgoBackups(root)
-      // CI runners also route effect-vitest lifecycle events through the test console.
       const reported = yield* Effect.map(
         TestConsole.logLines,
         A.filter((line) => P.isString(line) && Str.startsWith("[prune-tsgo-backups]")(line))

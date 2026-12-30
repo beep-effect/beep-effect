@@ -125,8 +125,6 @@ describe.skipIf(currentHostPlatform !== "linux")("R2 fleet enrollment", () => {
 const runR2 = Command.runWith(cacheR2Command, { version: "0.0.0" })
 const consoleLines = Effect.map(TestConsole.logLines, flow(A.filter(P.isString), A.join("\n")))
 
-// Git reads of the fleet: the orphan clone's origin read fails, the local clone has no origin,
-// and the canonical clone lists itself as its one worktree.
 const fleetGit = (clones: { readonly main: string; readonly orphan: string }) =>
   Git.makeTest({
     remoteUrl: (cwd) =>

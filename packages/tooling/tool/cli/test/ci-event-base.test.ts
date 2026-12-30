@@ -28,10 +28,6 @@ import { runRepoCommandCapture } from "@beep/repo-cli/test/RepoRun"
 
 import { NodeCommandTestLayer } from "./support/CommandTest.ts"
 
-// Pull-request runs diff against the checked-out merge commit's first parent,
-// not pull_request.base.sha: PR #3228's run 43386625727 planned all 24 Test
-// Unit shards from two main commits its stale base.sha counted as its own.
-
 type FactFields = Parameters<typeof CiEventBaseFacts.make>[0]
 
 const pullRequestFacts = (overrides: Partial<FactFields> = {}) =>
@@ -170,9 +166,6 @@ const withEnvironment = (env: Record<string, string>) =>
     ConfigProvider.fromUnknown({ BEEP_COVERAGE_RUN_ID: "1", BEEP_COVERAGE_RUN_ATTEMPT: "1", ...env })
   )
 
-// A workspace with two coverage owners. Main changes a global coverage input
-// while a pull request edits @beep/foo and merges that main; main then moves
-// on before GitHub merges the pull request: the shape of PR #3228.
 const fixture = Effect.fn("CiEventBaseTest.fixture")(function* () {
   const fs = yield* FileSystem.FileSystem
   const path = yield* Path.Path
@@ -196,7 +189,6 @@ const fixture = Effect.fn("CiEventBaseTest.fixture")(function* () {
     yield* git("commit", "--quiet", "--no-verify", "-m", `edit ${file}`)
     return yield* git("rev-parse", "HEAD")
   })
-  // GitHub's refs/pull/N/merge: the base commit merged with the pull request head.
   const mergeRef = Effect.fn("CiEventBaseTest.mergeRef")(function* (base: string, head: string) {
     yield* git("switch", "--quiet", "--detach", base)
     yield* git("merge", "--quiet", "--no-ff", "--no-edit", head)
@@ -308,8 +300,6 @@ it.layer(LiveLayer, { timeout: "120 seconds" })("event base over a real merge ch
 
       const resolved = yield* plannedOwners(root, base.sha)
       expect(resolved).toEqual({ scoped: true, owners: ["@beep/foo"], baseSha: m2 })
-      // The event base counts main's own commits as the pull request's: the
-      // check.yml edit forces the full fallback, as on run 43386625727.
       const stale = yield* plannedOwners(root, m0)
       expect(stale).toEqual({ scoped: false, owners: ["@beep/bar", "@beep/foo"], baseSha: m0 })
     })
@@ -333,7 +323,6 @@ it.layer(LiveLayer, { timeout: "120 seconds" })("event base over a real merge ch
       const { root, git, m0, m2, head, merge } = yield* fixture()
       const env = withEnvironment(pullRequestEnvironment(merge, m0, head))
       const first = yield* resolveCiEventBaseAt(root).pipe(env)
-      // A re-run keeps GITHUB_SHA and the payload; main and origin/main move on.
       const moved = yield* git("commit-tree", `${m2}^{tree}`, "-p", m2, "-m", "main moves")
       yield* git("update-ref", "refs/heads/main", moved)
       yield* git("update-ref", "refs/remotes/origin/main", moved)
@@ -346,7 +335,6 @@ it.layer(LiveLayer, { timeout: "120 seconds" })("event base over a real merge ch
   it.effect("falls back to pull_request.base.sha off the merge commit", () =>
     Effect.gen(function* () {
       const { root, git, m0, m1, head, merge } = yield* fixture()
-      // The pull request head is itself a merge of main, so it has two parents too.
       yield* git("switch", "--quiet", "--detach", head)
       const facts = yield* readCiEventBaseFacts(root).pipe(withEnvironment(pullRequestEnvironment(merge, m0, head)))
       expect(facts.checkoutParents).toHaveLength(2)
@@ -356,7 +344,6 @@ it.layer(LiveLayer, { timeout: "120 seconds" })("event base over a real merge ch
         offMerge,
         CiEventBasePullRequestBase.make({ sha: m0, gap: `HEAD ${head} is not GITHUB_SHA ${merge}` })
       )
-      // Even named as GITHUB_SHA, its second parent is main's commit, not the head.
       const named = yield* resolveCiEventBaseAt(root).pipe(withEnvironment(pullRequestEnvironment(head, m0, head)))
       deepStrictEqual(
         named,

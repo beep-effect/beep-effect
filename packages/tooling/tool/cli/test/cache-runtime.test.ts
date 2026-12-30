@@ -349,7 +349,6 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer), { timeout: "30 se
         yield* fs.writeFileString(path.join(clone, candidateName), "export const sample = false;\n")
         const contentOnlyChange = yield* collectCacheTrackedTestMembership(clone)
         expect(contentOnlyChange).toBe(trackedMembership)
-        // Align the newly staged fixture with its working-tree contents first.
         yield* git(["add", "--", candidateName])
         yield* git(["rm", "--cached", "--", candidateName])
         const removedMembership = yield* collectCacheTrackedTestMembership(clone)
@@ -411,7 +410,6 @@ const runtimeNode = CacheCensusNode.make({
   inputCount: S.Natural.make(0),
   inputsDigest: runtimeDigest
 })
-// `Git` over the mocked spawner: the runtime readers take it from the context (W7b, SPEC D-19).
 const runtimeLayer = Layer.provideMerge(Git.layer, FsUtilsLive).pipe(
   Layer.provideMerge(
     Layer.mergeAll(

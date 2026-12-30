@@ -31,7 +31,6 @@ import { it } from "@beep/test-runner"
 import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem"
 import { A, O, P } from "@beep/utils"
 
-// Rendering help reads no file and spawns nothing, so the CLI environment is hermetic.
 const HelpRenderLayer = Layer.mergeAll(
   MemoryFileSystem.layer,
   Path.layer,
@@ -55,7 +54,6 @@ const HelpRenderLayer = Layer.mergeAll(
 
 const realGroups = A.flatMap(rootCommand.subcommands, ({ commands }) => commands)
 
-// The fields `effect/cli` reads from a subcommand when rendering its parent's help and suggestions.
 const helpFields = (command: {
   readonly name: string
   readonly description?: string | undefined
@@ -70,7 +68,6 @@ const helpFields = (command: {
   unlisted: command.unlisted === true
 })
 
-// Run a root with argv and return everything it logged, so two roots can be compared byte for byte.
 const renderedOutput = Effect.fnUntraced(function* <Name extends string>(
   root: Command.Command<Name, {}, {}, never, never>,
   argv: ReadonlyArray<string>
@@ -92,7 +89,6 @@ const realRoot = rootCommand
 const GLOBAL_FLAG_NAMES = ["--help", "--version", "--wizard", "--completions", "--log-level"]
 const GLOBAL_FLAGS_POINTER = `Run '${ROOT_COMMAND_NAME} --help' for global flags`
 
-// Every command path below the root, depth first, each as the argv tokens that name it.
 const commandPaths = (command: Command.Command.Any): ReadonlyArray<ReadonlyArray<string>> =>
   A.flatMap(command.subcommands, ({ commands }) =>
     A.flatMap(commands, (child) => A.prepend(A.map(commandPaths(child), A.prepend(child.name)), [child.name]))
@@ -147,7 +143,6 @@ it.layer(HelpRenderLayer, { timeout: "30 seconds" })((it) => {
       }).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
     )
 
-    // P61: the flag used to land on the group's help index and exit 0, a false green.
     it.effect("fails `beep lint --log-level=debug` through the lazy root and points to `bun run lint`", () =>
       Effect.gen(function* () {
         const argv = ["lint", "--log-level=debug"]
@@ -163,8 +158,6 @@ it.layer(HelpRenderLayer, { timeout: "30 seconds" })((it) => {
   })
 })
 
-// AC5 (gate-output-switch-on): under the formatter `bin-main` builds, only the root lists the built-in
-// global flags; every other command in the tree prints one pointer line to it instead.
 it.layer(Layer.provideMerge(rootHelpFormatterLayer, HelpRenderLayer), { timeout: "60 seconds" })((it) => {
   describe("repo CLI help formatter", () => {
     it.effect("lists global flags on root help only, with one pointer line on every other command", () =>
@@ -252,7 +245,6 @@ describe("argv-first dispatch target", () => {
     expect(resolveDispatchTarget(["build"])).toStrictEqual(qualityTask)
     expect(resolveDispatchTarget(["lint", "--fix"])).toStrictEqual(qualityTask)
     expect(resolveDispatchTarget(["lint", "laws"])).toStrictEqual(group("lint"))
-    // A root flag sends bare `lint` to the group, whose handler exits 1 with a pointer to `bun run lint`.
     expect(resolveDispatchTarget(["lint", "--log-level=debug"])).toStrictEqual(group("lint"))
     expect(resolveDispatchTarget(["--log-level", "debug", "lint"])).toStrictEqual(group("lint"))
     expect(resolveDispatchTarget(["check", "--help"])).toStrictEqual(root)

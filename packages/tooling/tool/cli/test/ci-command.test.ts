@@ -26,7 +26,6 @@ import { FsUtilsLive } from "@beep/repo-utils"
 import { provideScopedLayer } from "@beep/test-runner"
 import { A } from "@beep/utils"
 
-// `Git` rides beside the platform services: repo-cli's typed git readers take it from the context (W1a).
 const gitLayer = Git.layer.pipe(Layer.provide(NodeServices.layer))
 
 const TestLayer = Layer.provideMerge(
@@ -44,8 +43,6 @@ const decodeLaneInventory = S.decodeUnknownEffect(S.fromJsonString(S.Array(CiLan
 const encodeJson = flow(S.encodeUnknownResult(S.fromJsonString(S.Unknown)), Result.getOrThrow)
 const isString = (value: unknown): value is string => typeof value === "string"
 
-// Hosted runners export `GITHUB_STEP_SUMMARY` to every process, test workers included; the
-// off-runner branch is a configuration under test, never the host's ambient environment.
 const offRunner = Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown({}))
 
 const withTempRepo = <A, E, R>(use: (root: string) => Effect.Effect<A, E, R>) =>
@@ -215,11 +212,8 @@ describe("CI commands", () => {
           expect(output).toContain("## Turbo Summary")
           expect(output).toContain("Attempted tasks: 1")
           expect(output).toContain("`@beep/repo-cli#test`")
-          // Off a runner the summary is printed, never published.
           expect(recording.entries()).toEqual([])
 
-          // On a runner it is appended after what the file already holds, the
-          // bytes the old read-then-write produced: `${previous}${rendered}`.
           const stepSummary = path.join(root, "step-summary.md")
           yield* fs.writeFileString(stepSummary, "prior\n")
           const onRunner = Effect.provideService(

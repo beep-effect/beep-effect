@@ -11,11 +11,9 @@ import { ts } from "ts-morph"
 
 import { it } from "@beep/test-runner"
 
-// Process-wide state a suite can leak into the next file of a shared (`isolate: false`) worker.
 const leakPatterns = [
   /process\.chdir\(/,
   /\b(?:temporaryWorkingDirectory|withTempWorkingDirectory)\b/,
-  // Any reassignment, anywhere on a line; `exitCode` only appears in child-process scripts.
   /(?<![\w$.])process\.(?!exitCode\b)[A-Za-z_$][\w$]*\s*=(?!=)/,
   /(?<![\w$.])globalThis\.[A-Za-z_$][\w$]*\s*=(?!=)/,
   /\bObject\.defineProperty\(\s*(?:process|globalThis)\b/,
@@ -116,7 +114,6 @@ it.each([
 it.layer(NodeServices.layer)("repo-cli vitest isolation census", (it) => {
   it.effect("keeps exactly the state-leaking suites in the isolated project", () =>
     Effect.gen(function* () {
-      // The census reads this checkout's real test sources.
       const fs = yield* FileSystem.FileSystem
       const path = yield* Path.Path
       const fromFileUrl2 = yield* path.fromFileUrl(new URL("..", import.meta.url))

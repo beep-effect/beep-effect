@@ -60,8 +60,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("scanProcessAttachments"
       yield* fs.symlink(real, link)
       yield* fs.writeFileString(path.join(real, "held.log"), "")
 
-      // The kernel resolves /proc link targets fully, so scanning through the symlink
-      // must still see a descriptor opened under the real directory.
       const whileOpen = yield* Effect.scoped(
         Effect.gen(function* () {
           yield* fs.open(path.join(real, "held.log"), { flag: "r" })
@@ -95,7 +93,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("scanProcessAttachments"
       const watched = path.join(root, "watched")
       yield* fs.makeDirectory(watched)
       const resolved = yield* fs.realPath(watched)
-      // The watcher stands outside the tree, so its watch is its only hold on it.
       const watcher = yield* spawnInotifyWatcher(watched, root)
       const ofWatcher = (scan: O.Option<ReadonlyArray<ProcessAttachment>>) =>
         A.filter(O.getOrThrow(scan), (attachment) => attachment.pid === watcher.pid)
@@ -107,7 +104,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("scanProcessAttachments"
       const handles = yield* scanProcessAttachments({ directory: watched, kinds: ProcessHandleKind.literals })
       expect(ofWatcher(handles)).toEqual([])
 
-      // The table finds the same identity in the watcher's fdinfo, and only that one.
       const inotifyWatchTarget3 = yield* inotifyWatchTarget(watched)
       const target = O.getOrThrow(inotifyWatchTarget3)
       const watching4 = yield* procProcessTable.watching(watcher.pid, target)
@@ -146,8 +142,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("scanProcessAttachments"
       const scan8 = yield* scan
       expect(A.map(O.getOrThrow(scan8), (attachment) => [attachment.pid, attachment.kind])).toEqual([[200, "watch"]])
 
-      // Without mountinfo the directory has no inotify identity: watchers go
-      // unnamed, and the scan still completes rather than withholding its result.
       const blind = FileSystem.makeNoop({
         ...fs,
         readFileString: (target, encoding) =>
@@ -180,14 +174,12 @@ describe("superblockDeviceOf", () => {
     expect(superblockDeviceOf(mountinfo, "/var/lib")).toEqual(O.some(36n))
     expect(superblockDeviceOf(mountinfo, "/home/me/database")).toEqual(O.some(33n))
     expect(superblockDeviceOf(mountinfo, "/home/me/data/set")).toEqual(O.some(56n))
-    // A deeper mount listed before a shallower one still wins.
     const deeperFirst =
       "60 58 252:1 / /home/me/data rw - ext4 /dev/mapper/data rw\n58 23 0:33 /@home /home rw - btrfs x rw\n"
     expect(superblockDeviceOf("/home/me/data/set")(deeperFirst)).toEqual(O.some(0xfc00001n))
   })
 
   it("encodes the device as the kernel dev_t an fdinfo line prints and unescapes mount points", () => {
-    // 252:1 is 0xfc00001: the major sits above the 20 minor bits.
     expect(superblockDeviceOf(A.join(A.take(Str.split(mountinfo, "\n"), 3), "\n"), "/home/me/data")).toEqual(
       O.some(0xfc00001n)
     )
@@ -216,7 +208,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("ancestryPidsOf", (it) =
 
   it.effect("names only the pid it started from when that process is gone", () =>
     Effect.gen(function* () {
-      // Pids are bounded by pid_max, so this one cannot be running.
       const ancestry = yield* ancestryPidsOf(2 ** 31)
       expect(HashSet.size(ancestry)).toBe(1)
       expect(HashSet.has(ancestry, 2 ** 31)).toBe(true)
@@ -224,14 +215,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("ancestryPidsOf", (it) =
   )
 })
 
-// A child started with extra exported variables, the way a harness starts its
-// tool shells; the parent's own environment is kept so `sleep` still resolves.
-// `ChildProcess.make` returns while the child is still inside `execve`. The
-// kernel installs the new address space and renames the task (`comm` reads
-// `sleep`) before the ELF loader records where the environment lives, and
-// until it does `/proc/<pid>/environ` reads empty. A `comm` wait therefore
-// proves nothing about the environment: wait until every exported variable is
-// readable, and fail by name when that never happens.
 const SLEEPER_EXEC_LIMIT = "10 seconds"
 
 const spawnSleeperWith = Effect.fnUntraced(function* (env: Record<string, string>) {
@@ -256,7 +239,6 @@ const spawnSleeperWith = Effect.fnUntraced(function* (env: Record<string, string
     })
   )
   if (!carriesExports(environ)) {
-    // Names only: the environment itself may hold credentials.
     return yield* Effect.die(
       `sleep (pid ${child.pid}) did not expose ${A.join(R.keys(env), ", ")} in /proc/${child.pid}/environ within ${SLEEPER_EXEC_LIMIT} of its spawn; the last read was ${Str.isEmpty(environ) ? "empty" : "missing them"}`
     )
@@ -300,26 +282,19 @@ it.layer(NodeServices.layer, { timeout: "30 seconds", excludeTestServices: true 
   it.effect("proves the session from the marker its child carries and refuses every other claim", () =>
     Effect.gen(function* () {
       const marker = "CLAUDE_PID"
-      // This process plays the harness: it exported its own pid to the child.
       const marked = yield* spawnSleeperWith({ [marker]: String(process.pid) })
       const sessionRootOf15 = yield* sessionRootOf(marked.pid, { name: marker, pid: process.pid })
       expect(sessionRootOf15).toEqual(O.some(process.pid))
-      // init is on every chain, but nothing on this path was started by it
-      // with CLAUDE_PID=1; a universal ancestor must never become the session.
       const sessionRootOf16 = yield* sessionRootOf(marked.pid, { name: marker, pid: 1 })
       expect(sessionRootOf16).toEqual(O.none())
-      // An ancestor that never exported the marker: this process's parent.
       const sessionRootOf17 = yield* sessionRootOf(marked.pid, { name: marker, pid: process.ppid })
       expect(sessionRootOf17).toEqual(O.none())
-      // The invoker itself has no child on the path to vouch for it.
       const sessionRootOf18 = yield* sessionRootOf(marked.pid, { name: marker, pid: marked.pid })
       expect(sessionRootOf18).toEqual(O.none())
-      // A pid that is not on the chain at all.
       const sessionRootOf19 = yield* sessionRootOf(marked.pid, { name: marker, pid: 2 ** 31 })
       expect(sessionRootOf19).toEqual(O.none())
       yield* Effect.ignore(marked.kill())
 
-      // A child started with a forged value proves neither init nor this process.
       const forged = yield* spawnSleeperWith({ [marker]: "1" })
       const sessionRootOf20 = yield* sessionRootOf(forged.pid, { name: marker, pid: 1 })
       expect(sessionRootOf20).toEqual(O.none())

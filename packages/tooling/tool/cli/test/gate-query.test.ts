@@ -14,9 +14,6 @@ import * as Str from "effect/String"
 import * as Command from "effect/cli/Command"
 import * as TestConsole from "effect/testing/TestConsole"
 
-// `beep gate show` and `beep gate item` against a throwaway repository: which
-// record a query reads, what it prints, and the AC-L9 check that every pointer
-// line of every console cell resolves in the repo CLI's real command tree.
 import { FoldResult } from "@beep/gate-report/CauseFold"
 import { CellContext, ConsoleInput, dispatchTable } from "@beep/gate-report/Dispatch"
 import { GateRecord } from "@beep/gate-report/GateRecord"
@@ -97,7 +94,6 @@ const report = (subject: string, runId: string) =>
     totals: Totals.make({ collected: 3, passed: 1, failed: 1, skipped: 1 })
   })
 
-// A repository root with one package record and two root runs of `test`.
 const queryRepo = Effect.fn("GateQueryTest.queryRepo")(function* () {
   const fs = yield* FileSystem.FileSystem
   const path = yield* Path.Path
@@ -123,7 +119,6 @@ const queryRepo = Effect.fn("GateQueryTest.queryRepo")(function* () {
   return { repoRoot, packageRoot }
 })
 
-// Pin the working directory a query resolves against for the rest of the test.
 const pinCwd = (dir: string) =>
   Effect.acquireRelease(
     Effect.sync(() => {
@@ -240,7 +235,6 @@ describe("gate queries", { concurrent: false }, () => {
   })
 })
 
-// A warned item carries no failure kind: its listing shows the outcome alone.
 describe("run view lines", () => {
   it("lists a warned item by its outcome, after the failing one", () => {
     const warned = Item.make({
@@ -269,9 +263,6 @@ describe("run view lines", () => {
   })
 })
 
-// AC-L9: render every cell of the dispatch table for both gates, with the
-// pointers pinned to a package record and to a root run, and resolve every
-// command of every pointer line in the repo CLI's real command tree.
 const GATES = ContractGate.literals
 
 const targetsOf = (gate: ContractGate) => [
@@ -319,8 +310,6 @@ const childNamed = (command: AnyCommand, name: string): O.Option<AnyCommand> =>
     (child) => child.name === name
   )
 
-// Walk the words down the tree while they name subcommands; the leaf command
-// takes the rest (the gate, a selector, `--dir` or `--run`) as its input.
 const resolveWords = (words: ReadonlyArray<string>): O.Option<AnyCommand> =>
   A.reduce(words, O.some<AnyCommand>(rootCommand), (current, word) =>
     O.flatMap(current, (command) =>
@@ -372,8 +361,6 @@ describe("AC-L9 against the real command tree", () => {
   })
 })
 
-// The next step works as printed: render a stored record's console, take the
-// pointer line it printed, run that exact query, and get that record back.
 const pointerOf = (text: string): ReadonlyArray<string> =>
   pipe(
     A.findFirst(Str.split(text, "\n"), Str.startsWith("next: bun run beep gate ")),

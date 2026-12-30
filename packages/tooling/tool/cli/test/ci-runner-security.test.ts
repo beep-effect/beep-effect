@@ -50,7 +50,6 @@ const SETUP_MONOREPO_ACTION = "./.github/actions/setup-monorepo-ci"
 const LANE_GATED = "steps.lane-gate.outputs.should_run == 'true'"
 const LANE_SKIPPED = "steps.lane-gate.outputs.should_run != 'true'"
 type TierOneGates = { readonly setup: string; readonly skip: string }
-// Repo Sanity also sets up, and reports no skip, on its documentation path.
 const TIER_ONE_GATES: Readonly<Record<string, TierOneGates>> = {
   verify: {
     setup: `${LANE_GATED} || steps.lane-gate.outputs.docs_path == 'true'`,
@@ -62,18 +61,10 @@ const tierOneGates = (jobId: string): TierOneGates =>
 const laneRow = (lane: CiRelevanceLane): string =>
   O.getOrElse(O.fromUndefinedOr(ciOperationalPatterns.lanes?.[lane]), () => "")
 
-// Explicit secret inputs of setup-monorepo-ci: the Turbo tokens plus the
-// application secret block packages/tooling/tool/cli/src/commands/Ci/CiOperational.service.ts allowlists. The script,
-// the action's inputs, and every calling job carry the same names; the
-// credential-policy assertions pin the three copies together.
 const TURBO_SECRET_INPUTS: ReadonlyArray<readonly [string, string]> = [
   ["turbo-token", "TURBO_TOKEN"],
   ["turbo-read-token", "TURBO_READ_TOKEN"]
 ]
-// The policy slots above are what the action and the script name; the calling
-// jobs fill the two Turbo slots from the Worker cache's own secrets
-// (@beep/infra-turbo-cache, turbo-cache stage 2), which stand beside the
-// retired names until P6 removes them.
 const TURBO_CALLER_SECRETS: Readonly<Record<string, string>> = {
   TURBO_TOKEN: "TURBO_CACHE_WRITE_TOKEN",
   TURBO_READ_TOKEN: "TURBO_CACHE_READ_TOKEN"
@@ -88,10 +79,6 @@ const APP_SECRET_INPUTS: ReadonlyArray<readonly [string, string]> = [
   ["liveblocks-secret-key", "LIVEBLOCKS_SECRET_KEY"]
 ]
 const SECRET_INPUTS: ReadonlyArray<readonly [string, string]> = [...TURBO_SECRET_INPUTS, ...APP_SECRET_INPUTS]
-// The read-only Turbo token is the only secret a same-repository pull request
-// may receive; the write token and every application secret are gated to
-// push events in the workflow expression itself, so PR-controlled code never
-// sees them even before the policy script runs.
 const secretReference = (name: string): string =>
   name === "TURBO_CACHE_READ_TOKEN"
     ? `\${{ secrets.${name} }}`
@@ -134,7 +121,6 @@ const workflowJobs = Effect.fnUntraced(function* (document: unknown) {
   return yield* decodeWorkflowJobs(yamlAt(document, ["jobs"]))
 })
 
-// Enumerate every job, including unexpected jobs without Turbo metadata.
 const isYamlSequence = S.is(S.Array(S.Unknown))
 const heavyLaneParameters = (document: unknown) =>
   decodeYamlRecord(yamlAt(document, ["jobs"]) ?? {}).pipe(
@@ -191,10 +177,6 @@ const stepRun = (steps: ReadonlyArray<WorkflowStep>, name: string): string =>
     () => new Error(`Step "${name}" declares no run script.`)
   )
 
-// Third-party apt sources on the hosted ubuntu-24.04 image (Google Chrome,
-// Microsoft) fail `apt-get update` for minutes at a time ("Hash Sum mismatch",
-// "403 Forbidden"); every lane that touches apt keeps only the Ubuntu archive
-// first, through the fetched CI binary's `beep ci prune-apt`.
 const PRUNE_APT_SOURCES = "beep ci prune-apt"
 const assertPrunesAptSourcesBefore = (run: string, command: string): void => {
   assert.match(run, /^[\t ]*beep[\t ]+ci[\t ]+prune-apt[\t ]*$/mu)
@@ -205,8 +187,6 @@ const assertPrunesAptSourcesBefore = (run: string, command: string): void => {
   )
 }
 
-// Hosted apt installs go through the one retrying composite action
-// (.github/actions/apt-install), which prunes the third-party sources itself.
 const APT_INSTALL_ACTION = "./.github/actions/apt-install"
 const assertUsesAptInstall = (step: WorkflowStep, packages: ReadonlyArray<string>): void => {
   assert.strictEqual(step.uses, APT_INSTALL_ACTION, step.name)
@@ -227,7 +207,6 @@ const stepEnvironment = (step: WorkflowStep): Readonly<Record<string, unknown>> 
 const setupMonorepoInputs = (jobs: WorkflowJobs, jobId: string): Readonly<Record<string, unknown>> =>
   stepInputs(setupMonorepoStep(jobs, jobId))
 
-// Every step whose encoded form mentions `needle`, as `job/step` labels.
 const stepsReferencing = Effect.fnUntraced(function* (jobs: WorkflowJobs, needle: string) {
   const labelled = A.flatMap(R.toEntries(jobs), ([jobId, job]) =>
     A.map(job.steps ?? [], (step) => [`${jobId}/${step.name ?? ""}`, step] as const)
@@ -243,7 +222,6 @@ const stepsReferencing = Effect.fnUntraced(function* (jobs: WorkflowJobs, needle
   )
 })
 
-// Every step that saves an Actions cache, as `job/step` labels.
 const cacheSaveSteps = (jobs: WorkflowJobs): ReadonlyArray<string> =>
   A.flatMap(R.toEntries(jobs), ([jobId, job]) =>
     pipe(
@@ -255,10 +233,6 @@ const cacheSaveSteps = (jobs: WorkflowJobs): ReadonlyArray<string> =>
     )
   )
 
-// $GITHUB_ENV heredoc form written by packages/tooling/tool/cli/src/commands/Ci/CiOperational.service.ts:
-//   NAME<<delimiter\n<value lines>\ndelimiter
-// The back-reference closes each block on its own delimiter line, so a value
-// keeps every line shape (including empty) short of the delimiter itself.
 const githubEnvBlock = /^([A-Za-z_][A-Za-z0-9_]*)<<(.+)\n([\s\S]*?)\n\2$/gmu
 const parseGithubEnv = (text: string): Readonly<Record<string, string>> =>
   pipe(
@@ -291,8 +265,6 @@ const gitIn =
     return Str.trim(result.stdout.toString())
   }
 
-// The slim entry the compiled CI binary is built from; `bun <entry>` stands in
-// for the `beep` the fetch-beep-ci action puts on PATH.
 const CI_ENTRY = "packages/tooling/tool/cli/src/bin-ci.ts"
 const FETCH_BEEP_CI_ACTION = "./.github/actions/fetch-beep-ci"
 
@@ -354,8 +326,6 @@ const syntheticProc = Effect.fnUntraced(function* (tempRoot: string) {
 const changeProfile = (cwd: string, eventName: string, outputPath = "") =>
   profileIn(cwd, ["origin/main", "HEAD"], { GITHUB_EVENT_NAME: eventName, GITHUB_OUTPUT: outputPath })
 
-// The workflow and action sources the credential-policy cases judge together,
-// read and parsed once per case so each one sees the same documents.
 const readCredentialPolicySources = Effect.fnUntraced(function* () {
   const fs = yield* FileSystem.FileSystem
   const path = yield* Path.Path
@@ -377,9 +347,6 @@ const readCredentialPolicySources = Effect.fnUntraced(function* () {
   }
 })
 
-// A workflow that hands secrets only through the composite action's explicit
-// inputs: no inline Turbo tuple, no secret inventory, and every remaining
-// secret reference on an allowlisted input line.
 const assertNoInlineCredentialTuple = (name: string, text: string): void => {
   const lines = Str.split(text, "\n")
   assert.lengthOf(A.filter(lines, Str.includes("TURBO_TOKEN:")), 0, name)
@@ -394,7 +361,6 @@ const assertNoInlineCredentialTuple = (name: string, text: string): void => {
   }
 }
 
-// Every Turbo-backed job and whether it may receive the application secret block.
 const turboJobTable = Effect.fnUntraced(function* (documents: {
   readonly workflow: unknown
   readonly heavyWorkflow: unknown
@@ -411,9 +377,6 @@ const turboJobTable = Effect.fnUntraced(function* (documents: {
   ] satisfies ReadonlyArray<readonly [WorkflowJobs, string, boolean]>
 })
 
-// One Turbo job's setup-monorepo-ci call: the remote-cache tuple comes from
-// repository variables, the Turbo tokens from their explicit inputs, and the
-// application secrets only where the job is allowed them.
 const assertTurboJobSetup = (jobs: WorkflowJobs, jobId: string, appSecrets: boolean): void => {
   const inputs = setupMonorepoInputs(jobs, jobId)
   assert.strictEqual(
@@ -436,11 +399,6 @@ const assertTurboJobSetup = (jobs: WorkflowJobs, jobId: string, appSecrets: bool
   assert.strictEqual(inputs["app-secrets"], appSecrets ? "true" : undefined, jobId)
 }
 
-// The beep-ci-binary workflow's push allow-list: every `git push` in any of its run scripts must be exactly
-// one of these two commands (shell line continuations joined), so no forced form can hide in a variable,
-// a quoted `+` refspec, a bundled short flag or a second, unleased delete. The first is the plain merge
-// push; the second is the supersede step's conditional delete, a lease on the full ref at the checked
-// head (validated as a 40-character sha before it runs) with a delete refspec.
 const ALLOWED_PIN_PUSHES = [
   'git -C "$WORKTREE" -c core.hooksPath=/dev/null push "https://x-access-token:${PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/${PIN_BRANCH}"',
   'git -c core.hooksPath=/dev/null push --force-with-lease="refs/heads/${PIN_BRANCH}:${BRANCH_HEAD}" "https://x-access-token:${GH_TOKEN}@github.com/${GH_REPO}.git" ":refs/heads/${PIN_BRANCH}"'
@@ -453,8 +411,6 @@ const gitPushCommands = (script: string): ReadonlyArray<string> =>
     Str.trim(match[0])
   )
 
-// Every push that is not on the allow-list, and every `gh api` call that writes a git ref (a ref rewrite
-// through the API can force just as a push can; the workflow only reads `git/ref/heads/...`).
 const pinPushViolations = (script: string): ReadonlyArray<string> => [
   ...A.filter(gitPushCommands(script), (command) => !A.contains(ALLOWED_PIN_PUSHES, command)),
   ...A.filter(
@@ -564,8 +520,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       const root = yield* findRepoRoot()
       const heavyYaml = yield* fs.readFileString(`${root}/.github/workflows/heavy.yml`)
       const heavy = parseWorkflowYaml(heavyYaml)
-      // Callers and required contexts name the workflow "Heavy"; a stray paste into the plain
-      // scalar folds into the name without breaking the YAML (seen on PR #3296).
       expect(yamlAt(heavy, ["name"])).toBe("Heavy")
       expect(yamlAt(heavy, ["jobs", "verify", "if"])).toBe(HEAVY_VERIFY_IF)
       expect(yamlAt(heavy, ["permissions"])).toEqual({ contents: "read" })
@@ -600,17 +554,11 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         stepIndexByName(securitySteps, "Check hosted settings policy"),
         stepIndexByName(securitySteps, "Dependency review")
       )
-      // Workflow policy runs in the Repo Sanity lane body (no separate step,
-      // so its red cannot skip the body); that step carries no secret env.
       expect(A.some(jobSteps(jobs, "verify"), (step) => step.name === "Check workflow policy")).toBe(false)
       expect(stepByName(jobSteps(jobs, "verify"), "Run verification lane").env).toBeUndefined()
     })
   )
 
-  // #1882: the dependency review runs PR code on every pull request, forks
-  // included, so it may only ever hold the read-only job token. `pull_request`
-  // (never `pull_request_target`) is what keeps fork tokens read-only and
-  // secrets out of fork runs.
   it.effect(
     "runs the manifest-aware dependency review on pull requests and merge groups with only a read token",
     Effect.fnUntraced(function* () {
@@ -626,7 +574,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       expect(triggers).not.toContain("pull_request_target")
       expect(yamlAt(workflow, ["permissions"])).toEqual({ contents: "read" })
       expect(yamlAt(workflow, ["jobs", "security", "name"])).toBe("Security")
-      // Security runs when the diff touches what it reads; every main push gets the full profile.
       expect(yamlAt(workflow, ["jobs", "security", "needs"])).toEqual(["change-profile"])
       expect(yamlAt(workflow, ["jobs", "security", "if"])).toBe(
         "${{ !cancelled() && needs.change-profile.outputs.docs_only != 'true' && needs.change-profile.outputs.security_relevant != 'false' }}"
@@ -708,7 +655,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       assert.isBelow(stepIndexByName(steps, "Fetch beep CI binary"), stepIndexByName(steps, "Run verification lane"))
       const run = pipe(stepRun(steps, "Run verification lane"), Str.replaceAll("${{ env.BEEP_CI_LANE_ID }}", "check"))
       assert.notInclude(run, "scripts/ci-runner-resources.sh")
-      // A recording `beep` stands in for the fetched binary.
       const fakeBeep = path.join(tempRoot, "beep")
       yield* fs.writeFileString(fakeBeep, '#!/usr/bin/env bash\nprintf "<%s>\\n" "$@"\nexit 7\n')
       yield* fs.chmod(fakeBeep, 0o755)
@@ -1133,7 +1079,6 @@ ${scan}`
         const unknownProfile = yield* profile(unknownBase, unknownHead)
         assert.deepStrictEqual(unknownProfile, fullProfile)
       }
-      // Deletions and code renamed into docs keep verification active.
       git(["checkout", "-b", "fixture-code", base])
       yield* fs.writeFileString(path.join(tempRoot, "packages/example/pr.ts"), "export {};\n")
       const codeHead = commit("PR changes code")
@@ -1177,7 +1122,6 @@ ${scan}`
       assert.strictEqual(typedRename.exitCode, 0, typedRename.stderr.toString())
       assert.deepStrictEqual(parseProfileOutput(typedRename.stdout.toString()), renameProfile)
 
-      // Reusable Heavy retains the calling event's GitHub context.
       for (const name of ["check", "heavy"]) {
         const source = yield* fs.readFileString(path.join(repoRoot, `.github/workflows/${name}.yml`))
         const workflow = parseWorkflowYaml(source)
@@ -1300,8 +1244,6 @@ ${scan}`
               git(["commit", "-m", `nested ${directory} markdown fixture`])
               const fixtureProfile = yield* profile("pull_request")
               assert.strictEqual(fixtureProfile.goals_only, "false")
-              // Heavy admission's path rule counts markdown outside the code roots
-              // as documentation, wherever it sits.
               assert.strictEqual(fixtureProfile.docs_only, "true")
             }
           })
@@ -1406,7 +1348,6 @@ ${scan}`
         assert.strictEqual(stepByName(steps, "Skip lane").if, gates.skip, jobId)
       }
       for (const jobId of ["lint-shard", "test-unit-shard", "property-laws-shard", "fallow-advisory"]) {
-        // Fallow's depth-100 checkout defaults an unclassifiable diff to a full run.
         assert.match(
           stepRun(jobSteps(jobs, jobId), "Determine lane execution"),
           /if \[\[ "\$(?:docs_only|\{docs_only:-false\})" == "true" \]\]; then\n\s+should_run=false/u,
@@ -1430,8 +1371,6 @@ ${scan}`
       assert.include(verifyGate, 'echo "docs_path=$docs_path" >> "$GITHUB_OUTPUT"')
       const docsSanity = stepByName(verifySteps, "Check documentation sanity")
       assert.strictEqual(docsSanity.if, "steps.lane-gate.outputs.docs_path == 'true'")
-      // The skills lock step of the lane body is skipped, on either path, only when the pull
-      // request changes none of the `skills` pattern row's paths; an absent row keeps it.
       assert.include(verifyGate, "skills_lock=true")
       assert.include(verifyGate, "jq -r '.skills // empty'")
       assert.include(verifyGate, 'echo "skills_lock=$skills_lock" >> "$GITHUB_OUTPUT"')
@@ -1445,7 +1384,6 @@ ${scan}`
         laneRun,
         'if [[ "$GITHUB_EVENT_NAME" == "pull_request" && "${{ steps.lane-gate.outputs.skills_lock }}" == "false" ]]; then\n      run_lane ci lane repo-sanity --event-base --skip-skills-lock'
       )
-      // A push never passes the skip.
       assert.include(laneRun, "else\n      run_lane ci lane repo-sanity --event-base\n    fi")
       assert.include(verifyGate, "'.lanes[$lane] // empty'")
       assert.include(laneRow("codegen"), "^packages/(tooling|foundation|drivers)/")
@@ -1462,8 +1400,6 @@ ${scan}`
       )
       assert.include(stepRun(sast, "Run SAST"), "bun run beep ci lane sast")
 
-      // Docs-only (and green-shard) aggregates skip before any install; the exact conditions and their
-      // every needs combination are pinned in ci-docs-job-admission.test.ts.
       for (const jobId of ["lint", "test-unit"]) {
         const guard = String(yamlAt(policy.workflow, ["jobs", jobId, "if"]))
         assert.include(guard, "!cancelled() && !(needs.change-profile.result == 'success' && ", jobId)
@@ -1473,10 +1409,6 @@ ${scan}`
     })
   )
 
-  // Hosted Ubuntu mirrors return 503 / "Connection failed" on InRelease and
-  // "File has unexpected size ... Mirror sync in progress?" for minutes at a
-  // time (Check run 44521813535). The shared action retries update and install
-  // as one unit a fixed number of times and fails loudly after the last one.
   it.effect(
     "retries apt update and install a bounded number of times through the shared action",
     Effect.fnUntraced(function* () {
@@ -1491,7 +1423,6 @@ ${scan}`
       assert.include(script, "-o Acquire::Retries=3")
       assert.include(script, "-o APT::Keep-Downloaded-Packages=true")
 
-      // setup-monorepo-ci installs poppler-utils through the same action.
       const setupText = yield* fs.readFileString(`${repoRoot}/.github/actions/setup-monorepo-ci/action.yml`)
       const setup = parseWorkflowYaml(setupText)
       const setupSteps = yield* decodeWorkflowSteps(yamlAt(setup, ["runs", "steps"]))
@@ -1599,7 +1530,6 @@ ${scan}`
         A.map(A.filter(log, Str.startsWith("timeout ")), (line) => A.join(A.take(Str.split(line, " "), 5), " "))
       const sleeps = (log: ReadonlyArray<string>) => A.filter(log, Str.startsWith("sleep "))
 
-      // Two mirror failures on update, then success: three updates, one install, doubling pauses.
       const recovered = yield* runCase(2, 0, "true")
       assert.strictEqual(recovered.status, 0)
       assert.strictEqual(recovered.log[0], "beep ci prune-apt")
@@ -1627,7 +1557,6 @@ ${scan}`
         "timeout --signal=TERM --kill-after=15s 900s apt-get"
       ])
 
-      // A failed install starts the next attempt from update, and the recommends flag is optional.
       const reinstalled = yield* runCase(0, 1, "false", "0")
       assert.strictEqual(reinstalled.status, 0)
       assert.notInclude(reinstalled.stdout, "falls back")
@@ -1641,7 +1570,6 @@ ${scan}`
         )
       )
 
-      // A mirror that never recovers fails the step after exactly three attempts, with an error annotation.
       const exhausted = yield* runCase(99, 0, "true")
       assert.strictEqual(exhausted.status, 1)
       assert.strictEqual(updates(exhausted.log), 5)
@@ -1704,11 +1632,6 @@ ${scan}`
 
       assert.isUndefined(yamlAt(policy.workflow, ["on", "pull_request_target"]))
       assert.isDefined(yamlAt(policy.workflow, ["on", "pull_request"]))
-      // No workflow hand-copies the credential tuple any more: the selection
-      // lives once in packages/tooling/tool/cli/src/commands/Ci/CiOperational.service.ts behind the composite action. The
-      // only secret references left are the explicit input pass-throughs the
-      // policy allowlists; `toJSON(secrets)` never reaches a step input, so a
-      // job's log header cannot inventory the repository's secret names.
       for (const [name, text] of [
         ["check.yml", policy.workflowText],
         ["heavy.yml", policy.heavyWorkflowText]
@@ -1725,8 +1648,6 @@ ${scan}`
 
       assert.include(actionText, "run: bun run beep ci job-env")
       assert.include(actionText, "BEEP_CI_HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}")
-      // The action maps each explicit input to BEEP_CI_SECRET_<NAME>; the
-      // script's allowlist names the same secrets.
       assert.notInclude(actionText, "toJSON(secrets)")
       assert.isUndefined(yamlAt(action, ["inputs", "repository-secrets"]))
       const decodedWorkflowSteps = yield* decodeWorkflowSteps(yamlAt(action, ["runs", "steps"]))
@@ -1757,11 +1678,6 @@ ${scan}`
       const policy = yield* readCredentialPolicySources()
       const { workflow, heavyWorkflow, heavyWorkflowText } = policy
 
-      // Pull requests never publish a cache entry. The SHA-keyed post-lane
-      // Turbo fallback was write-only (audit M13: 589 entries, 7.4 GB, zero
-      // restores), so the main Turbo build snapshot and
-      // the push-only Playwright browsers are the only saves left, all
-      // push-gated.
       const checkJobs = yield* workflowJobs(workflow)
       const heavyJobs = yield* workflowJobs(heavyWorkflow)
       assert.deepStrictEqual(cacheSaveSteps(checkJobs), [])
@@ -1769,10 +1685,6 @@ ${scan}`
         cacheSaveSteps(heavyJobs),
         A.map(["verify", "check", "doctest", "build"], (job) => `${job}/Save main Turbo build cache`)
       )
-      // Quality-lane audit D12: Build runs on pull requests (affected-scoped,
-      // remote-cache read) and keeps the write environment for pushes only.
-      // It dispatches from heavy.yml: the beep-ec2-heavy runner group admits
-      // heavy.yml@main on pull requests, never a job declared in check.yml.
       assert.isUndefined(yamlAt(workflow, ["jobs", "build"]))
       assert.strictEqual(
         yamlAt(heavyWorkflow, ["jobs", "verify", "environment"]),
@@ -1785,13 +1697,10 @@ ${scan}`
       )
       assert.strictEqual(buildLane.name, "Build")
       assert.strictEqual(buildLane.uses_turbo, "true")
-      // Effect rules run inside the patched tsrs typecheck, so the standalone
-      // diagnostics matrix lane is retired.
       const heavyLaneParameters17 = yield* heavyLaneParameters(heavyWorkflow)
       assertNone(A.findFirst(heavyLaneParameters17, (lane) => A.contains(lane.ids, "effect-diagnostics")))
       assert.notInclude(heavyWorkflowText, "run_lane ci lane effect-diagnostics")
       assert.notInclude(heavyWorkflowText, "commands/Quality/EffectDiagnostics.ts")
-      // Test Integration runs as hosted check.yml partitions since 2026-11-09, never on this pool.
       assert.include(heavyWorkflowText, "check|build)")
       assert.notInclude(heavyWorkflowText, "BEEP_CI_LANE_ID: test-integration")
     })
@@ -1807,8 +1716,6 @@ ${scan}`
       assert.notInclude(heavyWorkflowText, "Determine lane execution")
       assert.notInclude(heavyWorkflowText, "steps.lane-gate")
       assert.include(workflowText, "- name: Skip lane")
-      // The heavy lane ids live in heavy.yml; check.yml's verify matrix keeps
-      // only arms for the ids it declares.
       assert.notInclude(workflowText, "check|test-integration|coverage)")
       assert.notInclude(workflowText, "lint-policy|codegen)")
       assert.include(workflowText, "codegen)")
@@ -1860,14 +1767,9 @@ ${scan}`
       for (const job of ["check", "doctest"]) {
         assert.isUndefined(yamlAt(heavyJobs, [job, "needs"]), job)
       }
-      // The input is additive (empty default) so callers that predate it keep today's behaviour.
       assert.deepStrictEqual(yamlAt(heavyWorkflow, ["on", "workflow_call", "inputs", "lane_skips", "default"]), "")
-      // Slice 6 retired the in-VM gate: no lane greps the diff or runs a change profile in the VM.
       assert.notInclude(heavyWorkflowText, "beep ci change-profile")
       assert.notInclude(heavyWorkflowText, "should_run")
-      // Ruleset parity ledger: every required `Heavy / *` context maps to one literal-named job,
-      // either a heavy.yml lane job called through check.yml's `Heavy` caller or a check.yml job
-      // that reports the full context itself.
       const heavyContexts = A.filter(
         withChecksBehindGate(contexts.requiredStatusChecks, []),
         Str.startsWith("Heavy / ")
@@ -1897,9 +1799,6 @@ ${scan}`
         AUTH_SECRET: "auth-secret\nwith newline",
         UNRELATED_SECRET: "never exported"
       }
-      // The composite action hands the script one BEEP_CI_SECRET_<NAME>
-      // variable per explicit input; the allowlist still decides what is
-      // exported, so UNRELATED_SECRET stays out even when it is present.
       const secretEnvironment = (values: Readonly<Record<string, string>>) =>
         R.mapKeys(values, (name) => `BEEP_CI_SECRET_${name}`)
       let scenario = 0
@@ -1959,9 +1858,6 @@ ${scan}`
         return yield* fs.readFileString(outputPath)
       })
       const jobEnv = (input: Parameters<typeof jobEnvText>[0]) => jobEnvText(input).pipe(Effect.map(parseGithubEnv))
-      // The exact GITHUB_ENV bytes the script wrote for a push and a same-repository pull
-      // request before main schedule and dispatch runs gained read access: that grant must
-      // not change either event's output by a byte.
       const githubEnvText = (entries: ReadonlyArray<readonly [string, string]>): string =>
         A.join(
           A.map(entries, ([name, value]) => `${name}<<EFFECTED_EOF\n${value}\nEFFECTED_EOF\n`),
@@ -2019,9 +1915,6 @@ ${scan}`
         ])
       )
 
-      // A scheduled or dispatched run on refs/heads/main reads with the read token,
-      // never writes and never receives application secrets; the same events on any
-      // other ref stay local-only.
       for (const eventName of ["schedule", "workflow_dispatch"]) {
         const mainRun = yield* jobEnv({
           eventName,
@@ -2118,9 +2011,6 @@ ${scan}`
     })
   )
 
-  // Audit M13: nothing ever restored the SHA-keyed local fallback (589
-  // entries, 7.4 GB, zero restores on 2026-11-02), so the composite action
-  // neither restores nor saves an Actions cache and takes no cache inputs.
   it.effect(
     "keeps the setup action free of Actions cache steps and their inputs",
     Effect.fnUntraced(function* () {
@@ -2157,14 +2047,10 @@ ${scan}`
         }
       }
 
-      // Disk cleanup is the composite action's job now; the shards keep the
-      // 64 GiB short-circuit and the matrix lanes always clean.
       const checkJobs = yield* workflowJobs(check)
       const heavyJobs = yield* workflowJobs(heavy)
       assert.notInclude(checkText, "Free runner disk")
       assert.notInclude(heavyText, "Free runner disk")
-      // Repo Sanity's documentation path skips the cleanup and the application
-      // secrets; every full lane run keeps both.
       const lawOnlyLight = "${{ steps.lane-gate.outputs.docs_path == 'true' && 'false' || 'true' }}"
       assert.strictEqual(setupMonorepoInputs(checkJobs, "verify")["free-disk"], lawOnlyLight)
       assert.strictEqual(setupMonorepoInputs(checkJobs, "verify")["app-secrets"], lawOnlyLight)
@@ -2191,8 +2077,6 @@ ${scan}`
     })
   )
 
-  // The main Turbo build snapshot: pull requests restore it, only a push to
-  // main saves it, and nothing about it reaches Turbo's task hashing.
   const turboBuildCacheAction = "./.github/actions/turbo-build-cache"
   const turboBuildCachePushToMain = "github.event_name == 'push' && github.ref == 'refs/heads/main'"
   const readRepoText = Effect.fnUntraced(function* (relative: string) {
@@ -2208,8 +2092,6 @@ ${scan}`
       const actionText = yield* readRepoText(".github/actions/turbo-build-cache/action.yml")
       const actionSteps = yield* decodeWorkflowSteps(yamlAt(parseWorkflowYaml(actionText), ["runs", "steps"]))
 
-      // Check 1: the shared action never saves. Its restore acts only on pull
-      // requests and its prune only on a push to main.
       const usesOf = (step: (typeof actionSteps)[number]) => step.uses ?? ""
       assert.deepStrictEqual(
         A.filter(actionSteps, (step) =>
@@ -2234,16 +2116,12 @@ ${scan}`
         stepRun(actionSteps, "Resolve Turbo build cache key"),
         'prefix="turbo-${RUNNER_OS}-build-outputs-main-"'
       )
-      // The snapshot never carries a task that reads environment values.
       const pruneRun = stepRun(actionSteps, pruneName)
       assert.include(pruneRun, 'select(.task == "build" and .envMode == "strict")')
       for (const field of ["specified.env", "specified.passThroughEnv", "configured", "inferred", "passthrough"]) {
         assert.include(pruneRun, `.environmentVariables.${field} // []`)
       }
 
-      // Check 2: no Turbo input, output, environment or hashing knob. The
-      // action exports nothing to the job environment and names no Turbo
-      // configuration; it only moves files under .turbo/cache.
       assert.notInclude(actionText, "GITHUB_ENV")
       assert.notInclude(actionText, "turbo.json")
       assert.notMatch(actionText, /\bTURBO_[A-Z_]+/u)
@@ -2259,7 +2137,6 @@ ${scan}`
       const actionText = yield* readRepoText(".github/actions/turbo-build-cache/action.yml")
       const actionSteps = yield* decodeWorkflowSteps(yamlAt(parseWorkflowYaml(actionText), ["runs", "steps"]))
       const run = stepRun(actionSteps, "Prune Turbo cache to environment-free build artifacts")
-      // A Turbo run summary with one environment-free build (kept) and one that hashes a variable (dropped).
       const noEnv = '"configured":[],"inferred":[],"passthrough":[]'
       const summaryJson = A.join(
         [
@@ -2459,30 +2336,21 @@ ${scan}`
         "job-context-contract.yml:Skipped Static Context",
         "job-context-contract-pr.yml:Context Contract Probe",
         "job-context-contract-pr.yml:All Skipped Context Contract Probe",
-        // Publishes the compiled pre-toolchain binary from main; a release step, not a quality lane.
         "beep-ci-binary.yml:Publish Beep CI Binary",
         "check.yml:Heavy",
-        // One verdict over the other jobs of the run (ci-gate-job.test.ts executes it).
         "check.yml:Gate",
-        // Decides which shard jobs a run allocates; the aggregates and Coverage Regression judge them.
         "check.yml:Test Plan",
         "check.yml:Lint (${{ matrix.partition }})",
         "check.yml:Test Unit (${{ matrix.partition }})",
         "check.yml:Test Integration (${{ matrix.partition }})",
         "check.yml:Property Laws (${{ matrix.partition }})",
-        // A Test Unit partition Test Plan routed to the overflow pool; the Test Unit aggregate judges it
-        // (ci-shard-overflow.test.ts pins it to the hosted shard's steps).
         "shard-overflow.yml:Overflow",
         "shard-overflow-usage.yml:Count shared runner demand",
-        // Prod deploys of the Alchemy stacks; environment-gated, not local lanes.
         "deploy-beep-effect-web.yml:Deploy beep-effect-web (prod)",
         "deploy-cost-controls.yml:Deploy cost controls (prod)",
-        // Staging and prod deploy of the oip-web Alchemy stack; environment-gated, not a local lane.
         "deploy-oip-web-infra.yml:Deploy oip-web infrastructure (staging, prod)",
         "deploy-turbo-cache.yml:Deploy turbo cache (prod)",
-        // Prod deploy of the InfraGithub Alchemy stack; environment-gated and armed by a variable.
         "deploy-infra-github.yml:Deploy infra-github (prod)",
-        // Prod deploy of the CiRunners Alchemy stack; environment-gated and disarmed by a variable.
         "deploy-ci-runners.yml:Deploy CI runners (prod)",
         "ci-job-budget.yml:CI Job Budget",
         "fleet-lane-probe.yml:Lane Probe (${{ inputs.lane }})",
@@ -2492,8 +2360,6 @@ ${scan}`
         "fleet-missed-event-check.yml:Fleet Missed-Event Guard",
         "heavy.yml:Heavy / Lane Results",
         "heavy.yml:Heavy / Lint Policy",
-        // Native Windows verification consumes only the sparse script artifact;
-        // these platform-specific jobs cannot run through the local CLI lane dispatcher.
         "hub-pipe-security.yml:Collect Windows pipe scripts",
         "hub-pipe-security.yml:Windows pipe owner authentication",
         "property-laws-nightly.yml:Property Laws Sweep (${{ matrix.slice }})",
@@ -2505,7 +2371,6 @@ ${scan}`
         "review-lock-repair.yml:Verify Review lock reports",
         "rerun-runner-loss.yml:Rerun Runner Loss",
         "queue-owner-hold.yml:Withdraw held pull request",
-        // Vercel app deploys: a release step gated on Turbo's affected set, not a quality lane.
         "vercel-deploy.yml:Plan Vercel deploys",
         "vercel-deploy.yml:Deploy ${{ matrix.project }} (${{ matrix.target }})"
       ]
@@ -2534,7 +2399,6 @@ ${scan}`
         ).toEqual([])
         expect(A.filter(declared, (context) => !A.contains(contexts, context))).toEqual([])
       }
-      // A stale exemption would silently admit a future job of that name without a lane descriptor.
       expect(A.filter(exemptions, (exemption) => !A.contains(observedContexts, exemption))).toEqual([])
     })
   )
@@ -2652,7 +2516,6 @@ ${scan}`
       expect(stepByName(steps, "Publish the release asset").if).toBe(
         "steps.closure.outputs.changed == 'true' && steps.bytes.outputs.same != 'true'"
       )
-      // The pin bump follows the publish step directly, in this order, and nothing follows it.
       const pinSteps = [
         "Rewrite the pin to the newest release",
         "Check the pin-bump App credential",
@@ -2664,8 +2527,6 @@ ${scan}`
       expect(A.map(A.drop(steps, publish + 1), (step) => step.name)).toEqual(pinSteps)
       expect(stepId("Rewrite the pin to the newest release")).toBe("pin")
       const pinStep = stepByName(steps, "Rewrite the pin to the newest release")
-      // Re-run case: no condition on this attempt's closure, compile or publish outcome, so a re-run on
-      // the skip path still compares the newest release with the pin.
       expect(pinStep.if).toBe(
         "!inputs.verify_reproducible && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)"
       )
@@ -2673,8 +2534,6 @@ ${scan}`
       for (const fragment of ["steps.publish", "steps.closure", "steps.bytes"]) {
         expect(pinStepText).not.toContain(fragment)
       }
-      // The App credential and token serve every writer: the pull-request step (bump), the push of a main
-      // merge (push), and the supersede or report step (supersede, report).
       for (const name of ["Check the pin-bump App credential", "Create pin-bump App token"]) {
         expect(stepByName(steps, name).if).toBe(
           "steps.pin.outputs.bump == 'true' || steps.pin.outputs.push == 'true' || steps.pin.outputs.supersede == 'true' || steps.pin.outputs.report == 'true' || steps.pin.outputs.relabel == 'true'"
@@ -2688,8 +2547,6 @@ ${scan}`
       expect(stepByName(steps, "Open or update the pin-bump pull request").if).toBe(
         "steps.pin.outputs.bump == 'true' && steps.settle.outputs.merged != 'true'"
       )
-      // The newest release is chosen exactly as the closure comparison chooses it, the rewrite is the
-      // tested command (not a text edit in shell), and the decision is whether it changed the pin.
       const rewrite = stepRun(steps, "Rewrite the pin to the newest release")
       expect(rewrite).toContain(`--jq '[.[] | select(.tagName | startswith("beep-ci-"))]' > "$releases"`)
       expect(rewrite).toContain(`jq -r 'sort_by(.createdAt) | last | .tagName // ""' "$releases"`)
@@ -2699,8 +2556,6 @@ ${scan}`
       expect(rewrite).toContain('bun run beep ci binary-pin --tag "$tag" --sha256 "$sha256" --write')
       expect(rewrite).toContain("git diff --quiet -- .github/actions/fetch-beep-ci/action.yml")
       expect(rewrite).toContain('echo "changed=$changed"')
-      // An open pin-bump branch that already pins the newest release is left alone, so a main push
-      // alone never force-updates it and restarts its heavy Check (#3299 review).
       expect(rewrite).toContain('gh api "repos/${GH_REPO}/contents/.github/actions/fetch-beep-ci/action.yml?ref=$1"')
       for (const fragment of [
         'grep -Eq "^[[:space:]]*BEEP_CI_RELEASE_TAG:[[:space:]]*${tag}[[:space:]]*$" <<<"$1"',
@@ -2724,7 +2579,6 @@ ${scan}`
         expect(rewrite).toContain(fragment)
       }
       expect(rewrite).toContain('echo "bump=$bump"')
-      // ...and only when the bump is done in its whole end state: an open pin-bump PR carrying the label.
       expect(rewrite).not.toMatch(/\bsed\b/u)
       expect(stepEnvironment(pinStep)).toEqual({
         GH_TOKEN: "${{ github.token }}",
@@ -2764,7 +2618,6 @@ ${scan}`
       ]) {
         expect(inputs.body).toEqual(expect.stringContaining(fragment))
       }
-      // The App token reaches the pull-request step alone; the private key reaches the mint alone.
       const tokenReaders = yield* stepsReferencing(jobs, "steps.app-token.outputs.token")
       const secretReaders = yield* stepsReferencing(jobs, "secrets.")
       expect(tokenReaders).toEqual([
@@ -2772,17 +2625,12 @@ ${scan}`
         "publish/Push main merged into the pin-bump branch",
         "publish/Open or update the pin-bump pull request"
       ])
-      // The merge push is a plain fast-forward push on an explicit URL: never forced, so the pull request
-      // keeps its number and review history, and the token never enters git config.
       const push = stepRun(steps, "Push main merged into the pin-bump branch")
       expect(push).toContain(
         '"https://x-access-token:${PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/${PIN_BRANCH}"'
       )
-      // The success line is written by the push step itself, after the push.
       expect(push).toMatch(/HEAD:refs\/heads\/\$\{PIN_BRANCH\}"[\s\S]*pushed main merged into/u)
       expect(rewrite).not.toContain("pushed without force")
-      // Supersede labels the pull request `superseded` first and takes the label off again if the delete
-      // fails; a report is posted once per branch head.
       const settle = stepRun(steps, "Supersede or report on the pin-bump pull request")
       for (const fragment of [
         'if [[ ! "$BRANCH_HEAD" =~ ^[0-9a-f]{40}$ ]]; then',
@@ -2795,8 +2643,6 @@ ${scan}`
         expect(settle).toContain(fragment)
       }
       expect(settle).toMatch(/labels\[\]=superseded[\s\S]*--force-with-lease=/u)
-      // The allow-list holds across EVERY run script of the workflow, and each permitted push appears once:
-      // the merge push in the push step, the leased delete in the supersede step.
       const scripts = A.flatMap(R.values(jobs), (job) =>
         A.getSomes(A.map(job.steps ?? [], (step) => O.fromUndefinedOr(step.run)))
       )
@@ -2806,7 +2652,6 @@ ${scan}`
       )
       expect(gitPushCommands(push)).toStrictEqual([ALLOWED_PIN_PUSHES[0]])
       expect(gitPushCommands(settle)).toStrictEqual([ALLOWED_PIN_PUSHES[1]])
-      // ...and the allow-list refuses every other form, each way the forced push could be hidden.
       for (const [text, violates] of [
         [
           `git -C "$WORKTREE" -c core.hooksPath=/dev/null push \\\n  "https://x-access-token:\${PUSH_TOKEN}@github.com/\${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/\${PIN_BRANCH}"`,
@@ -2834,12 +2679,6 @@ ${scan}`
     })
   )
 
-  // The pin step's own script, run against stub `gh` and `bun` in a real git checkout: it decides from
-  // release state, so a re-run (pin-bump branch never created) still bumps. A bump in its whole end
-  // state (branch pins the newest tag and sha256, an open PR for it carries ready-for-heavy) is a true
-  // no-op, so a main push alone never restarts that PR's heavy Check; a current branch whose PR was
-  // never opened or labelled runs the PR step again; a PR for the release closed unmerged parks it
-  // until a newer release (#3299 review).
   const oldTag = "beep-ci-a56516d6d309"
   const oldSha = A.join(A.replicate("1", 64), "")
   const newTag = "beep-ci-0123456789ab"
@@ -2925,7 +2764,6 @@ ${scan}`
         readonly pinOnly?: "true" | "false"
       } = {}
     ) {
-      // One defaults object instead of a fallback per option keeps this helper's branch count flat.
       const settings = {
         newest: { tag: newTag, sha: newSha },
         failing: "none",
@@ -2947,7 +2785,6 @@ ${scan}`
       yield* fs.makeDirectory(stubs, { recursive: true })
       yield* fs.writeFileString(`${repo}/.github/actions/fetch-beep-ci/action.yml`, mainPin)
       if (O.isSome(branchPin)) yield* fs.writeFileString(`${work}/branch-action.yml`, branchPin.value)
-      // Live main pins what the checkout pins unless a case says main has moved since.
       yield* fs.writeFileString(`${work}/main-action.yml`, settings.liveMain)
       yield* fs.writeFileString(
         `${stubs}/gh`,
@@ -2997,10 +2834,6 @@ ${scan}`
         )
       )
       yield* fs.chmod(`${stubs}/gh`, 0o755)
-      // The sync path fetches and adds a worktree of the pin-bump branch; the fixture has no remote, so
-      // those are recorded no-ops and `beep ci binary-pin-sync` (stubbed above) decides the outcome. The
-      // workflow passes `-c core.hooksPath=<dir>` on the bot checkout's calls: the stub matches on the
-      // argv without `-c` pairs and hands real git the original argv.
       yield* fs.writeFileString(
         `${stubs}/git`,
         A.join(
@@ -3084,19 +2917,13 @@ ${scan}`
   it.effect("runs the pin step from release state: re-run, done, behind and newer branches", () =>
     Effect.gen(function* () {
       const runCase = yield* pinStepRunner
-      // Re-run after a failed pull-request step: the branch was never created, so the step bumps.
       const rerun = yield* runCase(mainOld, O.none(), pulls())
       expect(rerun.decision).toEqual(bumps)
       expect(rerun.syncArgs).toBe("")
-      // Done: the branch pins the newest tag and sha256 and an open PR for it carries ready-for-heavy.
-      // binary-pin-sync finds it contains main: no push, no pull-request edit.
       const done = yield* runCase(mainOld, branchNew, pulls(pull("OPEN", newTag, ["ready-for-heavy"])), {
         sync: "current"
       })
       expect(done.decision).toEqual(idle)
-      // Done, but main moved on and the branch is behind it or in conflict with it: binary-pin-sync merges
-      // main in with the release's own sha256, and the push step pushes it without force; no pull-request
-      // edit (observed on #3405, where the branch otherwise stayed DIRTY with no signal).
       const behind = yield* runCase(mainOld, branchNew, pulls(pull("OPEN", newTag, ["ready-for-heavy"])), {
         sync: "merged"
       })
@@ -3104,11 +2931,8 @@ ${scan}`
       expect(behind.syncArgs).toContain(
         `ci binary-pin-sync --cwd ${behind.workDir}/pin-bump-branch --base 0123456789abcdef0123456789abcdef01234567 --tag ${newTag} --sha256 ${newSha} --releases ${behind.workDir}/beep-ci-releases.json`
       )
-      // The pin step only announces the push; the push step reports it after it succeeds.
       expect(behind.summary).toContain("the push step below pushes it")
       expect(behind.summary).not.toContain("pushed without force")
-      // The branch pins a release created after the one resolved: only ever merged with main, never bumped
-      // back, whether or not its pull request is open and labelled.
       expect(
         (yield* runCase(mainOld, newerBranch, newerPull, { sync: "merged", syncTag: "beep-ci-fedcba987654" })).decision
       ).toEqual(pushes)
@@ -3124,9 +2948,6 @@ ${scan}`
   it.effect("runs the pin step from release state: superseded, stale and unparseable branches", () =>
     Effect.gen(function* () {
       const runCase = yield* pinStepRunner
-      // Merging main would carry workflow files the pin-bump App cannot push onto the existing branch,
-      // and the branch holds only the pin: supersede it. The pull-request step then runs (bump) and the
-      // supersede step gets the pull request number and the checked branch head.
       const superseding = yield* runCase(mainOld, branchNew, pulls(pull("OPEN", newTag, ["ready-for-heavy"])), {
         sync: "supersede",
         syncTag: newTag
@@ -3136,15 +2957,12 @@ ${scan}`
       expect(superseding.outputs.branch_head).toBe("0123456789abcdef0123456789abcdef0badbeef")
       expect(superseding.outputs.tag).toBe(newTag)
       expect(superseding.summary).toContain("closed as `superseded`")
-      // A branch holding a newer release supersedes with that release, its facts read from the release.
       const supersedingNewer = yield* runCase(mainOld, newerBranch, newerPull, {
         sync: "supersede",
         syncTag: "beep-ci-fedcba987654"
       })
       expect(supersedingNewer.decision).toEqual({ ...bumps, supersede: "true" })
       expect(supersedingNewer.outputs.tag).toBe("beep-ci-fedcba987654")
-      // A stale branch (an older release) whose create-pull-request update would carry workflow files:
-      // a pin-only branch is superseded and the fresh pull request carries the NEWEST release...
       const staleOlder = pulls(pull("OPEN", oldTag, ["ready-for-heavy"]))
       const staleSuperseded = yield* runCase(mainOld, O.some(mainOld), staleOlder, {
         sync: "supersede",
@@ -3154,8 +2972,6 @@ ${scan}`
       expect(staleSuperseded.outputs.tag).toBe(newTag)
       expect(staleSuperseded.outputs.sha256).toBe(newSha)
       expect(staleSuperseded.outputs.pull).toBe("7")
-      // ...and a branch holding more is blocked: reported once, the job green, nothing bumped, and the
-      // report says a newer release is waiting.
       const staleBlocked = yield* runCase(mainOld, O.some(mainOld), staleOlder, {
         sync: "blocked",
         syncReason: `a newer release ${newTag} is waiting, but updating the branch to it carries workflow changes`
@@ -3163,11 +2979,8 @@ ${scan}`
       expect(staleBlocked.status).toBe(0)
       expect(staleBlocked.decision).toEqual({ ...idle, report: "true" })
       expect(staleBlocked.summary).toContain(`a newer release ${newTag} is waiting`)
-      // A stale branch whose update carries no workflow file keeps today's path: the pull-request step.
       const staleOnly = yield* runCase(mainOld, O.some(mainOld), staleOlder, { sync: "stale" })
       expect(staleOnly.decision).toEqual(bumps)
-      // A bot branch whose pin line does not parse still exists, so the sync decides it like a stale one
-      // (create-pull-request would update it too); the open pull request is found by branch, not title.
       const unparseable = O.some(pinText("beep-ci-PENDING", oldSha))
       const unparseableSuperseded = yield* runCase(mainOld, unparseable, pulls(pull("OPEN", "beep-ci-PENDING", [])), {
         sync: "supersede",
@@ -3176,8 +2989,6 @@ ${scan}`
       expect(unparseableSuperseded.decision).toEqual({ ...bumps, supersede: "true" })
       expect(unparseableSuperseded.outputs.pull).toBe("7")
       expect(unparseableSuperseded.syncArgs).toContain("ci binary-pin-sync")
-      // An EXISTING bot branch whose pin file was deleted (the contents read 404s, like a missing branch)
-      // is found by its ref and goes through the sync as an unparseable pin, never a blind reset.
       const noPinFile = yield* runCase(mainOld, O.none(), pulls(pull("OPEN", newTag, ["ready-for-heavy"])), {
         branchExists: true,
         sync: "supersede",
@@ -3192,7 +3003,6 @@ ${scan}`
   it.effect("runs the pin step from release state: blocked, tied, unlabelled and moved branches", () =>
     Effect.gen(function* () {
       const runCase = yield* pinStepRunner
-      // A branch the sync cannot heal is reported (warning, summary, one comment) and the job stays green.
       const blocked = yield* runCase(mainOld, branchNew, pulls(pull("OPEN", newTag, ["ready-for-heavy"])), {
         sync: "blocked",
         syncTag: newTag,
@@ -3202,30 +3012,21 @@ ${scan}`
       expect(blocked.decision).toEqual({ ...idle, report: "true" })
       expect(blocked.outputs.reason).toBe("merging origin/main conflicts outside the pin file: docs/notes.md")
       expect(blocked.summary).toContain("cannot be brought up to date")
-      // A pull request this workflow closed as `superseded` does not park the release...
       const supersededClosed = yield* runCase(mainOld, O.none(), pulls(pull("CLOSED", newTag, ["superseded"])))
       expect(supersededClosed.decision).toEqual(bumps)
-      // ...and two releases created at the same instant have no order: the step fails closed.
       const tie = yield* runCase(mainOld, O.none(), pulls(), {
         failing: "tie",
         releases: `[{"tagName":"${newTag}","createdAt":"2026-11-18T00:00:00Z"},{"tagName":"beep-ci-fedcba987654","createdAt":"2026-11-18T00:00:00Z"}]`
       })
       expect(tie.status).not.toBe(0)
       expect(tie.decision.bump).toBeUndefined()
-      // The branch is current but no PR exists for the release (creation failed after the push).
       const noPull = yield* runCase(mainOld, branchNew, pulls(), { sync: "current" })
       expect(noPull.decision).toEqual(bumps)
-      // The branch merged main and its pull request is open but unlabelled: push the merge and restore the
-      // label without create-pull-request, which would rebuild the branch and drop anything else on it.
       const unlabelled = yield* runCase(mainOld, branchNew, pulls(pull("OPEN", newTag, ["ci"])), { sync: "merged" })
       expect(unlabelled.decision).toEqual({ ...idle, push: "true", relabel: "true" })
       expect(unlabelled.outputs.pull).toBe("7")
-      // The contents read saw T, but the branch moved to a newer U before the fetch: the decision follows the
-      // pin the sync read at the checked head (U), so no T pull request is opened over it.
       const movedOn = yield* runCase(mainOld, branchNew, pulls(), { sync: "merged", syncTag: "beep-ci-fedcba987654" })
       expect(movedOn.decision).toEqual(pushes)
-      // No pull request for T and the branch holds more than the pin: report instead of a rebuild that would
-      // discard it, and still push the merge.
       const notPinOnly = yield* runCase(mainOld, branchNew, pulls(), {
         sync: "merged",
         syncTag: newTag,
@@ -3234,8 +3035,6 @@ ${scan}`
       expect(notPinOnly.status).toBe(0)
       expect(notPinOnly.decision).toEqual({ ...idle, push: "true", report: "true" })
       expect(notPinOnly.summary).toContain("holds changes besides the pin")
-      // The same with the branch already current: it is up to date, so the summary says so and names only
-      // the hand step the reason gives (opening the pull request), never "Bring it up to date by hand".
       const currentNoPull = yield* runCase(mainOld, branchNew, pulls(), { sync: "current", pinOnly: "false" })
       expect(currentNoPull.decision).toEqual({ ...idle, report: "true" })
       expect(currentNoPull.summary).toContain("is current with `main`; nothing was pushed")
@@ -3248,8 +3047,6 @@ ${scan}`
   it.effect("runs the pin step from release state: parked, refreshed and merged releases", () =>
     Effect.gen(function* () {
       const runCase = yield* pinStepRunner
-      // A PR for the release a person closed unmerged (no `superseded` label): parked on purpose, no push
-      // and no reopen.
       const closed = yield* runCase(mainOld, branchNew, pulls(pull("CLOSED", newTag, ["ready-for-heavy"])))
       expect(closed.decision).toEqual({
         changed: "true",
@@ -3260,24 +3057,20 @@ ${scan}`
         report: "false",
         relabel: "false"
       })
-      // Closed for that release, then a newer release T2: a new bump opens normally.
       const newerTag = "beep-ci-fedcba987654"
       const newerSha = A.join(A.replicate("3", 64), "")
       const newer = yield* runCase(mainOld, branchNew, pulls(pull("CLOSED", newTag, ["ready-for-heavy"])), {
         newest: { tag: newerTag, sha: newerSha }
       })
       expect(newer.decision).toEqual(bumps)
-      // The branch pins the newest tag with a different sha256: refresh it.
       const staleSha = yield* runCase(
         mainOld,
         O.some(pinText(newTag, oldSha)),
         pulls(pull("OPEN", newTag, ["ready-for-heavy"]))
       )
       expect(staleSha.decision).toEqual(bumps)
-      // The branch pins an older release: a newer release updates it.
       const older = yield* runCase(mainOld, O.some(mainOld), pulls(pull("OPEN", oldTag, ["ready-for-heavy"])))
       expect(older.decision).toEqual(bumps)
-      // Main already pins the newest release (a bump merged): nothing to do.
       const merged = yield* runCase(pinText(newTag, newSha), branchNew, pulls(pull("MERGED", newTag, [])))
       expect(merged.decision).toEqual({
         changed: "false",
@@ -3294,8 +3087,6 @@ ${scan}`
   it.effect("runs the pin step from release state: failed reads and fork pull requests", () =>
     Effect.gen(function* () {
       const runCase = yield* pinStepRunner
-      // A failed pull-request lookup is unknown state, never "no PR": the step fails and reports it,
-      // and writes no decision, so nothing is pushed and no PR is opened (#3299 review).
       const pullsDown = yield* runCase(mainOld, branchNew, pulls(pull("CLOSED", newTag, ["ready-for-heavy"])), {
         failing: "pulls"
       })
@@ -3303,7 +3094,6 @@ ${scan}`
       expect(pullsDown.decision.bump).toBeUndefined()
       expect(pullsDown.stderr).toContain("HTTP 502")
       expect(pullsDown.summary).toContain("the pin-bump pull request lookup failed")
-      // A failed branch read other than a 404 is unknown state too; only a 404 means "no branch".
       const branchDown = yield* runCase(mainOld, branchNew, pulls(pull("OPEN", newTag, ["ready-for-heavy"])), {
         failing: "branch"
       })
@@ -3311,11 +3101,8 @@ ${scan}`
       expect(branchDown.decision.bump).toBeUndefined()
       expect(branchDown.stderr).toContain("HTTP 502")
       expect(branchDown.summary).toContain("the pin-bump branch read failed")
-      // A successful lookup that returns no PR, with the branch missing (a 404), runs the PR step.
       const nothingThere = yield* runCase(mainOld, O.none(), pulls())
       expect(nothingThere.decision).toEqual(bumps)
-      // A re-run of an older job after the bump merged: the checkout still has the old pin, but live main
-      // already pins the release, so there is nothing to bump (#3299 review).
       const staleCheckout = yield* runCase(mainOld, branchNew, pulls(pull("MERGED", newTag, [])), {
         liveMain: pinText(newTag, newSha)
       })
@@ -3328,13 +3115,10 @@ ${scan}`
         report: "false",
         relabel: "false"
       })
-      // A failed live-main read is unknown state: the step fails and reports it, and nothing is bumped.
       const mainDown = yield* runCase(mainOld, branchNew, pulls(), { failing: "main" })
       expect(mainDown.status).not.toBe(0)
       expect(mainDown.decision.bump).toBeUndefined()
       expect(mainDown.summary).toContain("the live main pin read failed")
-      // A fork PR with the same branch name and title, closed, does not park the real bump; an open,
-      // labelled fork PR does not count as done (#3299 review).
       const forkClosed = yield* runCase(mainOld, O.none(), pulls(pull("CLOSED", newTag, ["ready-for-heavy"], true)))
       expect(forkClosed.decision).toEqual(bumps)
       const forkOpen = yield* runCase(mainOld, branchNew, pulls(pull("OPEN", newTag, ["ready-for-heavy"], true)), {
@@ -3344,9 +3128,6 @@ ${scan}`
     })
   )
 
-  // The supersede-or-report step's own script, run against a stub `gh` that records every write: a
-  // supersede labels, comments and only then deletes the branch, and only while the branch still points
-  // at the head the sync checked; a report comments once per branch head and never fails the job.
   it.effect("runs the supersede-or-report step: ordered supersede, head guard, report once", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem
@@ -3377,7 +3158,6 @@ ${scan}`
           )
         )
         yield* fs.chmod(`${work}/bin/gh`, 0o755)
-        // `git push` is the lease-protected delete; it records its argv and fails when GIT_FAIL is set.
         yield* fs.writeFileString(
           `${work}/bin/git`,
           A.join(
@@ -3425,7 +3205,6 @@ ${scan}`
         )
         const status = yield* child.exitCode
         const calls = yield* fs.readFileString(`${work}/calls`)
-        // One entry per gh write; a multi-line comment body continues on the following lines.
         return {
           status: Number(status),
           calls: A.filter(
@@ -3436,7 +3215,6 @@ ${scan}`
           output: yield* fs.readFileString(`${work}/output`)
         }
       })
-      // Supersede: label, then the lease-protected delete at the checked 40-character head, then the comment.
       const superseded = yield* runSettle({ SUPERSEDE: "true" })
       expect(superseded.status).toBe(0)
       expect(A.map(superseded.calls, (call) => A.join(A.take(Str.split(call, " "), 4), " "))).toStrictEqual([
@@ -3447,8 +3225,6 @@ ${scan}`
       expect(superseded.calls[1]).toBe(
         `git -c core.hooksPath=/dev/null push --force-with-lease=refs/heads/ci/beep-ci-pin-bump:${head} https://x-access-token:app-token@github.com/fixture/repo.git :refs/heads/ci/beep-ci-pin-bump`
       )
-      // The delete fails (the branch moved after the check): the label comes off again and the step fails,
-      // so a still-open pull request never keeps a `superseded` label.
       const failedDelete = yield* runSettle({ SUPERSEDE: "true", GIT_FAIL: "1" })
       expect(failedDelete.status).not.toBe(0)
       expect(A.map(failedDelete.calls, (call) => A.join(A.take(Str.split(call, " "), 4), " "))).toStrictEqual([
@@ -3456,16 +3232,13 @@ ${scan}`
         "git -c core.hooksPath=/dev/null push",
         "api -X DELETE repos/fixture/repo/issues/7/labels/superseded"
       ])
-      // A head that is not a full sha is refused before any write.
       const shortHead = yield* runSettle({ SUPERSEDE: "true", BRANCH_HEAD: "0badbeef" })
       expect(shortHead.status).not.toBe(0)
       expect(shortHead.calls).toStrictEqual([])
-      // Relabel: one label write, no branch write.
       const relabelled = yield* runSettle({ RELABEL: "true" })
       expect(relabelled.status).toBe(0)
       expect(relabelled.calls).toHaveLength(1)
       expect(relabelled.calls[0]).toContain("labels[]=ready-for-heavy")
-      // The branch moved after the sync checked it: nothing is superseded and the step fails.
       const moved = yield* runSettle({ SUPERSEDE: "true", LIVE_HEAD: A.join(A.replicate("f", 40), "") })
       expect(moved.status).not.toBe(0)
       expect(moved.calls).toStrictEqual([])
@@ -3486,7 +3259,6 @@ ${scan}`
         expect(refused.status, reason).not.toBe(0)
         expect([refused.calls, refused.output], reason).toStrictEqual([[], ""])
       }
-      // Report: one comment for an unseen head, none once that head was reported; green both times.
       const first = yield* runSettle({})
       expect(first.status).toBe(0)
       expect(first.calls).toHaveLength(1)
@@ -3495,7 +3267,6 @@ ${scan}`
       const again = yield* runSettle({ SEEN: "1" })
       expect(again.status).toBe(0)
       expect(again.calls).toStrictEqual([])
-      // The comment says what the run does: "Nothing was pushed" only when nothing is pushed.
       expect(first.text).toContain("Nothing was pushed")
       const pushedToo = yield* runSettle({ PUSHED: "true" })
       expect(pushedToo.status).toBe(0)
@@ -3508,12 +3279,6 @@ ${scan}`
     })
   )
 
-  // The closure compare and re-record steps' own scripts, run against stub `gh` and `bun` with real bash
-  // and jq. The compare step takes the newest `beep-ci-*` release by createdAt, never GitHub's Latest
-  // flag (which sat on an older release, beep-ci-f9982f3b5e65). A byte-identical re-record keeps the
-  // superseded manifest as `beep-linux-x64.closure.<digest>.json` before it replaces
-  // `beep-linux-x64.closure.json`, names that digest in the notes, never clobbers an archive, and fails
-  // closed when the earlier manifest cannot be read (run 44631311634 overwrote it on beep-ci-7e2128d77b29).
   it.effect("selects the newest release by createdAt and keeps the superseded closure on a re-record", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem
@@ -3573,7 +3338,6 @@ ${scan}`
           )
         )
         yield* fs.chmod(`${work}/bin/gh`, 0o755)
-        // The compare step's closure command; the fixture's current closure is already in dist/.
         yield* fs.writeFileString(`${work}/bin/bun`, "#!/usr/bin/env bash\nexit 0\n")
         yield* fs.chmod(`${work}/bin/bun`, 0o755)
         yield* fs.writeFileString(`${work}/calls`, "")
@@ -3617,7 +3381,6 @@ ${scan}`
         const keptText = kept ? yield* fs.readFileString(`${work}/uploaded/${archive}`) : ""
         return { status, calls, notes, output, keptText }
       })
-      // Compare: GitHub's Latest flag and list order both point at the older release; createdAt decides.
       const releases = yield* encodeJobsFixture([
         { tagName: "beep-ci-f9982f3b5e65", createdAt: "2026-11-18T10:00:00Z", isLatest: true },
         { tagName: "beep-ci-7e2128d77b29", createdAt: "2026-11-19T20:00:00Z", isLatest: false },
@@ -3628,7 +3391,6 @@ ${scan}`
       expect(compared.calls).toStrictEqual(["download beep-ci-7e2128d77b29"])
       expect(compared.output).toContain("latest=beep-ci-7e2128d77b29\n")
       expect(compared.output).toContain("changed=true\n")
-      // Re-record: archive the earlier manifest first, without --clobber, then replace the latest one.
       const recorded = yield* runStep(rerecord, {})
       expect(recorded.status).toBe(0)
       expect(recorded.calls).toStrictEqual([
@@ -3640,7 +3402,6 @@ ${scan}`
       expect(recorded.notes).toBe(
         `Earlier notes.\nClosure digest re-recorded: ${newDigest} at 0123456789abcdef0123456789abcdef01234567 (byte-identical rebuild; superseded ${oldDigest}, kept as ${archive}).`
       )
-      // A re-run finds the archive already kept and never uploads it again.
       const rerun = yield* runStep(rerecord, {
         ASSETS: `beep-linux-x64\nbeep-linux-x64.closure.json\n${archive}\n`
       })
@@ -3649,12 +3410,10 @@ ${scan}`
         "download beep-ci-7e2128d77b29",
         "upload beep-linux-x64.closure.json --clobber"
       ])
-      // A release from before closure assets has nothing to keep; the notes say so.
       const legacy = yield* runStep(rerecord, { ASSETS: "beep-linux-x64\nbeep-linux-x64.sha256\n" })
       expect(legacy.status).toBe(0)
       expect(legacy.calls).toStrictEqual(["upload beep-linux-x64.closure.json --clobber"])
       expect(legacy.notes).toContain("(byte-identical rebuild; no earlier closure asset to keep).")
-      // A listed manifest that cannot be downloaded or records no digest changes nothing.
       for (const env of [{ DOWNLOAD_FAIL: "1" }, { EARLIER_CLOSURE: '{"digest":null}' }]) {
         const refused = yield* runStep(rerecord, env)
         expect(refused.status).not.toBe(0)
@@ -3791,8 +3550,6 @@ ${scan}`
         HOSTED_PARTITIONS: "${{ needs.test-plan.outputs.test_unit_hosted }}",
         OVERFLOW_PARTITIONS: "${{ needs.test-plan.outputs.test_unit_overflow }}"
       })
-      // Every Test Unit outcome the comparison can meet, across both halves: the checked-in lines proceed on a
-      // passed verdict only.
       const gateLines = Str.split(gate.run ?? "", "\n")
       const unitLines = A.filter(gateLines, (line) => Str.includes("unit_half")(line))
       expect(A.length(unitLines)).toBe(2)

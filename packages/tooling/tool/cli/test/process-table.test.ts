@@ -25,11 +25,6 @@ import {
   scanProcessAttachments
 } from "@beep/repo-cli/test/RepoRun"
 
-// The tree a fence sees on a Claude desktop workstation: the user manager (50)
-// runs the desktop app (55), which runs two sessions (60 and 65). Session 60
-// owns the tool shell (70) running the CLI (100) and an MCP server (80) with
-// its worker (81); session 65 owns its own shell (90); a stray editor (200)
-// hangs straight off the user manager.
 const workstation: ReadonlyArray<ProcessTableEntry> = [
   ProcessTableEntry.make({ pid: 1, parent: 0, command: "systemd" }),
   ProcessTableEntry.make({ pid: 50, parent: 1, command: "systemd" }),
@@ -44,7 +39,6 @@ const workstation: ReadonlyArray<ProcessTableEntry> = [
   ProcessTableEntry.make({ pid: 200, parent: 50, command: "nvim" })
 ]
 
-// A plain terminal with no agent session anywhere above the CLI.
 const terminal: ReadonlyArray<ProcessTableEntry> = [
   ProcessTableEntry.make({ pid: 1, parent: 0, command: "systemd" }),
   ProcessTableEntry.make({ pid: 50, parent: 1, command: "systemd" }),
@@ -88,7 +82,6 @@ describe("parseProcessJobControl", () => {
   it("reads the group, terminal, and foreground group after the last parenthesis", () => {
     const shell = O.getOrThrow(parseProcessJobControl("70 (zsh) S 60 70 70 34823 70 4194304 13355 95982", 70))
     expect([shell.processGroup, shell.terminal, shell.foregroundGroup]).toEqual([70, 34823, 70])
-    // A command name may itself hold spaces and parentheses; only the last `)` ends it.
     const odd = O.getOrThrow(parseProcessJobControl(80)("80 (tmux: (server) x) S 1 80 80 0 -1 4194560"))
     expect([odd.processGroup, odd.terminal, odd.foregroundGroup]).toEqual([80, 0, -1])
     assertNone(parseProcessJobControl("70 (zsh) S 60 70", 70))
@@ -98,7 +91,6 @@ describe("parseProcessJobControl", () => {
 })
 
 describe("fdinfoWatches", () => {
-  // fdinfo of WebStorm's fsnotifier after it walked a two-directory tree.
   const fdinfo = A.join(
     [
       "pos:\t0",
@@ -115,11 +107,9 @@ describe("fdinfoWatches", () => {
   it("finds a watch only by its exact inode and superblock device", () => {
     assertTrue(fdinfoWatches(fdinfo, ProcessInotifyWatch.make({ device: 0x21n, inode: 0x3039d7c0n })))
     assertTrue(fdinfoWatches(ProcessInotifyWatch.make({ device: 0xfc00001n, inode: 2n }))(fdinfo))
-    // Same inode on another device, a prefix of a watched inode, a prefix of a device.
     assertFalse(fdinfoWatches(fdinfo, ProcessInotifyWatch.make({ device: 0x22n, inode: 0x3039d7c0n })))
     assertFalse(fdinfoWatches(fdinfo, ProcessInotifyWatch.make({ device: 0x21n, inode: 0x3039d7cn })))
     assertFalse(fdinfoWatches(fdinfo, ProcessInotifyWatch.make({ device: 0xfc0000n, inode: 2n })))
-    // The descriptor's own inode line is not a watch.
     assertFalse(fdinfoWatches(fdinfo, ProcessInotifyWatch.make({ device: 0x21n, inode: 0x1057n })))
   })
 
@@ -145,9 +135,6 @@ describe("fdinfoWatches", () => {
   })
 })
 
-// The Claude Desktop app (55) runs a Code session (60) whose tool shell (70)
-// has no terminal, and starts a Terminal-panel login shell (300) on a pty in
-// the session folder. Rows below add one panel-like process at a time.
 const desktop: ReadonlyArray<ProcessTableEntry> = [
   ProcessTableEntry.make({ pid: 1, parent: 0, command: "systemd" }),
   ProcessTableEntry.make({ pid: 50, parent: 1, command: "systemd" }),
@@ -189,7 +176,6 @@ describe("desktopTerminalShellState", () => {
 
   it.effect("reads a shell without job control running a command in its own group as busy", () =>
     Effect.gen(function* () {
-      // The terminal's foreground group is still the shell's, but a child shares it.
       const child = ProcessTableEntry.make({ pid: 311, parent: 300, command: "sleep", processGroup: 300 })
       const terminalStateIn7 = yield* terminalStateIn(A.appendAll(desktop, [panelShell(), child]), 300)
       assertSome(terminalStateIn7, "busy")
@@ -207,13 +193,9 @@ describe("desktopTerminalShellState", () => {
   it.effect("recognizes no other process as a panel shell", () =>
     Effect.gen(function* () {
       const entries = A.appendAll(desktop, [
-        // An editor the desktop app started on a pty is not a shell.
         ProcessTableEntry.make({ pid: 320, parent: 55, command: "nvim", terminal: 34824, foregroundGroup: 320 }),
-        // A shell the desktop app started without a terminal.
         ProcessTableEntry.make({ pid: 330, parent: 55, command: "zsh" }),
-        // A terminal emulator's shell, not the desktop app's.
         ProcessTableEntry.make({ pid: 510, parent: 500, command: "zsh", terminal: 34825, foregroundGroup: 510 }),
-        // A shell on a pty below the agent session rather than the app itself.
         ProcessTableEntry.make({ pid: 340, parent: 60, command: "zsh", terminal: 34826, foregroundGroup: 340 })
       ])
       const states = yield* Effect.forEach(
@@ -355,7 +337,6 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("process table over a fi
       expect(O.getOrThrow(status22).command).toBe("scripted")
       const status23 = yield* table.status(100)
       assertNone(status23)
-      // Job control is lineage too: a row without it is its own group with no terminal.
       const jobControl24 = yield* table.jobControl(7)
       expect(O.getOrThrow(jobControl24)).toMatchObject({
         processGroup: 7,
