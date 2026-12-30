@@ -1,14 +1,14 @@
 # TypeScript edit feedback
 
 On base `a1e1c112d71`, hook SHA-256
-`17213480da5e24dd693e2ed253ae71777413ef28bf82e144ee7c286287bdcc31`,
+`2474438249d54581a3f5e38dbf70f680ae9379d2a8195059d90f30d826422be8`,
 run `.claude/hooks/edit-feedback.test.sh` and
 `.claude/hooks/edit-feedback.bench.sh` from the checkout root.
 
 | File | Bytes | First run | Next 20 runs, p95 | Peak RSS in KiB |
 | --- | ---: | ---: | ---: | ---: |
-| Intake Docket.test.ts | 8954 | 0.63 s | 0.87 s | 230944 |
-| CLI Quality.command.ts | 75245 | 0.88 s | 0.92 s | 272184 |
+| Intake Docket.test.ts | 8954 | 0.64 s | 0.81 s | 230272 |
+| CLI Quality.command.ts | 75245 | 1.02 s | 0.9 s | 289324 |
 
 Each sample started fresh hook processes. GNU time measured the pending
 Write transformation with one extra newline, JSON transfer and read-only

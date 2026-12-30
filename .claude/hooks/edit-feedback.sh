@@ -4,6 +4,11 @@ root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd -P)
 cd "$root"
 event=PostToolUse
 report() {
+  if [[ $event == PreToolUse && $1 == "Edit feedback stale."* ]]; then
+    jq -cn --arg message "$1" \
+      '{hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:"deny",permissionDecisionReason:$message}}'
+    exit 0
+  fi
   jq -cn --arg event "$event" --arg message "$1" \
     '{hookSpecificOutput:{hookEventName:$event,additionalContext:$message}}'
   exit 0
@@ -28,7 +33,8 @@ case "$relative" in
   *) exit 0 ;;
 esac
 case "/$relative" in
-  */../*|*/./*|*//*|*/node_modules/*|*/generated/*|*/fixtures/*|*/dist/*|*/build/*|*/public/*|*/__golden__/*|*.gen.*|*.generated.*|*.d.ts) exit 0 ;;
+  */../*|*/./*|*//*|*/node_modules/*|*/generated/*|*/fixtures/*|*/dist/*|*/build/*|*/public/*|*/__golden__/*|*.gen.*|*.generated.*|*.d.ts)
+    report "Edit feedback skipped. Path is outside the owned source set." ;;
 esac
 target="$root/$relative"
 [[ $(realpath -m -- "$target") == "$target" ]] || report "Edit feedback skipped a redirected path."
@@ -37,7 +43,8 @@ trap 'rm -rf -- "$scratch"' EXIT
 format_input() {
   jq -e '{printWidth,semi,singleQuote,trailingComma,embeddedLanguageFormatting}' .oxfmtrc.json > "$scratch/format.json" || return 1
   node_modules/.bin/oxfmt --threads=1 -c "$scratch/format.json" --stdin-filepath="$relative" \
-    < "$scratch/input" > "$scratch/output" 2>/dev/null
+    < "$scratch/input" > "$scratch/output" 2>/dev/null || return 1
+  [[ -s "$scratch/output" ]] || ! grep -q '[^[:space:]]' "$scratch/input"
 }
 revision() {
   [[ -f "$target" && ! -L "$target" && $(realpath -e -- "$target") == "$target" ]] &&
@@ -54,9 +61,11 @@ if [[ $event == PreToolUse ]]; then
   jq -e '.tool_name == "Write" and (.tool_input.content | type == "string")' <<<"$payload" >/dev/null || exit 0
   before=$(pending_revision) || report "Edit feedback stale. Cannot identify the original file."
   jq -j '.tool_input.content' <<<"$payload" > "$scratch/input"
-  format_input || report "Formatting incomplete. Check the syntax of the pending write."
+  formatted=true
+  format_input || formatted=false
   after=$(pending_revision) || report "Edit feedback stale. Cannot identify the edited file."
   [[ $before == "$after" ]] || report "Edit feedback stale. File changed during formatting."
+  [[ $formatted == true ]] || report "Formatting incomplete. Check the syntax of the pending write."
   cmp -s "$scratch/input" "$scratch/output" && exit 0
   jq -c --rawfile content "$scratch/output" \
     '{hookSpecificOutput:{hookEventName:"PreToolUse",updatedInput:(.tool_input | .content=$content)}}' <<<"$payload"

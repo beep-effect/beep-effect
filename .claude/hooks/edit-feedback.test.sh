@@ -66,6 +66,12 @@ node_modules/.bin/formatter "$@"
 echo competing > packages/example/src/Example.ts
 FORMAT
 chmod +x node_modules/.bin/oxfmt
-"$hook" <<<"$pre" | grep -q stale
+"$hook" <<<"$pre" | jq -e '.hookSpecificOutput | .permissionDecision == "deny" and (has("updatedInput") | not)' >/dev/null
 [[ $(cat "$file") == competing && $(git write-tree) == "$index" ]]
 echo 'Pre-write race passed.'
+jq '.tool_input.patch += "\n*** Update File: packages/example/src/Second.ts"' <<<"$post" | "$hook" | grep -q incomplete
+jq '.tool_input.file_path="packages/example/generated/Output.ts"' <<<"$pre" | "$hook" | grep -q skipped
+jq '.cwd="/"' <<<"$pre" | "$hook" | grep -q incomplete
+printf '#!/usr/bin/env bash\ncat >/dev/null\n' > node_modules/.bin/oxfmt
+"$hook" <<<"$pre" | grep -q incomplete
+echo 'Incomplete and excluded checks passed.'
