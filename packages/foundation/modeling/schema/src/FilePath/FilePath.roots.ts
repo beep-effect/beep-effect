@@ -25,7 +25,6 @@ import { $I, windowsDriveRootRegExp, windowsUncRootRegExp } from "./FilePath.sha
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const WindowsDriveRoot = S.String.check(
   S.isPattern(
@@ -57,7 +56,6 @@ export const WindowsDriveRoot = S.String.check(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type WindowsDriveRoot = typeof WindowsDriveRoot.Type
 
@@ -75,7 +73,6 @@ export type WindowsDriveRoot = typeof WindowsDriveRoot.Type
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const WindowsUncRoot = S.String.check(
   S.isPattern(
@@ -107,7 +104,6 @@ export const WindowsUncRoot = S.String.check(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type WindowsUncRoot = typeof WindowsUncRoot.Type
 
@@ -129,7 +125,6 @@ const isWindowsUncRoot = S.is(WindowsUncRoot)
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const HasLeafSegment = S.NonEmptyString.check(
   S.makeFilterGroup(
@@ -193,6 +188,5 @@ export const HasLeafSegment = S.NonEmptyString.check(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type HasLeafSegment = typeof HasLeafSegment.Type

@@ -29,7 +29,6 @@ const $I = $SchemaId.create("Percentage")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const Percentage = S.Finite.check(
   S.makeFilterGroup([S.isGreaterThanOrEqualTo(0), S.isLessThanOrEqualTo(100)])
@@ -43,7 +42,6 @@ export const Percentage = S.Finite.check(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type Percentage = typeof Percentage.Type
 
@@ -59,7 +57,6 @@ export type Percentage = typeof Percentage.Type
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const ZERO: Percentage = Percentage.make(0)
 /**
@@ -74,6 +71,5 @@ export const ZERO: Percentage = Percentage.make(0)
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const HUNDRED: Percentage = Percentage.make(100)

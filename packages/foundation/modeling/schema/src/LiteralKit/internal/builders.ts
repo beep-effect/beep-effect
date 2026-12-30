@@ -57,9 +57,7 @@ const literalKeyByType: Readonly<Record<string, (literal: LiteralValue) => strin
  * // ["draft", "number200", "true", "bigint1n"]
  * ```
  *
- * @internal
  * @category utilities
- * @since 0.0.0
  */
 export const literalKey = (literal: LiteralValue): string => (literalKeyByType[typeof literal] ?? String)(literal)
 
@@ -74,25 +72,15 @@ export const literalKey = (literal: LiteralValue): string => (literalKeyByType[t
  * console.log(deriveKeys(["ok", 404])) // ["ok", "number404"]
  * ```
  *
- * @internal
  * @category utilities
- * @since 0.0.0
  */
 export const deriveKeys = (literals: Literals): Keys => A.map(literals, literalKey)
 
 const unhandled = (literals: Literals, key: string, value: LiteralValue): never =>
   defect(LiteralKitUnhandledCaseError.make({ key: String(key), value, literals }))
 
-/**
- * Dispatches `value` to its case by helper key, through an own-property lookup
- * so prototype members never match. A miss goes to `orElse` when present and
- * otherwise throws {@link LiteralKitUnhandledCaseError}.
- */
-// The hit path is one own-property check and one call; `orElse` is consulted
-// only on a miss, so a total `match` allocates nothing per dispatch.
 const dispatch = (literals: Literals, cases: Cases, value: LiteralValue, orElse: O.Option<Handler>): unknown => {
-  // Only a value of a literal type is keyed: `String(null)` is `"null"`, which
-  // could otherwise reach a `"null"` member's case.
+  // hazard: Stringifying null before checking its type can dispatch to the string member "null".
   const keyer = literalKeyByType[typeof value]
   const key = keyer === undefined ? String(value) : keyer(value)
   if (keyer !== undefined && R.has(cases, key)) {
@@ -114,9 +102,7 @@ const dispatch = (literals: Literals, cases: Cases, value: LiteralValue, orElse:
  * console.log(match("on", { on: () => 1, off: () => 0 })) // 1
  * ```
  *
- * @internal
  * @category utilities
- * @since 0.0.0
  */
 export const makeMatch = (literals: Literals): Dispatcher =>
   function match(...args: ReadonlyArray<unknown>): unknown {
@@ -141,9 +127,7 @@ export const makeMatch = (literals: Literals): Dispatcher =>
  * console.log(matchOrElse("auto", { on: () => 1 }, () => -1)) // -1
  * ```
  *
- * @internal
  * @category utilities
- * @since 0.0.0
  */
 export const makeMatchOrElse = (literals: Literals): Dispatcher =>
   function matchOrElse(...args: ReadonlyArray<unknown>): unknown {
@@ -166,9 +150,7 @@ export const makeMatchOrElse = (literals: Literals): Dispatcher =>
  * console.log(literalKitBuilders.enum(["ok", 404], deriveKeys(["ok", 404]))) // { ok: "ok", number404: 404 }
  * ```
  *
- * @internal
  * @category utilities
- * @since 0.0.0
  */
 export const literalKitBuilders = {
   /**

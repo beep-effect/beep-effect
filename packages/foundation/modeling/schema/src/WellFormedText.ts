@@ -12,14 +12,12 @@ import { $SchemaId } from "./internal/SchemaId.ts"
 
 const $I = $SchemaId.create("WellFormedText")
 
-// Each code unit is a BMP scalar or a high surrogate directly followed by a
-// low surrogate. The pattern form, not a predicate, is deliberate: the derived
-// arbitrary then generates well-formed text, astral characters included.
 const wellFormedUtf16 = /^(?:[\u0000-퟿-￿]|[\uD800-\uDBFF][\uDC00-\uDFFF])*$/
 
 /**
  * Non-empty text made only of complete UTF-16 scalar sequences, so a value
- * canonicalizes and hashes without a `LoneSurrogate` refusal.
+ * canonicalizes and hashes without a `LoneSurrogate` refusal. The pattern lets
+ * derived generators produce complete surrogate pairs for astral characters.
  *
  * **When to use**
  *
@@ -40,7 +38,6 @@ const wellFormedUtf16 = /^(?:[\u0000-퟿-￿]|[\uD800-\uDBFF][\uDC00-\uDFFF])
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const WellFormedText = S.NonEmptyString.check(
   S.isPattern(
@@ -59,6 +56,5 @@ export const WellFormedText = S.NonEmptyString.check(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type WellFormedText = typeof WellFormedText.Type

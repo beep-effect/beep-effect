@@ -31,7 +31,6 @@ const POSIX_PATH_PATTERN = /^[^\\]*$/
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const PosixPath = S.String.check(S.isPattern(POSIX_PATH_PATTERN)).pipe(
   S.brand("PosixPath"),
@@ -54,7 +53,6 @@ export const PosixPath = S.String.check(S.isPattern(POSIX_PATH_PATTERN)).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type PosixPath = typeof PosixPath.Type
 
@@ -72,7 +70,6 @@ export type PosixPath = typeof PosixPath.Type
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const NativePathToPosixPath = S.String.pipe(
   S.decodeTo(
@@ -89,8 +86,8 @@ export const NativePathToPosixPath = S.String.pipe(
 
 /**
  * {@inheritDoc NativePathToPosixPath}
+ *
  * @category models
- * @since 0.0.0
  */
 export type NativePathToPosixPath = typeof NativePathToPosixPath.Type
 
@@ -109,10 +106,11 @@ const schemaIssueToError = (cause: S.SchemaError | S.SchemaError["issue"]): S.Sc
  * p // => "src/lib/index.ts"
  * ```
  *
- * @param value - Input path string that may contain native separators.
- * @returns Path string normalized to POSIX separators.
+ * - `value` — Input path string that may contain native separators.
+ *
+ * Returns a path string normalized to POSIX separators.
+ *
  * @category utilities
- * @since 0.0.0
  */
 export const normalizePath = (value: string): PosixPath =>
   Result.getOrThrowWith(S.decodeResult(NativePathToPosixPath)(value), schemaIssueToError)

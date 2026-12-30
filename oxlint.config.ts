@@ -356,13 +356,7 @@ const config: OxlintConfig = {
     {
       files: [
         "apps/oip-web/**",
-        "apps/practice-kg-mcp/**",
-        "packages/drivers/github/**",
-        "packages/drivers/github-actions/**",
-        "packages/drivers/occt/**",
-        "packages/foundation/modeling/schema/**",
         "packages/foundation/ui-system/ui/**",
-        "packages/law-practice/domain/**",
         "packages/tooling/infra/ci-runners/**",
         "packages/tooling/library/alchemy-github-runners/**",
         "packages/tooling/tool/cli/**"
@@ -420,21 +414,9 @@ const config: OxlintConfig = {
       rules: { "import/no-empty-named-blocks": "off" }
     },
     {
-      files: [
-        "packages/foundation/modeling/schema/src/internal/email.ts",
-        "packages/drivers/m365-mcp/src/OutboxAttachmentSource.ts"
-      ],
-      rules: { "typescript/no-inferrable-types": "off" }
-    },
-    {
-      files: ["packages/drivers/duckdb/src/DuckDb.service.ts"],
-      rules: { "prefer-const": "off" }
-    },
-    {
       files: ["packages/foundation/ui-system/ui/test/url.test.ts"],
       rules: { "no-script-url": "off" }
-    },
-    { files: ["packages/drivers/github/test/GitHubApp.test.ts"], rules: { "no-inner-declarations": "off" } }
+    }
   ]
 }
 

@@ -55,7 +55,6 @@ const computeSha256Hex = Effect.fn("computeSha256Hex")(function* (
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const Sha256Hex = S.String.check(Sha256HexChecks).pipe(
   S.brand("Sha256Hex"),
@@ -80,7 +79,6 @@ export const Sha256Hex = S.String.check(Sha256HexChecks).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type Sha256Hex = typeof Sha256Hex.Type
 
@@ -126,7 +124,6 @@ const SHA256_DIGEST_PREFIX = "sha256:"
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const Sha256PrefixedDigest = S.TemplateLiteral([SHA256_DIGEST_PREFIX, Sha256Hex]).pipe(
   S.brand("Sha256PrefixedDigest"),
@@ -151,7 +148,6 @@ export const Sha256PrefixedDigest = S.TemplateLiteral([SHA256_DIGEST_PREFIX, Sha
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type Sha256PrefixedDigest = typeof Sha256PrefixedDigest.Type
 
@@ -174,7 +170,6 @@ export type Sha256PrefixedDigest = typeof Sha256PrefixedDigest.Type
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const Sha256HexFromBytes = S.Uint8Array.pipe(
   S.decodeTo(Sha256Hex, {
@@ -204,6 +199,5 @@ export const Sha256HexFromBytes = S.Uint8Array.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type Sha256HexFromBytes = typeof Sha256HexFromBytes.Type

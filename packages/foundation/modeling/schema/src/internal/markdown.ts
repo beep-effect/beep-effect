@@ -1,7 +1,5 @@
 /**
  * Internal Markdown runtime helpers.
- *
- * @since 0.0.0
  */
 
 import { dual, flow, pipe } from "effect/Function"
@@ -35,26 +33,14 @@ type MarkdownParserOptions = {
   readonly loadMarkdownGfm: MarkdownGfmModuleLoader
 }
 
-/**
- * Renders a Markdown document into a `Result` carrying the rendered HTML.
- *
- * Named (rather than spelled inline) so the pipeable-signature analysis can
- * relate the data-first and data-last returns of
- * {@link makeParseMarkdownForSchema}.
- */
 type MarkdownSchemaParser = (input: string) => MarkdownParseResult
 
-/**
- * The runtime-application step of the data-last
- * {@link makeParseMarkdownForSchema} form.
- */
 type MarkdownSchemaParserForRuntime = (runtime: MarkdownRuntime) => MarkdownSchemaParser
 
 /**
  * Public schema module export.
  *
  * @category type-level
- * @since 0.0.0
  */
 export type MarkdownParseResult = Result.Result<string, string>
 
@@ -62,7 +48,6 @@ export type MarkdownParseResult = Result.Result<string, string>
  * Public schema module export.
  *
  * @category schemas
- * @since 0.0.0
  */
 export const loadMarkdownModule = (): MarkdownModule => MarkdownPackage
 
@@ -70,7 +55,6 @@ export const loadMarkdownModule = (): MarkdownModule => MarkdownPackage
  * Public schema module export.
  *
  * @category schemas
- * @since 0.0.0
  */
 export const loadMarkdownGfmModule = (): MarkdownGfmModule => MarkdownGfmPackage
 
@@ -112,7 +96,6 @@ const toMarkdownParseResult: (result: Result.Result<unknown, unknown>) => Markdo
  * Public schema module export.
  *
  * @category schemas
- * @since 0.0.0
  */
 export const getGlobalMarkdownRuntime = (): MarkdownRuntime =>
   pipe(
@@ -131,7 +114,6 @@ export const getGlobalMarkdownRuntime = (): MarkdownRuntime =>
  * Public schema module export.
  *
  * @category constructors
- * @since 0.0.0
  */
 export const makeParseMarkdownForSchema: {
   (loadMarkdown: MarkdownModuleLoader, options: MarkdownParserOptions): MarkdownSchemaParserForRuntime

@@ -27,6 +27,11 @@ bun run apps/practice-kg-mcp/src/build.ts \
 The bundle is self-contained and disposable: replace the folder as a unit when
 a newer bundle is delivered. Corpus content and PII never enter this repo.
 
+Use `--self-check` to inspect the full refusal locally. The stdio host keeps
+bundle paths out of its retained error log. When verifying a replacement,
+`--compare-to` opens the previous DuckDB bundle read-only alongside the new
+one. A read failure that names `--compare-to` concerns the previous bundle.
+
 ## Matter wall
 
 The host runs behind the matter wall. `BEEP_LAW_PRACTICE_PRINCIPAL` names the

@@ -133,7 +133,6 @@ const FileNameChecks = S.makeFilterGroup(
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 const FileNameSchema = S.String.check(FileNameChecks).pipe(
   $I.annoteSchema("FileName", {
@@ -157,7 +156,6 @@ const FileNameSchema = S.String.check(FileNameChecks).pipe(
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const FileName: S.Codec<`${string}.${string}`, `${string}.${string}`> = FileNameSchema as unknown as S.Codec<
   `${string}.${string}`,
@@ -178,6 +176,5 @@ export const FileName: S.Codec<`${string}.${string}`, `${string}.${string}`> = F
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type FileName = typeof FileName.Type

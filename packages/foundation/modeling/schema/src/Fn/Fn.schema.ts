@@ -115,7 +115,6 @@ const fnDeclarationAnnotations = {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type FnType<Input, Output> = [Input] extends [never]
   ? () => Output
@@ -171,7 +170,6 @@ type FnNoArgInput<Input extends S.Top> = [Input["Type"]] extends [never]
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export interface FnSchemaNoArg<
   Input extends NoArgInputSchema,
@@ -213,7 +211,6 @@ export interface FnSchemaNoArg<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export interface FnSchemaUnary<
   Input extends S.Top,
@@ -253,7 +250,6 @@ export interface FnSchemaUnary<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type FnSchema<Input extends S.Top, Output extends S.Top, Error extends S.Top = typeof S.Never> = [
   Input["Type"]
@@ -444,10 +440,11 @@ const makeUnaryFnSchema = <Input extends S.Top, Output extends S.Top, Error exte
  * console.log(greeting())
  * ```
  *
- * @param options - Output and optional error contracts for the thunk.
- * @returns A thunk schema with invocation helpers.
+ * - `options` — Output and optional error contracts for the thunk.
+ *
+ * Returns a thunk schema with invocation helpers.
+ *
  * @category validation
- * @since 0.0.0
  */
 export function Fn<Output extends S.Top, Error extends S.Top = typeof S.Never>(options: {
   readonly output: Output
@@ -469,10 +466,11 @@ export function Fn<Output extends S.Top, Error extends S.Top = typeof S.Never>(o
  * console.log(getTime())
  * ```
  *
- * @param options - Input/output contract for the thunk-like function.
- * @returns A thunk schema whose `inputSchema` remains `Schema.Undefined`.
+ * - `options` — Input/output contract for the thunk-like function.
+ *
+ * Returns a thunk schema whose `inputSchema` remains `Schema.Undefined`.
+ *
  * @category validation
- * @since 0.0.0
  */
 export function Fn<Output extends S.Top, Error extends S.Top = typeof S.Never>(options: {
   readonly input: typeof S.Undefined
@@ -495,10 +493,11 @@ export function Fn<Output extends S.Top, Error extends S.Top = typeof S.Never>(o
  * console.log(noop())
  * ```
  *
- * @param options - Input/output contract for the thunk-like function.
- * @returns A thunk schema whose `inputSchema` remains `Schema.Void`.
+ * - `options` — Input/output contract for the thunk-like function.
+ *
+ * Returns a thunk schema whose `inputSchema` remains `Schema.Void`.
+ *
  * @category validation
- * @since 0.0.0
  */
 export function Fn<Output extends S.Top, Error extends S.Top = typeof S.Never>(options: {
   readonly input: typeof S.Void
@@ -526,10 +525,11 @@ export function Fn<Output extends S.Top, Error extends S.Top = typeof S.Never>(o
  * console.log(formatCount(1))
  * ```
  *
- * @param options - Input, output, and optional error contracts for the function.
- * @returns A unary function schema with invocation helpers.
+ * - `options` — Input, output, and optional error contracts for the function.
+ *
+ * Returns a unary function schema with invocation helpers.
+ *
  * @category validation
- * @since 0.0.0
  */
 export function Fn<Input extends S.Top, Output extends S.Top, Error extends S.Top = typeof S.Never>(options: {
   readonly input: Input
@@ -553,7 +553,6 @@ export function Fn<Input extends S.Top, Output extends S.Top, Error extends S.To
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export function Fn<Output extends S.Top, Error extends S.Top = typeof S.Never>(options: {
   readonly input?: S.Top

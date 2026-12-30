@@ -45,7 +45,6 @@ const $I = $SchemaId.create("ContentHash")
  * ```
  *
  * @category identifiers
- * @since 0.0.0
  */
 export const ContentHash = Sha256PrefixedDigest.pipe(
   S.brand("ContentHash"),
@@ -56,7 +55,6 @@ export const ContentHash = Sha256PrefixedDigest.pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type ContentHash = typeof ContentHash.Type
 
@@ -85,7 +83,6 @@ export type ContentHash = typeof ContentHash.Type
  * ```
  *
  * @category identifiers
- * @since 0.0.0
  */
 export const DomainTag = S.String.check(
   S.isPattern(
@@ -105,7 +102,6 @@ export const DomainTag = S.String.check(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type DomainTag = typeof DomainTag.Type
 
@@ -131,7 +127,6 @@ export type DomainTag = typeof DomainTag.Type
  * ```
  *
  * @category identifiers
- * @since 0.0.0
  */
 export const ActivityId = ContentHash.pipe(
   S.brand("ActivityId"),
@@ -142,6 +137,5 @@ export const ActivityId = ContentHash.pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type ActivityId = typeof ActivityId.Type
