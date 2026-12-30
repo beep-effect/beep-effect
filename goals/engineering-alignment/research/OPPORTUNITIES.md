@@ -41,6 +41,7 @@ before it writes. Two `@beep/infra-github` tests expected a ruleset `PUT` on
 every deploy, so they failed although no guard changed. The type check
 passed; only the consumer test suites found it. A repin is qualified by the
 consumers' tests, not by their type checks alone.
+
 ## 2026-12-29 · Missing declarations in a reused checkout
 
 Running the lint rules package build after switching branches reported TS6305
@@ -191,6 +192,7 @@ Removing the default TanStack header exposed TS6196 for the generated
 `createStart` import in `bun run beep:check` and a generated `as any` in
 Oxlint. Exercise regeneration, type checking and lint together when changing
 router versions. A build alone succeeded with the unused import.
+
 ## Runtime calls hidden in pipelines
 
 A search for runner references found five pipeline steps in domain and CI
@@ -204,6 +206,7 @@ Running `beep ci lane test-unit --plan-partitions --affected` locally required
 a workflow run and attempt. Integration planning failed at `GITHUB_OUTPUT`.
 Separate owner selection from artifact identity and exercise a console preview
 with both workflow inputs absent. Keep the hosted output mandatory.
+
 ## Affected checks on a moving base
 
 The integration planner and worker in `check.yml` both used a remote branch
@@ -257,13 +260,6 @@ start writable transactions with `BEGIN IMMEDIATE`. Open the file again with
 `readonly: true` to test inspection in a deferred transaction and prove the
 seal survives a new connection.
 
-## Checking identity placement in slice layers
-
-The domain naming rule rejected `LawPracticeDomainId.ts`, while
-`lint identity-registry` rejected `internal/identity.ts`. A fixture with a
-nested domain workspace now checks the accepted location, an alternate
-filename and a foreign slug. Include a nested workspace when testing new
-package layout rules.
 ## Coverage can drift while package tests stay green
 
 At `af0154a773f`, package-local `bun run coverage` passed but Chalk branch
@@ -272,6 +268,7 @@ against 99.44% and statement coverage was 99.71% against 99.72%. Compare
 the four summary percentages with the committed ledger before opening a
 migration PR. Exercising grayscale hex conversion and both public call forms
 of `ColorLevel.fromEnv` brought those metrics above their floors.
+
 ## Checking identity placement in slice layers
 
 The domain naming rule rejected `LawPracticeDomainId.ts`, while
