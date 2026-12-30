@@ -5,7 +5,8 @@
  *
  * A missing file reads as no rows, and every complete line must decode, so a
  * corrupt line fails the read instead of being skipped. A last line without
- * a line break is an append still in progress and is left out. Appends
+ * a line break is an append still in progress and is left out. Further
+ * writes fail until the unfinished row is recovered. Appends
  * create the directory, write and sync to disk; `serialized` runs an effect
  * under the file's one permit, so read-then-append sequences do not
  * interleave. Failures name the file and the line number, never the content.
@@ -18,9 +19,11 @@
  */
 
 import * as A from "effect/Array"
+import * as ByteSize from "effect/ByteSize"
 import * as Effect from "effect/Effect"
 import * as FileSystem from "effect/FileSystem"
 import * as Path from "effect/Path"
+import * as PlatformError from "effect/PlatformError"
 import * as S from "effect/Schema"
 import * as Semaphore from "effect/Semaphore"
 
@@ -29,6 +32,25 @@ import { Line } from "@beep/jsonl/Line"
 import { decodeCompleteJsonlLines } from "./Jsonl.ts"
 
 const textEncoder = new TextEncoder()
+
+const checkTail = Effect.fnUntraced(function* (handle: FileSystem.File) {
+  const size = ByteSize.toBigInt((yield* handle.stat).size)
+  if (size === 0n) return
+  // hazard: Adding a newline here could commit an unconfirmed verdict or make a torn row permanent.
+  yield* handle.seek(size - 1n, "start")
+  const last = new Uint8Array(1)
+  yield* handle.read(last)
+  if (last[0] !== 0x0a) {
+    return yield* Effect.fail(
+      PlatformError.systemError({
+        module: "FileSystem",
+        method: "append",
+        _tag: "InvalidData",
+        description: "Unterminated JSONL row"
+      })
+    )
+  }
+})
 
 /**
  * Open one JSONL log file.
@@ -103,7 +125,8 @@ export const makeJsonlLog = Effect.fnUntraced(function* <
             const forEach1 = yield* Effect.forEach(values, encodeLine, { concurrency: 1 })
             const text = Line.frame(forEach1)
             yield* fs.makeDirectory(path.dirname(options.file), { recursive: true, mode: 0o700 })
-            const handle = yield* fs.open(options.file, { flag: "a", mode: 0o600 })
+            const handle = yield* fs.open(options.file, { flag: "a+", mode: 0o600 })
+            yield* checkTail(handle)
             yield* handle.writeAll(textEncoder.encode(text))
             yield* handle.sync
           })

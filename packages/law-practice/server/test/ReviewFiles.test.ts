@@ -404,6 +404,48 @@ describe("@beep/law-practice-server ReviewFiles", () => {
             rows6,
             "half a third row with no line break is still being appended, so it is not read yet"
           ).toStrictEqual([verdict, verdict])
+          const existing = yield* fs.readFile(file)
+          expect(yield* Effect.flip(verdicts.append(verdict))).toMatchObject({ operation: "append" })
+          expect(yield* fs.readFile(file)).toStrictEqual(existing)
+          expect(yield* verdicts.rows).toStrictEqual([verdict, verdict])
+        })
+      )
+    )
+
+    it.effect("preserves unfinished answers and items until the original writer completes each row", () =>
+      oneRun(
+        Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem
+          const path = yield* Path.Path
+          const { dataDirectory, stores } = yield* storesIn("unfinished")
+          const answers = Context.get(stores, AnswerLog)
+          const items = Context.get(stores, ReviewItemStore)
+          const first = item("kg-answer:1", "First")
+          const second = item("kg-answer:2", "Second")
+          const answerFile = path.join(dataDirectory, "answers.jsonl")
+          const itemFile = path.join(dataDirectory, "items.jsonl")
+          yield* answers.append(answer)
+          yield* items.upsert([first])
+          const answerText = yield* fs.readFileString(answerFile)
+          const itemText = yield* fs.readFileString(itemFile)
+          const pendingAnswer = Str.slice(0, -1)(answerText)
+          const pendingItem = Str.slice(0, -1)(itemText)
+          yield* fs.writeFileString(answerFile, pendingAnswer)
+          yield* fs.writeFileString(itemFile, pendingItem)
+          expect(yield* answers.rows).toStrictEqual([])
+          expect(yield* items.list).toStrictEqual([])
+          expect(yield* Effect.flip(answers.append(answer))).toMatchObject({ operation: "append" })
+          expect(yield* Effect.flip(items.upsert([second]))).toMatchObject({ operation: "upsert" })
+          expect(yield* Effect.flip(items.repair([second]))).toMatchObject({ operation: "upsert" })
+          expect(yield* fs.readFileString(answerFile)).toBe(pendingAnswer)
+          expect(yield* fs.readFileString(itemFile)).toBe(pendingItem)
+          yield* fs.writeFileString(answerFile, "\n", { flag: "a" })
+          yield* fs.writeFileString(itemFile, "\r\n", { flag: "a" })
+          yield* answers.append(answer)
+          yield* items.upsert([first, second])
+          expect(yield* answers.rows).toStrictEqual([answer, answer])
+          expect(yield* items.list).toStrictEqual([first, second])
+          expect(yield* lineCount(itemFile)).toBe(2)
         })
       )
     )
