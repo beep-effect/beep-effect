@@ -49,7 +49,8 @@ import {
   CoverageRawFile,
   CoverageRuntimeReceipt,
   CoverageSourceIdentity,
-  CoverageUnsealedRun
+  CoverageUnsealedRun,
+  ModelEvidence
 } from "./CoverageArtifacts.schemas.ts"
 import { CoverageDiagnostic } from "./CoverageDiagnostic.schemas.ts"
 import { reportCoverageDiagnostics } from "./CoverageDiagnostics.service.ts"
@@ -113,15 +114,53 @@ const QuestionSearch = S.Struct({
   depth: S.tag(3),
   histories: S.tag(20672)
 })
+const proofCommand = (command: string, paths: number) =>
+  S.Struct({ command: S.Literal(command), paths: S.Literal(paths), schema: S.Literal("Proved") })
+const proofEngine = { engine: S.Literal("Prove.report"), proved: S.Literal(true) }
+const batchRules = {
+  commands: S.Tuple([proofCommand("RecordVerdict", 2), proofCommand("LockBatch", 3)]),
+  invariants: S.Tuple([S.Literal("OnlyRecordedBatchesLock")]),
+  transitions: S.Tuple([S.Literal("NoWritesAfterLock")])
+}
+const nativeBatch = (model: string, standing: string) =>
+  S.Struct({
+    complete: S.Literal(true),
+    depth: S.Literal(3),
+    transitions: S.Literal(32),
+    rules: S.Tuple([
+      S.Struct({ name: S.Literal(`${model}.OnlyRecordedBatchesLock`), standing: S.Literal("proved") }),
+      S.Struct({ name: S.Literal(`${model}.NoWritesAfterLock`), standing: S.Literal(standing) })
+    ])
+  })
+const strictEvidence = (schema: S.ConstraintDecoder<unknown, never>) =>
+  S.decodeUnknownOption(schema, { onExcessProperty: "error" })
 const modelObligations = [
   {
     owner: "@beep/intake-domain",
     file: "packages/intake/domain/test/Docket.test.ts",
     checks: [
-      { title: "proves completed messages cannot change and every attempt leaves the initial state" },
+      {
+        title: "proves completed messages cannot change and every attempt leaves the initial state",
+        decodeEvidence: strictEvidence(
+          S.Struct({
+            modelProof: S.Struct({
+              ...proofEngine,
+              model: S.Literal("Docket"),
+              commands: S.Tuple([proofCommand("AssessMessage", 11)]),
+              invariants: S.Tuple([]),
+              transitions: S.Tuple([
+                S.Literal("NoWritesAfterSettlement"),
+                S.Literal("OnlyFailuresRetry"),
+                S.Literal("OnlyProvisionalEntriesRequestReview"),
+                S.Literal("AttemptsLeaveUnseen")
+              ])
+            })
+          })
+        )
+      },
       {
         title: "reaches both events and rejection within three attempts",
-        decodeSearch: S.decodeUnknownOption(DocketSearch, { onExcessProperty: "error" })
+        decodeEvidence: strictEvidence(S.Struct({ modelSearch: DocketSearch }))
       }
     ]
   },
@@ -131,7 +170,7 @@ const modelObligations = [
     checks: [
       {
         title: "checks both namespaces for every pair of two-matter staffing subsets",
-        decodeSearch: S.decodeUnknownOption(AuthorizeSearch, { onExcessProperty: "error" })
+        decodeEvidence: strictEvidence(S.Struct({ modelSearch: AuthorizeSearch }))
       }
     ]
   },
@@ -139,20 +178,77 @@ const modelObligations = [
     owner: "@beep/review-domain",
     file: "packages/review/domain/test/Batch.prove.test.ts",
     checks: [
-      { title: "proves a batch must have a verdict before locking and cannot change after locking" },
-      { title: "finds the shortest write after lock when the verdict guard is missing" },
-      { title: "checks both rules with the native engine and exposes the missing guard" }
+      {
+        title: "proves a batch must have a verdict before locking and cannot change after locking",
+        decodeEvidence: strictEvidence(
+          S.Struct({ modelProof: S.Struct({ ...proofEngine, model: S.Literal("Batch"), ...batchRules }) })
+        )
+      },
+      {
+        title: "finds the shortest write after lock when the verdict guard is missing",
+        decodeEvidence: strictEvidence(
+          S.Struct({
+            modelProof: S.Struct({
+              ...proofEngine,
+              model: S.Literal("BrokenBatch"),
+              ...batchRules,
+              proved: S.Literal(false)
+            }),
+            modelCounterexample: S.Tuple([
+              S.Literal("RecordVerdict"),
+              S.Literal("LockBatch"),
+              S.Literal("RecordVerdict")
+            ])
+          })
+        )
+      },
+      {
+        title: "checks both rules with the native engine and exposes the missing guard",
+        decodeEvidence: strictEvidence(
+          S.Struct({ modelNative: S.Tuple([nativeBatch("Batch", "proved"), nativeBatch("BrokenBatch", "broken")]) })
+        )
+      }
     ]
   },
   {
     owner: "@beep/review-domain",
     file: "packages/review/domain/test/ReviewBatch.test.ts",
     checks: [
-      { title: "proves revision maxima and safe allocation with one prior counter" },
-      { title: "proves lock safety independently of the pure revision operations" },
+      {
+        title: "proves revision maxima and safe allocation with one prior counter",
+        decodeEvidence: strictEvidence(
+          S.Struct({
+            modelProof: S.Struct({
+              ...proofEngine,
+              model: S.Literal("RevisionStep"),
+              commands: S.Tuple([proofCommand("Observe", 4)]),
+              invariants: S.Tuple([]),
+              transitions: S.Tuple([
+                S.Literal("KeepsMaximum"),
+                S.Literal("AllocatesSuccessor"),
+                S.Literal("AppendsSelectedItem")
+              ])
+            })
+          })
+        )
+      },
+      {
+        title: "proves lock safety independently of the pure revision operations",
+        decodeEvidence: strictEvidence(
+          S.Struct({
+            modelProof: S.Struct({
+              ...proofEngine,
+              model: S.Literal("ReviewBatch"),
+              commands: S.Tuple([proofCommand("RecordVerdict", 7), proofCommand("LockBatch", 5)]),
+              invariants: S.Tuple([S.Literal("LockRequiresJudgment")]),
+              transitions: S.Tuple([S.Literal("NoWritesAfterLock")])
+            })
+          })
+        )
+      },
       {
         title: "reaches all outcomes except revision exhaustion from an empty sitting in three commands",
-        decodeSearch: S.decodeUnknownOption(ReviewBatchSearch, { onExcessProperty: "error" })
+        decodeEvidence: strictEvidence(S.Struct({ modelSearch: ReviewBatchSearch }))
       }
     ]
   },
@@ -162,9 +258,22 @@ const modelObligations = [
     checks: [
       {
         title: "checks every choice at both timestamps in three-step histories, including ties and late arrivals",
-        decodeSearch: S.decodeUnknownOption(QuestionSearch, { onExcessProperty: "error" })
+        decodeEvidence: strictEvidence(S.Struct({ modelSearch: QuestionSearch }))
       },
-      { title: "proves the revision bounds across all allowed option counts" }
+      {
+        title: "proves the revision bounds across all allowed option counts",
+        decodeEvidence: strictEvidence(
+          S.Struct({
+            modelProof: S.Struct({
+              ...proofEngine,
+              model: S.Literal("Question"),
+              commands: S.Tuple([proofCommand("AnswerQuestion", 94)]),
+              invariants: S.Tuple([S.Literal("LatestWithinMaximum")]),
+              transitions: S.Tuple([S.Literal("MaximumNeverDecreases")])
+            })
+          })
+        )
+      }
     ]
   }
 ]
@@ -182,7 +291,7 @@ const UnitResults = S.fromJsonString(
             S.Struct({
               title: S.String,
               status: S.String,
-              meta: S.optionalKey(S.Struct({ modelSearch: S.optionalKey(S.Json) }))
+              meta: S.optionalKey(ModelEvidence)
             })
           )
         )
@@ -682,29 +791,21 @@ const verifyModelResults = Effect.fn("CoverageArtifacts.verifyModelResults")(fun
 
 const verifyModelAssertions = Effect.fn("CoverageArtifacts.verifyModelAssertions")(function* (
   file: string,
-  checks: ReadonlyArray<{ readonly title: string; readonly decodeSearch?: (value: unknown) => O.Option<unknown> }>,
+  checks: ReadonlyArray<{ readonly title: string; readonly decodeEvidence: (value: unknown) => O.Option<unknown> }>,
   assertions: NonNullable<(typeof UnitResults.Type)["testResults"][number]["assertionResults"]>
 ) {
   return yield* Effect.forEach(
     checks,
-    Effect.fnUntraced(function* ({ title, decodeSearch }) {
+    Effect.fnUntraced(function* ({ title, decodeEvidence }) {
       const matches = A.filter(assertions, (assertion) => assertion.title === title)
       if (!P.isTupleOf(matches, 1) || matches[0].status !== "passed") {
         return yield* configurationError(`Expected one passing model check in ${file}: ${title}`)
       }
-      const modelSearch = matches[0].meta?.modelSearch
-      if (decodeSearch === undefined) {
-        return { file, title, status: "passed" } satisfies CoverageUnsealedRun["modelResults"][number]
+      const meta = matches[0].meta
+      if (meta === undefined || O.isNone(decodeEvidence(meta))) {
+        return yield* configurationError(`Missing or unexpected model evidence in ${file}: ${title}`)
       }
-      if (modelSearch === undefined || O.isNone(decodeSearch(modelSearch))) {
-        return yield* configurationError(`Missing or unexpected search bounds or counts in ${file}: ${title}`)
-      }
-      return {
-        file,
-        title,
-        status: "passed",
-        meta: { modelSearch }
-      } satisfies CoverageUnsealedRun["modelResults"][number]
+      return { file, title, status: "passed", meta } satisfies CoverageUnsealedRun["modelResults"][number]
     }),
     { concurrency: 1 }
   )

@@ -97,11 +97,23 @@ export class CoverageProducerPackage extends S.Opaque<CoverageProducerPackage, {
   )
 ) {}
 
+/**
+ * Project the model fields from Vitest metadata before checking the individual obligation.
+ *
+ * @category validation
+ */
+export const ModelEvidence = S.Struct({
+  modelSearch: S.optionalKey(S.Json),
+  modelProof: S.optionalKey(S.Json),
+  modelCounterexample: S.optionalKey(S.Json),
+  modelNative: S.optionalKey(S.Json)
+})
+
 const ModelResult = S.Struct({
   file: RelativePath,
   title: S.NonEmptyString,
   status: S.Literal("passed"),
-  meta: S.optionalKey(S.Struct({ modelSearch: S.Json }))
+  meta: ModelEvidence
 })
 const ModelResults = S.Array(ModelResult).pipe(
   S.withConstructorDefault(Effect.succeed<ReadonlyArray<typeof ModelResult.Type>>([])),
