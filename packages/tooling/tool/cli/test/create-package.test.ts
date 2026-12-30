@@ -1573,15 +1573,16 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
             ]
             yield* runCreatePackageCommand([...serviceArgs, "--dry-run"])
             const preview = yield* TestConsole.logLines
-            expect(A.join(A.map(preview, String), "\n")).toContain("src/internal/FreshSvcId.ts")
+            expect(A.join(A.map(preview, String), "\n")).toContain("src/internal/identity.ts")
             const createdDuringPreview = yield* fs.exists(serviceDir)
             expect(createdDuringPreview).toBe(false)
             yield* runCreatePackageCommand(serviceArgs)
-            const leaf = yield* fs.readFileString(path.join(serviceDir, "src", "internal", "FreshSvcId.ts"))
+            const leaf = yield* fs.readFileString(path.join(serviceDir, "src", "internal", "identity.ts"))
             expect(leaf).toContain('import { $BeepId } from "@beep/identity/Root"')
+            expect(leaf).toContain('import { $FreshSvcId } from "@/internal/identity"')
             expect(leaf).toContain('export const $FreshSvcId = /*#__PURE__*/ $BeepId.create("fresh-svc")')
             const api = yield* fs.readFileString(path.join(serviceDir, "src", "Api.ts"))
-            expect(api).toContain('import { $FreshSvcId } from "./internal/FreshSvcId.ts"')
+            expect(api).toContain('import { $FreshSvcId } from "./internal/identity.ts"')
             expect(api).toContain('$FreshSvcId.create("Api")')
             expect(api).not.toContain("@beep/identity/packages")
             yield* Command.runWith(lintCommand, { version: "0.0.0" })(["identity-registry"])
@@ -1654,7 +1655,7 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
 
             for (const filePath of [
               path.join(serviceDir, "src", "Api.ts"),
-              path.join(serviceDir, "src", "internal", "FreshSvcId.ts"),
+              path.join(serviceDir, "src", "internal", "identity.ts"),
               path.join(serviceDir, "src", "runtime", "Layer.ts")
             ]) {
               const argument1 = Str.split("\n")

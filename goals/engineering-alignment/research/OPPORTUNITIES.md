@@ -272,3 +272,18 @@ against 99.44% and statement coverage was 99.71% against 99.72%. Compare
 the four summary percentages with the committed ledger before opening a
 migration PR. Exercising grayscale hex conversion and both public call forms
 of `ColorLevel.fromEnv` brought those metrics above their floors.
+## Checking identity placement in slice layers
+
+The domain naming rule rejected `LawPracticeDomainId.ts`, while
+`lint identity-registry` rejected `internal/identity.ts`. A fixture with a
+nested domain workspace now checks the accepted location, an alternate
+filename and a foreign slug. Include a nested workspace when testing new
+package layout rules.
+
+### Service template and app identity migration
+
+Running the create-package service fixture with the proposed app identity
+rule produced `lint identity-registry: violations found`. The template wrote
+`FreshSvcId.ts` while the rule recognized only `identity.ts`. Run the
+generated workspace fixture alongside the lint fixtures whenever a private
+identity location changes. Each branch had passed independently.

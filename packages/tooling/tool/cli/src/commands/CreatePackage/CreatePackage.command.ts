@@ -391,42 +391,37 @@ const VITE_APP_TEMPLATE_SPECS: ReadonlyArray<TemplateSpec> = templateSpecsFrom([
   ...REAL_APP_DOC_TEMPLATE_PAIRS
 ])
 
-const identityModuleFor = (name: string) => Str.slice(1)(toIdentityAccessorName(name))
-
-const serviceAppTemplateSpecs = (name: string): ReadonlyArray<TemplateSpec> =>
-  templateSpecsFrom([
-    ["app-service-tsconfig.json.hbs", "tsconfig.json"],
-    CHECK_TSCONFIG_TEMPLATE_PAIR,
-    ["app-service-src-Id.ts.hbs", `src/internal/${identityModuleFor(name)}.ts`],
-    ["app-service-src-Api.ts.hbs", "src/Api.ts"],
-    ["app-service-src-runtime-Layer.ts.hbs", "src/runtime/Layer.ts"],
-    ["app-service-src-main.ts.hbs", "src/main.ts"],
-    ["app-service-test-health.test.ts.hbs", "test/health.test.ts"],
-    ["app-service-vitest.config.ts.hbs", "vitest.config.ts"],
-    NOEMIT_TURBO_TEMPLATE_PAIR,
-    ...REAL_APP_DOC_TEMPLATE_PAIRS
-  ])
+const SERVICE_APP_TEMPLATE_SPECS = templateSpecsFrom([
+  ["app-service-tsconfig.json.hbs", "tsconfig.json"],
+  CHECK_TSCONFIG_TEMPLATE_PAIR,
+  ["app-service-src-Id.ts.hbs", "src/internal/identity.ts"],
+  ["app-service-src-Api.ts.hbs", "src/Api.ts"],
+  ["app-service-src-runtime-Layer.ts.hbs", "src/runtime/Layer.ts"],
+  ["app-service-src-main.ts.hbs", "src/main.ts"],
+  ["app-service-test-health.test.ts.hbs", "test/health.test.ts"],
+  ["app-service-vitest.config.ts.hbs", "vitest.config.ts"],
+  NOEMIT_TURBO_TEMPLATE_PAIR,
+  ...REAL_APP_DOC_TEMPLATE_PAIRS
+])
 
 const PACKAGE_TEST_TEMPLATE_SPEC = TemplateSpec.make({
   templateName: "test-index.test.ts.hbs",
   outputPath: PACKAGE_TEST_FILE
 })
 
-const appTemplateSpecsFor = (name: string) =>
-  Match.type<AppKind>().pipe(
-    Match.literalsExhaustive({
-      nextjs: () => NEXTJS_APP_TEMPLATE_SPECS,
-      vite: () => VITE_APP_TEMPLATE_SPECS,
-      service: () => serviceAppTemplateSpecs(name),
-      "runtime-proof": () => A.append(PACKAGE_TEMPLATE_SPECS, NOEMIT_TURBO_TEMPLATE_SPEC)
-    })
-  )
-
-const templateSpecsFor = (name: string): ((appKind: O.Option<AppKind>) => ReadonlyArray<TemplateSpec>) =>
-  O.match({
-    onNone: () => A.append(PACKAGE_TEMPLATE_SPECS, PACKAGE_TEST_TEMPLATE_SPEC),
-    onSome: appTemplateSpecsFor(name)
+const appTemplateSpecsFor = Match.type<AppKind>().pipe(
+  Match.literalsExhaustive({
+    nextjs: () => NEXTJS_APP_TEMPLATE_SPECS,
+    vite: () => VITE_APP_TEMPLATE_SPECS,
+    service: () => SERVICE_APP_TEMPLATE_SPECS,
+    "runtime-proof": () => A.append(PACKAGE_TEMPLATE_SPECS, NOEMIT_TURBO_TEMPLATE_SPEC)
   })
+)
+
+const templateSpecsFor: (appKind: O.Option<AppKind>) => ReadonlyArray<TemplateSpec> = O.match({
+  onNone: () => A.append(PACKAGE_TEMPLATE_SPECS, PACKAGE_TEST_TEMPLATE_SPEC),
+  onSome: appTemplateSpecsFor
+})
 
 const PACKAGE_DIRECTORIES = ["src", "test", "docs"] as const
 const NEXTJS_APP_DIRECTORIES = ["src", "src/app", "test"] as const
@@ -452,9 +447,9 @@ const gitkeepFilesFor = (appKind: O.Option<AppKind>): ReadonlyArray<PlannedFile>
     ? [PlannedFile.make({ relativePath: PACKAGE_TEST_PLACEHOLDER_FILE, content: "" })]
     : A.empty<PlannedFile>()
 
-const filesFor = (name: string, appKind: O.Option<AppKind>) => [
+const filesFor = (appKind: O.Option<AppKind>) => [
   "package.json",
-  ...A.map(templateSpecsFor(name)(appKind), (spec) => spec.outputPath),
+  ...A.map(templateSpecsFor(appKind), (spec) => spec.outputPath),
   ...A.map(gitkeepFilesFor(appKind), (file) => file.relativePath)
 ]
 
@@ -505,7 +500,6 @@ export class TemplateContext extends S.Opaque<TemplateContext, { readonly brand:
     isEcosystem: S.Boolean,
     rootDirRelative: S.String,
     identityAccessor: S.String,
-    identityModule: S.String,
     effectLanguageServicePlugins: S.String,
     nextjsLanguageServicePlugins: S.String
   }).pipe(
@@ -937,7 +931,7 @@ const previewPackage = Effect.fn("CreatePackage.previewPackage")(function* ({
     ...(retiredNameReused ? [`[dry-run] Retired name: reusing "@beep/${name}" (--reuse-retired-name)`] : []),
     `[dry-run] Directory: ${outputDir}`,
     `[dry-run] Files:`,
-    ...A.map(filesFor(name, appKind), (file) => `  - ${file}`),
+    ...A.map(filesFor(appKind), (file) => `  - ${file}`),
     `[dry-run] Root bootstrap updates:`,
     `  - package.json workspaces: ${workspaceEntryNeeded ? `Add "${packagePath}"` : "SKIP (already covered by an existing workspace entry)"}`,
     `  - ${identityPackagesFilePath}: ${identityLine}`,
@@ -977,7 +971,7 @@ const registerPackage = Effect.fn("CreatePackage.registerPackage")(function* ({
   yield* printLines([
     `Created package @beep/${name} at ${outputDir}`,
     `Files created:`,
-    ...A.map(filesFor(name, appKind), (file) => `  - ${file}`)
+    ...A.map(filesFor(appKind), (file) => `  - ${file}`)
   ])
   yield* Console.log(`\nRepo registration and config sync:`)
   if (workspaceUpdated) {
@@ -1168,7 +1162,6 @@ export const createPackageCommand = Command.make(
       isEcosystem,
       rootDirRelative: toRootDirRelative(rootRelative),
       identityAccessor: toIdentityAccessorName(name),
-      identityModule: identityModuleFor(name),
       ...languageServicePluginProfiles
     })
 
@@ -1176,7 +1169,7 @@ export const createPackageCommand = Command.make(
     const templateFiles = yield* templateService.renderTemplates(
       TemplateRenderRequest.make({
         templateDir,
-        templates: templateSpecsFor(name)(appKind),
+        templates: templateSpecsFor(appKind),
         context: { ...ctx }
       })
     )
