@@ -4,6 +4,7 @@ import * as Effect from "effect/Effect"
 import * as HashMap from "effect/HashMap"
 import * as Layer from "effect/Layer"
 import * as O from "effect/Option"
+import * as S from "effect/Schema"
 import * as Stdio from "effect/Stdio"
 import * as Stream from "effect/Stream"
 import * as Str from "effect/String"
@@ -82,16 +83,16 @@ const interruptTransaction = Effect.fn("test.interruptTransaction")(function* <A
 
 const run = Effect.gen(function* () {
   const mode = process.argv[2]
-  const competing = mode === "hold-lock" || mode === "hold-withdraw"
-  const committed = mode === "after-commit" || mode === "during-projection"
+  const competing = S.is(S.Literals(["hold-lock", "hold-withdraw"]))(mode)
+  const committed = S.is(S.Literals(["after-commit", "during-projection"]))(mode)
   const sql = yield* make({ filename: "synthetic.sqlite" })
-  if (mode === "during-import" || mode === "after-import") {
+  if (S.is(S.Literals(["during-import", "after-import"]))(mode)) {
     const source = yield* twoRows
     const resume = resumeVerdictImport({ ...source, limit: 1 }).pipe(Effect.provideService(SqlClient.SqlClient, sql))
     return yield* interruptTransaction(resume, mode, "UPDATE review_import SET committed")
   }
   const input = yield* frozen
-  if (mode === "during-seal" || mode === "after-seal") {
+  if (S.is(S.Literals(["during-seal", "after-seal"]))(mode)) {
     const seal = sealVerdictJournal(input).pipe(Effect.provideService(SqlClient.SqlClient, sql))
     return yield* interruptTransaction(seal, mode, "FROM review_actions ORDER BY attempt")
   }
