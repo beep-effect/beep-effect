@@ -40,7 +40,7 @@ import {
 import { OpenItems } from "@beep/law-practice-use-cases/ReviewHub"
 import { McpHttpProtocolOptions, connect, layerProtocolHttp } from "@beep/mcp-kit/client"
 import { Judgment, RecordVerdict } from "@beep/review-domain"
-import { openVerdictWriter, resumeVerdictImport, sealVerdictJournal } from "@beep/review-host"
+import { openVerdictWriter, readSealedVerdictExport, resumeVerdictImport, sealVerdictJournal } from "@beep/review-host"
 import { LocalDate } from "@beep/schema/LocalDate"
 import { it } from "@beep/test-runner"
 
@@ -60,6 +60,7 @@ import {
 import { readStatus } from "./docket/support/StatusFile.ts"
 import { Platform, expectVerdictStoreUnavailable, hubError } from "./hub/Hub.fixture.ts"
 import { asleepUntil, eventually } from "./support/Eventually.ts"
+import { hubJournal } from "./support/HubJournal.ts"
 import {
   API_TOKEN,
   ATTORNEY,
@@ -71,7 +72,7 @@ import {
 } from "./support/HubServer.ts"
 import { interruptReplacement } from "./support/InterruptReplacement.ts"
 import { CapturedLogs, CapturedLogsLayer } from "./support/Logs.ts"
-import { journal, releaseVerifiedHistory, snapshot } from "./support/VerdictJournal.ts"
+import { inspectJournal, journal, releaseVerifiedHistory, snapshot } from "./support/VerdictJournal.ts"
 
 const FIVE_MINUTES = 300_000
 const HALF_A_MINUTE = 30_000
@@ -266,6 +267,63 @@ describe("@beep/practice-service serve", () => {
         const items = yield* openItemIds
 
         expect(A.map(items, Str.startsWith("docket-intake:no-usable-date:"))).toStrictEqual([true])
+      })
+    )
+  })
+
+  it.layer(Layer.mergeAll(serveLayer(hubEnv), Platform, Reactivity.layer, Digest.layerWebCrypto), {
+    timeout: "20 seconds"
+  })((it) => {
+    it.effect("routes authenticated verdicts to the candidate and refuses writes after sealing", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem
+        const path = yield* Path.Path
+        const dir = yield* fs.makeTempDirectoryScoped()
+        const file = path.join(dir, "verdicts.jsonl")
+        const history = '{"itemId":"kg-answer:1","batchId":"A","verdict":"right","revision":7,"recordedAt":200}\n'
+        yield* fs.writeFileString(file, history)
+        yield* fs.writeFileString(`${file}.lock`, "synthetic handover", { flag: "wx" })
+        const input = yield* snapshot(new TextEncoder().encode(history))
+        yield* Effect.gen(function* () {
+          yield* resumeVerdictImport({ ...input, limit: 1 })
+          const candidate = yield* hubJournal(input)
+          const hub = (config: ReviewHubConfig) => hubOnTestServer(config).pipe(Layer.provide(candidate))
+          const env = ConfigProvider.fromUnknown({ ...hubEnv, PRACTICE_REVIEW_HUB_DATA_DIR: dir })
+          const service = yield* serve({ ...serveOptions, wiring: { ...wiring, hub } }).pipe(
+            Effect.provideService(ConfigProvider.ConfigProvider, env),
+            Effect.forkChild
+          )
+          yield* TestClock.setTime(400)
+          const { rpc } = yield* connectHub
+          const record = (batchId: string) =>
+            rpc["tools/call"]({
+              name: "review_record_verdict",
+              arguments: { itemId: "kg-answer:1", batchId, verdict: "withdrawn" }
+            })
+          const accepted = yield* record("A")
+          expect(accepted.isError).toBe(false)
+          const lock = yield* rpc["tools/call"]({ name: "review_lock_batch", arguments: { batchId: "A" } })
+          expect(lock.isError).toBe(false)
+          const locked = yield* Effect.flatMap(record("A"), hubError)
+          expect(locked).toStrictEqual({ code: "locked", message: "Review batch A is locked." })
+          const sealed = yield* sealVerdictJournal(input)
+          expect(new TextDecoder().decode(sealed)).toBe(
+            `${history}{"itemId":"kg-answer:1","batchId":"A","verdict":"withdrawn","recordedAt":400,"revision":8}\n{"itemId":"kg-answer:1","batchId":"A","verdict":"withdrawn","recordedAt":400,"revision":9,"lockedAt":400}\n`
+          )
+          yield* fs.remove(`${file}.lock`)
+          const refused = yield* record("B")
+          yield* expectVerdictStoreUnavailable(refused)
+          const unchanged = yield* fs.readFileString(file)
+          expect(unchanged).toBe(history)
+          const reopened = yield* readSealedVerdictExport(input).pipe(
+            inspectJournal(path.join(dir, "candidate.sqlite")),
+            Effect.scoped
+          )
+          const exported = O.getOrThrow(reopened)
+          expect(exported.position).toBe(3)
+          expect(exported.bytes).toEqual(sealed)
+          yield* Fiber.interrupt(service)
+        }).pipe(journal(path.join(dir, "candidate.sqlite")), Effect.scoped)
       })
     )
   })

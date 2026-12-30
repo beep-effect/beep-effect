@@ -195,7 +195,7 @@ function DialogOverlay({ className, ...props }: DialogOverlayProps) {
     <Primitive.DialogBackdrop
       data-slot="dialog-backdrop"
       className={cn(
-        "data-open:animate-in data-closed:animate-out data-closed:fade-out-0 data-open:fade-in-0 bg-black/50 duration-100 fixed inset-0 z-50",
+        "motion-safe:data-open:animate-in motion-safe:data-closed:animate-out motion-safe:data-closed:fade-out-0 motion-safe:data-open:fade-in-0 bg-black/50 duration-100 fixed inset-0 z-50",
         className
       )}
       {...props}
@@ -245,7 +245,7 @@ function DialogContent({ className, children, showCloseButton = true, ...props }
         container={container}
         data-slot="dialog-content"
         className={cn(
-          "bg-background data-open:animate-in data-closed:animate-out data-closed:fade-out-0 data-open:fade-in-0 data-closed:zoom-out-95 data-open:zoom-in-95 ring-foreground/10 fixed inset-0 m-auto grid h-fit max-h-full-gutter overflow-y-auto max-w-full-gutter gap-4 rounded-xl p-4 text-sm ring-1 shadow-lg duration-100 w-full outline-none",
+          "bg-background motion-safe:data-open:animate-in motion-safe:data-closed:animate-out motion-safe:data-closed:fade-out-0 motion-safe:data-open:fade-in-0 motion-safe:data-closed:zoom-out-95 motion-safe:data-open:zoom-in-95 ring-foreground/10 fixed inset-0 m-auto grid h-fit max-h-full-gutter overflow-y-auto max-w-full-gutter gap-4 rounded-xl p-4 text-sm ring-1 shadow-lg duration-100 w-full outline-none",
           className
         )}
         {...props}
