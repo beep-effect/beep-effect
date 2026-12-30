@@ -4,7 +4,8 @@ import * as S from "effect/Schema"
 
 import type { DuckDbShape } from "@beep/duckdb"
 import { $MattersHostId } from "@beep/identity/packages"
-import { PracticeKgMatterLookupError, type PracticeKgMatterLookupRequest } from "@beep/matters-contract"
+import type { PracticeKgMatterLookupRequest } from "@beep/matters-contract"
+import { PracticeKgMatterLookupError } from "@beep/matters-contract"
 
 const $I = $MattersHostId.create("Lookup/DocumentMentions.adapter")
 
