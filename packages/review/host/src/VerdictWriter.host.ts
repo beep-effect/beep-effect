@@ -72,7 +72,7 @@ const verifyFormat = Effect.fn("ReviewHost.verifyFormat")(function* (sql: SqlCli
   if (format.length !== 1 || format[0]?.version !== 1) return yield* damaged()
 })
 
-const ensureWriter = Effect.fn("ReviewHost.ensureWriter")(function* (sql: SqlClient.SqlClient, reading: boolean) {
+const inspectWriter = Effect.fn("ReviewHost.inspectWriter")(function* (sql: SqlClient.SqlClient, reading: boolean) {
   const tables = yield* sql`SELECT name FROM sqlite_schema WHERE type='table'
     AND name IN ('review_writer','review_actions','review_writer_format')`
   const versioned = A.some(tables, (row) => row.name === "review_writer_format")
@@ -80,6 +80,11 @@ const ensureWriter = Effect.fn("ReviewHost.ensureWriter")(function* (sql: SqlCli
   // hazard: Recreating a missing head can silently undo a seal when there are no action rows.
   if (!initialized && (reading || tables.length !== 0)) return yield* damaged()
   if (versioned) yield* verifyFormat(sql)
+  return { initialized, versioned }
+})
+
+const ensureWriter = Effect.fn("ReviewHost.ensureWriter")(function* (sql: SqlClient.SqlClient, reading: boolean) {
+  const { initialized, versioned } = yield* inspectWriter(sql, reading)
   if (reading) return
   if (initialized) yield* readHead(sql)
   else {
@@ -137,6 +142,22 @@ const readHead = Effect.fn("ReviewHost.readHead")(function* (sql: SqlClient.SqlC
   return head
 })
 
+const replayActions = Effect.fn("ReviewHost.replayActions")(function* (
+  rows: ReadonlyArray<{ readonly [key: string]: unknown }>,
+  prefix: number,
+  reading: boolean
+) {
+  const events = A.empty<typeof ReviewBatchEvent.Type>()
+  for (const [index, row] of rows.entries()) {
+    const outcome = yield* replayAction(row, index + 1, prefix + events.length)
+    if (outcome._tag === "Rejected") continue
+    events.push(outcome.event)
+    if (reading && outcome.event._tag === "VerdictRecorded")
+      yield* awaitJudgment(outcome.event.judgment.batchId, outcome.version)
+  }
+  return events
+})
+
 const restore = Effect.fn("ReviewHost.restore")(function* (
   sql: SqlClient.SqlClient,
   input: { readonly source: unknown; readonly bytes: Uint8Array },
@@ -147,14 +168,7 @@ const restore = Effect.fn("ReviewHost.restore")(function* (
   const head = yield* mode === "Read" ? readHead(sql) : claim(sql, imported.length, mode === "Seal")
   const rows = yield* sql`SELECT attempt,action,request,outcome FROM review_actions ORDER BY attempt`
   if (rows.length !== head.attempts) return yield* damaged()
-  const events = A.empty<typeof ReviewBatchEvent.Type>()
-  for (const [index, row] of rows.entries()) {
-    const outcome = yield* replayAction(row, index + 1, imported.length + events.length)
-    if (outcome._tag === "Rejected") continue
-    events.push(outcome.event)
-    if (mode === "Read" && outcome.event._tag === "VerdictRecorded")
-      yield* awaitJudgment(outcome.event.judgment.batchId, outcome.version)
-  }
+  const events = yield* replayActions(rows, imported.length, mode === "Read")
   if (imported.length + events.length !== head.position) return yield* damaged()
   return { head, imported, events }
 })
