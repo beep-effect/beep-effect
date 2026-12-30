@@ -23,7 +23,7 @@ import {
 
 import { encodeLegacyVerdict } from "./LegacyVerdict.adapter.ts"
 import { VerdictSegment } from "./VerdictImport.host.ts"
-import { replayVerdictImport } from "./VerdictJournal.host.ts"
+import { awaitJudgment, replayVerdictImport } from "./VerdictJournal.host.ts"
 
 const Command = S.Union([LockBatch, RecordVerdict])
 const Action = S.NonEmptyString.check(S.isTrimmed())
@@ -67,25 +67,34 @@ const outside = Effect.fn("ReviewHost.outside")(function* (sql: SqlClient.SqlCli
   if (O.isSome(outer)) return yield* VerdictWriterError.make({ reason: "NestedTransaction" })
 })
 
-const ensureWriter = Effect.fn("ReviewHost.ensureWriter")(function* (sql: SqlClient.SqlClient) {
+const verifyFormat = Effect.fn("ReviewHost.verifyFormat")(function* (sql: SqlClient.SqlClient) {
+  const format = yield* sql`SELECT version FROM review_writer_format LIMIT 2`
+  if (format.length !== 1 || format[0]?.version !== 1) return yield* damaged()
+})
+
+const ensureWriter = Effect.fn("ReviewHost.ensureWriter")(function* (sql: SqlClient.SqlClient, reading: boolean) {
   const tables = yield* sql`SELECT name FROM sqlite_schema WHERE type='table'
-    AND name IN ('review_writer','review_actions')`
+    AND name IN ('review_writer','review_actions','review_writer_format')`
+  const versioned = A.some(tables, (row) => row.name === "review_writer_format")
+  const initialized = tables.length === (versioned ? 3 : 2)
   // hazard: Recreating a missing head can silently undo a seal when there are no action rows.
-  yield* sql`CREATE TABLE IF NOT EXISTS review_writer_format (version INTEGER PRIMARY KEY CHECK(version=1)) STRICT`
-  const format = yield* sql`SELECT version FROM review_writer_format`
-  if (tables.length === 1 || (tables.length === 0 && format.length !== 0)) return yield* damaged()
-  if (tables.length === 2) yield* readHead(sql)
+  if (!initialized && (reading || tables.length !== 0)) return yield* damaged()
+  if (versioned) yield* verifyFormat(sql)
+  if (reading) return
+  if (initialized) yield* readHead(sql)
   else {
     yield* sql`CREATE TABLE review_writer (
  id INTEGER PRIMARY KEY CHECK(id=1),owner TEXT NOT NULL,attempts INTEGER NOT NULL,position INTEGER NOT NULL, sealed INTEGER NOT NULL CHECK(sealed IN (0,1))) STRICT`
     yield* sql`CREATE TABLE review_actions (
  attempt INTEGER PRIMARY KEY,action TEXT NOT NULL UNIQUE,request TEXT NOT NULL,outcome TEXT NOT NULL) STRICT`
   }
-  if (format.length === 0) yield* sql`INSERT INTO review_writer_format VALUES(1)`
+  if (!versioned) {
+    yield* sql`CREATE TABLE review_writer_format (version INTEGER PRIMARY KEY CHECK(version=1)) STRICT`
+    yield* sql`INSERT INTO review_writer_format VALUES(1)`
+  }
 })
 
 const claim = Effect.fn("ReviewHost.claim")(function* (sql: SqlClient.SqlClient, total: number, seal: boolean) {
-  yield* ensureWriter(sql)
   const [head] = yield* sql`INSERT INTO review_writer VALUES(1,hex(randomblob(16)),0,${total},${seal ? 1 : 0})
  ON CONFLICT(id) DO UPDATE SET owner=excluded.owner,sealed=excluded.sealed
  WHERE review_writer.sealed=0 OR excluded.sealed=1 RETURNING owner,attempts,position`
@@ -133,14 +142,18 @@ const restore = Effect.fn("ReviewHost.restore")(function* (
   input: { readonly source: unknown; readonly bytes: Uint8Array },
   mode: "Read" | "Open" | "Seal"
 ) {
-  const imported = yield* replayVerdictImport(input)
+  const imported = yield* replayVerdictImport({ ...input, rebuildProjection: mode === "Read" })
+  yield* ensureWriter(sql, mode === "Read")
   const head = yield* mode === "Read" ? readHead(sql) : claim(sql, imported.length, mode === "Seal")
   const rows = yield* sql`SELECT attempt,action,request,outcome FROM review_actions ORDER BY attempt`
   if (rows.length !== head.attempts) return yield* damaged()
   const events = A.empty<typeof ReviewBatchEvent.Type>()
   for (const [index, row] of rows.entries()) {
     const outcome = yield* replayAction(row, index + 1, imported.length + events.length)
-    if (outcome._tag === "Accepted") events.push(outcome.event)
+    if (outcome._tag === "Rejected") continue
+    events.push(outcome.event)
+    if (mode === "Read" && outcome.event._tag === "VerdictRecorded")
+      yield* awaitJudgment(outcome.event.judgment.batchId, outcome.version)
   }
   if (imported.length + events.length !== head.position) return yield* damaged()
   return { head, imported, events }
@@ -161,6 +174,7 @@ const submit = Effect.fn("ReviewHost.submit")(function* (
   action: string,
   request: string
 ) {
+  yield* verifyFormat(sql)
   const [head] = yield* sql`SELECT owner,attempts,position FROM review_writer WHERE id=1 AND sealed=0`
   if (!isHead(head) || head.owner !== owner) return yield* fenced()
   const [saved] = yield* sql`SELECT request,outcome FROM review_actions WHERE action=${action}`

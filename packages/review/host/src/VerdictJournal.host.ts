@@ -5,7 +5,10 @@ import * as O from "effect/Option"
 import * as S from "effect/Schema"
 import * as SqlClient from "effect/sql/SqlClient"
 
-import { ReviewMemory } from "@beep/review-domain"
+import * as Domain from "@alchemy.run/domain"
+import { streamOf } from "@alchemy.run/domain/Aggregate"
+
+import { Review, ReviewBatch, ReviewMemory } from "@beep/review-domain"
 
 import { VerdictImportMismatch, VerdictSegment, importVerdictSegment } from "./VerdictImport.host.ts"
 import { prepareVerdictSegments } from "./VerdictPlan.host.ts"
@@ -16,6 +19,32 @@ const decodeLimit = S.decodeUnknownEffect(VerdictSegment.fields.ordinal)
 const encodeSource = S.encodeEffect(S.fromJsonString(Source))
 const encodeSegment = S.encodeEffect(S.fromJsonString(VerdictSegment))
 const mismatch = (ordinal: number) => VerdictImportMismatch.make({ ordinal, reason: "CheckpointChanged" })
+
+class ReplayApi extends Domain.Api("ReplayApi", {
+  model: Review,
+  commands: [],
+  queries: ["OpenItems"],
+  streams: [],
+  views: []
+}) {}
+
+/** Preserve append order across independent batch streams during a projection rebuild.
+ *
+ * **Example** (Await the first judgment)
+ *
+ * ```ts
+ * import { awaitJudgment } from "@beep/review-host/VerdictJournal.host"
+ *
+ * const applied = awaitJudgment("batch", 1)
+ * ```
+ *
+ * @category migration
+ */
+export const awaitJudgment = Effect.fn("ReviewHost.awaitJudgment")(function* (batchId: string, version: number) {
+  const api = yield* ReplayApi.clientInProcess
+  const stream = streamOf(ReviewBatch.ref(batchId))
+  yield* api.OpenItems({ items: [] }, { atLeast: { stream, version } }).pipe(Effect.timeout("5 seconds"))
+})
 
 const Fact = S.Struct({ position: VerdictSegment.fields.ordinal, action: S.String, segment: S.String })
 const matches = (row: unknown, expected: typeof Fact.Type) => isFact(row) && sameFact(row, expected)
@@ -160,6 +189,7 @@ export const resumeVerdictImport = Effect.fn("ReviewHost.resumeVerdictImport")(f
 export const replayVerdictImport = Effect.fn("ReviewHost.replayVerdictImport")(function* (input: {
   readonly source: unknown
   readonly bytes: Uint8Array
+  readonly rebuildProjection?: boolean
 }) {
   const bytes = new Uint8Array(input.bytes)
   const source = yield* decodeSource(input.source)
@@ -173,7 +203,10 @@ export const replayVerdictImport = Effect.fn("ReviewHost.replayVerdictImport")(f
     const segment = yield* encodeSegment(step)
     if (!matches(saved[ordinal - 1], { position: ordinal, action: `review-import:${ordinal}`, segment }))
       return yield* mismatch(ordinal)
-    yield* importVerdictSegment(step, step, bytes.subarray(offset, end))
+    const receipt = yield* importVerdictSegment(step, step, bytes.subarray(offset, end))
+    // hazard: Waiting only at the end lets independent batch streams reverse tied judgments.
+    if (input.rebuildProjection === true && step.event._tag === "VerdictRecorded")
+      yield* awaitJudgment(step.event.judgment.batchId, receipt.version)
   }
   return A.map(steps, (step) => step.event)
 })
