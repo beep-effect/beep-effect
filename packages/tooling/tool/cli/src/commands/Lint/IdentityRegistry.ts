@@ -11,7 +11,8 @@
  * identity `make(...)` export.
  *
  * The registry-free root `$BeepId` (`@beep/identity/Root`) is confined to
- * one private module. Apps and slice layers use `src/internal/identity.ts` and other
+ * one private module. Direct children of `apps/` and slice layers use
+ * `src/internal/identity.ts`. Other
  * workspaces use the composer name, such as `src/internal/SchemaId.ts`.
  * The module holds exactly one `$BeepId.create("<slug>")` over its own registry slug.
  * A package that has such a leaf is a leaf package: none of its scanned
@@ -182,11 +183,6 @@ const isIdentityRootModuleSpecifier = (specifier: string): boolean =>
 
 const isRegistryLoadingModuleSpecifier = (specifier: string): boolean =>
   specifier === IDENTITY_PACKAGES_MODULE || specifier === IDENTITY_PACKAGE_NAME
-
-const leafModulePathFor = (slug: string, workspace: string): string =>
-  /^(?:apps\/[^/]+|packages\/[^/]+\/(?:domain|contract|web|host|local))$/u.test(workspace)
-    ? "src/internal/identity.ts"
-    : `src/internal/${Str.pascalCase(slug)}Id.ts`
 
 const importsRuntimeBinding = (declaration: ImportDeclaration): boolean =>
   !declaration.isTypeOnly() &&
@@ -494,7 +490,9 @@ const collectLocalRootViolations = Effect.fn("IdentityRegistry.collectLocalRootV
   for (const [slug, dir] of A.filter(slugsToDirs, ([slug]) => slug !== "identity")) {
     const files = yield* collectSourceFiles(dir)
     const workspace = normalizePath(path.relative(repoRoot, dir))
-    const leafModule = normalizePath(path.resolve(dir, leafModulePathFor(slug, workspace)))
+    const leafModule = normalizePath(
+      path.resolve(dir, `src/internal/${CreatePackageIdentityRegistration.identityModuleName(slug, workspace)}.ts`)
+    )
     const inLeafPackage = A.some(files, Str.equivalence(leafModule))
     const leafModulePath = normalizePath(path.relative(repoRoot, leafModule))
 

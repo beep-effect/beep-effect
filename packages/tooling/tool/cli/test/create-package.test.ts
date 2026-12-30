@@ -1538,6 +1538,44 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
       CreatePackageTestTimeoutMs
     )
 
+    for (const [parent, moduleName] of [
+      ["apps", "identity"],
+      ["apps/services", "FreshSvcId"],
+      ["services", "FreshSvcId"]
+    ] as const) {
+      it.effect(
+        `keeps service preview, imports and registry aligned under ${parent}`,
+        () =>
+          withBootstrappedRootConfig(FoundationIdentityRootConfig, ({ fs, path, rootDir }) =>
+            Effect.gen(function* () {
+              yield* bootstrapIdentityWorkspace(rootDir)
+              const args = [
+                "fresh-svc",
+                "--type",
+                "app",
+                "--app-kind",
+                "service",
+                "--parent-dir",
+                parent,
+                "--description",
+                "A fresh service app"
+              ]
+              yield* runCreatePackageCommand([...args, "--dry-run"])
+              const preview = yield* TestConsole.logLines
+              expect(A.join(A.map(preview, String), "\n")).toContain(`src/internal/${moduleName}.ts`)
+              yield* runCreatePackageCommand(args)
+              const src = path.join(rootDir, parent, "fresh-svc", "src")
+              const leaf = yield* fs.readFileString(path.join(src, "internal", `${moduleName}.ts`))
+              const api = yield* fs.readFileString(path.join(src, "Api.ts"))
+              expect(leaf).toContain(`from "@/internal/${moduleName}"`)
+              expect(api).toContain(`from "./internal/${moduleName}.ts"`)
+              yield* Command.runWith(lintCommand, { version: "0.0.0" })(["identity-registry"])
+            })
+          ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make)),
+        CreatePackageTestTimeoutMs
+      )
+    }
+
     it.effect(
       "scaffolds a library and a service app that pass the repo gates create-package owns",
       () =>

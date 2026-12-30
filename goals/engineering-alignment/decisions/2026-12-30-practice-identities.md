@@ -16,6 +16,10 @@ stack code imports them. Other workspaces keep the composer filename. The
 registry check accepts one location per workspace and still rejects foreign
 slugs. The private module adds no public entry point.
 
+The service generator and registry derive the module name from the same
+workspace path. A custom parent such as `apps/services` retains the
+composer filename in the preview, generated source and example.
+
 Shared domain owns its own private composer. The explicit
 `@beep/shared-domain/identity/StoredIdentity` entry point exposes fixed
 annotation records for four shared and eleven Matters schemas, plus the
