@@ -446,10 +446,10 @@ const structuralHolds = ({ read, options }: MergeGateInput): ReadonlyArray<O.Opt
   ),
   holdWhen(read.draft, read.prNumber, "draft", "still draft; the owner flips ready at content-final"),
   holdWhen(
-    A.contains(read.labels, MERGE_GATE_OWNER_HOLD_LABEL),
+    A.some(read.labels, (label) => Str.toLowerCase(label) === MERGE_GATE_OWNER_HOLD_LABEL),
     read.prNumber,
     "owner-hold",
-    `labelled ${MERGE_GATE_OWNER_HOLD_LABEL}; the owner merges it, the orchestrator does not`
+    `labelled ${MERGE_GATE_OWNER_HOLD_LABEL}. Remove the label before admission.`
   ),
   holdWhen(read.mergeableState === "dirty", read.prNumber, "conflicting", "conflicts with the base; owner merges main")
 ]

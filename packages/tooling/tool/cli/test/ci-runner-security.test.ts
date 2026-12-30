@@ -2450,6 +2450,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         "review-lock-repair.yml:Replay Review lock candidate",
         "review-lock-repair.yml:Verify Review lock reports",
         "rerun-runner-loss.yml:Rerun Runner Loss",
+        "queue-owner-hold.yml:Withdraw held pull request",
         // Vercel app deploys: a release step gated on Turbo's affected set, not a quality lane.
         "vercel-deploy.yml:Plan Vercel deploys",
         "vercel-deploy.yml:Deploy ${{ matrix.project }} (${{ matrix.target }})"
@@ -2481,6 +2482,73 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       }
       // A stale exemption would silently admit a future job of that name without a lane descriptor.
       expect(A.filter(exemptions, (exemption) => !A.contains(observedContexts, exemption))).toEqual([])
+    })
+  )
+
+  it.effect("withdraws a held queue member from trusted workflow code without checking out the pull request", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem
+      const root = yield* findRepoRoot()
+      const text = yield* fs.readFileString(`${root}/.github/workflows/queue-owner-hold.yml`)
+      const workflow = parseWorkflowYaml(text)
+      expect(yamlAt(workflow, ["on"])).toEqual({
+        pull_request_target: { branches: ["main"], types: ["labeled", "enqueued"] }
+      })
+      expect(yamlAt(workflow, ["permissions"])).toEqual({})
+      expect(yamlAt(workflow, ["jobs", "withdraw", "permissions"])).toEqual({ "pull-requests": "write" })
+      expect(yamlAt(workflow, ["jobs", "withdraw", "if"])).toBe(
+        "github.event.action == 'enqueued' || github.event.label.name == 'owner-merge-hold'"
+      )
+      const jobs = yield* workflowJobs(workflow)
+      const steps = jobSteps(jobs, "withdraw")
+      expect(steps).toHaveLength(1)
+      expect(steps[0]?.uses).toMatch(/^actions\/github-script@[a-f0-9]{40}$/)
+      const script = yield* S.decodeUnknownEffect(S.String)(
+        yamlAt(workflow, ["jobs", "withdraw", "steps", 0, "with", "script"])
+      )
+      expect(script).not.toContain("${{")
+      const result = Bun.spawnSync(
+        [
+          "node",
+          "--input-type=module",
+          "-e",
+          `
+        import assert from "node:assert/strict"
+        const context = { repo: { owner: "org", repo: "repo" }, payload: { pull_request: { number: 42 } } }
+        const withdraw = async github => { ${script} }
+        const exercise = async (held, queued, baseRefName, stuck = false) => {
+          let mutations = 0
+          const github = {
+            rest: { issues: { listLabelsOnIssue: "labels" } },
+            async paginate(route, args) {
+              assert.equal(route, "labels")
+              assert.deepEqual(args, { owner: "org", repo: "repo", issue_number: 42, per_page: 100 })
+              return held ? [{ name: "Owner-Merge-Hold" }] : [{ name: "other" }]
+            },
+            async graphql(document, variables) {
+              if (document.includes("dequeuePullRequest")) {
+                assert.deepEqual(variables, { id: "PR_42" })
+                mutations++
+                queued = stuck
+                return {}
+              }
+              assert.deepEqual(variables, { owner: "org", repo: "repo", number: 42 })
+              return { repository: { pullRequest: { id: "PR_42", baseRefName, mergeQueueEntry: queued ? { id: "MQE_1" } : null } } }
+            }
+          }
+          await withdraw(github)
+          return mutations
+        }
+        assert.equal(await exercise(true, true, "main"), 1)
+        assert.equal(await exercise(false, true, "main"), 0)
+        assert.equal(await exercise(true, false, "main"), 0)
+        assert.equal(await exercise(true, true, "release"), 0)
+        await assert.rejects(exercise(true, true, "main", true), /remains queued/)
+      `
+        ],
+        { stderr: "pipe", stdout: "pipe" }
+      )
+      expect(result.exitCode, result.stderr.toString()).toBe(0)
     })
   )
 

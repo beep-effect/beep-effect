@@ -386,7 +386,7 @@ it.layer(NodeTestLayer, { timeout: "60 seconds" })("beep pr merge", (it) => {
 
   it.effect("refuses queue policy changes, late holds and unresolved threads before enqueueing", () =>
     Effect.gen(function* () {
-      const held = { labels: [{ name: "owner-merge-hold" }] }
+      const held = { labels: [{ name: "Owner-Merge-Hold" }] }
       for (const answers of [
         { ...queued, [RULES]: [queueRules, { body: [] }] },
         { ...queued, ...pullIs({}, {}, held) },

@@ -1,0 +1,43 @@
+name: Queue owner hold
+
+on:
+  pull_request_target:
+    branches: [main]
+    types: [labeled, enqueued]
+
+permissions: {}
+
+jobs:
+  withdraw:
+    name: Withdraw held pull request
+    if: github.event.action == 'enqueued' || github.event.label.name == 'owner-merge-hold'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      pull-requests: write
+    steps:
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const { owner, repo } = context.repo
+            const number = context.payload.pull_request.number
+            const labels = await github.paginate(github.rest.issues.listLabelsOnIssue, {
+              owner, repo, issue_number: number, per_page: 100
+            })
+            if (!labels.some(label => label.name.toLowerCase() === "owner-merge-hold")) return
+            const read = async () => {
+              const { repository } = await github.graphql(`
+                query ($owner: String!, $repo: String!, $number: Int!) {
+                  repository(owner: $owner, name: $repo) {
+                    pullRequest(number: $number) { id baseRefName mergeQueueEntry { id } }
+                  }
+                }`, { owner, repo, number })
+              return repository.pullRequest
+            }
+            const pull = await read()
+            if (pull.baseRefName !== "main" || !pull.mergeQueueEntry) return
+            await github.graphql(`
+              mutation ($id: ID!) {
+                dequeuePullRequest(input: { id: $id }) { mergeQueueEntry { id } }
+              }`, { id: pull.id })
+            if ((await read()).mergeQueueEntry) throw new Error("Held pull request remains queued")
