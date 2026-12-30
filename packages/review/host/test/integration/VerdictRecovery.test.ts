@@ -16,7 +16,7 @@ import * as Reactivity from "effect/reactivity/Reactivity"
 import * as SqlClient from "effect/sql/SqlClient"
 
 import { LockBatch } from "@beep/review-domain"
-import { openVerdictWriter, readVerdictSnapshot, resumeVerdictImport } from "@beep/review-host"
+import { openVerdictWriter, readVerdictSnapshot, resumeVerdictImport, sealVerdictJournal } from "@beep/review-host"
 
 import { action, frozen } from "./Writer.fixture.ts"
 
@@ -104,6 +104,42 @@ it.layer(Layer.mergeAll(NodeServices.layer, Reactivity.layer, Digest.layerWebCry
       }),
     30000
   )
+
+  for (const phase of ["during-seal", "after-seal"]) {
+    it.effect(
+      `preserves the committed history and correct writer authority after a ${phase} crash`,
+      () =>
+        Effect.gen(function* () {
+          const { dir, filename, input, open } = yield* prepare()
+          const writer = yield* open
+          const withdrawal = yield* writer.send("withdraw", action)
+          expect(withdrawal).toMatchObject({ _tag: "Accepted", position: 2 })
+          yield* stopWriter(dir, phase)
+          const lock = writer.send("lock", LockBatch.make({ batchId: "A", lockedAt: 300 }))
+          if (phase === "during-seal") {
+            const accepted = yield* lock
+            expect(accepted).toMatchObject({ _tag: "Accepted", position: 3 })
+          } else {
+            const refused = yield* Effect.flip(lock)
+            expect(refused).toMatchObject({ reason: "Fenced" })
+          }
+          const sql = yield* connect(filename)
+          const seal = sealVerdictJournal(input).pipe(Effect.provideService(SqlClient.SqlClient, sql))
+          const output = yield* seal
+          expect(output.slice(0, input.bytes.length)).toEqual(input.bytes)
+          const suffix = new TextDecoder().decode(output.slice(input.bytes.length))
+          const row = '{"itemId":"x","batchId":"A","verdict":"withdrawn","recordedAt":200,"revision":8}\n'
+          const locked =
+            '{"itemId":"x","batchId":"A","verdict":"withdrawn","recordedAt":200,"revision":9,"lockedAt":300}\n'
+          expect(suffix).toBe(phase === "during-seal" ? row + locked : row)
+          const restart = yield* Effect.flip(open)
+          expect(restart).toMatchObject({ reason: "Fenced" })
+          const repeated = yield* seal
+          expect(repeated).toEqual(output)
+        }),
+      30000
+    )
+  }
 
   for (const phase of ["before-commit", "after-commit", "during-projection"]) {
     it.effect(

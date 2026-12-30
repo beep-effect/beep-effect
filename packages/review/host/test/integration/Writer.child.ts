@@ -22,7 +22,7 @@ import { LatestVerdictsLive } from "@beep/review-domain/ReviewBatch/LatestVerdic
 import { OpenItemsLive } from "@beep/review-domain/ReviewBatch/OpenItems.query"
 import { VerdictRowsMemory } from "@beep/review-domain/ReviewBatch/VerdictRows.memory"
 import { VerdictRows } from "@beep/review-domain/ReviewBatch/VerdictRows.port"
-import { openVerdictWriter } from "@beep/review-host"
+import { openVerdictWriter, sealVerdictJournal } from "@beep/review-host"
 import { replayVerdictJournal } from "@beep/review-host/VerdictWriter.host"
 import { make } from "@beep/sqlite"
 
@@ -65,19 +65,30 @@ const hold = Effect.gen(function* () {
 }).pipe(Effect.provide(NodeStdio.layer), Effect.orDie)
 
 const intercept =
-  (checkpoint: Effect.Effect<void>): Statement.Transformer =>
+  (checkpoint: Effect.Effect<void>, fragment: string): Statement.Transformer =>
   (statement) =>
-    Str.includes("FROM review_actions JOIN review_writer")(statement.compile()[0])
-      ? Effect.as(checkpoint, statement)
-      : Effect.succeed(statement)
+    Str.includes(fragment)(statement.compile()[0]) ? Effect.as(checkpoint, statement) : Effect.succeed(statement)
 
 const run = Effect.gen(function* () {
   const mode = process.argv[2]
   const competing = mode === "hold-lock" || mode === "hold-withdraw"
   const committed = mode === "after-commit" || mode === "during-projection"
-  if (!competing && mode !== "before-commit" && !committed) return yield* Effect.die("Missing checkpoint")
   const sql = yield* make({ filename: "synthetic.sqlite" })
   const input = yield* frozen
+  if (mode === "during-seal" || mode === "after-seal") {
+    const seal = sealVerdictJournal(input).pipe(Effect.provideService(SqlClient.SqlClient, sql))
+    if (mode === "during-seal") {
+      yield* Effect.provideService(
+        seal,
+        Statement.CurrentTransformer,
+        intercept(pause(mode), "FROM review_actions ORDER BY attempt")
+      )
+      return yield* Effect.die("Missed the seal transaction")
+    }
+    yield* seal
+    return yield* pause(mode)
+  }
+  if (!competing && mode !== "before-commit" && !committed) return yield* Effect.die("Missing checkpoint")
   const writer = yield* openVerdictWriter(input).pipe(Effect.provideService(SqlClient.SqlClient, sql))
   const send =
     mode === "hold-lock"
@@ -86,7 +97,11 @@ const run = Effect.gen(function* () {
   const checkpoint = competing ? hold : pause("before-commit")
   const result = yield* committed
     ? send
-    : Effect.provideService(send, Statement.CurrentTransformer, intercept(checkpoint))
+    : Effect.provideService(
+        send,
+        Statement.CurrentTransformer,
+        intercept(checkpoint, "FROM review_actions JOIN review_writer")
+      )
   if (result._tag !== "Accepted") return yield* Effect.die("Expected an accepted action")
   if (mode === "after-commit") return yield* pause("after-commit")
   if (mode === "during-projection") {
