@@ -51,6 +51,9 @@
       "path": "../../matters/domain/tsconfig.json"
     },
     {
+      "path": "../../matters/host/tsconfig.json"
+    },
+    {
       "path": "../../shared/domain/tsconfig.json"
     },
     {

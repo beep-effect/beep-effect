@@ -2482,7 +2482,12 @@ describe("public CI coverage lane dispatch", () => {
       })
     )
 
-    it.effect("plans and runs domain checks when Turbo selects only the Intake host", () =>
+    it.effect.each([
+      "@beep/intake-host",
+      "@beep/practice-service",
+      "@beep/law-practice-server",
+      "@beep/law-practice-use-cases"
+    ])("plans and runs domain checks when Turbo selects only %s", (host) =>
       Effect.gen(function* () {
         const plan = CiCoverageArtifactPlan.make({ identity: coverageDispatchIdentity, scoped: true, owners: [] })
         const planner = vi.spyOn(CiCoverage, "ciCoveragePlan").mockReturnValue(Effect.succeed(plan))
@@ -2493,7 +2498,6 @@ describe("public CI coverage lane dispatch", () => {
             producer.mockRestore()
           })
         )
-        const host = "@beep/intake-host"
         const options = CiLaneRunOptions.make({ ...baseOptions, affected: true })
         yield* withPartitionShim({ dryRunOutput: turboDryRunOutput("test", [host]) }, () =>
           Effect.gen(function* () {
