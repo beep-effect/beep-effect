@@ -631,7 +631,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       const run = stepRun(steps, "Run Laws")
       assert.include(run, 'beep ci runner-resources "${{ env.BEEP_CI_LANE_ID }}" -- bun run beep "$@"')
       assert.include(run, 'if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then')
-      assert.include(run, 'shape_args+=(--affected --base "origin/${GITHUB_BASE_REF:-main}")')
+      assert.include(run, "shape_args+=(--affected --event-base)")
       assert.include(run, "shape_args+=(--summarize)")
       assert.include(run, 'run_lane ci lane lint-policy "${shape_args[@]}"')
       expect(stepRun(steps, "Append Turbo summary")).toBe(stepRun(fleet, "Append Turbo summary"))
@@ -672,7 +672,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       assert.strictEqual(result.exitCode, 7)
       assert.include(
         result.stdout.toString(),
-        "<ci>\n<runner-resources>\n<check>\n<-->\n<bun>\n<run>\n<beep>\n<ci>\n<lane>\n<check>\n<--affected>\n<--base>\n<origin/main>\n<--summarize>\n"
+        "<ci>\n<runner-resources>\n<check>\n<-->\n<bun>\n<run>\n<beep>\n<ci>\n<lane>\n<check>\n<--affected>\n<--event-base>\n<--summarize>\n"
       )
     })
   )

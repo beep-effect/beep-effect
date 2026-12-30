@@ -162,7 +162,7 @@ jobs:
           shape_args=()
 
           if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
-            shape_args+=(--affected --base "origin/${GITHUB_BASE_REF:-main}")
+            shape_args+=(--affected --event-base)
           fi
 
           shape_args+=(--summarize)

@@ -204,3 +204,10 @@ Running `beep ci lane test-unit --plan-partitions --affected` locally required
 a workflow run and attempt. Integration planning failed at `GITHUB_OUTPUT`.
 Separate owner selection from artifact identity and exercise a console preview
 with both workflow inputs absent. Keep the hosted output mandatory.
+## Affected checks on a moving base
+
+The integration planner and worker in `check.yml` both used a remote branch
+name. A fresh checkout between jobs could give the same name two different
+commits. The same argument appeared in lint, property and heavy jobs. Use
+the event base for affected lanes and compare the selected owners before and
+after moving the remote ref in the Git fixture.

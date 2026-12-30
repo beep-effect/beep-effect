@@ -202,7 +202,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))((it) => {
           expect.objectContaining({
             id: "integration",
             if: "github.event_name == 'pull_request' && steps.profile.outputs.docs_only != 'true'",
-            run: 'bun run beep ci lane test-integration --plan-partitions --affected --base "origin/${GITHUB_BASE_REF:-main}"'
+            run: "bun run beep ci lane test-integration --plan-partitions --affected --event-base"
           })
         ])
         const owners = yield* workspaceCoverageScopeOwners(root)

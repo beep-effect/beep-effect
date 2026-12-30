@@ -19,8 +19,7 @@ permissions:
   contents: read
 
 env:
-  # Event facts only. The coverage lanes (Test Plan's unit plan, Test Unit,
-  # Coverage Regression) pass --event-base: the CLI diffs a pull request
+  # Affected lanes and coverage use --event-base. The CLI diffs a pull request
   # against the first parent of the checked-out merge commit once HEAD is
   # proven to be it (GITHUB_SHA, two parents, the second the PR head), keeps
   # pull_request.base.sha when the proof fails, and uses GITHUB_SHA on push.
@@ -468,7 +467,7 @@ jobs:
           shape_args=()
 
           if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
-            shape_args+=(--affected --base "origin/${GITHUB_BASE_REF:-main}")
+            shape_args+=(--affected --event-base)
           fi
 
           shape_args+=(--summarize)
@@ -594,7 +593,7 @@ jobs:
 
           shape_args=()
           if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
-            shape_args+=(--affected --base "origin/${GITHUB_BASE_REF:-main}")
+            shape_args+=(--affected --event-base)
           fi
           shape_args+=(--summarize)
           run_lane ci lane lint --partition "${{ matrix.partition }}" "${shape_args[@]}"
@@ -763,7 +762,7 @@ jobs:
         id: integration
         if: github.event_name == 'pull_request' && steps.profile.outputs.docs_only != 'true'
         shell: bash
-        run: bun run beep ci lane test-integration --plan-partitions --affected --base "origin/${GITHUB_BASE_REF:-main}"
+        run: bun run beep ci lane test-integration --plan-partitions --affected --event-base
 
       - name: Publish partition plan
         id: plan
@@ -1244,7 +1243,7 @@ jobs:
 
           shape_args=()
           if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
-            shape_args+=(--affected --base "origin/${GITHUB_BASE_REF:-main}")
+            shape_args+=(--affected --event-base)
           fi
           shape_args+=(--summarize)
           run_lane ci lane test-integration --partition "$PARTITION" --planned-partitions "$PLANNED_PARTITIONS" "${shape_args[@]}"
@@ -1542,7 +1541,7 @@ jobs:
           shape_args=()
 
           if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
-            shape_args+=(--affected --base "origin/${GITHUB_BASE_REF:-main}")
+            shape_args+=(--affected --event-base)
           fi
 
           shape_args+=(--summarize)
