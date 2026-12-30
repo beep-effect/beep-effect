@@ -52,6 +52,21 @@ const journalFile = Effect.gen(function* () {
 
 const journal = it.layer(Layer.mergeAll(ReviewMemory, NodeServices.layer, Reactivity.layer, Digest.layerWebCrypto))
 journal("SQLite journal recovery", (it) => {
+  it.effect("rejects a judgment after a lock before importing even the first chunk or claiming ownership", () =>
+    Effect.gen(function* () {
+      const locked = '{"batchId":"A","itemId":"x","verdict":"right","revision":8,"recordedAt":200,"lockedAt":300}'
+      const history = new TextEncoder().encode(`${first}\n${locked}\n${second}\n${first}\n`)
+      const { sql, resume, open } = yield* setup(":memory:", history)
+      const mismatch = { ordinal: 4, batchId: "A", problem: { _tag: "VerdictAfterLock", ordinal: 3 } }
+      const refused = yield* Effect.flip(resume(1))
+      expect(refused).toMatchObject(mismatch)
+      const blocked = yield* Effect.flip(open)
+      expect(blocked).toMatchObject(mismatch)
+      const tables = yield* sql`SELECT name FROM sqlite_schema WHERE name GLOB 'review_*'`
+      expect(tables).toEqual([])
+    })
+  )
+
   it.effect("binds even an empty destination to its original source", () =>
     Effect.gen(function* () {
       const { resume } = yield* setup(":memory:", new Uint8Array())
