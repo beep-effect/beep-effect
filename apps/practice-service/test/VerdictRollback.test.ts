@@ -1,6 +1,7 @@
 import * as NodeServices from "@effect/platform-node/NodeServices"
 import { expect, it } from "@effect/vitest"
 import * as A from "effect/Array"
+import * as Bytes from "effect/Bytes"
 import * as Context from "effect/Context"
 import * as DateTime from "effect/DateTime"
 import * as Effect from "effect/Effect"
@@ -19,7 +20,8 @@ import { RecordVerdictInput, ReviewQueue, ReviewQueueLive } from "@beep/law-prac
 import { Judgment, LockBatch, RecordVerdict } from "@beep/review-domain"
 import { openVerdictWriter, readVerdictSnapshot, resumeVerdictImport, sealVerdictJournal } from "@beep/review-host"
 
-import { journal } from "./support/VerdictJournal.ts"
+import { interruptReplacement } from "./support/InterruptReplacement.ts"
+import { Checkpoint, journal, snapshot } from "./support/VerdictJournal.ts"
 
 const itemId = "kg-answer:1"
 const item = ReviewItem.cases["kg-answer"].make({ itemId, text: "Synthetic answer", sourceRefs: [] })
@@ -27,12 +29,6 @@ const note = O.some("café\nsecond line")
 const original = new TextEncoder().encode(
   '\uFEFF{"itemId":"kg-answer:1","batchId":"A","verdict":"right","revision":7,"recordedAt":300}\r\n'
 )
-
-const snapshot = Effect.fn("test.snapshot")(function* (bytes: Uint8Array) {
-  const digest = yield* Digest.Digest
-  const sha256 = yield* digest.digestHex(Digest.sha256, bytes)
-  return { source: { identity: "synthetic", size: bytes.length, sha256 }, bytes }
-})
 
 const exportHistory = Effect.gen(function* () {
   const input = yield* snapshot(original)
@@ -79,7 +75,7 @@ const legacy = (dataDirectory: string) =>
     Effect.map(Context.get(ReviewQueue))
   )
 
-const appendLegacy = Effect.fn("test.appendLegacy")(function* (dir: string) {
+const reconcileLegacy = Effect.fn("test.reconcileLegacy")(function* (dir: string) {
   const queue = yield* legacy(dir)
   const rows = yield* queue.readLog
   const first = VerdictRow.make({
@@ -101,6 +97,11 @@ const appendLegacy = Effect.fn("test.appendLegacy")(function* (dir: string) {
   expect(rows).toStrictEqual([first, locked, withdrawal])
   const open = yield* queue.openItems([item])
   expect(open).toEqual([item])
+  return { queue, rows }
+})
+
+const appendLegacy = Effect.fn("test.appendLegacy")(function* (dir: string) {
+  const { queue, rows } = yield* reconcileLegacy(dir)
   yield* TestClock.setTime(500)
   const next = (batchId: string) => queue.recordVerdict(RecordVerdictInput.make({ itemId, batchId, verdict: "right" }))
   const refused = yield* Effect.flip(next("A"))
@@ -252,6 +253,68 @@ it.layer(Layer.mergeAll(NodeServices.layer, Reactivity.layer, Digest.layerWebCry
       }).pipe(journal(path.join(dir, "candidate.sqlite")), Effect.scoped)
     })
   )
+
+  for (const checkpoint of Checkpoint.literals) {
+    const replaced = checkpoint === "after"
+    it.effect(`fences both writers after killing the rollback process at the ${checkpoint} checkpoint`, () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem
+        const path = yield* Path.Path
+        const dir = yield* fs.makeTempDirectoryScoped()
+        const file = path.join(dir, "verdicts.jsonl")
+        const staging = path.join(dir, "sealed.jsonl")
+        const backup = path.join(dir, "frozen.jsonl")
+        const claim = `${file}.lock`
+        const database = journal(path.join(dir, "candidate.sqlite"))
+        yield* fs.writeFile(file, original)
+        yield* fs.writeFileString(claim, "synthetic handover", { flag: "wx" })
+        yield* fs.copyFile(file, backup)
+        const output = yield* exportHistory.pipe(database, Effect.scoped)
+        yield* interruptReplacement(dir, checkpoint)
+
+        const readBytes = (name: string) => Effect.map(fs.readFile(name), (bytes) => new Uint8Array(bytes))
+        const frozen = yield* readBytes(backup)
+        expect(frozen).toEqual(original)
+        const input = yield* snapshot(frozen)
+        const recovered = yield* Effect.gen(function* () {
+          const refused = yield* Effect.flip(openVerdictWriter(input))
+          expect(refused).toMatchObject({ _tag: "VerdictWriterError", reason: "Fenced" })
+          return yield* sealVerdictJournal(input)
+        }).pipe(database, Effect.scoped)
+        expect(recovered).toEqual(output)
+        const queue = yield* legacy(dir)
+        const refused = yield* Effect.flip(
+          queue.recordVerdict(RecordVerdictInput.make({ itemId, batchId: "B", verdict: "right" }))
+        )
+        expect(refused).toMatchObject({ _tag: "VerdictLogError", reason: "Cannot claim verdicts.jsonl.lock" })
+        const staged = yield* fs.exists(staging)
+        expect(staged).toBe(!replaced)
+        const current = yield* readBytes(file)
+        expect(current).toEqual(replaced ? recovered : original)
+        if (!replaced) {
+          const candidate = yield* readBytes(staging)
+          const complete = Bytes.Equivalence(candidate, recovered)
+          expect(complete).toBe(checkpoint === "before")
+          if (!complete) {
+            expect(candidate).toEqual(recovered.slice(0, -1))
+            yield* fs.rename(staging, path.join(dir, "torn.jsonl"))
+            yield* fs.writeFile(staging, recovered, { flag: "wx" })
+          }
+          const checked = yield* readBytes(staging)
+          expect(checked).toEqual(recovered)
+          yield* fs.rename(staging, file)
+        }
+        const installed = yield* readBytes(file)
+        expect(installed).toEqual(recovered)
+        yield* Effect.scoped(reconcileLegacy(dir))
+        yield* fs.remove(claim)
+        const saved = yield* Effect.scoped(appendLegacy(dir))
+        yield* Effect.scoped(readLegacy(dir, saved))
+        const retained = yield* readBytes(backup)
+        expect(retained).toEqual(original)
+      })
+    )
+  }
 
   it.effect("refuses file append and reimport when a rollback copy loses the final line break", () =>
     Effect.gen(function* () {
