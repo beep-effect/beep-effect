@@ -64,3 +64,12 @@ and read a retention limit of 20.
 All three internal subpath imports failed in both runs. Loading the physical
 files directly confirmed the named helpers existed in both trees. None of
 the three names appeared on its package root.
+
+Node 22.23.4 repeated the built consumer checks with the same 53 root
+export names and values for the three examples. Each blocked import raised
+`ERR_PACKAGE_PATH_NOT_EXPORTED`. This exercises loading MCPB Kit and its
+target schema. Packaging a server still uses Bun.
+
+A separate comparison compiled the original sources from `94bdec6d86f` and
+the migrated sources with comments and maps disabled. All 18 JavaScript
+files were byte-identical across the two trees (5, 6 and 7 respectively).
