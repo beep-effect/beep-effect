@@ -4,6 +4,7 @@ export { Target, WallPolicy, bindsOneMatterPerKey } from "./Access/MatterWall.ru
 export {
   extractPracticeKgPathEvidence,
   extractPracticeKgReferences,
+  matterLookupForms,
   practiceKgDocketCountryCodes
 } from "./References/MatterReferences.rules.ts"
 export { PracticeKgPathEvidence } from "./References/values/PracticeKgPathEvidence.value.ts"

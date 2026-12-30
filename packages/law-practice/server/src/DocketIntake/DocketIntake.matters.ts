@@ -13,7 +13,6 @@ import * as Layer from "effect/Layer"
 import * as O from "effect/Option"
 import * as Order from "effect/Order"
 import * as S from "effect/Schema"
-import * as Str from "effect/String"
 
 import { KgAttributionSource, PracticeKgEpistemicStatus } from "@beep/law-practice-domain/values"
 import type { MatterLookupResult } from "@beep/law-practice-use-cases/DocketIntake"
@@ -25,13 +24,13 @@ import {
   MatterSuggested,
   MatterUnique
 } from "@beep/law-practice-use-cases/DocketIntake"
-import { extractPracticeKgPathEvidence, extractPracticeKgReferences } from "@beep/law-practice-use-cases/server"
 import type { PracticeKgMatter, PracticeKgMatterLookupResult } from "@beep/matters-contract"
 import {
   PracticeKgMatterLookup,
   PracticeKgMatterLookupRequest,
   PracticeKgMatterMatchedOn
 } from "@beep/matters-contract"
+import { matterLookupForms } from "@beep/matters-domain"
 
 /**
  * Matter lookup that always reports the lookup as unavailable.
@@ -64,15 +63,6 @@ export const DocketMatterLookupUnavailableLive: Layer.Layer<DocketMatterLookup> 
     })
   })
 )
-
-const isAttorneyMatterNumber = (reference: string): boolean =>
-  A.isReadonlyArrayNonEmpty(extractPracticeKgPathEvidence(reference).attorneyMatterNumbers)
-
-const lookupForms = (reference: string): ReadonlyArray<string> =>
-  A.match(extractPracticeKgReferences(reference), {
-    onEmpty: () => (Str.isEmpty(reference) || isAttorneyMatterNumber(reference) ? [] : [reference]),
-    onNonEmpty: (forms) => forms
-  })
 
 const namesMatter = (matter: PracticeKgMatter): boolean =>
   !A.every(matter.matchedOn, PracticeKgMatterMatchedOn.is.client)
@@ -183,7 +173,7 @@ const makeLookup = (kg: typeof PracticeKgMatterLookup.Service) => {
   const mentions: Mentions = (form) =>
     kg.mentions(PracticeKgMatterLookupRequest.make({ reference: form })).pipe(Effect.mapError(mentionsFailed))
   return Effect.fn("DocketMatterLookup.lookup")(function* (references: ReadonlyArray<string>) {
-    const forms = A.dedupe(A.flatMap(A.map(references, Str.trim), lookupForms))
+    const forms = matterLookupForms(references)
     const results = yield* Effect.forEach(
       forms,
       (form) =>
