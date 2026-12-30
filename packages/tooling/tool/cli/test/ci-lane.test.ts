@@ -166,6 +166,7 @@ const isLocalCiLaneId = S.is(CiLaneId)
 const isWorkflowScript = S.is(S.String)
 const isStepList = S.is(S.Array(S.Unknown))
 const decodeShard = S.decodeUnknownOption(CiLanePartitionShard)
+const decodeUnitPreview = S.decodeUnknownEffect(S.fromJsonString(S.NonEmptyArray(CiLanePartitionId)))
 
 const baseOptions = CiLaneRunOptions.make({
   affected: false,
@@ -1984,7 +1985,7 @@ it.layer(Layer.mergeAll(PartitionLaneLayer, NodeStdio.layer, NodeTerminal.layer)
         expect(commands).toContain("--dry-run=json")
         const lines = yield* TestConsole.logLines
         const output = O.getOrThrow(A.last(lines))
-        const ids = yield* S.decodeUnknownEffect(S.fromJsonString(S.NonEmptyArray(CiLanePartitionId)))(output)
+        const ids = yield* decodeUnitPreview(output)
         const units = A.filter(CI_LANE_PARTITIONS, (partition) => partition.lane === "test-unit")
         expect(A.dedupe(ids)).toEqual(ids)
         expect(A.map(units, (partition) => partition.id)).toEqual(expect.arrayContaining([...ids]))
