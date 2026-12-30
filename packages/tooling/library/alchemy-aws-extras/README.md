@@ -18,7 +18,9 @@ IOPS, throughput), `ebsOptimized`, Spot `instanceMarketOptions` and launch
 `tagSpecifications`. It also takes IMDS options, an instance profile, security
 groups, user data and an SSM-resolved AMI (`resolveSsmImageId`). It owns
 templates by Alchemy's internal tags, so a same-name template created elsewhere
-needs `adopt(true)`.
+needs `adopt(true)`. Adoption publishes the requested launch data even when
+Alchemy reports identical old and new inputs. Once the template is owned,
+changing only its resource tags leaves the launch version unchanged.
 
 ## Usage
 

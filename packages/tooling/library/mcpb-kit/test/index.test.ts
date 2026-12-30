@@ -8,6 +8,7 @@ import * as R from "effect/Record"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
+import type { McpbRuntimePin } from "@beep/mcpb-kit"
 import {
   McpbLaunch,
   McpbManifest,
@@ -59,6 +60,10 @@ describe("mcpbTargetSpec", () => {
 
   it("ships the pinned runtime, a script and the win32 bindings for Windows", () => {
     const windows = mcpbTargetSpec("example-mcp")("windows-x64")
+    const pin: McpbRuntimePin | undefined = McpbLaunch.guards["runtime-script"](windows.launch)
+      ? windows.launch.runtime
+      : undefined
+    expect(pin).toEqual(mcpbWindowsRuntime)
     expect(windows.launch).toEqual({
       kind: "runtime-script",
       runtime: mcpbWindowsRuntime,
