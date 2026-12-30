@@ -22,12 +22,12 @@ import * as Stream from "effect/Stream"
 import * as Str from "effect/String"
 
 import type { GateRecord } from "@beep/gate-report/GateRecord"
-import { $RepoGateRecordId } from "@beep/identity/packages"
 
 import type { GateName } from "./GatePaths.ts"
 import { RecordTarget, RunId, recordLocation, rootGateDir } from "./GatePaths.ts"
 import { GateRecordFile, GateRecordReadError, GateRecordWriteError } from "./GateRecordFile.ts"
 import { expiredRuns, newestFirst } from "./RunId.ts"
+import { $RepoGateRecordId } from "./internal/RepoGateRecordId.ts"
 import type { RecordFiles } from "./internal/files.ts"
 import { memoryFiles, platformFiles } from "./internal/files.ts"
 

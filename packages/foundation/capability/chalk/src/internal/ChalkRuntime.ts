@@ -12,10 +12,10 @@ import * as P from "effect/Predicate"
 import * as Result from "effect/Result"
 import * as S from "effect/Schema"
 
-import { $ChalkId } from "@beep/identity/packages"
 import { A, Str } from "@beep/utils"
 
 import { ansiStyles, getModelAnsi, getStyleEntry } from "./AnsiStyles.ts"
+import { $ChalkId } from "./ChalkId.ts"
 import type { ColorInfo, ColorSupportLevel as ColorSupportLevelType } from "./ChalkSchema.ts"
 import { AnsiRenderLevel, ColorModelName, ColorSupportLevel, StyleName, styleChannelValues } from "./ChalkSchema.ts"
 import type { ChalkConstructorOptions } from "./PublicSurface.ts"

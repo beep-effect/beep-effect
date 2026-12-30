@@ -14,9 +14,9 @@ import * as S from "effect/Schema"
 import type { FormattingOptions } from "jsonc-parser"
 import { applyEdits, format } from "jsonc-parser"
 
-import { $RepoCliKitId } from "@beep/identity/packages"
 import { P } from "@beep/utils"
 
+import { $RepoCliKitId } from "../internal/RepoCliKitId.ts"
 import { OpaqueDefect } from "../schema/OpaqueDefect.ts"
 import { noteProcessStreamWriteFailure, writeChunkOnce } from "./Stdout.ts"
 

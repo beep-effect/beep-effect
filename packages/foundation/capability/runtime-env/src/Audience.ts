@@ -20,11 +20,11 @@ import * as O from "effect/Option"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $RuntimeEnvId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
 
 import type { RuntimeEnv } from "./RuntimeEnv.ts"
 import { CurrentRuntimeEnv } from "./RuntimeEnv.ts"
+import { $RuntimeEnvId } from "./internal/RuntimeEnvId.ts"
 
 const $I = $RuntimeEnvId.create("Audience")
 

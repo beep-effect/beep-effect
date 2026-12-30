@@ -16,9 +16,9 @@ import * as A from "effect/Array"
 import * as O from "effect/Option"
 import * as S from "effect/Schema"
 
-import { $RuntimeEnvId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
 
+import { $RuntimeEnvId } from "../RuntimeEnvId.ts"
 import type { Env } from "../types.ts"
 import { parseKonsoleVersion, parseVteVersion } from "./semver.ts"
 
@@ -28,7 +28,7 @@ const $I = $RuntimeEnvId.create("internal/osc8/terminals")
  * **Example** (Validate a known terminal name)
  *
  * ```ts
- * import { KnownTerminal } from "@beep/runtime-env/internal/osc8/terminals"
+ * import { KnownTerminal } from "./terminals.ts"
  * import * as S from "effect/Schema"
  *
  * console.log(S.is(KnownTerminal)("kitty")) // true
@@ -78,7 +78,7 @@ export type KnownTerminal = typeof KnownTerminal.Type
  * **Example** (Validate terminal capabilities)
  *
  * ```ts
- * import { Osc8Capabilities } from "@beep/runtime-env/internal/osc8/terminals"
+ * import { Osc8Capabilities } from "./terminals.ts"
  * import * as S from "effect/Schema"
  *
  * console.log(S.is(Osc8Capabilities)({
@@ -118,7 +118,7 @@ export class Osc8Capabilities extends S.Opaque<Osc8Capabilities, { readonly bran
  * **Example** (Validate an identified terminal version)
  *
  * ```ts
- * import { IdentifyResult } from "@beep/runtime-env/internal/osc8/terminals"
+ * import { IdentifyResult } from "./terminals.ts"
  * import * as O from "effect/Option"
  * import * as S from "effect/Schema"
  *
@@ -149,7 +149,7 @@ export class IdentifyResult extends S.Opaque<IdentifyResult, { readonly brand: u
  * **Example** (Validate an allowlist row)
  *
  * ```ts
- * import { TerminalEntry } from "@beep/runtime-env/internal/osc8/terminals"
+ * import { TerminalEntry } from "./terminals.ts"
  * import * as O from "effect/Option"
  * import * as S from "effect/Schema"
  *
@@ -192,7 +192,7 @@ export class TerminalEntry extends S.Opaque<TerminalEntry, { readonly brand: uni
  * **Example** (Validate an identified allowlist row)
  *
  * ```ts
- * import { TerminalMatch } from "@beep/runtime-env/internal/osc8/terminals"
+ * import { TerminalMatch } from "./terminals.ts"
  * import * as O from "effect/Option"
  * import * as S from "effect/Schema"
  *
@@ -224,7 +224,7 @@ export class TerminalMatch extends S.Opaque<TerminalMatch, { readonly brand: uni
  * **Example** (Inspect unsupported terminal capabilities)
  *
  * ```ts
- * import { NO_CAPS } from "@beep/runtime-env/internal/osc8/terminals"
+ * import { NO_CAPS } from "./terminals.ts"
  *
  * console.log(NO_CAPS.params) // false
  * console.log(NO_CAPS.fileUrls) // false
@@ -379,7 +379,7 @@ const TERMINALS: ReadonlyArray<readonly [TerminalEntry, Identify]> = [
  * **Example** (Look up a terminal from a snapshot)
  *
  * ```ts
- * import { lookupTerminal } from "@beep/runtime-env/internal/osc8/terminals"
+ * import { lookupTerminal } from "./terminals.ts"
  * import * as O from "effect/Option"
  *
  * console.log(O.getOrNull(O.map(lookupTerminal({ TERM: "xterm-kitty" }), (match) => match.entry.name))) // kitty

@@ -21,7 +21,6 @@ import { GateRecord } from "@beep/gate-report/GateRecord"
 import { Item } from "@beep/gate-report/Item"
 import { Position } from "@beep/gate-report/Scalars"
 import { ItemOutcome } from "@beep/gate-report/Vocabulary"
-import { $RepoGateRunId } from "@beep/identity/packages"
 import {
   GateName,
   RecordLocation,
@@ -34,6 +33,8 @@ import type { GateRecordReadError } from "@beep/repo-gate-record/GateRecordFile"
 import type { GateRecordStoreShape } from "@beep/repo-gate-record/GateRecordStore"
 import { GateRecordStore } from "@beep/repo-gate-record/GateRecordStore"
 import { LiteralKit } from "@beep/schema/LiteralKit"
+
+import { $RepoGateRunId } from "./internal/RepoGateRunId.ts"
 
 const $I = $RepoGateRunId.create("GateQueries")
 

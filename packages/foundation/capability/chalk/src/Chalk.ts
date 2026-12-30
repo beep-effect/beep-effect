@@ -43,10 +43,7 @@ import {
   foregroundColorNameValues,
   modifierNameValues
 } from "./internal/ChalkSchema.ts"
-import type {
-  ChalkConstructorOptions as ChalkConstructorOptionsType,
-  ChalkInstanceSurface
-} from "./internal/PublicSurface.ts"
+import type { ChalkConstructorOptions as ChalkConstructorOptionsType } from "./internal/PublicSurface.ts"
 import {
   ChalkConstructorOptions as ChalkConstructorOptionsDefinition,
   ColorSupportLevelInput as ColorSupportLevelInputDefinition,
@@ -87,7 +84,60 @@ const createChalkStderr = makeCreateChalk(detectedSupportsColor.stderr)
  *
  * @category models
  */
-export interface ChalkInstance extends ChalkInstanceSurface {
+export interface ChalkInstance {
+  ansi256(index: number): this
+  bgAnsi256(index: number): this
+  readonly bgBlack: this
+  readonly bgBlackBright: this
+  readonly bgBlue: this
+  readonly bgBlueBright: this
+  readonly bgCyan: this
+  readonly bgCyanBright: this
+  readonly bgGray: this
+  readonly bgGreen: this
+  readonly bgGreenBright: this
+  readonly bgGrey: this
+  bgHex(color: string): this
+  readonly bgMagenta: this
+  readonly bgMagentaBright: this
+  readonly bgRed: this
+  readonly bgRedBright: this
+  bgRgb(red: number, green: number, blue: number): this
+  readonly bgWhite: this
+  readonly bgWhiteBright: this
+  readonly bgYellow: this
+  readonly bgYellowBright: this
+  readonly black: this
+  readonly blackBright: this
+  readonly blue: this
+  readonly blueBright: this
+  readonly bold: this
+  readonly cyan: this
+  readonly cyanBright: this
+  readonly dim: this
+  readonly gray: this
+  readonly green: this
+  readonly greenBright: this
+  readonly grey: this
+  hex(color: string): this
+  readonly hidden: this
+  readonly inverse: this
+  readonly italic: this
+  level: ColorSupportLevel
+  readonly magenta: this
+  readonly magentaBright: this
+  readonly overline: this
+  readonly red: this
+  readonly redBright: this
+  readonly reset: this
+  rgb(red: number, green: number, blue: number): this
+  readonly strikethrough: this
+  readonly underline: this
+  readonly visible: this
+  readonly white: this
+  readonly whiteBright: this
+  readonly yellow: this
+  readonly yellowBright: this
   (...text: ReadonlyArray<unknown>): string
 }
 
