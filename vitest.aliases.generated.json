@@ -119,8 +119,11 @@
   "@beep/chalk": [
     "./packages/foundation/capability/chalk/src/index.ts"
   ],
-  "@beep/chalk/*": [
-    "./packages/foundation/capability/chalk/src/*"
+  "@beep/chalk/Chalk": [
+    "./packages/foundation/capability/chalk/src/Chalk.ts"
+  ],
+  "@beep/chalk/index": [
+    "./packages/foundation/capability/chalk/src/index.ts"
   ],
   "@beep/law-practice-domain": [
     "./packages/law-practice/domain/src/index.ts"
@@ -536,9 +539,6 @@
   "@beep/repo-cli/commands/Goals": [
     "./packages/tooling/tool/cli/src/commands/Goals/index.ts"
   ],
-  "@beep/chalk/internal/*": [
-    "./packages/foundation/capability/chalk/src/internal/*"
-  ],
   "@beep/repo-cli/commands/*": [
     "./packages/tooling/tool/cli/src/commands/*"
   ],
@@ -734,17 +734,41 @@
   "@beep/runtime-env": [
     "./packages/foundation/capability/runtime-env/src/index.ts"
   ],
-  "@beep/runtime-env/*": [
-    "./packages/foundation/capability/runtime-env/src/*"
+  "@beep/runtime-env/Audience": [
+    "./packages/foundation/capability/runtime-env/src/Audience.ts"
   ],
-  "@beep/runtime-env/internal/*": [
-    "./packages/foundation/capability/runtime-env/src/internal/*"
+  "@beep/runtime-env/ColorLevel": [
+    "./packages/foundation/capability/runtime-env/src/ColorLevel.ts"
+  ],
+  "@beep/runtime-env/RuntimeEnv": [
+    "./packages/foundation/capability/runtime-env/src/RuntimeEnv.ts"
+  ],
+  "@beep/runtime-env/TerminalEnv": [
+    "./packages/foundation/capability/runtime-env/src/TerminalEnv.ts"
+  ],
+  "@beep/runtime-env/index": [
+    "./packages/foundation/capability/runtime-env/src/index.ts"
   ],
   "@beep/xdg": [
     "./packages/foundation/capability/xdg/src/index.ts"
   ],
-  "@beep/xdg/*": [
-    "./packages/foundation/capability/xdg/src/*"
+  "@beep/xdg/Absolute": [
+    "./packages/foundation/capability/xdg/src/Absolute.ts"
+  ],
+  "@beep/xdg/AppDirs": [
+    "./packages/foundation/capability/xdg/src/AppDirs.ts"
+  ],
+  "@beep/xdg/NativeDirs": [
+    "./packages/foundation/capability/xdg/src/NativeDirs.ts"
+  ],
+  "@beep/xdg/Xdg": [
+    "./packages/foundation/capability/xdg/src/Xdg.ts"
+  ],
+  "@beep/xdg/XdgBase": [
+    "./packages/foundation/capability/xdg/src/XdgBase.ts"
+  ],
+  "@beep/xdg/index": [
+    "./packages/foundation/capability/xdg/src/index.ts"
   ],
   "@beep/cli-kit": [
     "./packages/foundation/capability/cli-kit/src/index.ts"
@@ -1001,14 +1025,77 @@
   "@beep/repo-gate-record": [
     "./packages/tooling/library/repo-gate-record/src/index.ts"
   ],
-  "@beep/repo-gate-record/*": [
-    "./packages/tooling/library/repo-gate-record/src/*"
+  "@beep/repo-gate-record/GatePaths": [
+    "./packages/tooling/library/repo-gate-record/src/GatePaths.ts"
+  ],
+  "@beep/repo-gate-record/GateRecordFile": [
+    "./packages/tooling/library/repo-gate-record/src/GateRecordFile.ts"
+  ],
+  "@beep/repo-gate-record/GateRecordStore": [
+    "./packages/tooling/library/repo-gate-record/src/GateRecordStore.ts"
+  ],
+  "@beep/repo-gate-record/PackageLocation": [
+    "./packages/tooling/library/repo-gate-record/src/PackageLocation.ts"
+  ],
+  "@beep/repo-gate-record/RunId": [
+    "./packages/tooling/library/repo-gate-record/src/RunId.ts"
+  ],
+  "@beep/repo-gate-record/index": [
+    "./packages/tooling/library/repo-gate-record/src/index.ts"
   ],
   "@beep/repo-gate-run": [
     "./packages/tooling/library/repo-gate-run/src/index.ts"
   ],
-  "@beep/repo-gate-run/*": [
-    "./packages/tooling/library/repo-gate-run/src/*"
+  "@beep/repo-gate-run/ConsoleDefaults": [
+    "./packages/tooling/library/repo-gate-run/src/ConsoleDefaults.ts"
+  ],
+  "@beep/repo-gate-run/Excerpt": [
+    "./packages/tooling/library/repo-gate-run/src/Excerpt.ts"
+  ],
+  "@beep/repo-gate-run/GateAudience": [
+    "./packages/tooling/library/repo-gate-run/src/GateAudience.ts"
+  ],
+  "@beep/repo-gate-run/GateConsole": [
+    "./packages/tooling/library/repo-gate-run/src/GateConsole.ts"
+  ],
+  "@beep/repo-gate-run/GateHistory": [
+    "./packages/tooling/library/repo-gate-run/src/GateHistory.ts"
+  ],
+  "@beep/repo-gate-run/GateHistoryLocation": [
+    "./packages/tooling/library/repo-gate-run/src/GateHistoryLocation.ts"
+  ],
+  "@beep/repo-gate-run/GateHistoryRecord": [
+    "./packages/tooling/library/repo-gate-run/src/GateHistoryRecord.ts"
+  ],
+  "@beep/repo-gate-run/GateHistorySqlite": [
+    "./packages/tooling/library/repo-gate-run/src/GateHistorySqlite.ts"
+  ],
+  "@beep/repo-gate-run/GateHistoryStore": [
+    "./packages/tooling/library/repo-gate-run/src/GateHistoryStore.ts"
+  ],
+  "@beep/repo-gate-run/GateQueries": [
+    "./packages/tooling/library/repo-gate-run/src/GateQueries.ts"
+  ],
+  "@beep/repo-gate-run/GateRecorder": [
+    "./packages/tooling/library/repo-gate-run/src/GateRecorder.ts"
+  ],
+  "@beep/repo-gate-run/GateRun": [
+    "./packages/tooling/library/repo-gate-run/src/GateRun.ts"
+  ],
+  "@beep/repo-gate-run/Omission": [
+    "./packages/tooling/library/repo-gate-run/src/Omission.ts"
+  ],
+  "@beep/repo-gate-run/RepoPointers": [
+    "./packages/tooling/library/repo-gate-run/src/RepoPointers.ts"
+  ],
+  "@beep/repo-gate-run/TsDiagnostic": [
+    "./packages/tooling/library/repo-gate-run/src/TsDiagnostic.ts"
+  ],
+  "@beep/repo-gate-run/TypeCheckAdapter": [
+    "./packages/tooling/library/repo-gate-run/src/TypeCheckAdapter.ts"
+  ],
+  "@beep/repo-gate-run/index": [
+    "./packages/tooling/library/repo-gate-run/src/index.ts"
   ],
   "@beep/repo-cli/commands/Gate": [
     "./packages/tooling/tool/cli/src/commands/Gate/index.ts"
@@ -1084,9 +1171,6 @@
   ],
   "@beep/repo-cli/commands/IdiomHints": [
     "./packages/tooling/tool/cli/src/commands/IdiomHints/index.ts"
-  ],
-  "@beep/xdg/internal/*": [
-    "./packages/foundation/capability/xdg/src/internal/*"
   ],
   "@beep/corpus-restore": [
     "./packages/tooling/tool/corpus-restore/src/index.ts"

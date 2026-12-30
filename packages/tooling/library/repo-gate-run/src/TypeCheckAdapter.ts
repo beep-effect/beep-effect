@@ -19,10 +19,10 @@ import { Unit } from "@beep/gate-report/GateReport"
 import { Item, Location } from "@beep/gate-report/Item"
 import { DiagnosticKeyInput, diagnosticKey } from "@beep/gate-report/ItemKey"
 import { Count, DurationMs, IsoInstant, Text } from "@beep/gate-report/Scalars"
-import { $RepoGateRunId } from "@beep/identity/packages"
 
 import { boundedExcerpt } from "./Excerpt.ts"
 import { DiagnosticSeverity, TsDiagnostic, parseDiagnosticLine } from "./TsDiagnostic.ts"
+import { $RepoGateRunId } from "./internal/RepoGateRunId.ts"
 
 const $I = $RepoGateRunId.create("TypeCheckAdapter")
 
