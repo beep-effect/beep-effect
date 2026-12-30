@@ -1278,6 +1278,42 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
       CreatePackageTestTimeoutMs
     )
     it.effect(
+      "generates identical context files and registrations in two independent repositories",
+      () =>
+        Effect.gen(function* () {
+          const generate = Effect.scoped(
+            withBootstrappedRootConfig(PackageParentRootConfig, ({ fs, path, rootDir }) =>
+              Effect.gen(function* () {
+                yield* bootstrapIdentityWorkspace(rootDir)
+                yield* runCreatePackageCommand([
+                  "case-review-domain",
+                  "--family",
+                  "context",
+                  "--description",
+                  "Case review"
+                ])
+                yield* expectIdentityRegistration({ fs, path, rootDir }, "case-review-domain", "CaseReviewDomain")
+                const entries = yield* fs.readDirectory(rootDir, { recursive: true })
+                const files = yield* Effect.filter(entries, (entry) =>
+                  Effect.map(fs.stat(path.join(rootDir, entry)), (info) => info.type === "File")
+                )
+                expect(files).toContain(path.join("packages", "case-review", "domain", "src", "index.ts"))
+                return yield* Effect.forEach(
+                  A.sort(files, Str.Order),
+                  (entry) => Effect.map(fs.readFile(path.join(rootDir, entry)), (bytes) => ({ entry, bytes })),
+                  { concurrency: 1 }
+                )
+              })
+            )
+          )
+          const first = yield* generate
+          const second = yield* generate
+          expect(second).toStrictEqual(first)
+        }),
+      CreatePackageTestTimeoutMs
+    )
+
+    it.effect(
       "derives each context package directory and manifest from its slice-layer name",
       () =>
         withBootstrappedRootConfig(PackageParentRootConfig, ({ path, rootDir }) =>
