@@ -121,6 +121,15 @@ it.layer(Layer.merge(BunCrypto.layer, Path.layer), { timeout: "10 seconds" })((i
       }
     })
 
+    it("places a new key after the named sibling and leaves an existing key where it is", () => {
+      const content = '{\n  "a": 1,\n  "c": 3\n}'
+      const set = (key: string, insertAfterKey: string) =>
+        applyJsoncModification(JsoncModification.make({ content, path: [key], value: 2, insertAfterKey }))
+      expect(set("b", "a")).toBe('{\n  "a": 1,\n  "b": 2,\n  "c": 3\n}')
+      expect(set("d", "missing")).toBe('{\n  "a": 1,\n  "c": 3,\n  "d": 2\n}')
+      expect(set("a", "c")).toBe('{\n  "a": 2,\n  "c": 3\n}')
+    })
+
     it("appends, deletes and creates exactly as jsonc-parser did", () => {
       const source = '{\n  "workspaces": ["a"], // keep\n  "b": {}\n}\n'
       expect(

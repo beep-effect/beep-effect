@@ -11,6 +11,7 @@ import * as FileSystem from "effect/FileSystem"
 import { constTrue, flow, pipe } from "effect/Function"
 import * as HashMap from "effect/HashMap"
 import * as HashSet from "effect/HashSet"
+import * as Order from "effect/Order"
 import * as Path from "effect/Path"
 import * as P from "effect/Predicate"
 import * as R from "effect/Record"
@@ -438,6 +439,11 @@ const planRootAliasSync = Effect.fn(function* (rootDir: string, workspaces: Read
     return O.none<PlannedFileChange>()
   }
 
+  const nextKeys = uniqueSorted([
+    ...A.filter(R.keys(currentPaths), (key) => !A.contains(keysToRemove, key)),
+    ...keysToSet
+  ])
+
   let nextContent = original
   for (const key of keysToRemove) {
     nextContent = applyJsoncModification(
@@ -449,11 +455,15 @@ const planRootAliasSync = Effect.fn(function* (rootDir: string, workspaces: Read
     if (O.isNone(expectedValue)) {
       continue
     }
+    const precedingKey = A.last(
+      A.takeWhile(nextKeys, (candidate) => Order.isLessThan(byStringAscending)(candidate, key))
+    )
     nextContent = applyJsoncModification(
       JsoncModification.make({
         content: nextContent,
         path: ["compilerOptions", "paths", key],
-        value: expectedValue.value
+        value: expectedValue.value,
+        ...(O.isSome(precedingKey) ? { insertAfterKey: precedingKey.value } : {})
       })
     )
   }
