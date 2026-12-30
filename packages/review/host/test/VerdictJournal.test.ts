@@ -12,17 +12,23 @@ import * as Reactivity from "effect/reactivity/Reactivity"
 import * as SqlClient from "effect/sql/SqlClient"
 
 import { Judgment, LockBatch, RecordVerdict, ReviewMemory } from "@beep/review-domain"
-import { openVerdictWriter, readVerdictSnapshot, resumeVerdictImport, sealVerdictJournal } from "@beep/review-host"
+import {
+  openVerdictWriter,
+  readSealedVerdictExport,
+  readVerdictSnapshot,
+  resumeVerdictImport,
+  sealVerdictJournal
+} from "@beep/review-host"
 import { replayVerdictJournal } from "@beep/review-host/VerdictWriter.host"
 
 const first = '{"batchId":"A","itemId":"x","verdict":"right","revision":7,"recordedAt":200}'
 const second = '{"batchId":"B","itemId":"x","verdict":"withdrawn","revision":1,"recordedAt":200}'
 const bytes = new TextEncoder().encode(`${first}\n${second}\n${first}\n`)
-const setup = Effect.fn("test.setup")(function* (filename = ":memory:", input = bytes) {
+const setup = Effect.fn("test.setup")(function* (filename = ":memory:", input = bytes, readOnly = false) {
   const driver = yield* P.isUndefined(process.versions.bun)
     ? Effect.promise(() => import("@effect/sql-sqlite-node/SqliteClient"))
     : Effect.promise(() => import("@beep/sqlite"))
-  const sql = yield* driver.make({ filename })
+  const sql = yield* driver.make({ filename, readonly: readOnly })
   const digest = yield* Digest.Digest
   const source = { identity: "fixture", size: input.length, sha256: yield* digest.digestHex(Digest.sha256, input) }
   const resume = (limit: number, identity = source.identity) =>
@@ -30,6 +36,9 @@ const setup = Effect.fn("test.setup")(function* (filename = ":memory:", input = 
       Effect.provideService(SqlClient.SqlClient, sql)
     )
   const open = openVerdictWriter({ source, bytes: input }).pipe(Effect.provideService(SqlClient.SqlClient, sql))
+  const inspect = readSealedVerdictExport({ source, bytes: input }).pipe(
+    Effect.provideService(SqlClient.SqlClient, sql)
+  )
   const seal = sealVerdictJournal({ source, bytes: input }).pipe(Effect.provideService(SqlClient.SqlClient, sql))
   const read = readVerdictSnapshot({
     source,
@@ -40,7 +49,7 @@ const setup = Effect.fn("test.setup")(function* (filename = ":memory:", input = 
     ]
   }).pipe(Effect.provideService(SqlClient.SqlClient, sql))
   const replay = replayVerdictJournal({ source, bytes: input }).pipe(Effect.provideService(SqlClient.SqlClient, sql))
-  return { sql, resume, open, seal, read, replay }
+  return { sql, resume, open, seal, inspect, read, replay }
 })
 
 const journalFile = Effect.gen(function* () {
@@ -376,6 +385,32 @@ journal("legacy rollback", (it) => {
       expect(output).toEqual(bytes)
     })
   )
+  it.effect("inspects a seal without claiming an active writer or changing a sealed owner", () =>
+    Effect.gen(function* () {
+      const filename = yield* journalFile
+      const { sql, resume, open, seal } = yield* setup(filename)
+      const inspect = Effect.scoped(Effect.flatMap(setup(filename, bytes, true), (connection) => connection.inspect))
+      yield* resume(3)
+      const writer = yield* open
+      const active = yield* inspect
+      expect(active).toEqual(O.none())
+      const lock = LockBatch.make({ batchId: "A", lockedAt: 400 })
+      const accepted = yield* writer.send("first", lock)
+      expect(accepted).toMatchObject({ _tag: "Accepted", position: 4 })
+      const denied = yield* writer.send("second", lock)
+      expect(denied).toMatchObject({ _tag: "Rejected" })
+      const output = yield* seal
+      const before = yield* sql`SELECT * FROM review_writer`
+      const recovered = yield* inspect
+      expect(recovered).toEqual(O.some({ position: 4, bytes: output }))
+      const after = yield* sql`SELECT * FROM review_writer`
+      expect(after).toStrictEqual(before)
+      yield* sql`UPDATE review_actions SET outcome='{}' WHERE attempt=2`
+      const damaged = yield* Effect.flip(inspect)
+      expect(damaged).toMatchObject({ _tag: "VerdictWriterError", reason: "Damaged" })
+    })
+  )
+
   it.effect("seals a verified journal, preserves original bytes and exports only accepted writes", () =>
     Effect.gen(function* () {
       const { resume, open, seal } = yield* setup()
