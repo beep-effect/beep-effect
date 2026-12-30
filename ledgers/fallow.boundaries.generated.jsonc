@@ -150,6 +150,12 @@
         ]
       },
       {
+        "name": "@beep/intake-contract",
+        "patterns": [
+          "packages/intake/contract/src/**"
+        ]
+      },
+      {
         "name": "@beep/intake-domain",
         "patterns": [
           "packages/intake/domain/src/**"
@@ -792,13 +798,28 @@
         ]
       },
       {
+        "from": "@beep/intake-contract",
+        "allow": [
+          "@beep/identity",
+          "@beep/intake-contract",
+          "@beep/schema"
+        ],
+        "allowTypeOnly": [
+          "@beep/identity",
+          "@beep/intake-contract",
+          "@beep/schema"
+        ]
+      },
+      {
         "from": "@beep/intake-domain",
         "allow": [
+          "@beep/intake-contract",
           "@beep/intake-domain",
           "@beep/schema",
           "@beep/shared-domain"
         ],
         "allowTypeOnly": [
+          "@beep/intake-contract",
           "@beep/intake-domain",
           "@beep/schema",
           "@beep/shared-domain"

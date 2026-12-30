@@ -124,7 +124,8 @@ const generatedComposers = /*#__PURE__*/ $I.compose(
   "intake-domain",
   "intake-host",
   "matters-contract",
-  "matters-domain"
+  "matters-domain",
+  "intake-contract"
 )
 
 /**
@@ -1338,3 +1339,20 @@ export const $MattersContractId: Identity.IdentityComposer<"@beep/matters-contra
  */
 export const $MattersDomainId: Identity.IdentityComposer<"@beep/matters-domain"> =
   /*#__PURE__*/ $I.create("matters-domain")
+
+/**
+ * Identity composer for `@beep/intake-contract`.
+ *
+ * **Example** (Make package ID)
+ *
+ * ```ts import.meta.vitest name="Make package ID"
+ * import { $IntakeContractId } from "@beep/identity/packages"
+ *
+ * const id = $IntakeContractId.make("IntakeContract")
+ * console.log(id)
+ * ```
+ *
+ * @category configuration
+ */
+export const $IntakeContractId: Identity.IdentityComposer<"@beep/intake-contract"> =
+  /*#__PURE__*/ $I.create("intake-contract")
