@@ -12,8 +12,14 @@ pull request checks and the independent push checks on main.
 
 The CLI must verify the reviewed head and existing admission conditions
 before enqueueing. Enqueueing does not prove a merge. A hold applied while
-queued must prevent landing. Preserve the review window, merge ownership
-and independent branches until those policies are decided separately.
+queued must prevent landing. Keep independent branches.
+Stacked pull requests remain out of scope.
+
+Until main has a merge queue, keep the existing 20-minute review window.
+Once the queue is active, admit a change after Greptile reviews the latest
+head commit or 20 minutes after its last push, whichever comes first.
+A review of an older commit cannot shorten the wait. Unresolved review
+threads still block admission in either case.
 
 Before enabling the rule, save the current ruleset privately and prove that
 all required contexts can report on a merge group. Verify the rollout with

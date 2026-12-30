@@ -43,6 +43,7 @@ import type { TestTypecheckCoverage } from "../../internal/quality/TestTypecheck
 import { checkScriptTestTypecheckCoverage } from "../../internal/quality/TestTypecheckCoverage.ts"
 import { adaptGitKitError } from "../../internal/repo-run/GitExec.ts"
 import { GITHUB_CHECK_MODE_VALUES } from "../../internal/repo-run/RepoRun.proofs.ts"
+import { resolveCiEventBaseAt } from "../Ci/CiEventBase.ts"
 import { CatalogUsageSourceLive, runCatalogUsageCheck } from "./CatalogUsage.ts"
 import { qualityFallowCommand } from "./FallowQuality.command.ts"
 import { QualityScriptCommandError } from "./Quality.errors.ts"
@@ -933,7 +934,6 @@ const existingRepoPath = (fs: FileSystem.FileSystem, path: Path.Path, repoRoot: 
 const firstPartySemgrepFixturePath = ".semgrep/first-party.ts"
 
 const SAST_CHANGED_FILES_RANGE = {
-  base: "origin/main",
   head: "HEAD",
   diffFilter: "ACMR",
   pathspec: ["*.ts", "*.tsx", "*.js", "*.jsx", "*.mjs", "*.cjs"]
@@ -948,6 +948,13 @@ const runSastScan = Effect.fn("QualityScriptCommands.runSastScan")(function* (
 > {
   const fs = yield* FileSystem.FileSystem
   const path = yield* Path.Path
+  const event = yield* configStringOption("GITHUB_EVENT_NAME")
+  const base = O.contains(event, "merge_group")
+    ? yield* resolveCiEventBaseAt(repoRoot).pipe(
+        Effect.map((resolved) => resolved.sha),
+        QualityScriptCommandError.mapError("Cannot verify merge group for Semgrep.")
+      )
+    : yield* ensureOriginMain(repoRoot).pipe(Effect.as("origin/main"))
   yield* Console.log("[github-checks] sast: semgrep rule tests")
   yield* runFixedStep(repoRoot, "sast:semgrep-rule-tests", "docker", [
     "run",
@@ -968,9 +975,9 @@ const runSastScan = Effect.fn("QualityScriptCommands.runSastScan")(function* (
   ])
 
   const git = yield* Git
-  const trackedFiles = yield* git.changedFiles(repoRoot, SAST_CHANGED_FILES_RANGE).pipe(
+  const trackedFiles = yield* git.changedFiles(repoRoot, { ...SAST_CHANGED_FILES_RANGE, base }).pipe(
     Effect.mapError(
-      adaptGitKitError(GitCommand.changedFiles("origin/main", "HEAD", false, SAST_CHANGED_FILES_RANGE), {
+      adaptGitKitError(GitCommand.changedFiles(base, "HEAD", false, SAST_CHANGED_FILES_RANGE), {
         onSpawnFailure: (commandLine) =>
           QualityScriptCommandError.new(`Failed to collect output from ${commandLine}.`, { command: commandLine }),
         onNonZeroExit: ({ commandLine, exitCode }) =>
@@ -1105,7 +1112,7 @@ export const runGithubChecks = Effect.fn("QualityScriptCommands.runGithubChecks"
       "repo-sanity": () => pipe(ensureOriginMain(repoRoot), Effect.andThen(runRepoSanity(repoRoot, failurePolicy))),
       secrets: () => pipe(ensureOriginMain(repoRoot), Effect.andThen(runSecretScan(repoRoot))),
       security: () => runSecurityScan(repoRoot),
-      sast: () => pipe(ensureOriginMain(repoRoot), Effect.andThen(runSastScan(repoRoot))),
+      sast: () => runSastScan(repoRoot),
       "pre-push": () => pipe(ensureOriginMain(repoRoot), Effect.andThen(runPrePushChecks(repoRoot, failurePolicy)))
     })
   )
