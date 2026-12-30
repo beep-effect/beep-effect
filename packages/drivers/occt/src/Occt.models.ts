@@ -18,7 +18,6 @@ import { Camera, ModelSpec, ShadingPlan } from "@beep/technical-drawing"
 /**
  * Geometry vocabulary shared with `@beep/technical-drawing`.
  *
- * @since 0.0.0
  * @category models
  */
 export {
@@ -59,7 +58,6 @@ const $I = $OcctId.create("Occt.models")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ProjectionRequest extends S.Opaque<ProjectionRequest, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -104,7 +102,6 @@ const KernelVariantBase = LiteralKit(["single-thread"])
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const KernelVariant = KernelVariantBase.pipe(
   $I.annoteSchema("KernelVariant", {
@@ -124,7 +121,6 @@ export const KernelVariant = KernelVariantBase.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type KernelVariant = typeof KernelVariant.Type
 
@@ -141,7 +137,6 @@ export type KernelVariant = typeof KernelVariant.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class KernelInfo extends S.Opaque<KernelInfo, { readonly brand: unique symbol }>()(
   S.Struct({

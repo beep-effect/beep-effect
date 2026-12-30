@@ -11,7 +11,6 @@
  * their SHA-256 digest. That also covers an attachment added in Outlook.
  *
  * @category services
- * @since 0.0.0
  */
 
 import * as A from "effect/Array"
@@ -54,7 +53,6 @@ const PosInt = S.Int.check(S.isGreaterThan(0, { message: "Expected a positive in
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export const OutboxStoredAttachmentErrorReason = LiteralKit([
   "unsupported",
@@ -78,7 +76,6 @@ export const OutboxStoredAttachmentErrorReason = LiteralKit([
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export type OutboxStoredAttachmentErrorReason = typeof OutboxStoredAttachmentErrorReason.Type
 
@@ -103,7 +100,6 @@ export type OutboxStoredAttachmentErrorReason = typeof OutboxStoredAttachmentErr
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class OutboxStoredAttachmentError extends S.TaggedError<
   OutboxStoredAttachmentError,
@@ -139,7 +135,6 @@ export class OutboxStoredAttachmentError extends S.TaggedError<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class OutboxStoredAttachmentsRequest extends S.Opaque<
   OutboxStoredAttachmentsRequest,
@@ -193,7 +188,6 @@ const reportedBytes = A.reduce(0, (total: number, attachment: GraphAttachment) =
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class OutboxStoredAttachmentSummary extends S.Opaque<
   OutboxStoredAttachmentSummary,
@@ -314,7 +308,6 @@ const hashStored = Effect.fnUntraced(function* (
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export const readStoredAttachments = Effect.fn("OutboxStoredAttachments.read")(function* (
   request: OutboxStoredAttachmentsRequest
@@ -370,7 +363,6 @@ export const readStoredAttachments = Effect.fn("OutboxStoredAttachments.read")(f
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export const summarizeStoredAttachments = Effect.fn("OutboxStoredAttachments.summarize")(function* (
   request: OutboxStoredAttachmentsRequest
