@@ -129,6 +129,15 @@ const CoverageRepositoryTemplateLive = Layer.effect(
     yield* fs.writeFileString(path.join(packageRoot, "src/excluded.ts"), "export const excluded = 1;\n")
     const git = yield* StepExec.runCaptured({ command: "git", args: ["init", "--quiet"], cwd: root })
     expect(git.exitCode).toBe(0)
+    yield* fs.makeDirectory(path.join(root, "vendor/alchemy"), { recursive: true })
+    yield* fs.writeFileString(path.join(root, "vendor/alchemy/sources.json"), "{}")
+    yield* fs.writeFileString(path.join(root, "bun.lock"), "{}")
+    const staged = yield* StepExec.runCaptured({
+      command: "git",
+      args: ["add", "packages", "bun.lock", "vendor/alchemy"],
+      cwd: root
+    })
+    expect(staged.exitCode).toBe(0)
     const commit = yield* StepExec.runCaptured({
       command: "git",
       args: [
@@ -188,7 +197,12 @@ const fixture = Effect.fnUntraced(function* () {
       testRuntimeVersion: nativeTestVersion,
       shard: { index, total: 2 }
     })
-  const write = Effect.fnUntraced(function* (index: number, includeBarrel?: boolean, runAttempt = 1) {
+  const write = Effect.fnUntraced(function* (
+    index: number,
+    includeBarrel?: boolean,
+    runAttempt = 1,
+    unsealedRuns: ReadonlyArray<CoverageUnsealedRun> = []
+  ) {
     const coverage = {
       ...raw,
       s: R.map(raw.s, () => 1),
@@ -239,6 +253,7 @@ const fixture = Effect.fnUntraced(function* () {
         artifactRoot: `.beep/artifacts/shard-${index}`,
         identity: CoverageProducerIdentity.make({ ...identity, runAttempt }),
         partitionId: `unit-${index}`,
+        unsealedRuns,
         packages: [selection(index)]
       })
     )
@@ -485,6 +500,46 @@ const compoundFixture = Effect.fnUntraced(function* (secondRuntime: "bun" | "nod
   )
   return { ...f, packages, options, write }
 })
+
+const solverSha256 = "591c5a534abf69c74d6c21813ef36c7e1b2d9b6151bf871a7be4803f542fa377"
+const docketAssertions = () => {
+  const proof = {
+    title: "proves completed messages cannot change and every attempt leaves the initial state",
+    meta: {
+      modelProof: {
+        model: "Docket",
+        engine: "Prove.report",
+        solverSha256,
+        proved: true,
+        commands: [{ command: "AssessMessage", paths: 11, schema: "Proved" }],
+        invariants: [],
+        transitions: [
+          "NoWritesAfterSettlement",
+          "OnlyFailuresRetry",
+          "OnlyProvisionalEntriesRequestReview",
+          "AttemptsLeaveUnseen"
+        ]
+      }
+    },
+    status: "passed"
+  } satisfies Omit<CoverageUnsealedRun["modelResults"][number], "file">
+  const evidence = {
+    model: "Docket",
+    engine: "Explore.check",
+    solverSha256,
+    depth: 3,
+    budget: 1000,
+    complete: 3,
+    sequences: 28,
+    states: 12
+  }
+  const search = {
+    title: "reaches both events and rejection within three attempts",
+    status: "passed",
+    meta: { modelSearch: evidence }
+  } satisfies Omit<CoverageUnsealedRun["modelResults"][number], "file">
+  return { proof, search, evidence }
+}
 
 it.layer(Layer.provideMerge(CoverageRepositoryTemplateLive, CoverageDiscoveryReplayLayer), { timeout: "30 seconds" })(
   "coverage artifact integrity",
@@ -2057,6 +2112,95 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
       return Exit.match(exit, { onSuccess: (run) => `ran ${A.length(run.actualTestFiles)}`, onFailure: Cause.pretty })
     })
 
+    const proofReports: Readonly<Record<string, unknown>> = {
+      "proves the revision bounds across all allowed option counts": {
+        modelProof: {
+          model: "Question",
+          engine: "Prove.report",
+          solverSha256,
+          proved: true,
+          commands: [{ command: "AnswerQuestion", paths: 94, schema: "Proved" }],
+          invariants: ["LatestWithinMaximum"],
+          transitions: ["MaximumNeverDecreases"]
+        }
+      },
+      "proves revision maxima and safe allocation with one prior counter": {
+        modelProof: {
+          model: "RevisionStep",
+          engine: "Prove.report",
+          solverSha256,
+          proved: true,
+          commands: [{ command: "Observe", paths: 4, schema: "Proved" }],
+          invariants: [],
+          transitions: ["KeepsMaximum", "AllocatesSuccessor", "AppendsSelectedItem"]
+        }
+      },
+      "proves lock safety independently of the pure revision operations": {
+        modelProof: {
+          model: "ReviewBatch",
+          engine: "Prove.report",
+          solverSha256,
+          proved: true,
+          commands: [
+            { command: "RecordVerdict", paths: 7, schema: "Proved" },
+            { command: "LockBatch", paths: 5, schema: "Proved" }
+          ],
+          invariants: ["LockRequiresJudgment"],
+          transitions: ["NoWritesAfterLock"]
+        }
+      },
+      "proves a batch must have a verdict before locking and cannot change after locking": {
+        modelProof: {
+          model: "Batch",
+          engine: "Prove.report",
+          solverSha256,
+          proved: true,
+          commands: [
+            { command: "RecordVerdict", paths: 2, schema: "Proved" },
+            { command: "LockBatch", paths: 3, schema: "Proved" }
+          ],
+          invariants: ["OnlyRecordedBatchesLock"],
+          transitions: ["NoWritesAfterLock"]
+        }
+      },
+      "finds the shortest write after lock when the verdict guard is missing": {
+        modelProof: {
+          model: "BrokenBatch",
+          engine: "Prove.report",
+          solverSha256,
+          proved: false,
+          commands: [
+            { command: "RecordVerdict", paths: 2, schema: "Proved" },
+            { command: "LockBatch", paths: 3, schema: "Proved" }
+          ],
+          invariants: ["OnlyRecordedBatchesLock"],
+          transitions: ["NoWritesAfterLock"]
+        },
+        modelCounterexample: ["RecordVerdict", "LockBatch", "RecordVerdict"]
+      },
+      "checks both rules with the native engine and exposes the missing guard": {
+        modelNative: [
+          {
+            complete: true,
+            depth: 3,
+            transitions: 32,
+            rules: [
+              { name: "Batch.OnlyRecordedBatchesLock", standing: "proved" },
+              { name: "Batch.NoWritesAfterLock", standing: "proved" }
+            ]
+          },
+          {
+            complete: true,
+            depth: 3,
+            transitions: 32,
+            rules: [
+              { name: "BrokenBatch.OnlyRecordedBatchesLock", standing: "proved" },
+              { name: "BrokenBatch.NoWritesAfterLock", standing: "broken" }
+            ]
+          }
+        ]
+      }
+    }
     const modelReports = [
       {
         owner: "matters",
@@ -2090,6 +2234,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
               evidence: {
                 model: "ReviewBatch",
                 engine: "Explore.check",
+                solverSha256,
                 depth: 3,
                 budget: 1000,
                 complete: 3,
@@ -2135,33 +2280,55 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
             testRuntime: "node",
             testRuntimeVersion: "22.22.3"
           })
-          const check = Effect.fnUntraced(function* (skipped?: string, omitEvidenceFor?: string) {
+          const check = Effect.fnUntraced(function* (
+            skipped?: string,
+            omitEvidenceFor?: string,
+            alter?: (json: string) => string
+          ) {
             const testResults = A.map(files, ({ file, titles, search }) => ({
               name: path.join(root, packagePath, "test", file),
               status: "passed",
               assertionResults: A.map(titles, (title, index) => ({
                 title,
                 status: title === skipped ? "pending" : "passed",
-                meta: file !== omitEvidenceFor && search?.index === index ? { modelSearch: search.evidence } : {}
+                meta:
+                  title === omitEvidenceFor
+                    ? undefined
+                    : search?.index === index
+                      ? { modelSearch: search.evidence }
+                      : proofReports[title]
               }))
             }))
             const results = yield* encode({ success: true, numFailedTests: 0, numFailedTestSuites: 0, testResults })
-            yield* fs.writeFileString(path.join(directory, "unit-results.json"), results)
+            yield* fs.writeFileString(
+              path.join(directory, "unit-results.json"),
+              alter === undefined ? results : alter(results)
+            )
             return yield* verifyCoverageInvocationRun(root, selection).pipe(
               Effect.match({ onFailure: (error) => error.message, onSuccess: () => "accepted" })
             )
           })
           const complete = yield* check()
           expect(complete).toBe("accepted")
-          for (const { file, search, titles } of files) {
+          if (owner === "review") {
+            for (const alter of [
+              Str.replace('"RecordVerdict","LockBatch","RecordVerdict"', '"RecordVerdict","RecordVerdict","LockBatch"'),
+              Str.replace('"standing":"broken"', '"standing":"proved"'),
+              Str.replace('"proved":false', '"proved":true'),
+              Str.replace('"schema":"Proved"', '"schema":"Unknown"')
+            ]) {
+              const altered = yield* check(undefined, undefined, alter)
+              expect(altered).toContain("unexpected model evidence")
+            }
+          }
+          for (const { file, titles } of files) {
             for (const title of titles) {
               const failure = yield* check(title)
               expect(failure).toContain(title)
+              const omitted = yield* check(undefined, title)
+              expect(omitted).toContain("unexpected model evidence")
+              expect(omitted).toContain(file)
             }
-            if (search === undefined) continue
-            const omitted = yield* check(undefined, file)
-            expect(omitted).toContain("unexpected search bounds or counts")
-            expect(omitted).toContain(file)
           }
         })
       )
@@ -2185,26 +2352,9 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
           testRuntime: "node",
           testRuntimeVersion: "22.22.3"
         })
-        const proof = {
-          title: "proves completed messages cannot change and every attempt leaves the initial state",
-          status: "passed"
-        }
-        const evidence = {
-          model: "Docket",
-          engine: "Explore.check",
-          depth: 3,
-          budget: 1000,
-          complete: 3,
-          sequences: 28,
-          states: 12
-        }
-        const search = {
-          title: "reaches both events and rejection within three attempts",
-          status: "passed",
-          meta: { modelSearch: evidence }
-        }
+        const { proof, search, evidence } = docketAssertions()
         const check = Effect.fnUntraced(function* (
-          assertionResults?: ReadonlyArray<typeof proof & { readonly meta?: unknown }>
+          assertionResults?: ReadonlyArray<{ readonly title: string; readonly status: string; readonly meta?: unknown }>
         ) {
           const results = yield* encode({
             success: true,
@@ -2221,6 +2371,8 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
           { file, ...search }
         ])
         for (const change of [
+          { solverSha256: undefined },
+          { solverSha256: "unexpected" },
           { model: "ReviewBatch" },
           { engine: "enumeration" },
           { depth: 2 },
@@ -2233,6 +2385,23 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
         ]) {
           const invalid = yield* check([proof, { ...search, meta: { modelSearch: { ...evidence, ...change } } }])
           expect(Exit.isFailure(invalid)).toBe(true)
+        }
+        for (const change of [
+          { solverSha256: undefined },
+          { solverSha256: "unexpected" },
+          { proved: false },
+          { proved: "inconclusive" },
+          { timeout: true },
+          { commands: [] },
+          { transitions: [] },
+          { model: "Question" },
+          { engine: "story" }
+        ]) {
+          const rejected = yield* check([
+            { ...proof, meta: { modelProof: { ...proof.meta.modelProof, ...change } } },
+            search
+          ])
+          expect(Exit.isFailure(rejected)).toBe(true)
         }
         const misplaced = yield* check([
           { ...proof, meta: search.meta },
@@ -2326,13 +2495,15 @@ it.layer(Layer.provideMerge(CoverageRepositoryTemplateLive, CoverageDiscoveryRep
       modelResults: CoverageUnsealedRun["modelResults"] = []
     ) {
       const f = yield* fixture()
-      yield* f.write(1)
-      yield* f.write(2)
-      for (const [offset, ran] of A.map(ranByShard, (ran, offset) => [offset, ran] as const)) {
-        const manifestPath = f.path.join(f.root, `.beep/artifacts/shard-${offset + 1}/manifest.json`)
-        const manifest = yield* f.fs.readFileString(manifestPath).pipe(Effect.flatMap(decodeManifest))
+      for (const offset of [0, 1]) {
+        const ran = ranByShard[offset]
+        if (ran === undefined) {
+          yield* f.write(offset + 1)
+          continue
+        }
         const selection = CoverageProducerPackage.make({
           packageName,
+          invocationId: packageName === "@beep/example" ? "unsealed" : "0",
           packagePath: "packages/law",
           expectedTestFiles: listedByShard[offset] ?? listed,
           testReportPath: "coverage/unit-results.json",
@@ -2340,16 +2511,29 @@ it.layer(Layer.provideMerge(CoverageRepositoryTemplateLive, CoverageDiscoveryRep
           testRuntimeVersion: "22.22.3",
           ...(total === "unsharded" ? {} : { shard: { index: offset + 1, total } })
         })
-        const updated = CoverageProducerManifest.make({
-          ...manifest,
-          unsealedRuns: [CoverageUnsealedRun.make({ selection, actualTestFiles: ran, modelResults })]
-        })
-        const encodedManifest = yield* encode(updated)
-        yield* f.fs.writeFileString(manifestPath, encodedManifest)
+        yield* f.write(offset + 1, false, 1, [
+          CoverageUnsealedRun.make({ selection, actualTestFiles: ran, modelResults })
+        ])
       }
       const exit = yield* Effect.exit(collectCoverageProducerArtifacts(f.root, f.options))
       return Exit.match(exit, { onSuccess: () => "complete", onFailure: Cause.pretty })
     })
+
+    it.effect("rejects a changed proof outcome after upload even when the search still passes", () =>
+      Effect.gen(function* () {
+        const file = "packages/intake/domain/test/Docket.test.ts"
+        const { proof, search } = docketAssertions()
+        const collect = (proved: boolean) =>
+          collectWithUnsealed([[file]], "unsharded", [[file]], "@beep/intake-domain", [
+            { file, ...proof, meta: { modelProof: { ...proof.meta.modelProof, proved } } },
+            { file, ...search }
+          ])
+        const valid = yield* collect(true)
+        expect(valid).toBe("complete")
+        const changed = yield* collect(false)
+        expect(changed).toContain(proof.title)
+      })
+    )
 
     const file = "packages/matters/domain/test/Authorize.search.test.ts"
     const record = {
@@ -2411,6 +2595,31 @@ it.layer(Layer.provideMerge(CoverageRepositoryTemplateLive, CoverageDiscoveryRep
           expectedPartitions: [partition]
         })
         yield* collectCoverageProducerArtifacts(f.root, options)
+        const git = yield* Git
+        const missingInput = yield* collectCoverageProducerArtifacts(f.root, options).pipe(
+          Effect.provideService(
+            Git,
+            Git.makeTest({
+              revParse: (cwd, ref, options) => git.revParse(cwd, ref === "HEAD" ? ref : "HEAD:missing-input", options)
+            })
+          ),
+          Effect.flip
+        )
+        expect(missingInput.message).toContain("cannot resolve model input packages")
+        expect(A.map(manifest.modelInputs, (input) => input.path)).toEqual(["packages", "bun.lock", "vendor/alchemy"])
+        for (const modelInputs of [
+          [],
+          ...A.map(manifest.modelInputs, (changed) =>
+            A.map(manifest.modelInputs, (input) =>
+              input.path === changed.path ? { ...input, objectId: identity.executionSha } : input
+            )
+          )
+        ]) {
+          const altered = yield* encode({ ...manifest, modelInputs })
+          yield* f.fs.writeFileString(manifestPath, altered)
+          const stale = yield* Effect.flip(collectCoverageProducerArtifacts(f.root, options))
+          expect(stale.message).toContain("model inputs differ")
+        }
         const removed = yield* encode({
           ...manifest,
           packages: A.map(manifest.packages, (entry) => ({ ...entry, modelResults: [] }))
@@ -2432,7 +2641,7 @@ it.layer(Layer.provideMerge(CoverageRepositoryTemplateLive, CoverageDiscoveryRep
         const changed = yield* collect([
           { ...record, meta: { modelSearch: { ...record.meta.modelSearch, reads: 575 } } }
         ])
-        expect(changed).toContain("unexpected search bounds")
+        expect(changed).toContain("unexpected model evidence")
         const extra = yield* collect([record, { ...record, title: "unplanned" }])
         expect(extra).toContain("Unexpected model evidence")
       })
