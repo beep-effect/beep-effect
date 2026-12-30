@@ -1,4 +1,4 @@
-import { expect } from "@effect/vitest"
+import { beforeEach, expect } from "@effect/vitest"
 import * as Cause from "effect/Cause"
 import * as Effect from "effect/Effect"
 import * as Exit from "effect/Exit"
@@ -6,7 +6,7 @@ import * as HashSet from "effect/HashSet"
 import * as O from "effect/Option"
 import { RpcClientDefect, RpcClientError } from "effect/rpc/RpcClientError"
 
-import { beforeEach, vi } from "vitest"
+import { vi } from "vitest"
 
 import { PracticeKgFamilyKey } from "@beep/law-practice-domain/values/MatterScope"
 import { EmptyMatterAuthorityConfig } from "@beep/law-practice-server/MatterAuthority"
