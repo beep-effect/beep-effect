@@ -2445,6 +2445,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
         "property-laws-nightly.yml:Property Laws Sweep (${{ matrix.slice }})",
         "property-laws-nightly.yml:Property Laws Sweep",
         "property-laws-nightly.yml:Nightly Model Verification",
+        "property-laws-nightly.yml:Record Nightly Model Violation",
         "rerun-runner-loss.yml:Rerun Runner Loss",
         // Vercel app deploys: a release step gated on Turbo's affected set, not a quality lane.
         "vercel-deploy.yml:Plan Vercel deploys",
@@ -2477,6 +2478,27 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("CI runner security", (i
       }
       // A stale exemption would silently admit a future job of that name without a lane descriptor.
       expect(A.filter(exemptions, (exemption) => !A.contains(observedContexts, exemption))).toEqual([])
+    })
+  )
+
+  it.effect("isolates nightly finding publication from the read-only model checkout", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem
+      const root = yield* findRepoRoot()
+      const text = yield* fs.readFileString(`${root}/.github/workflows/property-laws-nightly.yml`)
+      const workflow = parseWorkflowYaml(text)
+      const jobs = yield* workflowJobs(workflow)
+      const publisher = "record-model-violation"
+      expect(yamlAt(workflow, ["jobs", "nightly-models", "permissions"])).toEqual({ contents: "read" })
+      expect(yamlAt(workflow, ["jobs", publisher, "permissions"])).toEqual({ issues: "write" })
+      expect(yamlAt(workflow, ["jobs", publisher, "needs"])).toBe("nightly-models")
+      expect(yamlAt(workflow, ["jobs", publisher, "if"])).toBe(
+        "always() && github.ref == 'refs/heads/main' && needs.nightly-models.result == 'failure' && needs.nightly-models.outputs.violation != ''"
+      )
+      const steps = jobSteps(jobs, publisher)
+      expect(steps).toHaveLength(1)
+      expect(steps[0]?.uses).toMatch(/^actions\/github-script@[a-f0-9]{40}$/)
+      expect(yamlAt(workflow, ["jobs", publisher, "steps", 0, "with", "script"])).not.toContain("${{")
     })
   )
 
