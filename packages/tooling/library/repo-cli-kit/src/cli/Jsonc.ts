@@ -16,8 +16,9 @@ import * as S from "effect/Schema"
 import type { FormattingOptions } from "jsonc-parser"
 import { applyEdits, modify } from "jsonc-parser"
 
-import { $RepoCliKitId } from "@beep/identity/packages"
 import { A } from "@beep/utils"
+
+import { $RepoCliKitId } from "../internal/RepoCliKitId.ts"
 
 const $I = $RepoCliKitId.create("cli/Jsonc")
 

@@ -14,7 +14,7 @@
 
 import * as S from "effect/Schema"
 
-import { $RepoCliKitId } from "@beep/identity/packages"
+import { $RepoCliKitId } from "../internal/RepoCliKitId.ts"
 
 const $I = $RepoCliKitId.create("schema/PosInt")
 

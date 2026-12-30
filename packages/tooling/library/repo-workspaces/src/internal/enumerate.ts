@@ -12,9 +12,9 @@ import * as P from "effect/Predicate"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $RepoWorkspacesId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
 
+import { $RepoWorkspacesId } from "./RepoWorkspacesId.ts"
 import { MAX_ENUMERATION_DEPTH } from "./limits.ts"
 import type { TraversalFrame } from "./traverse.ts"
 import { Traversal, badMaxDepthMessage, isPruned, isValidMaxDepth, joinRelative } from "./traverse.ts"
