@@ -7,9 +7,10 @@
 
 import * as S from "effect/Schema"
 
-import { $CorpusRestoreId } from "@beep/identity/packages"
 import { JsonStringCodec } from "@beep/repo-cli-kit/schema/JsonCodec"
 import { LiteralKit, Sha256Hex } from "@beep/schema"
+
+import { $CorpusRestoreId } from "./CorpusRestoreId.ts"
 
 const $I = $CorpusRestoreId.create("internal/Salvage.schemas")
 

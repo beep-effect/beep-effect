@@ -7,8 +7,9 @@
 
 import * as S from "effect/Schema"
 
-import { $CorpusRestoreId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
+
+import { $CorpusRestoreId } from "./CorpusRestoreId.ts"
 
 const $I = $CorpusRestoreId.create("internal/RecycleBin.schemas")
 

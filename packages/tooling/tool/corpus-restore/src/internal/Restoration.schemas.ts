@@ -12,10 +12,11 @@ import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
 import { FileProcessingOperationErrorReason } from "@beep/file-processing/Operation"
-import { $CorpusRestoreId } from "@beep/identity/packages"
 import { JsonStringCodec } from "@beep/repo-cli-kit/schema/JsonCodec"
 import { PosInt } from "@beep/repo-cli-kit/schema/PosInt"
 import { LiteralKit, Sha256Hex } from "@beep/schema"
+
+import { $CorpusRestoreId } from "./CorpusRestoreId.ts"
 
 const $I = $CorpusRestoreId.create("internal/Restoration.schemas")
 
