@@ -29,10 +29,10 @@ import * as S from "effect/Schema"
 
 import { ts } from "ts-morph"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import { FsUtils } from "@beep/repo-utils/FsUtils"
 import { A, Str } from "@beep/utils"
 
+import { $RepoCliId } from "../../../internal/RepoCliId.ts"
 import type { CoverageScopeOwner } from "./CoverageScope.ts"
 import { COVERAGE_SCANNED_OWNER_ROWS, coverageDependentOwners, workspaceCoverageScopeOwners } from "./CoverageScope.ts"
 

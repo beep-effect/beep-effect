@@ -40,9 +40,9 @@ import * as Order from "effect/Order"
 import * as R from "effect/Record"
 import * as S from "effect/Schema"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 
+import { $RepoCliId } from "../../../internal/RepoCliId.ts"
 import type { GithubWorkflowRunRecord } from "../../../internal/github/GithubRest.ts"
 
 const $I = $RepoCliId.create("commands/Pr/internal/SuiteShadow")

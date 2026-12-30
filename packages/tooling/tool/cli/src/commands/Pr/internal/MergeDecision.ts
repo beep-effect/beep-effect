@@ -31,9 +31,9 @@ import * as Result from "effect/Result"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 
+import { $RepoCliId } from "../../../internal/RepoCliId.ts"
 import type { GithubCheckRunRecord } from "../../../internal/github/GithubRest.ts"
 import { GATE_CHECK, withChecksBehindGate } from "./BehindGate.ts"
 import { MergeGateCheckRun, mergeGateGoodConclusion } from "./MergeGate.schemas.ts"

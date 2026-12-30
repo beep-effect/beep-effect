@@ -15,7 +15,7 @@ import * as S from "effect/Schema"
 import * as Str from "effect/String"
 import * as Tuple from "effect/Tuple"
 
-import { $RepoCliId } from "@beep/identity/packages"
+import { $RepoCliId } from "@beep/repo-cli/internal/RepoCliId"
 import { StepExec } from "@beep/repo-cli/test/PackageScripts"
 import { FsUtilsLive, findRepoRoot, jsonStringifyPretty } from "@beep/repo-utils"
 import { WorkspacePatterns } from "@beep/repo-workspaces/WorkspacePatterns"

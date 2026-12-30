@@ -25,8 +25,8 @@ import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
 import type { GitHubError } from "@beep/github/GitHubError"
-import { $RepoCliId } from "@beep/identity/packages"
 
+import { $RepoCliId } from "../../../internal/RepoCliId.ts"
 import type {
   GithubAsyncMergeOutcome as AsyncOutcome,
   GithubAsyncMergeRequest

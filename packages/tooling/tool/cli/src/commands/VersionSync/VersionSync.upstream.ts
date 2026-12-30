@@ -15,8 +15,7 @@ import * as S from "effect/Schema"
 import * as Str from "effect/String"
 import * as HttpClient from "effect/http/HttpClient"
 
-import { $RepoCliId } from "@beep/identity/packages"
-
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import { VersionSyncError } from "./VersionSync.errors.ts"
 
 const $I = $RepoCliId.create("commands/VersionSync/VersionSync.upstream")

@@ -102,6 +102,13 @@ const sweepProjects = [
 const config = mergeConfig(
   shared,
   defineConfig({
+    resolve: {
+      alias: {
+        "@beep/repo-cli/internal/RepoCliId": NodeURL.fileURLToPath(
+          new URL("./src/internal/RepoCliId.ts", import.meta.url)
+        )
+      }
+    },
     test: {
       env: {
         BEEP_TURBO_HOST_CACHE_DISABLED: "true",

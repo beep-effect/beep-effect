@@ -30,9 +30,9 @@ import * as HashSet from "effect/HashSet"
 import * as O from "effect/Option"
 import * as S from "effect/Schema"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 
+import { $RepoCliId } from "../../../internal/RepoCliId.ts"
 import type {
   GithubForcePushRecord,
   GithubRefActivityRecord,

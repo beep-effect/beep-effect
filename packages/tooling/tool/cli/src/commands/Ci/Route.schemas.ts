@@ -18,10 +18,10 @@ import * as A from "effect/Array"
 import * as Effect from "effect/Effect"
 import * as S from "effect/Schema"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import { OpaqueDefect } from "@beep/repo-cli-kit/schema/OpaqueDefect"
 import { LiteralKit } from "@beep/schema"
 
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import { CiLaneId } from "./CiLaneId.ts"
 
 const $I = $RepoCliId.create("commands/Ci/Route")

@@ -36,10 +36,10 @@ import * as Hex from "effect/encoding/Hex"
 import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
 
 import { Git } from "@beep/git/Git"
-import { $RepoCliId } from "@beep/identity/packages"
 import { runCaptured } from "@beep/repo-cli-kit/process/StepExec"
 import { JsonStringCodec } from "@beep/repo-cli-kit/schema/JsonCodec"
 
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import { makeJsonLinesStore } from "../../internal/state/JsonLinesStore.ts"
 import {
   checkoutRepositoryFromRemoteUrl,
