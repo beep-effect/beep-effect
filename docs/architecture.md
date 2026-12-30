@@ -141,8 +141,10 @@ Choose the file ending by responsibility. Examples include the following.
 
 The `beep/model-file-folder` lint rule holds the full list. It checks source
 under `packages/<slice>/<layer>/src` for the five slice layers and refuses an
-ending that the layer does not own. It checks the shared kernel in
-`packages/shared/domain` as a domain.
+ending that the layer does not own. The shared kernel at `packages/shared/domain/src`
+owns `id`, `schema`, `catalog`, `rules`, `context`, `middleware`, `port`, `service`,
+`errors` and `vocab`. Keep identifiers in `values/`. Commands, events and
+aggregates belong to the business slice that makes those decisions.
 
 ## Public names
 

@@ -143,7 +143,7 @@ const placementError = (file: string): string | undefined => {
   const match = /(?:^|\/)packages\/[^/]+\/(?:domain|contract|web|host|local)(?=\/src\/.+\.[cm]?tsx?$)/u.exec(file)
   if (match === null) return
   const source = Str.slice(match.index + match[0].length + "/src/".length)(file)
-  const layer = A.lastNonEmpty(Str.split(match[0], "/"))
+  const layer = Str.endsWith("packages/shared/domain")(match[0]) ? "kernel" : A.lastNonEmpty(Str.split(match[0], "/"))
   const base = A.lastNonEmpty(Str.split(source, "/"))
   if (Str.includes("/internal/")(`/${source}`)) return internalError(layer, source, base)
   if (base === "index.ts") return
@@ -151,7 +151,7 @@ const placementError = (file: string): string | undefined => {
 }
 
 /**
- * Check slice source filenames against the file kinds, owners and folders.
+ * Check slice and shared kernel source filenames against the file kinds, owners and folders.
  *
  * **Example** (Find the model layout rule)
  *
@@ -167,7 +167,7 @@ const placementError = (file: string): string | undefined => {
 export default defineRule({
   meta: {
     type: "problem",
-    docs: { description: "Check slice file kinds, layers, extensions and folders" }
+    docs: { description: "Check slice and shared kernel file kinds, layers, extensions and folders" }
   },
   create(context) {
     const message = placementError(toRepoPath(context.filename, context.cwd))
