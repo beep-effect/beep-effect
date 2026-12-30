@@ -1113,12 +1113,15 @@
         "allow": [
           "@beep/anthropic",
           "@beep/identity",
+          "@beep/intake-domain",
+          "@beep/intake-host",
           "@beep/law-practice-domain",
           "@beep/law-practice-server",
           "@beep/law-practice-use-cases",
           "@beep/m365",
           "@beep/mcp-kit",
           "@beep/practice-service",
+          "@beep/review-contract",
           "@beep/schema",
           "@beep/utils",
           "@beep/xdg"
@@ -1126,12 +1129,15 @@
         "allowTypeOnly": [
           "@beep/anthropic",
           "@beep/identity",
+          "@beep/intake-domain",
+          "@beep/intake-host",
           "@beep/law-practice-domain",
           "@beep/law-practice-server",
           "@beep/law-practice-use-cases",
           "@beep/m365",
           "@beep/mcp-kit",
           "@beep/practice-service",
+          "@beep/review-contract",
           "@beep/schema",
           "@beep/utils",
           "@beep/xdg"
