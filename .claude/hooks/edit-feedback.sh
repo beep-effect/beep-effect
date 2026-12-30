@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+set -euo pipefail
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd -P)
+cd "$root"
+event=PostToolUse
+report() {
+  jq -cn --arg event "$event" --arg message "$1" \
+    '{hookSpecificOutput:{hookEventName:$event,additionalContext:$message}}'
+  exit 0
+}
+payload=$(cat)
+event=$(jq -er '.hook_event_name | select(. == "PreToolUse" or . == "PostToolUse")' <<<"$payload") || exit 0
+file=$(jq -er '
+  if .tool_name == "apply_patch" then
+    [(.tool_input | if type == "string" then . else .patch // .input end) |
+      strings | split("\n")[] | capture("^\\*\\*\\* (?:Add File|Update File|Delete File|Move to): (?<path>.+)$").path] |
+      if length == 1 then .[0] else empty end
+  else .tool_input.file_path end |
+  strings | select(length > 0 and (test("[[:cntrl:]]") | not))' <<<"$payload") ||
+  report "Edit feedback incomplete. No single file path was supplied."
+if [[ $file != /* ]]; then
+  cwd=$(jq -r '.cwd // "."' <<<"$payload")
+  [[ $(realpath -m -- "$cwd") == "$root" ]] || report "Edit feedback incomplete. Relative path outside the checkout root."
+fi
+relative=${file#"$root/"}
+case "$relative" in
+  apps/*.ts|apps/*.tsx|packages/*.ts|packages/*.tsx) ;;
+  *) exit 0 ;;
+esac
+case "/$relative" in
+  */../*|*/./*|*//*|*/node_modules/*|*/generated/*|*/fixtures/*|*/dist/*|*/build/*|*/public/*|*/__golden__/*|*.gen.*|*.generated.*|*.d.ts) exit 0 ;;
+esac
+target="$root/$relative"
+[[ $(realpath -m -- "$target") == "$target" ]] || report "Edit feedback skipped a redirected path."
+scratch=$(mktemp -d)
+trap 'rm -rf -- "$scratch"' EXIT
+format_input() {
+  jq -e '{printWidth,semi,singleQuote,trailingComma,embeddedLanguageFormatting}' .oxfmtrc.json > "$scratch/format.json" || return 1
+  node_modules/.bin/oxfmt --threads=1 -c "$scratch/format.json" --stdin-filepath="$relative" \
+    < "$scratch/input" > "$scratch/output" 2>/dev/null
+}
+revision() {
+  [[ -f "$target" && ! -L "$target" && $(realpath -e -- "$target") == "$target" ]] &&
+    stat -c '%d:%i:%s:%y:%z' -- "$target" && sha256sum < "$target"
+}
+pending_revision() {
+  if [[ ! -e "$target" && ! -L "$target" ]]; then
+    [[ $(realpath -m -- "$target") == "$target" ]] && printf 'absent'
+  else
+    revision
+  fi
+}
+if [[ $event == PreToolUse ]]; then
+  jq -e '.tool_name == "Write" and (.tool_input.content | type == "string")' <<<"$payload" >/dev/null || exit 0
+  before=$(pending_revision) || report "Edit feedback stale. Cannot identify the original file."
+  jq -j '.tool_input.content' <<<"$payload" > "$scratch/input"
+  format_input || report "Formatting incomplete. Check the syntax of the pending write."
+  after=$(pending_revision) || report "Edit feedback stale. Cannot identify the edited file."
+  [[ $before == "$after" ]] || report "Edit feedback stale. File changed during formatting."
+  cmp -s "$scratch/input" "$scratch/output" && exit 0
+  jq -c --rawfile content "$scratch/output" \
+    '{hookSpecificOutput:{hookEventName:"PreToolUse",updatedInput:(.tool_input | .content=$content)}}' <<<"$payload"
+  exit 0
+fi
+before=$(revision) || report "Edit feedback stale. File removed or replaced."
+cat -- "$target" > "$scratch/input" || report "Edit feedback stale. File removed during read."
+if jq -e '.tool_name == "Write" and (.tool_input.content | type == "string")' <<<"$payload" >/dev/null; then
+  jq -j '.tool_input.content' <<<"$payload" | cmp -s - "$scratch/input" || report "Edit feedback stale. The submitted bytes changed."
+fi
+format_note=""
+if ! format_input; then
+  format_note="Formatting incomplete. Check syntax and formatter availability."
+elif ! cmp -s "$scratch/input" "$scratch/output"; then
+  line=$(diff -U0 "$scratch/input" "$scratch/output" | awk '/^@@ / && !seen++ {print substr($2,2)+0}' || true)
+  format_note="$relative:$line:1 oxfmt Review formatting on this revision. No write was attempted."
+fi
+status=0
+result=$(node_modules/.bin/oxlint --threads=2 -c oxlint.config.ts --format=json -- "$relative" 2>/dev/null) || status=$?
+after=$(revision) || report "Edit feedback stale. File removed or replaced."
+[[ $before == "$after" ]] || report "Edit feedback stale. File changed during lint."
+[[ $status -le 1 ]] && jq -e --argjson status "$status" \
+  '.number_of_files == 1 and (.diagnostics | type == "array") and ($status == 0 or (.diagnostics | length > 0))' \
+  <<<"$result" >/dev/null || report "Edit feedback incomplete. Run oxlint on the edited file."
+summary=$(jq -r '.diagnostics[:6][] | "\(.filename):\(.labels[0].span.line):\(.labels[0].span.column) \(.code // "syntax") \(.message) \(.help // "")"' <<<"$result")
+if [[ -n $format_note || -n $summary ]]; then
+  report "${format_note:+$format_note$'\n'}$summary"
+fi

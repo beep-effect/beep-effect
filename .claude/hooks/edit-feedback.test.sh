@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+set -euo pipefail
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd -P)
+sandbox=$(mktemp -d)
+trap 'rm -rf -- "$sandbox"' EXIT
+cd "$sandbox"
+mkdir -p .claude/hooks node_modules/.bin packages/example/src
+cp "$root/.oxfmtrc.json" .
+cp "$root/.claude/hooks/edit-feedback.sh" .claude/hooks/
+ln -s "$root/node_modules/.bin/oxfmt" node_modules/.bin/oxfmt
+hook=.claude/hooks/edit-feedback.sh
+file=packages/example/src/Example.ts
+printf 'export const x = 1\n' > "$file"
+printf 'unrelated\n' > sibling
+unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE GIT_COMMON_DIR GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES
+git init -q
+git add "$file" sibling
+index=$(git write-tree)
+pre=$(jq -cn --arg file "$file" '{hook_event_name:"PreToolUse",tool_name:"Write",tool_input:{file_path:$file,content:"import \"z\"; import \"a\"; export const x=1;;"}}')
+fixed=$("$hook" <<<"$pre")
+jq -e --arg file "$file" '.hookSpecificOutput.updatedInput == {file_path:$file,content:"import \"z\"\nimport \"a\"\nexport const x = 1\n"}' <<<"$fixed" >/dev/null
+again=$(jq -c --argjson fixed "$fixed" '.tool_input=$fixed.hookSpecificOutput.updatedInput' <<<"$pre")
+[[ -z $("$hook" <<<"$again") ]]
+[[ $(cat "$file") == 'export const x = 1' ]]
+jq '.tool_input.content="const ="' <<<"$pre" | "$hook" | grep -q incomplete
+jq '.hook_event_name="PostToolUse"' <<<"$pre" | "$hook" | grep -q stale
+ln -s "$sandbox/sibling" packages/example/src/Symlink.ts
+jq '.tool_input.file_path="packages/example/src/Symlink.ts"' <<<"$pre" | "$hook" | grep -q redirected
+cat > node_modules/.bin/oxlint <<'LINT'
+#!/usr/bin/env bash
+set -eu
+target=${!#}
+case "$mode" in
+  edit) echo newer > "$target" ;;
+  replace) cp "$target" replacement && mv replacement "$target" ;;
+  delete) rm "$target" ;;
+  fail) exit 2 ;;
+  skip) echo '{"diagnostics":[],"number_of_files":0}'; exit 0 ;;
+  violation) echo '{"diagnostics":[{"filename":"Example.ts","code":"rule","message":"violation","help":"repair","labels":[{"span":{"line":2,"column":4}}]}],"number_of_files":1}'; exit 1 ;;
+esac
+echo '{"diagnostics":[],"number_of_files":1}'
+LINT
+chmod +x node_modules/.bin/oxlint
+post=$(jq -cn --arg file "$file" '{hook_event_name:"PostToolUse",tool_name:"apply_patch",tool_input:{patch:("*** Begin Patch\n*** Update File: "+$file+"\n*** End Patch")}}')
+[[ -z $(mode=clean "$hook" <<<"$post") ]]
+mode=violation "$hook" <<<"$post" | grep -q 'Example.ts:2:4 rule violation repair'
+for mode in fail skip; do
+  mode="$mode" "$hook" <<<"$post" | grep -q incomplete
+done
+for mode in replace edit delete; do
+  mode="$mode" "$hook" <<<"$post" | grep -q stale
+  case "$mode" in
+    replace) [[ $(cat "$file") == 'export const x = 1' ]] ;;
+    edit) [[ $(cat "$file") == newer ]] ;;
+    delete) [[ ! -e $file ]] ;;
+  esac
+done
+[[ $(git write-tree) == "$index" && $(cat sibling) == unrelated ]]
+echo 'Edit feedback fixtures passed.'
+printf 'original\n' > "$file"
+mv node_modules/.bin/oxfmt node_modules/.bin/formatter
+cat > node_modules/.bin/oxfmt <<'FORMAT'
+#!/usr/bin/env bash
+set -eu
+node_modules/.bin/formatter "$@"
+echo competing > packages/example/src/Example.ts
+FORMAT
+chmod +x node_modules/.bin/oxfmt
+"$hook" <<<"$pre" | grep -q stale
+[[ $(cat "$file") == competing && $(git write-tree) == "$index" ]]
+echo 'Pre-write race passed.'
