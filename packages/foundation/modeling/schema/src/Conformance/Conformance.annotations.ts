@@ -1,7 +1,5 @@
 /**
  * Validated schema annotations for specification conformance metadata.
- *
- * @since 0.0.0
  */
 
 import * as A from "effect/Array"
@@ -136,9 +134,9 @@ const AnnotationConsistency = S.makeFilter(
  * Result.isSuccess(result) // => true
  * ```
  *
- * @invariant Registry identifiers are unique and every declared reference resolves locally.
+ * Registry identifiers are unique and every declared reference resolves locally.
+ *
  * @category specifications
- * @since 0.0.0
  */
 export const Annotation = AnnotationFields.check(AnnotationConsistency).pipe(
   S.brand("@beep/schema/Conformance/Annotation"),
@@ -152,7 +150,6 @@ export const Annotation = AnnotationFields.check(AnnotationConsistency).pipe(
  *
  * @see {@link Annotation} for runtime validation and encoded input.
  * @category specifications
- * @since 0.0.0
  */
 export type Annotation = typeof Annotation.Type
 
@@ -185,10 +182,11 @@ const schemaIssueToError = (cause: S.SchemaError | S.SchemaError["issue"]): S.Sc
  * Result.isFailure(result) // => true
  * ```
  *
- * @param annotation - Unknown annotation registry to validate.
- * @returns A Result containing the decoded registry or its SchemaError.
+ * - `annotation` — Unknown annotation registry to validate.
+ *
+ * Returns a Result containing the decoded registry or its SchemaError.
+ *
  * @category constructors
- * @since 0.0.0
  */
 export const makeAnnotationResult = (annotation: unknown): Result.Result<Annotation, S.SchemaError> =>
   pipe(SchemaParser.decodeUnknownResult(Annotation)(annotation), Result.mapError(schemaIssueToError))
@@ -233,12 +231,13 @@ export const makeAnnotationResult = (annotation: unknown): Result.Result<Annotat
  * annotation.profiles[0]?.id // => "example"
  * ```
  *
- * @param annotation - Encoded annotation registry to validate.
- * @returns Decoded annotation with reference integrity checked.
- * @throws A SchemaError when the encoded registry violates its schemas or reference-integrity rules.
- * @invariant The returned registry has unique identifiers and no dangling references.
+ * - `annotation` — Encoded annotation registry to validate.
+ *
+ * Returns the decoded annotation with reference integrity checked.
+ * Throws a `SchemaError` when the encoded registry violates its schemas or reference-integrity rules.
+ * The returned registry has unique identifiers and no dangling references.
+ *
  * @category constructors
- * @since 0.0.0
  */
 export const makeAnnotation = (annotation: typeof Annotation.Encoded): Annotation =>
   pipe(makeAnnotationResult(annotation), Result.getOrThrowWith(schemaIssueToError))
@@ -286,13 +285,14 @@ type Rebuilt<Schema extends S.Top> = Schema["Rebuild"]
  * console.log(Example)
  * ```
  *
- * @param schema - Target schema rebuilt with the custom annotation.
- * @param annotation - Encoded registry validated before attachment.
- * @returns Schema carrying a validated `conformance` annotation.
- * @throws A SchemaError when the encoded registry violates its schemas or reference-integrity rules.
- * @invariant Invalid or referentially inconsistent metadata is never attached.
+ * - `schema` — Target schema rebuilt with the custom annotation.
+ * - `annotation` — Encoded registry validated before attachment.
+ *
+ * Returns a schema carrying a validated `conformance` annotation.
+ * Throws a `SchemaError` when the encoded registry violates its schemas or reference-integrity rules.
+ * Invalid or referentially inconsistent metadata is never attached.
+ *
  * @category combinators
- * @since 0.0.0
  */
 export const annotateConformance: {
   <Schema extends S.Top>(annotation: typeof Annotation.Encoded): (schema: Schema) => Rebuilt<Schema>

@@ -1,7 +1,5 @@
 /**
  * Internal Markdown runtime helpers.
- *
- * @since 0.0.0
  */
 
 import { dual, flow, pipe } from "effect/Function"
@@ -54,7 +52,6 @@ type MarkdownSchemaParserForRuntime = (runtime: MarkdownRuntime) => MarkdownSche
  * Public schema module export.
  *
  * @category type-level
- * @since 0.0.0
  */
 export type MarkdownParseResult = Result.Result<string, string>
 
@@ -62,7 +59,6 @@ export type MarkdownParseResult = Result.Result<string, string>
  * Public schema module export.
  *
  * @category schemas
- * @since 0.0.0
  */
 export const loadMarkdownModule = (): MarkdownModule => MarkdownPackage
 
@@ -70,7 +66,6 @@ export const loadMarkdownModule = (): MarkdownModule => MarkdownPackage
  * Public schema module export.
  *
  * @category schemas
- * @since 0.0.0
  */
 export const loadMarkdownGfmModule = (): MarkdownGfmModule => MarkdownGfmPackage
 
@@ -112,7 +107,6 @@ const toMarkdownParseResult: (result: Result.Result<unknown, unknown>) => Markdo
  * Public schema module export.
  *
  * @category schemas
- * @since 0.0.0
  */
 export const getGlobalMarkdownRuntime = (): MarkdownRuntime =>
   pipe(
@@ -131,7 +125,6 @@ export const getGlobalMarkdownRuntime = (): MarkdownRuntime =>
  * Public schema module export.
  *
  * @category constructors
- * @since 0.0.0
  */
 export const makeParseMarkdownForSchema: {
   (loadMarkdown: MarkdownModuleLoader, options: MarkdownParserOptions): MarkdownSchemaParserForRuntime

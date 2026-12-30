@@ -85,7 +85,6 @@ const attachStatics = <S extends object, M extends Record<string, unknown>>(
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const withStatics: {
   <S extends object, M extends Record<string, unknown>>(methods: (schema: S) => M): (schema: S) => WithStatics<S, M>

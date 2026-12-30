@@ -75,7 +75,6 @@ type NonEmptyTuple<T extends ReadonlyArray<unknown>> = T extends readonly [unkno
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type LiteralToKey<L extends SchemaAST.LiteralValue> = L extends boolean
   ? L extends true
@@ -258,7 +257,6 @@ type ToTaggedUnionFn<L extends PropertyKeyLiteralArray> = <const Tag extends str
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const matchLiteral = <L extends SchemaAST.LiteralValue>(literal: L): LiteralToKey<L> =>
   literalKey(literal) as LiteralToKey<L>
@@ -305,7 +303,6 @@ type LiteralKitHelpers<L extends LiteralTuple> = Pick<
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export interface LiteralKit<L extends LiteralTuple> extends S.Literals<L> {
   readonly anyOf: AnyOfFn<L[number]>
@@ -405,7 +402,6 @@ export interface LiteralKit<L extends LiteralTuple> extends S.Literals<L> {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export function LiteralKit<const L extends Literals>(literals: L): LiteralKit<L> {
   const keys = deriveKeys(literals)

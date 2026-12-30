@@ -32,7 +32,6 @@ const $I = $SchemaId.create("Html")
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const HtmlFragment = S.String.pipe(
   S.brand("HtmlFragment"),
@@ -55,6 +54,5 @@ export const HtmlFragment = S.String.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type HtmlFragment = typeof HtmlFragment.Type

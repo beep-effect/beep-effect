@@ -43,10 +43,11 @@ const errorMessage: (cause: unknown) => O.Option<string> = flow(
  * O.isNone(Failure.make({}).message) // => true
  * ```
  *
- * @param description - Field description attached to the property key.
- * @returns The optional message field schema.
+ * - `description` — Field description attached to the property key.
+ *
+ * Returns the optional message field schema.
+ *
  * @category utilities
- * @since 0.0.0
  */
 export const optionalDefectMessage = (description: string) =>
   S.OptionFromOptionalKey(S.NonEmptyString).pipe(S.withConstructorDefault(Effect.succeedNone)).annotateKey({
@@ -66,7 +67,6 @@ export const optionalDefectMessage = (description: string) =>
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DefectDiagnostics extends S.Opaque<DefectDiagnostics, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -102,10 +102,11 @@ export class DefectDiagnostics extends S.Opaque<DefectDiagnostics, { readonly br
  * O.isNone(defectDiagnostics(undefined).cause) // => true
  * ```
  *
- * @param cause - The failure to inspect, or `undefined` when there was none.
- * @returns The optional cause and message of the failure.
+ * - `cause` — The failure to inspect, or `undefined` when there was none.
+ *
+ * Returns the optional cause and message of the failure.
+ *
  * @category utilities
- * @since 0.0.0
  */
 export const defectDiagnostics = (cause: unknown): DefectDiagnostics =>
   DefectDiagnostics.make({

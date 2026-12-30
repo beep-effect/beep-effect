@@ -57,9 +57,7 @@ const literalKeyByType: Readonly<Record<string, (literal: LiteralValue) => strin
  * // ["draft", "number200", "true", "bigint1n"]
  * ```
  *
- * @internal
  * @category utilities
- * @since 0.0.0
  */
 export const literalKey = (literal: LiteralValue): string => (literalKeyByType[typeof literal] ?? String)(literal)
 
@@ -74,9 +72,7 @@ export const literalKey = (literal: LiteralValue): string => (literalKeyByType[t
  * console.log(deriveKeys(["ok", 404])) // ["ok", "number404"]
  * ```
  *
- * @internal
  * @category utilities
- * @since 0.0.0
  */
 export const deriveKeys = (literals: Literals): Keys => A.map(literals, literalKey)
 
@@ -114,9 +110,7 @@ const dispatch = (literals: Literals, cases: Cases, value: LiteralValue, orElse:
  * console.log(match("on", { on: () => 1, off: () => 0 })) // 1
  * ```
  *
- * @internal
  * @category utilities
- * @since 0.0.0
  */
 export const makeMatch = (literals: Literals): Dispatcher =>
   function match(...args: ReadonlyArray<unknown>): unknown {
@@ -141,9 +135,7 @@ export const makeMatch = (literals: Literals): Dispatcher =>
  * console.log(matchOrElse("auto", { on: () => 1 }, () => -1)) // -1
  * ```
  *
- * @internal
  * @category utilities
- * @since 0.0.0
  */
 export const makeMatchOrElse = (literals: Literals): Dispatcher =>
   function matchOrElse(...args: ReadonlyArray<unknown>): unknown {
@@ -166,9 +158,7 @@ export const makeMatchOrElse = (literals: Literals): Dispatcher =>
  * console.log(literalKitBuilders.enum(["ok", 404], deriveKeys(["ok", 404]))) // { ok: "ok", number404: 404 }
  * ```
  *
- * @internal
  * @category utilities
- * @since 0.0.0
  */
 export const literalKitBuilders = {
   /**

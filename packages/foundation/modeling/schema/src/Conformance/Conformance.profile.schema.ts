@@ -1,7 +1,5 @@
 /**
  * Named conformance profile models.
- *
- * @since 0.0.0
  */
 
 import * as A from "effect/Array"
@@ -59,9 +57,9 @@ const ConformanceProfileValue = ConformanceProfileFields.check(ConformanceProfil
  * Result.isSuccess(result) // => true
  * ```
  *
- * @invariant Source and invariant identifiers are unique within the profile.
+ * Source and invariant identifiers are unique within the profile.
+ *
  * @category specifications
- * @since 0.0.0
  */
 export class ConformanceProfile extends S.Opaque<ConformanceProfile, { readonly brand: unique symbol }>()(
   ConformanceProfileValue.pipe(

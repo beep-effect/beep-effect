@@ -47,7 +47,6 @@ const urlStr = Brand.check<URLStr>(filterURLStr)
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const URLStr = NonEmptyTrimmedStr.pipe(
   S.check(filterURLStr),
@@ -76,6 +75,5 @@ export const URLStr = NonEmptyTrimmedStr.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type URLStr = Brand.Branded<NonEmptyTrimmedStr, "URLStr">

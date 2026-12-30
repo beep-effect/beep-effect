@@ -48,6 +48,7 @@
         "packages/drivers/git/src/**/*.{ts,tsx}",
         "packages/foundation/modeling/github-commands/src/**/*.{ts,tsx}",
         "packages/foundation/modeling/identity/src/**/*.{ts,tsx}",
+        "packages/foundation/modeling/schema/src/**/*.{ts,tsx}",
         "packages/foundation/modeling/skill-contract/src/**/*.{ts,tsx}",
         "packages/foundation/modeling/text/src/**/*.{ts,tsx}",
         "packages/drivers/duckdb/src/**/*.{ts,tsx}",

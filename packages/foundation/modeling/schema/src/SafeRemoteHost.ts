@@ -89,7 +89,6 @@ type RemoteHostResolver = (hostname: string) => Effect.Effect<ReadonlyArray<stri
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class BlockedHostError extends S.TaggedError<BlockedHostError, { readonly brand: unique symbol }>(
   $I`BlockedHostError`
@@ -218,8 +217,6 @@ const isPrivate172 = (host: string): boolean => O.isSome(parsePrivate172SecondOc
  * operator trust decision overrides post-resolution blocking). Resolved
  * addresses are normalized before classification so IPv6 forms match the same
  * ranges as the literal-host path.
- *
- * @since 0.0.0
  */
 const assertResolvedAddressesAllowed: (
   hostname: string,
@@ -271,7 +268,6 @@ const assertResolvedAddressesAllowed: (
  * ```
  *
  * @category predicates
- * @since 0.0.0
  */
 export const isBlockedRemoteHost: {
   (options?: { readonly allowlist?: ReadonlyArray<string> | undefined }): (hostname: string) => boolean
@@ -313,10 +309,10 @@ export const isBlockedRemoteHost: {
  * console.log(Effect.isEffect(program))
  * ```
  *
- * @effects Fails with `BlockedHostError` when the host is blocked; otherwise
+ * Fails with `BlockedHostError` when the host is blocked. Otherwise
  * succeeds with `void`. Emits a `SafeRemoteHost.assertAllowedRemoteHost` span.
+ *
  * @category assertions
- * @since 0.0.0
  */
 export const assertAllowedRemoteHost: {
   (options?: {
@@ -377,11 +373,11 @@ export const assertAllowedRemoteHost: {
  * console.log(Effect.isEffect(program))
  * ```
  *
- * @effects Fails with `BlockedHostError` when the URL cannot be parsed or its
- * host is blocked; otherwise succeeds with `void`. Emits a
+ * Fails with `BlockedHostError` when the URL cannot be parsed or its
+ * host is blocked. Otherwise succeeds with `void`. Emits a
  * `SafeRemoteHost.assertAllowedRemoteUrl` span.
+ *
  * @category assertions
- * @since 0.0.0
  */
 export const assertAllowedRemoteUrl: {
   (options?: {

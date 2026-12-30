@@ -22,7 +22,6 @@ import { withStatics } from "./withStatics.ts"
  * `match` and `matchOrElse` overload at each decorated schema.
  *
  * @category type-level
- * @since 0.0.0
  */
 export interface LiteralKitStatics<
   L extends A.NonEmptyReadonlyArray<SchemaAST.LiteralValue>
@@ -61,7 +60,6 @@ type LiteralKitStaticsRecord<L extends A.NonEmptyReadonlyArray<SchemaAST.Literal
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const withLiteralKitStatics = <const L extends A.NonEmptyReadonlyArray<SchemaAST.LiteralValue>>(
   literalKit: LiteralKitSchema<L>

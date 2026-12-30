@@ -51,7 +51,6 @@ const monthDayOfEveryYear = `(?:${thirtyOneDayMonthDay}|${thirtyDayMonthDay}|${f
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const calendarDayPattern = new RegExp(`^(?:${yearDigits}-${monthDayOfEveryYear}|${leapYearDigits}-02-29)$`)
 
@@ -76,7 +75,6 @@ export const calendarDayPattern = new RegExp(`^(?:${yearDigits}-${monthDayOfEver
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const CalendarDay = S.String.check(
   S.isPattern(
@@ -95,18 +93,15 @@ export const CalendarDay = S.String.check(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type CalendarDay = typeof CalendarDay.Type
 
 /**
  * @category models
- * @since 0.0.0
  */
 export declare namespace CalendarDay {
   /**
    * @category models
-   * @since 0.0.0
    */
   export type Encoded = string
 }
@@ -138,7 +133,6 @@ const decodeCalendarDayOption = S.decodeOption(CalendarDay)
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const calendarDayFromParts = (parts: {
   readonly year: number

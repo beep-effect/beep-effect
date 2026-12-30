@@ -30,7 +30,6 @@ const LiteralValueSchema = S.Union([S.String, S.BigInt, S.Boolean, S.Finite])
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class LiteralKitTaggedUnionLiteralError extends S.TaggedError<
   LiteralKitTaggedUnionLiteralError,
@@ -71,7 +70,6 @@ export class LiteralKitTaggedUnionLiteralError extends S.TaggedError<
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class LiteralKitKeyCollisionError extends S.TaggedError<
   LiteralKitKeyCollisionError,
@@ -117,7 +115,6 @@ export class LiteralKitKeyCollisionError extends S.TaggedError<
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class LiteralKitUnhandledCaseError extends S.TaggedError<
   LiteralKitUnhandledCaseError,
@@ -159,7 +156,6 @@ export class LiteralKitUnhandledCaseError extends S.TaggedError<
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class LiteralKitEmptySubsetError extends S.TaggedError<
   LiteralKitEmptySubsetError,

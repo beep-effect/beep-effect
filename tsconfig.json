@@ -289,9 +289,6 @@
       "@beep/repo-cli/commands/*": [
         "./packages/tooling/tool/cli/src/commands/*"
       ],
-      "@beep/schema/SchemaUtils/*": [
-        "./packages/foundation/modeling/schema/src/SchemaUtils/*"
-      ],
       "@beep/ui/lib/*": [
         "./packages/foundation/ui-system/ui/src/lib/*"
       ],
@@ -791,6 +788,33 @@
       ],
       "@beep/github/index": [
         "./packages/drivers/github/src/index.ts"
+      ],
+      "@beep/schema/SchemaUtils/collectAnnotationsAt": [
+        "./packages/foundation/modeling/schema/src/SchemaUtils/collectAnnotationsAt.ts"
+      ],
+      "@beep/schema/SchemaUtils/defectDiagnostics": [
+        "./packages/foundation/modeling/schema/src/SchemaUtils/defectDiagnostics.ts"
+      ],
+      "@beep/schema/SchemaUtils/index": [
+        "./packages/foundation/modeling/schema/src/SchemaUtils/index.ts"
+      ],
+      "@beep/schema/SchemaUtils/isCodecDataFirst": [
+        "./packages/foundation/modeling/schema/src/SchemaUtils/isCodecDataFirst.ts"
+      ],
+      "@beep/schema/SchemaUtils/optionalDefect": [
+        "./packages/foundation/modeling/schema/src/SchemaUtils/optionalDefect.ts"
+      ],
+      "@beep/schema/SchemaUtils/toEquivalence": [
+        "./packages/foundation/modeling/schema/src/SchemaUtils/toEquivalence.ts"
+      ],
+      "@beep/schema/SchemaUtils/withKeyDefaults": [
+        "./packages/foundation/modeling/schema/src/SchemaUtils/withKeyDefaults.ts"
+      ],
+      "@beep/schema/SchemaUtils/withLiteralKitStatics": [
+        "./packages/foundation/modeling/schema/src/SchemaUtils/withLiteralKitStatics.ts"
+      ],
+      "@beep/schema/SchemaUtils/withStatics": [
+        "./packages/foundation/modeling/schema/src/SchemaUtils/withStatics.ts"
       ]
     }
   }

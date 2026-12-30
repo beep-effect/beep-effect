@@ -55,7 +55,6 @@ const stringTreeLink = () =>
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const IeeeNumber = S.declare(P.isNumber, {
   expected: "number",
@@ -73,6 +72,5 @@ export const IeeeNumber = S.declare(P.isNumber, {
  * The number type accepted by the {@link IeeeNumber} runtime schema.
  *
  * @category validation
- * @since 0.0.0
  */
 export type IeeeNumber = typeof IeeeNumber.Type

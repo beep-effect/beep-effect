@@ -43,7 +43,6 @@ const isValidWindowsUncSegments = S.is(ValidWindowsUncSegments)
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const WindowsDrivePath = S.NonEmptyString.check(
   S.makeFilterGroup(
@@ -107,7 +106,6 @@ export const WindowsDrivePath = S.NonEmptyString.check(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type WindowsDrivePath = typeof WindowsDrivePath.Type
 
@@ -126,7 +124,6 @@ export type WindowsDrivePath = typeof WindowsDrivePath.Type
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const WindowsUncPath = S.NonEmptyString.check(
   S.makeFilterGroup(
@@ -198,7 +195,6 @@ export const WindowsUncPath = S.NonEmptyString.check(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type WindowsUncPath = typeof WindowsUncPath.Type
 
@@ -217,7 +213,6 @@ export type WindowsUncPath = typeof WindowsUncPath.Type
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const WindowsRelativePath = S.NonEmptyString.check(
   S.makeFilterGroup(
@@ -305,6 +300,5 @@ export const WindowsRelativePath = S.NonEmptyString.check(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type WindowsRelativePath = typeof WindowsRelativePath.Type

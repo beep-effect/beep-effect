@@ -40,7 +40,6 @@ const wellFormedUtf16 = /^(?:[\u0000-퟿-￿]|[\uD800-\uDBFF][\uDC00-\uDFFF])
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const WellFormedText = S.NonEmptyString.check(
   S.isPattern(
@@ -59,6 +58,5 @@ export const WellFormedText = S.NonEmptyString.check(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type WellFormedText = typeof WellFormedText.Type

@@ -54,7 +54,6 @@ const $I = $SchemaId.create("LocalDate")
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export class LocalDate extends S.Class<LocalDate, { readonly brand: unique symbol }>($I`LocalDate`)(
   S.Struct({
@@ -84,9 +83,8 @@ export class LocalDate extends S.Class<LocalDate, { readonly brand: unique symbo
   } = dual(SchemaUtils.isCodecDataFirst, S.decodeUnknownEffect(LocalDate))
 
   /**
-   * Format as ISO 8601 date string (YYYY-MM-DD)
+   * Formats the date as an ISO 8601 string (`YYYY-MM-DD`).
    *
-   * @returns * @since 0.0.0
    * @category utilities
    */
   toISOString(): string {
@@ -111,8 +109,8 @@ export class LocalDate extends S.Class<LocalDate, { readonly brand: unique symbo
   }
 
   /**
-   * Convert to JavaScript Date at midnight UTC
-   * @returns * @since 0.0.0
+   * Returns a JavaScript `Date` at midnight UTC.
+   *
    * @category utilities
    */
   toDate(): Date {
@@ -177,7 +175,6 @@ const encodeLocalDateFromString = (localDate: {
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const fromDate: (date: Date) => LocalDate = flow(DateTime.fromDateUnsafe, DateTime.toPartsUtc, (parts) =>
   LocalDate.make({
@@ -200,9 +197,9 @@ export const fromDate: (date: Date) => LocalDate = flow(DateTime.fromDateUnsafe,
  * console.log(date.year > 0)
  * ```
  *
- * @effects Reads the Effect Clock service and returns the current UTC calendar date.
+ * Reads the Effect Clock service and returns the current UTC calendar date.
+ *
  * @category constructors
- * @since 0.0.0
  */
 export const todayEffect = pipe(
   Effect.clockWith((clock) => clock.currentTimeMillis),
@@ -223,7 +220,6 @@ export const todayEffect = pipe(
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const Order: {
   (that: LocalDate): (self: LocalDate) => Ordering.Ordering
@@ -258,7 +254,6 @@ export const Order: {
  * ```
  *
  * @category predicates
- * @since 0.0.0
  */
 export const isBefore: {
   (that: LocalDate): (self: LocalDate) => boolean
@@ -279,7 +274,6 @@ export const isBefore: {
  * ```
  *
  * @category predicates
- * @since 0.0.0
  */
 export const isAfter: {
   (that: LocalDate): (self: LocalDate) => boolean
@@ -300,7 +294,6 @@ export const isAfter: {
  * ```
  *
  * @category predicates
- * @since 0.0.0
  */
 export const equals: {
   (that: LocalDate): (self: LocalDate) => boolean
@@ -320,7 +313,6 @@ export const equals: {
  * ```
  *
  * @category combinators
- * @since 0.0.0
  */
 export const addDays: {
   (days: number): (self: LocalDate) => LocalDate
@@ -342,7 +334,6 @@ export const addDays: {
  * ```
  *
  * @category combinators
- * @since 0.0.0
  */
 export const addMonths: {
   (months: number): (self: LocalDate) => LocalDate
@@ -365,7 +356,6 @@ export const addMonths: {
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const diffInDays: {
   (that: LocalDate): (self: LocalDate) => number
@@ -389,7 +379,6 @@ export const diffInDays: {
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const daysInMonth: {
   (month: number): (year: number) => number
@@ -422,7 +411,6 @@ export const daysInMonth: {
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 
 export const LocalDateFromString = CalendarDay.pipe(
@@ -451,7 +439,6 @@ export const LocalDateFromString = CalendarDay.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type LocalDateFromString = typeof LocalDateFromString.Type
 
@@ -470,13 +457,11 @@ export type LocalDateFromString = typeof LocalDateFromString.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export declare namespace LocalDateFromString {
   /**
    * Encoded string representation (`YYYY-MM-DD`) of a {@link LocalDateFromString}.
    *
-   * @since 0.0.0
    * @category models
    */
   export type Encoded = typeof LocalDateFromString.Encoded

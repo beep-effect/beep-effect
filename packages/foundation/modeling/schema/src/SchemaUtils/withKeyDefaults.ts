@@ -30,7 +30,6 @@ const $I = $SchemaId.create("SchemaUtils/withKeyDefaults")
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const BoolKeyDefaultFalse = S.Boolean.pipe(
   S.withConstructorDefault(Effect.succeed(false)),
@@ -42,8 +41,8 @@ export const BoolKeyDefaultFalse = S.Boolean.pipe(
 
 /**
  * {@inheritDoc BoolKeyDefaultFalse}
+ *
  * @category models
- * @since 0.0.0
  */
 export type BoolKeyDefaultFalse = typeof BoolKeyDefaultFalse.Type
 
@@ -63,7 +62,6 @@ export type BoolKeyDefaultFalse = typeof BoolKeyDefaultFalse.Type
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const BoolKeyDefaultTrue = S.Boolean.pipe(
   S.withConstructorDefault(Effect.succeed(true)),
@@ -75,8 +73,8 @@ export const BoolKeyDefaultTrue = S.Boolean.pipe(
 
 /**
  * {@inheritDoc BoolKeyDefaultTrue}
+ *
  * @category models
- * @since 0.0.0
  */
 export type BoolKeyDefaultTrue = typeof BoolKeyDefaultTrue.Type
 
@@ -103,7 +101,6 @@ export type BoolKeyDefaultTrue = typeof BoolKeyDefaultTrue.Type
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const ArrayKeyDefaultEmpty = <Element extends S.Constraint>(element: Element) =>
   S.Array(element).pipe(
