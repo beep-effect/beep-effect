@@ -34,7 +34,6 @@ const $I = $M365Id.create("M365.config")
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const GRAPH_API_BASE_URL = "https://graph.microsoft.com/v1.0"
 
@@ -51,7 +50,6 @@ export const GRAPH_API_BASE_URL = "https://graph.microsoft.com/v1.0"
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const DEFAULT_AUTHORITY_HOST = "https://login.microsoftonline.com"
 
@@ -68,7 +66,6 @@ export const DEFAULT_AUTHORITY_HOST = "https://login.microsoftonline.com"
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const DEFAULT_MAX_RETRIES = 3
 
@@ -88,7 +85,6 @@ export const DEFAULT_MAX_RETRIES = 3
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const M365_READ_SCOPES = ["offline_access", "User.Read", "Mail.Read", "Calendars.Read"] as const
 
@@ -103,7 +99,6 @@ export const M365_READ_SCOPES = ["offline_access", "User.Read", "Mail.Read", "Ca
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const M365DelegatedReadScope = LiteralKit(["offline_access", "User.Read", "Mail.Read", "Calendars.Read"]).pipe(
   $I.annoteSchema("M365DelegatedReadScope", { description: "The approved delegated read scopes." })
@@ -112,7 +107,6 @@ export const M365DelegatedReadScope = LiteralKit(["offline_access", "User.Read",
  * A scope admitted by the delegated read-only configuration.
  *
  * @category type-level
- * @since 0.0.0
  */
 export type M365DelegatedReadScope = typeof M365DelegatedReadScope.Type
 
@@ -191,7 +185,6 @@ const m365EndpointFields = {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class M365ConfigInput extends S.Opaque<M365ConfigInput, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -238,7 +231,6 @@ export class M365ConfigInput extends S.Opaque<M365ConfigInput, { readonly brand:
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ResolvedM365Config extends S.Opaque<ResolvedM365Config, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -274,7 +266,6 @@ export class ResolvedM365Config extends S.Opaque<ResolvedM365Config, { readonly 
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const resolveM365Config = (input: M365ConfigInput): ResolvedM365Config =>
   ResolvedM365Config.make({
@@ -311,7 +302,6 @@ export const resolveM365Config = (input: M365ConfigInput): ResolvedM365Config =>
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class M365CertificateCredential extends S.Opaque<M365CertificateCredential, { readonly brand: unique symbol }>()(
   S.TaggedStruct("M365CertificateCredential", {
@@ -344,7 +334,6 @@ export class M365CertificateCredential extends S.Opaque<M365CertificateCredentia
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class M365ClientSecretCredential extends S.Opaque<
   M365ClientSecretCredential,
@@ -372,7 +361,6 @@ export class M365ClientSecretCredential extends S.Opaque<
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const M365AppOnlyCredential = S.Union([M365CertificateCredential, M365ClientSecretCredential]).pipe(
   S.toTaggedUnion("_tag"),
@@ -392,7 +380,6 @@ export const M365AppOnlyCredential = S.Union([M365CertificateCredential, M365Cli
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type M365AppOnlyCredential = typeof M365AppOnlyCredential.Type
 
@@ -422,7 +409,6 @@ export type M365AppOnlyCredential = typeof M365AppOnlyCredential.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class M365AppOnlyConfigInput extends S.Opaque<M365AppOnlyConfigInput, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -463,7 +449,6 @@ export class M365AppOnlyConfigInput extends S.Opaque<M365AppOnlyConfigInput, { r
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const resolveM365AppOnlyAuthority = (input: M365AppOnlyConfigInput): URLStr =>
   pipe(
@@ -485,6 +470,5 @@ export const resolveM365AppOnlyAuthority = (input: M365AppOnlyConfigInput): URLS
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const m365AppOnlyScope = (graphBaseUrl: string): string => `${new URL(graphBaseUrl).origin}/.default`

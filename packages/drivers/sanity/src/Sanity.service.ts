@@ -40,7 +40,6 @@ const $I = $SanityId.create("Sanity.service")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const SanityQueryParamValue = S.Union([S.Boolean, S.Finite, S.String]).pipe(
   $I.annoteSchema("SanityQueryParamValue", {
@@ -64,7 +63,6 @@ export const SanityQueryParamValue = S.Union([S.Boolean, S.Finite, S.String]).pi
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type SanityQueryParamValue = typeof SanityQueryParamValue.Type
 
@@ -84,7 +82,6 @@ const sanityQueryRequestParamsDefault = R.empty()
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class SanityQueryRequest extends S.Opaque<SanityQueryRequest, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -123,7 +120,6 @@ export class SanityQueryRequest extends S.Opaque<SanityQueryRequest, { readonly 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class SanityQueryResponse extends S.Opaque<SanityQueryResponse, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -163,7 +159,6 @@ export class SanityQueryResponse extends S.Opaque<SanityQueryResponse, { readonl
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export type SanityShape = {
   readonly fetch: (request: SanityQueryRequest) => Effect.Effect<SanityQueryResponse, SanityError>
@@ -371,7 +366,6 @@ const makeService = (client: HttpClient.HttpClient, config: ResolvedSanityConfig
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export class Sanity extends Context.Service<Sanity, SanityShape>()($I`Sanity`) {
   /**
@@ -394,7 +388,6 @@ export class Sanity extends Context.Service<Sanity, SanityShape>()($I`Sanity`) {
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly makeLayer = (config: SanityConfigInput): Layer.Layer<Sanity, SanityError, HttpClient.HttpClient> =>
     Layer.effect(
@@ -418,7 +411,6 @@ export class Sanity extends Context.Service<Sanity, SanityShape>()($I`Sanity`) {
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layer: Layer.Layer<Sanity, SanityError> = Layer.effect(
     Sanity,

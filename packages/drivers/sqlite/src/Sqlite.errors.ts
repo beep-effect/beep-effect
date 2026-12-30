@@ -30,7 +30,6 @@ const $I = $SqliteId.create("Sqlite.errors")
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class SqliteError extends S.TaggedError<SqliteError, { readonly brand: unique symbol }>($I`SqliteError`)(
   "SqliteError",
@@ -56,7 +55,6 @@ export class SqliteError extends S.TaggedError<SqliteError, { readonly brand: un
    * ```
    *
    * @category errors
-   * @since 0.0.0
    */
   static readonly fromUnknown = (operation: string, cause?: unknown): SqliteError =>
     SqliteError.make({ operation, ...defectDiagnostics(cause) })

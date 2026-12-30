@@ -57,7 +57,6 @@ const CertThumbprintSha256 = S.String.check(
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const M365EnvPrefix = S.String.check(
   S.isPattern(
@@ -85,7 +84,6 @@ export const M365EnvPrefix = S.String.check(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type M365EnvPrefix = typeof M365EnvPrefix.Type
 
@@ -101,7 +99,6 @@ export type M365EnvPrefix = typeof M365EnvPrefix.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class M365AppOnlyEnvNames extends S.Opaque<M365AppOnlyEnvNames, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -133,7 +130,6 @@ export class M365AppOnlyEnvNames extends S.Opaque<M365AppOnlyEnvNames, { readonl
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const m365AppOnlyEnvNames = (prefix: M365EnvPrefix): M365AppOnlyEnvNames =>
   M365AppOnlyEnvNames.make({
@@ -168,7 +164,6 @@ export const m365AppOnlyEnvNames = (prefix: M365EnvPrefix): M365AppOnlyEnvNames 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class M365AppOnlyEnvSettings extends S.Opaque<M365AppOnlyEnvSettings, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -228,7 +223,6 @@ const requiredText = (name: string): Effect.Effect<string, M365EnvError> =>
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const loadM365AppOnlyEnv = Effect.fn("M365.loadAppOnlyEnv")(function* (
   prefix: string
