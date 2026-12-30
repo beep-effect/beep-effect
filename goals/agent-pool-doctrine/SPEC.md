@@ -91,6 +91,8 @@ answer, an agent takes its recommended option if every option is easy to undo. I
 before one job starts more than 50 helpers.
 [Ruling R19](./history/2026-12-25-owners-merge.md) has the owning session merge its PRs, lets only
 P1 and worse findings hold a merge from review round 3, and wakes the orchestrator for blockers only.
+Since 2026-12-30 the orchestrator [merges every ready PR](./decisions/2026-12-30-orchestrator-merges-ready-prs.md), and an
+owner may still merge its own first.
 
 ## Acceptance Criteria
 
