@@ -9,13 +9,8 @@ import * as Digest from "effect/crypto/Digest"
 
 import { DeadlineReview, ReviewRequested, SubmissionFailed, submitReviews } from "@beep/intake-domain"
 import { reviewSubmissionLayer } from "@beep/intake-host"
-import {
-  QuestionReceipt,
-  ReviewSubmission,
-  SourceRef,
-  SubmissionUnavailable,
-  SubmitQuestion
-} from "@beep/review-contract"
+import type { SubmitQuestion } from "@beep/review-contract"
+import { QuestionReceipt, ReviewSubmission, SourceRef, SubmissionUnavailable } from "@beep/review-contract"
 
 const source = { boxFileId: "0001", quote: { _tag: "Quote", exact: "Synthetic" } }
 const request = Effect.fn("test.request")(function* (messageId: string) {
