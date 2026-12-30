@@ -806,6 +806,20 @@
         "bun-types": "catalog:",
       },
     },
+    "packages/intake/host": {
+      "name": "@beep/intake-host",
+      "version": "0.0.0",
+      "dependencies": {
+        "@beep/intake-domain": "workspace:^",
+        "@beep/review-contract": "workspace:^",
+        "effect": "catalog:",
+      },
+      "devDependencies": {
+        "@effect/vitest": "catalog:",
+        "@types/node": "catalog:",
+        "bun-types": "catalog:",
+      },
+    },
     "packages/law-practice/domain": {
       "name": "@beep/law-practice-domain",
       "version": "0.0.2",
@@ -1693,6 +1707,8 @@
     "@beep/infra-turbo-cache": ["@beep/infra-turbo-cache@workspace:packages/tooling/infra/turbo-cache"],
 
     "@beep/intake-domain": ["@beep/intake-domain@workspace:packages/intake/domain"],
+
+    "@beep/intake-host": ["@beep/intake-host@workspace:packages/intake/host"],
 
     "@beep/jsonc": ["@beep/jsonc@workspace:packages/foundation/modeling/jsonc"],
 

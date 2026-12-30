@@ -127,6 +127,9 @@
       "path": "packages/intake/domain"
     },
     {
+      "path": "packages/intake/host"
+    },
+    {
       "path": "packages/law-practice/domain"
     },
     {

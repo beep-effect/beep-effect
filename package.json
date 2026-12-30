@@ -326,7 +326,8 @@
     "packages/review/domain",
     "packages/review/host",
     "packages/review/contract",
-    "packages/intake/domain"
+    "packages/intake/domain",
+    "packages/intake/host"
   ],
   "trustedDependencies": [
     "lefthook",

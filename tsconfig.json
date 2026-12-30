@@ -728,6 +728,12 @@
       ],
       "@beep/intake-domain/*": [
         "./packages/intake/domain/src/*"
+      ],
+      "@beep/intake-host": [
+        "./packages/intake/host/src/index.ts"
+      ],
+      "@beep/intake-host/*": [
+        "./packages/intake/host/src/*"
       ]
     }
   }

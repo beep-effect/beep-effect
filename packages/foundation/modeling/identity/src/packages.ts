@@ -125,7 +125,8 @@ const generatedComposers = /*#__PURE__*/ $I.compose(
   "review-domain",
   "review-host",
   "review-contract",
-  "intake-domain"
+  "intake-domain",
+  "intake-host"
 )
 
 /**
@@ -1299,3 +1300,19 @@ export const $ReviewContractId: Identity.IdentityComposer<"@beep/review-contract
  */
 export const $IntakeDomainId: Identity.IdentityComposer<"@beep/intake-domain"> =
   /*#__PURE__*/ $I.create("intake-domain")
+
+/**
+ * Identity composer for `@beep/intake-host`.
+ *
+ * **Example** (Make package ID)
+ *
+ * ```ts import.meta.vitest name="Make package ID"
+ * import { $IntakeHostId } from "@beep/identity/packages"
+ *
+ * const id = $IntakeHostId.make("IntakeHost")
+ * console.log(id)
+ * ```
+ *
+ * @category configuration
+ */
+export const $IntakeHostId: Identity.IdentityComposer<"@beep/intake-host"> = /*#__PURE__*/ $I.create("intake-host")
