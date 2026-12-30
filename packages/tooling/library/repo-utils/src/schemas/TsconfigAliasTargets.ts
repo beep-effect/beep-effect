@@ -11,8 +11,9 @@ import * as P from "effect/Predicate"
 import * as R from "effect/Record"
 import * as S from "effect/Schema"
 
-import { $RepoUtilsId } from "@beep/identity/packages"
 import { A, Str } from "@beep/utils"
+
+import { $RepoUtilsId } from "../internal/RepoUtilsId.ts"
 
 const $I = $RepoUtilsId.create("schemas/TsconfigAliasTargets")
 const EXPORT_CONDITION_PRIORITY = ["types", "import", "default", "require", "node", "bun", "browser"] as const

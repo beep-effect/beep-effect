@@ -21,16 +21,20 @@
   "sideEffects": [],
   "exports": {
     ".": "./src/index.ts",
-    "./*": "./src/*.ts",
-    "./internal/*": null,
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./CodegenKit.errors": "./src/CodegenKit.errors.ts",
+    "./CodegenKit.models": "./src/CodegenKit.models.ts",
+    "./CodegenKit.service": "./src/CodegenKit.service.ts",
+    "./index": "./src/index.ts"
   },
   "publishConfig": {
     "exports": {
       ".": "./dist/index.js",
-      "./*": "./dist/*.js",
-      "./internal/*": null,
-      "./package.json": "./package.json"
+      "./package.json": "./package.json",
+      "./CodegenKit.errors": "./dist/CodegenKit.errors.js",
+      "./CodegenKit.models": "./dist/CodegenKit.models.js",
+      "./CodegenKit.service": "./dist/CodegenKit.service.js",
+      "./index": "./dist/index.js"
     },
     "access": "public",
     "provenance": true
