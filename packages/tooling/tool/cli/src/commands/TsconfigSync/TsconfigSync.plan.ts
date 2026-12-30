@@ -407,6 +407,25 @@ const pathValuesEqual = (currentValue: unknown, expectedValue: ReadonlyArray<str
   return arraysEqual(currentValue, expectedValue)
 }
 
+const setAliasInKeyOrder = (
+  content: string,
+  orderedKeys: ReadonlyArray<string>,
+  key: string,
+  value: ReadonlyArray<string>
+): string => {
+  const precedingKey = A.last(
+    A.takeWhile(orderedKeys, (candidate) => Order.isLessThan(byStringAscending)(candidate, key))
+  )
+  return applyJsoncModification(
+    JsoncModification.make({
+      content,
+      path: ["compilerOptions", "paths", key],
+      value,
+      ...(O.isSome(precedingKey) ? { insertAfterKey: precedingKey.value } : {})
+    })
+  )
+}
+
 const planRootAliasSync = Effect.fn(function* (rootDir: string, workspaces: ReadonlyArray<WorkspaceDescriptor>) {
   const path = yield* Path.Path
   const filePath = path.join(rootDir, "tsconfig.json")
@@ -455,17 +474,7 @@ const planRootAliasSync = Effect.fn(function* (rootDir: string, workspaces: Read
     if (O.isNone(expectedValue)) {
       continue
     }
-    const precedingKey = A.last(
-      A.takeWhile(nextKeys, (candidate) => Order.isLessThan(byStringAscending)(candidate, key))
-    )
-    nextContent = applyJsoncModification(
-      JsoncModification.make({
-        content: nextContent,
-        path: ["compilerOptions", "paths", key],
-        value: expectedValue.value,
-        ...(O.isSome(precedingKey) ? { insertAfterKey: precedingKey.value } : {})
-      })
-    )
+    nextContent = setAliasInKeyOrder(nextContent, nextKeys, key, expectedValue.value)
   }
 
   const additions = A.length(
