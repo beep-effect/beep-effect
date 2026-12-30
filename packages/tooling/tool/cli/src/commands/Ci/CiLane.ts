@@ -62,7 +62,7 @@ import { provideQualityConcurrency } from "../Quality/Quality.plan.ts"
 import type { QualityProfileDetectionInput } from "../Quality/Quality.schemas.ts"
 import { QualityCheckConcurrency } from "../Quality/Quality.schemas.ts"
 import type { CiCoverageArtifactPlan, QualityTaskConfigurationError, QualityTaskGroupFailed } from "../Quality/Tasks.ts"
-import { QualityTaskStep, runQualityTaskStreamingStepGroup } from "../Quality/Tasks.ts"
+import { QualityTaskStep, resolveCiCoverageScope, runQualityTaskStreamingStepGroup } from "../Quality/Tasks.ts"
 import { CiCommandError, CiLanePartitionError, reportCiCommandError } from "./Ci.errors.ts"
 import { ciCoveragePlan, ciCoverageTestArgs, runCiCoverageComparison, runCiCoveragePartition } from "./CiCoverage.ts"
 import { CI_LANE_DEFAULT_BASE, resolveCiLaneBase } from "./CiEventBase.ts"
@@ -2109,6 +2109,28 @@ type PartitionedLaneSelection = {
 const requiresDomainTests = (laneId: PartitionedCiLane, options: CiLaneRunOptions, packages: ReadonlyArray<string>) =>
   laneId === "test-unit" && options.affected && A.some(packages, Str.endsWith("-host"))
 
+const selectCoveragePackages = Effect.fn("CiLane.selectCoveragePackages")(function* (
+  repoRoot: string,
+  options: CiLaneRunOptions,
+  selectedTaskPackages: ReadonlyArray<string>,
+  instrumented: boolean,
+  planning: boolean
+) {
+  if (!instrumented) return { coveragePlan: undefined, affectedPackages: selectedTaskPackages }
+  const preview = planning && options.dryRun
+  const coveragePlan = preview ? undefined : yield* ciCoveragePlan(repoRoot, options)
+  const coverageScope =
+    coveragePlan ?? (yield* resolveCiCoverageScope(repoRoot, options.affected ? ["--affected"] : [], options.base))
+  const affectedPackages = A.sort(
+    A.union(
+      selectedTaskPackages,
+      A.map(coverageScope.owners, (owner) => owner.packageName)
+    ),
+    Order.String
+  )
+  return { coveragePlan, affectedPackages }
+})
+
 // decision: partition-plan-proof
 const resolvePartitionedLaneSelection = Effect.fn("CiLane.resolvePartitionedLaneSelection")(function* (
   repoRoot: string,
@@ -2214,19 +2236,13 @@ const resolvePartitionedLaneSelection = Effect.fn("CiLane.resolvePartitionedLane
     A.sort(Order.String)
   )
 
-  const coveragePlan = instrumented ? yield* ciCoveragePlan(repoRoot, options) : undefined
-  const affectedPackages =
-    coveragePlan === undefined
-      ? selectedTaskPackages
-      : A.sort(
-          A.dedupe(
-            A.appendAll(
-              selectedTaskPackages,
-              A.map(coveragePlan.owners, (owner) => owner.packageName)
-            )
-          ),
-          Order.String
-        )
+  const { coveragePlan, affectedPackages } = yield* selectCoveragePackages(
+    repoRoot,
+    options,
+    selectedTaskPackages,
+    instrumented,
+    O.isNone(scope)
+  )
   const selectedPackages = requiresDomainTests(laneId, options, affectedPackages)
     ? A.sort(A.union(affectedPackages, A.filter(workspacePackageNames, Str.endsWith("-domain"))), Order.String)
     : affectedPackages
@@ -2459,7 +2475,9 @@ const sweepSliceFlagChoices: ReadonlyArray<readonly [PropertySweepSlice, Propert
 
 // decision: partition-plan-proof
 const PlannedCiLanePartitions = S.Array(CiLanePartitionId)
-const decodePlannedCiLanePartitions = S.decodeUnknownEffect(S.fromJsonString(PlannedCiLanePartitions))
+const PlannedPartitionsJson = S.fromJsonString(PlannedCiLanePartitions)
+const decodePlannedCiLanePartitions = S.decodeUnknownEffect(PlannedPartitionsJson)
+const encodePlannedCiLanePartitions = S.encodeEffect(PlannedPartitionsJson)
 const PLANNED_PARTITIONS_OUTPUT = "partitions"
 
 /**
@@ -2581,7 +2599,9 @@ export const ciLaneCommand = Command.make(
     ),
     dryRun: Flag.Boolean("dry-run").pipe(
       Flag.withDefault(false),
-      Flag.withDescription("Prove a partition's full union and selected intersection without executing tasks")
+      Flag.withDescription(
+        "Preview --plan-partitions locally without workflow outputs, or prove one partition without executing tasks"
+      )
     ),
     force: Flag.Boolean("force").pipe(
       Flag.withDefault(false),
@@ -2695,6 +2715,12 @@ export const ciLaneCommand = Command.make(
           CiCommandError.mapError("--plan-partitions requires a lane id.")
         )
         const planned = yield* planCiLanePartitions(laneId, options)
+        if (dryRun) {
+          return yield* encodePlannedCiLanePartitions(planned).pipe(
+            CiCommandError.mapError("Failed to encode the partition preview."),
+            Effect.flatMap(Console.log)
+          )
+        }
         const outputs = yield* ActionOutputs
         yield* outputs
           .setJson(PLANNED_PARTITIONS_OUTPUT, planned, PlannedCiLanePartitions)
