@@ -1,6 +1,7 @@
 import * as NodeServices from "@effect/platform-node/NodeServices"
 import { assert, expect, it } from "@effect/vitest"
 import * as A from "effect/Array"
+import * as Config from "effect/Config"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
 import * as R from "effect/Result"
@@ -27,6 +28,8 @@ class StatusApi extends Domain.Api("StatusApi", {
   streams: [],
   views: []
 }) {}
+const nightly = Config.Boolean("BEEP_MODEL_NIGHTLY").pipe(Config.withDefault(false), Effect.runSync)
+
 const source = new URL("../src/Docket/Docket.aggregate.ts", import.meta.url)
 
 it.layer(IntakeMemory)("Message assessment", (it) => {
@@ -138,10 +141,12 @@ it.layer(NodeServices.layer)("Docket safety", (it) => {
     60000
   )
   it.effect(
-    "reaches both events and rejection within three attempts",
+    nightly
+      ? "checks settlement and retry across five attempts"
+      : "reaches both events and rejection within three attempts",
     ({ task }) =>
       Effect.gen(function* () {
-        const bounds = { depth: 3, budget: 1000 }
+        const bounds = nightly ? { depth: 5, budget: 30000 } : { depth: 3, budget: 1000 }
         const report = yield* Explore.check(Docket, { source, ...bounds })
         expect(report.sequences).toBeGreaterThan(0)
         expect(report.truncated).toBe(false)
@@ -155,7 +160,7 @@ it.layer(NodeServices.layer)("Docket safety", (it) => {
             states: report.states
           }
         })
-        expect(report.complete).toBe(3)
+        expect(report.complete).toBe(bounds.depth)
         expect(report.outcomes).toHaveLength(3)
         for (const outcome of report.outcomes) expect(outcome.story, outcome.tag).toBeDefined()
       }),

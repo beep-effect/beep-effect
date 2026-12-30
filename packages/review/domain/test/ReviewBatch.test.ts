@@ -1,6 +1,7 @@
 import * as NodeServices from "@effect/platform-node/NodeServices"
 import { expect, it } from "@effect/vitest"
 import * as A from "effect/Array"
+import * as Config from "effect/Config"
 import * as Context from "effect/Context"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
@@ -25,6 +26,8 @@ import { advance, nextRevision } from "@beep/review-domain/ReviewBatch/ReviewBat
 
 import { proofResult } from "./fixtures/ProofResult.fixture.ts"
 import { RevisionStep } from "./fixtures/RevisionStep.aggregate.ts"
+
+const nightly = Config.Boolean("BEEP_MODEL_NIGHTLY").pipe(Config.withDefault(false), Effect.runSync)
 
 const makeClient = Layer.build(ReviewMemory).pipe(Effect.map((services) => Context.get(services, ReviewBatch)))
 const judgment = (itemId: string, at: number, batchId = "A") =>
@@ -157,11 +160,13 @@ it.layer(NodeServices.layer)("ReviewBatch exploration", (it) => {
     60000
   )
   it.effect(
-    "reaches all outcomes except revision exhaustion from an empty sitting in three commands",
+    nightly
+      ? "checks locks and verdicts across five commands"
+      : "reaches all outcomes except revision exhaustion from an empty sitting in three commands",
     ({ task }) =>
       Effect.gen(function* () {
         const source = new URL("../src/ReviewBatch/ReviewBatch.aggregate.ts", import.meta.url)
-        const bounds = { depth: 3, budget: 1000 }
+        const bounds = nightly ? { depth: 5, budget: 30000 } : { depth: 3, budget: 1000 }
         const report = yield* Explore.check(ReviewBatch, { source, ...bounds })
         expect(report.sequences).toBeGreaterThan(0)
         expect(report.truncated).toBe(false)
@@ -175,7 +180,7 @@ it.layer(NodeServices.layer)("ReviewBatch exploration", (it) => {
             states: report.states
           }
         })
-        expect(report.complete).toBe(3)
+        expect(report.complete).toBe(bounds.depth)
         expect(report.outcomes).toHaveLength(7)
         for (const outcome of report.outcomes)
           expect(outcome.story === undefined, outcome.tag).toBe(outcome.tag === "RevisionExhausted")

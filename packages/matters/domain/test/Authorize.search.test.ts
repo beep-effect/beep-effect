@@ -1,5 +1,6 @@
 import { expect, it } from "@effect/vitest"
 import * as A from "effect/Array"
+import * as Config from "effect/Config"
 import * as Effect from "effect/Effect"
 import * as HashSet from "effect/HashSet"
 
@@ -7,12 +8,16 @@ import { Target, WallPolicy, openMatterWall } from "@beep/matters-domain"
 import { MatterId } from "@beep/shared-domain/identity/LawPractice"
 import { UserId } from "@beep/shared-domain/identity/Shared"
 
+const nightly = Config.Boolean("BEEP_MODEL_NIGHTLY").pipe(Config.withDefault(false), Effect.runSync)
+
 const first = MatterId.make(11)
 const second = MatterId.make(22)
 const alice = UserId.make(1)
 const bob = UserId.make(2)
-const subsets = [[], [first], [second], [first, second]]
-const choices = [undefined, first, second]
+const third = MatterId.make(33)
+const pairs = [[], [first], [second], [first, second]]
+const subsets = nightly ? [...pairs, ...A.map(pairs, (pair) => [...pair, third])] : pairs
+const choices = nightly ? [undefined, first, second, third] : [undefined, first, second]
 const keys = A.map(A.cartesian(choices, choices), ([scope, family], index) => ({ key: `key-${index}`, scope, family }))
 const bindings = (namespace: "scope" | "family") =>
   A.flatMap(keys, (row): Array<readonly [string, MatterId]> => {
@@ -33,34 +38,38 @@ const checkStaffing = (bulk: HashSet.HashSet<MatterId>, staffed: ReadonlyArray<M
   for (const matter of staffed) expect(HashSet.has(bulk, matter)).toBe(true)
 }
 
-it.effect("checks both namespaces for every pair of two-matter staffing subsets", ({ task }) =>
-  Effect.gen(function* () {
-    let reads = 0
-    for (const [left, right] of A.cartesian(subsets, subsets)) {
-      const wall = yield* openMatterWall(
-        WallPolicy.make({
-          scopes: bindings("scope"),
-          families: bindings("family"),
-          grants: [...grants(alice, left), ...grants(bob, right)]
-        })
-      )
-      for (const { principal, staffed } of [
-        { principal: alice, staffed: left },
-        { principal: bob, staffed: right }
-      ]) {
-        checkStaffing(wall.staffedOn(principal), staffed)
-        for (const { key, scope, family } of keys) {
-          const scoped = yield* wall.authorize({ principal, target: Target.cases.Scope.make({ key }) })
-          const related = yield* wall.authorize({ principal, target: Target.cases.Family.make({ key }) })
-          expect(scoped).toEqual(expected(scope, staffed))
-          expect(related).toEqual(expected(family, staffed))
-          reads += 2
+it.effect(
+  nightly
+    ? "checks both namespaces for every pair of three-matter staffing subsets"
+    : "checks both namespaces for every pair of two-matter staffing subsets",
+  ({ task }) =>
+    Effect.gen(function* () {
+      let reads = 0
+      for (const [left, right] of A.cartesian(subsets, subsets)) {
+        const wall = yield* openMatterWall(
+          WallPolicy.make({
+            scopes: bindings("scope"),
+            families: bindings("family"),
+            grants: [...grants(alice, left), ...grants(bob, right)]
+          })
+        )
+        for (const { principal, staffed } of [
+          { principal: alice, staffed: left },
+          { principal: bob, staffed: right }
+        ]) {
+          checkStaffing(wall.staffedOn(principal), staffed)
+          for (const { key, scope, family } of keys) {
+            const scoped = yield* wall.authorize({ principal, target: Target.cases.Scope.make({ key }) })
+            const related = yield* wall.authorize({ principal, target: Target.cases.Family.make({ key }) })
+            expect(scoped).toEqual(expected(scope, staffed))
+            expect(related).toEqual(expected(family, staffed))
+            reads += 2
+          }
         }
       }
-    }
-    expect(reads).toBe(576)
-    Object.assign(task.meta, {
-      modelSearch: { model: "Authorize", engine: "enumeration", staffingPairs: A.length(subsets) ** 2, reads }
+      expect(reads).toBe(nightly ? 4096 : 576)
+      Object.assign(task.meta, {
+        modelSearch: { model: "Authorize", engine: "enumeration", staffingPairs: A.length(subsets) ** 2, reads }
+      })
     })
-  })
 )
