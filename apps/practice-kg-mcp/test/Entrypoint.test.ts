@@ -40,7 +40,12 @@ describe("process entrypoint", { concurrent: false }, () => {
     it.effect(
       "chooses the flag before either environment variable and reserves stdout for self-check",
       Effect.fnUntraced(function* () {
-        vi.doMock("../src/NativeAddon.install.ts", () => ({}))
+        const installed = vi.fn(() => ({}))
+        vi.doMock("../src/NativeAddon.install.ts", installed)
+        vi.doMock("@beep/law-practice-server/PracticeKgHost", (load) => {
+          expect(installed).toHaveBeenCalledOnce()
+          return load()
+        })
         vi.doMock("../../../node_modules/@electric-sql/pglite/dist/initdb.wasm", () => ({}))
         vi.doMock("../../../node_modules/@electric-sql/pglite/dist/pglite.data", () => ({}))
         vi.doMock("../../../node_modules/@electric-sql/pglite/dist/pglite.wasm", () => ({}))

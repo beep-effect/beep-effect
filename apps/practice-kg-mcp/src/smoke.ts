@@ -51,7 +51,7 @@ class SmokeToolsResponse extends S.Opaque<SmokeToolsResponse, { readonly brand: 
 ) {}
 
 class SmokeServerInfo extends S.Opaque<SmokeServerInfo, { readonly brand: unique symbol }>()(
-  S.Struct({ name: S.tag("beep-practice-kg") }).pipe(
+  S.Struct({ name: S.tag("beep-practice-kg"), version: S.optionalKey(S.NonEmptyString) }).pipe(
     $I.annoteSchema("SmokeServerInfo", { description: "Server identity returned by MCP initialization." })
   )
 ) {}
@@ -115,27 +115,44 @@ class SmokeManifest extends S.Opaque<SmokeManifest, { readonly brand: unique sym
   )
 ) {}
 
+const AnonymousSearch = S.Struct({
+  bundle_version: S.NonEmptyString,
+  data: S.Struct({ columns: S.Tuple([]), rows: S.Tuple([]) }),
+  epistemic_status: S.Literal("derived-from-official-records"),
+  tier: S.Literal("complete"),
+  total: S.Literal(0),
+  truncated: S.Literal(false)
+}).pipe(
+  $I.annoteSchema("AnonymousSearch", {
+    description: "Empty search result for the synthetic bundle without a principal."
+  })
+)
+
 class SmokeCallContent extends S.Opaque<SmokeCallContent, { readonly brand: unique symbol }>()(
-  S.Struct({ text: S.String, type: S.tag("text") }).pipe(
+  S.Struct({ text: S.fromJsonString(AnonymousSearch), type: S.tag("text") }).pipe(
     $I.annoteSchema("SmokeCallContent", { description: "Text content item returned by a compiled-host tool call." })
   )
 ) {}
 
 class SmokeCallResult extends S.Opaque<SmokeCallResult, { readonly brand: unique symbol }>()(
-  S.Struct({ content: S.Array(SmokeCallContent) }).pipe(
-    $I.annoteSchema("SmokeCallResult", { description: "Tool-call payload returned by the compiled MCP host." })
-  )
+  S.Struct({
+    _meta: SmokeDiscoverMeta,
+    resultType: S.Literal("complete"),
+    content: S.Tuple([SmokeCallContent]),
+    structuredContent: AnonymousSearch,
+    isError: S.Literal(false)
+  }).pipe($I.annoteSchema("SmokeCallResult", { description: "Tool-call payload returned by the compiled MCP host." }))
 ) {}
 
 class SmokeCallResponse extends S.Opaque<SmokeCallResponse, { readonly brand: unique symbol }>()(
-  S.Struct({ result: SmokeCallResult }).pipe(
+  S.Struct({ jsonrpc: S.Literal("2.0"), id: S.Literal(3), result: SmokeCallResult }).pipe(
     $I.annoteSchema("SmokeCallResponse", { description: "Tool-call JSON-RPC response from the compiled MCP host." })
   )
 ) {}
 
 const decodeDiscover = S.decodeUnknownEffect(S.fromJsonString(SmokeDiscoverResponse))
 const decodeTools = S.decodeUnknownEffect(S.fromJsonString(SmokeToolsResponse))
-const decodeCall = S.decodeUnknownEffect(S.fromJsonString(SmokeCallResponse))
+const decodeCall = S.decodeUnknownEffect(S.fromJsonString(SmokeCallResponse), { onExcessProperty: "error" })
 const decodeManifest = S.decodeUnknownEffect(S.fromJsonString(SmokeManifest))
 
 const substituteManifestTokens = (exeDir: string, bundleOut: string) =>
@@ -258,10 +275,18 @@ export const SmokeProcess = Context.Reference<{
 }>($I`SmokeProcess`, { defaultValue: () => ({ env: Bun.env, spawn: (argv, options) => Bun.spawn(argv, options) }) })
 
 // decision: compiled-host-environment
-const compiledHostEnv = (env: Record<string, string | undefined>): Record<string, string | undefined> => {
-  const ambientEnv: Record<string, string | undefined> = { ...env }
-  return R.remove(R.remove(R.remove(ambientEnv, "PRACTICE_KG_BUNDLE_DIR"), "PRACTICE_KG_CORPUS_ROOT"), "NODE_PATH")
-}
+const compiledHostEnv = (env: Record<string, string | undefined>): Record<string, string | undefined> =>
+  A.reduce(
+    [
+      "PRACTICE_KG_BUNDLE_DIR",
+      "PRACTICE_KG_CORPUS_ROOT",
+      "NODE_PATH",
+      "BEEP_LAW_PRACTICE_PRINCIPAL",
+      "BEEP_LAW_PRACTICE_MATTER_AUTHORITY"
+    ],
+    env,
+    (clean, key) => R.remove(clean, key)
+  )
 
 const runCompiledHost = Effect.fn("PracticeKgSmoke.runCompiledHost")(function* (
   executable: string,
@@ -350,18 +375,16 @@ const runCompiledHost = Effect.fn("PracticeKgSmoke.runCompiledHost")(function* (
     Effect.mapError((cause) => SmokeFailure.make({ cause, message: "corpus_search_text response was invalid." }))
   )
 
-  const callText = A.head(call.result.content).pipe(
-    O.map((item) => item.text),
-    O.getOrElse(() => "")
-  )
-  if (!Str.includes("bundle_version")(callText)) {
-    return yield* SmokeFailure.make({ message: "corpus_search_text result did not include bundle_version." })
+  const version = call.result.structuredContent.bundle_version
+  if (call.result.content[0].text.bundle_version !== version) {
+    return yield* SmokeFailure.make({ message: "Search response encodings disagree on the bundle version." })
   }
   yield* Effect.logInfo("COMPILED_SMOKE_OK", {
     discover: discover.result._meta[SERVER_INFO_META_KEY].name,
     toolCount: names.length,
     tools: A.join(names, ",")
   })
+  return version
 })
 
 const HANDSHAKE_PROTOCOL_VERSION = "2025-11-25"
@@ -485,6 +508,7 @@ const runCompiledSelfCheck = Effect.fn("PracticeKgSmoke.runCompiledSelfCheck")(f
     )
   )
   yield* Effect.logInfo("COMPILED_SELF_CHECK_OK", { bundleVersion: report.bundleVersion, tools: report.tools })
+  return report.bundleVersion
 })
 
 /**
@@ -506,9 +530,12 @@ export const checkCompiledHost = Effect.fn("PracticeKgSmoke.checkCompiledHost")(
   bundleOut: string,
   root: string
 ) {
-  yield* runCompiledHost(executable, bundleOut, root)
+  const searchVersion = yield* runCompiledHost(executable, bundleOut, root)
   yield* runCompiledHandshake(executable, bundleOut, root)
-  yield* runCompiledSelfCheck(executable, bundleOut, root)
+  const checkedVersion = yield* runCompiledSelfCheck(executable, bundleOut, root)
+  if (searchVersion !== checkedVersion) {
+    return yield* SmokeFailure.make({ message: "Search and self-check used different bundles." })
+  }
 })
 
 const program = Effect.scoped(
