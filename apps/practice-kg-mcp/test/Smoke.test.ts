@@ -24,7 +24,27 @@ const discover = json({
 })
 const tools = A.map(R.keys(PracticeKgToolkit.tools), (name) => ({ name }))
 const list = json({ id: 1, result: { tools } })
-const call = json({ result: { content: [{ type: "text", text: '{"bundle_version":"fixture"}' }] } })
+const denied = {
+  bundle_version: "fixture",
+  data: { columns: [], rows: [] },
+  epistemic_status: "derived-from-official-records",
+  tier: "complete",
+  total: 0,
+  truncated: false
+}
+const searchResponse = (text: unknown, structuredContent: unknown, isError = false) =>
+  json({
+    jsonrpc: "2.0",
+    id: 3,
+    result: {
+      _meta: { "io.modelcontextprotocol/serverInfo": serverInfo },
+      resultType: "complete",
+      content: text === undefined ? [] : [{ type: "text", text: json(text) }],
+      structuredContent,
+      isError
+    }
+  })
+const call = searchResponse(denied, denied)
 const initialize = json({ id: 0, result: { protocolVersion: "2025-11-25", serverInfo } })
 const schemaVersion = { duckdb: "5", pglite: "5" }
 const report = {
@@ -92,6 +112,8 @@ const replay = Effect.fnUntraced(function* ({
         PRACTICE_KG_BUNDLE_DIR: "wrong",
         PRACTICE_KG_CORPUS_ROOT: "wrong",
         NODE_PATH: "wrong",
+        BEEP_LAW_PRACTICE_PRINCIPAL: "7",
+        BEEP_LAW_PRACTICE_MATTER_AUTHORITY: "wrong",
         BUNDLE_DIR: "wrong"
       }
     }),
@@ -131,6 +153,27 @@ it.layer(Layer.merge(BunFileSystem.layer, BunPath.layer))("compiled smoke", (it)
       expect(calls[2]).toEqual([[executable, "--self-check"], { ...options, stdin: "ignore" }])
     })
   )
+  const exposed = { ...denied, data: { columns: ["snippet"], rows: [["smoke fixture"]] } }
+  const stale = { ...denied, bundle_version: "other" }
+  const invalidSearches: ReadonlyArray<readonly [string, string]> = [
+    ["missing text", searchResponse(undefined, denied)],
+    ["rows in text", searchResponse(exposed, denied)],
+    ["rows in structured content", searchResponse(denied, exposed)],
+    ["a nonzero total", searchResponse(denied, { ...denied, total: 1 })],
+    ["unexpected metadata", searchResponse({ ...denied, note: "smoke fixture" }, denied)],
+    ["a tool error", searchResponse(denied, denied, true)],
+    ["a mismatched version", searchResponse(stale, denied)],
+    ["a stale bundle", searchResponse(stale, stale)]
+  ]
+  for (const [reason, response] of invalidSearches) {
+    it.effect(
+      `rejects anonymous search with ${reason}`,
+      Effect.fnUntraced(function* () {
+        const { result } = yield* replay({ responses: A.join([discover, list, response], "\n") })
+        expect(result).toMatchObject({ _tag: "Failure", failure: expect.any(SmokeFailure) })
+      })
+    )
+  }
   const failures = [
     { input: { staged: "{}" }, message: "mcp_config contract", count: 0 },
     { input: { exit: 17 }, message: "exited with code 17", count: 1 },
@@ -170,11 +213,6 @@ it.layer(Layer.merge(BunFileSystem.layer, BunPath.layer))("compiled smoke", (it)
     {
       input: { responses: `${discover}\n${list}\n{}` },
       message: "corpus_search_text response was invalid",
-      count: 1
-    },
-    {
-      input: { responses: `${discover}\n${list}\n${json({ result: { content: [] } })}` },
-      message: "did not include bundle_version",
       count: 1
     },
     { input: { handshake: list }, message: "did not negotiate initialize", count: 2 },
