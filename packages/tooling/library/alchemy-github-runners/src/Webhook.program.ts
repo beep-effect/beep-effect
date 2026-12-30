@@ -213,7 +213,7 @@ export const handleWebhook = Effect.fn("Webhook.handle")(function* (input: {
       Effect.mapError(() => WebhookRejected.make({ statusCode: 400, message: "Malformed workflow_job payload" }))
     )
     const repository = event.repository.full_name
-    // Fail closed: an empty allow list admits no repository (upstream admits every one).
+    // hazard: an empty repository allow list must deny every webhook.
     if (!A.contains(config.repositoryAllowList, repository)) {
       return yield* WebhookRejected.make({
         statusCode: 403,

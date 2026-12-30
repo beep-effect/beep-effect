@@ -358,7 +358,6 @@ const config: OxlintConfig = {
         "apps/oip-web/**",
         "packages/foundation/ui-system/ui/**",
         "packages/tooling/infra/ci-runners/**",
-        "packages/tooling/library/alchemy-github-runners/**",
         "packages/tooling/tool/cli/**"
       ],
       rules: { "beep/no-comments": "warn" }

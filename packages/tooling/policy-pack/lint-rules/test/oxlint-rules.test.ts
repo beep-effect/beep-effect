@@ -36,7 +36,6 @@ const PATHS_WITH_OLD_COMMENTS = [
   "apps/oip-web/**",
   "packages/foundation/ui-system/ui/**",
   "packages/tooling/infra/ci-runners/**",
-  "packages/tooling/library/alchemy-github-runners/**",
   "packages/tooling/tool/cli/**"
 ]
 

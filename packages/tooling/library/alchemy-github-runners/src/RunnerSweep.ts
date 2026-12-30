@@ -39,8 +39,6 @@ const isRunnerType = S.is(RunnerType)
 const isBusy = (error: { readonly _tag: string }): boolean =>
   S.is(GitHubApiError)(error) && O.contains(error.status, 422)
 
-// A runner still finishing a job answers 422 right after TerminateInstances; it goes
-// idle once the instance stops, so the sweep retries for about two minutes.
 const busyRetry = { schedule: Schedule.spaced("15 seconds"), times: 8, while: isBusy }
 
 const deregisterIdle = (input: Parameters<typeof deregisterRunner>[0]) =>

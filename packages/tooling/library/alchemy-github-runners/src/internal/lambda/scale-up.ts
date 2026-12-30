@@ -21,7 +21,6 @@ const failures = (ids: ReadonlyArray<string>) => ({
   batchItemFailures: A.map(ids, (itemIdentifier) => ({ itemIdentifier }))
 })
 
-// A body that does not decode is acknowledged: no resend can fix it. The line names the message, never its body.
 const decodeRecord = (record: SqsEvent["Records"][number]) =>
   O.match(decodeMessage(record.body), {
     onNone: () =>

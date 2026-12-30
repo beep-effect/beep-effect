@@ -234,8 +234,6 @@ export const launchRunners: (input: FleetLaunchInput) => Effect.Effect<LaunchOut
   const ec2 = yield* Ec2Fleet
   const attempt = yield* ec2.createFleet(fleetLaunchRequest(input)).pipe(Effect.result)
   if (attempt._tag === "Failure") {
-    // A request-level quota or capacity error (`MaxSpotInstanceCountExceeded`, `InsufficientInstanceCapacity`, ...) is
-    // retryable exactly as the same code is per instance: the group's messages return as batch item failures only.
     const scaleError = O.exists(attempt.failure.code, (code) => A.contains(input.config.scaleErrors, code))
     return failedLaunch(input.count, attempt.failure.retryable || scaleError)
   }
@@ -415,8 +413,6 @@ export const classifyFailure =
 
 const isConflictStatus = (status: O.Option<number>): boolean => O.exists(status, (value) => value === 409)
 
-// A create resent after a lost response conflicts with its own first attempt. Only these two steps create under a name
-// that is unique to the instance, so only their conflicts mean "it landed".
 const isLandedCreate = (operation: ConfigureOperation, error: AwsApiError | GitHubApiError): boolean =>
   error._tag === "AwsApiError"
     ? ConfigureOperation.is.putToken(operation) &&
@@ -428,8 +424,6 @@ const byStatus = (status: O.Option<number>): FailureClass =>
 
 const isThrottlingCode = S.is(AwsThrottlingCode)
 
-// A throttling code wins over everything (AWS throttles with HTTP 400); then the layer's fault reading, which already
-// weighed the status; only an unread fault falls back to the bare status.
 const classifyAws = (error: AwsApiError): FailureClass =>
   O.exists(error.code, isThrottlingCode)
     ? FailureClass.Enum.transient
@@ -439,7 +433,6 @@ const classifyAws = (error: AwsApiError): FailureClass =>
         unknown: () => byStatus(error.status)
       })
 
-// A primary or secondary rate limit is throttling even when GitHub answers 403.
 const classifyGitHub = (error: GitHubApiError): FailureClass =>
   error.rateLimited ? FailureClass.Enum.transient : byStatus(error.status)
 
@@ -493,10 +486,8 @@ export class ConfigureFailure extends S.Opaque<ConfigureFailure, { readonly bran
 ) {}
 
 const maxLoggedMessage = 512
-// JIT configs and registration tokens are long base64 or base62 runs; mask any such run a provider echoes back.
 const tokenLike = /[A-Za-z0-9+/=_-]{40,}/gu
 
-// Masks every known secret value and any token-like run, then bounds the length; never logs a value verbatim.
 const scrubMessage = (message: string, secrets: ReadonlyArray<Redacted.Redacted<string>>): string =>
   pipe(
     A.reduce(secrets, message, (text, secret) => {
@@ -540,7 +531,6 @@ const failureAnnotations = (failure: ConfigureFailure) => ({
 const logConfigureFailure = (failure: ConfigureFailure) =>
   Effect.logWarning("scale-up: runner configuration step failed").pipe(Effect.annotateLogs(failureAnnotations(failure)))
 
-// Configures each instance in order and returns its failures, each logged once; one failure never stops the others.
 const collectFailures = <R>(
   instanceIds: ReadonlyArray<string>,
   configure: (instanceId: string) => Effect.Effect<unknown, ConfigureFailure, R>
@@ -558,7 +548,6 @@ const collectFailures = <R>(
     A.getSomes
   )
 
-// A step that failed for the whole group fails every instance of it, each logged once.
 const failEvery = (
   instanceIds: ReadonlyArray<string>,
   operation: ConfigureOperation,
@@ -639,7 +628,6 @@ export const configureRunners = Effect.fn("ScaleUp.configureRunners")(function* 
             })
           )
           .pipe(Effect.mapError((error) => failureOf(instanceId, "generateJitConfig", error)))
-        // Scale-down reads the tag to deregister the runner; without it the runner is still usable, so only log it.
         yield* ec2
           .tag(instanceId, { [RunnerTag.githubRunnerId]: String(jit.runnerId) })
           .pipe(Effect.catch((error) => logConfigureFailure(failureOf(instanceId, "tagInstance", error))))
@@ -886,8 +874,6 @@ export const DeadLetterReason = LiteralKit([
  */
 export type DeadLetterReason = typeof DeadLetterReason.Type
 
-// Acknowledges a message whose runner configuration failed with no retry worth making: the message goes to the
-// build DLQ instead of back to a queue, logged as an error. A failed DLQ send is logged and the message dropped.
 const deadLetter = Effect.fn("ScaleUp.deadLetter")(function* (
   config: PoolRuntimeConfig,
   request: QueuedActionRequest,
@@ -935,7 +921,6 @@ const byRetryCounter = Order.mapInput(Order.Number, (request: QueuedActionReques
 const messageIdsOf = (requests: ReadonlyArray<QueuedActionRequest>) =>
   HashSet.fromIterable(A.map(requests, ({ messageId }) => messageId))
 
-// Publishes a job-retry re-check; a failed publish is logged and never fails the batch.
 const publishRetryLogged = (config: PoolRuntimeConfig, request: QueuedActionRequest) =>
   publishJobRetry({ config, message: request.message }).pipe(
     Effect.asSome,
@@ -1036,8 +1021,6 @@ const scaleUpGroup = Effect.fn("ScaleUp.group")(function* (
     discard: true
   })
 
-  // The launch's messages, in order: a retryable shortfall first, then one per deterministic failure, then one per
-  // transient failure; the rest (launched runners and a non-retryable shortfall) keep the job-retry re-check.
   const launchable = A.drop(stillQueued, skipped)
   const launchRetry = A.take(launchable, launched.retryable)
   const afterRetry = A.drop(launchable, launched.retryable)
@@ -1049,9 +1032,6 @@ const scaleUpGroup = Effect.fn("ScaleUp.group")(function* (
     transientFailures
   )
 
-  // A transient failure retries through job-retry, which re-checks the job and backs off with the retry counter.
-  // With no retry left it is dead-lettered like a deterministic one: a redelivery would relaunch on SQS's fixed
-  // visibility timeout.
   const unretried = yield* Effect.forEach(
     transient,
     ([request, failure]) =>
@@ -1093,25 +1073,14 @@ const scaleUpGroup = Effect.fn("ScaleUp.group")(function* (
   return A.map(A.appendAll(overCap, launchRetry), ({ messageId }) => messageId)
 })
 
-// A runner's JIT config parameter lives from its configuration until the runner reads and deletes it at boot, and
-// Parameter Store reads are consistent where EC2's tag-filtered DescribeInstances lags a fresh launch. So a pool's
-// launched runners are those EC2 shows plus those with a recent unconsumed JIT config EC2 does not show yet. Older
-// parameters are left to the housekeeper: a runner that never booted within the window is not in flight.
 const inFlightWindowMillis = 15 * 60 * 1000
 
 const instanceIdOf = (parameterName: string): string => A.lastNonEmpty(Str.split("/")(parameterName))
 
-// Either read failing fails the group, so no launch happens and every message of the group goes back for retry.
-// Parameter Store is read FIRST, EC2 second. A runner whose JIT config is gone at the first read has already booted,
-// and a boot normally outlasts EC2's tag-filter lag (seconds), so the second read normally sees it. Reading EC2 first
-// would let a runner fall between the reads: unseen by EC2, then its config deleted before Parameter Store is read. A
-// runner seen by both is counted once, by instance id. An EC2 lag longer than a boot can still undercount. An invocation
-// then launches at most min(runners missed, cap) beyond the true cap, since it requests at most `cap - counted`; across
-// invocations the overshoot accumulates, ceilinged by the account's Spot vCPU quota. The CI runners cutover decision
-// records the residual and its tripwire.
 const countRunners = Effect.fnUntraced(function* (config: PoolRuntimeConfig, filter: RunnerFilter) {
   const ec2 = yield* Ec2Fleet
   const ssm = yield* SsmStore
+  // hazard: reading EC2 first can miss a new runner that consumes its token between reads.
   const tokens = yield* ssm.listByPath(config.tokenPath)
   const visible = yield* ec2.listRunners(filter)
   const now = yield* Clock.currentTimeMillis

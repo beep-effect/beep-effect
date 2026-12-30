@@ -23,7 +23,6 @@ import { $AlchemyGithubRunnersId } from "./internal/AlchemyGithubRunnersId.ts"
 
 const $I = $AlchemyGithubRunnersId.create("RunnerFleetNames")
 
-// S3 refuses bucket names that start or end with these.
 const reservedBucketPrefixes = ["xn--", "sthree-", "amzn-s3-demo-"]
 const reservedBucketSuffixes = ["-s3alias", "--ol-s3", "--x-s3"]
 
@@ -31,7 +30,6 @@ const isReservedBucketName = (name: string): boolean =>
   A.some(reservedBucketPrefixes, (reserved) => Str.startsWith(reserved)(name)) ||
   A.some(reservedBucketSuffixes, (reserved) => Str.endsWith(reserved)(name))
 
-// The bucket names a prefix derives: the binaries prefix and the full name with a 12-digit account id.
 const derivedBucketNames = (prefix: string): ReadonlyArray<string> => [
   `${prefix}-binaries`,
   `${prefix}-binaries-000000000000`

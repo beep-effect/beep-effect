@@ -34,7 +34,6 @@ import { $AlchemyGithubRunnersId } from "./internal/AlchemyGithubRunnersId.ts"
 
 const $I = $AlchemyGithubRunnersId.create("GitHubApp.layer")
 
-// A lagging read shows an earlier state, so only these two mean the job no longer needs a runner.
 const isTakenJobStatus = S.is(S.Literals(["in_progress", "completed"]))
 
 const statusByTag: Readonly<Record<string, number>> = {
@@ -86,14 +85,12 @@ export const toGitHubApiError =
   (error: { readonly _tag: string; readonly message?: unknown }): GitHubApiError =>
     GitHubApiError.make({
       operation,
-      // An unmapped 4xx reaches the client as `UnknownGithubError`, which carries the status itself.
       status: O.orElse(O.fromUndefinedOr(statusByTag[error._tag]), () =>
         P.hasProperty(error, "status") && P.isNumber(error.status) && Number.isInteger(error.status)
           ? O.some(error.status)
           : O.none()
       ),
       code: O.some(error._tag),
-      // The client turns a rate-limited 403 into `TooManyRequests`; a 403 whose message names a rate limit is one too.
       rateLimited:
         error._tag === "TooManyRequests" ||
         (error._tag === "Forbidden" && P.isString(error.message) && /rate limit/iu.test(error.message)),
@@ -328,7 +325,7 @@ export const gitHubRunnersLive = (
           return queued
         }),
         runnerGroupId: Effect.fn("GitHubRunners.runnerGroupId")(function* (token, org, groupName) {
-          // Every page: a 404 is deterministic, so a group on a later page must not read as missing.
+          // hazard: a partial page search turns an existing runner group into a permanent failure.
           const groups = yield* call(
             token,
             "listSelfHostedRunnerGroupsForOrg"
@@ -339,7 +336,6 @@ export const gitHubRunnersLive = (
             Effect.mapError(() =>
               GitHubApiError.make({
                 operation: "runnerGroupId",
-                // The org answered, without the group: a resend fails the same way.
                 status: O.some(404),
                 message: `Runner group ${groupName} does not exist`
               })
