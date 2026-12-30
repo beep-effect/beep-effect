@@ -10,13 +10,13 @@ import * as Effect from "effect/Effect"
 import { pipe } from "effect/Function"
 import * as S from "effect/Schema"
 
-import { $TechnicalDrawingId } from "@beep/identity/packages"
 import { EmailString, Fn, LiteralKit, SchemaUtils } from "@beep/schema"
 import { A, O } from "@beep/utils"
 
 import type { Vec3 } from "./Geometry.schemas.ts"
 import { BoundingBox, Camera, HiddenLinePassAbout, ModelSpec } from "./Geometry.schemas.ts"
 import { SheetOptions } from "./Sheet.schemas.ts"
+import { $TechnicalDrawingId } from "./internal/TechnicalDrawingId.ts"
 
 const $I = $TechnicalDrawingId.create("View.schemas")
 
@@ -48,7 +48,6 @@ const ViewNameBase = LiteralKit([
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const ViewName = ViewNameBase.pipe(
   $I.annoteSchema("ViewName", {
@@ -68,7 +67,6 @@ export const ViewName = ViewNameBase.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type ViewName = typeof ViewName.Type
 
@@ -158,7 +156,6 @@ const PictorialProjectionBase = LiteralKit(["perspective", "isometric", "two-poi
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const PictorialProjection = PictorialProjectionBase.pipe(
   $I.annoteSchema("PictorialProjection", {
@@ -179,7 +176,6 @@ export const PictorialProjection = PictorialProjectionBase.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type PictorialProjection = typeof PictorialProjection.Type
 
@@ -197,7 +193,6 @@ const ElevationViewBase = ViewName.pick(["front", "rear", "left", "right"])
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const ElevationView = ElevationViewBase.pipe(
   $I.annoteSchema("ElevationView", {
@@ -217,7 +212,6 @@ export const ElevationView = ElevationViewBase.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type ElevationView = typeof ElevationView.Type
 
@@ -248,7 +242,6 @@ const negateWithoutNegativeZero = (v: Vec3): Vec3 => [
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const isPerspectiveView = S.is(ViewName.pick(["top-perspective", "bottom-perspective"]))
 
@@ -283,7 +276,6 @@ const twoPointFieldInCone = (input: {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CameraForViewInput extends S.Opaque<CameraForViewInput, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -396,7 +388,6 @@ const CameraForView = Fn({ input: CameraForViewInput, output: Camera }).pipe(
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const cameraForView: (input: typeof CameraForViewInput.Encoded) => Camera = CameraForView.implementSync(
   (input) => {
@@ -489,7 +480,6 @@ const twoPoint = (input: CameraForViewInput, zSign: 1 | -1): Camera => {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class FigureSpec extends S.Opaque<FigureSpec, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -533,7 +523,6 @@ const OmissionRelationBase = LiteralKit(["identical", "mirror"])
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const OmissionRelation = OmissionRelationBase.pipe(
   $I.annoteSchema("OmissionRelation", {
@@ -553,7 +542,6 @@ export const OmissionRelation = OmissionRelationBase.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type OmissionRelation = typeof OmissionRelation.Type
 
@@ -570,7 +558,6 @@ export type OmissionRelation = typeof OmissionRelation.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class OmissionClaim extends S.Opaque<OmissionClaim, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -656,7 +643,6 @@ const viewsAreUnique = (figures: ReadonlyArray<FigureSpec>): boolean =>
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class FigureSetSpec extends S.Opaque<FigureSetSpec, { readonly brand: unique symbol }>()(
   S.Struct({

@@ -386,9 +386,6 @@
   "@beep/technical-drawing": [
     "./packages/foundation/capability/technical-drawing/src/index.ts"
   ],
-  "@beep/technical-drawing/*": [
-    "./packages/foundation/capability/technical-drawing/src/*"
-  ],
   "@beep/law-practice-domain/values/ReviewItem": [
     "./packages/law-practice/domain/src/values/ReviewItem/index.ts"
   ],
@@ -832,5 +829,62 @@
   ],
   "@beep/matters-domain/*": [
     "./packages/matters/domain/src/*"
+  ],
+  "@beep/technical-drawing/Approval.rules": [
+    "./packages/foundation/capability/technical-drawing/src/Approval.rules.ts"
+  ],
+  "@beep/technical-drawing/Approval.schemas": [
+    "./packages/foundation/capability/technical-drawing/src/Approval.schemas.ts"
+  ],
+  "@beep/technical-drawing/Approval.service": [
+    "./packages/foundation/capability/technical-drawing/src/Approval.service.ts"
+  ],
+  "@beep/technical-drawing/FigureSet.service": [
+    "./packages/foundation/capability/technical-drawing/src/FigureSet.service.ts"
+  ],
+  "@beep/technical-drawing/Geometry.schemas": [
+    "./packages/foundation/capability/technical-drawing/src/Geometry.schemas.ts"
+  ],
+  "@beep/technical-drawing/Geometry.segments": [
+    "./packages/foundation/capability/technical-drawing/src/Geometry.segments.ts"
+  ],
+  "@beep/technical-drawing/Manifest.digest": [
+    "./packages/foundation/capability/technical-drawing/src/Manifest.digest.ts"
+  ],
+  "@beep/technical-drawing/Manifest.schemas": [
+    "./packages/foundation/capability/technical-drawing/src/Manifest.schemas.ts"
+  ],
+  "@beep/technical-drawing/Outline.rules": [
+    "./packages/foundation/capability/technical-drawing/src/Outline.rules.ts"
+  ],
+  "@beep/technical-drawing/Shading.rules": [
+    "./packages/foundation/capability/technical-drawing/src/Shading.rules.ts"
+  ],
+  "@beep/technical-drawing/Shading.schemas": [
+    "./packages/foundation/capability/technical-drawing/src/Shading.schemas.ts"
+  ],
+  "@beep/technical-drawing/Sheet.compose": [
+    "./packages/foundation/capability/technical-drawing/src/Sheet.compose.ts"
+  ],
+  "@beep/technical-drawing/Sheet.schemas": [
+    "./packages/foundation/capability/technical-drawing/src/Sheet.schemas.ts"
+  ],
+  "@beep/technical-drawing/TechnicalDrawing.errors": [
+    "./packages/foundation/capability/technical-drawing/src/TechnicalDrawing.errors.ts"
+  ],
+  "@beep/technical-drawing/TechnicalDrawing.ports": [
+    "./packages/foundation/capability/technical-drawing/src/TechnicalDrawing.ports.ts"
+  ],
+  "@beep/technical-drawing/Validation.rules": [
+    "./packages/foundation/capability/technical-drawing/src/Validation.rules.ts"
+  ],
+  "@beep/technical-drawing/Validation.schemas": [
+    "./packages/foundation/capability/technical-drawing/src/Validation.schemas.ts"
+  ],
+  "@beep/technical-drawing/View.schemas": [
+    "./packages/foundation/capability/technical-drawing/src/View.schemas.ts"
+  ],
+  "@beep/technical-drawing/index": [
+    "./packages/foundation/capability/technical-drawing/src/index.ts"
   ]
 }

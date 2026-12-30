@@ -8,13 +8,13 @@
 import * as Effect from "effect/Effect"
 import * as S from "effect/Schema"
 
-import { $TechnicalDrawingId } from "@beep/identity/packages"
 import { EmailString } from "@beep/schema"
 
 import { Camera, ModelSummary, ShadingCoverage } from "./Geometry.schemas.ts"
 import { SheetOptions } from "./Sheet.schemas.ts"
 import { ValidationReport } from "./Validation.schemas.ts"
 import { ViewName } from "./View.schemas.ts"
+import { $TechnicalDrawingId } from "./internal/TechnicalDrawingId.ts"
 
 const $I = $TechnicalDrawingId.create("Manifest.schemas")
 
@@ -28,7 +28,6 @@ const $I = $TechnicalDrawingId.create("Manifest.schemas")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const Sha256Hex = S.String.check(
   S.isPattern(
@@ -56,7 +55,6 @@ export const Sha256Hex = S.String.check(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type Sha256Hex = typeof Sha256Hex.Type
 
@@ -72,7 +70,6 @@ export type Sha256Hex = typeof Sha256Hex.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class EngineInfo extends S.Opaque<EngineInfo, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -101,7 +98,6 @@ export class EngineInfo extends S.Opaque<EngineInfo, { readonly brand: unique sy
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class OutlineSeparation extends S.Opaque<OutlineSeparation, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -151,7 +147,6 @@ export class OutlineSeparation extends S.Opaque<OutlineSeparation, { readonly br
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class FigureRecord extends S.Opaque<FigureRecord, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -221,7 +216,6 @@ export class FigureRecord extends S.Opaque<FigureRecord, { readonly brand: uniqu
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class OmissionProof extends S.Opaque<OmissionProof, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -246,7 +240,6 @@ export class OmissionProof extends S.Opaque<OmissionProof, { readonly brand: uni
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class LabelFontRecord extends S.Opaque<LabelFontRecord, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -276,7 +269,6 @@ export class LabelFontRecord extends S.Opaque<LabelFontRecord, { readonly brand:
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class FontPin extends S.Opaque<FontPin, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -316,7 +308,6 @@ export class FontPin extends S.Opaque<FontPin, { readonly brand: unique symbol }
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class RenderManifest extends S.Opaque<RenderManifest, { readonly brand: unique symbol }>()(
   S.Struct({

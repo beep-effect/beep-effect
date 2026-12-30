@@ -14,8 +14,6 @@
  * (sha256). `bun run generate` writes and
  * formats the file; `bun run generate:check` fails when the committed file
  * differs without rewriting it. Recipe: goals/design-figure-review-loop/research/label-glyphs.md.
- *
- * @since 0.0.0
  */
 
 import { NodeRuntime, NodeServices } from "@effect/platform-node"
@@ -86,8 +84,6 @@ const serialize = (face: LabelFace): string => {
  * content, prints the unified drift and fails with `CodegenDriftError` while
  * leaving the target untouched. Write mode replaces the target;
  * `bun run generate` then formats it.
- *
- * @since 0.0.0
  */
 export const emitLabelGlyphs = Effect.fn("LabelGlyphGenerator.emit")(function* ({
   check,
@@ -139,7 +135,6 @@ const program = Command.make(
  * - sans: ${sans.sha256}
  * - serif: ${serif.sha256}
  *
- * @internal
  * @packageDocumentation
  * @since 0.0.0
  */
@@ -148,17 +143,11 @@ import { LabelFace } from "./LabelOutline.ts";
 
 /**
  * Sans label face, metric-compatible with Arial.
- *
- * @internal
- * @since 0.0.0
  */
 export const SANS_FACE = LabelFace.make(${serialize(sans.face)});
 
 /**
  * Serif label face, metric-compatible with Times New Roman.
- *
- * @internal
- * @since 0.0.0
  */
 export const SERIF_FACE = LabelFace.make(${serialize(serif.face)});
 `

@@ -2,6 +2,7 @@ import { describe, expect, it } from "@effect/vitest"
 import * as Arbitrary from "effect/Arbitrary"
 import * as Effect from "effect/Effect"
 import * as S from "effect/Schema"
+import * as SchemaAST from "effect/SchemaAST"
 
 import { Box, Cylinder, ModelSpec, Part, Prism } from "@beep/technical-drawing"
 import { A, O } from "@beep/utils"
@@ -110,4 +111,8 @@ describe("Geometry.schemas primitive line style", () => {
     }),
     { arbitrary: { runs: 50 } }
   )
+})
+
+it("retains the model specification identifier across package identity changes", () => {
+  expect(SchemaAST.resolveIdentifier(ModelSpec.ast)).toBe("@beep/technical-drawing/Geometry.schemas/ModelSpec")
 })
