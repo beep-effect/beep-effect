@@ -1329,11 +1329,13 @@
         "from": "@beep/review-contract",
         "allow": [
           "@beep/review-contract",
-          "@beep/schema"
+          "@beep/schema",
+          "@beep/text"
         ],
         "allowTypeOnly": [
           "@beep/review-contract",
-          "@beep/schema"
+          "@beep/schema",
+          "@beep/text"
         ]
       },
       {

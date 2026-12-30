@@ -889,6 +889,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@beep/schema": "workspace:^",
+        "@beep/text": "workspace:^",
         "effect": "catalog:",
       },
       "devDependencies": {
