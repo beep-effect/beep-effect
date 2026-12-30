@@ -372,6 +372,19 @@ it.layer(NodeTestLayer, { timeout: "60 seconds" })("beep pr merge", (it) => {
     })
   )
 
+  it.effect("asks for a membership check when GitHub rejects the enqueue mutation", () =>
+    Effect.gen(function* () {
+      const run = yield* runPr(NAMED, {
+        answers: { ...queued, "graphql query": [{ body: { errors: [{ message: "Queue unavailable" }] } }] }
+      })
+      expect(run.refusal).toContain("#7: check queue membership before retrying:")
+      expect(run.refusal).toContain("Queue unavailable")
+      expect(run.mutations).toHaveLength(1)
+      expect(run.merges).toEqual([])
+      expect(run.stdout).not.toContain("ENQUEUED")
+    })
+  )
+
   it.effect("never falls back to a direct merge when queue admission returns no entry", () =>
     Effect.gen(function* () {
       const run = yield* runPr(NAMED, {
