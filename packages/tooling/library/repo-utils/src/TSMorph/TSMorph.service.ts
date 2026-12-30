@@ -741,6 +741,17 @@ const collectOutlineEntries = Effect.fn(function* (
 /**
  * Construct the current live implementation for the v1 TSMorphService contract.
  *
+ * - **Result** — Live service implementation backed by filesystem, path, and ts-morph project loading.
+ *
+ * **Effects**
+ *
+ * - Requires `Digest.Digest`, `FileSystem.FileSystem`, and `Path.Path`.
+ * - Resolves repository roots from `process.cwd()`, reads tsconfig/source
+ *   files, loads ts-morph projects, computes content hashes, and reads
+ *   diagnostics/symbol outlines.
+ * - Caches resolved scopes and symbol indexes in memory for the returned
+ *   service instance; only `updateSourceFile` persists source edits.
+ *
  * **Example** (Create live service instance)
  *
  * ```ts
@@ -752,17 +763,6 @@ const collectOutlineEntries = Effect.fn(function* (
  * )
  * console.log(program)
  * ```
- *
- * - **Result** — Live service implementation backed by filesystem, path, and ts-morph project loading.
- *
- * **Effects**
- *
- * - Requires `Digest.Digest`, `FileSystem.FileSystem`, and `Path.Path`.
- * - Resolves repository roots from `process.cwd()`, reads tsconfig/source
- *   files, loads ts-morph projects, computes content hashes, and reads
- *   diagnostics/symbol outlines.
- * - Caches resolved scopes and symbol indexes in memory for the returned
- *   service instance; only `updateSourceFile` persists source edits.
  *
  * @category models
  */
