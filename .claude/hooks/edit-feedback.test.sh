@@ -22,6 +22,11 @@ jq -e --arg file "$file" '.hookSpecificOutput.updatedInput == {file_path:$file,c
 again=$(jq -c --argjson fixed "$fixed" '.tool_input=$fixed.hookSpecificOutput.updatedInput' <<<"$pre")
 [[ -z $("$hook" <<<"$again") ]]
 [[ $(cat "$file") == 'export const x = 1' ]]
+printf 'process.stdout.write("z")\n' > z.mjs
+printf 'process.stdout.write("a")\n' > a.mjs
+jq --arg source 'import "./z.mjs"; import "./a.mjs"; export const x=1;;' '.tool_input.content=$source' <<<"$pre" |
+  "$hook" | jq -ej '.hookSpecificOutput.updatedInput.content' > formatted.mjs
+[[ $(node formatted.mjs) == za ]]
 jq '.tool_input.content="const ="' <<<"$pre" | "$hook" | grep -q incomplete
 jq '.hook_event_name="PostToolUse"' <<<"$pre" | "$hook" | grep -q stale
 ln -s "$sandbox/sibling" packages/example/src/Symlink.ts
@@ -36,7 +41,15 @@ case "$mode" in
   delete) rm "$target" ;;
   fail) exit 2 ;;
   skip) echo '{"diagnostics":[],"number_of_files":0}'; exit 0 ;;
-  violation) echo '{"diagnostics":[{"filename":"Example.ts","code":"rule","message":"violation","help":"repair","labels":[{"span":{"line":2,"column":4}}]}],"number_of_files":1}'; exit 1 ;;
+  multiple) echo '{"diagnostics":[],"number_of_files":1}' ;;
+  violation|wrong-file|missing-location|many)
+    jq -cn --arg mode "$mode" --arg file "$target" '
+      {filename:$file,code:"rule",message:"violation",help:"repair",labels:[{span:{line:2,column:4}}]} |
+      if $mode == "wrong-file" then .filename="other.ts"
+      elif $mode == "missing-location" then del(.labels)
+      else . end |
+      {number_of_files:1,diagnostics:(if $mode == "many" then [.,.,.,.,.,.,.] else [.] end)}'
+    exit 1 ;;
 esac
 echo '{"diagnostics":[],"number_of_files":1}'
 LINT
@@ -44,9 +57,10 @@ chmod +x node_modules/.bin/oxlint
 post=$(jq -cn --arg file "$file" '{hook_event_name:"PostToolUse",tool_name:"apply_patch",tool_input:{patch:("*** Begin Patch\n*** Update File: "+$file+"\n*** End Patch")}}')
 [[ -z $(mode=clean "$hook" <<<"$post") ]]
 mode=violation "$hook" <<<"$post" | grep -q 'Example.ts:2:4 rule violation repair'
-for mode in fail skip; do
+for mode in fail skip wrong-file missing-location multiple; do
   mode="$mode" "$hook" <<<"$post" | grep -q incomplete
 done
+mode=many "$hook" <<<"$post" | grep -q 'Showing 6 of 7'
 for mode in replace edit delete; do
   mode="$mode" "$hook" <<<"$post" | grep -q stale
   case "$mode" in
@@ -57,17 +71,55 @@ for mode in replace edit delete; do
 done
 [[ $(git write-tree) == "$index" && $(cat sibling) == unrelated ]]
 echo 'Edit feedback fixtures passed.'
-printf 'original\n' > "$file"
+for excluded in packages/example/vendor/Generated.ts apps/example/.next/types/App.ts \
+  packages/example/__snapshots__/Item.tsx packages/example/coverage/Report.ts \
+  packages/foundation/modeling/identity/registry/Entry.ts; do
+  for event in PreToolUse PostToolUse; do
+    jq --arg file "$excluded" --arg event "$event" '.hook_event_name=$event | .tool_input.file_path=$file' <<<"$pre" |
+      "$hook" | jq -es 'length == 1 and (.[0].hookSpecificOutput |
+        (has("updatedInput") | not) and (.additionalContext | startswith("Edit feedback skipped.")))' >/dev/null
+  done
+done
+jq '.tool_input.file_path="packages/example/vendor-tools/Generated.ts"' <<<"$pre" |
+  "$hook" | jq -es '.[0].hookSpecificOutput.updatedInput.content != null' >/dev/null
+cp .oxfmtrc.json original-format.json
+jq '.ignorePatterns += ["**/fixture-output/**"]' original-format.json > .oxfmtrc.json
+jq '.tool_input.file_path="packages/example/fixture-output/Input.ts"' <<<"$pre" |
+  "$hook" | grep -q 'Edit feedback skipped'
+printf '{"ignorePatterns":[false]}\n' > .oxfmtrc.json
+"$hook" <<<"$pre" | grep -q 'Cannot read formatter exclusions'
+mv original-format.json .oxfmtrc.json
+echo 'Formatter exclusions passed.'
 mv node_modules/.bin/oxfmt node_modules/.bin/formatter
 cat > node_modules/.bin/oxfmt <<'FORMAT'
 #!/usr/bin/env bash
 set -eu
 node_modules/.bin/formatter "$@"
-echo competing > packages/example/src/Example.ts
+target=packages/example/src/Example.ts
+case "$race" in
+  edit|create) echo competing > "$target" ;;
+  replace) cp "$target" replacement && mv replacement "$target" ;;
+  delete) rm "$target" ;;
+  redirect) ln -s "$PWD/sibling" "$target" ;;
+esac
 FORMAT
 chmod +x node_modules/.bin/oxfmt
-"$hook" <<<"$pre" | jq -e '.hookSpecificOutput | .permissionDecision == "deny" and (has("updatedInput") | not)' >/dev/null
-[[ $(cat "$file") == competing && $(git write-tree) == "$index" ]]
+for race in edit replace delete create redirect; do
+  rm -f "$file"
+  case "$race" in
+    edit|replace|delete) printf 'original\n' > "$file" ;;
+  esac
+  race="$race" "$hook" <<<"$pre" | jq -es 'length == 1 and (.[0].hookSpecificOutput |
+    .permissionDecision == "deny" and (has("updatedInput") | not))' >/dev/null
+  case "$race" in
+    edit|create) [[ $(cat "$file") == competing ]] ;;
+    replace) [[ $(cat "$file") == original ]] ;;
+    delete) [[ ! -e $file && ! -L $file ]] ;;
+    redirect) [[ -L $file && $(readlink "$file") == "$sandbox/sibling" ]] ;;
+  esac
+  [[ $(git write-tree) == "$index" && $(cat sibling) == unrelated ]]
+done
+rm "$file"
 echo 'Pre-write race passed.'
 jq '.tool_input.patch += "\n*** Update File: packages/example/src/Second.ts"' <<<"$post" | "$hook" | grep -q incomplete
 jq '.tool_input.file_path="packages/example/generated/Output.ts"' <<<"$pre" | "$hook" | grep -q skipped
