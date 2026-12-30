@@ -107,6 +107,13 @@ describe("@beep/chalk", () => {
     })
   })
 
+  it("maps short grayscale hex colors to the ANSI 256 endpoints and gray ramp", () => {
+    const palette = new Chalk({ level: 2 })
+    expect(palette.hex("#000")("x")).toBe("\u001B[38;5;16mx\u001B[39m")
+    expect(palette.hex("#888")("x")).toBe("\u001B[38;5;244mx\u001B[39m")
+    expect(palette.hex("#fff")("x")).toBe("\u001B[38;5;231mx\u001B[39m")
+  })
+
   it("supports RGB, HEX, and ANSI256 builders across levels", () => {
     expect(new Chalk({ level: 1 }).hex("#FF0000")("hello")).toBe("\u001B[91mhello\u001B[39m")
     expect(new Chalk({ level: 2 }).hex("#FF0000")("hello")).toBe("\u001B[38;5;196mhello\u001B[39m")
