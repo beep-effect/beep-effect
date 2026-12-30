@@ -70,6 +70,7 @@ const connectAs = Effect.fnUntraced(function* (login: string) {
 })
 
 const decodeOpenItems = S.decodeUnknownEffect(OpenItems)
+const decodeRawToolResponse = S.decodeEffect(S.fromJsonString(S.Unknown))
 const decodeToolError = S.decodeUnknownEffect(S.fromJsonString(ReviewHubToolError))
 
 const codeOf = (result: CallToolResult) =>
@@ -120,7 +121,7 @@ describe("@beep/practice-service review hub", () => {
             expect(response.isError).toBe(true)
             expect(response.content).toHaveLength(1)
             const content = yield* Effect.fromOption(A.findFirst(response.content, S.is(TextContent)))
-            const error = yield* S.decodeEffect(S.fromJsonString(S.Unknown))(content.text)
+            const error = yield* decodeRawToolResponse(content.text)
             expect(error).toStrictEqual({
               code: "store-unavailable",
               message: "The review store failed to append (VerdictLogError)."
