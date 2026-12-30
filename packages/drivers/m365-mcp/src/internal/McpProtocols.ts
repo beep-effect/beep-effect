@@ -1,7 +1,7 @@
 /**
  * MCP protocol versions the Microsoft 365 outbox host answers.
  *
- * @internal
+ * @packageDocumentation
  * @since 0.0.0
  */
 
@@ -11,8 +11,6 @@ import * as McpProtocol from "effect/ai/McpProtocol"
 /**
  * The stateless `2026-07-28` protocol first, then the handshake-era versions
  * Claude Code and Claude Desktop open with (`initialize`).
- *
- * @internal
  */
 export const m365McpProtocols: Arr.NonEmptyReadonlyArray<McpProtocol.ProtocolAdapter> = [
   McpProtocol.v2026_07_28,

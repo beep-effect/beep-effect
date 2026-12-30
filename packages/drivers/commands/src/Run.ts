@@ -56,9 +56,7 @@ class EmptyJsonLineError extends S.TaggedError<EmptyJsonLineError, { readonly br
  * console.log(DEFAULT_MAX_OUTPUT_BYTES) // 16777216
  * ```
  *
- * @public
  * @category constants
- * @since 0.0.0
  */
 export const DEFAULT_MAX_OUTPUT_BYTES = 16 * 1024 * 1024
 
@@ -146,14 +144,12 @@ const DurationInput = S.Union([
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const ExitCode = S.Int.pipe($I.annoteSchema("ExitCode", { description: "An integer process exit code." }))
 /**
  * Decoded integer process exit status.
  *
  * @category type-level
- * @since 0.0.0
  */
 export type ExitCode = typeof ExitCode.Type
 
@@ -179,9 +175,7 @@ export type ExitCode = typeof ExitCode.Type
  * console.log(options.timeout) // 10 seconds
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class RunOptions extends S.Opaque<RunOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -223,7 +217,6 @@ export class RunOptions extends S.Opaque<RunOptions, { readonly brand: unique sy
 
 /**
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace RunOptions {
   /**
@@ -255,7 +248,6 @@ export declare namespace RunOptions {
    * ```
    *
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof RunOptions.Encoded
 }
@@ -270,9 +262,7 @@ export declare namespace RunOptions {
  * console.log(output.succeeded) // true
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class CommandOutput extends S.Class<CommandOutput, { readonly brand: unique symbol }>($I`CommandOutput`)(
   {
@@ -302,7 +292,6 @@ export class CommandOutput extends S.Class<CommandOutput, { readonly brand: uniq
    * ```
    *
    * @category predicates
-   * @since 0.0.0
    */
   get succeeded(): boolean {
     return this.exitCode === 0
@@ -373,9 +362,7 @@ const tail = (text: string): string => {
  * console.log(error.kind) // nonZero
  * ```
  *
- * @public
  * @category errors
- * @since 0.0.0
  */
 export class CommandFailedError extends S.TaggedError<CommandFailedError, { readonly brand: unique symbol }>(
   $I`CommandFailedError`
@@ -433,7 +420,6 @@ export class CommandFailedError extends S.TaggedError<CommandFailedError, { read
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly nonZero: {
     (
@@ -479,7 +465,6 @@ export class CommandFailedError extends S.TaggedError<CommandFailedError, { read
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly spawn: {
     (
@@ -522,7 +507,6 @@ export class CommandFailedError extends S.TaggedError<CommandFailedError, { read
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly timedOut: {
     (command: ChildProcess.Command, secrets?: ReadonlyArray<Redacted.Redacted<string>> | undefined): CommandFailedError
@@ -560,7 +544,6 @@ export class CommandFailedError extends S.TaggedError<CommandFailedError, { read
    * ```
    *
    * @category predicates
-   * @since 0.0.0
    */
   get notFound(): boolean {
     return (
@@ -586,7 +569,6 @@ export class CommandFailedError extends S.TaggedError<CommandFailedError, { read
    * ```
    *
    * @category formatting
-   * @since 0.0.0
    */
   override get message(): string {
     const rendered = this.args.length > 0 ? `${this.command} ${A.join(this.args, " ")}` : this.command
@@ -623,9 +605,7 @@ export class CommandFailedError extends S.TaggedError<CommandFailedError, { read
  * console.log(error.kind) // notJson
  * ```
  *
- * @public
  * @category errors
- * @since 0.0.0
  */
 export class CommandOutputError extends S.TaggedError<CommandOutputError, { readonly brand: unique symbol }>(
   $I`CommandOutputError`
@@ -680,7 +660,6 @@ export class CommandOutputError extends S.TaggedError<CommandOutputError, { read
    * ```
    *
    * @category formatting
-   * @since 0.0.0
    */
   override get message(): string {
     const parts: Array<string> = []
@@ -1128,9 +1107,7 @@ const extendEnv: {
  * console.log(`${result.sha} ${result.clean}`) // abc123 true
  * ```
  *
- * @public
  * @category utilities
- * @since 0.0.0
  */
 export class Run {
   private constructor() {}
@@ -1180,7 +1157,6 @@ export class Run {
    * ```
    *
    * @category processes
-   * @since 0.0.0
    */
   static readonly collect = collect
 
@@ -1208,7 +1184,6 @@ export class Run {
    * ```
    *
    * @category processes
-   * @since 0.0.0
    */
   static readonly collectTee = collectTee
 
@@ -1243,7 +1218,6 @@ export class Run {
    * ```
    *
    * @category processes
-   * @since 0.0.0
    */
   static readonly text = text
 
@@ -1272,7 +1246,6 @@ export class Run {
    * ```
    *
    * @category processes
-   * @since 0.0.0
    */
   static readonly lines = lines
 
@@ -1307,7 +1280,6 @@ export class Run {
    * ```
    *
    * @category parsing
-   * @since 0.0.0
    */
   static readonly json = json
 
@@ -1370,7 +1342,6 @@ export class Run {
    * ```
    *
    * @category parsing
-   * @since 0.0.0
    */
   static readonly jsonLine = jsonLine
 
@@ -1399,7 +1370,6 @@ export class Run {
    * ```
    *
    * @category processes
-   * @since 0.0.0
    */
   static readonly exitCode = exitCode
 
@@ -1423,7 +1393,6 @@ export class Run {
    * ```
    *
    * @category processes
-   * @since 0.0.0
    */
   static readonly succeeds = succeeds
 
@@ -1442,7 +1411,6 @@ export class Run {
    * ```
    *
    * @category streams
-   * @since 0.0.0
    */
   static readonly stream = stream
 
@@ -1472,7 +1440,6 @@ export class Run {
    * ```
    *
    * @category processes
-   * @since 0.0.0
    */
   static readonly detach = detach
 
@@ -1512,7 +1479,6 @@ export class Run {
    * ```
    *
    * @category combinators
-   * @since 0.0.0
    */
   static readonly extendEnv = extendEnv
 
@@ -1528,7 +1494,6 @@ export class Run {
    * ```
    *
    * @category constants
-   * @since 0.0.0
    */
   static readonly DEFAULT_MAX_OUTPUT_BYTES = DEFAULT_MAX_OUTPUT_BYTES
 
@@ -1544,7 +1509,6 @@ export class Run {
    * ```
    *
    * @category constants
-   * @since 0.0.0
    */
   static readonly REDACTED = REDACTED
 }

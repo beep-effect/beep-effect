@@ -1,7 +1,7 @@
 /**
  * Field builder shared by the outbox tool and audit schemas.
  *
- * @internal
+ * @packageDocumentation
  * @since 0.0.0
  */
 import * as Effect from "effect/Effect"
@@ -20,8 +20,6 @@ const replacementField = <Sch extends S.Top>(schema: Sch, description: string) =
 
 /**
  * A field that is absent unless the caller replaces the stored value.
- *
- * @internal
  */
 export const replacedWhenPresent: {
   (description: string): <Sch extends S.Top>(schema: Sch) => ReturnType<typeof replacementField<Sch>>
@@ -30,8 +28,6 @@ export const replacedWhenPresent: {
 
 /**
  * An array field that is empty when its key is missing.
- *
- * @internal
  */
 export const emptyByDefault: {
   (description: string): <Sch extends S.Top>(schema: Sch) => ReturnType<typeof listField<Sch>>

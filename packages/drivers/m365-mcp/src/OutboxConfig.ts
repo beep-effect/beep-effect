@@ -9,7 +9,6 @@
  * and of nothing else: no tool takes a mailbox parameter.
  *
  * @category configuration
- * @since 0.0.0
  */
 
 import * as A from "effect/Array"
@@ -49,7 +48,6 @@ const AUDIT_SUFFIX = "beep/m365-outbox/audit"
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const OUTBOX_ENV = {
   attachmentRoots: "M365_OUTBOX_ATTACHMENT_ROOTS",
@@ -80,7 +78,6 @@ export const OUTBOX_ENV = {
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class OutboxConfigError extends S.TaggedError<OutboxConfigError, { readonly brand: unique symbol }>(
   $I`OutboxConfigError`
@@ -120,7 +117,6 @@ export class OutboxConfigError extends S.TaggedError<OutboxConfigError, { readon
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class OutboxConfig extends S.Opaque<OutboxConfig, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -244,7 +240,6 @@ const attachmentPolicy = Effect.fnUntraced(function* () {
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const loadOutboxConfig = Effect.fn("OutboxConfig.load")(function* (): Effect.fn.Return<
   OutboxConfig,

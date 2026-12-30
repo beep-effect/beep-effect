@@ -11,7 +11,6 @@
  * never committed and never leaves the workstation.
  *
  * @category services
- * @since 0.0.0
  */
 
 import * as A from "effect/Array"
@@ -69,7 +68,6 @@ const textEncoder = new TextEncoder()
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const OutboxSendOutcome = LiteralKit(["sent", "refused", "unknown"]).pipe(
   $I.annoteSchema("OutboxSendOutcome", { description: "How a send through the outbox ended." })
@@ -86,7 +84,6 @@ export const OutboxSendOutcome = LiteralKit(["sent", "refused", "unknown"]).pipe
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type OutboxSendOutcome = typeof OutboxSendOutcome.Type
 
@@ -110,7 +107,6 @@ const addresses = (description: string) => S.Array(S.String).annotateKey({ descr
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class OutboxDraftResponseSource extends S.Opaque<OutboxDraftResponseSource, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -156,7 +152,6 @@ export class OutboxDraftResponseSource extends S.Opaque<OutboxDraftResponseSourc
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class OutboxDraftCreatedRecord extends S.Opaque<OutboxDraftCreatedRecord, { readonly brand: unique symbol }>()(
   S.TaggedStruct("draft-created", {
@@ -207,7 +202,6 @@ export class OutboxDraftCreatedRecord extends S.Opaque<OutboxDraftCreatedRecord,
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class OutboxDraftUpdatedRecord extends S.Opaque<OutboxDraftUpdatedRecord, { readonly brand: unique symbol }>()(
   S.TaggedStruct("draft-updated", {
@@ -241,7 +235,6 @@ export class OutboxDraftUpdatedRecord extends S.Opaque<OutboxDraftUpdatedRecord,
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class OutboxDraftDeletedRecord extends S.Opaque<OutboxDraftDeletedRecord, { readonly brand: unique symbol }>()(
   S.TaggedStruct("draft-deleted", {
@@ -275,7 +268,6 @@ export class OutboxDraftDeletedRecord extends S.Opaque<OutboxDraftDeletedRecord,
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class OutboxSendIntentRecord extends S.Opaque<OutboxSendIntentRecord, { readonly brand: unique symbol }>()(
   S.TaggedStruct("send-intent", {
@@ -313,7 +305,6 @@ export class OutboxSendIntentRecord extends S.Opaque<OutboxSendIntentRecord, { r
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class OutboxSendOutcomeRecord extends S.Opaque<OutboxSendOutcomeRecord, { readonly brand: unique symbol }>()(
   S.TaggedStruct("send-outcome", {
@@ -353,7 +344,6 @@ export class OutboxSendOutcomeRecord extends S.Opaque<OutboxSendOutcomeRecord, {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class OutboxEventCreatedRecord extends S.Opaque<OutboxEventCreatedRecord, { readonly brand: unique symbol }>()(
   S.TaggedStruct("event-created", {
@@ -381,7 +371,6 @@ export class OutboxEventCreatedRecord extends S.Opaque<OutboxEventCreatedRecord,
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class OutboxEventUpdatedRecord extends S.Opaque<OutboxEventUpdatedRecord, { readonly brand: unique symbol }>()(
   S.TaggedStruct("event-updated", {
@@ -411,7 +400,6 @@ export class OutboxEventUpdatedRecord extends S.Opaque<OutboxEventUpdatedRecord,
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const OutboxDraftClosedReason = LiteralKit(["sent", "missing"]).pipe(
   $I.annoteSchema("OutboxDraftClosedReason", { description: "Why check_drafts retired a draft." })
@@ -428,7 +416,6 @@ export const OutboxDraftClosedReason = LiteralKit(["sent", "missing"]).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type OutboxDraftClosedReason = typeof OutboxDraftClosedReason.Type
 
@@ -457,7 +444,6 @@ export type OutboxDraftClosedReason = typeof OutboxDraftClosedReason.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class OutboxDraftBasisMarkedRecord extends S.Opaque<
   OutboxDraftBasisMarkedRecord,
@@ -493,7 +479,6 @@ export class OutboxDraftBasisMarkedRecord extends S.Opaque<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class OutboxDraftBasisClearedRecord extends S.Opaque<
   OutboxDraftBasisClearedRecord,
@@ -532,7 +517,6 @@ export class OutboxDraftBasisClearedRecord extends S.Opaque<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class OutboxDraftClosedRecord extends S.Opaque<OutboxDraftClosedRecord, { readonly brand: unique symbol }>()(
   S.TaggedStruct("draft-closed", {
@@ -573,7 +557,6 @@ export class OutboxDraftClosedRecord extends S.Opaque<OutboxDraftClosedRecord, {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class OutboxDraftIdentifiedRecord extends S.Opaque<
   OutboxDraftIdentifiedRecord,
@@ -606,7 +589,6 @@ export class OutboxDraftIdentifiedRecord extends S.Opaque<
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const OutboxAuditRecord = S.Union([
   OutboxDraftCreatedRecord,
@@ -636,7 +618,6 @@ export const OutboxAuditRecord = S.Union([
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type OutboxAuditRecord = typeof OutboxAuditRecord.Type
 
@@ -668,7 +649,6 @@ export type OutboxAuditRecord = typeof OutboxAuditRecord.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class OutboxOpenDraft extends S.Opaque<OutboxOpenDraft, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -738,7 +718,6 @@ const isMarkOrClear = (
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const openOutboxDrafts = (records: ReadonlyArray<OutboxAuditRecord>): ReadonlyArray<OutboxOpenDraft> => {
   const closed = HashSet.fromIterable(A.map(A.filter(records, isTerminal), (record) => record.draftId))
@@ -775,7 +754,6 @@ export const openOutboxDrafts = (records: ReadonlyArray<OutboxAuditRecord>): Rea
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export const OutboxAuditErrorReason = LiteralKit(["directory", "append", "read"]).pipe(
   $I.annoteSchema("OutboxAuditErrorReason", { description: "Which outbox audit log step failed." })
@@ -792,7 +770,6 @@ export const OutboxAuditErrorReason = LiteralKit(["directory", "append", "read"]
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export type OutboxAuditErrorReason = typeof OutboxAuditErrorReason.Type
 
@@ -808,7 +785,6 @@ export type OutboxAuditErrorReason = typeof OutboxAuditErrorReason.Type
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class OutboxAuditError extends S.TaggedError<OutboxAuditError, { readonly brand: unique symbol }>(
   $I`OutboxAuditError`
@@ -836,7 +812,6 @@ export class OutboxAuditError extends S.TaggedError<OutboxAuditError, { readonly
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export type OutboxAuditIdsShape = {
   readonly next: Effect.Effect<string>
@@ -857,7 +832,6 @@ export type OutboxAuditIdsShape = {
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export class OutboxAuditIds extends Context.Service<OutboxAuditIds, OutboxAuditIdsShape>()($I`OutboxAuditIds`) {
   /**
@@ -873,7 +847,6 @@ export class OutboxAuditIds extends Context.Service<OutboxAuditIds, OutboxAuditI
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layer: Layer.Layer<OutboxAuditIds, never, SecureRandom.SecureRandom> = Layer.effect(
     OutboxAuditIds,
@@ -899,7 +872,6 @@ export class OutboxAuditIds extends Context.Service<OutboxAuditIds, OutboxAuditI
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export type OutboxAuditLogShape = {
   readonly append: (record: OutboxAuditRecord) => Effect.Effect<void, OutboxAuditError>
@@ -936,7 +908,6 @@ const failure = (reason: OutboxAuditErrorReason, message: string) => (): OutboxA
  * ```
  *
  * @category formatting
- * @since 0.0.0
  */
 export const outboxAuditFileName = (record: OutboxAuditRecord): string =>
   `${record.at.pipe(DateTime.formatIso, Str.slice(0, MONTH_PREFIX_LENGTH))}${AUDIT_FILE_SUFFIX}`
@@ -1022,7 +993,6 @@ const makeLog = Effect.fnUntraced(function* (directory: string) {
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export class OutboxAuditLog extends Context.Service<OutboxAuditLog, OutboxAuditLogShape>()($I`OutboxAuditLog`) {
   /**
@@ -1049,7 +1019,6 @@ export class OutboxAuditLog extends Context.Service<OutboxAuditLog, OutboxAuditL
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layer = (
     directory: string

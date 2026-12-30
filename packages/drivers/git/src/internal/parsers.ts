@@ -61,7 +61,6 @@ type NameStatusCode = NameStatusEntry["status"]
  * ```
  *
  * @category parsing
- * @since 0.0.0
  */
 export const parseNulSeparated = (output: string): ReadonlyArray<string> =>
   A.filter(Str.split("\0")(output), (entry) => entry.length > 0)
@@ -78,7 +77,6 @@ export const parseNulSeparated = (output: string): ReadonlyArray<string> =>
  * ```
  *
  * @category parsing
- * @since 0.0.0
  */
 export const parseConfigGetAll = (output: string): ReadonlyArray<string> => {
   if (output === "") return []
@@ -155,7 +153,6 @@ const parseLsTreeRecord = (record: string): Result.Result<LsTreeEntry, string> =
  * ```
  *
  * @category parsing
- * @since 0.0.0
  */
 export const parseLsTree = (output: string): Result.Result<ReadonlyArray<LsTreeEntry>, string> =>
   Result.flatMap(nulRecords(output, "ls-tree"), (records) => parseRecords(records, parseLsTreeRecord))
@@ -263,7 +260,6 @@ const parseNameStatusTokens = (
  * ```
  *
  * @category parsing
- * @since 0.0.0
  */
 export const parseNameStatus = (output: string): Result.Result<ReadonlyArray<NameStatusEntry>, string> =>
   Result.flatMap(nulRecords(output, "name-status"), parseNameStatusTokens)
@@ -430,7 +426,6 @@ const parseLogWith =
  * ```
  *
  * @category parsing
- * @since 0.0.0
  */
 export const parseLogFor = (
   shape: LogShape
@@ -456,7 +451,6 @@ const decodeDecimalCount = S.decodeUnknownOption(
  * ```
  *
  * @category parsing
- * @since 0.0.0
  */
 export const parseRevListCount = (output: string): Result.Result<number, string> =>
   Result.fromOption(
@@ -505,7 +499,6 @@ const parseMergeTreeMessages = (tokens: ReadonlyArray<string>): Result.Result<Re
  * ```
  *
  * @category parsing
- * @since 0.0.0
  */
 export const parseMergeTree: {
   (output: string, conflicted: boolean): Result.Result<MergeTreeResult, string>
@@ -550,7 +543,6 @@ export const parseMergeTree: {
  * ```
  *
  * @category parsing
- * @since 0.0.0
  */
 export const parseUpstream: {
   (output: string, refname: string): Result.Result<O.Option<string>, string>
@@ -620,7 +612,6 @@ const parseStatusEntryAt = (
  * ```
  *
  * @category parsing
- * @since 0.0.0
  */
 export const parseCommitInfo = (output: string): O.Option<CommitInfo> => {
   const first = pipe(output, Str.indexOf("\0"), O.getOrElse(constant(-1)))
@@ -663,7 +654,6 @@ export const parseCommitInfo = (output: string): O.Option<CommitInfo> => {
  * ```
  *
  * @category parsing
- * @since 0.0.0
  */
 export const parseStatus = (output: string): Result.Result<ReadonlyArray<StatusEntry>, string> =>
   Result.flatMap(nulRecords(output, "status"), (records) => {
@@ -723,7 +713,6 @@ const parseSubmoduleStatusLine = (line: string): SubmoduleStatusEntry => {
  * ```
  *
  * @category parsing
- * @since 0.0.0
  */
 export const parseSubmoduleStatus = (output: string): ReadonlyArray<SubmoduleStatusEntry> =>
   A.filterMap(Str.split("\n")(output), (line) => {
@@ -746,7 +735,6 @@ export const parseSubmoduleStatus = (output: string): ReadonlyArray<SubmoduleSta
  * ```
  *
  * @category parsing
- * @since 0.0.0
  */
 export const parseLsRemote = (output: string): ReadonlyArray<LsRemoteEntry> =>
   pipe(
@@ -775,7 +763,6 @@ export const parseLsRemote = (output: string): ReadonlyArray<LsRemoteEntry> =>
  * ```
  *
  * @category parsing
- * @since 0.0.0
  */
 export const parseStashList = (output: string): ReadonlyArray<StashEntry> =>
   A.map(parseNulSeparated(output), (record) => {
@@ -799,7 +786,6 @@ export const parseStashList = (output: string): ReadonlyArray<StashEntry> =>
  * ```
  *
  * @category parsing
- * @since 0.0.0
  */
 export const parseBranchList = (output: string): ReadonlyArray<BranchEntry> =>
   pipe(
@@ -828,7 +814,6 @@ const refEntryInput = S.Struct(RefEntry.fields)
  * ```
  *
  * @category parsing
- * @since 0.0.0
  */
 export const parseForEachRef = (output: string): ReadonlyArray<RefEntry> =>
   pipe(
@@ -861,7 +846,6 @@ export const parseForEachRef = (output: string): ReadonlyArray<RefEntry> =>
  * ```
  *
  * @category parsing
- * @since 0.0.0
  */
 export const parseConfigList = (output: string): ReadonlyArray<ConfigListEntry> =>
   A.map(parseNulSeparated(output), (record) => {
@@ -970,7 +954,6 @@ const applyWorktreeAttribute = (draft: WorktreeDraft, attribute: string): void =
  * ```
  *
  * @category parsing
- * @since 0.0.0
  */
 export const parseWorktreeList = (output: string): Result.Result<ReadonlyArray<WorktreeEntry>, string> =>
   Result.flatMap(nulRecords(output, "worktree list"), (attributes) => {
@@ -1034,7 +1017,6 @@ const parseLsFilesRecord = (record: string): Result.Result<LsFilesEntry, string>
  * ```
  *
  * @category parsing
- * @since 0.0.0
  */
 export const parseLsFiles = (output: string): Result.Result<ReadonlyArray<LsFilesEntry>, string> =>
   Result.flatMap(nulRecords(output, "ls-files"), (records) => parseRecords(records, parseLsFilesRecord))

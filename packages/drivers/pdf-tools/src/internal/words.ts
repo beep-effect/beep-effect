@@ -3,7 +3,7 @@
  * line → word, each with `xMin`/`yMin`/`xMax`/`yMax` in points from the
  * page's top-left corner.
  *
- * @internal
+ * @packageDocumentation
  */
 
 import * as Effect from "effect/Effect"
@@ -62,8 +62,6 @@ const blockOf = Effect.fnUntraced(function* (block: Xml.Element) {
 /**
  * Parse the first page of `pdftotext -bbox-layout` output into text blocks,
  * in document order; blocks without words are dropped.
- *
- * @internal
  */
 export const parseBboxLayout = Effect.fnUntraced(function* (xhtml: string) {
   const page = yield* Stream.make(withValidXmlCharacters(xhtml)).pipe(

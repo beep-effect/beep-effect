@@ -55,7 +55,6 @@ const errorOptionsFromInput = (options: DuckDbErrorContextInput): DuckDbErrorFro
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export const DuckDbOperation = LiteralKit(["query", "run", "runMany", "withTransaction"]).pipe(
   $I.annoteSchema("DuckDbOperation", {
@@ -74,7 +73,6 @@ export const DuckDbOperation = LiteralKit(["query", "run", "runMany", "withTrans
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export type DuckDbOperation = typeof DuckDbOperation.Type
 
@@ -117,7 +115,6 @@ const DuckDbErrorTrailingContextFields = {
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class DuckDbErrorFromUnknownOptions extends S.Opaque<
   DuckDbErrorFromUnknownOptions,
@@ -168,7 +165,6 @@ export class DuckDbErrorFromUnknownOptions extends S.Opaque<
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class DuckDbError extends S.TaggedError<DuckDbError, { readonly brand: unique symbol }>($I`DuckDbError`)(
   "DuckDbError",
@@ -212,7 +208,6 @@ export class DuckDbError extends S.TaggedError<DuckDbError, { readonly brand: un
    * ```
    *
    * @category errors
-   * @since 0.0.0
    */
   static readonly fromUnknown: {
     (operation: DuckDbOperation, cause: unknown, options?: DuckDbErrorContextInput): DuckDbError

@@ -82,7 +82,6 @@ import {
  * Git failure contracts retained at the service import path.
  *
  * @category errors
- * @since 0.0.0
  */
 export {
   DirtyWorktreeError,
@@ -97,7 +96,6 @@ export {
  * Parsed Git model contracts retained at the service import path.
  *
  * @category models
- * @since 0.0.0
  */
 export {
   BranchEntry,
@@ -2264,9 +2262,7 @@ const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
  * service without re-declaring the surface — `Layer.succeed(Git, fake)`
  * accepts any `GitShape`.
  *
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export interface GitShape {
   /**
@@ -4217,9 +4213,7 @@ export interface GitShape {
  * console.log(Effect.runSync(revParse("/repo", "HEAD"))); // sha-of-HEAD
  * ```
  *
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export type GitStubs = {
   readonly [K in keyof GitShape]: GitShape[K] extends {
@@ -4312,9 +4306,7 @@ const stubOf = <K extends keyof GitStubs>(
  * console.log(Effect.isEffect(program)); // true
  * ```
  *
- * @public
  * @category services
- * @since 0.0.0
  */
 export class Git extends Context.Service<Git, GitShape>()($I`Git`) {
   /**
@@ -4342,7 +4334,6 @@ export class Git extends Context.Service<Git, GitShape>()($I`Git`) {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly makeWith = (
     options: GitOptions
@@ -4364,7 +4355,6 @@ export class Git extends Context.Service<Git, GitShape>()($I`Git`) {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly make: Effect.Effect<GitShape, never, ChildProcessSpawner.ChildProcessSpawner> = Git.makeWith(
     GitOptions.make({})
@@ -4386,7 +4376,6 @@ export class Git extends Context.Service<Git, GitShape>()($I`Git`) {
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layerWith = (options: GitOptions): Layer.Layer<Git, never, ChildProcessSpawner.ChildProcessSpawner> =>
     Layer.effect(Git, Git.makeWith(options))
@@ -4410,7 +4399,6 @@ export class Git extends Context.Service<Git, GitShape>()($I`Git`) {
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layer: Layer.Layer<Git, never, ChildProcessSpawner.ChildProcessSpawner> = Layer.effect(
     this,
@@ -4456,7 +4444,6 @@ export class Git extends Context.Service<Git, GitShape>()($I`Git`) {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly makeTest = (overrides: Partial<GitStubs> = {}): GitShape => ({
     show: dual(3, stubOf(overrides, "show")),
@@ -4576,7 +4563,6 @@ export class Git extends Context.Service<Git, GitShape>()($I`Git`) {
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layerTest = (overrides: Partial<GitStubs> = {}): Layer.Layer<Git> =>
     Layer.succeed(Git, Git.makeTest(overrides))
