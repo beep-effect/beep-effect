@@ -14,9 +14,6 @@
  * Known upstream gap (recorded, not waived): on stdio a legacy `initialize`
  * is answered with `-32022` but without `data.supported`; the runner asserts
  * the code only.
- *
- * @internal
- * @since 0.0.0
  */
 
 import type { Vitest } from "@effect/vitest"
@@ -72,9 +69,6 @@ import {
  * layer (toolkits, prompts, resources — everything but the transport), one
  * tool it can call with valid and with invalid arguments, and optionally one
  * prompt whose title it advertises.
- *
- * @internal
- * @since 0.0.0
  */
 export interface ConformanceHost<E> {
   readonly instructions?: string | undefined
@@ -102,9 +96,6 @@ const MCP_URL = "http://localhost/mcp"
  * Streamable HTTP harness around a host: a web handler built from
  * `McpServer.layerHttp`, an `HttpClient` that calls it in-process, and the
  * raw `post` primitive for hand-built frames.
- *
- * @internal
- * @since 0.0.0
  */
 export class ConformanceHttp extends Context.Service<
   ConformanceHttp,
@@ -120,9 +111,6 @@ export class ConformanceHttp extends Context.Service<
 
 /**
  * Builds the HTTP harness for a host.
- *
- * @internal
- * @since 0.0.0
  */
 export const layerConformanceHttp = <E>(host: ConformanceHost<E>): Layer.Layer<ConformanceHttp> =>
   Layer.effect(ConformanceHttp)(
@@ -168,9 +156,6 @@ export const layerConformanceHttp = <E>(host: ConformanceHost<E>): Layer.Layer<C
  *
  * The protocol layer is built into the caller's scope rather than provided,
  * so it outlives `connect` and later calls on the returned client still route.
- *
- * @internal
- * @since 0.0.0
  */
 export const connectHttp = (
   options?: McpClientOptions
@@ -188,9 +173,6 @@ export const connectHttp = (
 /**
  * Raw stdio harness around a host: writes reach the host's stdin, its stdout
  * is split into lines, and the server fiber can be awaited for shutdown.
- *
- * @internal
- * @since 0.0.0
  */
 export interface StdioHost {
   readonly close: Effect.Effect<void>
@@ -225,9 +207,6 @@ const defaultRequestMetadata = Effect.orDie(requestMetadata(McpClientOptions.mak
  * as soon as it is up, but registrations may open databases or read bundles
  * while they build, so a slow host never answers "tool not found"; a layer
  * that fails to build dies as a harness defect.
- *
- * @internal
- * @since 0.0.0
  */
 export const withStdioServer =
   <E>(server: Layer.Layer<never, E, Stdio.Stdio>) =>
@@ -275,14 +254,9 @@ export const withStdioServer =
 /**
  * Runs `use` against a fresh stdio instance of the host's registrations on the
  * runner's own stateless transport.
- *
- * @internal
- * @since 0.0.0
  */
 export const withStdioHost = <E>(host: ConformanceHost<E>) =>
-  // The stdio protocol interrupts the fiber that built it when stdin ends
-  // (rc.117 `RpcServer.makeProtocolStdio`), so the transport must build in
-  // the harness fiber itself: registrations depend on it, never the reverse.
+  // hazard: Stdin closure interrupts the transport builder, so the harness fiber must build the transport.
   withStdioServer(
     host.registrations.pipe(
       Layer.provideMerge(
@@ -304,9 +278,6 @@ export const withStdioHost = <E>(host: ConformanceHost<E>) =>
  *
  * As in {@link connectHttp}, the protocol layer is built into the caller's
  * scope: the NDJSON router fiber lives in that layer's scope.
- *
- * @internal
- * @since 0.0.0
  */
 export const connectStdio = (io: StdioHost): Effect.Effect<McpClientConnection, McpSchema.McpError, Scope.Scope> =>
   Effect.gen(function* () {
@@ -369,10 +340,9 @@ const legacyInitialize = (id: number) =>
  * }
  * ```
  *
- * @param host - Host registrations and the protocol probes to exercise.
+ * Pass the host registrations and protocol probes in `host`.
+ *
  * @category testing
- * @internal
- * @since 0.0.0
  */
 export const conformance2026 = <E>(host: ConformanceHost<E>): void => {
   const it = O.getOrElse(O.fromUndefinedOr(host.tester), () => defaultIt)

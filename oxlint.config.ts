@@ -358,7 +358,6 @@ const config: OxlintConfig = {
         "apps/oip-web/**",
         "apps/practice-kg-mcp/**",
         "packages/foundation/capability/chalk/**",
-        "packages/foundation/capability/mcp-kit/**",
         "packages/foundation/capability/observability/**",
         "packages/foundation/capability/runtime-env/**",
         "packages/foundation/modeling/github-commands/**",
