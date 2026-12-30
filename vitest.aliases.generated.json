@@ -359,9 +359,6 @@
   "@beep/repo-cli/commands/*": [
     "./packages/tooling/tool/cli/src/commands/*"
   ],
-  "@beep/ui/lib/*": [
-    "./packages/foundation/ui-system/ui/src/lib/*"
-  ],
   "@beep/repo-cli/commands/Runners": [
     "./packages/tooling/tool/cli/src/commands/Runners/index.ts"
   ],
@@ -856,6 +853,15 @@
   ],
   "@beep/ui/components/Textarea": [
     "./packages/foundation/ui-system/ui/src/components/Textarea.component.tsx"
+  ],
+  "@beep/ui/lib/index": [
+    "./packages/foundation/ui-system/ui/src/lib/index.ts"
+  ],
+  "@beep/ui/lib/url": [
+    "./packages/foundation/ui-system/ui/src/lib/url.ts"
+  ],
+  "@beep/ui/lib/utils": [
+    "./packages/foundation/ui-system/ui/src/lib/utils.ts"
   ],
   "@beep/ui/components/Card": [
     "./packages/foundation/ui-system/ui/src/components/Card.component.tsx"

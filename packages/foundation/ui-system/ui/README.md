@@ -25,6 +25,11 @@ to prevent repeated activation while the action is pending.
 The package is configured for the `base-nova` (Base UI) style with the Phosphor icon
 library (`components.json`). The `ui` alias resolves to `@beep/ui/components`, so new
 primitives land at `src/components/` next to the rest.
+The exact directory alias is for generator output. Component imports use the
+package exports. The private `#lib` alias identifies the library directory
+without making every helper public. Check the destinations with `bunx --bun
+shadcn@latest info --json` and preview changes with `add <name> --dry-run --view`
+from the UI package or OIP workspace.
 
 ```bash
 bunx --bun shadcn@latest add <name> --yes --cwd packages/foundation/ui-system/ui
