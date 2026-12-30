@@ -4,12 +4,13 @@ import * as Effect from "effect/Effect"
 import * as FileSystem from "effect/FileSystem"
 import * as Layer from "effect/Layer"
 import * as O from "effect/Option"
+import * as Str from "effect/String"
 
-import { Git } from "@beep/git/Git"
+import { Git, LsTreeEntry } from "@beep/git/Git"
 import { modelGraph } from "@beep/repo-cli/commands/Pr/internal/ModelGraph"
 import { modelImpact } from "@beep/repo-cli/commands/Pr/internal/ModelImpact"
 
-import { commit, init } from "./support/YeetHeadMove.ts"
+import { commit, git, init } from "./support/YeetHeadMove.ts"
 
 const gitLayer = Git.layer.pipe(Layer.provide(NodeServices.layer))
 it.layer(Layer.merge(NodeServices.layer, gitLayer))("pinned model graph", (it) => {
@@ -38,12 +39,47 @@ it.layer(Layer.merge(NodeServices.layer, gitLayer))("pinned model graph", (it) =
       yield* fs.writeFileString(`${root}/package.json`, "invalid checkout")
       const graph = yield* modelGraph(root, base)
       expect(graph.packages).toHaveLength(3)
-      expect(yield* modelImpact(graph, ["review"], ["apps/site/index.ts"])).toEqual(
-        O.some("apps/site/index.ts: site -> host -> review")
+      const impact = yield* modelImpact(graph, ["review"], ["apps/site/index.ts"])
+      expect(impact).toEqual(O.some("apps/site/index.ts: site -> host -> review"))
+      const later = yield* modelGraph(root, candidate)
+      const independent = yield* modelImpact(later, ["review"], ["apps/site/index.ts"])
+      expect(independent).toEqual(O.none())
+    })
+  )
+  it.effect("refuses a listed manifest that Git cannot return", () =>
+    Effect.gen(function* () {
+      const oid = Str.repeat("a", 40)
+      const missing = Git.layerTest({
+        lsTree: () => Effect.succeed([LsTreeEntry.make({ mode: "100644", type: "blob", oid, path: "package.json" })]),
+        show: () => Effect.succeedNone
+      })
+      const error = yield* modelGraph("/repo", oid).pipe(Effect.provide(missing), Effect.flip)
+      expect(error).toMatchObject({ message: expect.stringContaining("Missing package.json") })
+    })
+  )
+  it.effect("refuses a gitlink beside a regular glob member even with a semver consumer", () =>
+    Effect.gen(function* () {
+      const root = yield* init()
+      const parent = yield* commit(
+        root,
+        [],
+        {
+          "package.json": O.some('{"workspaces":["packages/*","apps/site"]}'),
+          "packages/review/package.json": O.some('{"name":"review"}'),
+          "apps/site/package.json": O.some('{"name":"site","dependencies":{"host":"^1.0.0"}}')
+        },
+        "regular members"
       )
-      expect(yield* modelImpact(yield* modelGraph(root, candidate), ["review"], ["apps/site/index.ts"])).toEqual(
-        O.none()
-      )
+      yield* git(root, ["update-index", "--add", "--cacheinfo", `160000,${parent},packages/host`])
+      const tree = yield* git(root, ["write-tree"])
+      const base = yield* git(root, ["commit-tree", tree, "-p", parent, "-m", "add host gitlink"], {
+        GIT_AUTHOR_NAME: "Fixture",
+        GIT_AUTHOR_EMAIL: "fixture@example.invalid",
+        GIT_COMMITTER_NAME: "Fixture",
+        GIT_COMMITTER_EMAIL: "fixture@example.invalid"
+      })
+      const error = yield* Effect.flip(modelGraph(root, base))
+      expect(error).toMatchObject({ message: expect.stringContaining("packages/host/package.json") })
     })
   )
   it.effect("rejects a partial glob and competing workspace sources", () =>
@@ -59,7 +95,8 @@ it.layer(Layer.merge(NodeServices.layer, gitLayer))("pinned model graph", (it) =
         },
         "missing host manifest"
       )
-      expect(yield* Effect.flip(modelGraph(root, base))).toMatchObject({
+      const baseError = yield* Effect.flip(modelGraph(root, base))
+      expect(baseError).toMatchObject({
         message: expect.stringContaining("packages/host/package.json")
       })
       const competing = yield* commit(
@@ -68,7 +105,8 @@ it.layer(Layer.merge(NodeServices.layer, gitLayer))("pinned model graph", (it) =
         { "pnpm-workspace.yaml": O.some("packages: []") },
         "competing source"
       )
-      expect(yield* Effect.flip(modelGraph(root, competing))).toMatchObject({
+      const competingError = yield* Effect.flip(modelGraph(root, competing))
+      expect(competingError).toMatchObject({
         message: expect.stringContaining("only workspace source")
       })
     })

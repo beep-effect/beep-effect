@@ -79,15 +79,20 @@ export const modelGraph = Effect.fn("Pr.modelGraph")(function* (root: string, ba
   if (!A.contains(files, "package.json") || A.contains(paths, "pnpm-workspace.yaml")) {
     return yield* PrError.make({ message: "Expected a regular root package.json as the only workspace source." })
   }
-  const manifest = yield* decodeRoot(yield* readManifest(root, base, "package.json"))
-  const groups = yield* Effect.forEach(manifest.workspaces, (pattern) => expand(pattern, paths))
+  const manifest = yield* readManifest(root, base, "package.json").pipe(Effect.flatMap(decodeRoot))
+  const candidates = A.map(entries, (entry) =>
+    entry.mode === "160000" || entry.mode === "120000" ? `${entry.path}/` : entry.path
+  )
+  const groups = yield* Effect.forEach(manifest.workspaces, (pattern) => expand(pattern, candidates), {
+    concurrency: 1
+  })
   const packages = yield* Effect.forEach(
     A.dedupe(A.flatten(groups)),
     Effect.fnUntraced(function* (relativePath) {
       const file = `${relativePath}/package.json`
       if (!A.contains(files, file))
         return yield* PrError.make({ message: `Missing regular workspace manifest ${file}.` })
-      const data = yield* decodeMember(yield* readManifest(root, base, file))
+      const data = yield* readManifest(root, base, file).pipe(Effect.flatMap(decodeMember))
       return WorkspacePackage.make({
         ...data,
         relativePath,
