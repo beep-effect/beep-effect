@@ -42,6 +42,14 @@ it("publishes only named command entry points alongside the CLI root and manifes
   }
 })
 
+it("maps each source-only command to its own module", () => {
+  for (const [key, target] of R.toEntries(source)) {
+    if (target === null || !Str.startsWith("./commands/")(key) || !P.isNullish(published[key])) continue
+    const suffix = key === "./commands/Holds" ? "/index.ts" : ".ts"
+    expect(target, key).toBe(`./src/${Str.slice(2)(key)}${suffix}`)
+  }
+})
+
 it.layer(NodeTestLayer)("CLI source paths", (it) => {
   it.effect("resolves every target and names every source-only test kit", () =>
     Effect.gen(function* () {
@@ -55,10 +63,6 @@ it.layer(NodeTestLayer)("CLI source paths", (it) => {
       }
       for (const [key, target] of R.toEntries(source)) {
         if (target === null) continue
-        if (Str.startsWith("./commands/")(key) && P.isNullish(published[key])) {
-          const suffix = key === "./commands/Holds" ? "/index.ts" : ".ts"
-          expect(target, key).toBe(`./src/${Str.slice(2)(key)}${suffix}`)
-        }
         const info = yield* fs.stat(path.resolve(root, target))
         expect(info.type, key).toBe("File")
       }

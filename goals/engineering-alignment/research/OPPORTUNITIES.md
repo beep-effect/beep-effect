@@ -280,3 +280,8 @@ after a test title changed. Run `bun run lint:decisions` when renaming a
 boundary test. Redirecting the source-only CiBinaryPin key to CiBinaryClosure
 also passed all three export tests. Verify each command key against its path
 before checking file existence.
+
+Adding the source-only command assertion inside the file check on #4226
+raised cognitive complexity to 10. Fallow health and audit caught this
+even though the fixture passed. Keep the mapping assertion independent of
+filesystem setup and run both checks on the changed test.
