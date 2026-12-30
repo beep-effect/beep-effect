@@ -4,6 +4,7 @@ import * as Effect from "effect/Effect"
 import * as S from "effect/Schema"
 
 import {
+  PracticeKgMatterLookup,
   PracticeKgMatterLookupRequest,
   PracticeKgMatterLookupResult,
   PracticeKgMatterResolution,
@@ -11,11 +12,19 @@ import {
   extractPracticeKgReferences,
   practiceKgDocketCountryCodes
 } from "@beep/law-practice-use-cases/server"
+import * as Matters from "@beep/matters-contract"
 import { it } from "@beep/test-runner"
 
 const decodeResult = S.decodeUnknownEffect(PracticeKgMatterLookupResult)
 
 describe("practice KG matter-lookup contract", () => {
+  it("keeps the original service and schemas identical across both package entry points", () => {
+    expect(PracticeKgMatterLookup).toBe(Matters.PracticeKgMatterLookup)
+    expect(PracticeKgMatterLookupRequest).toBe(Matters.PracticeKgMatterLookupRequest)
+    expect(PracticeKgMatterLookupResult).toBe(Matters.PracticeKgMatterLookupResult)
+    expect(PracticeKgMatterResolution).toBe(Matters.PracticeKgMatterResolution)
+  })
+
   it("extracts docket, application, and patent references from free text", () => {
     expect(
       extractPracticeKgReferences(

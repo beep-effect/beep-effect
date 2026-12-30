@@ -21,6 +21,7 @@ import {
   PracticeKgEpistemicStatus,
   PracticeKgProvenanceKind
 } from "@beep/law-practice-domain/values"
+import { PracticeKgMatterMatchedOn, PracticeKgMatterResolution } from "@beep/matters-contract"
 import {
   ColumnarEnvelope,
   FieldTierName,
@@ -31,7 +32,6 @@ import {
 import { LiteralKit } from "@beep/schema"
 
 import { PracticeKgCorrespondentRowResolution } from "./PracticeKg.correspondent-lookup.ts"
-import { PracticeKgMatterMatchedOn, PracticeKgMatterResolution } from "./PracticeKg.matter-lookup.ts"
 
 const $I = $LawPracticeUseCasesId.create("PracticeKg.tools")
 const PosInt = S.Int.check(S.isGreaterThan(0, { message: "Expected a positive integer" }))
