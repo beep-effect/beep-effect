@@ -59,7 +59,7 @@ import {
   dryRunPipelineLayer
 } from "./docket/support/Pipeline.ts"
 import { readStatus } from "./docket/support/StatusFile.ts"
-import { Platform } from "./hub/Hub.fixture.ts"
+import { Platform, expectVerdictStoreUnavailable } from "./hub/Hub.fixture.ts"
 import { asleepUntil, eventually } from "./support/Eventually.ts"
 import { CapturedLogs, CapturedLogsLayer } from "./support/Logs.ts"
 
@@ -290,7 +290,7 @@ describe("@beep/practice-service serve", () => {
         const { rpc } = yield* connectHub
         const lock = rpc["tools/call"]({ name: "review_lock_batch", arguments: { batchId: "A" } })
         const denied = yield* lock
-        expect(denied.isError).toBe(true)
+        yield* expectVerdictStoreUnavailable(denied)
         const intact = yield* fs.readFileString(file)
         const owner = yield* fs.readFileString(claim)
         expect(intact).toBe(history)
@@ -315,7 +315,7 @@ describe("@beep/practice-service serve", () => {
           const receipt = yield* writer.send("withdraw", command)
           expect(receipt).toMatchObject({ _tag: "Accepted", position: 2, event: { revision: 8 } })
           const blocked = yield* lock
-          expect(blocked.isError).toBe(true)
+          yield* expectVerdictStoreUnavailable(blocked)
           const output = yield* sealVerdictJournal(input)
           const stale = yield* Effect.flip(writer.send("late", command))
           expect(stale).toMatchObject({ _tag: "VerdictWriterError", reason: "Fenced" })
@@ -327,7 +327,7 @@ describe("@beep/practice-service serve", () => {
         expect(frozen).toBe(history)
         yield* fs.rename(staged, file)
         const stillHeld = yield* lock
-        expect(stillHeld.isError).toBe(true)
+        yield* expectVerdictStoreUnavailable(stillHeld)
         const restored = yield* fs.readFileString(file)
         expect(restored).toBe(
           `${history}{"itemId":"kg-answer:1","batchId":"A","verdict":"withdrawn","recordedAt":400,"revision":8}\n`
