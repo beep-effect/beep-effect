@@ -31,7 +31,6 @@ const LibpffProcessClassification = LiteralKit(["codepage", "corrupt", "password
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export const LibpffErrorReason = LibpffErrorReasonBase.pipe(
   $I.annoteSchema("LibpffErrorReason", {
@@ -51,7 +50,6 @@ export const LibpffErrorReason = LibpffErrorReasonBase.pipe(
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export type LibpffErrorReason = typeof LibpffErrorReason.Type
 
@@ -67,7 +65,6 @@ export type LibpffErrorReason = typeof LibpffErrorReason.Type
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class LibpffErrorOptions extends S.Opaque<LibpffErrorOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -98,7 +95,6 @@ export class LibpffErrorOptions extends S.Opaque<LibpffErrorOptions, { readonly 
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class LibpffError extends S.TaggedError<LibpffError, { readonly brand: unique symbol }>($I`LibpffError`)(
   "LibpffError",
@@ -133,7 +129,6 @@ export class LibpffError extends S.TaggedError<LibpffError, { readonly brand: un
    * Create a libpff technical error with sanitized context.
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly fromReason = (
     reason: LibpffErrorReason,
@@ -162,7 +157,6 @@ export class LibpffError extends S.TaggedError<LibpffError, { readonly brand: un
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const makeLibpffError: {
   (options?: LibpffErrorOptions): (reason: LibpffErrorReason) => LibpffError

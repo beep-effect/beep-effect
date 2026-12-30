@@ -63,7 +63,6 @@ const daysInMonth = (month: string, year: number): number =>
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const PFFEXPORT_EML_FILE_NAME = "Message.eml"
 
@@ -125,10 +124,7 @@ const octetLength = (value: string): number => textEncoder.encode(value).length
  * console.log(folded.join("") === long) // true
  * ```
  *
- * @param line - One physical header line.
- * @returns The line when it fits or cannot be folded losslessly, otherwise its folded continuation lines.
  * @category utilities
- * @since 0.0.0
  */
 export const foldHeaderLine = (line: string): ReadonlyArray<string> =>
   octetLength(line) <= rfc5322LineOctetLimit
@@ -144,7 +140,7 @@ export const foldHeaderLine = (line: string): ReadonlyArray<string> =>
       )
 
 /**
- * Convert a pffexport timestamp into an RFC 5322 date.
+ * Convert a timestamp from `OutlookHeaders.txt` into an RFC 5322 date.
  *
  * **Details**
  *
@@ -169,10 +165,7 @@ export const foldHeaderLine = (line: string): ReadonlyArray<string> =>
  * console.log(O.isNone(rfc5322DateFromOutlookTimestamp("Feb 29, 2021 00:00:00 UTC"))) // true
  * ```
  *
- * @param value - Timestamp text taken from an `OutlookHeaders.txt` field.
- * @returns The RFC 5322 rendering when the timestamp is recognized and in range.
  * @category utilities
- * @since 0.0.0
  */
 export const rfc5322DateFromOutlookTimestamp = (value: string): O.Option<string> =>
   Str.match(outlookTimestampPattern)(Str.trim(value)).pipe(
@@ -227,7 +220,6 @@ const isStructuralHeader = (line: string) =>
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const stripMimeStructuralHeaders = (headerBlock: string): string => {
   const kept: Array<string> = []
@@ -260,7 +252,6 @@ export const stripMimeStructuralHeaders = (headerBlock: string): string => {
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const parseOutlookHeaders = (text: string): Record<string, string> => {
   const parsed: Record<string, string> = {}
@@ -309,7 +300,6 @@ export const parseOutlookHeaders = (text: string): Record<string, string> => {
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const synthesizeEmlHeaderBlock = (headers: Readonly<Record<string, string>>): string => {
   const lines: Array<string> = []
@@ -418,7 +408,6 @@ const bodySectionLines = (body: EmlBodyPart): ReadonlyArray<string> =>
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const assembleEml = (input: EmlAssemblyInput): string => {
   const body = O.getOrElse(input.body, () => emptyBody)

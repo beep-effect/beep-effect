@@ -55,7 +55,6 @@ const $I = $UsptoId.create("Uspto.service")
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export interface UsptoShape {
   /**
@@ -68,31 +67,26 @@ export interface UsptoShape {
    * followed, each only to an official ODP document host and each rebuilt, so `X-API-KEY` is sent only to
    * the configured API host and never forwarded by fetch.
    *
-   * @since 0.0.0
    */
   readonly downloadDocument: (downloadUrl: string) => Effect.Effect<Uint8Array, UsptoError>
   /**
    * Resolve official metadata for one application number.
    *
-   * @since 0.0.0
    */
   readonly getApplication: (applicationNumber: string) => Effect.Effect<UsptoApplicationMetadata, UsptoError>
   /**
    * Resolve parent and child continuity for one application number.
    *
-   * @since 0.0.0
    */
   readonly getContinuity: (applicationNumber: string) => Effect.Effect<UsptoContinuity, UsptoError>
   /**
    * List file-wrapper documents for one application number.
    *
-   * @since 0.0.0
    */
   readonly getDocuments: (applicationNumber: string) => Effect.Effect<ReadonlyArray<UsptoDocumentReference>, UsptoError>
   /**
    * Search applications with an Open Data Portal query expression.
    *
-   * @since 0.0.0
    */
   readonly searchApplications: (query: string) => Effect.Effect<ReadonlyArray<UsptoApplicationMetadata>, UsptoError>
 }
@@ -425,7 +419,6 @@ const makeService = (client: HttpClient.HttpClient, config: ResolvedUsptoConfig)
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export class Uspto extends Context.Service<Uspto, UsptoShape>()($I`Uspto`) {
   /**
@@ -442,7 +435,6 @@ export class Uspto extends Context.Service<Uspto, UsptoShape>()($I`Uspto`) {
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly makeLayer = (config: UsptoConfigInput): Layer.Layer<Uspto, never, HttpClient.HttpClient> =>
     Layer.effect(
@@ -466,7 +458,6 @@ export class Uspto extends Context.Service<Uspto, UsptoShape>()($I`Uspto`) {
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layer: Layer.Layer<Uspto, UsptoError> = Layer.effect(
     Uspto,

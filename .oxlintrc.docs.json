@@ -50,6 +50,9 @@
         "packages/foundation/modeling/text/src/**/*.{ts,tsx}",
         "packages/foundation/primitive/types/src/**/*.{ts,tsx}",
         "packages/foundation/ui-system/ui/src/**/*.{ts,tsx}",
+        "packages/drivers/anthropic/src/**/*.{ts,tsx}",
+        "packages/drivers/libpff/src/**/*.{ts,tsx}",
+        "packages/drivers/uspto/src/**/*.{ts,tsx}",
         "packages/shared/domain/src/**/*.{ts,tsx}"
       ],
       "rules": {
