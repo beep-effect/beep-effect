@@ -969,6 +969,25 @@ const sealPackage = Effect.fn("CoverageArtifacts.sealPackage")(function* (
 // decision: coverage-packages-sealed-four-wide
 const COVERAGE_SEAL_WIDTH = 4
 
+const modelInputs = Effect.fn("CoverageArtifacts.modelInputs")(function* (
+  repoRoot: string,
+  identity: CoverageProducerIdentity,
+  runs: ReadonlyArray<CoveragePackageArtifact | CoverageUnsealedRun>
+) {
+  if (!A.some(runs, (run) => A.isReadonlyArrayNonEmpty(run.modelResults))) return []
+  const git = yield* Git
+  return yield* Effect.forEach(
+    ["packages", "bun.lock", "vendor/alchemy"],
+    Effect.fnUntraced(function* (path) {
+      const objectId = yield* git
+        .revParse(repoRoot, `${identity.executionSha}:${path}`, { quiet: true })
+        .pipe(Effect.catch(() => configurationError(`cannot resolve model input ${path}.`)))
+      return { path, objectId }
+    }),
+    { concurrency: 1 }
+  )
+})
+
 const checkCheckout = Effect.fn("CoverageArtifacts.checkCheckout")(function* (
   repoRoot: string,
   identity: CoverageProducerIdentity
@@ -1013,6 +1032,7 @@ export const writeCoverageProducerArtifact = Effect.fn("CoverageArtifacts.writeP
     concurrency: COVERAGE_SEAL_WIDTH
   })
   const manifest = CoverageProducerManifest.make({
+    modelInputs: yield* modelInputs(repoRoot, options.identity, [...packages, ...options.unsealedRuns]),
     identity: options.identity,
     partitionId: options.partitionId,
     producerRuntimeVersion: runtimeVersion.value,
@@ -1218,10 +1238,15 @@ const loadManifest = Effect.fn("CoverageArtifacts.loadManifest")(function* (
       : A.join(sorted(A.map(disagreeing, packageInvocationKey)), ", ")
     return yield* configurationError(`package assignment differs for ${manifest.partitionId}: ${names}.`)
   }
-  yield* Effect.forEach([...manifest.packages, ...manifest.unsealedRuns], verifyRecordedResults, {
+  const runs = [...manifest.packages, ...manifest.unsealedRuns]
+  yield* Effect.forEach(runs, verifyRecordedResults, {
     concurrency: 1,
     discard: true
   })
+  const expectedInputs = yield* modelInputs(repoRoot, options.identity, runs)
+  if (!S.toEquivalence(CoverageProducerManifest.fields.modelInputs)(expectedInputs, manifest.modelInputs)) {
+    return yield* configurationError("model inputs differ from the tested checkout.")
+  }
   return manifest
 })
 

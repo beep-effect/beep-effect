@@ -109,6 +109,12 @@ export const ModelEvidence = S.Struct({
   modelNative: S.optionalKey(S.Json)
 })
 
+const ModelInput = S.Struct({ path: RelativePath, objectId: GitSha })
+const ModelInputs = S.Array(ModelInput).pipe(
+  S.withConstructorDefault(Effect.succeed<ReadonlyArray<typeof ModelInput.Type>>([])),
+  S.withDecodingDefaultTypeKey(Effect.succeed<ReadonlyArray<typeof ModelInput.Type>>([]))
+)
+
 const ModelResult = S.Struct({
   file: RelativePath,
   title: S.NonEmptyString,
@@ -377,6 +383,7 @@ export class CoveragePackageArtifact extends S.Opaque<CoveragePackageArtifact, {
 export class CoverageProducerManifest extends S.Opaque<CoverageProducerManifest, { readonly brand: unique symbol }>()(
   S.Struct({
     schemaVersion: S.tag("coverage-producer/v1"),
+    modelInputs: ModelInputs,
     identity: CoverageProducerIdentity,
     partitionId: S.NonEmptyString,
     rawFormat: S.tag("istanbul"),

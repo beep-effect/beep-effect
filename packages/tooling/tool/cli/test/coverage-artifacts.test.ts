@@ -129,6 +129,15 @@ const CoverageRepositoryTemplateLive = Layer.effect(
     yield* fs.writeFileString(path.join(packageRoot, "src/excluded.ts"), "export const excluded = 1;\n")
     const git = yield* StepExec.runCaptured({ command: "git", args: ["init", "--quiet"], cwd: root })
     expect(git.exitCode).toBe(0)
+    yield* fs.makeDirectory(path.join(root, "vendor/alchemy"), { recursive: true })
+    yield* fs.writeFileString(path.join(root, "vendor/alchemy/sources.json"), "{}")
+    yield* fs.writeFileString(path.join(root, "bun.lock"), "{}")
+    const staged = yield* StepExec.runCaptured({
+      command: "git",
+      args: ["add", "packages", "bun.lock", "vendor/alchemy"],
+      cwd: root
+    })
+    expect(staged.exitCode).toBe(0)
     const commit = yield* StepExec.runCaptured({
       command: "git",
       args: [
@@ -188,7 +197,12 @@ const fixture = Effect.fnUntraced(function* () {
       testRuntimeVersion: nativeTestVersion,
       shard: { index, total: 2 }
     })
-  const write = Effect.fnUntraced(function* (index: number, includeBarrel?: boolean, runAttempt = 1) {
+  const write = Effect.fnUntraced(function* (
+    index: number,
+    includeBarrel?: boolean,
+    runAttempt = 1,
+    unsealedRuns: ReadonlyArray<CoverageUnsealedRun> = []
+  ) {
     const coverage = {
       ...raw,
       s: R.map(raw.s, () => 1),
@@ -239,6 +253,7 @@ const fixture = Effect.fnUntraced(function* () {
         artifactRoot: `.beep/artifacts/shard-${index}`,
         identity: CoverageProducerIdentity.make({ ...identity, runAttempt }),
         partitionId: `unit-${index}`,
+        unsealedRuns,
         packages: [selection(index)]
       })
     )
@@ -2467,13 +2482,15 @@ it.layer(Layer.provideMerge(CoverageRepositoryTemplateLive, CoverageDiscoveryRep
       modelResults: CoverageUnsealedRun["modelResults"] = []
     ) {
       const f = yield* fixture()
-      yield* f.write(1)
-      yield* f.write(2)
-      for (const [offset, ran] of A.map(ranByShard, (ran, offset) => [offset, ran] as const)) {
-        const manifestPath = f.path.join(f.root, `.beep/artifacts/shard-${offset + 1}/manifest.json`)
-        const manifest = yield* f.fs.readFileString(manifestPath).pipe(Effect.flatMap(decodeManifest))
+      for (const offset of [0, 1]) {
+        const ran = ranByShard[offset]
+        if (ran === undefined) {
+          yield* f.write(offset + 1)
+          continue
+        }
         const selection = CoverageProducerPackage.make({
           packageName,
+          invocationId: packageName === "@beep/example" ? "unsealed" : "0",
           packagePath: "packages/law",
           expectedTestFiles: listedByShard[offset] ?? listed,
           testReportPath: "coverage/unit-results.json",
@@ -2481,12 +2498,9 @@ it.layer(Layer.provideMerge(CoverageRepositoryTemplateLive, CoverageDiscoveryRep
           testRuntimeVersion: "22.22.3",
           ...(total === "unsharded" ? {} : { shard: { index: offset + 1, total } })
         })
-        const updated = CoverageProducerManifest.make({
-          ...manifest,
-          unsealedRuns: [CoverageUnsealedRun.make({ selection, actualTestFiles: ran, modelResults })]
-        })
-        const encodedManifest = yield* encode(updated)
-        yield* f.fs.writeFileString(manifestPath, encodedManifest)
+        yield* f.write(offset + 1, false, 1, [
+          CoverageUnsealedRun.make({ selection, actualTestFiles: ran, modelResults })
+        ])
       }
       const exit = yield* Effect.exit(collectCoverageProducerArtifacts(f.root, f.options))
       return Exit.match(exit, { onSuccess: () => "complete", onFailure: Cause.pretty })
@@ -2568,6 +2582,31 @@ it.layer(Layer.provideMerge(CoverageRepositoryTemplateLive, CoverageDiscoveryRep
           expectedPartitions: [partition]
         })
         yield* collectCoverageProducerArtifacts(f.root, options)
+        const git = yield* Git
+        const missingInput = yield* collectCoverageProducerArtifacts(f.root, options).pipe(
+          Effect.provideService(
+            Git,
+            Git.makeTest({
+              revParse: (cwd, ref, options) => git.revParse(cwd, ref === "HEAD" ? ref : "HEAD:missing-input", options)
+            })
+          ),
+          Effect.flip
+        )
+        expect(missingInput.message).toContain("cannot resolve model input packages")
+        expect(A.map(manifest.modelInputs, (input) => input.path)).toEqual(["packages", "bun.lock", "vendor/alchemy"])
+        for (const modelInputs of [
+          [],
+          ...A.map(manifest.modelInputs, (changed) =>
+            A.map(manifest.modelInputs, (input) =>
+              input.path === changed.path ? { ...input, objectId: identity.executionSha } : input
+            )
+          )
+        ]) {
+          const altered = yield* encode({ ...manifest, modelInputs })
+          yield* f.fs.writeFileString(manifestPath, altered)
+          const stale = yield* Effect.flip(collectCoverageProducerArtifacts(f.root, options))
+          expect(stale.message).toContain("model inputs differ")
+        }
         const removed = yield* encode({
           ...manifest,
           packages: A.map(manifest.packages, (entry) => ({ ...entry, modelResults: [] }))
