@@ -267,6 +267,32 @@ const exportBytes = Effect.fn("ReviewHost.exportBytes")(function* (
   return Bytes.concat([bytes, new TextEncoder().encode(Line.frame(suffix))])
 })
 
+type ExportInput = {
+  readonly source: unknown
+  readonly bytes: Uint8Array
+}
+
+const exportJournal = Effect.fn("ReviewHost.exportJournal")(function* (input: ExportInput, mode: "Read" | "Seal") {
+  const bytes = new Uint8Array(input.bytes)
+  const sql = (yield* SqlClient.SqlClient).withoutTransforms()
+  yield* outside(sql)
+  return yield* Effect.scoped(
+    Effect.gen(function* () {
+      const model = yield* Layer.build(Layer.fresh(ReviewMemory))
+      return yield* sql.withTransaction(
+        Effect.gen(function* () {
+          const { head, events } = yield* Effect.provide(restore(sql, { source: input.source, bytes }, mode), model)
+          const [row] = yield* sql`SELECT sealed FROM review_writer WHERE id=1`
+          if (mode === "Read" && row?.sealed === 0) return O.none()
+          if (row?.sealed !== 1) return yield* damaged()
+          const output = yield* exportBytes(bytes, events)
+          return O.some({ position: head.position, bytes: output })
+        })
+      )
+    })
+  )
+})
+
 /** Recover the verified rollback bytes and last accepted position without changing ownership.
  *
  * **Details**
@@ -286,29 +312,7 @@ const exportBytes = Effect.fn("ReviewHost.exportBytes")(function* (
  *
  * @category migration
  */
-export const readSealedVerdictExport = Effect.fn("ReviewHost.readSealedVerdictExport")(function* (input: {
-  readonly source: unknown
-  readonly bytes: Uint8Array
-}) {
-  const bytes = new Uint8Array(input.bytes)
-  const sql = (yield* SqlClient.SqlClient).withoutTransforms()
-  yield* outside(sql)
-  return yield* Effect.scoped(
-    Effect.gen(function* () {
-      const model = yield* Layer.build(Layer.fresh(ReviewMemory))
-      return yield* sql.withTransaction(
-        Effect.gen(function* () {
-          const { head, events } = yield* Effect.provide(restore(sql, { source: input.source, bytes }, "Read"), model)
-          const [row] = yield* sql`SELECT sealed FROM review_writer WHERE id=1`
-          if (row?.sealed === 0) return O.none()
-          if (row?.sealed !== 1) return yield* damaged()
-          const output = yield* exportBytes(bytes, events)
-          return O.some({ position: head.position, bytes: output })
-        })
-      )
-    })
-  )
-})
+export const readSealedVerdictExport = (input: ExportInput) => exportJournal(input, "Read")
 
 /** Seal the journal and return the frozen prefix followed by every accepted write in commit order.
  *
@@ -327,24 +331,10 @@ export const readSealedVerdictExport = Effect.fn("ReviewHost.readSealedVerdictEx
  *
  * @category migration
  */
-export const sealVerdictJournal = Effect.fn("ReviewHost.sealVerdictJournal")(function* (input: {
-  readonly source: unknown
-  readonly bytes: Uint8Array
-}) {
-  const bytes = new Uint8Array(input.bytes)
-  const sql = (yield* SqlClient.SqlClient).withoutTransforms()
-  yield* outside(sql)
-  return yield* Effect.scoped(
-    Effect.gen(function* () {
-      const model = yield* Layer.build(Layer.fresh(ReviewMemory))
-      return yield* sql.withTransaction(
-        Effect.gen(function* () {
-          const { events } = yield* Effect.provide(restore(sql, { source: input.source, bytes }, "Seal"), model)
-          return yield* exportBytes(bytes, events)
-        })
-      )
-    })
-  )
+export const sealVerdictJournal = Effect.fn("ReviewHost.sealVerdictJournal")(function* (input: ExportInput) {
+  const sealed = yield* exportJournal(input, "Seal")
+  if (O.isNone(sealed)) return yield* damaged()
+  return sealed.value.bytes
 })
 
 /** Rebuild the committed log in a fresh model without acquiring the writer.
