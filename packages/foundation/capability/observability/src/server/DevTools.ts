@@ -16,8 +16,9 @@ import * as DevToolsClient from "effect/devtools/DevToolsClient"
 import type * as DevToolsSchema from "effect/devtools/DevToolsSchema"
 import * as Socket from "effect/socket/Socket"
 
-import { $ObservabilityId } from "@beep/identity/packages"
 import { Fn } from "@beep/schema"
+
+import { $ObservabilityId } from "../internal/ObservabilityId.ts"
 
 const $I = $ObservabilityId.create("server/DevTools")
 

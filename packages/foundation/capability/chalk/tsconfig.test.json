@@ -11,7 +11,12 @@
     "outDir": "dist-test",
     "rootDir": ".",
     "sourceMap": false,
-    "types": ["node"]
+    "types": ["node"],
+    "paths": {
+      "@beep/chalk/internal/ChalkRuntime": ["./src/internal/ChalkRuntime.ts"],
+      "@beep/chalk/internal/ChalkSchema": ["./src/internal/ChalkSchema.ts"],
+      "@beep/chalk/internal/SupportsColor": ["./src/internal/SupportsColor.ts"]
+    }
   },
   "references": [
     {

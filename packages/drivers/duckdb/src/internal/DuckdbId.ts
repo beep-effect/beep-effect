@@ -13,9 +13,9 @@ import { $BeepId } from "@beep/identity/Root"
  * **Example** (Identify DuckDb)
  *
  * ```ts
- * import { $BeepId } from "@beep/identity/Root"
+ * import { $DuckdbId } from "./DuckdbId.ts"
  *
- * const id = $BeepId.create("duckdb").create("DuckDb.service")
+ * const id = $DuckdbId.create("DuckDb.service")
  * console.log(id.make("DuckDb"))
  * // "@beep/duckdb/DuckDb.service/DuckDb"
  * ```

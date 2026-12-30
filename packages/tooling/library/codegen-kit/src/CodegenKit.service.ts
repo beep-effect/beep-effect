@@ -15,11 +15,11 @@ import * as N from "effect/Number"
 import type * as Path from "effect/Path"
 import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
 
-import { $CodegenKitId } from "@beep/identity/packages"
 import { A, Str } from "@beep/utils"
 
 import { CodegenDriftError, CodegenReadError } from "./CodegenKit.errors.ts"
 import { DriftReport, GeneratedModule } from "./CodegenKit.models.ts"
+import { $CodegenKitId } from "./internal/CodegenKitId.ts"
 import { makeFormatter } from "./internal/format.ts"
 
 const readError = (message: string, cause: unknown): CodegenReadError => CodegenReadError.make({ message, cause })

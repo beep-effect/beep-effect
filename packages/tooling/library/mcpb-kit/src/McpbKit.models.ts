@@ -8,8 +8,9 @@
 import * as Effect from "effect/Effect"
 import * as S from "effect/Schema"
 
-import { $McpbKitId } from "@beep/identity/packages"
 import { LiteralKit, Sha256Hex } from "@beep/schema"
+
+import { $McpbKitId } from "./internal/McpbKitId.ts"
 
 const $I = $McpbKitId.create("McpbKit.models")
 

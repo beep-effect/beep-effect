@@ -264,3 +264,11 @@ package build. The old publish map expected `dist/Config.js`. TypeScript
 emits `dist/src/Config.d.ts` because the stack also has root entry points.
 Test the publish map with an isolated consumer of the actual declarations.
 A fixture that invents the files named by the map misses this mismatch.
+## Coverage can drift while package tests stay green
+
+At `af0154a773f`, package-local `bun run coverage` passed but Chalk branch
+coverage was 80.88% against 82.71%. Runtime Env function coverage was 99.43%
+against 99.44% and statement coverage was 99.71% against 99.72%. Compare
+the four summary percentages with the committed ledger before opening a
+migration PR. Exercising grayscale hex conversion and both public call forms
+of `ColorLevel.fromEnv` brought those metrics above their floors.
