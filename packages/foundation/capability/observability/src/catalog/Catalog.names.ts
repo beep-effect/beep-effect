@@ -13,7 +13,7 @@
 
 import * as S from "effect/Schema"
 
-import { $ObservabilityId } from "@beep/identity/packages"
+import { $ObservabilityId } from "../internal/ObservabilityId.ts"
 
 const $I = $ObservabilityId.create("catalog/Catalog.names")
 

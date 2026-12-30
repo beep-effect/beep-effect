@@ -16,11 +16,11 @@ import * as O from "effect/Option"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $XdgId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
 import { HostProcessPlatform } from "@beep/utils/HostProcess"
 
 import { AbsolutePath, isAbsolutePosix, isAbsoluteWin32 } from "./Absolute.ts"
+import { $XdgId } from "./internal/XdgId.ts"
 
 const $I = $XdgId.create("Xdg")
 

@@ -28,7 +28,7 @@ const isNonEmpty = (value: string | undefined): value is string => value !== und
  * **Example** (Remove empty and absent environment values)
  *
  * ```ts
- * import { normalizeEnv } from "@beep/runtime-env/internal/envRecord";
+ * import { normalizeEnv } from "./envRecord.ts";
  * import * as R from "effect/Record";
  *
  * const env = normalizeEnv({ KEEP: "yes", EMPTY: "", MISSING: undefined });
@@ -52,7 +52,7 @@ export const normalizeEnv = (record: Env): Env =>
  * **Example** (Construct a fixed-key environment read)
  *
  * ```ts
- * import { readEnv } from "@beep/runtime-env/internal/envRecord";
+ * import { readEnv } from "./envRecord.ts";
  * import * as Effect from "effect/Effect";
  *
  * const program = readEnv(["CI", "FORCE_COLOR"]);
@@ -88,7 +88,7 @@ export const readEnv = (keys: ReadonlyArray<string>): Effect.Effect<Env> =>
  * **Example** (Tell a record from a provider)
  *
  * ```ts
- * import { isConfigProvider } from "@beep/runtime-env/internal/envRecord";
+ * import { isConfigProvider } from "./envRecord.ts";
  * import * as ConfigProvider from "effect/ConfigProvider";
  *
  * console.log(isConfigProvider({ CI: "1" })) // false

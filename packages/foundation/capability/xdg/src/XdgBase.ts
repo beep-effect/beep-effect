@@ -13,10 +13,10 @@ import { constant, flow, pipe } from "effect/Function"
 import * as O from "effect/Option"
 import * as Str from "effect/String"
 
-import { $XdgId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
 
 import { AbsolutePosixPath, isAbsolutePosix } from "./Absolute.ts"
+import { $XdgId } from "./internal/XdgId.ts"
 
 const $I = $XdgId.create("XdgBase")
 
