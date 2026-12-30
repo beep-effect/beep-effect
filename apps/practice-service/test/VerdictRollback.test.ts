@@ -241,11 +241,17 @@ it.layer(Layer.mergeAll(NodeServices.layer, Reactivity.layer, Digest.layerWebCry
       const fs = yield* FileSystem.FileSystem
       const path = yield* Path.Path
       const dir = yield* fs.makeTempDirectoryScoped()
-      const output = yield* exportHistory.pipe(journal(path.join(dir, "synthetic.sqlite")), Effect.scoped)
+      const sealed = path.join(dir, "synthetic.sqlite")
+      const output = yield* exportHistory.pipe(journal(sealed), Effect.scoped)
       expect(output.slice(0, original.length)).toEqual(original)
       const file = path.join(dir, "verdicts.jsonl")
       yield* fs.writeFile(file, output)
       const expected = yield* Effect.scoped(appendLegacy(dir))
+      const input = yield* snapshot(original)
+      const restart = yield* openVerdictWriter(input).pipe(Effect.flip, journal(sealed), Effect.scoped)
+      expect(restart).toMatchObject({ _tag: "VerdictWriterError", reason: "Fenced" })
+      const retry = yield* sealVerdictJournal(input).pipe(journal(sealed), Effect.scoped)
+      expect(retry).toEqual(output)
       const saved = yield* Effect.scoped(readLegacy(dir, expected))
       const bytes = yield* Effect.map(fs.readFile(file), (data) => new Uint8Array(data))
       expect(bytes.slice(0, output.length)).toEqual(output)
