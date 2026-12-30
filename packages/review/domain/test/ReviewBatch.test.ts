@@ -155,10 +155,23 @@ it.layer(NodeServices.layer)("ReviewBatch exploration", (it) => {
   )
   it.effect(
     "reaches all outcomes except revision exhaustion from an empty sitting in three commands",
-    () =>
+    ({ task }) =>
       Effect.gen(function* () {
         const source = new URL("../src/ReviewBatch/ReviewBatch.aggregate.ts", import.meta.url)
-        const report = yield* Explore.check(ReviewBatch, { source, depth: 3, budget: 1000 })
+        const bounds = { depth: 3, budget: 1000 }
+        const report = yield* Explore.check(ReviewBatch, { source, ...bounds })
+        expect(report.sequences).toBeGreaterThan(0)
+        expect(report.truncated).toBe(false)
+        Object.assign(task.meta, {
+          modelSearch: {
+            model: report.aggregate,
+            engine: "Explore.check",
+            ...bounds,
+            complete: report.complete,
+            sequences: report.sequences,
+            states: report.states
+          }
+        })
         expect(report.complete).toBe(3)
         expect(report.outcomes).toHaveLength(7)
         for (const outcome of report.outcomes)

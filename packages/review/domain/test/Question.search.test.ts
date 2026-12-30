@@ -53,26 +53,35 @@ const explore = (before: typeof State.Type, commands: ReadonlyArray<AnswerQuesti
   return paths
 }
 
-it.effect("checks every choice at both timestamps in three-step histories, including ties and late arrivals", () =>
-  Effect.gen(function* () {
-    const resurfaceOn = yield* S.decodeEffect(LocalDateFromString)("2028-02-29")
-    for (const size of [2, 3, 4, 5]) {
-      const options = A.take(available, size)
-      const question = { itemId, options }
-      const answers = [
-        ...A.map(options, decision),
-        RecordAnswer.cases.withdrawn.make({ itemId }),
-        RecordAnswer.cases["pending-on-client"].make({ itemId, resurfaceOn }),
-        RecordAnswer.cases["keep-reminding"].make({ itemId }),
-        decision("absent"),
-        RecordAnswer.cases.withdrawn.make({ itemId: "other" })
-      ]
-      const commands = A.flatMap(answers, (answer) =>
-        A.map([0, 1], (recordedAt) => AnswerQuestion.Command.make({ question, answer, recordedAt }))
-      )
-      expect(explore(initial, commands, 3)).toBe((2 * (size + 5)) ** 3)
-    }
-  })
+it.effect(
+  "checks every choice at both timestamps in three-step histories, including ties and late arrivals",
+  ({ task }) =>
+    Effect.gen(function* () {
+      const resurfaceOn = yield* S.decodeEffect(LocalDateFromString)("2028-02-29")
+      const sizes = [2, 3, 4, 5]
+      const depth = 3
+      let histories = 0
+      for (const size of sizes) {
+        const options = A.take(available, size)
+        const question = { itemId, options }
+        const answers = [
+          ...A.map(options, decision),
+          RecordAnswer.cases.withdrawn.make({ itemId }),
+          RecordAnswer.cases["pending-on-client"].make({ itemId, resurfaceOn }),
+          RecordAnswer.cases["keep-reminding"].make({ itemId }),
+          decision("absent"),
+          RecordAnswer.cases.withdrawn.make({ itemId: "other" })
+        ]
+        const commands = A.flatMap(answers, (answer) =>
+          A.map([0, 1], (recordedAt) => AnswerQuestion.Command.make({ question, answer, recordedAt }))
+        )
+        const paths = explore(initial, commands, depth)
+        expect(paths).toBe((2 * (size + 5)) ** 3)
+        histories += paths
+      }
+      expect(histories).toBe(20672)
+      Object.assign(task.meta, { modelSearch: { model: "Question", engine: "enumeration", sizes, depth, histories } })
+    })
 )
 
 it.layer(NodeServices.layer)("Question safety", (it) => {
