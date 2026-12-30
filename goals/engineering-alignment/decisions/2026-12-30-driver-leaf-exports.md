@@ -30,3 +30,16 @@ new module. Resolve the root and all library paths from an outside caller.
 Expect ERR_PACKAGE_PATH_NOT_EXPORTED for every internal module, the
 outbox executable and the hypothetical module. The fixtures resolved 126
 public requests and rejected 64 others. This checks resolution only.
+
+Run the same requests from a consumer outside the drivers using the root
+TypeScript paths with bundler resolution and the alias expressions from
+`vitest.shared.ts`. Each resolved the expected 63 source paths and rejected
+32 requests. Run `bun run beep tsconfig-sync --check` to reproduce the
+configuration drift check.
+
+For the same ten packages, load every top-level library module except the
+index and executable. Record the package slug, filename, export name and
+`fields._tag.ast.literal` for each export with a literal tag, separated by
+single spaces. Sort by byte order before comparing, since directory order
+can change. All 28 rows, including 15 error tags, matched the base. Their
+SHA-256 was `d84d42abdb4c3e3a2dadc477e3c8f0154cb536f722e0e6a44ab06ef0d8ff7a73`.
