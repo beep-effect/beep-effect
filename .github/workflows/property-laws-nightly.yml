@@ -76,8 +76,34 @@ jobs:
               status=1
             fi
           done
-          bun run beep quality nightly-models > "$reports/verified.json"
-          test "$status" = 0
+          if ! bun run beep quality nightly-models > "$reports/verified.json"; then
+            echo "Report verification failed" > "$evidence/verification-failed.txt"
+            status=1
+          fi
+          if (( status != 0 )); then
+            diagnostics="$evidence/unverified"
+            mkdir "$diagnostics"
+            for slice in intake matters review; do
+              report="$reports/$slice.json"
+              if [[ ! -s "$report" ]]; then
+                echo "Missing or empty report" > "$diagnostics/$slice.txt"
+              elif ! jq -e '{
+                success,
+                testResults: [.testResults[] | {
+                  file: (.name | split("/") | last),
+                  status,
+                  assertions: [.assertionResults[] | {
+                    title, status,
+                    meta: (.meta | {modelProof, modelSearch, modelNative, modelCounterexample})
+                  }]
+                }]
+              }' "$report" > "$diagnostics/$slice.json"; then
+                rm -f "$diagnostics/$slice.json"
+                echo "Unreadable report" > "$diagnostics/$slice.txt"
+              fi
+            done
+            exit 1
+          fi
           mv "$reports/verified.json" "$evidence/results.json"
 
       - name: Preserve model verification evidence
