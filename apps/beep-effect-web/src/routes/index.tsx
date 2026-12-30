@@ -6,6 +6,8 @@
  */
 import { createFileRoute } from "@tanstack/react-router"
 
+import { Home } from "../screens/Home.screen.tsx"
+
 /**
  * File route for `/`.
  *
@@ -23,27 +25,3 @@ import { createFileRoute } from "@tanstack/react-router"
 export const Route = createFileRoute("/")({
   component: Home
 })
-
-/**
- * Renders the starter page.
- *
- * **Example** (Render the home page)
- *
- * ```ts
- * import { Home } from "@/routes/index"
- *
- * const page = Home()
- * console.log(page.type) // "main"
- * ```
- *
- * @category components
- * @since 0.0.0
- */
-export function Home() {
-  return (
-    <main>
-      <h1>beep-effect</h1>
-      <p>Served from a Cloudflare Worker, deployed with Alchemy.</p>
-    </main>
-  )
-}
