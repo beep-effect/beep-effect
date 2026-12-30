@@ -13,9 +13,9 @@ import { $BeepId } from "@beep/identity/Root"
  * **Example** (Identify GateName)
  *
  * ```ts
- * import { $BeepId } from "@beep/identity/Root"
+ * import { $RepoGateRecordId } from "./RepoGateRecordId.ts"
  *
- * const id = $BeepId.create("repo-gate-record").create("GatePaths")
+ * const id = $RepoGateRecordId.create("GatePaths")
  * console.log(id.make("GateName"))
  * // "@beep/repo-gate-record/GatePaths/GateName"
  * ```

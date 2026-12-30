@@ -9,6 +9,9 @@ the identity root to avoid loading the workspace registry. Name each public
 module explicitly so adding a file cannot expand the public API. Keep the
 test service on its existing key by giving the gate run test project a
 single alias for its own identity module.
+The in-memory history backend alone constructs StoredObservation. Keep its
+schema and identifier there and drop the unused module export. Examples
+import each private composer relative to its own module.
 
 ## Evidence
 

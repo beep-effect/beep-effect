@@ -13,9 +13,9 @@ import { $BeepId } from "@beep/identity/Root"
  * **Example** (Identify AudienceFlagConflict)
  *
  * ```ts
- * import { $BeepId } from "@beep/identity/Root"
+ * import { $RepoGateRunId } from "./RepoGateRunId.ts"
  *
- * const id = $BeepId.create("repo-gate-run").create("GateAudience")
+ * const id = $RepoGateRunId.create("GateAudience")
  * console.log(id.make("AudienceFlagConflict"))
  * // "@beep/repo-gate-run/GateAudience/AudienceFlagConflict"
  * ```

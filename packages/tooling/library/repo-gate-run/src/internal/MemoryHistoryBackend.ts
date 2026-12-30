@@ -41,12 +41,7 @@ import { $RepoGateRunId } from "./RepoGateRunId.ts"
 
 const $I = $RepoGateRunId.create("internal/MemoryHistoryBackend")
 
-/**
- * One stored observation with its series coordinates.
- *
- * @category models
- */
-export class StoredObservation extends S.Opaque<StoredObservation, { readonly brand: unique symbol }>()(
+class StoredObservation extends S.Opaque<StoredObservation, { readonly brand: unique symbol }>()(
   S.Struct({
     gate: Text,
     subject: Text,
