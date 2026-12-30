@@ -100,6 +100,51 @@ SSM housekeeper (daily): delete token parameters older than N days
 runner-binaries syncer (daily): mirror the latest actions/runner tarball into S3
 ```
 
+### Capacity and retries
+
+Scale-up reads the pool's token path in Parameter Store before listing EC2
+instances. It counts each visible runner once by instance ID, then adds unconsumed tokens
+at most 15 minutes old for instances missing from that list. A failed read
+returns the group's messages for retry without launching anything. If EC2
+visibility lags behind boot and token consumption, the count can still fall
+short. The pool cap alone cannot guarantee a hard limit across invocations.
+
+The build queue retains jobs for one day. Its one-minute visibility timeout
+matches the scale-up function timeout. Each redelivery increases the receive
+count even for jobs waiting at the cap, so automatic redrive is disabled.
+Deterministic configuration failures go directly to the dead-letter queue.
+Malformed messages are acknowledged and logged by ID without their bodies.
+A failed configuration must release
+its token or the failed runner can occupy a slot for the rest of the window.
+
+After a lost response, a conflict can confirm a successful create only for
+the instance-specific JIT configuration or token. GitHub rate limits can
+arrive as HTTP 403 and AWS throttling as HTTP 400. Check the provider error
+before interpreting the status. Logs mask token values and bound the length
+of provider messages.
+
+### Fleet permissions and memory
+
+Keep the configured permissions boundary on every fleet role. Runner token
+decryption is restricted to Parameter Store in the stage account and region
+and to the pool's token path through the KMS encryption context. The mirror
+needs `s3:AbortMultipartUpload` in addition to `s3:PutObject` to clean up
+parts after failed uploads.
+
+The SSM housekeeper and termination watcher each use 256 MB. With the
+128 MB default, their observed peaks were 120 MB and 126 MB respectively
+on 2026-11-20. Housekeeper work grows with the token count.
+
+### Runner shutdown
+
+The bootstrap script installs its exit handler before running post-install
+commands. It collects their EXIT traps and ignores nonzero return codes
+when running them during cleanup. The handler requests EC2 termination on
+every exit for ephemeral runners and only on failure for persistent runners.
+During fleet deletion, the sweep retries a busy runner's deregistration
+(HTTP 422) up to eight times at 15-second intervals. The resources the sweep
+reads must remain available until it completes.
+
 ### Composite resource graph
 
 `RunnerFleet` declares one fleet under `Namespace.push(...)`, all shipped Alchemy primitives

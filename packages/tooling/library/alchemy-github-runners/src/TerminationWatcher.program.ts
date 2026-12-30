@@ -240,7 +240,7 @@ export const handleDeregisterRetry = Effect.fn("TerminationWatcher.handleRetry")
   readonly message: DeregisterRetryMessage
 }) {
   const { message } = input
-  // The retry re-reads the instance: only one of this fleet's pools may be deregistered, whatever the message says.
+  // hazard: trusting the retry message alone can deregister another fleet's runner.
   const ec2 = yield* Ec2Fleet
   const instances = yield* ec2.describeInstances([message.instanceId])
   const owned = A.some(instances, (instance) =>

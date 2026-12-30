@@ -64,7 +64,6 @@ export const defaultScaleErrors: ReadonlyArray<string> = [
   "MaxSpotFleetRequestCountExceeded",
   "InsufficientInstanceCapacity",
   "InsufficientCapacityOnHost",
-  // The account's vCPU quota for the instance family, beyond upstream's list.
   "VcpuLimitExceeded"
 ]
 

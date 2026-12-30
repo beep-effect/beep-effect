@@ -55,7 +55,6 @@ const PATHS_WITH_OLD_COMMENTS = [
   "packages/law-practice/domain/**",
   "packages/tooling/infra/ci-runners/**",
   "packages/tooling/library/alchemy-aws-extras/**",
-  "packages/tooling/library/alchemy-github-runners/**",
   "packages/tooling/library/mcpb-kit/**",
   "packages/tooling/library/repo-cli-kit/**",
   "packages/tooling/library/repo-utils/**",

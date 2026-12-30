@@ -122,8 +122,6 @@ const imds = [
  * @since 0.0.0
  */
 export const renderRunnerUserData = (input: RunnerUserDataInput): string => {
-  // Scale-up writes a JIT config only for ephemeral pools (upstream start-runner.sh agrees);
-  // any other pool gets config.sh arguments.
   const runCommand =
     input.ephemeral && input.jitConfig
       ? 'sudo -u "$run_as" -- ./run.sh --jitconfig "$config"'
@@ -163,10 +161,7 @@ export const renderRunnerUserData = (input: RunnerUserDataInput): string => {
       "tar xzf actions-runner.tar.gz && rm -f actions-runner.tar.gz",
       'if [ "$os_family" = apt ]; then ./bin/installdependencies.sh; else install_with_retry libicu; fi',
       'chown -R "$run_as":"$run_as" /opt/actions-runner /opt/hostedtoolcache',
-      // The EXIT trap is installed before the post-install runs, so a post-install failure under `bash -e` still terminates the
-      // instance. The post-install runs in this shell, so an EXIT trap it sets would replace this one: while it runs, `trap`
-      // is shadowed to queue EXIT handlers in an array, which cleanup runs first, each on its own so one failing
-      // handler never skips the next, and the shadow is removed afterwards.
+      // hazard: a post-install EXIT trap must not replace the instance termination handler.
       "hook_exit_traps=()",
       "cleanup() {",
       "  status=$?",

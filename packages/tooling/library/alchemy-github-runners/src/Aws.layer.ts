@@ -65,8 +65,6 @@ const retryableTags = [
   "TooManyUpdates"
 ]
 
-// SSM answers these with HTTP 400 and a resend of the same request fails the same way, though distilled files
-// `ParameterMaxVersionLimitExceeded` under its throttling category.
 const clientTags = ["ParameterMaxVersionLimitExceeded"]
 
 const clientCategories: ReadonlyArray<(error: unknown) => boolean> = [
@@ -87,7 +85,6 @@ type SdkFailure = {
   readonly code?: unknown
 }
 
-// The SDK's unknown-error class carries the HTTP status; its declared error classes carry a category instead.
 const statusOf = (error: SdkFailure): O.Option<number> =>
   P.hasProperty(error, "status") && P.isNumber(error.status) && Number.isInteger(error.status)
     ? O.some(error.status)
@@ -98,11 +95,9 @@ const isClientStatus = (status: number) => status >= 400 && status < 500 && stat
 
 const isThrottlingCode = S.is(AwsThrottlingCode)
 
-// The wire code of the SDK's unknown-error class, else the declared class's tag.
 const codeOf = (error: SdkFailure): string =>
   P.hasProperty(error, "code") && P.isString(error.code) ? error.code : error._tag
 
-// AWS throttles with HTTP 400, so a throttling code, tag or category is read before any status rule.
 const isThrottled = (error: SdkFailure): boolean =>
   isThrottlingCode(error._tag) || isThrottlingCode(codeOf(error)) || Category.isThrottling(error)
 
@@ -517,7 +512,6 @@ const joinBytes = ({ chunks, size }: PendingBytes): Uint8Array => {
   return out
 }
 
-// Regroups download chunks into parts of exactly `partSize` bytes; the remainder waits for more.
 const splitParts =
   (partSize: number) =>
   (pending: PendingBytes, chunk: Uint8Array): readonly [PendingBytes, ReadonlyArray<Uint8Array>] => {
