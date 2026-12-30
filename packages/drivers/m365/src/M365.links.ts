@@ -44,7 +44,6 @@ const $I = $M365Id.create("M365.links")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const OutlookItemRef = S.Union([
   S.TaggedStruct("message", {
@@ -72,7 +71,6 @@ export const OutlookItemRef = S.Union([
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type OutlookItemRef = typeof OutlookItemRef.Type
 
@@ -190,7 +188,6 @@ const decodeInput = (input: string): Effect.Effect<OutlookItemRef, SchemaIssue.I
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const OutlookItemRefFromInput = S.String.pipe(
   S.decodeTo(OutlookItemRef, {
@@ -213,6 +210,5 @@ export const OutlookItemRefFromInput = S.String.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type OutlookItemRefFromInput = typeof OutlookItemRefFromInput.Type

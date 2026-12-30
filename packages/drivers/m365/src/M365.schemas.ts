@@ -45,7 +45,6 @@ const GraphNonNegativeInt = S.Int.check(S.isGreaterThanOrEqualTo(0)).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class GraphUniqueTextBody extends S.Opaque<GraphUniqueTextBody, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -66,7 +65,6 @@ export class GraphUniqueTextBody extends S.Opaque<GraphUniqueTextBody, { readonl
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class GraphRequiredAddress extends S.Opaque<GraphRequiredAddress, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -95,7 +93,6 @@ export class GraphRequiredAddress extends S.Opaque<GraphRequiredAddress, { reado
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class GraphMessageAuthoredText extends S.Opaque<GraphMessageAuthoredText, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -124,7 +121,6 @@ export class GraphMessageAuthoredText extends S.Opaque<GraphMessageAuthoredText,
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class GraphEmailAddress extends S.Opaque<GraphEmailAddress, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -143,7 +139,6 @@ export class GraphEmailAddress extends S.Opaque<GraphEmailAddress, { readonly br
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class GraphRecipient extends S.Opaque<GraphRecipient, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -163,7 +158,6 @@ export class GraphRecipient extends S.Opaque<GraphRecipient, { readonly brand: u
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class GraphItemBody extends S.Opaque<GraphItemBody, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -182,7 +176,6 @@ export class GraphItemBody extends S.Opaque<GraphItemBody, { readonly brand: uni
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class GraphDateTimeTimeZone extends S.Opaque<GraphDateTimeTimeZone, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -201,7 +194,6 @@ export class GraphDateTimeTimeZone extends S.Opaque<GraphDateTimeTimeZone, { rea
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class GraphLocation extends S.Opaque<GraphLocation, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -228,7 +220,6 @@ export class GraphLocation extends S.Opaque<GraphLocation, { readonly brand: uni
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const GraphCollection = <Item extends S.Top>(item: Item) =>
   S.Struct({
@@ -253,7 +244,6 @@ export const GraphCollection = <Item extends S.Top>(item: Item) =>
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class GraphExtendedProperty extends S.Opaque<GraphExtendedProperty, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -274,7 +264,6 @@ export class GraphExtendedProperty extends S.Opaque<GraphExtendedProperty, { rea
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const GraphBodyContentType = LiteralKit(["text", "html"]).pipe(
   $I.annoteSchema("GraphBodyContentType", { description: "Graph item body content type." })
@@ -291,7 +280,6 @@ export const GraphBodyContentType = LiteralKit(["text", "html"]).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type GraphBodyContentType = typeof GraphBodyContentType.Type
 
@@ -305,7 +293,6 @@ export type GraphBodyContentType = typeof GraphBodyContentType.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const GraphEventShowAs = LiteralKit(["free", "tentative", "busy", "oof", "workingElsewhere", "unknown"]).pipe(
   $I.annoteSchema("GraphEventShowAs", { description: "Outlook event free/busy status." })
@@ -322,7 +309,6 @@ export const GraphEventShowAs = LiteralKit(["free", "tentative", "busy", "oof", 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type GraphEventShowAs = typeof GraphEventShowAs.Type
 
@@ -336,7 +322,6 @@ export type GraphEventShowAs = typeof GraphEventShowAs.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const GraphCategoryColor = LiteralKit([
   "none",
@@ -378,7 +363,6 @@ export const GraphCategoryColor = LiteralKit([
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type GraphCategoryColor = typeof GraphCategoryColor.Type
 
@@ -395,7 +379,6 @@ export type GraphCategoryColor = typeof GraphCategoryColor.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class GraphOutlookCategory extends S.Opaque<GraphOutlookCategory, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -418,7 +401,6 @@ export class GraphOutlookCategory extends S.Opaque<GraphOutlookCategory, { reado
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class GraphAttachment extends S.Opaque<GraphAttachment, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -443,7 +425,6 @@ export class GraphAttachment extends S.Opaque<GraphAttachment, { readonly brand:
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class GraphMailFolder extends S.Opaque<GraphMailFolder, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -470,7 +451,6 @@ export class GraphMailFolder extends S.Opaque<GraphMailFolder, { readonly brand:
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class GraphMessage extends S.Opaque<GraphMessage, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -518,7 +498,6 @@ export class GraphMessage extends S.Opaque<GraphMessage, { readonly brand: uniqu
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class GraphEventAttendee extends S.Opaque<GraphEventAttendee, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -540,7 +519,6 @@ export class GraphEventAttendee extends S.Opaque<GraphEventAttendee, { readonly 
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class GraphEvent extends S.Opaque<GraphEvent, { readonly brand: unique symbol }>()(
   S.Struct({

@@ -90,7 +90,6 @@ const HubSpotUpsertStatus = S.NonEmptyString.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class HubSpotFormField extends S.Opaque<HubSpotFormField, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -122,7 +121,6 @@ export class HubSpotFormField extends S.Opaque<HubSpotFormField, { readonly bran
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class HubSpotFormContext extends S.Opaque<HubSpotFormContext, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -157,7 +155,6 @@ export class HubSpotFormContext extends S.Opaque<HubSpotFormContext, { readonly 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class HubSpotSubmitFormRequest extends S.Opaque<HubSpotSubmitFormRequest, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -196,7 +193,6 @@ export class HubSpotSubmitFormRequest extends S.Opaque<HubSpotSubmitFormRequest,
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class HubSpotSubmitFormResponse extends S.Opaque<HubSpotSubmitFormResponse, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -232,7 +228,6 @@ export class HubSpotSubmitFormResponse extends S.Opaque<HubSpotSubmitFormRespons
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class HubSpotUpsertContactRequest extends S.Opaque<
   HubSpotUpsertContactRequest,
@@ -271,7 +266,6 @@ export class HubSpotUpsertContactRequest extends S.Opaque<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class HubSpotUpsertContactResult extends S.Opaque<
   HubSpotUpsertContactResult,
@@ -303,7 +297,6 @@ export class HubSpotUpsertContactResult extends S.Opaque<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class HubSpotUpsertContactResponse extends S.Opaque<
   HubSpotUpsertContactResponse,
@@ -347,7 +340,6 @@ export class HubSpotUpsertContactResponse extends S.Opaque<
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export type HubSpotShape = {
   readonly submitForm: (request: HubSpotSubmitFormRequest) => Effect.Effect<HubSpotSubmitFormResponse, HubSpotError>
@@ -596,7 +588,6 @@ const makeService = (client: HttpClient.HttpClient, config: ResolvedHubSpotConfi
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export class HubSpot extends Context.Service<HubSpot, HubSpotShape>()($I`HubSpot`) {
   /**
@@ -617,7 +608,6 @@ export class HubSpot extends Context.Service<HubSpot, HubSpotShape>()($I`HubSpot
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly makeLayer = (config: HubSpotConfigInput): Layer.Layer<HubSpot, HubSpotError, HttpClient.HttpClient> =>
     Layer.effect(
@@ -641,7 +631,6 @@ export class HubSpot extends Context.Service<HubSpot, HubSpotShape>()($I`HubSpot
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layer: Layer.Layer<HubSpot, HubSpotError> = Layer.effect(
     HubSpot,

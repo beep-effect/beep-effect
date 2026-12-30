@@ -177,7 +177,6 @@ const isGraphPathSegment = (value: string): boolean =>
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const GraphPathSegment = S.String.check(
   S.makeFilter(
@@ -206,7 +205,6 @@ export const GraphPathSegment = S.String.check(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type GraphPathSegment = typeof GraphPathSegment.Type
 
@@ -221,7 +219,6 @@ export type GraphPathSegment = typeof GraphPathSegment.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const M365MessageCollection = GraphCollection(GraphMessage).pipe(
   $I.annoteSchema("M365MessageCollection", {
@@ -240,7 +237,6 @@ export const M365MessageCollection = GraphCollection(GraphMessage).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type M365MessageCollection = typeof M365MessageCollection.Type
 
@@ -255,7 +251,6 @@ export type M365MessageCollection = typeof M365MessageCollection.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const M365EventCollection = GraphCollection(GraphEvent).pipe(
   $I.annoteSchema("M365EventCollection", {
@@ -274,7 +269,6 @@ export const M365EventCollection = GraphCollection(GraphEvent).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type M365EventCollection = typeof M365EventCollection.Type
 
@@ -293,7 +287,6 @@ export type M365EventCollection = typeof M365EventCollection.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class M365ListMessagesRequest extends S.Opaque<M365ListMessagesRequest, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -344,7 +337,6 @@ export class M365ListMessagesRequest extends S.Opaque<M365ListMessagesRequest, {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class M365GetMailFolderRequest extends S.Opaque<M365GetMailFolderRequest, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -386,7 +378,6 @@ export class M365GetMailFolderRequest extends S.Opaque<M365GetMailFolderRequest,
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class M365GetMessageRequest extends S.Opaque<M365GetMessageRequest, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -418,7 +409,6 @@ export class M365GetMessageRequest extends S.Opaque<M365GetMessageRequest, { rea
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class M365GetEventRequest extends S.Opaque<M365GetEventRequest, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -444,7 +434,6 @@ export class M365GetEventRequest extends S.Opaque<M365GetEventRequest, { readonl
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const M365OutlookCategoryCollection = GraphCollection(GraphOutlookCategory).pipe(
   $I.annoteSchema("M365OutlookCategoryCollection", {
@@ -463,7 +452,6 @@ export const M365OutlookCategoryCollection = GraphCollection(GraphOutlookCategor
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type M365OutlookCategoryCollection = typeof M365OutlookCategoryCollection.Type
 
@@ -478,7 +466,6 @@ export type M365OutlookCategoryCollection = typeof M365OutlookCategoryCollection
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const M365AttachmentCollection = GraphCollection(GraphAttachment).pipe(
   $I.annoteSchema("M365AttachmentCollection", {
@@ -497,7 +484,6 @@ export const M365AttachmentCollection = GraphCollection(GraphAttachment).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type M365AttachmentCollection = typeof M365AttachmentCollection.Type
 
@@ -520,7 +506,6 @@ export type M365AttachmentCollection = typeof M365AttachmentCollection.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const M365IdempotencyKey = S.String.check(
   S.isPattern(/^[A-Za-z0-9._:-]{8,128}$/, {
@@ -543,7 +528,6 @@ export const M365IdempotencyKey = S.String.check(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type M365IdempotencyKey = typeof M365IdempotencyKey.Type
 
@@ -560,7 +544,6 @@ export type M365IdempotencyKey = typeof M365IdempotencyKey.Type
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const M365_IDEMPOTENCY_KEY_PROPERTY_ID =
   "String {6f1d2c1e-8a4b-4d5e-9c3f-2b7a1e0d4c59} Name BeepIdempotencyKey" as const
@@ -576,7 +559,6 @@ export const M365_IDEMPOTENCY_KEY_PROPERTY_ID =
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class M365EventBody extends S.Opaque<M365EventBody, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -596,7 +578,6 @@ export class M365EventBody extends S.Opaque<M365EventBody, { readonly brand: uni
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class M365EventDateTime extends S.Opaque<M365EventDateTime, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -628,7 +609,6 @@ type M365AllDayWindow = { readonly end: M365EventDateTime; readonly start: M365E
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const m365AllDayWindow: {
   (timeZone: string): (date: LocalDate) => M365AllDayWindow
@@ -660,7 +640,6 @@ const patchOpt = <Sch extends S.Top>(schema: Sch, description: string) =>
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class M365EventDraft extends S.Opaque<M365EventDraft, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -704,7 +683,6 @@ export class M365EventDraft extends S.Opaque<M365EventDraft, { readonly brand: u
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class M365EventPatch extends S.Opaque<M365EventPatch, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -752,7 +730,6 @@ const mailboxUserId = (description: string) =>
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class M365CreateEventRequest extends S.Opaque<M365CreateEventRequest, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -780,7 +757,6 @@ export class M365CreateEventRequest extends S.Opaque<M365CreateEventRequest, { r
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class M365UpdateEventRequest extends S.Opaque<M365UpdateEventRequest, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -805,7 +781,6 @@ export class M365UpdateEventRequest extends S.Opaque<M365UpdateEventRequest, { r
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class M365DeleteEventRequest extends S.Opaque<M365DeleteEventRequest, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -832,7 +807,6 @@ export class M365DeleteEventRequest extends S.Opaque<M365DeleteEventRequest, { r
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class M365FindEventsByIdempotencyKeyRequest extends S.Opaque<
   M365FindEventsByIdempotencyKeyRequest,
@@ -860,7 +834,6 @@ export class M365FindEventsByIdempotencyKeyRequest extends S.Opaque<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class M365ListMasterCategoriesRequest extends S.Opaque<
   M365ListMasterCategoriesRequest,
@@ -888,7 +861,6 @@ export class M365ListMasterCategoriesRequest extends S.Opaque<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class M365MasterCategoryDraft extends S.Opaque<M365MasterCategoryDraft, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -916,7 +888,6 @@ export class M365MasterCategoryDraft extends S.Opaque<M365MasterCategoryDraft, {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class M365CreateMasterCategoryRequest extends S.Opaque<
   M365CreateMasterCategoryRequest,
@@ -950,7 +921,6 @@ export class M365CreateMasterCategoryRequest extends S.Opaque<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class M365EnsureMasterCategoriesRequest extends S.Opaque<
   M365EnsureMasterCategoriesRequest,
@@ -980,7 +950,6 @@ export class M365EnsureMasterCategoriesRequest extends S.Opaque<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class M365EnsuredMasterCategories extends S.Opaque<
   M365EnsuredMasterCategories,
@@ -1021,7 +990,6 @@ export class M365EnsuredMasterCategories extends S.Opaque<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class M365UpdateMessageCategoriesRequest extends S.Opaque<
   M365UpdateMessageCategoriesRequest,
@@ -1055,7 +1023,6 @@ export class M365UpdateMessageCategoriesRequest extends S.Opaque<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class M365ListMessageAttachmentsRequest extends S.Opaque<
   M365ListMessageAttachmentsRequest,
@@ -1087,7 +1054,6 @@ export class M365ListMessageAttachmentsRequest extends S.Opaque<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class M365DownloadMessageAttachmentRequest extends S.Opaque<
   M365DownloadMessageAttachmentRequest,
@@ -1115,7 +1081,6 @@ export class M365DownloadMessageAttachmentRequest extends S.Opaque<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class M365AttachmentContent extends S.Opaque<M365AttachmentContent, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -1136,7 +1101,6 @@ export class M365AttachmentContent extends S.Opaque<M365AttachmentContent, { rea
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const M365_ATTACHMENT_SINGLE_REQUEST_MAX_BYTES: number = 3 * 1024 * 1024
 
@@ -1153,7 +1117,6 @@ export const M365_ATTACHMENT_SINGLE_REQUEST_MAX_BYTES: number = 3 * 1024 * 1024
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const M365_ATTACHMENT_UPLOAD_CHUNK_BYTES: number = 10 * 320 * 1024
 
@@ -1171,7 +1134,6 @@ export const M365_ATTACHMENT_UPLOAD_CHUNK_BYTES: number = 10 * 320 * 1024
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const M365_ATTACHMENT_MAX_BYTES: number = 150 * 1024 * 1024
 
@@ -1192,7 +1154,6 @@ export const M365_ATTACHMENT_MAX_BYTES: number = 150 * 1024 * 1024
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const M365MailAddress = S.String.check(
   S.isPattern(/^[^\s@]+@[^\s@]+$/, {
@@ -1215,7 +1176,6 @@ export const M365MailAddress = S.String.check(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type M365MailAddress = typeof M365MailAddress.Type
 
@@ -1230,7 +1190,6 @@ export type M365MailAddress = typeof M365MailAddress.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class M365MailBody extends S.Opaque<M365MailBody, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -1261,7 +1220,6 @@ const mailRecipients = (description: string) =>
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class M365MailDraft extends S.Opaque<M365MailDraft, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -1300,7 +1258,6 @@ export class M365MailDraft extends S.Opaque<M365MailDraft, { readonly brand: uni
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class M365CreateDraftMessageRequest extends S.Opaque<
   M365CreateDraftMessageRequest,
@@ -1339,7 +1296,6 @@ export class M365CreateDraftMessageRequest extends S.Opaque<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class M365AddMessageAttachmentRequest extends S.Opaque<
   M365AddMessageAttachmentRequest,
@@ -1377,7 +1333,6 @@ export class M365AddMessageAttachmentRequest extends S.Opaque<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class M365SendDraftMessageRequest extends S.Opaque<
   M365SendDraftMessageRequest,
@@ -1405,7 +1360,6 @@ export class M365SendDraftMessageRequest extends S.Opaque<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class M365DeleteDraftMessageRequest extends S.Opaque<
   M365DeleteDraftMessageRequest,
@@ -1427,7 +1381,6 @@ export class M365DeleteDraftMessageRequest extends S.Opaque<
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const M365DraftResponseKind = LiteralKit(["reply", "reply-all", "forward"]).pipe(
   $I.annoteSchema("M365DraftResponseKind", {
@@ -1446,7 +1399,6 @@ export const M365DraftResponseKind = LiteralKit(["reply", "reply-all", "forward"
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type M365DraftResponseKind = typeof M365DraftResponseKind.Type
 
@@ -1482,7 +1434,6 @@ export type M365DraftResponseKind = typeof M365DraftResponseKind.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class M365CreateResponseDraftRequest extends S.Opaque<
   M365CreateResponseDraftRequest,
@@ -1526,7 +1477,6 @@ const patchRecipients = (description: string) => patchOpt(S.Array(M365MailAddres
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class M365MailDraftPatch extends S.Opaque<M365MailDraftPatch, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -1583,7 +1533,6 @@ export class M365MailDraftPatch extends S.Opaque<M365MailDraftPatch, { readonly 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class M365UpdateDraftMessageRequest extends S.Opaque<
   M365UpdateDraftMessageRequest,
@@ -1615,7 +1564,6 @@ export class M365UpdateDraftMessageRequest extends S.Opaque<
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export type M365Shape = {
   readonly addMessageAttachment: (request: M365AddMessageAttachmentRequest) => Effect.Effect<GraphAttachment, M365Error>
@@ -2612,7 +2560,6 @@ const makeService = (runtime: M365Runtime): M365Shape => ({
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export class M365 extends Context.Service<M365, M365Shape>()($I`M365`) {
   /**
@@ -2634,7 +2581,6 @@ export class M365 extends Context.Service<M365, M365Shape>()($I`M365`) {
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly makeLayer = (
     config: M365ConfigInput
@@ -2686,7 +2632,6 @@ export class M365 extends Context.Service<M365, M365Shape>()($I`M365`) {
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly makeAppOnlyLayer = (
     config: M365AppOnlyConfigInput
@@ -2735,7 +2680,6 @@ export class M365 extends Context.Service<M365, M365Shape>()($I`M365`) {
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly makeAppOnlyLiveLayer = (config: M365AppOnlyConfigInput): Layer.Layer<M365, M365Error> =>
     M365.makeAppOnlyLayer(config).pipe(
@@ -2756,7 +2700,6 @@ export class M365 extends Context.Service<M365, M365Shape>()($I`M365`) {
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly makeLiveLayer = (config: M365ConfigInput): Layer.Layer<M365, M365Error> =>
     M365.makeLayer(config).pipe(Layer.provide(M365Auth.makeLayer(config)), Layer.provide(FetchHttpClient.layer))
@@ -2779,7 +2722,6 @@ export class M365 extends Context.Service<M365, M365Shape>()($I`M365`) {
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layer: Layer.Layer<M365, M365Error> = Layer.unwrap(
     loadEnvConfig().pipe(

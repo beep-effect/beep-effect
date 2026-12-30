@@ -37,7 +37,6 @@ const HubSpotHttpStatus = S.Int.check(S.isGreaterThanOrEqualTo(100), S.isLessTha
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export const HubSpotErrorReason = LiteralKit([
   "config",
@@ -62,7 +61,6 @@ export const HubSpotErrorReason = LiteralKit([
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export type HubSpotErrorReason = typeof HubSpotErrorReason.Type
 
@@ -84,7 +82,6 @@ export type HubSpotErrorReason = typeof HubSpotErrorReason.Type
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class HubSpotError extends S.TaggedError<HubSpotError, { readonly brand: unique symbol }>($I`HubSpotError`)(
   "HubSpotError",
@@ -125,7 +122,6 @@ export class HubSpotError extends S.TaggedError<HubSpotError, { readonly brand: 
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly fromReason = (
     reason: HubSpotErrorReason,
@@ -155,7 +151,6 @@ export class HubSpotError extends S.TaggedError<HubSpotError, { readonly brand: 
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly failEffectFromReason = flow(this.fromReason, Effect.fail)
 
@@ -172,7 +167,6 @@ export class HubSpotError extends S.TaggedError<HubSpotError, { readonly brand: 
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly failEffectFromReasonThunk = flow(this.failEffectFromReason, (effect) => () => effect)
 }
@@ -194,7 +188,6 @@ export class HubSpotError extends S.TaggedError<HubSpotError, { readonly brand: 
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class HubSpotErrorOptions extends S.Opaque<HubSpotErrorOptions, { readonly brand: unique symbol }>()(
   S.Struct({

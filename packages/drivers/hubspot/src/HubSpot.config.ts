@@ -32,7 +32,6 @@ const isHubSpotUrl = (value: unknown): value is string => P.isString(value) && U
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const HubSpotUrl = S.NonEmptyString.check(
   S.makeFilter(isHubSpotUrl, {
@@ -57,7 +56,6 @@ export const HubSpotUrl = S.NonEmptyString.check(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const HubSpotBaseUrl = S.String.pipe(
   S.decodeTo(
@@ -84,7 +82,6 @@ export const HubSpotBaseUrl = S.String.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type HubSpotBaseUrl = typeof HubSpotBaseUrl.Type
 
@@ -100,7 +97,6 @@ export type HubSpotBaseUrl = typeof HubSpotBaseUrl.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const HubSpotAccountId = S.NonEmptyString.pipe(
   $I.annoteSchema("HubSpotAccountId", {
@@ -120,7 +116,6 @@ export const HubSpotAccountId = S.NonEmptyString.pipe(
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const HUBSPOT_FORMS_API_URL = "https://api.hsforms.com"
 
@@ -136,7 +131,6 @@ export const HUBSPOT_FORMS_API_URL = "https://api.hsforms.com"
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const HUBSPOT_CRM_API_URL = "https://api.hubapi.com"
 
@@ -156,7 +150,6 @@ const hubSpotConfigInputHeadersDefault = R.empty()
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class HubSpotConfigInput extends S.Opaque<HubSpotConfigInput, { readonly brand: unique symbol }>()(
   S.Struct({
