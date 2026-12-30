@@ -5,6 +5,7 @@
  * synthetic.
  */
 
+import * as BunChildProcessSpawner from "@effect/platform-bun/BunChildProcessSpawner"
 import * as BunHttpServer from "@effect/platform-bun/BunHttpServer"
 import { describe, expect } from "@effect/vitest"
 import * as A from "effect/Array"
@@ -59,8 +60,9 @@ import {
 import { readStatus } from "./docket/support/StatusFile.ts"
 import { Platform, expectVerdictStoreUnavailable } from "./hub/Hub.fixture.ts"
 import { asleepUntil, eventually } from "./support/Eventually.ts"
+import { interruptReplacement } from "./support/InterruptReplacement.ts"
 import { CapturedLogs, CapturedLogsLayer } from "./support/Logs.ts"
-import { journal } from "./support/VerdictJournal.ts"
+import { journal, snapshot } from "./support/VerdictJournal.ts"
 
 const API_TOKEN = "synthetic-test-token-with-32-characters"
 const ATTORNEY = "attorney@example.test"
@@ -264,9 +266,17 @@ describe("@beep/practice-service serve", () => {
     )
   })
 
-  it.layer(Layer.mergeAll(serveLayer(hubEnv), Platform, Reactivity.layer, Digest.layerWebCrypto), {
-    timeout: "20 seconds"
-  })((it) => {
+  it.layer(
+    Layer.mergeAll(
+      serveLayer(hubEnv),
+      BunChildProcessSpawner.layer.pipe(Layer.provideMerge(Platform)),
+      Reactivity.layer,
+      Digest.layerWebCrypto
+    ),
+    {
+      timeout: "20 seconds"
+    }
+  )((it) => {
     it.effect("honors a pre-start claim across bind retry and locks the restored journal revision", () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem
@@ -276,7 +286,7 @@ describe("@beep/practice-service serve", () => {
         const claim = path.join(dir, "verdicts.jsonl.lock")
         const history = '{"itemId":"kg-answer:1","batchId":"A","verdict":"right","revision":7,"recordedAt":200}\n'
         yield* fs.writeFileString(file, history)
-        yield* fs.writeFileString(claim, "synthetic owner", { flag: "wx" })
+        yield* fs.writeFileString(claim, "synthetic handover", { flag: "wx" })
         const starts = yield* Ref.make(0)
         const hub = retryingHub(starts)
         const env = ConfigProvider.fromUnknown({ ...hubEnv, PRACTICE_REVIEW_HUB_DATA_DIR: dir })
@@ -293,12 +303,10 @@ describe("@beep/practice-service serve", () => {
         const intact = yield* fs.readFileString(file)
         const owner = yield* fs.readFileString(claim)
         expect(intact).toBe(history)
-        expect(owner).toBe("synthetic owner")
+        expect(owner).toBe("synthetic handover")
         const original = yield* fs.readFile(file)
-        const bytes = new Uint8Array(original)
-        const digest = yield* Digest.Digest
-        const sha256 = yield* digest.digestHex(Digest.sha256, bytes)
-        const input = { bytes, source: { identity: "synthetic", size: bytes.length, sha256 } }
+        yield* fs.writeFile(path.join(dir, "frozen.jsonl"), original, { flag: "wx" })
+        const input = yield* snapshot(new Uint8Array(original))
         const sealed = yield* Effect.gen(function* () {
           yield* resumeVerdictImport({ ...input, limit: 1 })
           const writer = yield* openVerdictWriter(input)
@@ -319,19 +327,25 @@ describe("@beep/practice-service serve", () => {
           expect(stale).toMatchObject({ _tag: "VerdictWriterError", reason: "Fenced" })
           return output
         }).pipe(journal(path.join(dir, "candidate.sqlite")), Effect.scoped)
-        const staged = path.join(dir, "sealed.jsonl")
-        yield* fs.writeFile(staged, sealed, { flag: "wx" })
         const frozen = yield* fs.readFileString(file)
         expect(frozen).toBe(history)
-        yield* fs.rename(staged, file)
+        yield* interruptReplacement(dir, "after")
+        const published = yield* fs.readFile(file)
+        expect(new Uint8Array(published)).toEqual(sealed)
         const stillHeld = yield* lock
         yield* expectVerdictStoreUnavailable(stillHeld)
+        const reconnected = yield* connectHub
+        const retry = reconnected.rpc["tools/call"]({ name: "review_lock_batch", arguments: { batchId: "A" } })
+        const deniedAgain = yield* retry
+        yield* expectVerdictStoreUnavailable(deniedAgain)
+        const retained = yield* fs.readFileString(claim)
+        expect(retained).toBe("synthetic handover")
         const restored = yield* fs.readFileString(file)
         expect(restored).toBe(
           `${history}{"itemId":"kg-answer:1","batchId":"A","verdict":"withdrawn","recordedAt":400,"revision":8}\n`
         )
         yield* fs.remove(claim)
-        const accepted = yield* lock
+        const accepted = yield* retry
         expect(accepted.isError).toBe(false)
         const saved = yield* fs.readFileString(file)
         expect(saved).toBe(

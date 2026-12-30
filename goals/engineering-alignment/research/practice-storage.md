@@ -171,10 +171,12 @@ Run `bunx --bun vitest run test/Serve.test.ts` in Practice Service. The
 with a claimed synthetic file and forces the first server bind to fail.
 After the 30-second retry the same authenticated client requests a batch
 lock before import, after the journal accepts a withdrawal and after the
-sealed file replaces the original. Each request must return the exact
-storage error above. Sealing also fences the SQLite writer.
+replacement process publishes the sealed file and dies by SIGKILL. A
+second authenticated client connects after the kill and requests the same
+lock. Both clients must receive the exact storage error above while the
+claim remains intact. Sealing also fences the SQLite writer.
 
-Once the fixture releases the claim, the client retries successfully.
+Once the fixture releases the claim, the second client retries successfully.
 The file must contain the original revision 7, the exported withdrawal at
 revision 8 and its lock at revision 9. The lock preserves the withdrawal's
 recording time. The service releases its claim after appending.

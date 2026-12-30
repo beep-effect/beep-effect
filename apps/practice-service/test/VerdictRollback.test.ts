@@ -1,5 +1,3 @@
-import * as NodeURL from "node:url"
-
 import * as NodeServices from "@effect/platform-node/NodeServices"
 import { expect, it } from "@effect/vitest"
 import * as A from "effect/Array"
@@ -12,9 +10,7 @@ import * as HashMap from "effect/HashMap"
 import * as Layer from "effect/Layer"
 import * as O from "effect/Option"
 import * as Path from "effect/Path"
-import * as Stream from "effect/Stream"
 import * as Digest from "effect/crypto/Digest"
-import * as ChildProcess from "effect/process/ChildProcess"
 import * as Reactivity from "effect/reactivity/Reactivity"
 import * as TestClock from "effect/testing/TestClock"
 
@@ -24,6 +20,7 @@ import { RecordVerdictInput, ReviewQueue, ReviewQueueLive } from "@beep/law-prac
 import { Judgment, LockBatch, RecordVerdict } from "@beep/review-domain"
 import { openVerdictWriter, readVerdictSnapshot, resumeVerdictImport, sealVerdictJournal } from "@beep/review-host"
 
+import { interruptReplacement } from "./support/InterruptReplacement.ts"
 import { Checkpoint, journal, snapshot } from "./support/VerdictJournal.ts"
 
 const itemId = "kg-answer:1"
@@ -32,29 +29,6 @@ const note = O.some("café\nsecond line")
 const original = new TextEncoder().encode(
   '\uFEFF{"itemId":"kg-answer:1","batchId":"A","verdict":"right","revision":7,"recordedAt":300}\r\n'
 )
-
-const replacementFile = NodeURL.fileURLToPath(new URL("./support/Replacement.child.ts", import.meta.url))
-
-const interruptReplacement = Effect.fn("test.interruptReplacement")(function* (
-  cwd: string,
-  checkpoint: typeof Checkpoint.Type
-) {
-  const child = yield* ChildProcess.make("bun", [replacementFile, checkpoint], {
-    cwd,
-    stdout: "pipe",
-    stderr: "inherit"
-  })
-  const marker = yield* child.stdout.pipe(
-    Stream.decodeText(),
-    Stream.splitLines,
-    Stream.filter((line) => line === checkpoint),
-    Stream.runHead
-  )
-  expect(marker).toEqual(O.some(checkpoint))
-  yield* child.kill({ killSignal: "SIGKILL" })
-  const status = yield* child.exitStatus
-  expect(status).toEqual({ _tag: "Signaled", signal: "SIGKILL" })
-})
 
 const exportHistory = Effect.gen(function* () {
   const input = yield* snapshot(original)
