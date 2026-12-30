@@ -84,3 +84,13 @@ The fixture checks exclusions before and after a write, including vendor
 files and the identity registry. A similarly named vendor-tools directory
 still receives formatting. The hook matches the current repository patterns
 with Bash case globs. New glob syntax needs a matching fixture.
+
+## Independent safety fixtures
+
+The full Repo Sanity lane runs the sandbox suite without an editor. Node
+executes the formatted module and the two imports must print `za` in that
+order. During formatting a second writer edits, replaces, deletes, creates
+or redirects the target. Each case must deny the pending write, preserve
+the competing result and leave the sibling and Git index unchanged. This
+tests the interval before the hook returns. A client still owns the final
+revision check between receiving the response and writing the file.
