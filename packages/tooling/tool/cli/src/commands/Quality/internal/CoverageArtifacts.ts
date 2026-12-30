@@ -363,6 +363,13 @@ const decodeForbiddenWrite = S.decodeUnknownEffect(
   }),
   { onExcessProperty: "error" }
 )
+const isIsolatedFailure = S.is(
+  S.Struct({
+    numFailedTests: S.Literal(1),
+    numFailedTestSuites: S.Literal(1),
+    testResults: S.Tuple([S.Unknown])
+  })
+)
 const failedCount = S.Int.check(S.isGreaterThan(0))
 const decodeFailedRun = S.decodeUnknownEffect(
   S.fromJsonString(
@@ -938,9 +945,7 @@ const failedLockReplay = Effect.fn("CoverageArtifacts.failedLockReplay")(functio
   }
   if (
     run === "replay" &&
-    (report.testResults.length !== 1 ||
-      report.numFailedTests !== 1 ||
-      report.numFailedTestSuites !== 1 ||
+    (!isIsolatedFailure(report) ||
       A.some(matches[0].assertionResults, (test) => test.title !== lockReplayTitle && test.status !== "skipped"))
   ) {
     return yield* configurationError("expected an isolated replay.")
