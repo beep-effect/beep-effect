@@ -39,6 +39,7 @@ import { runCaptured } from "@beep/repo-cli-kit/process/index"
 import { sha256Hex } from "@beep/repo-utils/Sha256Hex"
 import * as O from "@beep/utils/Option"
 
+import { ForbiddenWrite } from "../../../internal/quality/LockReplay.schema.ts"
 import { QualityTaskConfigurationError } from "../Quality.errors.ts"
 import type { CoverageProducerCompareOptions, CoverageProducerWriteOptions } from "./CoverageArtifacts.schemas.ts"
 import {
@@ -136,24 +137,10 @@ const nativeBatch = (model: string, standing: string) =>
   })
 const strictEvidence = (schema: S.ConstraintDecoder<unknown, never>) =>
   S.decodeUnknownOption(schema, { onExcessProperty: "error" })
-const replayVerdict = (recordedAt: 300 | 500) =>
-  S.TaggedStruct("RecordVerdict", {
-    judgment: S.Struct({
-      batchId: S.Literal("A"),
-      itemId: S.Literal("x"),
-      verdict: S.Literal("right"),
-      note: S.Literal("x"),
-      recordedAt: S.Literal(recordedAt)
-    })
-  })
 const reviewBatchFile = "packages/review/domain/test/ReviewBatch.test.ts"
 const lockReplayTitle = "replays the exact verdict, lock and refused verdict on a fresh ReviewBatch"
 const LockReplay = S.Struct({
-  trace: S.Tuple([
-    replayVerdict(300),
-    S.TaggedStruct("LockBatch", { batchId: S.Literal("A"), lockedAt: S.Literal(400) }),
-    replayVerdict(500)
-  ]),
+  trace: ForbiddenWrite.fields.trace,
   outcome: S.Literal("BatchAlreadyLocked")
 })
 const nightlyBounds = {
@@ -356,10 +343,7 @@ const modelObligations = [
 ]
 const decodeForbiddenWrite = S.decodeUnknownEffect(
   S.Struct({
-    lockReplay: S.Struct({
-      trace: LockReplay.fields.trace,
-      outcome: S.Tuple([S.Literal("VerdictRecorded")])
-    })
+    lockReplay: ForbiddenWrite
   }),
   { onExcessProperty: "error" }
 )
