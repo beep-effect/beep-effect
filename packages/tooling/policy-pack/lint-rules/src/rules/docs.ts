@@ -331,29 +331,36 @@ const declarationTags = (context: Context): Visitor => ({
     }
   }
 })
-const checkExamplesLast: CommentCheck = (context, comment, block) => {
-  let inExample = false
+const descriptionLines = function* (description: string) {
   let fenced = false
-  let completed = false
-  for (const raw of Str.linesIterator(block.description)) {
+  for (const raw of Str.linesIterator(description)) {
     const line = Str.trim(raw)
     if (fenced) {
-      if (line === "```") {
-        fenced = false
-        completed = inExample
-      }
-    } else if (/^\*\*Example\*\*\s*\(.+\)$/u.test(line)) {
+      fenced = line !== "```"
+      continue
+    }
+    if (Str.isEmpty(line)) continue
+    fenced = Str.startsWith("```")(line)
+    yield { line, fenced }
+  }
+}
+
+const checkExamplesLast: CommentCheck = (context, comment, block) => {
+  let inExample = false
+  let completed = false
+  for (const { line, fenced } of descriptionLines(block.description)) {
+    if (/^\*\*Example\*\*\s*\(.+\)$/u.test(line)) {
       inExample = true
       completed = false
-    } else if (completed && Str.isNonEmpty(line)) {
+    } else if (completed) {
       reportComment(
         context,
         comment,
         "Move body text before the examples. Only another titled example or documentation tags may follow."
       )
       return
-    } else if (Str.startsWith("```")(line)) {
-      fenced = true
+    } else if (fenced) {
+      completed = inExample
     }
   }
 }
