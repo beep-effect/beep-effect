@@ -57,7 +57,6 @@ const SCOPE_DIFFERS = "scope differs"
  * ```
  *
  * @category projections
- * @since 0.0.0
  */
 export const deltaText = (delta: RunDelta): string =>
   `since last run: ${delta.fixed} fixed, ${delta.stillFailing} still failing, ${delta.new} new${
@@ -94,7 +93,6 @@ const deltaSuffix = (verdict: VerdictLine): string =>
  * ```
  *
  * @category projections
- * @since 0.0.0
  */
 export const verdictText = (verdict: VerdictLine): string =>
   `${verdictHead(verdict)}${verdictResult(verdict)}${deltaSuffix(verdict)}`
@@ -161,7 +159,6 @@ const entryLines = (entry: ConsoleEntry, budget: ConsoleBudget): ReadonlyArray<s
  * ```
  *
  * @category projections
- * @since 0.0.0
  */
 export const foldText = (fold: FoldLine): string =>
   `${fold.code} x${fold.count}: ${fold.cause}.${suffix(fold.fix, (fix) => ` Fix: ${fix}`)}`
@@ -252,7 +249,6 @@ const capOf = (dropped: number): O.Option<CapLine> => (dropped > 0 ? CapLine.mak
  * ```
  *
  * @category projections
- * @since 0.0.0
  */
 export const fitDocument = (input: {
   readonly document: ConsoleDocument
@@ -303,7 +299,6 @@ export const fitDocument = (input: {
  * ```
  *
  * @category projections
- * @since 0.0.0
  */
 export const projectLines = (input: {
   readonly document: ConsoleDocument

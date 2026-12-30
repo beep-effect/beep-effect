@@ -59,7 +59,6 @@ const typeTagOf = (literal: string): string => {
  * ```
  *
  * @category domain-logic
- * @since 0.0.0
  */
 export const normalizeAssertionShape = (message: string): O.Option<string> =>
   pipe(
@@ -91,7 +90,6 @@ export const normalizeAssertionShape = (message: string): O.Option<string> =>
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class FailureSignatureInput extends S.Opaque<FailureSignatureInput, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -133,7 +131,6 @@ const lineCoordinate = (input: FailureSignatureInput): string =>
  * ```
  *
  * @category domain-logic
- * @since 0.0.0
  */
 export const failureSignature = (input: FailureSignatureInput): string => {
   const shape = O.getOrElse(normalizeAssertionShape(input.assertionMessage), () => "<unknown>")

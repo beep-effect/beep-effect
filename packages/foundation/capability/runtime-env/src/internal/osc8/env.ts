@@ -37,7 +37,6 @@ const $I = $RuntimeEnvId.create("internal/osc8/env")
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const TruthySpec = LiteralKit(["default", "no-color"]).pipe(
   $I.annoteSchema("TruthySpec", {
@@ -48,7 +47,6 @@ export const TruthySpec = LiteralKit(["default", "no-color"]).pipe(
  * Truthiness policy accepted by the {@link TruthySpec} schema.
  *
  * @category type-level
- * @since 0.0.0
  */
 export type TruthySpec = typeof TruthySpec.Type
 
@@ -73,10 +71,9 @@ const DEFAULT_FALSY = HashSet.make("0", "false", "off", "no")
  * console.log(pipe("false", envIsTruthy())) // false
  * ```
  *
- * @param value - The env-var value (commonly `process.env.SOMETHING`).
- * @param spec - Which semantics to apply. Default: "default".
+ * Pass the environment variable value directly. The `spec` argument defaults to `"default"`.
+ *
  * @category predicates
- * @since 0.0.0
  */
 export const envIsTruthy: {
   (): (value: string | undefined) => boolean

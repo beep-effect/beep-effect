@@ -1,7 +1,5 @@
 /**
  * A synchronous, dependency-free 64-bit FNV-1a hash.
- *
- * @since 0.0.0
  */
 import * as A from "effect/Array"
 import { pipe } from "effect/Function"
@@ -16,8 +14,6 @@ const encoder = new TextEncoder()
 /**
  * Hash a string's UTF-8 bytes with 64-bit FNV-1a and return 16 lowercase hex
  * digits.
- *
- * @since 0.0.0
  */
 export const fnv1a64Hex = (text: string): string =>
   pipe(
