@@ -42,11 +42,11 @@ const IGNORED_TSCONFIG_DIRS = ["**/ci-runners/sdks/**"]
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
- * @param rootDir - Absolute path to the monorepo root directory.
- * @param workspaceDirs - Each workspace package's absolute directory, keyed by package name.
- * @returns A HashMap mapping package names to arrays of tsconfig file paths.
+ * - `rootDir` — Absolute path to the monorepo root directory.
+ * - `workspaceDirs` — Each workspace package's absolute directory, keyed by package name.
+ * - **Result** — A HashMap mapping package names to arrays of tsconfig file paths.
+ *
  * @category utilities
- * @since 0.0.0
  */
 export const collectTsConfigPaths: {
   (

@@ -34,10 +34,10 @@ const $I = $RepoUtilsId.create("schemas/PackageJson")
  * // { build: "tsc -b", test: "vitest" }
  * ```
  *
- * @param map - The string map to render.
- * @returns A record holding the same entries, keys sorted.
+ * - `map` — The string map to render.
+ * - **Result** — A record holding the same entries, keys sorted.
+ *
  * @category utilities
- * @since 0.0.0
  */
 export const toSortedRecord = (map: HashMap.HashMap<string, string>): R.ReadonlyRecord<string, string> =>
   pipe(
@@ -69,7 +69,6 @@ const recordToSortedHashMap = {
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class PackageJson extends S.Class<PackageJson, { readonly brand: unique symbol }>($I`PackageJson`)(
   {
@@ -98,7 +97,6 @@ export class PackageJson extends S.Class<PackageJson, { readonly brand: unique s
  * ```
  *
  * @category parsing
- * @since 0.0.0
  */
 export const decodePackageJsonEffect = S.decodeUnknownEffect(PackageJson)
 
@@ -119,7 +117,6 @@ const decodeUnknownFromJsonString = S.decodeEffect(S.fromJsonString(S.Unknown))
  * ```
  *
  * @category parsing
- * @since 0.0.0
  */
 export const readPackageJsonFile: (
   filePath: string

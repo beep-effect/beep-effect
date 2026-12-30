@@ -116,7 +116,6 @@ const symbolKindOptions = TSSyntaxKind.pick([
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const RepoRootPath = FilePath.pipe(
   S.brand("RepoRootPath"),
@@ -134,7 +133,6 @@ export const RepoRootPath = FilePath.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type RepoRootPath = typeof RepoRootPath.Type
 
@@ -148,7 +146,6 @@ export type RepoRootPath = typeof RepoRootPath.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const WorkspaceDirectoryPath = FilePath.pipe(
   S.brand("WorkspaceDirectoryPath"),
@@ -166,7 +163,6 @@ export const WorkspaceDirectoryPath = FilePath.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type WorkspaceDirectoryPath = typeof WorkspaceDirectoryPath.Type
 
@@ -180,7 +176,6 @@ export type WorkspaceDirectoryPath = typeof WorkspaceDirectoryPath.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const TsConfigFilePath = S.make<(typeof FilePath)["Rebuild"]>(FilePath.ast)
   .check(tsConfigFilePathChecks)
@@ -200,7 +195,6 @@ export const TsConfigFilePath = S.make<(typeof FilePath)["Rebuild"]>(FilePath.as
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type TsConfigFilePath = typeof TsConfigFilePath.Type
 
@@ -214,7 +208,6 @@ export type TsConfigFilePath = typeof TsConfigFilePath.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const TypeScriptImplementationFilePath = S.make<(typeof FilePath)["Rebuild"]>(FilePath.ast)
   .check(typeScriptImplementationFilePathChecks)
@@ -234,7 +227,6 @@ export const TypeScriptImplementationFilePath = S.make<(typeof FilePath)["Rebuil
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type TypeScriptImplementationFilePath = typeof TypeScriptImplementationFilePath.Type
 
@@ -248,7 +240,6 @@ export type TypeScriptImplementationFilePath = typeof TypeScriptImplementationFi
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const TypeScriptDeclarationFilePath = FilePath.check(typeScriptDeclarationFilePathChecks).pipe(
   S.brand("TypeScriptDeclarationFilePath"),
@@ -266,7 +257,6 @@ export const TypeScriptDeclarationFilePath = FilePath.check(typeScriptDeclaratio
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type TypeScriptDeclarationFilePath = typeof TypeScriptDeclarationFilePath.Type
 
@@ -280,7 +270,6 @@ export type TypeScriptDeclarationFilePath = typeof TypeScriptDeclarationFilePath
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const TypeScriptFilePath = S.Union([TypeScriptImplementationFilePath, TypeScriptDeclarationFilePath]).pipe(
   $I.annoteSchema("TypeScriptFilePath", {
@@ -297,7 +286,6 @@ export const TypeScriptFilePath = S.Union([TypeScriptImplementationFilePath, Typ
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type TypeScriptFilePath = typeof TypeScriptFilePath.Type
 
@@ -314,7 +302,6 @@ const isTypeScriptFilePath: (input: string) => input is TypeScriptFilePath = S.i
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const SymbolFilePath = TypeScriptImplementationFilePath.check(symbolIdSafePathChecks).pipe(
   S.brand("SymbolFilePath"),
@@ -332,7 +319,6 @@ export const SymbolFilePath = TypeScriptImplementationFilePath.check(symbolIdSaf
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type SymbolFilePath = typeof SymbolFilePath.Type
 
@@ -346,7 +332,6 @@ export type SymbolFilePath = typeof SymbolFilePath.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const SymbolNameSegment = S.String.check(S.isPattern(SYMBOL_NAME_SEGMENT_PATTERN)).pipe(
   S.brand("SymbolNameSegment"),
@@ -364,7 +349,6 @@ export const SymbolNameSegment = S.String.check(S.isPattern(SYMBOL_NAME_SEGMENT_
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type SymbolNameSegment = typeof SymbolNameSegment.Type
 
@@ -378,7 +362,6 @@ export type SymbolNameSegment = typeof SymbolNameSegment.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const SymbolQualifiedName = S.String.check(S.isPattern(SYMBOL_QUALIFIED_NAME_PATTERN)).pipe(
   S.brand("SymbolQualifiedName"),
@@ -396,7 +379,6 @@ export const SymbolQualifiedName = S.String.check(S.isPattern(SYMBOL_QUALIFIED_N
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type SymbolQualifiedName = typeof SymbolQualifiedName.Type
 
@@ -410,7 +392,6 @@ export type SymbolQualifiedName = typeof SymbolQualifiedName.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const SymbolKind = LiteralKit(symbolKindOptions).pipe(
   $I.annoteSchema("SymbolKind", {
@@ -427,7 +408,6 @@ export const SymbolKind = LiteralKit(symbolKindOptions).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type SymbolKind = typeof SymbolKind.Type
 
@@ -441,7 +421,6 @@ export type SymbolKind = typeof SymbolKind.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const SymbolCategory = LiteralKit(["function", "class", "member", "type"]).pipe(
   $I.annoteSchema("SymbolCategory", {
@@ -458,7 +437,6 @@ export const SymbolCategory = LiteralKit(["function", "class", "member", "type"]
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type SymbolCategory = typeof SymbolCategory.Type
 
@@ -475,7 +453,6 @@ export type SymbolCategory = typeof SymbolCategory.Type
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const symbolCategoryFromKind = SymbolKind.match({
   FunctionDeclaration: F.constant(SymbolCategory.Enum.function),
@@ -499,7 +476,6 @@ export const symbolCategoryFromKind = SymbolKind.match({
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const SourceText = S.NonEmptyString.pipe(
   S.brand("SourceText"),
@@ -517,7 +493,6 @@ export const SourceText = S.NonEmptyString.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type SourceText = typeof SourceText.Type
 
@@ -531,7 +506,6 @@ export type SourceText = typeof SourceText.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const LineNumber = S.Int.check(S.isGreaterThan(0)).pipe(
   S.brand("LineNumber"),
@@ -549,7 +523,6 @@ export const LineNumber = S.Int.check(S.isGreaterThan(0)).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type LineNumber = typeof LineNumber.Type
 
@@ -563,7 +536,6 @@ export type LineNumber = typeof LineNumber.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const ColumnNumber = S.Int.check(S.isGreaterThan(0)).pipe(
   S.brand("ColumnNumber"),
@@ -581,7 +553,6 @@ export const ColumnNumber = S.Int.check(S.isGreaterThan(0)).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type ColumnNumber = typeof ColumnNumber.Type
 
@@ -595,7 +566,6 @@ export type ColumnNumber = typeof ColumnNumber.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const ByteOffset = S.Natural.pipe(
   S.brand("ByteOffset"),
@@ -613,7 +583,6 @@ export const ByteOffset = S.Natural.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type ByteOffset = typeof ByteOffset.Type
 
@@ -627,7 +596,6 @@ export type ByteOffset = typeof ByteOffset.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const ByteLength = S.Natural.pipe(
   S.brand("ByteLength"),
@@ -645,7 +613,6 @@ export const ByteLength = S.Natural.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type ByteLength = typeof ByteLength.Type
 
@@ -659,7 +626,6 @@ export type ByteLength = typeof ByteLength.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const ContentHash = Sha256Hex.pipe(
   S.brand("ContentHash"),
@@ -677,7 +643,6 @@ export const ContentHash = Sha256Hex.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type ContentHash = typeof ContentHash.Type
 
@@ -691,7 +656,6 @@ export type ContentHash = typeof ContentHash.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const TsMorphScopeMode = LiteralKit(["syntax", "semantic"]).pipe(
   $I.annoteSchema("TsMorphScopeMode", {
@@ -708,7 +672,6 @@ export const TsMorphScopeMode = LiteralKit(["syntax", "semantic"]).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type TsMorphScopeMode = typeof TsMorphScopeMode.Type
 
@@ -722,7 +685,6 @@ export type TsMorphScopeMode = typeof TsMorphScopeMode.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const TsMorphReferencePolicy = LiteralKit(["workspaceOnly", "followReferences"]).pipe(
   $I.annoteSchema("TsMorphReferencePolicy", {
@@ -739,7 +701,6 @@ export const TsMorphReferencePolicy = LiteralKit(["workspaceOnly", "followRefere
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type TsMorphReferencePolicy = typeof TsMorphReferencePolicy.Type
 
@@ -764,7 +725,6 @@ const resolvedProjectIdentity = S.TemplateLiteral([
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ProjectIdentityParts extends S.Opaque<ProjectIdentityParts, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -799,7 +759,6 @@ const withProjectIdentityStatics = <Schema extends S.ConstraintDecoder<string, n
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const ProjectScopeId = resolvedProjectIdentity.pipe(
   S.brand("ProjectScopeId"),
@@ -818,7 +777,6 @@ export const ProjectScopeId = resolvedProjectIdentity.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type ProjectScopeId = typeof ProjectScopeId.Type
 
@@ -832,7 +790,6 @@ export type ProjectScopeId = typeof ProjectScopeId.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const ProjectScopeIdParts = S.TemplateLiteralParser([
   TsConfigFilePath,
@@ -856,7 +813,6 @@ export const ProjectScopeIdParts = S.TemplateLiteralParser([
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const ProjectCacheKey = resolvedProjectIdentity.pipe(
   S.brand("ProjectCacheKey"),
@@ -875,11 +831,9 @@ export const ProjectCacheKey = resolvedProjectIdentity.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type ProjectCacheKey = typeof ProjectCacheKey.Type
 
-/** @internal */
 const symbolIdentity = S.TemplateLiteral([SymbolFilePath, "::", SymbolQualifiedName, "#", SymbolKind])
 
 /**
@@ -892,7 +846,6 @@ const symbolIdentity = S.TemplateLiteral([SymbolFilePath, "::", SymbolQualifiedN
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const SymbolId = symbolIdentity.pipe(
   S.brand("SymbolId"),
@@ -921,7 +874,6 @@ export const SymbolId = symbolIdentity.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type SymbolId = typeof SymbolId.Type
 
@@ -938,7 +890,6 @@ export type SymbolId = typeof SymbolId.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class SymbolIdentityParts extends S.Opaque<SymbolIdentityParts, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -962,7 +913,6 @@ export class SymbolIdentityParts extends S.Opaque<SymbolIdentityParts, { readonl
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const TypeScriptImplementationFilePathToSymbolFilePath = TypeScriptImplementationFilePath.pipe(
   S.decodeTo(SymbolFilePath, {
@@ -986,7 +936,6 @@ const decodeSha256HexFromBytesEffect = S.decodeUnknownEffect(Sha256HexFromBytes)
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const ContentHashFromBytes = S.Uint8Array.pipe(
   S.decodeTo(ContentHash, {
@@ -1017,7 +966,6 @@ const textEncoder = new TextEncoder()
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const ContentHashFromSourceText = SourceText.pipe(
   S.decodeTo(ContentHash, {
@@ -1043,7 +991,6 @@ export const ContentHashFromSourceText = SourceText.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class Symbol extends S.Opaque<Symbol, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -1117,7 +1064,6 @@ export class Symbol extends S.Opaque<Symbol, { readonly brand: unique symbol }>(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export declare namespace Symbol {
   /**
@@ -1131,7 +1077,6 @@ export declare namespace Symbol {
    * ```
    *
    * @category models
-   * @since 0.0.0
    */
   export type Type = Symbol
   /**
@@ -1145,7 +1090,6 @@ export declare namespace Symbol {
    * ```
    *
    * @category models
-   * @since 0.0.0
    */
   export type Encoded = typeof Symbol.Encoded
 }
@@ -1160,7 +1104,6 @@ export declare namespace Symbol {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class SymbolInit extends S.Opaque<SymbolInit, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -1207,10 +1150,10 @@ export class SymbolInit extends S.Opaque<SymbolInit, { readonly brand: unique sy
  * console.log(symbolId) // src/User.ts::User#ClassDeclaration
  * ```
  *
- * @param parts - Validated symbol identity parts containing the file path, qualified name, and declaration kind.
- * @returns Stable symbol identifier.
+ * - `parts` — Validated symbol identity parts containing the file path, qualified name, and declaration kind.
+ * - **Result** — Stable symbol identifier.
+ *
  * @category utilities
- * @since 0.0.0
  */
 export const makeSymbolId = (parts: SymbolIdentityParts): SymbolId => SymbolId.fromParts(parts)
 
@@ -1234,10 +1177,10 @@ export const makeSymbolId = (parts: SymbolIdentityParts): SymbolId => SymbolId.f
  * console.log(scopeId) // tsconfig.json::semantic#workspaceOnly
  * ```
  *
- * @param parts - Validated scope identity parts containing the tsconfig path, scope mode, and reference policy.
- * @returns Stable project scope identifier.
+ * - `parts` — Validated scope identity parts containing the tsconfig path, scope mode, and reference policy.
+ * - **Result** — Stable project scope identifier.
+ *
  * @category utilities
- * @since 0.0.0
  */
 export const makeProjectScopeId = (parts: ProjectIdentityParts): ProjectScopeId => ProjectScopeId.fromParts(parts)
 
@@ -1261,10 +1204,10 @@ export const makeProjectScopeId = (parts: ProjectIdentityParts): ProjectScopeId 
  * console.log(cacheKey) // tsconfig.json::syntax#followReferences
  * ```
  *
- * @param parts - Validated cache identity parts containing the tsconfig path, scope mode, and reference policy.
- * @returns Stable project cache key.
+ * - `parts` — Validated cache identity parts containing the tsconfig path, scope mode, and reference policy.
+ * - **Result** — Stable project cache key.
+ *
  * @category utilities
- * @since 0.0.0
  */
 export const makeProjectCacheKey = (parts: ProjectIdentityParts): ProjectCacheKey => ProjectCacheKey.fromParts(parts)
 
@@ -1319,10 +1262,10 @@ export const makeProjectCacheKey = (parts: ProjectIdentityParts): ProjectCacheKe
  * console.log(symbol.id) // src/User.ts::User#ClassDeclaration
  * ```
  *
- * @param input - Symbol fields to normalize into a `Symbol` instance.
- * @returns Normalized symbol instance.
+ * - `input` — Symbol fields to normalize into a `Symbol` instance.
+ * - **Result** — Normalized symbol instance.
+ *
  * @category utilities
- * @since 0.0.0
  */
 export const makeSymbol = (input: SymbolInit): Symbol =>
   Symbol.make({
@@ -1371,7 +1314,6 @@ class TsMorphScopeEntrypointTsConfig extends S.Opaque<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class TsMorphScopeEntrypointFile extends S.Opaque<
   TsMorphScopeEntrypointFile,
@@ -1400,7 +1342,6 @@ export class TsMorphScopeEntrypointFile extends S.Opaque<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const TsMorphScopeEntrypoint = S.Union([TsMorphScopeEntrypointTsConfig, TsMorphScopeEntrypointFile]).pipe(
   $I.annoteSchema("TsMorphScopeEntrypointBase", {
@@ -1431,7 +1372,6 @@ export const TsMorphScopeEntrypoint = S.Union([TsMorphScopeEntrypointTsConfig, T
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type TsMorphScopeEntrypoint = typeof TsMorphScopeEntrypoint.Type
 
@@ -1445,7 +1385,6 @@ export type TsMorphScopeEntrypoint = typeof TsMorphScopeEntrypoint.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class TsMorphProjectScopeRequest extends S.Opaque<
   TsMorphProjectScopeRequest,
@@ -1475,7 +1414,6 @@ export class TsMorphProjectScopeRequest extends S.Opaque<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class TsMorphProjectInspectionRequest extends S.Opaque<
   TsMorphProjectInspectionRequest,
@@ -1508,12 +1446,12 @@ export class TsMorphProjectInspectionRequest extends S.Opaque<
    * console.log(TsMorphProjectInspectionRequest.packageSyntax("/repo", "packages/demo/tsconfig.test.json", []))
    * ```
    *
-   * @param repoRoot - Absolute repository root the overlay path is resolved against.
-   * @param overlayPath - Repository-relative tsconfig overlay whose compiler options scope the project.
-   * @param files - Absolute source paths added explicitly; the overlay's own include list is not loaded.
-   * @returns The decoded inspection request for a syntax-only, workspace-only package project.
+   * - `repoRoot` — Absolute repository root the overlay path is resolved against.
+   * - `overlayPath` — Repository-relative tsconfig overlay whose compiler options scope the project.
+   * - `files` — Absolute source paths added explicitly; the overlay's own include list is not loaded.
+   * - **Result** — The decoded inspection request for a syntax-only, workspace-only package project.
+   *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly packageSyntax = (repoRoot: string, overlayPath: string, files: ReadonlyArray<string>) =>
     decodePackageProjectInspectionRequest({
@@ -1539,7 +1477,6 @@ const decodePackageProjectInspectionRequest = S.decodeUnknownEffect(TsMorphProje
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class TsMorphProjectScope extends S.Opaque<TsMorphProjectScope, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -1567,7 +1504,6 @@ export class TsMorphProjectScope extends S.Opaque<TsMorphProjectScope, { readonl
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class TsMorphFileOutlineRequest extends S.Opaque<TsMorphFileOutlineRequest, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -1590,7 +1526,6 @@ export class TsMorphFileOutlineRequest extends S.Opaque<TsMorphFileOutlineReques
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class TsMorphFileOutline extends S.Opaque<TsMorphFileOutline, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -1614,7 +1549,6 @@ export class TsMorphFileOutline extends S.Opaque<TsMorphFileOutline, { readonly 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class TsMorphSourceTextRequest extends S.Opaque<TsMorphSourceTextRequest, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -1636,7 +1570,6 @@ export class TsMorphSourceTextRequest extends S.Opaque<TsMorphSourceTextRequest,
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class TsMorphSourceTextResult extends S.Opaque<TsMorphSourceTextResult, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -1660,7 +1593,6 @@ export class TsMorphSourceTextResult extends S.Opaque<TsMorphSourceTextResult, {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class TsMorphSymbolLookupRequest extends S.Opaque<
   TsMorphSymbolLookupRequest,
@@ -1686,7 +1618,6 @@ export class TsMorphSymbolLookupRequest extends S.Opaque<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class TsMorphSymbolLookupResult extends S.Opaque<TsMorphSymbolLookupResult, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -1709,7 +1640,6 @@ export class TsMorphSymbolLookupResult extends S.Opaque<TsMorphSymbolLookupResul
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const TsMorphSearchLimit = S.Int.check(S.isGreaterThan(0)).pipe(
   S.brand("TsMorphSearchLimit"),
@@ -1727,7 +1657,6 @@ export const TsMorphSearchLimit = S.Int.check(S.isGreaterThan(0)).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type TsMorphSearchLimit = typeof TsMorphSearchLimit.Type
 
@@ -1741,7 +1670,6 @@ export type TsMorphSearchLimit = typeof TsMorphSearchLimit.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class TsMorphSymbolSearchRequest extends S.Opaque<
   TsMorphSymbolSearchRequest,
@@ -1780,7 +1708,6 @@ export class TsMorphSymbolSearchRequest extends S.Opaque<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class TsMorphSymbolSearchResult extends S.Opaque<TsMorphSymbolSearchResult, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -1816,7 +1743,6 @@ export class TsMorphSymbolSearchResult extends S.Opaque<TsMorphSymbolSearchResul
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class TsMorphSymbolSourceRequest extends S.Opaque<
   TsMorphSymbolSourceRequest,
@@ -1842,7 +1768,6 @@ export class TsMorphSymbolSourceRequest extends S.Opaque<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class TsMorphSymbolSourceResult extends S.Opaque<TsMorphSymbolSourceResult, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -1867,7 +1792,6 @@ export class TsMorphSymbolSourceResult extends S.Opaque<TsMorphSymbolSourceResul
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const TsMorphDiagnosticCategory = LiteralKit(["error", "warning", "suggestion", "message"]).pipe(
   $I.annoteSchema("TsMorphDiagnosticCategory", {
@@ -1884,7 +1808,6 @@ export const TsMorphDiagnosticCategory = LiteralKit(["error", "warning", "sugges
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type TsMorphDiagnosticCategory = typeof TsMorphDiagnosticCategory.Type
 
@@ -1956,9 +1879,9 @@ class TsMorphDiagnosticMessage extends TsMorphDiagnosticBase.extend<TsMorphDiagn
  * console.log(identifier)
  * ```
  *
- * @returns Tagged union schema keyed by diagnostic category.
+ * - **Result** — Tagged union schema keyed by diagnostic category.
+ *
  * @category models
- * @since 0.0.0
  */
 export const TsMorphDiagnostic = TsMorphDiagnosticCategory.mapMembers(
   Tuple.evolve([
@@ -1983,7 +1906,6 @@ export const TsMorphDiagnostic = TsMorphDiagnosticCategory.mapMembers(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type TsMorphDiagnostic = typeof TsMorphDiagnostic.Type
 
@@ -1997,7 +1919,6 @@ export type TsMorphDiagnostic = typeof TsMorphDiagnostic.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class TsMorphDiagnosticsRequest extends S.Opaque<TsMorphDiagnosticsRequest, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -2020,7 +1941,6 @@ export class TsMorphDiagnosticsRequest extends S.Opaque<TsMorphDiagnosticsReques
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class TsMorphDiagnosticsResult extends S.Opaque<TsMorphDiagnosticsResult, { readonly brand: unique symbol }>()(
   S.Struct({

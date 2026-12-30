@@ -52,7 +52,6 @@ const $I = $RepoGateRunId.create("GateRecorder")
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const RunSource = S.TaggedUnion({
   RunEvents: { events: S.Array(GateEvent) },
@@ -65,7 +64,6 @@ export const RunSource = S.TaggedUnion({
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type RunSource = typeof RunSource.Type
 
@@ -100,7 +98,6 @@ const withExcerpt =
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const settleSource: {
   (source: RunSource, excerpt: O.Option<string>): Result.Result<GateReport, IncompleteRunError>
@@ -135,7 +132,6 @@ export const settleSource: {
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class RecordRequest extends S.Opaque<RecordRequest, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -168,7 +164,6 @@ export class RecordRequest extends S.Opaque<RecordRequest, { readonly brand: uni
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class Recorded extends S.Opaque<Recorded, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -194,7 +189,6 @@ export class Recorded extends S.Opaque<Recorded, { readonly brand: unique symbol
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class GateRecorderError extends S.TaggedError<GateRecorderError, { readonly brand: unique symbol }>(
   $I`GateRecorderError`
@@ -227,7 +221,6 @@ export class GateRecorderError extends S.TaggedError<GateRecorderError, { readon
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export interface GateRecorderShape {
   readonly record: <E, R>(
@@ -297,7 +290,6 @@ const makeRecorder = (store: GateRecordStoreShape, bound: OutputBound): GateReco
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export class GateRecorder extends Context.Service<GateRecorder, GateRecorderShape>()($I`GateRecorder`) {
   /**
@@ -313,7 +305,6 @@ export class GateRecorder extends Context.Service<GateRecorder, GateRecorderShap
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layer: Layer.Layer<GateRecorder, never, GateRecordStore> = Layer.effect(
     GateRecorder,
@@ -333,9 +324,9 @@ export class GateRecorder extends Context.Service<GateRecorder, GateRecorderShap
    * console.log(Layer.isLayer(GateRecorder.layerFailing("recorder unavailable"))); // true
    * ```
    *
-   * @param message - the failure every call reports
+   * - `message` — the failure every call reports
+   *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layerFailing = (message: string): Layer.Layer<GateRecorder> =>
     Layer.succeed(

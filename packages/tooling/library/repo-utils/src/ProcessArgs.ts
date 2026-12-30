@@ -37,7 +37,6 @@ import { OptionInjectionError } from "./errors/OptionInjectionError.ts"
 
 /**
  * @category errors
- * @since 0.0.0
  */
 export { OptionInjectionError } from "./errors/OptionInjectionError.ts"
 
@@ -59,7 +58,6 @@ export { OptionInjectionError } from "./errors/OptionInjectionError.ts"
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const END_OF_OPTIONS = "--" as const
 
@@ -83,10 +81,10 @@ export const END_OF_OPTIONS = "--" as const
  * console.log(isOptionLike("graphiti-mcp-falkordb-1"))
  * ```
  *
- * @param value - Candidate argument value.
- * @returns `true` when the value is shaped like an option/flag.
+ * - `value` — Candidate argument value.
+ * - **Result** — `true` when the value is shaped like an option/flag.
+ *
  * @category predicates
- * @since 0.0.0
  */
 export const isOptionLike = (value: string): boolean => Str.isNonEmpty(value) && Str.startsWith(value, "-")
 
@@ -114,13 +112,13 @@ export const isOptionLike = (value: string): boolean => Str.isNonEmpty(value) &&
  * console.log(args)
  * ```
  *
- * @param optionArgs - Arguments that may legitimately contain options/flags
+ * - `optionArgs` — Arguments that may legitimately contain options/flags
  *   (e.g. `["compose", "-f", composeFile]`), emitted before the separator.
- * @param dataArgs - Data-derived positional arguments to protect, emitted after
+ * - `dataArgs` — Data-derived positional arguments to protect, emitted after
  *   the separator.
- * @returns A single argument vector with `--` inserted before the data args.
+ * - **Result** — A single argument vector with `--` inserted before the data args.
+ *
  * @category combinators
- * @since 0.0.0
  */
 export const insertEndOfOptions: {
   (optionArgs: ReadonlyArray<string>, dataArgs: ReadonlyArray<string>): ReadonlyArray<string>
@@ -157,14 +155,15 @@ export const insertEndOfOptions: {
  * console.log(program)
  * ```
  *
- * @param value - Candidate argument value.
- * @returns An Effect that succeeds with the value when it is a safe literal, or
+ * - `value` — Candidate argument value.
+ * - **Result** — An Effect that succeeds with the value when it is a safe literal, or
  *   fails with {@link OptionInjectionError} when it is option-like.
- * @effects Performs in-memory argument validation only; no child process is
+ *
+ * Performs in-memory argument validation only; no child process is
  * spawned and option-like values fail through the typed `OptionInjectionError`
  * channel.
+ *
  * @category guards
- * @since 0.0.0
  */
 export const guardLiteralArg: (value: string) => Effect.Effect<string, OptionInjectionError> = Effect.fn(
   "ProcessArgs.guardLiteralArg"

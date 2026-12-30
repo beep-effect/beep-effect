@@ -46,7 +46,6 @@ const $I = $RepoUtilsId.create("TSMorph/TSMorph.shared")
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export type OutlineDeclaration =
   | ClassDeclaration
@@ -119,7 +118,6 @@ const bySymbolStartLineAscending: Order.Order<TsMorphSymbol> = Order.mapInput(
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const byTsMorphSymbolAscending: {
   (that: TsMorphSymbol): (self: TsMorphSymbol) => Ordering.Ordering
@@ -174,7 +172,6 @@ const byDiagnosticCodeAscending: Order.Order<TsMorphDiagnostic> = Order.mapInput
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const byNormalizedDiagnosticAscending: {
   (that: TsMorphDiagnostic): (self: TsMorphDiagnostic) => Ordering.Ordering
@@ -212,10 +209,10 @@ const firstSignatureLine = (text: string): string =>
  * console.log(docstring)
  * ```
  *
- * @param node - Declaration node that may carry JSDoc metadata.
- * @returns Normalized declaration description text when present.
+ * - `node` — Declaration node that may carry JSDoc metadata.
+ * - **Result** — Normalized declaration description text when present.
+ *
  * @category utilities
- * @since 0.0.0
  */
 export const readDocstring = (node: OutlineDeclaration): O.Option<string> => {
   if (!Node.isJSDocable(node)) {
@@ -249,10 +246,10 @@ export const readDocstring = (node: OutlineDeclaration): O.Option<string> => {
  * console.log(decorators)
  * ```
  *
- * @param node - Declaration node that may carry decorators.
- * @returns Normalized decorator source text in declaration order.
+ * - `node` — Declaration node that may carry decorators.
+ * - **Result** — Normalized decorator source text in declaration order.
+ *
  * @category utilities
- * @since 0.0.0
  */
 export const readDecorators = (node: OutlineDeclaration): ReadonlyArray<string> =>
   Node.isDecoratable(node)
@@ -276,10 +273,10 @@ export const readDecorators = (node: OutlineDeclaration): ReadonlyArray<string> 
  * console.log(signature)
  * ```
  *
- * @param node - Declaration node to read.
- * @returns First non-empty line from the declaration source text.
+ * - `node` — Declaration node to read.
+ * - **Result** — First non-empty line from the declaration source text.
+ *
  * @category utilities
- * @since 0.0.0
  */
 export const readSignature = (node: OutlineDeclaration): string => {
   const signatureSourceText = pipe(
@@ -305,10 +302,10 @@ export const readSignature = (node: OutlineDeclaration): string => {
  * console.log(summary)
  * ```
  *
- * @param docstring - Optional normalized JSDoc description text.
- * @returns Stable summary text used by the public symbol model.
+ * - `docstring` — Optional normalized JSDoc description text.
+ * - **Result** — Stable summary text used by the public symbol model.
+ *
  * @category utilities
- * @since 0.0.0
  */
 export const makeSummary = (docstring: O.Option<string>): O.Option<string> => docstring
 
@@ -326,12 +323,12 @@ export const makeSummary = (docstring: O.Option<string>): O.Option<string> => do
  * console.log(keywords)
  * ```
  *
- * @param name - Symbol display name.
- * @param qualifiedName - Fully qualified symbol path.
- * @param kind - Public symbol kind literal.
- * @returns Stable keyword set used by the public symbol model.
+ * - `name` — Symbol display name.
+ * - `qualifiedName` — Fully qualified symbol path.
+ * - `kind` — Public symbol kind literal.
+ * - **Result** — Stable keyword set used by the public symbol model.
+ *
  * @category utilities
- * @since 0.0.0
  */
 export const makeKeywords: {
   (
@@ -392,11 +389,11 @@ export const makeKeywords: {
  * console.log(searchText.includes("application user"))
  * ```
  *
- * @param symbol - Public normalized symbol metadata.
- * @param sourceText - Extracted declaration source text.
- * @returns Lowercased search corpus for symbol lookup and filtering.
+ * - `symbol` — Public normalized symbol metadata.
+ * - `sourceText` — Extracted declaration source text.
+ * - **Result** — Lowercased search corpus for symbol lookup and filtering.
+ *
  * @category utilities
- * @since 0.0.0
  */
 export const makeScopeSymbolSearchText: {
   (sourceText: SourceText): (symbol: TsMorphSymbol) => string
@@ -445,10 +442,10 @@ const flattenDiagnosticMessageTextMatcher = Match.type<string | DiagnosticMessag
  * console.log(message)
  * ```
  *
- * @param message - Diagnostic string or nested TypeScript message chain.
- * @returns Normalized multi-line diagnostic text.
+ * - `message` — Diagnostic string or nested TypeScript message chain.
+ * - **Result** — Normalized multi-line diagnostic text.
+ *
  * @category utilities
- * @since 0.0.0
  */
 export const flattenDiagnosticMessageText = (message: string | DiagnosticMessageChain): string =>
   flattenDiagnosticMessageTextMatcher(message)
@@ -478,10 +475,10 @@ const normalizeDiagnosticCategoryMatcher = Match.type<DiagnosticCategory>().pipe
  * console.log(category)
  * ```
  *
- * @param category - Raw TypeScript diagnostic category.
- * @returns Public service diagnostic category literal.
+ * - `category` — Raw TypeScript diagnostic category.
+ * - **Result** — Public service diagnostic category literal.
+ *
  * @category utilities
- * @since 0.0.0
  */
 export const normalizeDiagnosticCategory = (category: DiagnosticCategory): TsMorphDiagnostic["category"] =>
   normalizeDiagnosticCategoryMatcher(category)
@@ -502,7 +499,6 @@ export const normalizeDiagnosticCategory = (category: DiagnosticCategory): TsMor
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class NamedDeclaration extends S.Opaque<NamedDeclaration, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -545,10 +541,10 @@ export class NamedDeclaration extends S.Opaque<NamedDeclaration, { readonly bran
  * console.log(declaration)
  * ```
  *
- * @param declaration - Supported declaration node to inspect.
- * @returns Normalized declaration name and public kind when available.
+ * - `declaration` — Supported declaration node to inspect.
+ * - **Result** — Normalized declaration name and public kind when available.
+ *
  * @category utilities
- * @since 0.0.0
  */
 export const getDeclarationName = (declaration: OutlineDeclaration): O.Option<NamedDeclaration> => {
   if (Node.isConstructorDeclaration(declaration)) {
@@ -599,11 +595,11 @@ export const getDeclarationName = (declaration: OutlineDeclaration): O.Option<Na
  * console.log(qualifiedName)
  * ```
  *
- * @param parentSymbol - Parent symbol, when the declaration is nested.
- * @param name - Child declaration name segment.
- * @returns Qualified symbol name anchored to the nearest parent symbol.
+ * - `parentSymbol` — Parent symbol, when the declaration is nested.
+ * - `name` — Child declaration name segment.
+ * - **Result** — Qualified symbol name anchored to the nearest parent symbol.
+ *
  * @category utilities
- * @since 0.0.0
  */
 export const pipeQualifiedName: {
   (name: string): (parentSymbol: O.Option<TsMorphSymbol>) => string

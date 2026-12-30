@@ -6,7 +6,6 @@
  * array of package names forming the loop.
  *
  * @category error-handling
- * @since 0.0.0
  */
 
 import * as S from "effect/Schema"
@@ -31,7 +30,6 @@ const $I = $RepoUtilsId.create("errors/CyclicDependencyError")
  * ```
  *
  * @category error-handling
- * @since 0.0.0
  */
 export class CyclicDependencyError extends S.TaggedError<CyclicDependencyError, { readonly brand: unique symbol }>(
   $I`CyclicDependencyError`

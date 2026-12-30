@@ -56,7 +56,6 @@ const $I = $RepoGateRunId.create("GateHistoryRecord")
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class HistoryScope extends S.Opaque<HistoryScope, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -88,7 +87,6 @@ export class HistoryScope extends S.Opaque<HistoryScope, { readonly brand: uniqu
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class HistoryEntry extends S.Opaque<HistoryEntry, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -127,7 +125,6 @@ export class HistoryEntry extends S.Opaque<HistoryEntry, { readonly brand: uniqu
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class HistoryRunRecord extends S.Opaque<HistoryRunRecord, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -166,7 +163,6 @@ export class HistoryRunRecord extends S.Opaque<HistoryRunRecord, { readonly bran
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class HistoryIngest extends S.Opaque<HistoryIngest, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -197,7 +193,6 @@ export class HistoryIngest extends S.Opaque<HistoryIngest, { readonly brand: uni
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class LaneQuery extends S.Opaque<LaneQuery, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -232,7 +227,6 @@ export class LaneQuery extends S.Opaque<LaneQuery, { readonly brand: unique symb
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class PreviousRunQuery extends S.Opaque<PreviousRunQuery, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -258,7 +252,6 @@ export class PreviousRunQuery extends S.Opaque<PreviousRunQuery, { readonly bran
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class RecordedRunQuery extends S.Opaque<RecordedRunQuery, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -282,7 +275,6 @@ export class RecordedRunQuery extends S.Opaque<RecordedRunQuery, { readonly bran
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class HistoryRunsQuery extends S.Opaque<HistoryRunsQuery, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -313,7 +305,6 @@ export class HistoryRunsQuery extends S.Opaque<HistoryRunsQuery, { readonly bran
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class HistoryRunView extends S.Opaque<HistoryRunView, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -343,7 +334,6 @@ export class HistoryRunView extends S.Opaque<HistoryRunView, { readonly brand: u
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class HistoryItemQuery extends S.Opaque<HistoryItemQuery, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -373,7 +363,6 @@ export class HistoryItemQuery extends S.Opaque<HistoryItemQuery, { readonly bran
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class HistoryItemSeries extends S.Opaque<HistoryItemSeries, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -400,7 +389,6 @@ export class HistoryItemSeries extends S.Opaque<HistoryItemSeries, { readonly br
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class BaselineCoordinates extends S.Opaque<BaselineCoordinates, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -424,7 +412,6 @@ export class BaselineCoordinates extends S.Opaque<BaselineCoordinates, { readonl
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class BaselineQuery extends S.Opaque<BaselineQuery, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -448,7 +435,6 @@ export class BaselineQuery extends S.Opaque<BaselineQuery, { readonly brand: uni
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class BaselineSnapshot extends S.Opaque<BaselineSnapshot, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -489,7 +475,6 @@ export class BaselineSnapshot extends S.Opaque<BaselineSnapshot, { readonly bran
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export interface HistoryBackend {
   readonly baseline: (query: BaselineQuery) => Effect.Effect<ReadonlyArray<BaselineSnapshot>, GateHistoryError>
@@ -518,7 +503,6 @@ export interface HistoryBackend {
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class KnownKey extends S.Opaque<KnownKey, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -549,10 +533,10 @@ export class KnownKey extends S.Opaque<KnownKey, { readonly brand: unique symbol
  * console.log(observesAbsence(run)); // false
  * ```
  *
- * @param record - the run being recorded
- * @returns whether an absent known key counts as passed
+ * - `record` — the run being recorded
+ * - **Result** — whether an absent known key counts as passed
+ *
  * @category predicates
- * @since 0.0.0
  */
 export const observesAbsence = (record: HistoryRunRecord): boolean =>
   record.itemKind === "diagnostic" && !record.partial
@@ -582,11 +566,11 @@ export const observesAbsence = (record: HistoryRunRecord): boolean =>
  * console.log(withAbsentPassed(run, known).entries[0]?.outcome); // passed
  * ```
  *
- * @param record - the run being recorded
- * @param known - the keys the store holds in the run's units
- * @returns the run with a passed entry for each absent known key
+ * - `record` — the run being recorded
+ * - `known` — the keys the store holds in the run's units
+ * - **Result** — the run with a passed entry for each absent known key
+ *
  * @category utilities
- * @since 0.0.0
  */
 export const withAbsentPassed: {
   (record: HistoryRunRecord, known: ReadonlyArray<KnownKey>): HistoryRunRecord
@@ -638,11 +622,11 @@ const entriesOf =
  * console.log(O.getOrNull(scopedReport(report, HistoryScope.make({ branch: "feature/a" })).branch)); // feature/a
  * ```
  *
- * @param report - the report to place
- * @param scope - the branch and head to use when the report names none
- * @returns the report with a branch and, when known, a head
+ * - `report` — the report to place
+ * - `scope` — the branch and head to use when the report names none
+ * - **Result** — the report with a branch and, when known, a head
+ *
  * @category utilities
- * @since 0.0.0
  */
 export const scopedReport: {
   (report: GateReport, scope: HistoryScope): GateReport
@@ -673,11 +657,11 @@ export const scopedReport: {
  * console.log(runRecordOf(report, HistoryScope.make({ branch: "feature/a" })).branch); // feature/a
  * ```
  *
- * @param report - the run to record
- * @param scope - the branch, head and origin when the report does not name them
- * @returns the record the store keeps for the run
+ * - `report` — the run to record
+ * - `scope` — the branch, head and origin when the report does not name them
+ * - **Result** — the record the store keeps for the run
+ *
  * @category constructors
- * @since 0.0.0
  */
 export const runRecordOf: {
   (report: GateReport, scope: HistoryScope): HistoryRunRecord
