@@ -27,7 +27,7 @@ export * from "./AnswerRow/index.ts"
  * @category value-objects
  * @since 0.0.0
  */
-export * from "./CalendarDate/index.ts"
+export { CalendarDate } from "@beep/shared-domain"
 /**
  * Docket deadline value-object and date-policy exports.
  *

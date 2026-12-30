@@ -5,6 +5,7 @@
  * @since 0.0.0
  */
 
+export { CalendarDate } from "./values/CalendarDate.schema.ts"
 /**
  * Entity identifier value namespace.
  *

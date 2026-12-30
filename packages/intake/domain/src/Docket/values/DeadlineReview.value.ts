@@ -1,7 +1,7 @@
 import * as S from "effect/Schema"
 
 import { LiteralKit } from "@beep/schema/LiteralKit"
-import { LocalDateFromString } from "@beep/schema/LocalDate"
+import { CalendarDate } from "@beep/shared-domain"
 
 import { QuestionContext } from "./QuestionContext.value.ts"
 
@@ -15,7 +15,7 @@ const Reason = LiteralKit([
   "deterministic-failure"
 ])
 const Source = LiteralKit(["stated", "computed", "extractor", "reviewer", "tracked"])
-const Candidate = S.Struct({ date: LocalDateFromString, source: Source })
+const Candidate = S.Struct({ date: CalendarDate, source: Source })
 
 /** Evidence and provisional calendar entry for a deadline that needs a decision.
  *
