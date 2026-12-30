@@ -2451,6 +2451,43 @@ describe("public CI coverage lane dispatch", () => {
       })
     )
 
+    it.effect("plans and runs domain checks when Turbo selects only the Intake host", () =>
+      Effect.gen(function* () {
+        const plan = CiCoverageArtifactPlan.make({ identity: coverageDispatchIdentity, scoped: true, owners: [] })
+        const planner = vi.spyOn(CiCoverage, "ciCoveragePlan").mockReturnValue(Effect.succeed(plan))
+        const producer = vi.spyOn(CiCoverage, "runCiCoveragePartition").mockReturnValue(Effect.void)
+        yield* Effect.addFinalizer(() =>
+          Effect.sync(() => {
+            planner.mockRestore()
+            producer.mockRestore()
+          })
+        )
+        const host = "@beep/intake-host"
+        const options = CiLaneRunOptions.make({ ...baseOptions, affected: true })
+        yield* withPartitionShim({ dryRunOutput: turboDryRunOutput("test", [host]) }, () =>
+          Effect.gen(function* () {
+            const planned = yield* planCiLanePartitions("test-unit", options)
+            for (const partition of planned) {
+              yield* runCiLane(
+                "test-unit",
+                CiLaneRunOptions.make({
+                  ...options,
+                  partition,
+                  plannedPartitions: planned,
+                  coverageOutput: `.beep/${partition}-coverage`
+                })
+              )
+            }
+          })
+        )
+        const selected = A.flatMap(producer.mock.calls, ([, , , proof]) => proof.packages)
+        expect(selected).toEqual(
+          expect.arrayContaining([host, "@beep/intake-domain", "@beep/review-domain", "@beep/matters-domain"])
+        )
+        expect(selected).not.toContain("@beep/repo-cli")
+      })
+    )
+
     it.effect("adds coverage owners to the unit selection", () =>
       Effect.gen(function* () {
         const repoRoot = yield* findRepoRoot()
