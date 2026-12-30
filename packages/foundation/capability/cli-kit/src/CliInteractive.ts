@@ -86,6 +86,8 @@ export class CliInteractive extends Context.Reference<boolean>($I`CliInteractive
   /**
    * A fixed answer that needs nothing.
    *
+   * - `value` — whether the run is interactive
+   *
    * **Example** (Enable prompting within a test scope)
    *
    * ```ts
@@ -95,8 +97,6 @@ export class CliInteractive extends Context.Reference<boolean>($I`CliInteractive
    * const program = CliInteractive.pipe(Effect.provide(CliInteractive.layerTest(true)));
    * console.log(Effect.runSync(program)); // true
    * ```
-   *
-   * - `value` — whether the run is interactive
    *
    * @category layers
    */
@@ -111,6 +111,8 @@ export class CliInteractive extends Context.Reference<boolean>($I`CliInteractive
    * non-interactive scope stays non-interactive. The outer value is restored when `self` ends, whether it
    * succeeds, fails or is interrupted.
    *
+   * - `condition` — `true` to switch prompting off for `self`
+   *
    * **Example** (Disable prompting for one subtree)
    *
    * ```ts
@@ -123,8 +125,6 @@ export class CliInteractive extends Context.Reference<boolean>($I`CliInteractive
    * );
    * console.log(Effect.runSync(program)); // false
    * ```
-   *
-   * - `condition` — `true` to switch prompting off for `self`
    *
    * @category combinators
    */

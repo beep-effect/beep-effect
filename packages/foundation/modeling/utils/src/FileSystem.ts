@@ -51,6 +51,8 @@ const NFS = (): Option.Option<NodeFs> => {
  * `fs.existsSync` swallows every error and returns `false` instead of throwing,
  * this effect has no failure channel.
  *
+ * The synchronous existence check runs when the effect executes.
+ *
  * **Example** (Check path exists)
  *
  * ```ts
@@ -60,8 +62,6 @@ const NFS = (): Option.Option<NodeFs> => {
  * const exists = Effect.runSync(existsSync("."))
  * console.log(exists)
  * ```
- *
- * The synchronous existence check runs when the effect executes.
  *
  * @category getters
  */

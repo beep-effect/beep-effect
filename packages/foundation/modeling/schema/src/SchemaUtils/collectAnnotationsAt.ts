@@ -126,6 +126,13 @@ const visitChildren = (ast: SchemaAST.AST, visit: (ast: SchemaAST.AST) => void):
  * - Data-last: `collectAnnotationsAt("profile")(schema)`
  * - Data-first: `collectAnnotationsAt(schema, "profile")`
  *
+ * - `schema` — Schema whose public AST graph is traversed.
+ * - `key` — Annotation key resolved at each AST node.
+ *
+ * Returns unchecked annotation values in stable root-first traversal order.
+ * Propagates exceptions from user-supplied `Suspend` thunks.
+ * Each AST identity and each nested check identity is traversed at most once per owning location.
+ *
  * **Example** (Collect nested profile annotations)
  *
  * ```ts import.meta.vitest name="Collect nested profile annotations"
@@ -137,13 +144,6 @@ const visitChildren = (ast: SchemaAST.AST, visit: (ast: SchemaAST.AST) => void):
  *
  * collectAnnotationsAt(Root, "profile") // => ["root", "child"]
  * ```
- *
- * - `schema` — Schema whose public AST graph is traversed.
- * - `key` — Annotation key resolved at each AST node.
- *
- * Returns unchecked annotation values in stable root-first traversal order.
- * Propagates exceptions from user-supplied `Suspend` thunks.
- * Each AST identity and each nested check identity is traversed at most once per owning location.
  *
  * @category getters
  */

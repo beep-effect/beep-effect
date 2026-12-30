@@ -349,6 +349,9 @@ export class Render {
    *   (`Infinity`) for a human whose stream is not one (`tool | grep`, `tool > out.txt`), an agent or a CI, so nothing
    *   a reader needs is truncated or wrapped for a terminal that is not there: a pipe has no width to honour.
    *
+   * - `stream` — the stream the output is for
+   * - `options` — an explicit width and a path display function
+   *
    * **Example** (Construct a stream context effect)
    *
    * ```ts
@@ -358,9 +361,6 @@ export class Render {
    * const program = Render.context("stderr", { width: 80 })
    * console.log(Effect.isEffect(program)) // true
    * ```
-   *
-   * - `stream` — the stream the output is for
-   * - `options` — an explicit width and a path display function
    *
    * @category formatting
    */
@@ -411,6 +411,8 @@ export class Render {
    * with no escape of any kind. A colour level paints with the default token styles. An `agent` is colourless and
    * unlinked whatever `color` and `links` say, as in {@link Render.context}.
    *
+   * - `options` — the audience, and the colour, glyphs, width, path display, links, neutralizing and link base
+   *
    * **Example** (Build an escape-free agent context)
    *
    * ```ts
@@ -419,8 +421,6 @@ export class Render {
    * const ctx = Render.contextOf({ audience: "agent", color: "basic" })
    * console.log(ctx.color) // none
    * ```
-   *
-   * - `options` — the audience, and the colour, glyphs, width, path display, links, neutralizing and link base
    *
    * @category formatting
    */
@@ -475,6 +475,9 @@ export class Render {
    *   meeting at `|` above and below the header and at the end, and cells joined with ` | `.
    * - Top-level blocks are consecutive lines; a section separates its title and children with blank lines.
    *
+   * - `doc` — the document
+   * - `ctx` — where the output is going
+   *
    * **Example** (Render an agent paragraph)
    *
    * ```ts
@@ -485,9 +488,6 @@ export class Render {
    * const ctx = Render.contextOf({ audience: "agent" })
    * console.log(Render.plain(doc, ctx)) // Ready
    * ```
-   *
-   * - `doc` — the document
-   * - `ctx` — where the output is going
    *
    * @category formatting
    */
@@ -522,6 +522,9 @@ export class Render {
    * box drawing costs two columns of every row for nothing a rule and the padding do not already say, and it
    * cannot be matched to plain text.
    *
+   * - `doc` — the document
+   * - `ctx` — where the output is going
+   *
    * **Example** (Render without color or links)
    *
    * ```ts
@@ -532,9 +535,6 @@ export class Render {
    * const ctx = Render.contextOf({ audience: "agent" })
    * console.log(Render.ansi(doc, ctx)) // Ready
    * ```
-   *
-   * - `doc` — the document
-   * - `ctx` — where the output is going
    *
    * @category formatting
    */
@@ -590,6 +590,9 @@ export class Render {
    * - A compact list item joins its parts with no blank line, putting a hard break where two paragraphs would merge.
    *   A row of counts names its duration column `duration`.
    *
+   * - `doc` — the document
+   * - `ctx` — where the output is going. Its glyph set, audience and `displayPath` are used
+   *
    * **Example** (Render a Markdown heading)
    *
    * ```ts
@@ -600,9 +603,6 @@ export class Render {
    * const ctx = Render.contextOf({ audience: "agent" })
    * console.log(Render.markdown(doc, ctx)) // ## Results
    * ```
-   *
-   * - `doc` — the document
-   * - `ctx` — where the output is going. Its glyph set, audience and `displayPath` are used
    *
    * @category formatting
    */
@@ -634,6 +634,9 @@ export class Render {
    * that check, as the runner splits them. There is no ANSI and `paint` and `link` are never called, and the audience
    * is treated as `agent`, as `plain` does.
    *
+   * - `doc` — the document
+   * - `ctx` — where the output is going. The width, glyph set and `displayPath` are used as plain uses them
+   *
    * **Example** (Render a workflow annotation)
    *
    * ```ts
@@ -644,9 +647,6 @@ export class Render {
    * const ctx = Render.contextOf({ audience: "agent" })
    * console.log(Render.githubLog(doc, ctx)) // ::error file=src/main.ts,line=1::Invalid input
    * ```
-   *
-   * - `doc` — the document
-   * - `ctx` — where the output is going. The width, glyph set and `displayPath` are used as plain uses them
    *
    * @category formatting
    */

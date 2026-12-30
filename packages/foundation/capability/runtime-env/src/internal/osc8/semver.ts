@@ -32,6 +32,9 @@ const components = (version: string): O.Option<ReadonlyArray<number>> =>
  *
  * Malformed inputs are treated as equal — this is a permissive helper, not a strict parser.
  *
+ * Returns a negative number when `a` precedes `b`, a positive number when it follows, and zero for
+ * equal or malformed versions.
+ *
  * **Example** (Compare releases and malformed input)
  *
  * ```ts
@@ -41,9 +44,6 @@ const components = (version: string): O.Option<ReadonlyArray<number>> =>
  * console.log(compareSemver("3.1.0-beta", "3.1.0")) // 0
  * console.log(compareSemver("unknown", "3.1.0")) // 0
  * ```
- *
- * Returns a negative number when `a` precedes `b`, a positive number when it follows, and zero for
- * equal or malformed versions.
  *
  * @category utilities
  */

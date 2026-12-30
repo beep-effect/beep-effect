@@ -428,6 +428,10 @@ const makeUnaryFnSchema = <Input extends S.Top, Output extends S.Top, Error exte
  * Creates a zero-argument function schema whose result is validated against the
  * provided output schema.
  *
+ * - `options` — Output and optional error contracts for the thunk.
+ *
+ * Returns a thunk schema with invocation helpers.
+ *
  * **Example** (Zero-argument greeting schema)
  *
  * ```ts
@@ -440,10 +444,6 @@ const makeUnaryFnSchema = <Input extends S.Top, Output extends S.Top, Error exte
  * console.log(greeting())
  * ```
  *
- * - `options` — Output and optional error contracts for the thunk.
- *
- * Returns a thunk schema with invocation helpers.
- *
  * @category validation
  */
 export function Fn<Output extends S.Top, Error extends S.Top = typeof S.Never>(options: {
@@ -455,6 +455,10 @@ export function Fn<Output extends S.Top, Error extends S.Top = typeof S.Never>(o
  * Creates a zero-argument function schema that preserves an explicit
  * `Schema.Undefined` input contract.
  *
+ * - `options` — Input/output contract for the thunk-like function.
+ *
+ * Returns a thunk schema whose `inputSchema` remains `Schema.Undefined`.
+ *
  * **Example** (Undefined input thunk)
  *
  * ```ts
@@ -465,10 +469,6 @@ export function Fn<Output extends S.Top, Error extends S.Top = typeof S.Never>(o
  * const getTime = GetTime.implementSync(() => Date.now())
  * console.log(getTime())
  * ```
- *
- * - `options` — Input/output contract for the thunk-like function.
- *
- * Returns a thunk schema whose `inputSchema` remains `Schema.Undefined`.
  *
  * @category validation
  */
@@ -482,6 +482,10 @@ export function Fn<Output extends S.Top, Error extends S.Top = typeof S.Never>(o
  * Creates a zero-argument function schema that preserves an explicit
  * `Schema.Void` input contract.
  *
+ * - `options` — Input/output contract for the thunk-like function.
+ *
+ * Returns a thunk schema whose `inputSchema` remains `Schema.Void`.
+ *
  * **Example** (Void input noop)
  *
  * ```ts
@@ -492,10 +496,6 @@ export function Fn<Output extends S.Top, Error extends S.Top = typeof S.Never>(o
  * const noop = Noop.implementSync(() => undefined)
  * console.log(noop())
  * ```
- *
- * - `options` — Input/output contract for the thunk-like function.
- *
- * Returns a thunk schema whose `inputSchema` remains `Schema.Void`.
  *
  * @category validation
  */
@@ -508,6 +508,10 @@ export function Fn<Output extends S.Top, Error extends S.Top = typeof S.Never>(o
 /**
  * Creates a unary function schema. Invocation helpers decode incoming payloads
  * with `options.input` and validate handler results against `options.output`.
+ *
+ * - `options` — Input, output, and optional error contracts for the function.
+ *
+ * Returns a unary function schema with invocation helpers.
  *
  * **Example** (Unary format count)
  *
@@ -524,10 +528,6 @@ export function Fn<Output extends S.Top, Error extends S.Top = typeof S.Never>(o
  *
  * console.log(formatCount(1))
  * ```
- *
- * - `options` — Input, output, and optional error contracts for the function.
- *
- * Returns a unary function schema with invocation helpers.
  *
  * @category validation
  */

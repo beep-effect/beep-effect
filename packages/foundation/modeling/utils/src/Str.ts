@@ -520,6 +520,8 @@ export * from "effect/String"
  * When the trimmed text is longer than `maxLength`, the result keeps the first
  * `maxLength` characters and appends `...`.
  *
+ * The result is trimmed. If truncated, it keeps `maxLength` characters before appending `...`.
+ *
  * **Example** (Call `truncate`)
  *
  * ```ts
@@ -535,8 +537,6 @@ export * from "effect/String"
  * console.log(direct)
  * console.log(piped)
  * ```
- *
- * The result is trimmed. If truncated, it keeps `maxLength` characters before appending `...`.
  *
  * @category combinators
  */

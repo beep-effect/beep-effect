@@ -22,6 +22,8 @@ import * as S from "effect/Schema"
  * view of it, so an `S.Opaque` class keeps its branded `Type` through the
  * composition (a `Codec` view would widen it to the underlying struct).
  *
+ * The type parameter `Options` represents the parse options for the text format.
+ *
  * **Example** (Type a text-format composer)
  *
  * ```ts
@@ -34,8 +36,6 @@ import * as S from "effect/Schema"
  *
  * console.log(Result.getOrThrow(S.decodeResult(json(S.Struct({ port: S.Finite })))('{"port":3000}'))) // { port: 3000 }
  * ```
- *
- * The type parameter `Options` represents the parse options for the text format.
  *
  * @category type-level
  */
@@ -65,6 +65,9 @@ export type TextDecodeTo<Options> = {
  *
  * Every call composes a fresh schema; bind the result to a constant.
  *
+ * The `fromString` factory builds a string-to-unknown codec for the supplied parse options. The result
+ * is a dual composer of text and target schemas.
+ *
  * **Example** (Compose JSON text with a domain schema)
  *
  * ```ts
@@ -78,9 +81,6 @@ export type TextDecodeTo<Options> = {
  * console.log(Result.getOrThrow(S.decodeResult(fromJson(Config))('{"port":3000}'))) // { port: 3000 }
  * console.log(Result.getOrThrow(S.decodeResult(fromJson()(Config))('{"port":8080}'))) // { port: 8080 }
  * ```
- *
- * The `fromString` factory builds a string-to-unknown codec for the supplied parse options. The result
- * is a dual composer of text and target schemas.
  *
  * @category constructors
  */

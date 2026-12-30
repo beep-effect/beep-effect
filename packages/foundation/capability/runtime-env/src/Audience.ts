@@ -198,6 +198,8 @@ export class Audience extends Context.Service<Audience, AudienceShape>()($I`Audi
    * package's `CliLogger` does). Without `options.envVar` the audience is always detected. A layer-returning function
    * mints a fresh layer per call: call it once and bind the result to a constant.
    *
+   * Use `options.envVar` to name the override variable.
+   *
    * **Example** (Detect an agent through a runtime layer)
    *
    * ```ts
@@ -212,8 +214,6 @@ export class Audience extends Context.Service<Audience, AudienceShape>()($I`Audi
    * const program = Effect.map(Audience, (value) => value.kind).pipe(Effect.provide(AudienceLive));
    * console.log(Effect.runSync(program)) // agent
    * ```
-   *
-   * Use `options.envVar` to name the override variable.
    *
    * @category layers
    */
@@ -240,6 +240,9 @@ export class Audience extends Context.Service<Audience, AudienceShape>()($I`Audi
    * layer stacked on top, such as a CLI flag that only applies when the environment variable did not decide, or
    * `flag` to test a consumer of that layer's result.
    *
+   * Fix the audience with `kind`. The `source` defaults to `override` and also accepts `detected` or
+   * `flag`.
+   *
    * **Example** (Fix a flag-selected audience)
    *
    * ```ts
@@ -250,9 +253,6 @@ export class Audience extends Context.Service<Audience, AudienceShape>()($I`Audi
    * );
    * console.log(Effect.runSync(program)) // flag
    * ```
-   *
-   * Fix the audience with `kind`. The `source` defaults to `override` and also accepts `detected` or
-   * `flag`.
    *
    * @category layers
    */
@@ -268,6 +268,8 @@ export class Audience extends Context.Service<Audience, AudienceShape>()($I`Audi
   /**
    * The audience a {@link RuntimeEnv} implies, ignoring any override: an agent, else CI, else a human.
    *
+   * Pass the runtime snapshot as `env`.
+   *
    * **Example** (Prefer an agent over CI)
    *
    * ```ts
@@ -276,8 +278,6 @@ export class Audience extends Context.Service<Audience, AudienceShape>()($I`Audi
    * const env = RuntimeEnv.fromRecord({ AI_AGENT: "claude", CI: "1" });
    * console.log(Audience.detect(env)) // agent
    * ```
-   *
-   * Pass the runtime snapshot as `env`.
    *
    * @category utilities
    */

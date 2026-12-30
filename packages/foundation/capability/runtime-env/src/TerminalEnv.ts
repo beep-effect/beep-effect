@@ -248,6 +248,8 @@ export class TerminalEnv extends Context.Service<TerminalEnv, TerminalEnvShape>(
    * `Stdio` reports only stdout, so stderr mirrors it unless `options.stderrIsTerminal` supplies its own answer.
    * A layer-returning function mints a fresh layer per call: call it once and bind the result to a constant.
    *
+   * Set `options.stderrIsTerminal` to override the stderr terminal check.
+   *
    * **Example** (Construct a platform-backed terminal read)
    *
    * ```ts
@@ -257,8 +259,6 @@ export class TerminalEnv extends Context.Service<TerminalEnv, TerminalEnvShape>(
    * const program = Effect.map(TerminalEnv, (value) => value.width()).pipe(Effect.provide(TerminalLive));
    * console.log(Effect.isEffect(program)) // true
    * ```
-   *
-   * Set `options.stderrIsTerminal` to override the stderr terminal check.
    *
    * @category layers
    */
@@ -288,6 +288,8 @@ export class TerminalEnv extends Context.Service<TerminalEnv, TerminalEnvShape>(
    * host, where `NodeTerminal` listens on `process.stdin`. A layer-returning function mints a fresh layer per
    * call: call it once and bind the result to a constant.
    *
+   * Set `options.stderrIsTerminal` to override the stderr terminal check.
+   *
    * **Example** (Construct a snapshot without Terminal)
    *
    * ```ts
@@ -297,8 +299,6 @@ export class TerminalEnv extends Context.Service<TerminalEnv, TerminalEnvShape>(
    * const program = Effect.map(TerminalEnv, (value) => value.width()).pipe(Effect.provide(TerminalLive));
    * console.log(Effect.isEffect(program)) // true
    * ```
-   *
-   * Set `options.stderrIsTerminal` to override the stderr terminal check.
    *
    * @category layers
    */
@@ -310,6 +310,9 @@ export class TerminalEnv extends Context.Service<TerminalEnv, TerminalEnvShape>(
    * A fixed snapshot that touches neither `Stdio`, `Terminal` nor `Config`. Everything is quiet unless a field of
    * `partial` sets it.
    *
+   * Pass the fields to set in `partial`. Both `stdout` and `stderr` inherit unspecified fields from the
+   * quiet stream.
+   *
    * **Example** (Use the quiet terminal fallback width)
    *
    * ```ts
@@ -320,9 +323,6 @@ export class TerminalEnv extends Context.Service<TerminalEnv, TerminalEnvShape>(
    * );
    * console.log(Effect.runSync(program)) // 80
    * ```
-   *
-   * Pass the fields to set in `partial`. Both `stdout` and `stderr` inherit unspecified fields from the
-   * quiet stream.
    *
    * @category layers
    */
@@ -348,6 +348,8 @@ export class TerminalEnv extends Context.Service<TerminalEnv, TerminalEnvShape>(
    * requires only `Stdio`, never `Terminal` or `TerminalEnv`, so a caller that only decides colour (a CLI's
    * output formatter) keeps a `Stdio`-only requirement.
    *
+   * Only `stdout` is available for `_stream` because `Stdio` reports no other stream.
+   *
    * **Example** (Construct a stdout colour decision)
    *
    * ```ts
@@ -356,8 +358,6 @@ export class TerminalEnv extends Context.Service<TerminalEnv, TerminalEnvShape>(
    * const program = TerminalEnv.colorLevel("stdout");
    * console.log(Effect.isEffect(program)) // true
    * ```
-   *
-   * Only `stdout` is available for `_stream` because `Stdio` reports no other stream.
    *
    * @category utilities
    */

@@ -537,6 +537,9 @@ const followUp: {
  *   resolved by a reviewer, or whose last word is the author's, owes nothing;
  * - with no known pull request author the resolution stands.
  *
+ * Pass the pull request author's login when known.
+ * Returns `true` when the thread blocks a merge.
+ *
  * **Example** (An unresolved thread is outstanding)
  *
  * ```ts
@@ -560,9 +563,6 @@ const followUp: {
  * console.log(isOutstanding(thread, O.some("octocat"))) // true
  * ```
  *
- * Pass the pull request author's login when known.
- * Returns `true` when the thread blocks a merge.
- *
  * @category predicates
  */
 export const isOutstanding: {
@@ -577,6 +577,8 @@ export const isOutstanding: {
 /**
  * Count the threads that block a merge, by the {@link isOutstanding} rule.
  *
+ * Accepts the threads and author returned by `list`.
+ *
  * **Example** (No threads, nothing outstanding)
  *
  * ```ts
@@ -585,8 +587,6 @@ export const isOutstanding: {
  *
  * console.log(outstanding(ReviewThreads.make({ pullRequestAuthor: O.none(), threads: [] }))) // 0
  * ```
- *
- * Accepts the threads and author returned by `list`.
  *
  * @category utilities
  */

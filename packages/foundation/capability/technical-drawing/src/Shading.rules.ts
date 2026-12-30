@@ -117,6 +117,9 @@ const lightOf = (frame: { readonly eye: V3; readonly right: V3; readonly up: V3 
  * at 45° from the upper left of the picture plane. A camera without a
  * `sight` keeps its light exactly as before.
  *
+ * Supply the camera whose view is framed.
+ * The result contains the view's sheet frame, light and, for a two-point camera, its picture-plane normal.
+ *
  * **Example** (The front elevation's light)
  *
  * ```ts
@@ -126,8 +129,6 @@ const lightOf = (frame: { readonly eye: V3; readonly right: V3; readonly up: V3 
  * console.log(viewFactsOf(Camera.make({ eye: [0, -1, 0], up: [0, 0, 1] })).light)
  * ```
  *
- * Supply the camera whose view is framed.
- * The result contains the view's sheet frame, light and, for a two-point camera, its picture-plane normal.
  * @category utilities
  */
 export const viewFactsOf = (camera: Camera): ViewFacts => {
@@ -1041,6 +1042,10 @@ const thinnedStrokes = (
  * (a 1e-9 share of the clearance) past it, so a unit conversion never
  * measures it under the clearance.
  *
+ * Supply the strokes and their bands, the drawn lines that moved, the clearance strokes keep from them, and
+ * the shortest stroke kept, in the strokes' units.
+ * The result contains the clipped strokes, how many were cut back, how many were dropped, and the dropped strokes' indices.
+ *
  * **Example** (A line moved up under a band of two strokes)
  *
  * ```ts
@@ -1057,9 +1062,6 @@ const thinnedStrokes = (
  * console.log(banded.segments.length, banded.dropped, banded.droppedAt) // 0 2 [0, 1]
  * ```
  *
- * Supply the strokes and their bands, the drawn lines that moved, the clearance strokes keep from them, and
- * the shortest stroke kept, in the strokes' units.
- * The result contains the clipped strokes, how many were cut back, how many were dropped, and the dropped strokes' indices.
  * @category utilities
  */
 export const reclippedShading = (input: {
@@ -1112,6 +1114,10 @@ export const reclippedShading = (input: {
  * The coverage is returned as it was when the re-clip emptied no band. An
  * engine that reports no bands lets no drop be attributed.
  *
+ * Supply the engine's coverage of the view, its shading bands, and the indices of the strokes the re-clip
+ * dropped.
+ * The updated coverage counts any band or face left empty after clipping as lost.
+ *
  * **Example** (The re-clip drops every stroke of one face)
  *
  * ```ts
@@ -1126,9 +1132,6 @@ export const reclippedShading = (input: {
  * console.log(coverage.lostFaces, coverage.lostStretches) // 1 1
  * ```
  *
- * Supply the engine's coverage of the view, its shading bands, and the indices of the strokes the re-clip
- * dropped.
- * The updated coverage counts any band or face left empty after clipping as lost.
  * @category utilities
  */
 export const reclippedCoverage = (input: {
@@ -1694,6 +1697,9 @@ const legibleWidthOf = (input: {
  * failed to draw, and the validator reports it (review loop 4, A-01). A face
  * the rules would not hatch, or would hatch edge-on, has no room for a band.
  *
+ * Supply the face, its view, the plan, and the stretch's window with its measured room.
+ * The result indicates whether the stretch has room for a band of two legible lines.
+ *
  * **Example** (A 40 × 20 wall seen whole has room; a 2-wide stretch of it does not)
  *
  * ```ts
@@ -1712,8 +1718,6 @@ const legibleWidthOf = (input: {
  * console.log(stretchFitsBand({ face, view, plan, window: ShadingWindow.make({ start: 0, span: 2 }) })) // false
  * ```
  *
- * Supply the face, its view, the plan, and the stretch's window with its measured room.
- * The result indicates whether the stretch has room for a band of two legible lines.
  * @category utilities
  */
 export const stretchFitsBand = (input: {
@@ -1813,6 +1817,9 @@ const TWIN_EXPOSURE_STEP = 0.2
  * loop 4, F11-04). Their density order is meaningful, so they are passed to
  * the same settling as neighbours. Faces with no seen area are never twins.
  *
+ * Supply the banded faces' ink, and each face's seen area on the view plane.
+ * The result contains the twin pairs, lower face index first.
+ *
  * **Example** (Two flaps of one size, one lit and one in medium tone)
  *
  * ```ts
@@ -1826,8 +1833,6 @@ const TWIN_EXPOSURE_STEP = 0.2
  * console.log(inkTwins({ bands, seen: (face) => (face === 3 ? 100 : 104) })) // [[3, 7]]
  * ```
  *
- * Supply the banded faces' ink, and each face's seen area on the view plane.
- * The result contains the twin pairs, lower face index first.
  * @category utilities
  */
 export const inkTwins = (input: {
@@ -1879,6 +1884,9 @@ const rankCeilings = (cuts: ReadonlyArray<{ readonly rank: number; readonly leng
  * above both cuts raised them to one length, flattening the taper (review
  * loop 4, R4-07, F11-05).
  *
+ * Supply the band's visible runs and the plan's minimum stroke, in view-plane units.
+ * The result gives each run's drawn length, in the runs' order.
+ *
  * **Example** (A shadow-side run shorter than the lit-side run)
  *
  * ```ts
@@ -1889,8 +1897,6 @@ const rankCeilings = (cuts: ReadonlyArray<{ readonly rank: number; readonly leng
  * console.log(bandRunLengths({ runs, minStroke: 4 })) // [5, 4]
  * ```
  *
- * Supply the band's visible runs and the plan's minimum stroke, in view-plane units.
- * The result gives each run's drawn length, in the runs' order.
  * @category utilities
  */
 export const bandRunLengths = (input: {

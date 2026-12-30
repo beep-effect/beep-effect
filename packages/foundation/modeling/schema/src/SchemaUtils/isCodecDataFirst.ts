@@ -24,6 +24,10 @@ const isParseOptions = (input: unknown): input is AST.ParseOptions =>
  * constructor and application positions. Use this predicate with `dual` when a
  * schema static should support `(input, options?)` and `(options?)(input)`.
  *
+ * - `args` — The call arguments received by the dual helper.
+ *
+ * Returns `true` when the arguments represent a data-first call.
+ *
  * **Example** (Dual codec data-first detection)
  *
  * ```ts
@@ -40,10 +44,6 @@ const isParseOptions = (input: unknown): input is AST.ParseOptions =>
  *
  * console.log(O.isSome(decodeStringOption("ready"))) // true
  * ```
- *
- * - `args` — The call arguments received by the dual helper.
- *
- * Returns `true` when the arguments represent a data-first call.
  *
  * @category utilities
  */

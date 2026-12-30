@@ -144,6 +144,8 @@ export const Line = {
    *
    * Only the final slice can have `terminated: false`.
    *
+   * Returns one {@link LineSlice} per candidate line in source order.
+   *
    * **Example** (Track CRLF byte boundaries)
    *
    * ```ts import.meta.vitest name="Track CRLF byte boundaries"
@@ -151,8 +153,6 @@ export const Line = {
    * const slices = Line.split("42\r\ntrue\n");
    * slices[1]?.offset // => 4
    * ```
-   *
-   * Returns one {@link LineSlice} per candidate line in source order.
    *
    * @category parsing
    */
@@ -190,14 +190,14 @@ export const Line = {
    * mid-append, and re-reading from this offset once the file grows sees the
    * completed line rather than gluing a stale fragment to fresh bytes.
    *
+   * Returns the resume cursor in UTF-8 bytes.
+   *
    * **Example** (Resume before an incomplete tail)
    *
    * ```ts import.meta.vitest name="Resume before an incomplete tail"
    * import { Line } from "@beep/jsonl/Line";
    * Line.consumedOffset("42\n{") // => 3
    * ```
-   *
-   * Returns the resume cursor in UTF-8 bytes.
    *
    * @category getters
    */
@@ -221,14 +221,14 @@ export const Line = {
    * byte. Whitespace-only lines are kept so a reader that counts undecodable
    * records still counts them; only empty lines are dropped.
    *
+   * Returns the records in source order, including the unterminated tail.
+   *
    * **Example** (Read the records of a journal)
    * ```ts import.meta.vitest name="Read the records of a journal"
    * import { Line } from "@beep/jsonl/Line";
    *
    * Line.records('{"n":1}\n\n {"n":2}\r\n{') // => ['{"n":1}', ' {"n":2}\r', "{"]
    * ```
-   *
-   * Returns the records in source order, including the unterminated tail.
    *
    * @category parsing
    */
@@ -242,14 +242,14 @@ export const Line = {
    * No records frame to the empty string, so appending the result never adds a
    * blank line.
    *
+   * Returns the text to write or append.
+   *
    * **Example** (Frame two records)
    * ```ts import.meta.vitest name="Frame two records"
    * import { Line } from "@beep/jsonl/Line";
    *
    * Line.frame(['{"n":1}', '{"n":2}']) // => '{"n":1}\n{"n":2}\n'
    * ```
-   *
-   * Returns the text to write or append.
    *
    * @category encoding
    */
@@ -266,14 +266,14 @@ export const Line = {
    * {@link Line.records} drops on read. Use {@link Line.frameAppend} when the
    * current text is at hand and the empty line should be avoided.
    *
+   * Returns the text to append or an empty string for no records.
+   *
    * **Example** (Append behind a break)
    * ```ts import.meta.vitest name="Append behind a break"
    * import { Line } from "@beep/jsonl/Line";
    *
    * Line.frameAfterBreak(['{"n":1}']) // => '\n{"n":1}\n'
    * ```
-   *
-   * Returns the text to append or an empty string for no records.
    *
    * @category encoding
    */
@@ -289,15 +289,15 @@ export const Line = {
    * in one, so the appended records always start on their own line and a whole
    * file gains no blank line.
    *
+   * Pass the current file text as `existing`. The result is the text to append or an empty string for no
+   * records.
+   *
    * **Example** (Close an unterminated tail before appending)
    * ```ts import.meta.vitest name="Close an unterminated tail before appending"
    * import { Line } from "@beep/jsonl/Line";
    *
    * Line.frameAppend('{"n":1}', ['{"n":2}']) // => '\n{"n":2}\n'
    * ```
-   *
-   * Pass the current file text as `existing`. The result is the text to append or an empty string for no
-   * records.
    *
    * @category encoding
    */
@@ -316,6 +316,10 @@ export const Line = {
    * Any JSON value succeeds — objects, arrays and scalars alike. This layer
    * does not know what an envelope is.
    *
+   * Pass a slice from {@link Line.split}. The result contains a {@link ParsedLine} or a
+   * {@link MalformedLine} with the original slice so the caller can locate damage and decide
+   * whether to wait for an unterminated tail.
+   *
    * **Example** (Parse one candidate line)
    *
    * ```ts import.meta.vitest name="Parse one candidate line"
@@ -326,10 +330,6 @@ export const Line = {
    * const line = O.getOrThrow(A.head(Line.split("42")));
    * Result.map(Line.parseResult(line), (parsed) => parsed.value) // => Result.succeed(42)
    * ```
-   *
-   * Pass a slice from {@link Line.split}. The result contains a {@link ParsedLine} or a
-   * {@link MalformedLine} with the original slice so the caller can locate damage and decide
-   * whether to wait for an unterminated tail.
    *
    * @category parsing
    */
@@ -355,6 +355,8 @@ export const Line = {
    * information to lose, and reporting them would make a hand-edited journal
    * look corrupt.
    *
+   * Returns one `Result` per non-blank line in source order.
+   *
    * **Example** (Retain malformed interior lines)
    *
    * ```ts import.meta.vitest name="Retain malformed interior lines"
@@ -363,8 +365,6 @@ export const Line = {
    * import * as Result from "effect/Result";
    * A.map(Line.parseAll("42\nbad\ntrue\n"), Result.isSuccess) // => [true, false, true]
    * ```
-   *
-   * Returns one `Result` per non-blank line in source order.
    *
    * @category parsing
    */
@@ -395,6 +395,8 @@ export const Line = {
    * package's contract rather than an option. Check `LineSlice.terminated` on
    * the result when it matters.
    *
+   * Returns the last parseable line or `O.none()` if none parses.
+   *
    * **Example** (Recover from a torn object tail)
    *
    * ```ts import.meta.vitest name="Recover from a torn object tail"
@@ -402,8 +404,6 @@ export const Line = {
    * import * as O from "effect/Option";
    * Line.lastValid("42\n{").pipe(O.map((parsed) => parsed.value)) // => O.some(42)
    * ```
-   *
-   * Returns the last parseable line or `O.none()` if none parses.
    *
    * @category parsing
    */

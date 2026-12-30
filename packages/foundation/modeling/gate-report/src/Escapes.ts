@@ -21,6 +21,8 @@ const ESCAPES =
  * designation `ESC ( B`, and the two-byte escapes, the `ESC 7` cursor save
  * and the `ESC c` full reset among them. Other control characters stay.
  *
+ * Returns the input text with every terminal escape sequence removed.
+ *
  * **Example** (Strip a coloured word)
  *
  * ```ts
@@ -28,8 +30,6 @@ const ESCAPES =
  *
  * console.log(stripEscapes("\u001b[31mred\u001b[39m")); // red
  * ```
- *
- * Returns the input text with every terminal escape sequence removed.
  *
  * @category utilities
  */

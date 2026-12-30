@@ -549,6 +549,9 @@ export class CliFailure {
   /**
    * Build the document of a cause.
    *
+   * - `cause` — the failure
+   * - `options` — per-tag documents and a path display function
+   *
    * **Example** (Render a typed failure as document blocks)
    *
    * ```ts
@@ -558,9 +561,6 @@ export class CliFailure {
    * const document = CliFailure.toDoc(Cause.fail("could not save"));
    * console.log(document.length); // 1
    * ```
-   *
-   * - `cause` — the failure
-   * - `options` — per-tag documents and a path display function
    *
    * @category formatting
    */
