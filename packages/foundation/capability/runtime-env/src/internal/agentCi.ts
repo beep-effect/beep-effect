@@ -99,13 +99,8 @@ export const AgentEnvKey = AgentEnvKeyBase.pipe(
   })
 )
 
-/**
- * @category type-level
- */
-export type AgentEnvKey = typeof AgentEnvKey.Type
-
 type AgentRule =
-  | readonly [name: string, keys: ReadonlyArray<AgentEnvKey>]
+  | readonly [name: string, keys: ReadonlyArray<typeof AgentEnvKey.Type>]
   | readonly [name: string, test: (env: Env) => boolean]
 
 const isSet = (value: string | undefined): value is string => value !== undefined && value !== ""

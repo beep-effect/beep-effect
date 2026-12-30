@@ -17,9 +17,18 @@ becoming public by accident.
 
 Import every source module recursively and compare the package, file,
 export name, resolved schema identifier, string key and literal tag with
-the prior inventory. Exclude only the four new identity modules. All 310
-entries matched, including 188 identifiers, 10 string keys and 40 tags.
-These counts include re-exports and internal modules.
+the prior inventory. Excluding the four new identity modules, 299 of the
+310 prior entries matched. All 237 entries outside internal directories
+matched. The 11 removed exports were private Chalk implementation details
+from AnsiStyles and ChalkSchema. The StylerEntry schema keeps its identifier
+inside AnsiStyles. Hex rendering already goes through RGB, so the unused
+hexToAnsi and hexToAnsi256 wrappers were removed.
+
+Closing the wildcard paths exposed 71 Fallow findings. Keep all 53 method
+and property signatures directly on ChalkInstance so they remain available
+to callers. Keep the AgentEnvKey type alongside its public schema. The
+declaration consumer accessed all 53 members, chained background and
+foreground colors and used AgentEnvKey as both a value and a type.
 
 For the three changed maps, resolve each root, source module and a hypothetical
 future module against isolated source and publish layouts with placeholder

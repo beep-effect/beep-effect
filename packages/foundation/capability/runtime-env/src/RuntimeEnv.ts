@@ -18,7 +18,7 @@ import * as O from "effect/Option"
 import * as S from "effect/Schema"
 
 import { $RuntimeEnvId } from "./internal/RuntimeEnvId.ts"
-import { CiName, detectAgent, detectCi } from "./internal/agentCi.ts"
+import { AgentEnvKey as AgentEnvKeySchema, CiName, detectAgent, detectCi } from "./internal/agentCi.ts"
 import { isConfigProvider, normalizeEnv, readEnv } from "./internal/envRecord.ts"
 import { allKeys } from "./internal/keys.ts"
 import { detectOsc8 } from "./internal/osc8/detect.ts"
@@ -36,7 +36,13 @@ const optionField = <Field extends S.Constraint>(schema: Field) =>
  *
  * @category schemas
  */
-export { AgentEnvKey } from "./internal/agentCi.ts"
+export const AgentEnvKey = AgentEnvKeySchema
+
+/**
+ * @category type-level
+ */
+export type AgentEnvKey = typeof AgentEnvKey.Type
+
 /**
  * The CI providers a {@link RuntimeEnv} names: `github-actions` when `GITHUB_ACTIONS` is set, `generic` for any other
  * CI signal (`CI`, `CONTINUOUS_INTEGRATION`).

@@ -54,10 +54,7 @@ export const Osc8Reason = LiteralKit([
 ]).pipe(
   $I.annoteSchema("Osc8Reason", { description: "Why detection produced its verdict. The discriminator on Osc8Info." })
 )
-/**
- * @category type-level
- */
-export type Osc8Reason = typeof Osc8Reason.Type
+type Osc8Reason = typeof Osc8Reason.Type
 
 /**
  * **Example** (Validate a hyperlink override)
@@ -74,10 +71,7 @@ export type Osc8Reason = typeof Osc8Reason.Type
 export const Osc8Override = LiteralKit(["force-hyperlink", "no-hyperlink", "no-color"]).pipe(
   $I.annoteSchema("Osc8Override", { description: "Environment override that produced an OSC8 verdict." })
 )
-/**
- * @category type-level
- */
-export type Osc8Override = typeof Osc8Override.Type
+type Osc8Override = typeof Osc8Override.Type
 
 /**
  * Carries the full diagnostic record {@link detect} produces.

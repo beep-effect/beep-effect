@@ -20,69 +20,7 @@ import { AnsiRenderLevel, ColorModelName, ForegroundColorName, ModifierName } fr
 type AnsiCodePair = readonly [open: number, close: number]
 const $I = $ChalkId.create("Domain")
 
-/**
- * Modifier style names accepted by the Chalk runtime.
- *
- * **Example** (Assign bold modifier name)
- *
- * ```ts
- * import type { ModifierStyleName } from "./AnsiStyles.ts"
- *
- * const styleName: ModifierStyleName = "bold"
- * console.log(styleName)
- * ```
- *
- * @category models
- */
-export type ModifierStyleName = ModifierName
-
-/**
- * Foreground color style names accepted by the Chalk runtime.
- *
- * **Example** (Assign cyan foreground name)
- *
- * ```ts
- * import type { ForegroundStyleName } from "./AnsiStyles.ts"
- *
- * const styleName: ForegroundStyleName = "cyan"
- * console.log(styleName)
- * ```
- *
- * @category models
- */
-export type ForegroundStyleName = ForegroundColorName
-
-/**
- * Background color style names accepted by the Chalk runtime.
- *
- * **Example** (Assign bgBlue background name)
- *
- * ```ts
- * import type { BackgroundStyleName } from "./AnsiStyles.ts"
- *
- * const styleName: BackgroundStyleName = "bgBlue"
- * console.log(styleName)
- * ```
- *
- * @category models
- */
-export type BackgroundStyleName = BackgroundColorName
-
-export type { StyleName } from "./ChalkSchema.ts"
-
-/**
- * **Example** (Create open close styler entry)
- *
- * ```ts
- * import { StylerEntry } from "./AnsiStyles.ts"
- *
- * const entry = StylerEntry.make({ open: "\u001B[31m", close: "\u001B[39m" })
- * console.log(entry.open)
- * ```
- *
- * @category models
- */
-export class StylerEntry extends S.Opaque<StylerEntry, { readonly brand: unique symbol }>()(
+class StylerEntry extends S.Opaque<StylerEntry, { readonly brand: unique symbol }>()(
   S.Struct({
     open: S.NonEmptyString,
     close: S.NonEmptyString
@@ -110,7 +48,7 @@ const wrapAnsi16m =
   (red: number, green: number, blue: number): string =>
     `\u001B[${38 + offset};2;${red};${green};${blue}m`
 
-const modifierCodes: Record<ModifierStyleName, AnsiCodePair> = {
+const modifierCodes: Record<ModifierName, AnsiCodePair> = {
   reset: [0, 0],
   bold: [1, 22],
   dim: [2, 22],
@@ -122,7 +60,7 @@ const modifierCodes: Record<ModifierStyleName, AnsiCodePair> = {
   strikethrough: [9, 29]
 }
 
-const foregroundCodes: Record<ForegroundStyleName, AnsiCodePair> = {
+const foregroundCodes: Record<ForegroundColorName, AnsiCodePair> = {
   black: [30, 39],
   red: [31, 39],
   green: [32, 39],
@@ -143,7 +81,7 @@ const foregroundCodes: Record<ForegroundStyleName, AnsiCodePair> = {
   whiteBright: [97, 39]
 }
 
-const backgroundCodes: Record<BackgroundStyleName, AnsiCodePair> = {
+const backgroundCodes: Record<BackgroundColorName, AnsiCodePair> = {
   bgBlack: [40, 49],
   bgRed: [41, 49],
   bgGreen: [42, 49],
@@ -170,11 +108,11 @@ const toStyleEntry = ([open, close]: AnsiCodePair): StylerEntry =>
     close: `\u001B[${close}m`
   })
 
-const modifierStyles: Record<ModifierStyleName, StylerEntry> = R.map(modifierCodes, toStyleEntry)
+const modifierStyles: Record<ModifierName, StylerEntry> = R.map(modifierCodes, toStyleEntry)
 
-const foregroundStyles: Record<ForegroundStyleName, StylerEntry> = R.map(foregroundCodes, toStyleEntry)
+const foregroundStyles: Record<ForegroundColorName, StylerEntry> = R.map(foregroundCodes, toStyleEntry)
 
-const backgroundStyles: Record<BackgroundStyleName, StylerEntry> = R.map(backgroundCodes, toStyleEntry)
+const backgroundStyles: Record<BackgroundColorName, StylerEntry> = R.map(backgroundCodes, toStyleEntry)
 
 /**
  * ANSI escape builders grouped by modifier, foreground color, and background color.
@@ -263,21 +201,7 @@ class BlueChannelOptionsModel extends S.Opaque<BlueChannelOptionsModel, { readon
 
 type BlueChannelOptions = typeof BlueChannelOptionsModel.Encoded
 
-/**
- * Convert RGB channel values to an ANSI 256 color index.
- *
- * **Example** (Convert RGB to ANSI 256)
- *
- * ```ts
- * import { rgbToAnsi256 } from "./AnsiStyles.ts"
- *
- * const index = rgbToAnsi256(255, 0, { blue: 0 })
- * console.log(index)
- * ```
- *
- * @category utilities
- */
-export const rgbToAnsi256: {
+const rgbToAnsi256: {
   (red: number, green: number, options: BlueChannelOptions): number
   (green: number, options: BlueChannelOptions): (red: number) => number
 } = dual(3, (red: number, green: number, options: BlueChannelOptions): number => {
@@ -287,21 +211,7 @@ export const rgbToAnsi256: {
     : 16 + 36 * Math.round((red / 255) * 5) + 6 * Math.round((green / 255) * 5) + Math.round((blue / 255) * 5)
 })
 
-/**
- * Convert a hexadecimal color string to an RGB tuple.
- *
- * **Example** (Convert hex color to RGB)
- *
- * ```ts
- * import { hexToRgb } from "./AnsiStyles.ts"
- *
- * const [red, green, blue] = hexToRgb("#336699")
- * console.log(red, green, blue)
- * ```
- *
- * @category utilities
- */
-export const hexToRgb = (hex: string): readonly [red: number, green: number, blue: number] =>
+const hexToRgb = (hex: string): readonly [red: number, green: number, blue: number] =>
   pipe(
     parseHexMatch(hex),
     O.match({
@@ -332,21 +242,7 @@ const ansi256ToAnsiColorCube = (code: number): number => {
   return value === 0 ? 30 : renderAnsiCodeBrightness(value, result)
 }
 
-/**
- * Convert an ANSI 256 color index to a basic ANSI color code.
- *
- * **Example** (Convert ANSI 256 to basic)
- *
- * ```ts
- * import { ansi256ToAnsi } from "./AnsiStyles.ts"
- *
- * const code = ansi256ToAnsi(196)
- * console.log(code)
- * ```
- *
- * @category utilities
- */
-export const ansi256ToAnsi = (code: number): number =>
+const ansi256ToAnsi = (code: number): number =>
   Match.type<number>().pipe(
     Match.when(
       (value) => value < 8,
@@ -360,61 +256,12 @@ export const ansi256ToAnsi = (code: number): number =>
     Match.orElse(ansi256ToAnsiColorCube)
   )(code)
 
-/**
- * Convert RGB values to a basic ANSI color code.
- *
- * **Example** (Convert RGB to basic ANSI)
- *
- * ```ts
- * import { rgbToAnsi } from "./AnsiStyles.ts"
- *
- * const code = rgbToAnsi(255, 0, 0)
- * console.log(code)
- * ```
- *
- * @category utilities
- */
-export const rgbToAnsi: {
+const rgbToAnsi: {
   (red: number, green: number, options: BlueChannelOptions): number
   (green: number, options: BlueChannelOptions): (red: number) => number
 } = dual(3, (red: number, green: number, options: BlueChannelOptions): number =>
   ansi256ToAnsi(rgbToAnsi256(red, green, options))
 )
-
-/**
- * Convert a hexadecimal color string to an ANSI 256 color index.
- *
- * **Example** (Convert hex to ANSI 256)
- *
- * ```ts
- * import { hexToAnsi256 } from "./AnsiStyles.ts"
- *
- * const index = hexToAnsi256("#ff0000")
- * console.log(index)
- * ```
- *
- * @category utilities
- */
-export const hexToAnsi256 = (hex: string): number => {
-  const [red, green, blue] = hexToRgb(hex)
-  return rgbToAnsi256(red, green, { blue })
-}
-
-/**
- * Convert a hexadecimal color string to a basic ANSI color code.
- *
- * **Example** (Convert hex to basic ANSI)
- *
- * ```ts
- * import { hexToAnsi } from "./AnsiStyles.ts"
- *
- * const code = hexToAnsi("#ff0000")
- * console.log(code)
- * ```
- *
- * @category utilities
- */
-export const hexToAnsi = (hex: string): number => ansi256ToAnsi(hexToAnsi256(hex))
 
 const renderRgbModel = (
   level: AnsiRenderLevel,
