@@ -22,9 +22,7 @@ import type { ActionEnvironmentShape } from "../ActionEnvironment.ts"
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
- * @internal
  * @category predicates
- * @since 0.0.0
  */
 export const isWindowsRunner = (env: ActionEnvironmentShape): Effect.Effect<boolean> =>
   Effect.map(env.getOptional("RUNNER_OS"), (found) => O.exists(found, (os) => Str.toLowerCase(os) === "windows"))

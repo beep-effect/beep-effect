@@ -399,10 +399,8 @@
       ],
       "@beep/mcpb-kit": ["./packages/tooling/library/mcpb-kit/src/index.ts"],
       "@beep/mcpb-kit/*": ["./packages/tooling/library/mcpb-kit/src/*"],
-      "@beep/commands": ["./packages/drivers/commands/src/index.ts"],
-      "@beep/commands/*": ["./packages/drivers/commands/src/*"],
-      "@beep/commands/internal/*": [
-        "./packages/drivers/commands/src/internal/*"
+      "@beep/commands": [
+        "./packages/drivers/commands/src/index.ts"
       ],
       "@beep/jsonc": ["./packages/foundation/modeling/jsonc/src/index.ts"],
       "@beep/jsonc/*": ["./packages/foundation/modeling/jsonc/src/*"],
@@ -414,9 +412,9 @@
       "@beep/jsonl/internal/*": [
         "./packages/foundation/modeling/jsonl/src/internal/*"
       ],
-      "@beep/git": ["./packages/drivers/git/src/index.ts"],
-      "@beep/git/*": ["./packages/drivers/git/src/*"],
-      "@beep/git/internal/*": ["./packages/drivers/git/src/internal/*"],
+      "@beep/git": [
+        "./packages/drivers/git/src/index.ts"
+      ],
       "@beep/github": [
         "./packages/drivers/github/src/index.ts"
       ],
@@ -452,10 +450,6 @@
       ],
       "@beep/github-actions": [
         "./packages/drivers/github-actions/src/index.ts"
-      ],
-      "@beep/github-actions/*": ["./packages/drivers/github-actions/src/*"],
-      "@beep/github-actions/internal/*": [
-        "./packages/drivers/github-actions/src/internal/*"
       ],
       "@beep/schema/IeeeNumber": [
         "./packages/foundation/modeling/schema/src/IeeeNumber.ts"
@@ -746,6 +740,42 @@
       ],
       "@beep/matters-domain/*": [
         "./packages/matters/domain/src/*"
+      ],
+      "@beep/commands/Redaction": [
+        "./packages/drivers/commands/src/Redaction.ts"
+      ],
+      "@beep/commands/Run": [
+        "./packages/drivers/commands/src/Run.ts"
+      ],
+      "@beep/commands/ScriptedSpawner": [
+        "./packages/drivers/commands/src/ScriptedSpawner.ts"
+      ],
+      "@beep/commands/index": [
+        "./packages/drivers/commands/src/index.ts"
+      ],
+      "@beep/git/Git": [
+        "./packages/drivers/git/src/Git.ts"
+      ],
+      "@beep/git/Git.errors": [
+        "./packages/drivers/git/src/Git.errors.ts"
+      ],
+      "@beep/git/Git.models": [
+        "./packages/drivers/git/src/Git.models.ts"
+      ],
+      "@beep/git/GitCommand": [
+        "./packages/drivers/git/src/GitCommand.ts"
+      ],
+      "@beep/git/index": [
+        "./packages/drivers/git/src/index.ts"
+      ],
+      "@beep/github-actions/ActionEnvironment": [
+        "./packages/drivers/github-actions/src/ActionEnvironment.ts"
+      ],
+      "@beep/github-actions/ActionOutputs": [
+        "./packages/drivers/github-actions/src/ActionOutputs.ts"
+      ],
+      "@beep/github-actions/index": [
+        "./packages/drivers/github-actions/src/index.ts"
       ],
       "@beep/github/GitHubApp": [
         "./packages/drivers/github/src/GitHubApp.ts"
