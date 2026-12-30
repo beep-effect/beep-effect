@@ -313,12 +313,45 @@ it.layer(NodeTestLayer, { timeout: "60 seconds" })("beep pr merge", (it) => {
           commit_message: ""
         }
       ])
-      const lastLook = A.takeRight(run.calls, 7)
+      const lastLook = A.takeRight(run.calls, 8)
+      expect(lastLook[5]).toBe("GET {repo}/issues")
       expect(lastLook[0]).toBe(PULL)
       expect(A.sort(A.take(A.drop(lastLook, 1), 4), Order.String)).toEqual(
         A.sort([CHECKS, SUITES, TIMELINE, WORKFLOW_RUNS], Order.String)
       )
       expect(A.takeRight(run.calls, 2)).toEqual([THREADS, MERGE])
+    })
+  )
+
+  it.effect("refuses a new unreadable nightly finding at the final check", () =>
+    Effect.gen(function* () {
+      const run = yield* runPr(NAMED, {
+        answers: {
+          "GET {repo}/issues": [
+            { body: [] },
+            {
+              body: [
+                {
+                  number: 9,
+                  state: "open",
+                  user: { login: "github-actions[bot]" },
+                  title: "Nightly model violation: missing evidence",
+                  body: null
+                }
+              ]
+            }
+          ]
+        }
+      })
+      expect(run.refusal).toContain("Cannot verify nightly model finding #9")
+      expect(run.merges).toEqual([])
+    })
+  )
+  it.effect("refuses a dry run when the nightly issue page is unavailable", () =>
+    Effect.gen(function* () {
+      const run = yield* runPr([...NAMED, "--dry-run"], { answers: { "GET {repo}/issues": [{ body: {} }] } })
+      expect(run.refusal).toContain("Cannot read nightly findings page 1")
+      expect(run.merges).toEqual([])
     })
   )
 

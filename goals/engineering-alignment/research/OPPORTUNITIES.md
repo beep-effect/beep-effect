@@ -141,3 +141,11 @@ reported cyclomatic complexity 12 in `failedLockReplay`. Checking the isolated
 report counts and file cardinality together with a schema keeps the validation
 explicit. Running the affected health check alongside the focused tests would
 have caught this before the local commit.
+
+## 2026-12-30 · Include runner policy when testing a new workflow
+
+The Review repair workflow passed actionlint and its synthetic Git tests.
+The full repo-cli package audit caught three jobs over the seven-minute
+limit and three unregistered hosted contexts. Run `ci-job-budget.test.ts`
+and `ci-runner-security.test.ts` alongside the workflow test when adding
+jobs. Pin the permissions and checkout settings in the workflow test.

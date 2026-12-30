@@ -1,0 +1,68 @@
+name: Replay Review lock
+description: Run one isolated schedule in a disposable checkout on a hosted runner.
+outputs:
+  report:
+    description: Base64 encoded Vitest JSON with a repository-relative file name.
+    value: ${{ steps.run.outputs.report }}
+runs:
+  using: composite
+  steps:
+    - name: Check the pinned revisions before executing either checkout
+      shell: bash
+      run: |
+        set -euo pipefail
+        [[ "$GITHUB_REF" == refs/heads/main && "$FINDING" =~ ^[1-9][0-9]*$ ]]
+        [[ "$REVISION" =~ ^[0-9a-f]{40}$ && "$CANDIDATE" =~ ^[0-9a-f]{40}$ ]]
+        test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+        test "$(git rev-parse --verify "$REVISION^{commit}")" = "$REVISION"
+        test "$(git rev-parse --verify "$CANDIDATE^{commit}")" = "$CANDIDATE"
+        git merge-base --is-ancestor "$REVISION" "$GITHUB_SHA"
+        git merge-base --is-ancestor "$GITHUB_SHA" "$CANDIDATE"
+    - uses: ./.github/actions/setup-bun
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version-file: .nvmrc
+        package-manager-cache: false
+    - name: Install the pinned target
+      shell: bash
+      run: |
+        set -euo pipefail
+        git checkout --detach "$TARGET"
+        bun install --frozen-lockfile
+    - name: Restore the original regression in the disposable checkout
+      shell: bash
+      run: |
+        set -euo pipefail
+        test "$(git rev-parse HEAD)" = "$TARGET"
+        git diff --quiet "$TARGET" --
+        file=packages/review/domain/test/ReviewBatch.test.ts
+        for commit in "$REVISION" "$TARGET"; do
+          test "$(git ls-tree --format='%(objectmode)' "$commit" -- "$file")" = 100644
+        done
+        git restore --source="$REVISION" --worktree -- "$file"
+        git diff --quiet "$REVISION" -- "$file"
+    - name: Replay only the recorded lock schedule
+      id: run
+      shell: bash
+      env:
+        BEEP_MODEL_NIGHTLY: "true"
+      run: |
+        set -euo pipefail
+        report=$(mktemp)
+        result=0
+        (
+          cd packages/review/domain
+          node ../../../node_modules/vitest/vitest.mjs run test/ReviewBatch.test.ts \
+            -t 'replays the exact verdict, lock and refused verdict on a fresh ReviewBatch' \
+            --sequence.concurrent=false --hookTimeout=120000 --reporter=json --outputFile="$report"
+        ) || result=$?
+        test "$result" = "$EXPECTED"
+        file=packages/review/domain/test/ReviewBatch.test.ts
+        test "$(git rev-parse HEAD)" = "$TARGET"
+        git diff --quiet "$REVISION" -- "$file"
+        git diff --quiet "$TARGET" -- . ":(exclude)$file"
+        normalized=$(jq -ces --arg file "$file" --arg root "$GITHUB_WORKSPACE" '
+          select(length == 1) | .[0] |
+          select((.testResults | length) == 1 and .testResults[0].name == ($root + "/" + $file)) |
+          .testResults[0].name = $file' "$report")
+        printf 'report=%s\n' "$(printf %s "$normalized" | base64 -w0)" >> "$GITHUB_OUTPUT"
