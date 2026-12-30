@@ -10,7 +10,6 @@
  * a pure function: it reads nothing and sends nothing.
  *
  * @category guards
- * @since 0.0.0
  */
 
 import * as A from "effect/Array"
@@ -49,7 +48,6 @@ const $I = $M365McpId.create("OutboxSendGuard")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class OutboxSendExpectation extends S.Opaque<OutboxSendExpectation, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -88,7 +86,6 @@ export class OutboxSendExpectation extends S.Opaque<OutboxSendExpectation, { rea
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const OutboxSendMismatchField = LiteralKit([
   "not-created-here",
@@ -118,7 +115,6 @@ export const OutboxSendMismatchField = LiteralKit([
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type OutboxSendMismatchField = typeof OutboxSendMismatchField.Type
 
@@ -134,7 +130,6 @@ export type OutboxSendMismatchField = typeof OutboxSendMismatchField.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class OutboxSendMismatch extends S.Opaque<OutboxSendMismatch, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -169,7 +164,6 @@ export class OutboxSendMismatch extends S.Opaque<OutboxSendMismatch, { readonly 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class OutboxSendCheck extends S.Opaque<OutboxSendCheck, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -212,7 +206,6 @@ const addressSet = flow(A.map(normalizeAddress), A.dedupe, sortStrings)
  * ```
  *
  * @category guards
- * @since 0.0.0
  */
 export const storedRecipientAddresses: (recipients: O.Option<ReadonlyArray<GraphRecipient>>) => ReadonlyArray<string> =
   flow(
@@ -262,7 +255,6 @@ const sameMultiset = (
  * ```
  *
  * @category guards
- * @since 0.0.0
  */
 export const sameAttachments: {
   (right: ReadonlyArray<OutboxAttachmentDigest>): (left: ReadonlyArray<OutboxAttachmentDigest>) => boolean
@@ -290,7 +282,6 @@ export const sameAttachments: {
  * ```
  *
  * @category guards
- * @since 0.0.0
  */
 export const holdsAttachments: {
   (expected: ReadonlyArray<OutboxAttachmentDigest>): (stored: ReadonlyArray<OutboxAttachmentDigest>) => boolean
@@ -343,7 +334,6 @@ export const holdsAttachments: {
  * ```
  *
  * @category guards
- * @since 0.0.0
  */
 export const checkSendExpectation = (check: OutboxSendCheck): O.Option<OutboxSendMismatch> => {
   const { draft, expect, stored } = check

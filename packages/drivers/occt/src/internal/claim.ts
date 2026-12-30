@@ -15,7 +15,7 @@
  * edge projecting there when visible, and is drawn when hidden only where a
  * claimed edge lies hidden there.
  *
- * @internal
+ * @packageDocumentation
  */
 
 import { pipe } from "effect/Function"
@@ -54,8 +54,6 @@ const APPROXIMATE_MATCH_FLOOR = 1e-3
 /**
  * A piece of a part's surface outside every one of its solid add primitives,
  * with its bounds.
- *
- * @internal
  */
 export type Piece = {
   readonly shape: AnyShape
@@ -67,8 +65,6 @@ export type Piece = {
  * only its broken primitives own, the faces merged across a solid and a
  * broken primitive (each with its unclaimed pieces), and every unclaimed piece
  * of its surface.
- *
- * @internal
  */
 export interface Unclaimed {
   readonly brokenFaces: ReadonlyArray<replicad.Face>
@@ -81,8 +77,6 @@ export interface Unclaimed {
  * unclaimed matter: its drawn edges (seams and degenerate edges left out),
  * its cylindrical faces (whose silhouettes the hidden-line pass draws), and
  * its unclaimed pieces (none for a part whose primitives are all solid).
- *
- * @internal
  */
 export interface ClaimedPart {
   readonly cylinders: ReadonlyArray<replicad.Face>
@@ -93,8 +87,6 @@ export interface ClaimedPart {
 /**
  * Per-primitive line styles of a built model: the faces never shaded, the
  * merged faces shaded only on their claimed part, and every solid part.
- *
- * @internal
  */
 export interface Styles {
   readonly brokenFaces: ReadonlyArray<replicad.Face>
@@ -149,8 +141,6 @@ const areaOf = (faces: ReadonlyArray<replicad.Face>): number =>
  * some left, mixed, and the part left over is its unclaimed piece. A face
  * lying on a solid primitive's boundary counts as on it, so the flap and tab
  * top surface keeps the flap's part claimed.
- *
- * @internal
  */
 export const unclaimedOf = (options: {
   readonly shape: Shape3D
@@ -202,8 +192,6 @@ export const unclaimedOf = (options: {
 /**
  * What the projection needs of one built solid part, read before the part is
  * compounded: its drawn edges, its cylindrical faces and its unclaimed pieces.
- *
- * @internal
  */
 export const claimedPartOf = (options: {
   readonly shape: Shape3D
@@ -237,8 +225,6 @@ export const claimedPartOf = (options: {
  * neighbouring samples that differ. The ends are never sampled: each takes
  * its nearest sample's value, since an end is often a vertex shared with an
  * edge of the other style.
- *
- * @internal
  */
 export type Run = {
   readonly from: number
@@ -279,8 +265,6 @@ const samplesFor = (length: number): number =>
 
 /**
  * Distance queries from points to shapes, through one reusable extrema tool.
- *
- * @internal
  */
 export interface Surveyor {
   readonly dispose: () => void
@@ -290,8 +274,6 @@ export interface Surveyor {
 
 /**
  * Build a {@link Surveyor}; dispose of it when done.
- *
- * @internal
  */
 export const makeSurveyor = (): Surveyor => {
   const tool = new replicad.DistanceTool()
@@ -325,8 +307,6 @@ const lerp = (a: V3, b: V3, t: number): V3 => [
  *
  * OCCT refuses an edge between coincident points, so a claimed run shorter
  * than `shortest` (model units) is not made.
- *
- * @internal
  */
 export const claimedStrokes =
   (options: { readonly surveyor: Surveyor; readonly pieces: ReadonlyArray<Piece>; readonly shortest: number }) =>
@@ -360,16 +340,12 @@ export const claimedStrokes =
 /**
  * A point on the view plane and how near it is to the eye along the view
  * direction (larger is nearer).
- *
- * @internal
  */
 export type Viewed = { readonly x: number; readonly y: number; readonly w: number }
 
 /**
  * Where the eye looks from: along a direction (orthographic) or from a point
  * (perspective).
- *
- * @internal
  */
 export type Sight =
   | { readonly kind: "parallel"; readonly direction: V3 }
@@ -556,8 +532,6 @@ const silhouettesOf = (
 
 /**
  * The claimed and unclaimed runs of the solid compound's hidden-line pieces.
- *
- * @internal
  */
 export interface PieceStyles {
   readonly dispose: () => void
@@ -585,8 +559,6 @@ export interface PieceStyles {
  * therefore matched to an edge's projection within
  * `APPROXIMATE_MATCH_SHARE` of its size (at least `APPROXIMATE_MATCH_FLOOR`)
  * and every other piece within `EXACT_MATCH` model units.
- *
- * @internal
  */
 export const pieceStyles = (options: {
   readonly oc: OpenCascadeInstance
@@ -740,8 +712,6 @@ export const pieceStyles = (options: {
  * `origin` it was run about (a camera's target, for which the two eyes are
  * one). The silhouettes it draws are those, so they are traced back from
  * the same eye.
- *
- * @internal
  */
 export const sightOf = (options: {
   readonly direction: V3

@@ -54,7 +54,6 @@ const $I = $DuckdbId.create("DuckDb.service")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type DuckDbQueryParameters = Array<DuckDBValue> | Record<string, DuckDBValue>
 
@@ -89,13 +88,10 @@ export type DuckDbQueryParameters = Array<DuckDBValue> | Record<string, DuckDBVa
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export interface DuckDbAdapter {
   /**
    * Run a SQL statement that returns JSON-compatible rows.
-   *
-   * @since 0.0.0
    */
   readonly query: (
     statement: string,
@@ -104,20 +100,11 @@ export interface DuckDbAdapter {
   /**
    * Run a SQL statement for its side effects.
    *
-   * @effects
-   * Executes the supplied SQL against the backing DuckDB connection; mutation
-   * semantics come from the statement itself.
-   *
-   * @since 0.0.0
+   * The SQL statement determines which changes the connection makes.
    */
   readonly run: (statement: string, parameters?: DuckDbQueryParameters | undefined) => Effect.Effect<void, DuckDbError>
   /**
    * Run statements in input order, stopping at the first failure.
-   *
-   * @effects
-   * Applies each statement to the backing DuckDB connection sequentially.
-   *
-   * @since 0.0.0
    */
   readonly runMany: (statements: ReadonlyArray<string>) => Effect.Effect<void, DuckDbError>
   /**
@@ -136,11 +123,6 @@ export interface DuckDbAdapter {
    * `use` swallowed, native implementations probe the transaction before
    * `COMMIT`. If DuckDB already aborted it, they roll back and fail with
    * {@link DuckDbError} instead of letting `COMMIT` discard the work silently.
-   *
-   * @effects
-   * Mutates transaction state on the backing connection with `BEGIN`,
-   * `COMMIT`, or `ROLLBACK`.
-   * @since 0.0.0
    */
   readonly withTransaction: <A, R>(
     use: (transaction: DuckDbAdapter) => Effect.Effect<A, DuckDbError, R>
@@ -174,7 +156,6 @@ export interface DuckDbAdapter {
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export interface DuckDbShape extends DuckDbAdapter {}
 
@@ -505,7 +486,6 @@ const makeNodeLayer = (options: DuckDbConnectionOptions): Layer.Layer<DuckDb> =>
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export class DuckDb extends Context.Service<DuckDb, DuckDbShape>()($I`DuckDb`) {
   /**
@@ -538,7 +518,6 @@ export class DuckDb extends Context.Service<DuckDb, DuckDbShape>()($I`DuckDb`) {
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly makeLayer = (client: DuckDbAdapter): Layer.Layer<DuckDb> => Layer.succeed(DuckDb, DuckDb.of(client))
 
@@ -580,7 +559,6 @@ export class DuckDb extends Context.Service<DuckDb, DuckDbShape>()($I`DuckDb`) {
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly makeNodeLayer = makeNodeLayer
 }

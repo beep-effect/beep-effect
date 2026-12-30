@@ -64,9 +64,7 @@ const openNativeInstance = (resolved: ResolvedInstance): Promise<DuckDBInstance>
  * })
  * ```
  *
- * @internal
  * @category utilities
- * @since 0.0.0
  */
 export const ignoreNative = (f: () => void): void => {
   Result.try(f).pipe(Result.getOrElse(thunkUndefined))
@@ -86,9 +84,7 @@ export const ignoreNative = (f: () => void): void => {
  * })
  * ```
  *
- * @internal
  * @category utilities
- * @since 0.0.0
  */
 export const ignoreNativeClose: (close: () => void) => void = ignoreNative
 
@@ -109,9 +105,7 @@ export const ignoreNativeClose: (close: () => void) => void = ignoreNative
  * const instance = openInstance({ databasePath: ":memory:" })
  * ```
  *
- * @internal
  * @category constructors
- * @since 0.0.0
  */
 export const openInstance = (input: InstanceInput): Promise<DuckDBInstance> =>
   openNativeInstance(resolveInstance(input))
@@ -128,9 +122,7 @@ export const openInstance = (input: InstanceInput): Promise<DuckDBInstance> =>
  * const release = releaseNativeConnection
  * ```
  *
- * @internal
  * @category utilities
- * @since 0.0.0
  */
 export const releaseNativeConnection = (native: {
   readonly connection: DuckDBConnection

@@ -11,7 +11,6 @@
  * the raw native value.
  *
  * @packageDocumentation
- * @internal
  * @since 0.0.0
  */
 
@@ -128,9 +127,7 @@ const classifyDuckDbError = (cause: unknown, operation: string): SqlErrorReason 
  * // "Failed to execute statement"
  * ```
  *
- * @internal
  * @category errors
- * @since 0.0.0
  */
 export const toSqlError: {
   (operation: string): (cause: unknown) => SqlError

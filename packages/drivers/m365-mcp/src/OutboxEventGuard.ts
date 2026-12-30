@@ -11,7 +11,6 @@
  * nothing and writes nothing.
  *
  * @category guards
- * @since 0.0.0
  */
 
 import * as A from "effect/Array"
@@ -42,7 +41,6 @@ const $I = $M365McpId.create("OutboxEventGuard")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const OutboxEventUpdateRefusalReason = LiteralKit(["not-created-here", "has-attendees"]).pipe(
   $I.annoteSchema("OutboxEventUpdateRefusalReason", { description: "Why the outbox refuses to update an event." })
@@ -59,7 +57,6 @@ export const OutboxEventUpdateRefusalReason = LiteralKit(["not-created-here", "h
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type OutboxEventUpdateRefusalReason = typeof OutboxEventUpdateRefusalReason.Type
 
@@ -75,7 +72,6 @@ export type OutboxEventUpdateRefusalReason = typeof OutboxEventUpdateRefusalReas
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class OutboxEventUpdateRefusal extends S.Opaque<OutboxEventUpdateRefusal, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -104,7 +100,6 @@ export class OutboxEventUpdateRefusal extends S.Opaque<OutboxEventUpdateRefusal,
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class OutboxEventUpdateCheck extends S.Opaque<OutboxEventUpdateCheck, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -134,7 +129,6 @@ export class OutboxEventUpdateCheck extends S.Opaque<OutboxEventUpdateCheck, { r
  * ```
  *
  * @category guards
- * @since 0.0.0
  */
 export const storedAttendeeCount = (event: GraphEvent): number =>
   pipe(
@@ -173,7 +167,6 @@ export const storedAttendeeCount = (event: GraphEvent): number =>
  * ```
  *
  * @category guards
- * @since 0.0.0
  */
 export const checkEventUpdate = (check: OutboxEventUpdateCheck): O.Option<OutboxEventUpdateRefusal> => {
   const attendeeCount = storedAttendeeCount(GraphEvent.make(check.event))
