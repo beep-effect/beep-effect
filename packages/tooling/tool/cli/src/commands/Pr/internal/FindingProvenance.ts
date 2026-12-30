@@ -47,11 +47,14 @@ export const verifyFindingSource = Effect.fn("Pr.verifyFindingSource")(function*
   if (!(yield* git.isAncestor(root, revision, base))) {
     return yield* PrError.make({ message: `Nightly revision ${revision} is outside the history of ${base}.` })
   }
-  const actual = yield* Effect.all([
-    git.revParse(root, `${revision}:packages`),
-    git.revParse(root, `${revision}:bun.lock`),
-    git.revParse(root, `${revision}:vendor/alchemy`)
-  ])
+  const actual = yield* Effect.all(
+    [
+      git.revParse(root, `${revision}:packages`),
+      git.revParse(root, `${revision}:bun.lock`),
+      git.revParse(root, `${revision}:vendor/alchemy`)
+    ],
+    { concurrency: 1 }
+  )
   if (!sameInputs(actual, record.inputs)) {
     return yield* PrError.make({
       message: `Nightly inputs disagree with ${revision}. Check packages, bun.lock and vendor/alchemy.`
