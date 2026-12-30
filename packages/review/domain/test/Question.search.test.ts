@@ -34,9 +34,9 @@ const step = (before: typeof State.Type, command: AnswerQuestion.Command) => {
   expect(after.maximum).toBe(before.maximum + 1)
   const latest = O.getOrThrow(after.latest)
   const previous = O.getOrUndefined(before.latest)
-  expect(latest.answer).toEqual(
-    previous !== undefined && previous.recordedAt > command.recordedAt ? previous.answer : command.answer
-  )
+  const recorded = { answer: command.answer, recordedAt: command.recordedAt, revision: before.maximum + 1 }
+  expect(event).toMatchObject(recorded)
+  expect(latest).toEqual(previous !== undefined && previous.recordedAt > command.recordedAt ? previous : recorded)
   expect(Question.definition.invariants?.LatestWithinMaximum?.(after)).toBe(true)
   expect(Question.definition.transitions?.MaximumNeverDecreases?.({ before, after, command, events: outcome })).toBe(
     true
@@ -53,24 +53,24 @@ const explore = (before: typeof State.Type, commands: ReadonlyArray<AnswerQuesti
   return paths
 }
 
-it.effect("checks three-step histories with two through five options, including the final choice", () =>
+it.effect("checks every choice at both timestamps in three-step histories, including ties and late arrivals", () =>
   Effect.gen(function* () {
     const resurfaceOn = yield* S.decodeEffect(LocalDateFromString)("2028-02-29")
     for (const size of [2, 3, 4, 5]) {
       const options = A.take(available, size)
       const question = { itemId, options }
       const answers = [
-        decision(A.getUnsafe(options, size - 1)),
+        ...A.map(options, decision),
         RecordAnswer.cases.withdrawn.make({ itemId }),
         RecordAnswer.cases["pending-on-client"].make({ itemId, resurfaceOn }),
         RecordAnswer.cases["keep-reminding"].make({ itemId }),
         decision("absent"),
         RecordAnswer.cases.withdrawn.make({ itemId: "other" })
       ]
-      const commands = A.map(answers, (answer, i) =>
-        AnswerQuestion.Command.make({ question, answer, recordedAt: i % 2 })
+      const commands = A.flatMap(answers, (answer) =>
+        A.map([0, 1], (recordedAt) => AnswerQuestion.Command.make({ question, answer, recordedAt }))
       )
-      expect(explore(initial, commands, 3)).toBe(216)
+      expect(explore(initial, commands, 3)).toBe((2 * (size + 5)) ** 3)
     }
   })
 )
