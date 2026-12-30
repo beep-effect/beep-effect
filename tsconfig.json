@@ -407,10 +407,8 @@
       "@beep/jsonc/internal/*": [
         "./packages/foundation/modeling/jsonc/src/internal/*"
       ],
-      "@beep/jsonl": ["./packages/foundation/modeling/jsonl/src/index.ts"],
-      "@beep/jsonl/*": ["./packages/foundation/modeling/jsonl/src/*"],
-      "@beep/jsonl/internal/*": [
-        "./packages/foundation/modeling/jsonl/src/internal/*"
+      "@beep/jsonl": [
+        "./packages/foundation/modeling/jsonl/src/index.ts"
       ],
       "@beep/git": [
         "./packages/drivers/git/src/index.ts"
@@ -821,6 +819,18 @@
       ],
       "@beep/github/index": [
         "./packages/drivers/github/src/index.ts"
+      ],
+      "@beep/jsonl/JsonlError": [
+        "./packages/foundation/modeling/jsonl/src/JsonlError.ts"
+      ],
+      "@beep/jsonl/Line": [
+        "./packages/foundation/modeling/jsonl/src/Line.ts"
+      ],
+      "@beep/jsonl/LineSlice": [
+        "./packages/foundation/modeling/jsonl/src/LineSlice.ts"
+      ],
+      "@beep/jsonl/index": [
+        "./packages/foundation/modeling/jsonl/src/index.ts"
       ]
     }
   }

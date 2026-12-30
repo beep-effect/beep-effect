@@ -43,7 +43,6 @@ type GetSomesStruct<Self extends OptionStruct> = Simplify<
  * ```
  *
  * @category filtering
- * @since 0.0.0
  */
 export const getSomesStruct = <const Self extends OptionStruct>(self: Self): GetSomesStruct<Self> =>
   cast<Record<string, unknown>, GetSomesStruct<Self>>(R.getSomes(self))
@@ -59,6 +58,5 @@ export const getSomesStruct = <const Self extends OptionStruct>(self: Self): Get
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export * from "effect/Option"

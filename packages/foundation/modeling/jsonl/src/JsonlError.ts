@@ -7,9 +7,8 @@
 
 import * as S from "effect/Schema"
 
-import { $JsonlId } from "@beep/identity/packages"
-
 import { LineSlice } from "./LineSlice.ts"
+import { $JsonlId } from "./internal/JsonlId.ts"
 
 const $I = $JsonlId.create("JsonlError")
 
@@ -27,9 +26,7 @@ const $I = $JsonlId.create("JsonlError")
  * MalformedLine.make({ line }).message // => "JSONL unterminated final line at byte offset 0"
  * ```
  *
- * @public
  * @category errors
- * @since 0.0.0
  */
 export class MalformedLine extends S.TaggedError<MalformedLine, { readonly brand: unique symbol }>($I`MalformedLine`)(
   "MalformedLine",
@@ -59,7 +56,6 @@ export class MalformedLine extends S.TaggedError<MalformedLine, { readonly brand
    * ```
    *
    * @category error-handling
-   * @since 0.0.0
    */
   override readonly message = `JSONL ${this.line.terminated ? "malformed line" : "unterminated final line"} at byte offset ${this.line.offset}`
 }
