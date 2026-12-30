@@ -6,3 +6,5 @@ export { Command as AssessMessage } from "./Docket/commands/AssessMessage.comman
 export { Event as ReviewRequested } from "./Docket/events/ReviewRequested.event.ts"
 export { Event as AttemptRecorded } from "./Docket/events/AttemptRecorded.event.ts"
 export { MessageSettled } from "./Docket/MessageSettled.rejection.ts"
+export { ReviewSubmission, SubmissionFailed, SubmissionReceipt, submitReviews } from "./Docket/ReviewSubmission.port.ts"
+export { EntryFlag, QuestionContext } from "./Docket/values/QuestionContext.value.ts"

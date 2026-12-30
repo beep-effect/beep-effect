@@ -35,11 +35,13 @@ const alternatives = (reason: Input["reason"]): readonly ["handle-manually", "al
  *
  * @category rules
  */
-export const draftQuestion = ({ candidateDates, eventId, title, reason }: Input) => {
+export const draftQuestion = ({ candidateDates, eventId, title, reason, context }: Input) => {
   const evidence = A.sort(candidateDates, byDate)
   const days = A.take(A.dedupeAdjacentWith(evidence, sameDay), 3)
   return {
     reason,
+    context,
+    eventId,
     evidence,
     changes: A.map(days, ({ date, source }) => ({
       date,
