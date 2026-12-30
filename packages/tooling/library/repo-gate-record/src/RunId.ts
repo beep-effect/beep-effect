@@ -27,7 +27,6 @@ import type { RunId } from "./GatePaths.ts"
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const ROOT_RUNS_KEPT = 20
 
@@ -52,7 +51,6 @@ const compactInstant: (instant: DateTime.Utc) => string = flow(DateTime.formatIs
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const makeRunId: Effect.Effect<RunId> = Effect.gen(function* () {
   const now = yield* DateTime.now
@@ -61,7 +59,7 @@ export const makeRunId: Effect.Effect<RunId> = Effect.gen(function* () {
 }).pipe(Effect.withSpan("RunId.makeRunId"))
 
 /**
- * Sort run ids newest first.
+ * Sort the IDs minted by {@link makeRunId} from newest to oldest.
  *
  * **Example** (Sort run ids)
  *
@@ -72,17 +70,14 @@ export const makeRunId: Effect.Effect<RunId> = Effect.gen(function* () {
  * // 20261120T100000000Z-0001
  * ```
  *
- * @param runIds - the run ids to order, as minted by makeRunId
- * @returns the same ids with the latest first
  * @category utilities
- * @since 0.0.0
  */
 export const newestFirst = (runIds: ReadonlyArray<RunId>): ReadonlyArray<RunId> =>
   A.sort(runIds, Order.flip(Order.String))
 
 /**
- * The run ids retention removes: every run past the newest
- * {@link ROOT_RUNS_KEPT}.
+ * Accept one gate’s root run IDs in any order. Keep the newest
+ * {@link ROOT_RUNS_KEPT} and return the IDs to remove, oldest last.
  *
  * **Example** (Keep twenty of twenty-one runs)
  *
@@ -94,10 +89,7 @@ export const newestFirst = (runIds: ReadonlyArray<RunId>): ReadonlyArray<RunId> 
  * console.log(expiredRuns(ids)); // ["run-10"]
  * ```
  *
- * @param runIds - the root run ids of one gate, in any order
- * @returns the ids past the newest twenty, oldest last, which retention removes
  * @category utilities
- * @since 0.0.0
  */
 export const expiredRuns = (runIds: ReadonlyArray<RunId>): ReadonlyArray<RunId> =>
   A.drop(newestFirst(runIds), ROOT_RUNS_KEPT)

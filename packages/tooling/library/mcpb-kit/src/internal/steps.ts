@@ -45,7 +45,7 @@ const decodeBindingsPackageJson = S.decodeUnknownEffect(S.fromJsonString(Binding
  * Native addons `bun build` must leave external; the matching bindings
  * package ships beside the launch files instead.
  *
- * @since 0.0.0
+ * @category constants
  */
 export const NativeAddonExternals = [
   "@duckdb/node-bindings-linux-x64/duckdb.node",
@@ -61,7 +61,7 @@ export const NativeAddonExternals = [
 /**
  * Run a command, inheriting stdio; a non-zero exit fails.
  *
- * @since 0.0.0
+ * @category utilities
  */
 export const run = Effect.fn("McpbPackage.run")(function* (
   command: ReadonlyArray<string>,
@@ -86,7 +86,7 @@ export const run = Effect.fn("McpbPackage.run")(function* (
 /**
  * Copy a DuckDB sidecar directory's entries into the bundle.
  *
- * @since 0.0.0
+ * @category utilities
  */
 export const copyDirectory = Effect.fn("McpbPackage.copyDirectory")(function* (source: string, destination: string) {
   const fs = yield* FileSystem.FileSystem
@@ -160,7 +160,7 @@ const fillCacheEntry = Effect.fnUntraced(function* <E, R>(
  * Download, verify and unpack the pinned win32 DuckDB bindings into the cache,
  * reusing an earlier unpack.
  *
- * @since 0.0.0
+ * @category utilities
  */
 export const ensureWindowsBindings = Effect.fn("McpbPackage.ensureWindowsBindings")(function* (
   cacheDir: string,
@@ -213,7 +213,7 @@ export const ensureWindowsBindings = Effect.fn("McpbPackage.ensureWindowsBinding
  * before anything is downloaded. The archive comes from the Bun GitHub
  * release and is checked against the pinned sha256 before it is unpacked.
  *
- * @since 0.0.0
+ * @category utilities
  */
 export const ensureRuntime = Effect.fn("McpbPackage.ensureRuntime")(function* (
   pin: McpbRuntimePin,
@@ -290,7 +290,7 @@ const readUint = (view: DataView, offset: number, width: 2 | 4): O.Option<number
  * Anything that is not a well-formed PE file, a truncated unpack included,
  * counts as unsigned.
  *
- * @since 0.0.0
+ * @category utilities
  */
 export const hasCertificateTable = (bytes: Uint8Array): boolean =>
   O.gen(function* () {
@@ -329,7 +329,7 @@ const WindowsBinaryExtensions = [".exe", ".dll", ".node"]
  * paths that are known to be unsigned upstream and pass on reputation only;
  * each one that ships is logged as a warning.
  *
- * @since 0.0.0
+ * @category utilities
  */
 export const assertSignedBinaries = Effect.fn("McpbPackage.assertSignedBinaries")(function* (options: {
   readonly bundleDir: string
@@ -368,7 +368,7 @@ export const assertSignedBinaries = Effect.fn("McpbPackage.assertSignedBinaries"
  * Fail (and delete the archive) unless it holds exactly the manifest, the
  * target's launch files and its DuckDB bindings, with no forbidden fragment.
  *
- * @since 0.0.0
+ * @category utilities
  */
 export const assertArchive = Effect.fn("McpbPackage.assertArchive")(function* (options: {
   readonly archivePath: string

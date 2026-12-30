@@ -28,7 +28,6 @@ const FailureFields = {
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class CodegenReadError extends S.TaggedError<CodegenReadError, { readonly brand: unique symbol }>(
   $I`CodegenReadError`
@@ -51,7 +50,6 @@ export class CodegenReadError extends S.TaggedError<CodegenReadError, { readonly
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class CodegenFormatError extends S.TaggedError<CodegenFormatError, { readonly brand: unique symbol }>(
   $I`CodegenFormatError`
@@ -77,7 +75,6 @@ export class CodegenFormatError extends S.TaggedError<CodegenFormatError, { read
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class CodegenDriftError extends S.TaggedError<CodegenDriftError, { readonly brand: unique symbol }>(
   $I`CodegenDriftError`

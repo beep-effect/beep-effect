@@ -27,7 +27,6 @@ const $I = $RepoGateRecordId.create("GatePaths")
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const GATES_DIR = ".beep/gates"
 
@@ -43,7 +42,6 @@ export const GATES_DIR = ".beep/gates"
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const GateName = S.String.check(
   S.isPattern(/^[a-z][a-z0-9-]*$/u, {
@@ -59,7 +57,6 @@ export const GateName = S.String.check(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type GateName = typeof GateName.Type
 
@@ -84,7 +81,6 @@ export type GateName = typeof GateName.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const RunId = S.String.check(
   S.isPattern(/^[0-9A-Za-z][0-9A-Za-z._-]*$/u, {
@@ -100,7 +96,6 @@ export const RunId = S.String.check(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type RunId = typeof RunId.Type
 
@@ -120,7 +115,6 @@ const isRelativeDir = (dir: string): boolean =>
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const RepoRelativeDir = S.String.check(
   S.makeFilter(isRelativeDir, {
@@ -137,7 +131,6 @@ export const RepoRelativeDir = S.String.check(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type RepoRelativeDir = typeof RepoRelativeDir.Type
 
@@ -155,7 +148,6 @@ export type RepoRelativeDir = typeof RepoRelativeDir.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const RecordTarget = S.TaggedUnion({
   PackageTarget: { packageDir: RepoRelativeDir, gate: GateName },
@@ -168,7 +160,6 @@ export const RecordTarget = S.TaggedUnion({
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type RecordTarget = typeof RecordTarget.Type
 
@@ -185,7 +176,6 @@ export type RecordTarget = typeof RecordTarget.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class RecordLocation extends S.Opaque<RecordLocation, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -209,10 +199,7 @@ export class RecordLocation extends S.Opaque<RecordLocation, { readonly brand: u
  * console.log(rootGateDir("test")); // .beep/gates/test
  * ```
  *
- * @param gate - the gate whose root runs the directory holds
- * @returns the directory, relative to the repository root, where that gate's root records and logs live
  * @category utilities
- * @since 0.0.0
  */
 export const rootGateDir = (gate: GateName): string => `${GATES_DIR}/${gate}`
 
@@ -236,7 +223,6 @@ export const rootGateDir = (gate: GateName): string => `${GATES_DIR}/${gate}`
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const recordLocation: (target: RecordTarget) => RecordLocation = RecordTarget.match({
   PackageTarget: (target) => {

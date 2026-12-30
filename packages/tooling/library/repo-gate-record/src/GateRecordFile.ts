@@ -39,7 +39,6 @@ const $I = $RepoGateRecordId.create("GateRecordFile")
  * ```
  *
  * @category codecs
- * @since 0.0.0
  */
 export const GateRecordFile = S.fromJsonString(GateRecord, { space: 2 }).pipe(
   $I.annoteSchema("GateRecordFile", {
@@ -58,7 +57,6 @@ export const GateRecordFile = S.fromJsonString(GateRecord, { space: 2 }).pipe(
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class GateRecordWriteError extends S.TaggedError<GateRecordWriteError, { readonly brand: unique symbol }>(
   $I`GateRecordWriteError`
@@ -87,7 +85,6 @@ export class GateRecordWriteError extends S.TaggedError<GateRecordWriteError, { 
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const RecordReadFailure = LiteralKit(["missing", "unreadable", "invalid"]).pipe(
   $I.annoteSchema("RecordReadFailure", {
@@ -97,7 +94,6 @@ export const RecordReadFailure = LiteralKit(["missing", "unreadable", "invalid"]
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type RecordReadFailure = typeof RecordReadFailure.Type
 
@@ -114,7 +110,6 @@ export type RecordReadFailure = typeof RecordReadFailure.Type
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class GateRecordReadError extends S.TaggedError<GateRecordReadError, { readonly brand: unique symbol }>(
   $I`GateRecordReadError`
@@ -144,7 +139,6 @@ export class GateRecordReadError extends S.TaggedError<GateRecordReadError, { re
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const RecordProvenance = LiteralKit(["fresh", "replay"]).pipe(
   $I.annoteSchema("RecordProvenance", {
@@ -154,7 +148,6 @@ export const RecordProvenance = LiteralKit(["fresh", "replay"]).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type RecordProvenance = typeof RecordProvenance.Type
 
@@ -180,7 +173,6 @@ export type RecordProvenance = typeof RecordProvenance.Type
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const recordProvenance: {
   (record: GateRecord, currentRunId: string): RecordProvenance
