@@ -102,6 +102,11 @@ const hasHandler = (body: ESTree.Program["body"], name: string) =>
 const isService = (services: ReturnType<typeof bindingsFrom>, callee: ESTree.CallExpression["callee"]) =>
   O.contains(factoryName(services, callee.type === "CallExpression" ? callee.callee : callee), "Service")
 
+const domainFactory = (domain: ReturnType<typeof bindingsFrom>, callee: ESTree.CallExpression["callee"]) =>
+  callee.type === "CallExpression"
+    ? O.filter(factoryName(domain, callee.callee), (name) => name === "RequestContext")
+    : factoryName(domain, callee)
+
 const domainBlocks: ReadonlyArray<string> = [
   "Aggregate",
   "Decision",
@@ -116,7 +121,7 @@ const domainBlocks: ReadonlyArray<string> = [
   "Model"
 ]
 
-const incompatibleDeciderBlocks = ["Api", "Relation", "RequestContext"]
+const incompatibleDeciderBlocks = ["Api", "Relation"]
 
 const moduleBlocks = (body: ESTree.Program["body"]) => {
   const domain = bindingsFrom(body, "@alchemy.run/domain")
@@ -124,7 +129,7 @@ const moduleBlocks = (body: ESTree.Program["body"]) => {
   return A.getSomes(
     A.map(body, (statement) =>
       O.flatMap(classFactory(statement), ({ node, callee, args }) =>
-        O.map(isService(services, callee) ? O.some("Context.Service") : factoryName(domain, callee), (maker) => ({
+        O.map(isService(services, callee) ? O.some("Context.Service") : domainFactory(domain, callee), (maker) => ({
           maker,
           node,
           tag: O.getOrElse(literalStringValue(args[0]), () => node.id?.name ?? "Block")
@@ -188,6 +193,10 @@ export default defineRule({
           return hostsEvents ? undefined : `Move the event to events/${tag}.event.${extension}.`
         case "ExternalSystem":
           return kind === "external" ? undefined : `Move the ExternalSystem to an .external.${extension} file.`
+        case "RequestContext":
+          return kind === "context" && layer === "domain"
+            ? undefined
+            : `Move the RequestContext to a domain .context.${extension} file.`
         default: {
           if (!A.contains(domainBlocks, maker)) return undefined
           const suffix = Str.toLowerCase(maker)
@@ -240,7 +249,7 @@ export default defineRule({
           if (isService(services, callee)) {
             context.report({ node, message: "Move the Context.Service port to its own .port.ts file." })
           }
-          const maker = factoryName(domain, callee)
+          const maker = domainFactory(domain, callee)
           if (O.isNone(maker)) return O.none()
           if (maker.value !== role) {
             const message = misplacedBlock(

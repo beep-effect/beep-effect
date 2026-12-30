@@ -59,6 +59,12 @@ const placedBlocks = [
   ["ExternalSystem", "external"]
 ]
 const externalSystem = lines(domainImport, 'class Mail extends D.ExternalSystem("Mail", {}) {}')
+const actorContext = 'export class Actor extends D.RequestContext<Actor>()("Matters/Actor", ActorSchema) {}'
+const actorFile = "packages/matters/domain/src/Actor/Actor.context.ts"
+const namedActor = lines(
+  'import { RequestContext as Current } from "@alchemy.run/domain"',
+  'class Actor extends Current<Actor>()("Matters/Actor", ActorSchema) {}'
+)
 const namedQuery = lines(
   'import { Query as Read } from "@alchemy.run/domain"',
   'class Open extends Read("Open", {}) {}'
@@ -300,6 +306,13 @@ export const OXLINT_SOURCES: {
         count: 0
       })),
       { filename: "packages/intake/contract/src/Mail.external.ts", source: externalSystem, count: 0 },
+      { filename: actorFile, source: lines(domainImport, actorContext), count: 0 },
+      { filename: actorFile, source: namedActor, count: 0 },
+      {
+        filename: batchFile,
+        source: lines(batchAggregate, "class Other extends Local.RequestContext<Other>()() {}"),
+        count: 0
+      },
       { filename: "packages/review/domain/src/Open.query.ts", source: namedQuery, count: 0 },
       { filename: batchFile, source: batchAggregate, count: 0 },
       {
@@ -395,6 +408,9 @@ export const OXLINT_SOURCES: {
         count: 1
       })),
       { filename: "packages/review/domain/src/Open.view.ts", source: namedQuery, count: 1 },
+      { filename: "packages/matters/domain/src/Matters.model.ts", source: namedActor, count: 1 },
+      { filename: "packages/matters/contract/src/Actor.context.ts", source: namedActor, count: 1 },
+      { filename: commandFile, source: lines(verdictCommand, decide, actorContext), count: 1 },
       { filename: "packages/review/contract/src/Open.query.ts", source: namedQuery, count: 1 },
       { filename: eventFile, source: lines(verdictEvent, "export function evolve() {}", namedQuery), count: 1 },
       {
