@@ -33,9 +33,16 @@ case "$relative" in
   *) exit 0 ;;
 esac
 case "/$relative" in
-  */../*|*/./*|*//*|*/node_modules/*|*/generated/*|*/fixtures/*|*/dist/*|*/build/*|*/public/*|*/__golden__/*|*.gen.*|*.generated.*|*.d.ts)
+  */../*|*/./*|*//*|*/coverage/*|*/node_modules/*|*/generated/*|*/fixtures/*|*/dist/*|*/build/*|*/public/*|*/__golden__/*|*.gen.*|*.generated.*|*.d.ts)
     report "Edit feedback skipped. Path is outside the owned source set." ;;
 esac
+exclusions=$(jq -er '.ignorePatterns | select(type == "array" and all(.[]; type == "string")) | .[]' .oxfmtrc.json) ||
+  report "Edit feedback incomplete. Cannot read formatter exclusions."
+while IFS= read -r pattern; do
+  case "$relative" in
+    ${pattern#/}) report "Edit feedback skipped. Path is outside the owned source set." ;;
+  esac
+done <<<"$exclusions"
 target="$root/$relative"
 [[ $(realpath -m -- "$target") == "$target" ]] || report "Edit feedback skipped a redirected path."
 scratch=$(mktemp -d)

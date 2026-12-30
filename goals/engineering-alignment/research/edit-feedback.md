@@ -69,3 +69,18 @@ RSS reached 232076 KiB and 257024 KiB respectively. A scope accounts for
 memory charged to its processes, including cache, while RSS includes mapped
 pages that can be charged elsewhere. The two counters need not rank in the
 same order. This still excludes the editor process.
+
+## Formatter exclusions
+
+On base , hook SHA-256
+,
+the scoped run passed all 42 samples with a peak of **243363840 bytes**.
+Intake took 0.79 s on the first run and 0.60 s at repeat p95 with peak RSS
+of 223892 KiB on the first run and 232056 KiB overall. The CLI took 0.63 s
+on the first run and 0.75 s at repeat p95 with peak RSS of 257964 KiB.
+Neither input skipped a check.
+
+The fixture checks exclusions before and after a write, including vendor
+files and the identity registry. A similarly named vendor-tools directory
+still receives formatting. The hook matches the current repository patterns
+with Bash case globs. New glob syntax needs a matching fixture.

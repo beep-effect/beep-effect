@@ -57,6 +57,25 @@ for mode in replace edit delete; do
 done
 [[ $(git write-tree) == "$index" && $(cat sibling) == unrelated ]]
 echo 'Edit feedback fixtures passed.'
+for excluded in packages/example/vendor/Generated.ts apps/example/.next/types/App.ts \
+  packages/example/__snapshots__/Item.tsx packages/example/coverage/Report.ts \
+  packages/foundation/modeling/identity/registry/Entry.ts; do
+  for event in PreToolUse PostToolUse; do
+    jq --arg file "$excluded" --arg event "$event" '.hook_event_name=$event | .tool_input.file_path=$file' <<<"$pre" |
+      "$hook" | jq -es 'length == 1 and (.[0].hookSpecificOutput |
+        (has("updatedInput") | not) and (.additionalContext | startswith("Edit feedback skipped.")))' >/dev/null
+  done
+done
+jq '.tool_input.file_path="packages/example/vendor-tools/Generated.ts"' <<<"$pre" |
+  "$hook" | jq -es '.[0].hookSpecificOutput.updatedInput.content != null' >/dev/null
+cp .oxfmtrc.json original-format.json
+jq '.ignorePatterns += ["**/fixture-output/**"]' original-format.json > .oxfmtrc.json
+jq '.tool_input.file_path="packages/example/fixture-output/Input.ts"' <<<"$pre" |
+  "$hook" | grep -q 'Edit feedback skipped'
+printf '{"ignorePatterns":[false]}\n' > .oxfmtrc.json
+"$hook" <<<"$pre" | grep -q 'Cannot read formatter exclusions'
+mv original-format.json .oxfmtrc.json
+echo 'Formatter exclusions passed.'
 printf 'original\n' > "$file"
 mv node_modules/.bin/oxfmt node_modules/.bin/formatter
 cat > node_modules/.bin/oxfmt <<'FORMAT'
