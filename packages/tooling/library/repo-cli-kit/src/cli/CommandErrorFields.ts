@@ -16,6 +16,7 @@
  * @packageDocumentation
  * @since 0.0.0
  */
+
 import * as Console from "effect/Console"
 import * as Effect from "effect/Effect"
 import { dual } from "effect/Function"
@@ -48,11 +49,11 @@ const causeMessage = (cause: unknown): string => {
  * **Example** (Spread into S.TaggedError)
  *
  * ```ts
- * import { $RepoCliId } from "@beep/identity/packages"
+ * import { $BeepId } from "@beep/identity/Root"
  * import * as S from "effect/Schema"
  * import { commandErrorFields } from "@beep/repo-cli-kit/cli/CommandErrorFields"
  *
- * const $I = $RepoCliId.create("commands/Example/Example.errors")
+ * const $I = $BeepId.create("repo-cli").create("commands/Example/Example.errors")
  *
  * class ExampleCommandError extends S.TaggedError<ExampleCommandError, { readonly brand: unique symbol }>($I`ExampleCommandError`)(
  *   "ExampleCommandError",

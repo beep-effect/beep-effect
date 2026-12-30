@@ -34,12 +34,12 @@ import type * as PlatformError from "effect/PlatformError"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $RepoCliKitId } from "@beep/identity/packages"
 import type { WorkspacePackage } from "@beep/repo-workspaces/WorkspacePackage"
 import { LiteralKit } from "@beep/schema/LiteralKit"
 
 import type { RepoWorkspacesError } from "./RepoWorkspaces.ts"
 import { workspaceMembers } from "./RepoWorkspaces.ts"
+import { $RepoCliKitId } from "./internal/RepoCliKitId.ts"
 
 const $I = $RepoCliKitId.create("CheckoutSubject")
 

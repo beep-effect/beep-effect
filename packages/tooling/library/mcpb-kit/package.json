@@ -21,16 +21,22 @@
   "sideEffects": [],
   "exports": {
     ".": "./src/index.ts",
-    "./*": "./src/*.ts",
-    "./internal/*": null,
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./McpbKit.entrypoint": "./src/McpbKit.entrypoint.ts",
+    "./McpbKit.errors": "./src/McpbKit.errors.ts",
+    "./McpbKit.models": "./src/McpbKit.models.ts",
+    "./McpbKit.package": "./src/McpbKit.package.ts",
+    "./index": "./src/index.ts"
   },
   "publishConfig": {
     "exports": {
       ".": "./dist/index.js",
-      "./*": "./dist/*.js",
-      "./internal/*": null,
-      "./package.json": "./package.json"
+      "./package.json": "./package.json",
+      "./McpbKit.entrypoint": "./dist/McpbKit.entrypoint.js",
+      "./McpbKit.errors": "./dist/McpbKit.errors.js",
+      "./McpbKit.models": "./dist/McpbKit.models.js",
+      "./McpbKit.package": "./dist/McpbKit.package.js",
+      "./index": "./dist/index.js"
     },
     "access": "public",
     "provenance": true

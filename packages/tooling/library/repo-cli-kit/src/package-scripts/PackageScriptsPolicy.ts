@@ -19,11 +19,11 @@ import * as R from "effect/Record"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $RepoCliKitId } from "@beep/identity/packages"
 import { FsUtils, GlobOptions, jsonStringifyPretty } from "@beep/repo-utils"
 import { doctestSourceMarker, isDoctestSourcePath } from "@beep/repo-utils/JSDoc/DoctestSource"
 
 import { workspaceDirectories } from "../RepoWorkspaces.ts"
+import { $RepoCliKitId } from "../internal/RepoCliKitId.ts"
 import type {
   CheckerEngineExemption,
   ImplScriptDefault,

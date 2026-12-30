@@ -9,9 +9,8 @@ import * as R from "effect/Record"
 import * as S from "effect/Schema"
 import * as SchemaGetter from "effect/SchemaGetter"
 
-import { $RepoUtilsId } from "@beep/identity/packages"
-
 import { NoSuchFileError } from "../errors/index.ts"
+import { $RepoUtilsId } from "../internal/RepoUtilsId.ts"
 
 const $I = $RepoUtilsId.create("schemas/PackageJson")
 

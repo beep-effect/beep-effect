@@ -13,6 +13,8 @@ import * as S from "effect/Schema"
 import * as Command from "effect/cli/Command"
 import * as TestConsole from "effect/testing/TestConsole"
 
+import { Git } from "@beep/git/Git"
+import { lintCommand } from "@beep/repo-cli"
 import { workspaceSubject } from "@beep/repo-cli-kit/CheckoutSubject"
 import { RETIRED_REGISTRY_PATH } from "@beep/repo-cli-kit/cli/RetiredPackages"
 import { DECLARATION_CHECK_COMMAND } from "@beep/repo-cli-kit/package-scripts/PackageScripts.schemas"
@@ -35,6 +37,7 @@ const OIP_WEB = "@beep/oip-web"
 
 const CommandPlatformLayer = Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)
 const CommandTestLayer = Layer.mergeAll(
+  Git.layer.pipe(Layer.provide(CommandPlatformLayer)),
   CommandPlatformLayer,
   FsUtilsLive.pipe(Layer.provideMerge(CommandPlatformLayer)),
   TSMorphServiceLive.pipe(Layer.provideMerge(CommandPlatformLayer))
@@ -1559,7 +1562,7 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
               "--description",
               "A fresh library"
             ])
-            yield* runCreatePackageCommand([
+            const serviceArgs = [
               "fresh-svc",
               "--type",
               "app",
@@ -1567,7 +1570,21 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
               "service",
               "--description",
               "A fresh service app"
-            ])
+            ]
+            yield* runCreatePackageCommand([...serviceArgs, "--dry-run"])
+            const preview = yield* TestConsole.logLines
+            expect(A.join(A.map(preview, String), "\n")).toContain("src/internal/FreshSvcId.ts")
+            const createdDuringPreview = yield* fs.exists(serviceDir)
+            expect(createdDuringPreview).toBe(false)
+            yield* runCreatePackageCommand(serviceArgs)
+            const leaf = yield* fs.readFileString(path.join(serviceDir, "src", "internal", "FreshSvcId.ts"))
+            expect(leaf).toContain('import { $BeepId } from "@beep/identity/Root"')
+            expect(leaf).toContain('export const $FreshSvcId = /*#__PURE__*/ $BeepId.create("fresh-svc")')
+            const api = yield* fs.readFileString(path.join(serviceDir, "src", "Api.ts"))
+            expect(api).toContain('import { $FreshSvcId } from "./internal/FreshSvcId.ts"')
+            expect(api).toContain('$FreshSvcId.create("Api")')
+            expect(api).not.toContain("@beep/identity/packages")
+            yield* Command.runWith(lintCommand, { version: "0.0.0" })(["identity-registry"])
 
             const check = yield* syncTsconfigAtRoot(rootDir, TsconfigSyncRunOptionsCheck.make({ mode: "check" }))
             expect(check.changedFiles).toBe(0)
@@ -1637,6 +1654,7 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
 
             for (const filePath of [
               path.join(serviceDir, "src", "Api.ts"),
+              path.join(serviceDir, "src", "internal", "FreshSvcId.ts"),
               path.join(serviceDir, "src", "runtime", "Layer.ts")
             ]) {
               const argument1 = Str.split("\n")

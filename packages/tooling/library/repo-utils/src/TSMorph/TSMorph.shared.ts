@@ -27,9 +27,9 @@ import type {
 } from "ts-morph"
 import { DiagnosticCategory, Node } from "ts-morph"
 
-import { $RepoUtilsId } from "@beep/identity"
 import { A, Str, Text, thunkEmptyStr } from "@beep/utils"
 
+import { $RepoUtilsId } from "../internal/RepoUtilsId.ts"
 import type { SourceText, TsMorphDiagnostic, Symbol as TsMorphSymbol } from "./TSMorph.model.ts"
 import { SymbolKind, symbolCategoryFromKind } from "./TSMorph.model.ts"
 
