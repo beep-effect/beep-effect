@@ -12,10 +12,11 @@ import * as Result from "effect/Result"
 import * as S from "effect/Schema"
 import * as SchemaTransformation from "effect/SchemaTransformation"
 
-import { $OipWebId } from "@beep/identity/packages"
 import { LiteralKit, SchemaUtils } from "@beep/schema"
 import { Str } from "@beep/utils"
 import * as O from "@beep/utils/Option"
+
+import { $OipWebId } from "../internal/OipWebId.ts"
 
 const $I = $OipWebId.create("contact/ContactSubmission.model")
 

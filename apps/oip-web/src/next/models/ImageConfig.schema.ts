@@ -8,10 +8,10 @@
 import * as Result from "effect/Result"
 import * as S from "effect/Schema"
 
-import { $OipWebId } from "@beep/identity/packages"
 import { LiteralKit, SchemaUtils } from "@beep/schema"
 import { Struct } from "@beep/utils"
 
+import { $OipWebId } from "../../internal/OipWebId.ts"
 import { schemaIssueToError } from "../internal.ts"
 
 const $I = $OipWebId.create("next/models/ImageConfig.schema")

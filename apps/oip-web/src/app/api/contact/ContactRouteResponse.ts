@@ -13,11 +13,11 @@ import * as S from "effect/Schema"
 
 import { NextResponse } from "next/server"
 
-import { $OipWebId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 
 import type { ContactSubmissionPayload } from "../../../contact"
 import { ContactSubmissionResponse, contactSubmissionPayloadFromFormDataEffect, submitContact } from "../../../contact"
+import { $OipWebId } from "../../../internal/OipWebId.ts"
 
 const $I = $OipWebId.create("app/api/contact/ContactRouteResponse")
 

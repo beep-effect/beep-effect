@@ -10,12 +10,12 @@ import * as Layer from "effect/Layer"
 import * as S from "effect/Schema"
 import * as FetchHttpClient from "effect/http/FetchHttpClient"
 
-import { $OipWebId } from "@beep/identity/packages"
 import type { SanityError } from "@beep/sanity"
 import { Sanity, SanityConfigInput, SanityQueryRequest } from "@beep/sanity"
 import { LiteralKit } from "@beep/schema"
 import { O } from "@beep/utils"
 
+import { $OipWebId } from "../internal/OipWebId.ts"
 import { makeRedactedConfigOptionReader, makeTextConfigOptionReader } from "../runtime/OipRuntimeConfig.ts"
 import { oipSiteContent } from "./OipContent.data.ts"
 import type { OipSiteContent } from "./OipContent.model.ts"
