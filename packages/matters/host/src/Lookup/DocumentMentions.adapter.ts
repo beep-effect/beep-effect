@@ -14,7 +14,7 @@ class MentionRow extends S.Opaque<MentionRow, { readonly brand: unique symbol }>
   }).pipe($I.annoteSchema("MentionRow", { description: "One matter whose docket documents mention a USPTO number." }))
 ) {}
 
-const decodeMentionRows = S.decodeUnknownEffect(S.Array(MentionRow))
+const decodeMentionRows = S.decodeUnknownEffect(S.Array(MentionRow), { onExcessProperty: "error" })
 
 const bundleBuildApplicationTokenPattern = "\\b([0-9]{2}/[0-9]{3},?[0-9]{3})\\b"
 const bundleBuildPatentTokenPattern = "\\b(?:US[ -]?)?([0-9]{1,2},[0-9]{3},[0-9]{3}|[0-9]{7,8})(?:\\s?[ABU][0-9])?\\b"
@@ -72,6 +72,7 @@ const mentionsFailed = (cause: unknown) =>
  *   const db = yield* DuckDb
  *   return yield* documentMentions(db)(PracticeKgMatterLookupRequest.make({ reference: "12/345,678" }))
  * })
+ * console.log(Effect.isEffect(read)) // true
  * ```
  *
  * @category adapters

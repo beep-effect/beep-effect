@@ -14,6 +14,7 @@ it.layer(DuckDb.makeNodeLayer(DuckDbConnectionOptions.make({ databasePath: ":mem
       const db = yield* DuckDb
       const unavailable = yield* Effect.flip(documentMentions(db)(request))
       expect(unavailable._tag).toBe("PracticeKgMatterLookupError")
+      expect(unavailable.cause).toBeDefined()
       yield* db.run(`CREATE TABLE documents AS SELECT * FROM (VALUES
       ('a', NULL, 'Z', '12/345678', 'doc', 'docket'),
       ('b', 'C', 'A', 'doc', 'US 9,999,999 B2', 'docket'),
@@ -36,10 +37,13 @@ it.layer(DuckDb.makeNodeLayer(DuckDbConnectionOptions.make({ databasePath: ":mem
 })
 
 it.effect(
-  "rejects an entire result containing an empty family key",
+  "rejects the entire result on an empty key or an unexpected column",
   Effect.fnUntraced(function* () {
-    const query = () => Effect.succeed([{ familyKey: "Z" }, { familyKey: "" }])
-    const failure = yield* Effect.flip(documentMentions({ query })(request))
-    expect(failure._tag).toBe("PracticeKgMatterLookupError")
+    for (const row of [{ familyKey: "" }, { familyKey: "A", extra: "unexpected" }]) {
+      const query = () => Effect.succeed([{ familyKey: "Z" }, row])
+      const failure = yield* Effect.flip(documentMentions({ query })(request))
+      expect(failure._tag).toBe("PracticeKgMatterLookupError")
+      expect(failure.cause).toBeDefined()
+    }
   })
 )
