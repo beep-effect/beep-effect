@@ -23,10 +23,14 @@ import {
 } from "./oxlint-harness.ts"
 import { OXLINT_SOURCES } from "./oxlint-sources.ts"
 
-const CommentRuleSeverity = S.Struct({ "beep/no-comments": S.Unknown.pipe(S.optionalKey) })
+const RuleSeverities = S.Struct({
+  "beep/no-comments": S.Unknown.pipe(S.optionalKey),
+  "no-var": S.Unknown.pipe(S.optionalKey),
+  "import/no-empty-named-blocks": S.Unknown.pipe(S.optionalKey)
+})
 const RootOxlintConfig = S.Struct({
-  rules: CommentRuleSeverity,
-  overrides: S.Array(S.Struct({ files: S.Array(S.String), rules: CommentRuleSeverity.pipe(S.optionalKey) }))
+  rules: RuleSeverities,
+  overrides: S.Array(S.Struct({ files: S.Array(S.String), rules: RuleSeverities.pipe(S.optionalKey) }))
 })
 const PATHS_WITH_IMPORT_RULES_ONLY = ["**/.claude/**", "**/generated/**", "**/*.gen.*"]
 
@@ -276,6 +280,39 @@ describe("manual Effect runtimes in tests", () => {
 })
 
 describe("root oxlint config", () => {
+  it.layer(NodeServices.layer, { timeout: "60 seconds" })((it) =>
+    it.effect("limits ambient process and MUI augmentation exceptions to their owning files", () =>
+      Effect.gen(function* () {
+        const source = yield* Effect.promise(() => import(rootConfigPath))
+        const config = yield* S.decodeUnknownEffect(RootOxlintConfig)(source.default)
+        const overridesFor = (rule: "no-var" | "import/no-empty-named-blocks") =>
+          A.filter(config.overrides, ({ rules }) => P.isNotUndefined(rules?.[rule]))
+        expect(config.rules["no-var"]).toBe("error")
+        expect(config.rules["import/no-empty-named-blocks"]).toBe("error")
+        expect(overridesFor("no-var")).toEqual([
+          {
+            files: ["packages/foundation/capability/observability/test/fixtures/browser/optional-node.d.ts"],
+            rules: { "no-var": "off" }
+          }
+        ])
+        expect(overridesFor("import/no-empty-named-blocks")).toEqual([
+          {
+            files: ["packages/foundation/ui-system/ui/src/themes/theme.ts"],
+            rules: { "import/no-empty-named-blocks": "off" }
+          }
+        ])
+        const rows = yield* lintWithRootConfig([
+          ["other/ui/src/themes/theme.ts", 'import type {} from "@mui/material/themeCssVarsAugmentation"'],
+          ["other/test/fixtures/browser/optional-node.d.ts", "declare var process: { readonly arch?: string }"]
+        ])
+        expect(rows).toEqual([
+          "other/test/fixtures/browser/optional-node.d.ts:1 eslint(no-var) error",
+          "other/ui/src/themes/theme.ts:1 import(no-empty-named-blocks) error"
+        ])
+      })
+    )
+  )
+
   it.layer(NodeServices.layer, { timeout: "60 seconds" })((it) =>
     it.effect("reports first-line disables with and without a byte order mark, including later suppressions", () =>
       Effect.gen(function* () {

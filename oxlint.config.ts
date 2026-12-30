@@ -409,7 +409,7 @@ const config: OxlintConfig = {
       rules: { "no-var": "off" }
     },
     {
-      files: ["**/ui/src/themes/theme.ts"],
+      files: ["packages/foundation/ui-system/ui/src/themes/theme.ts"],
       rules: { "import/no-empty-named-blocks": "off" }
     },
     {
