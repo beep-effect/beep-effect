@@ -27,3 +27,28 @@ These timings exclude editor dispatch and the editor's own write. The OS
 page cache was not flushed. Live client handling of a race at the editor's
 write still needs independent verification. The hook has no disk write
 fallback for clients without a revision-aware editing operation.
+
+## Isolated write and diagnostic check
+
+On base `1865b648339`, the hook digest above was unchanged. Run
+`.claude/hooks/edit-feedback.bench.sh` from the checkout with dependencies
+installed. The benchmark copies the two inputs, hook and configurations into
+a temporary directory. It uses the checkout's tools and lint plugin. For each
+sample it restores the original copy, submits a Write with `debugger;;` on
+a new first line, writes the returned bytes to that copy, and runs the
+post-write hook. The first line must become `debugger` and the response must
+locate `no-debugger` at line 1, column 1 of that file. A disposable copy of
+the hook that exited successfully without post-write output failed sample 1.
+
+| Original input | Bytes | First run | Next 20 runs, p95 | Peak RSS in KiB | Skipped |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Intake Docket.test.ts | 9019 | 0.59 s | 0.74 s | 231776 | 0 |
+| CLI Quality.command.ts | 73729 | 0.69 s | 0.75 s | 232068 | 0 |
+
+GNU time includes process startup, formatting, JSON transfer, the shell write
+and diagnostics. Fixture setup and assertions are outside the timer. Each file
+must stay below five seconds at the 19th sorted repeat and below 1048576 KiB
+for the largest process across all 21 runs. This measures individual process
+peaks, not the combined memory of concurrent processes. The first run starts
+fresh processes with the existing OS cache. Editor dispatch, editor revision
+checks and physical disk latency remain outside this temporary filesystem test.

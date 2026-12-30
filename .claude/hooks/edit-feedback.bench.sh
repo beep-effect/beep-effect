@@ -1,22 +1,50 @@
 #!/usr/bin/env bash
 set -euo pipefail
-cd "$(dirname -- "${BASH_SOURCE[0]}")/../.."
+export LC_ALL=C
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd -P)
 hook=.claude/hooks/edit-feedback.sh
-scratch=$(mktemp -d)
+scratch=$(mktemp -d /tmp/edit-feedback.XXXXXXXX)
 trap 'rm -rf -- "$scratch"' EXIT
+cd "$scratch"
+mkdir -p .claude/hooks packages/tooling/policy-pack
+cp "$root/$hook" .claude/hooks/
+cp "$root/.oxfmtrc.json" "$root/oxlint.config.ts" .
+ln -s "$root/node_modules" node_modules
+ln -s "$root/packages/tooling/policy-pack/lint-rules" packages/tooling/policy-pack/lint-rules
 sha256sum "$hook"
 for file in packages/intake/domain/test/Docket.test.ts packages/tooling/tool/cli/src/commands/Quality/Quality.command.ts; do
-  jq -cn --arg file "$file" --rawfile content "$file" \
-    '{hook_event_name:"PreToolUse",tool_name:"Write",tool_input:{file_path:$file,content:($content+"\n")}}' > "$scratch/pre"
+  mkdir -p "$(dirname -- "$file")"
+  cp "$root/$file" original
+  jq -cn --arg file "$file" --rawfile content original \
+    '{hook_event_name:"PreToolUse",tool_name:"Write",tool_input:{file_path:$file,content:("debugger;;\n"+$content)}}' > pre
+  : > samples
   for run in {1..21}; do
-    /usr/bin/time -f '%e %M' -o "$scratch/time" bash -euo pipefail -c '
-      "$1" < "$2/pre" > "$2/result"
-      jq -e -c --slurpfile formatted "$2/result" \
+    cp original "$file"
+    /usr/bin/time -f '%e %M' -o time bash -euo pipefail -c '
+      "$1" < pre > result
+      jq -ec --slurpfile formatted result \
         ".hook_event_name=\"PostToolUse\" | .tool_input=\$formatted[0].hookSpecificOutput.updatedInput | select(.tool_input.content != null)" \
-        "$2/pre" > "$2/post"
-      "$1" < "$2/post" > "$2/feedback"
-      if grep -Eiq "stale|incomplete|redirected" "$2/feedback"; then cat "$2/feedback" >&2; exit 1; fi
-    ' bash "$hook" "$scratch"
-    printf '%s %s %s\n' "$file" "$run" "$(cat "$scratch/time")"
+        pre > post
+      jq -ej ".tool_input.content" post > "$2"
+      "$1" < post > feedback
+    ' bash "$hook" "$file"
+    head -n 1 "$file" | grep -Fxq debugger
+    if ! jq -es --arg file "$file" '
+      length == 1 and (.[0].hookSpecificOutput |
+        .hookEventName == "PostToolUse" and
+        (.additionalContext |
+          (test("stale|incomplete|redirected|skipped"; "i") | not) and
+          (split("\n") | any(startswith($file + ":1:1 ") and contains("no-debugger")))))
+    ' feedback >/dev/null; then
+      printf 'Missing or incomplete lint feedback for %s on sample %s\n' "$file" "$run" >&2
+      cat feedback >&2
+      exit 1
+    fi
+    printf '%s %s %s\n' "$file" "$run" "$(cat time)"
+    cat time >> samples
   done
+  p95=$(tail -n 20 samples | sort -n | awk 'NR == 19 { print $1 }')
+  peak=$(awk '$2 > peak { peak = $2 } END { print peak }' samples)
+  printf '%s p95=%ss peak=%sKiB skipped=0\n' "$file" "$p95" "$peak"
+  awk -v p95="$p95" -v peak="$peak" 'BEGIN { exit !(p95 < 5 && peak < 1048576) }'
 done
