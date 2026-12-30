@@ -36,11 +36,10 @@ import * as P from "effect/Predicate"
  * console.log(error.message);
  * ```
  *
- * @typeParam Error - Target error type produced by the mapper.
- * @typeParam Args - Configuration arguments accepted after the source effect.
- * @typeParam Input - Source error-channel type accepted by the mapper.
+ * The mapper accepts a source effect with error type `Input` followed by configuration arguments `Args`
+ * and produces the target error type `Error`.
+ *
  * @category type-level
- * @since 0.0.0
  */
 export type ErrorMapper<Error, Args extends Array<unknown>, Input = unknown> = {
   <A, E extends Input, R>(self: Effect.Effect<A, E, R>, ...args: Args): Effect.Effect<A, Error, R>
@@ -90,11 +89,9 @@ const isErrorBuilderFromInput = <Input, Error>(
  * console.log(error.cause);
  * ```
  *
- * @typeParam Error - Target error type produced by the builder.
- * @typeParam Args - Builder arguments accepted after the captured cause.
- * @param build - Creates the target error from the original failure followed by mapper arguments.
+ * The builder receives the original failure followed by `Args` and produces the target `Error`.
+ *
  * @category error-handling
- * @since 0.0.0
  */
 export const mapCauseError = <Error, Args extends Array<unknown>>(
   build: (cause: unknown, ...args: Args) => Error
@@ -154,12 +151,10 @@ export const mapCauseError = <Error, Args extends Array<unknown>>(
  * console.log(joined);
  * ```
  *
- * @typeParam Error - Target error type produced by the builder.
- * @typeParam Args - Builder arguments accepted by the mapper.
- * @typeParam Input - Source error-channel type accepted by a curried builder.
- * @param build - Creates the target error from mapper arguments.
+ * The builder takes `Args` and constructs an `Error`. A curried builder receives the source failure of
+ * type `Input` in its second call.
+ *
  * @category error-handling
- * @since 0.0.0
  */
 export function mapToError<Args extends Array<unknown>, Input, Error>(
   build: (...args: Args) => ErrorBuilderFromInput<Input, Error>

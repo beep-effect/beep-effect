@@ -34,7 +34,6 @@ const $I = $UtilsId.create("TestDouble")
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class UnstubbedMemberError extends S.TaggedError<UnstubbedMemberError, { readonly brand: unique symbol }>(
   $I`UnstubbedMemberError`
@@ -69,7 +68,6 @@ export class UnstubbedMemberError extends S.TaggedError<UnstubbedMemberError, { 
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 export const unstubbed =
   (double: string) =>
@@ -91,7 +89,6 @@ export const unstubbed =
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const UnstubbedAccess = S.Literals(["called", "read"]).pipe(
   $I.annoteSchema("UnstubbedAccess", {
@@ -101,7 +98,6 @@ export const UnstubbedAccess = S.Literals(["called", "read"]).pipe(
 
 /**
  * @category type-level
- * @since 0.0.0
  */
 export type UnstubbedAccess = typeof UnstubbedAccess.Type
 
@@ -116,7 +112,6 @@ export type UnstubbedAccess = typeof UnstubbedAccess.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class UnstubbedTarget extends S.Opaque<UnstubbedTarget, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -141,14 +136,12 @@ export class UnstubbedTarget extends S.Opaque<UnstubbedTarget, { readonly brand:
 
 /**
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace UnstubbedTarget {
   /**
    * The plain, unbranded target {@link unstubbedFor} accepts.
    *
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof UnstubbedTarget.Encoded
 }
@@ -178,7 +171,6 @@ export declare namespace UnstubbedTarget {
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 export const unstubbedFor =
   ({ service, hint = "pass an override", access = "called" }: UnstubbedTarget.Encoded) =>

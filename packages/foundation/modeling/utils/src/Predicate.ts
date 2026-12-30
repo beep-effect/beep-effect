@@ -19,7 +19,6 @@ import * as Result from "effect/Result"
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export * from "effect/Predicate"
 
@@ -39,7 +38,6 @@ export * from "effect/Predicate"
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const hasInspectableObjectShape = (value: unknown): boolean => {
   if (!P.isObject(value)) {

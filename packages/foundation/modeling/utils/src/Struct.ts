@@ -42,7 +42,6 @@ const isBlockedObjectKey = (key: PropertyKey): boolean =>
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type StringKeyEntry<T> = { [K in keyof T & string]: [K, T[K]] }[keyof T & string]
 
@@ -66,7 +65,6 @@ export type StringKeyEntry<T> = { [K in keyof T & string]: [K, T[K]] }[keyof T &
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type StringKeyEntries<T> = Array<StringKeyEntry<T>>
 
@@ -95,7 +93,6 @@ export type StringKeyEntries<T> = Array<StringKeyEntry<T>>
  * ```
  *
  * @category getters
- * @since 0.0.0
  */
 export const entries = <const R extends object>(obj: R): StringKeyEntries<R> =>
   cast<Array<readonly [keyof R & string, R[keyof R & string]]>, StringKeyEntries<R>>(
@@ -126,7 +123,6 @@ export const entries = <const R extends object>(obj: R): StringKeyEntries<R> =>
  * ```
  *
  * @category getters
- * @since 0.0.0
  */
 export const keys = <const R extends object>(obj: R): Array<keyof R & string> => EffectStruct.keys(obj)
 
@@ -155,7 +151,6 @@ export const keys = <const R extends object>(obj: R): Array<keyof R & string> =>
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const fromEntries = <const E extends readonly [PropertyKey, unknown]>(entries: Iterable<E>): FromEntries<E> => {
   const out: Record<PropertyKey, unknown> = {}
@@ -182,6 +177,5 @@ export const fromEntries = <const E extends readonly [PropertyKey, unknown]>(ent
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export * from "effect/Struct"
