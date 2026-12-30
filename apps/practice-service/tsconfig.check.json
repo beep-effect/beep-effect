@@ -9,6 +9,9 @@
       "path": "../../packages/drivers/m365/tsconfig.json"
     },
     {
+      "path": "../../packages/drivers/sqlite/tsconfig.json"
+    },
+    {
       "path": "../../packages/foundation/capability/mcp-kit/tsconfig.json"
     },
     {
@@ -40,6 +43,12 @@
     },
     {
       "path": "../../packages/review/contract/tsconfig.json"
+    },
+    {
+      "path": "../../packages/review/domain/tsconfig.json"
+    },
+    {
+      "path": "../../packages/review/host/tsconfig.json"
     },
     {
       "path": "../../packages/tooling/test-kit/test-runner/tsconfig.json"
