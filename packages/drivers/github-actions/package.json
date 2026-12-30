@@ -21,15 +21,19 @@
   "sideEffects": [],
   "exports": {
     ".": "./src/index.ts",
-    "./*": "./src/*.ts",
-    "./internal/*": "./src/internal/*.ts",
+    "./ActionEnvironment": "./src/ActionEnvironment.ts",
+    "./ActionOutputs": "./src/ActionOutputs.ts",
+    "./index": "./src/index.ts",
+    "./internal/*": null,
     "./package.json": "./package.json"
   },
   "publishConfig": {
     "exports": {
       ".": "./dist/index.js",
-      "./*": "./dist/*.js",
-      "./internal/*": "./dist/internal/*.js",
+      "./ActionEnvironment": "./dist/ActionEnvironment.js",
+      "./ActionOutputs": "./dist/ActionOutputs.js",
+      "./index": "./dist/index.js",
+      "./internal/*": null,
       "./package.json": "./package.json"
     },
     "access": "public",

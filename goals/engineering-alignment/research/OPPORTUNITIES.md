@@ -148,3 +148,32 @@ Technical Drawing emitted an empty LabelOutline declaration with internal
 stripping while its public sheet declarations still imported LabelFace.
 Comparing only public files missed the broken reference. Include an external
 consumer check of the transitive types when changing package visibility.
+
+## Package tests need their own aliases
+
+Removing the Commands wildcard exposed three suites that relied on the
+root alias. The test project type-checked, but Vitest reported that
+`./internal/capture` was not exported. Check both a separate workspace
+consumer and the owning Vitest project after changing export maps.
+
+## 2026-12-30 · Verify test aliases with Fallow
+
+On #4149, TypeScript and Vitest accepted the GitHub Actions test paths, but
+Fallow reported three unresolved imports. Naming runner and runnerFile
+explicitly in the test project cleared the dead-code check. Run that check
+when replacing a package wildcard with private test aliases.
+
+## 2026-12-30 · Exercise private imports in executable examples
+
+The Git package audit passed on #4149, but the hosted doctest job could
+not resolve classification or execution in three examples. After closing
+export paths, run the package's executable doctests as well as example
+type checks. Keep the aliases in the package Vitest config.
+
+## 2026-12-30 · Include runner policy when testing a new workflow
+
+The Review repair workflow passed actionlint and its synthetic Git tests.
+The full repo-cli package audit caught three jobs over the seven-minute
+limit and three unregistered hosted contexts. Run `ci-job-budget.test.ts`
+and `ci-runner-security.test.ts` alongside the workflow test when adding
+jobs. Pin the permissions and checkout settings in the workflow test.

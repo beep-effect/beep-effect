@@ -31,7 +31,6 @@ const $I = $RuntimeEnvId.create("ColorLevel")
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const ColorLevel = LiteralKit(["none", "basic", "256", "truecolor"]).pipe(
   $I.annoteSchema("ColorLevel", {
@@ -41,7 +40,6 @@ export const ColorLevel = LiteralKit(["none", "basic", "256", "truecolor"]).pipe
 
 /**
  * @category type-level
- * @since 0.0.0
  */
 export type ColorLevel = typeof ColorLevel.Type
 
@@ -67,10 +65,10 @@ export type ColorLevel = typeof ColorLevel.Type
  * console.log(pipe({ COLORTERM: "truecolor" }, ColorLevel.fromEnv(true))) // truecolor
  * ```
  *
- * @param env - variable name to value, in the plain shape a host holds
- * @param isTTY - whether the stream the level is for is attached to a terminal
+ * Pass the host’s variable names and values in `env`. Set `isTTY` when the stream is connected to a
+ * terminal.
+ *
  * @category utilities
- * @since 0.0.0
  */
 export const fromEnv: {
   (isTTY: boolean): (env: typeof Env.Encoded) => ColorLevel

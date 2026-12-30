@@ -39,9 +39,7 @@ const $I = $GithubId.create("GraphQL")
  * console.log(entry.type) // NOT_FOUND
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class GraphQLErrorEntry extends S.Opaque<GraphQLErrorEntry, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -74,9 +72,7 @@ export class GraphQLErrorEntry extends S.Opaque<GraphQLErrorEntry, { readonly br
  * console.log(error.kind) // notFound
  * ```
  *
- * @public
  * @category errors
- * @since 0.0.0
  */
 export class GitHubGraphQLError extends S.TaggedError<GitHubGraphQLError, { readonly brand: unique symbol }>(
   $I`GitHubGraphQLError`
@@ -141,7 +137,6 @@ export class GitHubGraphQLError extends S.TaggedError<GitHubGraphQLError, { read
    * ```
    *
    * @category getters
-   * @since 0.0.0
    */
   override get message(): string {
     return `${this.operation} failed: ${this.reason}`
@@ -160,7 +155,6 @@ export class GitHubGraphQLError extends S.TaggedError<GitHubGraphQLError, { read
    * ```
    *
    * @category predicates
-   * @since 0.0.0
    */
   get retryable(): boolean {
     return this.kind === "transport" || this.kind === "rateLimited"
@@ -179,7 +173,6 @@ export class GitHubGraphQLError extends S.TaggedError<GitHubGraphQLError, { read
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static decode(operation: string, reason: string, cause?: unknown): GitHubGraphQLError {
     return GitHubGraphQLError.make({
@@ -212,7 +205,6 @@ export class GitHubGraphQLError extends S.TaggedError<GitHubGraphQLError, { read
    * ```
    *
    * @category parsing
-   * @since 0.0.0
    */
   static readonly fromThrowable: {
     (operation: string, error: unknown, nowMillis: number): GitHubGraphQLError
@@ -378,9 +370,7 @@ const classify: {
  * console.log(Effect.isEffect(login)) // true
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class GraphQLDocument<A, V extends Record<string, unknown>> {
   /**
@@ -401,7 +391,6 @@ export class GraphQLDocument<A, V extends Record<string, unknown>> {
    * ```
    *
    * @category getters
-   * @since 0.0.0
    */
   readonly name: string
   /**
@@ -422,7 +411,6 @@ export class GraphQLDocument<A, V extends Record<string, unknown>> {
    * ```
    *
    * @category getters
-   * @since 0.0.0
    */
   readonly document: string
   /**
@@ -445,7 +433,6 @@ export class GraphQLDocument<A, V extends Record<string, unknown>> {
    * ```
    *
    * @category decoding
-   * @since 0.0.0
    */
   readonly decode: (raw: unknown) => Effect.Effect<A, S.SchemaError>
   /**
@@ -473,7 +460,6 @@ export class GraphQLDocument<A, V extends Record<string, unknown>> {
    * ```
    *
    * @category encoding
-   * @since 0.0.0
    */
   readonly encodeVariables: (variables: V) => Record<string, unknown>
 
@@ -513,7 +499,6 @@ export class GraphQLDocument<A, V extends Record<string, unknown>> {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static make<A, I>(options: {
     readonly name: string

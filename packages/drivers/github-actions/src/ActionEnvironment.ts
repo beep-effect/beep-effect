@@ -41,9 +41,7 @@ const Json = S.fromJsonString(S.Unknown)
  * console.log(error.message) // Required environment variable "GITHUB_REPOSITORY" is not set
  * ```
  *
- * @public
  * @category errors
- * @since 0.0.0
  */
 export class ActionEnvironmentError extends S.TaggedError<ActionEnvironmentError, { readonly brand: unique symbol }>(
   $I`ActionEnvironmentError`
@@ -52,7 +50,6 @@ export class ActionEnvironmentError extends S.TaggedError<ActionEnvironmentError
   {
     /**
      * `missing` — absent or empty; `malformed` — present but unusable.
-     * @since 0.0.0
      */
     reason: S.Literals(["missing", "malformed"]).pipe(
       $I.annoteKey("ActionEnvironmentError.reason", {
@@ -61,14 +58,12 @@ export class ActionEnvironmentError extends S.TaggedError<ActionEnvironmentError
     ),
     /**
      * The environment variable involved.
-     * @since 0.0.0
      */
     variable: S.String.pipe(
       $I.annoteKey("ActionEnvironmentError.variable", { description: "The environment variable involved." })
     ),
     /**
      * What was wrong, when the reason is `malformed`.
-     * @since 0.0.0
      */
     detail: S.optionalKey(S.String).pipe(
       $I.annoteKey("ActionEnvironmentError.detail", { description: "What was wrong, when the reason is `malformed`." })
@@ -91,7 +86,6 @@ export class ActionEnvironmentError extends S.TaggedError<ActionEnvironmentError
    * ```
    *
    * @category getters
-   * @since 0.0.0
    */
   override get message(): string {
     return this.reason === "missing"
@@ -112,32 +106,26 @@ export class ActionEnvironmentError extends S.TaggedError<ActionEnvironmentError
  * console.log(context.repository) // acme/example
  * ```
  *
- * @public
  * @category schemas
- * @since 0.0.0
  */
 export class GitHubContext extends S.Class<GitHubContext, { readonly brand: unique symbol }>($I`GitHubContext`)(
   {
     /**
      * `owner/repo`.
-     * @since 0.0.0
      */
     repository: S.String.pipe($I.annoteKey("GitHubContext.repository", { description: "`owner/repo`." })),
     /**
      * The repository owner's login.
-     * @since 0.0.0
      */
     repositoryOwner: S.String.pipe(
       $I.annoteKey("GitHubContext.repositoryOwner", { description: "The repository owner's login." })
     ),
     /**
      * The full ref, e.g. `refs/heads/main`.
-     * @since 0.0.0
      */
     ref: S.String.pipe($I.annoteKey("GitHubContext.ref", { description: "The full ref, e.g. `refs/heads/main`." })),
     /**
      * The short ref, e.g. `main`.
-     * @since 0.0.0
      */
     refName: S.String.pipe($I.annoteKey("GitHubContext.refName", { description: "The short ref, e.g. `main`." })),
     /**
@@ -155,7 +143,6 @@ export class GitHubContext extends S.Class<GitHubContext, { readonly brand: uniq
      *
      * The encoded form is `string | null` rather than a serialized `Option`, so
      * an encoded context stays plain JSON.
-     * @since 0.0.0
      */
     headRef: S.OptionFromNullOr(S.String).pipe(
       $I.annoteKey("GitHubContext.headRef", {
@@ -164,38 +151,32 @@ export class GitHubContext extends S.Class<GitHubContext, { readonly brand: uniq
     ),
     /**
      * The commit SHA that triggered the workflow.
-     * @since 0.0.0
      */
     sha: S.String.pipe(
       $I.annoteKey("GitHubContext.sha", { description: "The commit SHA that triggered the workflow." })
     ),
     /**
      * The workflow's name.
-     * @since 0.0.0
      */
     workflow: S.String.pipe($I.annoteKey("GitHubContext.workflow", { description: "The workflow's name." })),
     /**
      * The current job's id.
-     * @since 0.0.0
      */
     job: S.String.pipe($I.annoteKey("GitHubContext.job", { description: "The current job's id." })),
     /**
      * The run's unique number, decoded from `GITHUB_RUN_ID`.
-     * @since 0.0.0
      */
     runId: S.Finite.pipe(
       $I.annoteKey("GitHubContext.runId", { description: "The run's unique number, decoded from `GITHUB_RUN_ID`." })
     ),
     /**
      * The attempt number of this run, starting at 1.
-     * @since 0.0.0
      */
     runAttempt: S.Finite.pipe(
       $I.annoteKey("GitHubContext.runAttempt", { description: "The attempt number of this run, starting at 1." })
     ),
     /**
      * The name of the event that triggered the workflow, e.g. `push`.
-     * @since 0.0.0
      */
     eventName: S.String.pipe(
       $I.annoteKey("GitHubContext.eventName", {
@@ -204,33 +185,28 @@ export class GitHubContext extends S.Class<GitHubContext, { readonly brand: uniq
     ),
     /**
      * The login of the user that triggered the run.
-     * @since 0.0.0
      */
     actor: S.String.pipe(
       $I.annoteKey("GitHubContext.actor", { description: "The login of the user that triggered the run." })
     ),
     /**
      * The GitHub server URL, e.g. `https://github.com`.
-     * @since 0.0.0
      */
     serverUrl: S.String.pipe(
       $I.annoteKey("GitHubContext.serverUrl", { description: "The GitHub server URL, e.g. `https://github.com`." })
     ),
     /**
      * The REST API URL, e.g. `https://api.github.com`.
-     * @since 0.0.0
      */
     apiUrl: S.String.pipe(
       $I.annoteKey("GitHubContext.apiUrl", { description: "The REST API URL, e.g. `https://api.github.com`." })
     ),
     /**
      * The GraphQL API URL.
-     * @since 0.0.0
      */
     graphqlUrl: S.String.pipe($I.annoteKey("GitHubContext.graphqlUrl", { description: "The GraphQL API URL." })),
     /**
      * The default working directory on the runner for steps.
-     * @since 0.0.0
      */
     workspace: S.String.pipe(
       $I.annoteKey("GitHubContext.workspace", { description: "The default working directory on the runner for steps." })
@@ -262,7 +238,6 @@ export class GitHubContext extends S.Class<GitHubContext, { readonly brand: uniq
    * console.log(context.branch) // feature
    * ```
    * @category getters
-   * @since 0.0.0
    */
   get branch(): string {
     return O.getOrElse(this.headRef, () => this.refName)
@@ -281,41 +256,34 @@ export class GitHubContext extends S.Class<GitHubContext, { readonly brand: uniq
  * console.log(runner.os) // Linux
  * ```
  *
- * @public
  * @category schemas
- * @since 0.0.0
  */
 export class RunnerContext extends S.Opaque<RunnerContext, { readonly brand: unique symbol }>()(
   S.Struct({
     /**
      * The runner's operating system: `Linux`, `Windows` or `macOS`.
-     * @since 0.0.0
      */
     os: S.String.pipe(
       $I.annoteKey("RunnerContext.os", { description: "The runner's operating system: `Linux`, `Windows` or `macOS`." })
     ),
     /**
      * The runner's architecture, e.g. `X64` or `ARM64`.
-     * @since 0.0.0
      */
     arch: S.String.pipe(
       $I.annoteKey("RunnerContext.arch", { description: "The runner's architecture, e.g. `X64` or `ARM64`." })
     ),
     /**
      * The runner's name.
-     * @since 0.0.0
      */
     name: S.String.pipe($I.annoteKey("RunnerContext.name", { description: "The runner's name." })),
     /**
      * A scratch directory emptied between jobs.
-     * @since 0.0.0
      */
     temp: S.String.pipe(
       $I.annoteKey("RunnerContext.temp", { description: "A scratch directory emptied between jobs." })
     ),
     /**
      * Where the runner caches toolchains.
-     * @since 0.0.0
      */
     toolCache: S.String.pipe(
       $I.annoteKey("RunnerContext.toolCache", { description: "Where the runner caches toolchains." })
@@ -329,30 +297,16 @@ export class RunnerContext extends S.Opaque<RunnerContext, { readonly brand: uni
 
 /**
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace RunnerContext {
   /**
    * The plain object a {@link RunnerContext} decodes from and encodes to.
    *
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof RunnerContext.Encoded
 }
 
-/**
- * Environment overrides layered on top of the seeded snapshot.
- *
- * **Details**
- *
- * A `Context.Reference` rather than a mutable global: overrides are
- * **fiber-local**, so two concurrent fibers can override the same variable
- * without seeing each other, and nothing needs restoring afterwards. This is
- * what makes {@link ActionEnvironmentShape.withEnv} parallel-safe.
- *
- * @internal
- */
 const EnvOverrides = Context.Reference<Readonly<Record<string, string>>>($I`EnvOverrides`, {
   defaultValue: () => ({})
 })
@@ -361,29 +315,23 @@ const EnvOverrides = Context.Reference<Readonly<Record<string, string>>>($I`EnvO
  * The members of the {@link ActionEnvironment} service: variable lookup, the
  * `GITHUB_*` and `RUNNER_*` contexts, the event payload and scoped overrides.
  *
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export interface ActionEnvironmentShape {
   /**
    * A required variable. Absent or empty fails typed.
-   * @since 0.0.0
    */
   readonly get: (name: string) => Effect.Effect<string, ActionEnvironmentError>
   /**
    * An optional variable. Empty reads as absent, as the runner treats it.
-   * @since 0.0.0
    */
   readonly getOptional: (name: string) => Effect.Effect<O.Option<string>>
   /**
    * The `GITHUB_*` context.
-   * @since 0.0.0
    */
   readonly github: Effect.Effect<GitHubContext, ActionEnvironmentError>
   /**
    * Whether the runner is in step-debug mode.
-   * @since 0.0.0
    */
   readonly isDebug: Effect.Effect<boolean>
   /**
@@ -393,12 +341,10 @@ export interface ActionEnvironmentShape {
    *
    * `R` is `never`: the layer resolves `FileSystem` once at construction, so
    * a caller never re-injects one to keep its own requirements clean.
-   * @since 0.0.0
    */
   readonly payload: Effect.Effect<unknown, ActionEnvironmentError>
   /**
    * The `RUNNER_*` context.
-   * @since 0.0.0
    */
   readonly runner: Effect.Effect<RunnerContext, ActionEnvironmentError>
   /**
@@ -414,7 +360,6 @@ export interface ActionEnvironmentShape {
    * `ActionOutputs.exportVariable` is not observed here, because the snapshot
    * is taken once. That matches GitHub's own model, where `exportVariable`
    * targets *subsequent* steps rather than the running one.
-   * @since 0.0.0
    */
   readonly withEnv: {
     <A, E, R>(overrides: Readonly<Record<string, string>>, effect: Effect.Effect<A, E, R>): Effect.Effect<A, E, R>
@@ -442,8 +387,6 @@ const make = Effect.fn("make")(function* (base: Readonly<Record<string, string |
   const lookup = (name: string): Effect.Effect<O.Option<string>> =>
     Effect.map(EnvOverrides, (overrides) => {
       const value = O.getOrUndefined(R.get(overrides, name)) ?? O.getOrUndefined(R.get(base, name))
-      // The runner sets absent inputs to the empty string; treating "" as
-      // present would make every unset optional input look supplied.
       return value === undefined || value === "" ? O.none() : O.some(value)
     })
 
@@ -464,8 +407,6 @@ const make = Effect.fn("make")(function* (base: Readonly<Record<string, string |
           repositoryOwner: get("GITHUB_REPOSITORY_OWNER"),
           ref: get("GITHUB_REF"),
           refName: get("GITHUB_REF_NAME"),
-          // GITHUB_HEAD_REF is absent outside pull requests — and the runner may
-          // write it as the empty string, which `lookup` already reads as absent.
           headRef: lookup("GITHUB_HEAD_REF"),
           sha: get("GITHUB_SHA"),
           workflow: get("GITHUB_WORKFLOW"),
@@ -579,9 +520,7 @@ const TEST_DEFAULTS: Readonly<Record<string, string>> = {
  * console.log(Effect.runSync(Effect.provide(program, ActionEnvironment.layerTest()))) // acme/example#1
  * ```
  *
- * @public
  * @category services
- * @since 0.0.0
  */
 export class ActionEnvironment extends Context.Service<ActionEnvironment, ActionEnvironmentShape>()(
   $I`ActionEnvironment`
@@ -598,7 +537,6 @@ export class ActionEnvironment extends Context.Service<ActionEnvironment, Action
    * console.log(Layer.isLayer(ActionEnvironment.layer)) // true
    * ```
    * @category layers
-   * @since 0.0.0
    */
   static readonly layer: Layer.Layer<ActionEnvironment, never, FileSystem.FileSystem> = Layer.effect(
     this,
@@ -627,7 +565,6 @@ export class ActionEnvironment extends Context.Service<ActionEnvironment, Action
    * console.log(Layer.isLayer(environmentLayer)) // true
    * ```
    * @category layers
-   * @since 0.0.0
    */
   static readonly layerFrom = (
     env: Readonly<Record<string, string>>
@@ -678,7 +615,6 @@ export class ActionEnvironment extends Context.Service<ActionEnvironment, Action
    * console.log(Layer.isLayer(environmentLayer)) // true
    * ```
    * @category constructors
-   * @since 0.0.0
    */
   static readonly makeTest = (
     overrides: Readonly<Record<string, string>> = {},
@@ -716,7 +652,6 @@ export class ActionEnvironment extends Context.Service<ActionEnvironment, Action
    * console.log(Effect.runSync(Effect.provide(program, testLayer))) // pull_request
    * ```
    * @category layers
-   * @since 0.0.0
    */
   static readonly layerTest = (
     overrides: Readonly<Record<string, string>> = {},

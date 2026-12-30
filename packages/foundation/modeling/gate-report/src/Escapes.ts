@@ -29,9 +29,8 @@ const ESCAPES =
  * console.log(stripEscapes("\u001b[31mred\u001b[39m")); // red
  * ```
  *
- * @param text - Text that may carry terminal escape sequences.
- * @returns The text with every escape sequence removed.
+ * Returns the input text with every terminal escape sequence removed.
+ *
  * @category utilities
- * @since 0.0.0
  */
 export const stripEscapes: (text: string) => string = Str.replace(ESCAPES, "")

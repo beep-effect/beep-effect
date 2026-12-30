@@ -1,0 +1,94 @@
+name: Review Lock Repair
+run-name: "Review ${{ inputs.phase }} #${{ inputs.finding }} ${{ inputs.revision }} ${{ inputs.candidate }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      phase:
+        description: Check a proposed repair or verify a landed commit
+        type: choice
+        options: [repair, landed]
+        default: repair
+        required: true
+      finding:
+        description: Open nightly finding number
+        required: true
+        type: string
+      revision:
+        description: Failing main commit ID
+        required: true
+        type: string
+      candidate:
+        description: Full PR head including current main, or the landed repair commit
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  PHASE: ${{ inputs.phase }}
+  FINDING: ${{ inputs.finding }}
+  REVISION: ${{ inputs.revision }}
+  CANDIDATE: ${{ inputs.candidate }}
+
+jobs:
+  reproduce:
+    name: Reproduce Review lock violation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    outputs:
+      report: ${{ steps.run.outputs.report }}
+    env:
+      TARGET: ${{ inputs.revision }}
+      EXPECTED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: ./.github/actions/replay-review-lock
+        id: run
+
+  candidate:
+    name: Replay Review lock candidate
+    needs: reproduce
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    outputs:
+      report: ${{ steps.run.outputs.report }}
+    env:
+      TARGET: ${{ inputs.candidate }}
+      EXPECTED: "0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: ./.github/actions/replay-review-lock
+        id: run
+
+  verify:
+    name: Verify Review lock reports
+    needs: [reproduce, candidate]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-monorepo-ci
+      - name: Verify both reports with the main verifier
+        shell: bash
+        env:
+          REPLAY: ${{ needs.reproduce.outputs.report }}
+          CANDIDATE: ${{ needs.candidate.outputs.report }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --quiet "$GITHUB_SHA" --
+          mkdir -p .beep
+          mkdir .beep/model-nightly
+          printf %s "$REPLAY" | base64 -d > .beep/model-nightly/replay.json
+          printf %s "$CANDIDATE" | base64 -d > .beep/model-nightly/candidate.json
+          bun run beep quality verify-lock-repair

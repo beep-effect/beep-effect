@@ -5,7 +5,6 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-
 import * as A from "effect/Array"
 import * as Console from "effect/Console"
 import * as DateTime from "effect/DateTime"
@@ -37,6 +36,7 @@ import {
   toMergeGateCheckRun
 } from "./MergeDecision.ts"
 import { readMergeText } from "./MergeText.ts"
+import { checkNightly } from "./NightlyGate.ts"
 import { YEET_REVIEW_WINDOW_DEFAULT, YEET_REVIEW_WINDOW_ENV, readYeetReviewWindow } from "./ReviewWindow.ts"
 import { lintSquashCommitMessage, squashTitleDrift } from "./SquashCommitlint.ts"
 import { headWorkflowSuites } from "./SuiteShadow.ts"
@@ -276,7 +276,7 @@ export const judgePull = Effect.fn("Pr.judgePull")(function* (
     }),
     options: MergeGateOptions.make({ wantSha, now, tolerate })
   })
-  return { input, holds: holdsOf(input, pull) }
+  return { input, baseSha: pull.baseSha, holds: holdsOf(input, pull) }
 })
 
 /**
@@ -304,6 +304,7 @@ export const judgePull = Effect.fn("Pr.judgePull")(function* (
 export const judgeAgain = Effect.fn("Pr.judgeAgain")(function* (cwd: string, { options, read }: MergeGateInput) {
   const pull = yield* readPull(read.prNumber)
   const head = yield* readHead(cwd, pull, read.headSha).pipe(orRefuse(`#${read.prNumber}:`))
+  yield* checkNightly(cwd, pull.baseSha, pull.headSha)
   const unresolvedThreads = yield* readThreads(read.prNumber)
   return holdsOf(
     MergeGateInput.make({
