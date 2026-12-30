@@ -155,3 +155,10 @@ On #4149, TypeScript and Vitest accepted the GitHub Actions test paths, but
 Fallow reported three unresolved imports. Naming runner and runnerFile
 explicitly in the test project cleared the dead-code check. Run that check
 when replacing a package wildcard with private test aliases.
+
+## 2026-12-30 · Exercise private imports in executable examples
+
+The Git package audit passed on #4149, but the hosted doctest job could
+not resolve classification or execution in three examples. After closing
+export paths, run the package's executable doctests as well as example
+type checks. Keep the aliases in the package Vitest config.
