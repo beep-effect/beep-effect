@@ -77,6 +77,12 @@ map.html
 /docs/workspace/
 /docs/generated/
 /docs/_internal/
+# Reports and scratch folders of the retired docgen tool. The rows stay because local copies stay.
+**/JSDOC_ANALYSIS.md
+**/JSDOC_ANALYSIS.json
+**/JSDOC_QUALITY.md
+**/JSDOC_QUALITY.json
+**/.tmp-docgen/
 trace
 
 # Playwright
@@ -154,8 +160,9 @@ explorations/beep-ci-operational-ontology/research/evidence/journal-snapshot-*/g
 **/__pycache__/
 *.pyc
 
-# Disposable Vitest subprocess fixtures; authored fixture templates remain tracked.
-/packages/tooling/test-kit/test-runner/test/fixtures/vitest-instrumentation/.runtime-*/
+# Disposable Vitest subprocess fixtures; authored fixture templates remain tracked. The row
+# names no package: a killed run leaves its folder behind, and it outlives a package rename.
+**/test/fixtures/vitest-instrumentation/.runtime-*/
 
 # Workstation-local backup of Codex hook configuration.
 /.codex/hooks.json.hookpulse.bak
