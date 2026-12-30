@@ -215,6 +215,40 @@ journal("SQLite writer recovery", (it) => {
 })
 
 journal("legacy rollback", (it) => {
+  it.effect("never reactivates a sealed journal whose writer record disappeared before any new action", () =>
+    Effect.gen(function* () {
+      const { resume, open, seal, sql } = yield* setup()
+      yield* resume(3)
+      const exported = yield* seal
+      expect(exported).toEqual(bytes)
+      yield* sql`DELETE FROM review_writer`
+      const refused = yield* Effect.flip(open)
+      expect(refused).toMatchObject({ reason: "Damaged" })
+      const retry = yield* Effect.flip(seal)
+      expect(retry).toMatchObject({ reason: "Damaged" })
+      const rows = yield* sql`SELECT id FROM review_writer`
+      expect(rows).toEqual([])
+    })
+  )
+  it.effect("refuses to recreate either missing writer table", () =>
+    Effect.gen(function* () {
+      const { resume, open, seal, sql } = yield* setup()
+      yield* resume(3)
+      yield* seal
+      yield* sql`DROP TABLE review_writer`
+      const missingWriter = yield* Effect.flip(open)
+      expect(missingWriter).toMatchObject({ reason: "Damaged" })
+      yield* sql`DROP TABLE review_actions`
+      const missingBoth = yield* Effect.flip(open)
+      expect(missingBoth).toMatchObject({ reason: "Damaged" })
+      const other = yield* setup()
+      yield* other.resume(3)
+      yield* other.seal
+      yield* other.sql`DROP TABLE review_actions`
+      const missingActions = yield* Effect.flip(other.seal)
+      expect(missingActions).toMatchObject({ reason: "Damaged" })
+    })
+  )
   it.effect("refuses a lost seal and leaves the old owner active after rollback", () =>
     Effect.gen(function* () {
       const { resume, open, seal, sql } = yield* setup()

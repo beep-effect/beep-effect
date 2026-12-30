@@ -67,11 +67,25 @@ const outside = Effect.fn("ReviewHost.outside")(function* (sql: SqlClient.SqlCli
   if (O.isSome(outer)) return yield* VerdictWriterError.make({ reason: "NestedTransaction" })
 })
 
-const claim = Effect.fn("ReviewHost.claim")(function* (sql: SqlClient.SqlClient, total: number, seal: boolean) {
-  yield* sql`CREATE TABLE IF NOT EXISTS review_writer (
+const ensureWriter = Effect.fn("ReviewHost.ensureWriter")(function* (sql: SqlClient.SqlClient) {
+  const tables = yield* sql`SELECT name FROM sqlite_schema WHERE type='table'
+    AND name IN ('review_writer','review_actions')`
+  // hazard: Recreating a missing head can silently undo a seal when there are no action rows.
+  yield* sql`CREATE TABLE IF NOT EXISTS review_writer_format (version INTEGER PRIMARY KEY CHECK(version=1)) STRICT`
+  const format = yield* sql`SELECT version FROM review_writer_format`
+  if (tables.length === 1 || (tables.length === 0 && format.length !== 0)) return yield* damaged()
+  if (tables.length === 2) yield* readHead(sql)
+  else {
+    yield* sql`CREATE TABLE review_writer (
  id INTEGER PRIMARY KEY CHECK(id=1),owner TEXT NOT NULL,attempts INTEGER NOT NULL,position INTEGER NOT NULL, sealed INTEGER NOT NULL CHECK(sealed IN (0,1))) STRICT`
-  yield* sql`CREATE TABLE IF NOT EXISTS review_actions (
+    yield* sql`CREATE TABLE review_actions (
  attempt INTEGER PRIMARY KEY,action TEXT NOT NULL UNIQUE,request TEXT NOT NULL,outcome TEXT NOT NULL) STRICT`
+  }
+  if (format.length === 0) yield* sql`INSERT INTO review_writer_format VALUES(1)`
+})
+
+const claim = Effect.fn("ReviewHost.claim")(function* (sql: SqlClient.SqlClient, total: number, seal: boolean) {
+  yield* ensureWriter(sql)
   const [head] = yield* sql`INSERT INTO review_writer VALUES(1,hex(randomblob(16)),0,${total},${seal ? 1 : 0})
  ON CONFLICT(id) DO UPDATE SET owner=excluded.owner,sealed=excluded.sealed
  WHERE review_writer.sealed=0 OR excluded.sealed=1 RETURNING owner,attempts,position`
