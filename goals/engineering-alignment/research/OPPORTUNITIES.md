@@ -272,3 +272,11 @@ against 99.44% and statement coverage was 99.71% against 99.72%. Compare
 the four summary percentages with the committed ledger before opening a
 migration PR. Exercising grayscale hex conversion and both public call forms
 of `ColorLevel.fromEnv` brought those metrics above their floors.
+
+### CLI boundary checks
+
+On #4226 both Laws and Repo Sanity reported the same unresolved enforcer
+after a test title changed. Run `bun run lint:decisions` when renaming a
+boundary test. Redirecting the source-only CiBinaryPin key to CiBinaryClosure
+also passed all three export tests. Verify each command key against its path
+before checking file existence.

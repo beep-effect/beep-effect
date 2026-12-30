@@ -4,6 +4,7 @@ import * as Effect from "effect/Effect"
 import * as FileSystem from "effect/FileSystem"
 import { flow } from "effect/Function"
 import * as Path from "effect/Path"
+import * as P from "effect/Predicate"
 import * as R from "effect/Record"
 import * as Str from "effect/String"
 
@@ -54,6 +55,10 @@ it.layer(NodeTestLayer)("CLI source paths", (it) => {
       }
       for (const [key, target] of R.toEntries(source)) {
         if (target === null) continue
+        if (Str.startsWith("./commands/")(key) && P.isNullish(published[key])) {
+          const suffix = key === "./commands/Holds" ? "/index.ts" : ".ts"
+          expect(target, key).toBe(`./src/${Str.slice(2)(key)}${suffix}`)
+        }
         const info = yield* fs.stat(path.resolve(root, target))
         expect(info.type, key).toBe("File")
       }
