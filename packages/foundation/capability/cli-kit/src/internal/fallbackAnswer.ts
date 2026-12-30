@@ -3,7 +3,7 @@ import * as S from "effect/Schema"
 import * as CliError from "effect/cli/CliError"
 import * as Prompt from "effect/cli/Prompt"
 
-import { $CliKitId } from "@beep/identity/packages"
+import { $CliKitId } from "./CliKitId.ts"
 
 const $I = $CliKitId.create("internal/fallbackAnswer")
 
@@ -18,9 +18,7 @@ const isFlagTarget = S.is(FlagTarget)
  * The parameter a fallback stands in for, and its default when there is no one to ask: the shape of
  * `CliPromptFallbackOptions`, stated structurally so this module imports nothing from the modules that use it.
  *
- * @internal
  * @category type-level
- * @since 0.0.0
  */
 export type FallbackTarget<A> = ({ readonly flag: string } | { readonly argument: string }) & {
   readonly otherwise?: A
@@ -41,9 +39,7 @@ export type FallbackTarget<A> = ({ readonly flag: string } | { readonly argument
  * console.log(Effect.isEffect(prompt)) // true
  * ```
  *
- * @internal
  * @category constructors
- * @since 0.0.0
  */
 export const answerWithoutPerson = <A>(
   target: FallbackTarget<A>

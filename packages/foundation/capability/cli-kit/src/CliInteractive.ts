@@ -10,9 +10,9 @@ import * as Context from "effect/Context"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
 
-import { $CliKitId } from "@beep/identity/packages"
 import { Audience, TerminalEnv } from "@beep/runtime-env"
 
+import { $CliKitId } from "./internal/CliKitId.ts"
 import { canPrompt } from "./internal/canPrompt.ts"
 
 const $I = $CliKitId.create("CliInteractive")

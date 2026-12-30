@@ -14,7 +14,6 @@ import * as P from "effect/Predicate"
 import * as S from "effect/Schema"
 import * as Prompt from "effect/cli/Prompt"
 
-import { $CliKitId } from "@beep/identity/packages"
 import type { AudienceKind } from "@beep/runtime-env"
 import { TerminalEnv } from "@beep/runtime-env"
 import { ColorLevel } from "@beep/runtime-env/ColorLevel"
@@ -23,6 +22,7 @@ import * as O from "@beep/utils/Option"
 import { GlyphSet, Glyphs } from "./Glyphs.ts"
 import type { Status } from "./Status.ts"
 import { Style, Token, TokenName } from "./Token.ts"
+import { $CliKitId } from "./internal/CliKitId.ts"
 import { openSequence, paintStyle } from "./internal/ansi.ts"
 
 const $I = $CliKitId.create("CliTheme")
@@ -65,9 +65,7 @@ const StreamThemeStyle = S.declare<(token: TokenName | Style.Encoded) => Style.E
  * The whole shape is one immutable value with no mockable behaviour, so `Layer.succeed` (via
  * {@link CliTheme.layerTest}) is the complete double.
  *
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export type CliThemeShape = (typeof CliTheme)["Service"]
 
@@ -82,9 +80,7 @@ export type CliThemeShape = (typeof CliTheme)["Service"]
  * console.log(typeof StreamTheme.make) // function
  * ```
  *
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export class StreamTheme extends S.Opaque<StreamTheme, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -125,12 +121,10 @@ export class StreamTheme extends S.Opaque<StreamTheme, { readonly brand: unique 
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace StreamTheme {
   /** The plain, unbranded shape callers pass, so an object literal works.
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof StreamTheme.Encoded
 }
@@ -145,9 +139,7 @@ export declare namespace StreamTheme {
  * console.log(S.is(CliThemeOptions)({ glyphs: "ascii" })) // true
  * ```
  *
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export class CliThemeOptions extends S.Opaque<CliThemeOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -176,12 +168,10 @@ export class CliThemeOptions extends S.Opaque<CliThemeOptions, { readonly brand:
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace CliThemeOptions {
   /** The plain, unbranded shape callers pass, so an object literal works.
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof CliThemeOptions.Encoded
 }
@@ -196,9 +186,7 @@ export declare namespace CliThemeOptions {
  * console.log(S.is(CliThemeTestOptions)({ color: "none", stderrColor: "none" })) // true
  * ```
  *
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export class CliThemeTestOptions extends S.Opaque<CliThemeTestOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -233,12 +221,10 @@ export class CliThemeTestOptions extends S.Opaque<CliThemeTestOptions, { readonl
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace CliThemeTestOptions {
   /** The plain, unbranded shape callers pass, so an object literal works.
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof CliThemeTestOptions.Encoded
 }
@@ -249,7 +235,7 @@ export declare namespace CliThemeTestOptions {
  * **Example** (Build a colourless ASCII stream)
  *
  * ```ts
- * import { streamThemeAt } from "@beep/cli-kit/CliTheme";
+ * import { streamThemeAt } from "@/CliTheme";
  * import { Glyphs } from "@beep/cli-kit/Glyphs";
  * import { Token } from "@beep/cli-kit/Token";
  *
@@ -257,9 +243,7 @@ export declare namespace CliThemeTestOptions {
  * console.log(theme.paint("success", "Done")) // Done
  * ```
  *
- * @internal
  * @category constructors
- * @since 0.0.0
  */
 export const streamThemeAt: {
   (
@@ -355,9 +339,7 @@ const ASCII_PROMPT_GLYPHS = {
  * console.log(Effect.runSync(Effect.provide(program, CliTheme.layerTest()))) // Ready
  * ```
  *
- * @public
  * @category services
- * @since 0.0.0
  */
 export class CliTheme extends Context.Service<
   CliTheme,
@@ -420,9 +402,9 @@ export class CliTheme extends Context.Service<
    * console.log(Layer.isLayer(themeLayer)) // true
    * ```
    *
-   * @param options - token overrides and the glyph set
+   * - `options` — token overrides and the glyph set
+   *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layer = (options?: CliThemeOptions.Encoded): Layer.Layer<CliTheme, never, TerminalEnv> =>
     Layer.effect(
@@ -477,10 +459,10 @@ export class CliTheme extends Context.Service<
    * console.log(Effect.isEffect(line)) // true
    * ```
    *
-   * @param theme - a stream's theme, such as `CliTheme.forStream("stdout")`
-   * @param audience - who the output is for, or `undefined` when that is not known
+   * - `theme` — a stream's theme, such as `CliTheme.forStream("stdout")`
+   * - `audience` — who the output is for, or `undefined` when that is not known
+   *
    * @category formatting
-   * @since 0.0.0
    */
   static readonly forAudience: {
     (theme: StreamTheme.Encoded, audience: AudienceKind | undefined): StreamTheme.Encoded
@@ -504,9 +486,9 @@ export class CliTheme extends Context.Service<
    * console.log(Effect.runSync(Effect.provide(program, themeLayer))) // basic
    * ```
    *
-   * @param options - the colour level and glyph set
+   * - `options` — the colour level and glyph set
+   *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layerTest = (options?: CliThemeTestOptions.Encoded): Layer.Layer<CliTheme> =>
     Layer.succeed(
@@ -538,7 +520,6 @@ export class CliTheme extends Context.Service<
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly promptTheme: Layer.Layer<never, never, CliTheme> = Layer.effect(
     Prompt.Theme,

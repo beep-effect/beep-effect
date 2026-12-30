@@ -1,7 +1,7 @@
 import * as Runtime from "effect/Runtime"
 import * as S from "effect/Schema"
 
-import { $CliKitId } from "@beep/identity/packages"
+import { $CliKitId } from "./CliKitId.ts"
 
 const $I = $CliKitId.create("internal/ExitRequested")
 
@@ -19,9 +19,7 @@ const $I = $CliKitId.create("internal/ExitRequested")
  * console.log(exit.message) // exit 2
  * ```
  *
- * @internal
  * @category errors
- * @since 0.0.0
  */
 export class ExitRequested extends S.TaggedError<ExitRequested, { readonly brand: unique symbol }>($I`ExitRequested`)(
   "ExitRequested",
@@ -51,7 +49,6 @@ export class ExitRequested extends S.TaggedError<ExitRequested, { readonly brand
    * ```
    *
    * @category getters
-   * @since 0.0.0
    */
   override get message(): string {
     return `exit ${this.code}`
@@ -71,7 +68,6 @@ export class ExitRequested extends S.TaggedError<ExitRequested, { readonly brand
    * ```
    *
    * @category getters
-   * @since 0.0.0
    */
   override get [Runtime.errorExitCode](): number {
     return this.code

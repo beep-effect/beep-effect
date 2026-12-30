@@ -50,9 +50,7 @@ const ansi: Flavour = {
  * console.log(renderAnsi([Doc.paragraph("Ready")], ctx)) // Ready
  * ```
  *
- * @internal
  * @category formatting
- * @since 0.0.0
  */
 export const renderAnsi: {
   (ctx: RenderContext.Encoded): (doc: Document) => string

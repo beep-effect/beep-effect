@@ -9,7 +9,6 @@ import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
 import { CommandNeutralizer } from "@beep/github-commands/CommandNeutralizer"
-import { $CliKitId } from "@beep/identity/packages"
 import type { AudienceShape } from "@beep/runtime-env"
 import { Audience, TerminalEnv } from "@beep/runtime-env"
 import { LiteralKit } from "@beep/schema/LiteralKit"
@@ -24,6 +23,7 @@ import { Glyphs } from "../Glyphs.ts"
 import type { LinkTargetInput } from "../LinkTarget.ts"
 import { Render, RenderContext } from "../Render.ts"
 import type { Style, TokenName } from "../Token.ts"
+import { $CliKitId } from "./CliKitId.ts"
 import { autoFormat } from "./autoFormat.ts"
 import { DisplayPath } from "./declared.ts"
 
@@ -40,9 +40,7 @@ const $I = $CliKitId.create("internal/failureTarget")
  * console.log(typeof FailureTarget.make) // function
  * ```
  *
- * @internal
  * @category type-level
- * @since 0.0.0
  */
 export class FailureTarget extends S.Opaque<FailureTarget, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -81,12 +79,10 @@ export class FailureTarget extends S.Opaque<FailureTarget, { readonly brand: uni
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace FailureTarget {
   /** The plain, unbranded shape callers pass, so an object literal works.
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof FailureTarget.Encoded
 }
@@ -103,9 +99,7 @@ export declare namespace FailureTarget {
  * console.log(S.is(FailureSettings)({ spans: "off" })) // true
  * ```
  *
- * @internal
  * @category type-level
- * @since 0.0.0
  */
 export class FailureSettings extends S.Opaque<FailureSettings, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -139,12 +133,10 @@ export class FailureSettings extends S.Opaque<FailureSettings, { readonly brand:
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace FailureSettings {
   /** The plain, unbranded shape callers pass, so an object literal works.
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof FailureSettings.Encoded
 }
@@ -168,9 +160,7 @@ export declare namespace FailureSettings {
  * console.log(Effect.runSync(FailureTargetCell)) // undefined
  * ```
  *
- * @internal
  * @category configuration
- * @since 0.0.0
  */
 export const FailureTargetCell = Context.Reference<
   MutableRef.MutableRef<FailureTarget.Encoded | undefined> | undefined
@@ -189,7 +179,6 @@ export const FailureTargetCell = Context.Reference<
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const fallbackTarget: FailureTarget.Encoded = {
   ctx: {
@@ -256,9 +245,7 @@ const build = Effect.fn("FailureTarget.build")(function* (
  * console.log(Effect.runSync(refreshFailureTarget())) // undefined
  * ```
  *
- * @internal
  * @category utilities
- * @since 0.0.0
  */
 export const refreshFailureTarget: {
   (audience?: AudienceShape): Effect.Effect<void>
@@ -297,9 +284,7 @@ export const refreshFailureTarget: {
  * console.log(Effect.runSync(currentTarget).format) // plain
  * ```
  *
- * @internal
  * @category getters
- * @since 0.0.0
  */
 export const currentTarget: Effect.Effect<FailureTarget.Encoded> = Effect.gen(function* () {
   const cell = yield* FailureTargetCell
@@ -339,9 +324,7 @@ const withoutStatus = (doc: Document): Document =>
  * console.log(JSON.stringify(linesOf(Cause.empty, fallbackTarget))) // []
  * ```
  *
- * @internal
  * @category formatting
- * @since 0.0.0
  */
 export const linesOf: {
   (
@@ -396,9 +379,7 @@ export const linesOf: {
  * console.log(JSON.stringify(Effect.runSync(guardConsumerLines(["first\nsecond"])))) // ["first","second"]
  * ```
  *
- * @internal
  * @category formatting
- * @since 0.0.0
  */
 export const guardConsumerLines = (lines: ReadonlyArray<string>): Effect.Effect<ReadonlyArray<string>> =>
   Effect.map(currentTarget, (target) => {
@@ -423,9 +404,7 @@ export const guardConsumerLines = (lines: ReadonlyArray<string>): Effect.Effect<
  * console.log(JSON.stringify(plainFailureLines(Cause.empty))) // []
  * ```
  *
- * @internal
  * @category formatting
- * @since 0.0.0
  */
 export const plainFailureLines: {
   (status?: boolean, spans?: SpanSetting): (cause: Cause.Cause<unknown>) => ReadonlyArray<string>
@@ -456,9 +435,7 @@ const isSpanSetting = S.is(SpanSetting)
  * console.log(Effect.runSync(readSpans("off", undefined)).spans) // off
  * ```
  *
- * @internal
  * @category configuration
- * @since 0.0.0
  */
 export const readSpans: {
   (envVar: string | undefined): (explicit: SpanSetting | undefined) => Effect.Effect<{

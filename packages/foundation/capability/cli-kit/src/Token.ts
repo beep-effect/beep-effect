@@ -10,8 +10,9 @@ import * as P from "effect/Predicate"
 import * as R from "effect/Record"
 import * as S from "effect/Schema"
 
-import { $CliKitId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
+
+import { $CliKitId } from "./internal/CliKitId.ts"
 
 const $I = $CliKitId.create("Token")
 

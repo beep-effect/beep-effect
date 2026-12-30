@@ -15,7 +15,7 @@ import * as Queue from "effect/Queue"
 import * as S from "effect/Schema"
 import * as Terminal from "effect/Terminal"
 
-import { $CliKitId } from "@beep/identity/packages"
+import { $CliKitId } from "./internal/CliKitId.ts"
 
 const $I = $CliKitId.create("TestTerminal")
 

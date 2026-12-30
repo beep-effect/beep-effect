@@ -18,9 +18,9 @@ import * as References from "effect/References"
 import * as S from "effect/Schema"
 
 import { CommandNeutralizer } from "@beep/github-commands/CommandNeutralizer"
-import { $CliKitId } from "@beep/identity/packages"
 
 import { sanitize } from "./Fmt.ts"
+import { $CliKitId } from "./internal/CliKitId.ts"
 import { TrustedLine, sanitizeParts, underActionsIn } from "./internal/logSafety.ts"
 
 const $I = $CliKitId.create("CliLogger")
@@ -42,9 +42,7 @@ const CliLoggerOptionsRender = S.declare<(message: unknown) => string>((value): 
  * console.log(S.is(CliLoggerOptions)({ render: String })) // true
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class CliLoggerOptions extends S.Opaque<CliLoggerOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -97,12 +95,10 @@ export class CliLoggerOptions extends S.Opaque<CliLoggerOptions, { readonly bran
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace CliLoggerOptions {
   /** The plain, unbranded shape callers pass, so an object literal works.
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof CliLoggerOptions.Encoded
 }
@@ -152,9 +148,7 @@ const defaultRender = (message: unknown): string =>
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
- * @public
  * @category services
- * @since 0.0.0
  */
 export abstract class CliLogger {
   /**
@@ -177,7 +171,6 @@ export abstract class CliLogger {
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly make = (options: CliLoggerOptions.Encoded = {}): Logger.Logger<unknown, void> =>
     makeCliLogger(options)
@@ -204,7 +197,6 @@ export abstract class CliLogger {
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layer = (options: CliLoggerOptions.Encoded = {}): Layer.Layer<never> =>
     Logger.layer([CliLogger.make(options)])
@@ -218,7 +210,7 @@ export abstract class CliLogger {
  * **Example** (Compose a neutralized CLI logger)
  *
  * ```ts
- * import { makeCliLogger } from "@beep/cli-kit/CliLogger"
+ * import { makeCliLogger } from "@/CliLogger"
  * import * as Layer from "effect/Layer"
  * import * as Logger from "effect/Logger"
  *
@@ -226,9 +218,7 @@ export abstract class CliLogger {
  * console.log(Layer.isLayer(live)) // true
  * ```
  *
- * @internal
  * @category constructors
- * @since 0.0.0
  */
 export const makeCliLogger: {
   (options?: CliLoggerOptions.Encoded): Logger.Logger<unknown, void>

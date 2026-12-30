@@ -664,9 +664,7 @@ const blockMd: {
  * console.log(renderMarkdown([Doc.paragraph("Ready")], ctx)) // Ready
  * ```
  *
- * @internal
  * @category formatting
- * @since 0.0.0
  */
 export const renderMarkdown: {
   (ctx: RenderContext.Encoded): (doc: Document) => string

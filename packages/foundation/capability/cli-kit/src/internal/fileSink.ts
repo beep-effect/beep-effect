@@ -48,9 +48,7 @@ const CLOSE_TIMEOUT = "2 seconds"
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
- * @internal
  * @category constructors
- * @since 0.0.0
  */
 export const makeFileSink: {
   (

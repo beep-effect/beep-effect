@@ -7,7 +7,8 @@ import * as Layer from "effect/Layer"
 import * as Path from "effect/Path"
 import * as PlatformError from "effect/PlatformError"
 
-import { CliLinks, ambientLinksLayer } from "@beep/cli-kit/CliLinks"
+import { CliLinks } from "@beep/cli-kit/CliLinks"
+import { ambientLinksLayer } from "@beep/cli-kit/internal/CliLinks"
 import { CurrentRuntimeEnv } from "@beep/runtime-env"
 import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem"
 

@@ -33,9 +33,7 @@ import * as CliOutput from "effect/cli/CliOutput"
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
- * @internal
  * @category utilities
- * @since 0.0.0
  */
 export const routeHelpOnUsageError = Effect.fn("HelpRouting.routeHelpOnUsageError")(function* <A, E, R>(
   program: Effect.Effect<A, E, R>

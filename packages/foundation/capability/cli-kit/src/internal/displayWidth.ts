@@ -39,9 +39,7 @@ const glyphWidth = (glyph: string): number =>
  * console.log(stripAnsi("\u001b[31mready\u001b[39m")) // ready
  * ```
  *
- * @internal
  * @category formatting
- * @since 0.0.0
  */
 export const stripAnsi = (input: string): string => Str.replace(ANSI, "")(input)
 
@@ -58,9 +56,7 @@ export const stripAnsi = (input: string): string => Str.replace(ANSI, "")(input)
  * console.log(displayWidth("界e\u0301")) // 3
  * ```
  *
- * @internal
  * @category formatting
- * @since 0.0.0
  */
 export const displayWidth = (input: string): number => {
   let width = 0
@@ -83,9 +79,7 @@ export const displayWidth = (input: string): number => {
  * console.log(JSON.stringify(graphemes("e\u0301x"))) // ["é","x"]
  * ```
  *
- * @internal
  * @category parsing
- * @since 0.0.0
  */
 export const graphemes = (input: string): ReadonlyArray<string> =>
   A.map(A.fromIterable(segmenter.segment(input)), (s) => s.segment)

@@ -5,7 +5,6 @@ import * as P from "effect/Predicate"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $CliKitId } from "@beep/identity/packages"
 import * as O from "@beep/utils/Option"
 
 import type { Inline } from "../Doc.ts"
@@ -14,6 +13,7 @@ import type { LinkTargetInput } from "../LinkTarget.ts"
 import { LinkTarget } from "../LinkTarget.ts"
 import type { RenderContext } from "../Render.ts"
 import { Style, TokenName } from "../Token.ts"
+import { $CliKitId } from "./CliKitId.ts"
 import { displayWidth, graphemes } from "./displayWidth.ts"
 
 const $I = $CliKitId.create("internal/layout")
@@ -35,9 +35,7 @@ const $I = $CliKitId.create("internal/layout")
  * console.log(S.is(Span)({ text: "hello", token: "accent" })) // true
  * ```
  *
- * @internal
  * @category type-level
- * @since 0.0.0
  */
 export class Span extends S.Opaque<Span, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -85,12 +83,10 @@ export class Span extends S.Opaque<Span, { readonly brand: unique symbol }>()(
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace Span {
   /** The plain, unbranded shape callers pass, so an object literal works.
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof Span.Encoded
 }
@@ -176,9 +172,7 @@ const spansOf: {
  * console.log(JSON.stringify(spans)) // [{"text":"ready"}]
  * ```
  *
- * @internal
  * @category formatting
- * @since 0.0.0
  */
 export const flatten: {
   (ctx: RenderContext.Encoded): (inlines: ReadonlyArray<Inline>) => ReadonlyArray<Span.Encoded>
@@ -208,9 +202,7 @@ export const flatten: {
  * console.log(widthOf([{ text: "界" }, { text: "ok" }])) // 4
  * ```
  *
- * @internal
  * @category formatting
- * @since 0.0.0
  */
 export const widthOf = (spans: ReadonlyArray<Span.Encoded>): number =>
   A.reduce(spans, 0, (sum, span) => sum + displayWidth(span.text))
@@ -296,9 +288,7 @@ const appendEllipsis = (
  * console.log(JSON.stringify(truncateSpans([{ text: "world" }], 4, "…"))) // [{"text":"wor…"}]
  * ```
  *
- * @internal
  * @category formatting
- * @since 0.0.0
  */
 export const truncateSpans: {
   (width: number, ellipsis: string): (spans: ReadonlyArray<Span.Encoded>) => ReadonlyArray<Span.Encoded>
@@ -335,9 +325,7 @@ export const truncateSpans: {
  * console.log(paintSpans([{ text: "ready" }], Render.contextOf({ audience: "agent" }))) // ready
  * ```
  *
- * @internal
  * @category formatting
- * @since 0.0.0
  */
 export const paintSpans: {
   (ctx: RenderContext.Encoded): (spans: ReadonlyArray<Span.Encoded>) => string
@@ -394,9 +382,7 @@ const wordRun = (cells: ReadonlyArray<Cell>, start: number) => {
  * console.log(S.is(WrapOptions)({ hardBreak: true })) // true
  * ```
  *
- * @internal
  * @category type-level
- * @since 0.0.0
  */
 export class WrapOptions extends S.Opaque<WrapOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -418,12 +404,10 @@ export class WrapOptions extends S.Opaque<WrapOptions, { readonly brand: unique 
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace WrapOptions {
   /** The plain, unbranded shape callers pass, so an object literal works.
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof WrapOptions.Encoded
 }
@@ -450,9 +434,7 @@ export declare namespace WrapOptions {
  * console.log(JSON.stringify(lines)) // [[{"text":"hello"}],[{"text":"world"}]]
  * ```
  *
- * @internal
  * @category formatting
- * @since 0.0.0
  */
 export const wrapSpans: {
   (

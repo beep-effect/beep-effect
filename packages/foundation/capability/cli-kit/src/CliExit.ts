@@ -11,8 +11,7 @@ import * as Layer from "effect/Layer"
 import * as MutableRef from "effect/MutableRef"
 import * as S from "effect/Schema"
 
-import { $CliKitId } from "@beep/identity/packages"
-
+import { $CliKitId } from "./internal/CliKitId.ts"
 import { isExitCode } from "./internal/isExitCode.ts"
 
 const $I = $CliKitId.create("CliExit")

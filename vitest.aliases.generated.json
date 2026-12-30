@@ -500,12 +500,6 @@
   "@beep/cli-kit": [
     "./packages/foundation/capability/cli-kit/src/index.ts"
   ],
-  "@beep/cli-kit/*": [
-    "./packages/foundation/capability/cli-kit/src/*"
-  ],
-  "@beep/cli-kit/internal/*": [
-    "./packages/foundation/capability/cli-kit/src/internal/*"
-  ],
   "@beep/cli-kit/testing": [
     "./packages/foundation/capability/cli-kit/src/testing.ts"
   ],
@@ -832,5 +826,77 @@
   ],
   "@beep/matters-domain/*": [
     "./packages/matters/domain/src/*"
+  ],
+  "@beep/cli-kit/Cancelled": [
+    "./packages/foundation/capability/cli-kit/src/Cancelled.ts"
+  ],
+  "@beep/cli-kit/CliAudience": [
+    "./packages/foundation/capability/cli-kit/src/CliAudience.ts"
+  ],
+  "@beep/cli-kit/CliColor": [
+    "./packages/foundation/capability/cli-kit/src/CliColor.ts"
+  ],
+  "@beep/cli-kit/CliEnv": [
+    "./packages/foundation/capability/cli-kit/src/CliEnv.ts"
+  ],
+  "@beep/cli-kit/CliExit": [
+    "./packages/foundation/capability/cli-kit/src/CliExit.ts"
+  ],
+  "@beep/cli-kit/CliFailure": [
+    "./packages/foundation/capability/cli-kit/src/CliFailure.ts"
+  ],
+  "@beep/cli-kit/CliInteractive": [
+    "./packages/foundation/capability/cli-kit/src/CliInteractive.ts"
+  ],
+  "@beep/cli-kit/CliLinks": [
+    "./packages/foundation/capability/cli-kit/src/public/CliLinks.ts"
+  ],
+  "@beep/cli-kit/CliLog": [
+    "./packages/foundation/capability/cli-kit/src/public/CliLog.ts"
+  ],
+  "@beep/cli-kit/CliLogger": [
+    "./packages/foundation/capability/cli-kit/src/public/CliLogger.ts"
+  ],
+  "@beep/cli-kit/CliPrompt": [
+    "./packages/foundation/capability/cli-kit/src/CliPrompt.ts"
+  ],
+  "@beep/cli-kit/CliRuntime": [
+    "./packages/foundation/capability/cli-kit/src/CliRuntime.ts"
+  ],
+  "@beep/cli-kit/CliTheme": [
+    "./packages/foundation/capability/cli-kit/src/public/CliTheme.ts"
+  ],
+  "@beep/cli-kit/Doc": [
+    "./packages/foundation/capability/cli-kit/src/Doc.ts"
+  ],
+  "@beep/cli-kit/Fmt": [
+    "./packages/foundation/capability/cli-kit/src/public/Fmt.ts"
+  ],
+  "@beep/cli-kit/GithubAnnotation": [
+    "./packages/foundation/capability/cli-kit/src/GithubAnnotation.ts"
+  ],
+  "@beep/cli-kit/Glyphs": [
+    "./packages/foundation/capability/cli-kit/src/Glyphs.ts"
+  ],
+  "@beep/cli-kit/LinkTarget": [
+    "./packages/foundation/capability/cli-kit/src/LinkTarget.ts"
+  ],
+  "@beep/cli-kit/NotInteractive": [
+    "./packages/foundation/capability/cli-kit/src/NotInteractive.ts"
+  ],
+  "@beep/cli-kit/Render": [
+    "./packages/foundation/capability/cli-kit/src/Render.ts"
+  ],
+  "@beep/cli-kit/Status": [
+    "./packages/foundation/capability/cli-kit/src/Status.ts"
+  ],
+  "@beep/cli-kit/TestTerminal": [
+    "./packages/foundation/capability/cli-kit/src/TestTerminal.ts"
+  ],
+  "@beep/cli-kit/Token": [
+    "./packages/foundation/capability/cli-kit/src/Token.ts"
+  ],
+  "@beep/cli-kit/index": [
+    "./packages/foundation/capability/cli-kit/src/index.ts"
   ]
 }

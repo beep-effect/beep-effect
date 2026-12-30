@@ -26,7 +26,6 @@ import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
 import { CommandNeutralizer } from "@beep/github-commands/CommandNeutralizer"
-import { $CliKitId } from "@beep/identity/packages"
 import type { AudienceKind } from "@beep/runtime-env"
 import { Audience, CurrentRuntimeEnv, RuntimeEnv, TerminalEnv } from "@beep/runtime-env"
 import * as O from "@beep/utils/Option"
@@ -36,6 +35,7 @@ import { CliTheme } from "./CliTheme.ts"
 import { sanitize } from "./Fmt.ts"
 import type { Status } from "./Status.ts"
 import type { Style } from "./Token.ts"
+import { $CliKitId } from "./internal/CliKitId.ts"
 import { paintStyle } from "./internal/ansi.ts"
 import { Level, passes } from "./internal/diagnostics.ts"
 import { makeFileSink } from "./internal/fileSink.ts"
@@ -61,9 +61,7 @@ const CliLogOptionsExtraLoggersItem = S.declare<Logger.Logger<unknown, unknown>>
  * console.log(S.is(CliLogStatusOptions)({ level: "Warn", indent: 2 })) // true
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class CliLogStatusOptions extends S.Opaque<CliLogStatusOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -115,12 +113,10 @@ export class CliLogStatusOptions extends S.Opaque<CliLogStatusOptions, { readonl
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace CliLogStatusOptions {
   /** The plain, unbranded shape callers pass, so an object literal works.
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof CliLogStatusOptions.Encoded
 }
@@ -147,9 +143,7 @@ const indentOf = (indent: number | string | undefined): string => {
  * console.log(S.is(CliLogOptions)({ envVar: "TOOL_LOG_LEVEL", format: "auto" })) // true
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class CliLogOptions extends S.Opaque<CliLogOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -289,12 +283,10 @@ export class CliLogOptions extends S.Opaque<CliLogOptions, { readonly brand: uni
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace CliLogOptions {
   /** The plain, unbranded shape callers pass, so an object literal works.
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof CliLogOptions.Encoded
 }
@@ -327,9 +319,7 @@ const CliLogFileEnvironment = S.Struct({
  * console.log(S.is(CliLogFile)({ envVar: "TOOL_LOG_FILE" })) // true
  * ```
  *
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export const CliLogFile = S.Union([CliLogFilePath, CliLogFileEnvironment]).pipe(
   $I.annoteSchema("CliLogFile", {
@@ -340,7 +330,6 @@ export const CliLogFile = S.Union([CliLogFilePath, CliLogFileEnvironment]).pipe(
 /**
  * The plain configuration cases validated by {@link CliLogFile}.
  * @category type-level
- * @since 0.0.0
  */
 export type CliLogFile = typeof CliLogFile.Type
 
@@ -356,9 +345,7 @@ export type CliLogFile = typeof CliLogFile.Type
  * console.log(S.is(CliLogFileOptions)({ file: undefined })) // true
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class CliLogFileOptions extends S.Opaque<CliLogFileOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -399,12 +386,10 @@ export class CliLogFileOptions extends S.Opaque<CliLogFileOptions, { readonly br
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace CliLogFileOptions {
   /** The plain, unbranded shape callers pass, so an object literal works.
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof CliLogFileOptions.Encoded
 }
@@ -546,9 +531,7 @@ const logColor = (terminal: typeof TerminalEnv.Service | undefined) => terminal?
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
- * @public
  * @category services
- * @since 0.0.0
  */
 export class CliLog {
   private constructor() {}
@@ -571,7 +554,6 @@ export class CliLog {
    * ```
    *
    * @category constants
-   * @since 0.0.0
    */
   static readonly Level: Context.Reference<LogLevel.LogLevel> = Level
 
@@ -615,9 +597,9 @@ export class CliLog {
    * console.log(Layer.isLayer(live)) // true
    * ```
    *
-   * @param options - the level, the env var, the format, the `CliLogger` options and the optional file sink
+   * - `options` — the level, the env var, the format, the `CliLogger` options and the optional file sink
+   *
    * @category layers
-   * @since 0.0.0
    */
   static layer(
     options: CliLogOptions.Encoded & { readonly format: "json"; readonly file?: undefined }
@@ -639,9 +621,9 @@ export class CliLog {
    * console.log(Layer.isLayer(live)) // true
    * ```
    *
-   * @param options - the level, the env var, the `CliLogger` options and the file sink
+   * - `options` — the level, the env var, the `CliLogger` options and the file sink
+   *
    * @category layers
-   * @since 0.0.0
    */
   static layer(
     options: CliLogFileOptions.Encoded & { readonly format: "json" }
@@ -663,9 +645,9 @@ export class CliLog {
    * console.log(Layer.isLayer(live)) // true
    * ```
    *
-   * @param options - the level, the env var and the `CliLogger` options
+   * - `options` — the level, the env var and the `CliLogger` options
+   *
    * @category layers
-   * @since 0.0.0
    */
   static layer(
     options: CliLogOptions.Encoded & { readonly format: "pretty"; readonly file?: undefined }
@@ -687,9 +669,9 @@ export class CliLog {
    * console.log(Layer.isLayer(live)) // true
    * ```
    *
-   * @param options - the level, the env var, the `CliLogger` options and the file sink
+   * - `options` — the level, the env var, the `CliLogger` options and the file sink
+   *
    * @category layers
-   * @since 0.0.0
    */
   static layer(
     options: CliLogFileOptions.Encoded & { readonly format: "pretty" }
@@ -711,9 +693,9 @@ export class CliLog {
    * console.log(Layer.isLayer(live)) // true
    * ```
    *
-   * @param options - the level, the env var, the format and the `CliLogger` options
+   * - `options` — the level, the env var, the format and the `CliLogger` options
+   *
    * @category layers
-   * @since 0.0.0
    */
   static layer(
     options?: CliLogOptions.Encoded & { readonly file?: undefined }
@@ -735,9 +717,9 @@ export class CliLog {
    * console.log(Layer.isLayer(live)) // true
    * ```
    *
-   * @param options - the level, the env var, the format, the `CliLogger` options and the file sink
+   * - `options` — the level, the env var, the format, the `CliLogger` options and the file sink
+   *
    * @category layers
-   * @since 0.0.0
    */
   static layer(
     options: CliLogFileOptions.Encoded
@@ -888,12 +870,12 @@ export class CliLog {
    * console.log(Effect.isEffect(program)) // true
    * ```
    *
-   * @param vocab - the vocabulary the status belongs to
-   * @param name - the status
-   * @param text - the text after the glyph, sanitised
-   * @param options - the level to log at, and the indent before the glyph
+   * - `vocab` — the vocabulary the status belongs to
+   * - `name` — the status
+   * - `text` — the text after the glyph, sanitised
+   * - `options` — the level to log at, and the indent before the glyph
+   *
    * @category utilities
-   * @since 0.0.0
    */
   static readonly status: {
     <N extends string>(
@@ -947,9 +929,9 @@ export class CliLog {
    * console.log(Effect.isEffect(program)) // true
    * ```
    *
-   * @param name - the component
+   * - `name` — the component
+   *
    * @category utilities
-   * @since 0.0.0
    */
   static readonly component =
     (name: string) =>
@@ -1058,16 +1040,14 @@ const makeBuildLogLayer = (
  * **Example** (Construct the build-time logger)
  *
  * ```ts
- * import { platformLogLayer } from "@beep/cli-kit/CliLog"
+ * import { platformLogLayer } from "@/CliLog"
  * import * as Layer from "effect/Layer"
  *
  * const live = platformLogLayer({ format: "json", level: "Debug" })
  * console.log(Layer.isLayer(live)) // true
  * ```
  *
- * @internal
  * @category layers
- * @since 0.0.0
  */
 export const platformLogLayer: BuildLogLayer = makeBuildLogLayer(
   Effect.fnUntraced(function* (options, audienceEnvVar) {
@@ -1108,16 +1088,14 @@ export const platformLogLayer: BuildLogLayer = makeBuildLogLayer(
  * **Example** (Construct the build-time logger)
  *
  * ```ts
- * import { envBuildLogLayer } from "@beep/cli-kit/CliLog"
+ * import { envBuildLogLayer } from "@/CliLog"
  * import * as Layer from "effect/Layer"
  *
  * const live = envBuildLogLayer({ format: "json", level: "Debug" })
  * console.log(Layer.isLayer(live)) // true
  * ```
  *
- * @internal
  * @category layers
- * @since 0.0.0
  */
 export const envBuildLogLayer: BuildLogLayer = makeBuildLogLayer(
   Effect.fnUntraced(function* (options, audienceEnvVar) {

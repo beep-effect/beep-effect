@@ -17,7 +17,6 @@ import type * as Stdio from "effect/Stdio"
 import type * as Terminal from "effect/Terminal"
 import type * as CliOutput from "effect/cli/CliOutput"
 
-import { $CliKitId } from "@beep/identity/packages"
 import type { StreamEnv } from "@beep/runtime-env"
 import { Audience, CurrentRuntimeEnv, TerminalEnv } from "@beep/runtime-env"
 import { AudienceKind } from "@beep/runtime-env/Audience"
@@ -30,6 +29,7 @@ import { EditorLinks, ambientLinksLayer } from "./CliLinks.ts"
 import { CliLogFileOptions, CliLogOptions } from "./CliLog.ts"
 import { CliPrompt } from "./CliPrompt.ts"
 import { CliTheme, CliThemeOptions } from "./CliTheme.ts"
+import { $CliKitId } from "./internal/CliKitId.ts"
 import { DisplayPath } from "./internal/declared.ts"
 
 const $I = $CliKitId.create("CliEnv")

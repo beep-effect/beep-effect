@@ -11,12 +11,12 @@ import * as O from "effect/Option"
 import * as R from "effect/Record"
 import * as S from "effect/Schema"
 
-import { $CliKitId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
 
 import { sanitize } from "./Fmt.ts"
 import type { GlyphSet } from "./Glyphs.ts"
 import { Style, TokenName } from "./Token.ts"
+import { $CliKitId } from "./internal/CliKitId.ts"
 
 const $I = $CliKitId.create("Status")
 

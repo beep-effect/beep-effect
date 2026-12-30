@@ -22,3 +22,9 @@ it.effect.prop(
     }),
   runs
 )
+
+it("identifies a requested exit without a failure report", () => {
+  const exit: ExitRequested = ExitRequested.make({ code: 2 })
+  assert.strictEqual(exit.name, "ExitRequested")
+  assert.strictEqual(exit.message, "exit 2")
+})

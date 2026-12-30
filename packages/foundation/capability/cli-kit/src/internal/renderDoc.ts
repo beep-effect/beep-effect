@@ -18,7 +18,6 @@ import { truncateSpans, widthOf, wrapSpans } from "./layout.ts"
  * One output line as spans; each span keeps its token and link until the line is finished.
  *
  * @category type-level
- * @since 0.0.0
  */
 export type Line = ReadonlyArray<Span.Encoded>
 
@@ -26,9 +25,7 @@ export type Line = ReadonlyArray<Span.Encoded>
  * What differs between the text renderers. The walk, the layout and every width rule are shared; a renderer only
  * decides how inline content becomes spans, and how a finished line becomes a string.
  *
- * @internal
  * @category type-level
- * @since 0.0.0
  */
 export interface Flavour {
   /** A finished line as the string that is printed. */
@@ -67,7 +64,6 @@ const textOf = (line: Line): string =>
  * ```
  *
  * @category formatting
- * @since 0.0.0
  */
 export const targetText: {
   (ctx: RenderContext.Encoded): (target: LinkTargetInput) => string
@@ -92,7 +88,6 @@ export const targetText: {
  * ```
  *
  * @category predicates
- * @since 0.0.0
  */
 export const showsSuffix: {
   (label: string, target: string): (suffix: boolean | undefined) => boolean
@@ -110,7 +105,6 @@ export const showsSuffix: {
  * ```
  *
  * @category formatting
- * @since 0.0.0
  */
 export const trimLine = (line: Line): Line => {
   const out = [...line]
@@ -164,7 +158,6 @@ const sliceSpans: {
  * ```
  *
  * @category parsing
- * @since 0.0.0
  */
 export const textLines = (text: string): ReadonlyArray<string> => {
   const lines = Str.split(sanitize(text), /\r\n|\r|\n/)
@@ -229,7 +222,6 @@ const hang: {
  * ```
  *
  * @category normalization
- * @since 0.0.0
  */
 export const capOf = (cap: number | undefined): O.Option<number> =>
   cap === undefined || Number.isNaN(cap) ? O.none() : O.some(Math.max(0, Math.floor(cap)))
@@ -304,7 +296,6 @@ const cellOf: {
 /**
  * The columns and capped row window shared by text and Markdown tables.
  * @category formatting
- * @since 0.0.0
  */
 export const tableWindow = (
   block: Extract<Block, { readonly _tag: "Table" }>
@@ -322,7 +313,6 @@ export const tableWindow = (
 /**
  * A capped text window with its omitted line count.
  * @category formatting
- * @since 0.0.0
  */
 export const textWindow: {
   (text: string, cap: number | undefined): { readonly shown: ReadonlyArray<string>; readonly hidden: number }
@@ -458,7 +448,6 @@ const keepPaint: {
  * ```
  *
  * @category predicates
- * @since 0.0.0
  */
 export const isAnnotation = (block: Block): boolean => block._tag === "Annotation"
 
@@ -672,9 +661,7 @@ const blockLines: {
  * console.log(JSON.stringify(renderDocLines([Doc.paragraph("Ready")], ctx, flavour))) // ["Ready"]
  * ```
  *
- * @internal
  * @category formatting
- * @since 0.0.0
  */
 export const renderDocLines: {
   (ctx: RenderContext.Encoded, flavour: Flavour): (doc: Document) => ReadonlyArray<string>
@@ -709,9 +696,7 @@ export const renderDocLines: {
  * console.log(renderDoc([Doc.paragraph("Ready")], ctx, flavour)) // Ready
  * ```
  *
- * @internal
  * @category formatting
- * @since 0.0.0
  */
 export const renderDoc: {
   (ctx: RenderContext.Encoded, flavour: Flavour): (doc: Document) => string

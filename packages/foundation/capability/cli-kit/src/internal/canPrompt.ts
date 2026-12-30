@@ -26,9 +26,7 @@ import type { TerminalEnvShape } from "@beep/runtime-env"
  * console.log(Effect.runSync(canPrompt(terminal))) // false
  * ```
  *
- * @internal
  * @category predicates
- * @since 0.0.0
  */
 export const canPrompt = (terminal: TerminalEnvShape): Effect.Effect<boolean> =>
   terminal.stdinIsTerminal && terminal.stdout.isTerminal

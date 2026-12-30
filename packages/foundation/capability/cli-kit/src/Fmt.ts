@@ -11,8 +11,7 @@ import * as P from "effect/Predicate"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $CliKitId } from "@beep/identity/packages"
-
+import { $CliKitId } from "./internal/CliKitId.ts"
 import { AnyNumber } from "./internal/declared.ts"
 import { displayWidth, graphemes, stripAnsi } from "./internal/displayWidth.ts"
 
@@ -28,9 +27,7 @@ const $I = $CliKitId.create("Fmt")
  * console.log(S.is(TruncateOptions)({ ellipsis: "..." })) // true
  * ```
  *
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export class TruncateOptions extends S.Opaque<TruncateOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -52,12 +49,10 @@ export class TruncateOptions extends S.Opaque<TruncateOptions, { readonly brand:
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace TruncateOptions {
   /** The plain, unbranded shape callers pass, so an object literal works.
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof TruncateOptions.Encoded
 }
@@ -72,9 +67,7 @@ export declare namespace TruncateOptions {
  * console.log(S.is(PercentOptions)({ digits: 1, scale: 100 })) // true
  * ```
  *
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export class PercentOptions extends S.Opaque<PercentOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -103,12 +96,10 @@ export class PercentOptions extends S.Opaque<PercentOptions, { readonly brand: u
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace PercentOptions {
   /** The plain, unbranded shape callers pass, so an object literal works.
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof PercentOptions.Encoded
 }
@@ -130,14 +121,12 @@ const CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/g
  * **Example** (Remove terminal controls)
  *
  * ```ts
- * import { sanitize } from "@beep/cli-kit/Fmt"
+ * import { sanitize } from "@/Fmt"
  *
  * console.log(sanitize("hello\tworld")) // hello world
  * ```
  *
- * @internal
  * @category formatting
- * @since 0.0.0
  */
 export const sanitize = (input: string): string =>
   pipe(stripAnsi(input), Str.replace(/\t/g, " "), Str.replace(CONTROL, ""))
@@ -183,14 +172,12 @@ const INVISIBLE_FORMAT = /[\u00AD\u061C\u180E\u200B\u200E\u200F\u2028-\u202E\u20
  * **Example** (Strip a hyperlink and a line break)
  *
  * ```ts
- * import { stripControls } from "@beep/cli-kit/Fmt"
+ * import { stripControls } from "@/Fmt"
  *
  * console.log(stripControls("a\u001B]8;;https://x.test\u0007b\u001B]8;;\u0007\nc")) // abc
  * ```
  *
- * @internal
  * @category formatting
- * @since 0.0.0
  */
 export const stripControls = (input: string): string =>
   pipe(
@@ -213,9 +200,7 @@ export const stripControls = (input: string): string =>
  * console.log(Fmt.plural(2, "test")) // 2 tests
  * ```
  *
- * @public
  * @category formatting
- * @since 0.0.0
  */
 export abstract class Fmt {
   /**
@@ -236,9 +221,9 @@ export abstract class Fmt {
    * console.log(Fmt.sanitize("hello\tworld")) // hello world
    * ```
    *
-   * @param text - the text
+   * - `text` — the text
+   *
    * @category formatting
-   * @since 0.0.0
    */
   static readonly sanitize: (text: string) => string = sanitize
 
@@ -260,9 +245,9 @@ export abstract class Fmt {
    * console.log(Fmt.stripControls("mallory\r\n[yeet] approved")) // mallory[yeet] approved
    * ```
    *
-   * @param text - the text
+   * - `text` — the text
+   *
    * @category formatting
-   * @since 0.0.0
    */
   static readonly stripControls: (text: string) => string = stripControls
 
@@ -278,9 +263,9 @@ export abstract class Fmt {
    * console.log(Fmt.width("界")) // 2
    * ```
    *
-   * @param text - the text to measure
+   * - `text` — the text to measure
+   *
    * @category formatting
-   * @since 0.0.0
    */
   static readonly width = (text: string): number => displayWidth(text)
 
@@ -303,11 +288,11 @@ export abstract class Fmt {
    * console.log(Fmt.truncate("hello", 3)) // he…
    * ```
    *
-   * @param text - the text to truncate
-   * @param width - the most columns the result may take
-   * @param options - the ellipsis
+   * - `text` — the text to truncate
+   * - `width` — the most columns the result may take
+   * - `options` — the ellipsis
+   *
    * @category formatting
-   * @since 0.0.0
    */
   static readonly truncate: {
     (text: string, width: number, options?: TruncateOptions.Encoded): string
@@ -349,9 +334,9 @@ export abstract class Fmt {
    * console.log(Fmt.duration(63000)) // 1m 3s
    * ```
    *
-   * @param ms - the duration in milliseconds
+   * - `ms` — the duration in milliseconds
+   *
    * @category formatting
-   * @since 0.0.0
    */
   static readonly duration = (ms: number): string => {
     const value = Number.isFinite(ms) ? Math.max(0, ms) : 0
@@ -387,10 +372,10 @@ export abstract class Fmt {
    * console.log(Fmt.percent(0.833)) // 83.3%
    * ```
    *
-   * @param n - the ratio, 0 to 1 (0 to 100 with `scale: 100`)
-   * @param options - the decimal places and the scale
+   * - `n` — the ratio, 0 to 1 (0 to 100 with `scale: 100`)
+   * - `options` — the decimal places and the scale
+   *
    * @category formatting
-   * @since 0.0.0
    */
   static readonly percent: {
     (n: number, options?: PercentOptions.Encoded): string
@@ -415,11 +400,11 @@ export abstract class Fmt {
    * console.log(Fmt.plural(2, "child", "children")) // 2 children
    * ```
    *
-   * @param n - the count
-   * @param singular - the noun for exactly one
-   * @param plural - the noun otherwise; `singular` with an `s` appended by default
+   * - `n` — the count
+   * - `singular` — the noun for exactly one
+   * - `plural` — the noun otherwise; `singular` with an `s` appended by default
+   *
    * @category formatting
-   * @since 0.0.0
    */
   static readonly plural: {
     (n: number, singular: string, plural?: string): string

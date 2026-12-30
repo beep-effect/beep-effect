@@ -6,7 +6,7 @@ import * as O from "effect/Option"
 import * as S from "effect/Schema"
 import * as SchemaIssue from "effect/SchemaIssue"
 
-import { $CliKitId } from "@beep/identity/packages"
+import { $CliKitId } from "./CliKitId.ts"
 
 const $I = $CliKitId.create("internal/format")
 
@@ -23,8 +23,6 @@ const $I = $CliKitId.create("internal/format")
  * same thing in the words someone editing a config file would use. Every other
  * leaf keeps core's phrasing, which is why this goes through `defaultLeafHook`
  * rather than a table of our own.
- *
- * @internal
  */
 const formatter = SchemaIssue.makeFormatterStandardSchemaV1({
   leafHook: (issue) => (issue._tag === "UnexpectedKey" ? "unknown key" : SchemaIssue.defaultLeafHook(issue))
@@ -42,9 +40,7 @@ const formatter = SchemaIssue.makeFormatterStandardSchemaV1({
  * console.log(S.is(IssueEntry)({ message: "Expected string", path: ["name"] })) // true
  * ```
  *
- * @internal
  * @category type-level
- * @since 0.0.0
  */
 export class IssueEntry extends S.Opaque<IssueEntry, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -66,12 +62,10 @@ export class IssueEntry extends S.Opaque<IssueEntry, { readonly brand: unique sy
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace IssueEntry {
   /** The plain, unbranded shape callers pass, so an object literal works.
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof IssueEntry.Encoded
 }
@@ -94,9 +88,7 @@ export declare namespace IssueEntry {
  * console.log(JSON.stringify(issueEntries(undefined))) // []
  * ```
  *
- * @internal
  * @category parsing
- * @since 0.0.0
  */
 export const issueEntries = (issue: unknown): ReadonlyArray<IssueEntry.Encoded> => {
   if (!SchemaIssue.isIssue(issue)) return []
@@ -135,9 +127,7 @@ const emptyNode = (): PathNode => ({ messages: [], children: MutableHashMap.empt
  * console.log(JSON.stringify(children)) // [{"label":"config","children":[{"label":"extra: unknown key"}]}]
  * ```
  *
- * @internal
  * @category formatting
- * @since 0.0.0
  */
 export const issueTreeChildren = (entries: ReadonlyArray<IssueEntry.Encoded>): ReadonlyArray<IssueTreeNode.Encoded> => {
   const root = emptyNode()
@@ -182,9 +172,7 @@ export const issueTreeChildren = (entries: ReadonlyArray<IssueEntry.Encoded>): R
  * console.log(S.is(IssueTreeNode)({ label: "name" })) // true
  * ```
  *
- * @internal
  * @category type-level
- * @since 0.0.0
  */
 export class IssueTreeNode extends S.Opaque<IssueTreeNode, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -208,12 +196,10 @@ export class IssueTreeNode extends S.Opaque<IssueTreeNode, { readonly brand: uni
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace IssueTreeNode {
   /** The plain, unbranded shape callers pass, so an object literal works.
    * @category type-level
-   * @since 0.0.0
    */
   export interface Encoded {
     readonly children?: ReadonlyArray<Encoded>

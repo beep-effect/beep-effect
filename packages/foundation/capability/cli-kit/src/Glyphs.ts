@@ -7,7 +7,7 @@
 
 import * as S from "effect/Schema"
 
-import { $CliKitId } from "@beep/identity/packages"
+import { $CliKitId } from "./internal/CliKitId.ts"
 
 const $I = $CliKitId.create("Glyphs")
 

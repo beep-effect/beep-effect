@@ -21,10 +21,9 @@ import type * as Param from "effect/cli/Param"
 import * as Prompt from "effect/cli/Prompt"
 import * as TerminalCapabilities from "effect/cli/TerminalCapabilities"
 
-import { $CliKitId } from "@beep/identity/packages"
-
 import { Cancelled } from "./Cancelled.ts"
 import { CliInteractive } from "./CliInteractive.ts"
+import { $CliKitId } from "./internal/CliKitId.ts"
 import { answerWithoutPerson } from "./internal/fallbackAnswer.ts"
 
 const $I = $CliKitId.create("CliPrompt")

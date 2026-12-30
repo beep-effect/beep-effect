@@ -9,7 +9,7 @@ const runs = { arbitrary: fcRuns(100) }
 
 import * as Str from "effect/String"
 
-import { sanitize } from "@beep/cli-kit/Fmt"
+import { sanitize } from "@beep/cli-kit/internal/Fmt"
 import { neutralizeJson, sanitizeParts } from "@beep/cli-kit/internal/logSafety"
 
 const Json = S.fromJsonString(S.Json)

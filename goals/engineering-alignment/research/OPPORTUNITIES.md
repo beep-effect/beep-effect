@@ -149,3 +149,10 @@ The full repo-cli package audit caught three jobs over the seven-minute
 limit and three unregistered hosted contexts. Run `ci-job-budget.test.ts`
 and `ci-runner-security.test.ts` alongside the workflow test when adding
 jobs. Pin the permissions and checkout settings in the workflow test.
+
+## 2026-12-30 · Exercise documentation imports separately from test aliases
+
+CLI Kit tests resolved the seven helper imports, but the example compiler
+reported TS2307 on all seven. Its package-local source alias resolves those
+examples without extending the published export map. Check both compilers
+when closing an export path.

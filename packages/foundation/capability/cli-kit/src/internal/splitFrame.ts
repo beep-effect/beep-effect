@@ -73,9 +73,7 @@ const wrappedFrame = (text: string): { readonly fn: string; readonly location: s
  * console.log(frame.location) // src/main.ts:4:2
  * ```
  *
- * @internal
  * @category parsing
- * @since 0.0.0
  */
 export const splitFrame = (raw: string): { readonly text: string; readonly fn?: string; readonly location: string } => {
   const text = pipe(raw, Str.trim, Str.replace(/^at\s+/, ""))

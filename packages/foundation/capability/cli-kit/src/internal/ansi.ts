@@ -69,7 +69,6 @@ type Rgb = readonly [number, number, number]
  * ```
  *
  * @category parsing
- * @since 0.0.0
  */
 export const parseHex = (hex: string): O.Option<Rgb> => {
   const short = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/i.exec(hex)
@@ -116,7 +115,6 @@ const nearestLevel = (value: number): readonly [number, number] => {
  * ```
  *
  * @category formatting
- * @since 0.0.0
  */
 export const nearest256 = (rgb: Rgb): number => {
   const [r, g, b] = [nearestLevel(rgb[0]), nearestLevel(rgb[1]), nearestLevel(rgb[2])] as const
@@ -199,7 +197,6 @@ const wraps: {
  * ```
  *
  * @category formatting
- * @since 0.0.0
  */
 export const paintStyle: {
   (level: ColorLevel, text: string): (style: Style.Encoded) => string
@@ -225,7 +222,6 @@ export const paintStyle: {
  * ```
  *
  * @category formatting
- * @since 0.0.0
  */
 export const openSequence: {
   (level: ColorLevel): (style: Style.Encoded) => string

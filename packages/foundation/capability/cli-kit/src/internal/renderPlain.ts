@@ -23,7 +23,6 @@ import { renderDocLines } from "./renderDoc.ts"
  * ```
  *
  * @category formatting
- * @since 0.0.0
  */
 export const plainInline: {
   (ctx: RenderContext.Encoded): (inlines: ReadonlyArray<Inline>) => ReadonlyArray<Span.Encoded>
@@ -62,9 +61,7 @@ const plain: Flavour = {
  * console.log(JSON.stringify(renderPlainLines([Doc.paragraph("Ready")], ctx))) // ["Ready"]
  * ```
  *
- * @internal
  * @category formatting
- * @since 0.0.0
  */
 export const renderPlainLines: {
   (ctx: RenderContext.Encoded): (doc: Document) => ReadonlyArray<string>
@@ -88,9 +85,7 @@ export const renderPlainLines: {
  * console.log(renderPlain([Doc.paragraph("Ready")], ctx)) // Ready
  * ```
  *
- * @internal
  * @category formatting
- * @since 0.0.0
  */
 export const renderPlain: {
   (ctx: RenderContext.Encoded): (doc: Document) => string
