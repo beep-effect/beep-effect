@@ -25,6 +25,7 @@ import { ReviewFilesConfig, makeReviewFilesLayer } from "@beep/law-practice-serv
 import {
   DocketCandidateDate,
   DocketCandidateDateSource,
+  DocketEntryFlag,
   DocketIntakeState,
   DocketLedgerRecord,
   DocketNeedsReview,
@@ -133,8 +134,11 @@ describe("@beep/practice-service docket review hub questions", () => {
               messageId: `mail-${reason}`,
               entry: DocketWrittenEntry.make({ eventId: `event-${reason}` }),
               reason,
-              candidateDates,
-              flags: ["dates-differ", "matter-unverified"]
+              candidateDates: [
+                ...candidateDates,
+                DocketCandidateDate.make({ date: LocalDate.make({ year: 2032, month: 2, day: 25 }), source: "stated" })
+              ],
+              flags: DocketEntryFlag.literals
             })
           })
         )
@@ -213,6 +217,7 @@ describe("@beep/practice-service docket review hub questions", () => {
         const [item] = A.filter(listed, isCurrentReviewItem)
 
         expect(item?.kind).toBe("question")
+        expect(item?.itemId).toBe("docket-intake:no-usable-date:10279ae0aefa9dedba8d513578e1a4db")
         expect(item?.text).toBe(
           'Docket intake found no date it could use in the email "Office action response". What is the deadline?'
         )
