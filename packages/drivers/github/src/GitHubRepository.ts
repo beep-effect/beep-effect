@@ -23,7 +23,6 @@ import * as P from "effect/Predicate"
 import * as R from "effect/Record"
 import * as S from "effect/Schema"
 
-import { $GithubId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
 import { unstubbedFor } from "@beep/utils/TestDouble"
 
@@ -33,6 +32,7 @@ import type { GitHubGraphQLError } from "./GraphQL.ts"
 import { GraphQLDocument } from "./GraphQL.ts"
 import { Repo } from "./Repo.ts"
 import type * as Rest from "./Rest.ts"
+import { $GithubId } from "./internal/GithubId.ts"
 
 const $I = $GithubId.create("GitHubRepository")
 

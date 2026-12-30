@@ -14,11 +14,11 @@ import * as Effect from "effect/Effect"
 import { dual } from "effect/Function"
 import * as S from "effect/Schema"
 
-import { $GithubId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
 import * as O from "@beep/utils/Option"
 
 import { GitHubError } from "./GitHubError.ts"
+import { $GithubId } from "./internal/GithubId.ts"
 
 const $I = $GithubId.create("GitHubCommit")
 

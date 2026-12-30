@@ -22,13 +22,13 @@ import * as S from "effect/Schema"
 import * as Str from "effect/String"
 import * as Base64 from "effect/encoding/Base64"
 
-import { $GithubId } from "@beep/identity/packages"
 import * as O from "@beep/utils/Option"
 import { unstubbedFor } from "@beep/utils/TestDouble"
 
 import { GitHubClient } from "./GitHubClient.ts"
 import { GitHubError } from "./GitHubError.ts"
 import { Repo } from "./Repo.ts"
+import { $GithubId } from "./internal/GithubId.ts"
 
 const $I = $GithubId.create("GitHubContent")
 
