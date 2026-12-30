@@ -11,10 +11,7 @@
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "paths": {
-      "@beep/ui": ["./src/index.ts"],
-      "@beep/ui/*": ["./src/*"],
-      "@beep/ui/lib": ["./src/lib/index.ts"],
-      "@beep/ui/lib/*": ["./src/lib/*"]
+      "@beep/ui/components": ["./src/components"]
     }
   },
   "references": [
