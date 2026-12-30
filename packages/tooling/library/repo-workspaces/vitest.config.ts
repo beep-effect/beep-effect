@@ -1,3 +1,5 @@
+import * as NodeURL from "node:url"
+
 import { defineConfig, mergeConfig } from "vitest/config"
 
 import shared from "../../../../vitest.shared.ts"
@@ -13,6 +15,11 @@ const sequentialIsolatedTestFiles = {
 export default mergeConfig(
   shared,
   defineConfig({
+    resolve: {
+      alias: {
+        "@beep/repo-workspaces/internal": NodeURL.fileURLToPath(new URL("./src/internal", import.meta.url))
+      }
+    },
     test: sequentialIsolatedTestFiles
   })
 )

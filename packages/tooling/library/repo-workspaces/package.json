@@ -21,15 +21,25 @@
   "sideEffects": [],
   "exports": {
     ".": "./src/index.ts",
-    "./*": "./src/*.ts",
-    "./internal/*": "./src/internal/*.ts",
+    "./DependencyGraph": "./src/DependencyGraph.ts",
+    "./WorkspaceDiscovery": "./src/WorkspaceDiscovery.ts",
+    "./WorkspacePackage": "./src/WorkspacePackage.ts",
+    "./WorkspacePatterns": "./src/WorkspacePatterns.ts",
+    "./WorkspaceRoot": "./src/WorkspaceRoot.ts",
+    "./index": "./src/index.ts",
+    "./internal/*": null,
     "./package.json": "./package.json"
   },
   "publishConfig": {
     "exports": {
       ".": "./dist/index.js",
-      "./*": "./dist/*.js",
-      "./internal/*": "./dist/internal/*.js",
+      "./DependencyGraph": "./dist/DependencyGraph.js",
+      "./WorkspaceDiscovery": "./dist/WorkspaceDiscovery.js",
+      "./WorkspacePackage": "./dist/WorkspacePackage.js",
+      "./WorkspacePatterns": "./dist/WorkspacePatterns.js",
+      "./WorkspaceRoot": "./dist/WorkspaceRoot.js",
+      "./index": "./dist/index.js",
+      "./internal/*": null,
       "./package.json": "./package.json"
     },
     "access": "public",
