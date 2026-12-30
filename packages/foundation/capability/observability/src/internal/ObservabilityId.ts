@@ -13,9 +13,9 @@ import { $BeepId } from "@beep/identity/Root"
  * **Example** (Identify TelemetryDurationBucket)
  *
  * ```ts
- * import { $BeepId } from "@beep/identity/Root"
+ * import { $ObservabilityId } from "./ObservabilityId.ts"
  *
- * const id = $BeepId.create("observability").create("Observability.instruments")
+ * const id = $ObservabilityId.create("Observability.instruments")
  * console.log(id.make("TelemetryDurationBucket"))
  * // "@beep/observability/Observability.instruments/TelemetryDurationBucket"
  * ```

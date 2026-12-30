@@ -13,9 +13,9 @@ import { $BeepId } from "@beep/identity/Root"
  * **Example** (Identify BackgroundColorName)
  *
  * ```ts
- * import { $BeepId } from "@beep/identity/Root"
+ * import { $ChalkId } from "./ChalkId.ts"
  *
- * const id = $BeepId.create("chalk").create("Domain")
+ * const id = $ChalkId.create("Domain")
  * console.log(id.make("BackgroundColorName"))
  * // "@beep/chalk/Domain/BackgroundColorName"
  * ```

@@ -13,9 +13,9 @@ import { $BeepId } from "@beep/identity/Root"
  * **Example** (Identify AbsolutePath)
  *
  * ```ts
- * import { $BeepId } from "@beep/identity/Root"
+ * import { $XdgId } from "./XdgId.ts"
  *
- * const id = $BeepId.create("xdg").create("Absolute")
+ * const id = $XdgId.create("Absolute")
  * console.log(id.make("AbsolutePath"))
  * // "@beep/xdg/Absolute/AbsolutePath"
  * ```

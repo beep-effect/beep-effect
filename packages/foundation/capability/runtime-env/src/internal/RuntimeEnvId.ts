@@ -13,9 +13,9 @@ import { $BeepId } from "@beep/identity/Root"
  * **Example** (Identify Audience)
  *
  * ```ts
- * import { $BeepId } from "@beep/identity/Root"
+ * import { $RuntimeEnvId } from "./RuntimeEnvId.ts"
  *
- * const id = $BeepId.create("runtime-env").create("Audience")
+ * const id = $RuntimeEnvId.create("Audience")
  * console.log(id.make("Audience"))
  * // "@beep/runtime-env/Audience/Audience"
  * ```

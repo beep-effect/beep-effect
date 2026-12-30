@@ -13,9 +13,9 @@ import { $BeepId } from "@beep/identity/Root"
  * **Example** (Identify JsoncCanonicalizeError)
  *
  * ```ts
- * import { $BeepId } from "@beep/identity/Root"
+ * import { $JsoncId } from "./JsoncId.ts"
  *
- * const id = $BeepId.create("jsonc").create("JsoncFingerprint")
+ * const id = $JsoncId.create("JsoncFingerprint")
  * console.log(id.make("JsoncCanonicalizeError"))
  * // "@beep/jsonc/JsoncFingerprint/JsoncCanonicalizeError"
  * ```
