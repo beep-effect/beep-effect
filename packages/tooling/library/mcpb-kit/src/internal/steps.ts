@@ -20,11 +20,11 @@ import * as Str from "effect/String"
 import * as Digest from "effect/crypto/Digest"
 import * as Base64 from "effect/encoding/Base64"
 
-import { $McpbKitId } from "@beep/identity/packages"
 import * as OptionUtils from "@beep/utils/Option"
 
 import { McpbPackageFailure } from "../McpbKit.errors.ts"
 import type { McpbRuntimePin } from "../McpbKit.models.ts"
+import { $McpbKitId } from "./McpbKitId.ts"
 
 const $I = $McpbKitId.create("internal/steps")
 
