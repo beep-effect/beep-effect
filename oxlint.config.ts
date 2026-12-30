@@ -360,7 +360,6 @@ const config: OxlintConfig = {
         "packages/drivers/github/**",
         "packages/drivers/github-actions/**",
         "packages/drivers/occt/**",
-        "packages/foundation/capability/mcp-kit/**",
         "packages/foundation/modeling/schema/**",
         "packages/foundation/ui-system/ui/**",
         "packages/law-practice/domain/**",

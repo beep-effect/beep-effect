@@ -109,8 +109,8 @@ needs an answer.
 
 ## 5. Merge
 
-The session that owns the pull request merges it, without asking and without a
-report:
+Once nothing holds the merge, merge it without asking and without a report. The
+orchestrator merges every ready pull request too, so yours may land first:
 
 ```bash
 bun run beep pr merge <n> --head <full sha>
