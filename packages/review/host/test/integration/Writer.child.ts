@@ -67,6 +67,19 @@ const intercept =
   (statement) =>
     Str.includes(fragment)(statement.compile()[0]) ? Effect.as(checkpoint, statement) : Effect.succeed(statement)
 
+const interruptTransaction = Effect.fn("test.interruptTransaction")(function* <A, E, R>(
+  operation: Effect.Effect<A, E, R>,
+  phase: string,
+  statement: string
+) {
+  if (Str.startsWith("during-")(phase)) {
+    yield* Effect.provideService(operation, Statement.CurrentTransformer, intercept(pause(phase), statement))
+    return yield* Effect.die("Missed checkpoint " + phase)
+  }
+  yield* operation
+  return yield* pause(phase)
+})
+
 const run = Effect.gen(function* () {
   const mode = process.argv[2]
   const competing = mode === "hold-lock" || mode === "hold-withdraw"
@@ -75,30 +88,12 @@ const run = Effect.gen(function* () {
   if (mode === "during-import" || mode === "after-import") {
     const source = yield* twoRows
     const resume = resumeVerdictImport({ ...source, limit: 1 }).pipe(Effect.provideService(SqlClient.SqlClient, sql))
-    if (mode === "during-import") {
-      yield* Effect.provideService(
-        resume,
-        Statement.CurrentTransformer,
-        intercept(pause(mode), "UPDATE review_import SET committed")
-      )
-      return yield* Effect.die("Missed the import checkpoint")
-    }
-    yield* resume
-    return yield* pause(mode)
+    return yield* interruptTransaction(resume, mode, "UPDATE review_import SET committed")
   }
   const input = yield* frozen
   if (mode === "during-seal" || mode === "after-seal") {
     const seal = sealVerdictJournal(input).pipe(Effect.provideService(SqlClient.SqlClient, sql))
-    if (mode === "during-seal") {
-      yield* Effect.provideService(
-        seal,
-        Statement.CurrentTransformer,
-        intercept(pause(mode), "FROM review_actions ORDER BY attempt")
-      )
-      return yield* Effect.die("Missed the seal transaction")
-    }
-    yield* seal
-    return yield* pause(mode)
+    return yield* interruptTransaction(seal, mode, "FROM review_actions ORDER BY attempt")
   }
   if (!competing && mode !== "before-commit" && !committed) return yield* Effect.die("Missing checkpoint")
   const writer = yield* openVerdictWriter(input).pipe(Effect.provideService(SqlClient.SqlClient, sql))
