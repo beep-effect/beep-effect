@@ -19,12 +19,12 @@ import * as S from "effect/Schema"
 import * as Str from "effect/String"
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
 
-import { $GitId } from "@beep/identity/packages"
 import * as O from "@beep/utils/Option"
 
 import type { GitOptions } from "../Git.models.ts"
 import type { GitInvocation } from "../GitCommand.ts"
 import { GitCommand } from "../GitCommand.ts"
+import { $GitId } from "./GitId.ts"
 import type { ClassifiedFor, ClassifyKind, RunFor } from "./classification.ts"
 import { runClassified } from "./classification.ts"
 import { BASE_ENV, OPENSSH_VARIANTS, sshEnv } from "./sshEnvironment.ts"

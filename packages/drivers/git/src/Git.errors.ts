@@ -14,7 +14,7 @@
 import * as A from "effect/Array"
 import * as S from "effect/Schema"
 
-import { $GitId } from "@beep/identity/packages"
+import { $GitId } from "./internal/GitId.ts"
 
 const $I = $GitId.create("Git")
 

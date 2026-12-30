@@ -17,10 +17,10 @@ import createMDX from "@next/mdx"
 import withSerwistInit from "@serwist/next"
 import type { NextConfig as NextConfigFromNext } from "next"
 
-import { $OipWebId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 import { A, O } from "@beep/utils"
 
+import { $OipWebId } from "../internal/OipWebId.ts"
 import { NextConfig, NextConfig as NextConfigModel, defineNextConfig } from "./NextConfig.model.ts"
 import { schemaIssueToError } from "./internal.ts"
 import { AllowedDevOrigin } from "./models/AllowedDevOrigin.schema.ts"

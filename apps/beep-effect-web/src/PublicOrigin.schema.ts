@@ -7,7 +7,7 @@
 
 import * as S from "effect/Schema"
 
-import { $BeepEffectWebId } from "@beep/identity/packages"
+import { $BeepEffectWebId } from "./internal/BeepEffectWebId.ts"
 
 const $I = $BeepEffectWebId.create("PublicOrigin")
 

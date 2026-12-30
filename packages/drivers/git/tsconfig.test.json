@@ -13,6 +13,7 @@
     "sourceMap": false,
     "types": ["node", "bun-types"],
     "paths": {
+      "@beep/git/internal/GitId": ["./src/internal/GitId.ts"],
       "@beep/git/internal/parsers": ["./src/internal/parsers.ts"],
       "@beep/git/internal/run": ["./src/internal/run.ts"]
     }

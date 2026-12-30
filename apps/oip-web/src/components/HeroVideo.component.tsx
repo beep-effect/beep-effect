@@ -16,7 +16,7 @@ import * as Atom from "effect/reactivity/Atom"
 
 import Image from "next/image"
 
-import { $OipWebId } from "@beep/identity"
+import { $OipWebId } from "../internal/OipWebId.ts"
 
 const $I = $OipWebId.create("components/HeroVideo")
 
