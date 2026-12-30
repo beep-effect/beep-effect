@@ -234,6 +234,12 @@
         ]
       },
       {
+        "name": "@beep/matters-host",
+        "patterns": [
+          "packages/matters/host/src/**"
+        ]
+      },
+      {
         "name": "@beep/mcp-kit",
         "patterns": [
           "packages/foundation/capability/mcp-kit/src/**"
@@ -895,6 +901,7 @@
           "@beep/m365",
           "@beep/matters-contract",
           "@beep/matters-domain",
+          "@beep/matters-host",
           "@beep/mcp-kit",
           "@beep/pglite",
           "@beep/schema",
@@ -913,6 +920,7 @@
           "@beep/m365",
           "@beep/matters-contract",
           "@beep/matters-domain",
+          "@beep/matters-host",
           "@beep/mcp-kit",
           "@beep/pglite",
           "@beep/schema",
@@ -1043,6 +1051,21 @@
           "@beep/matters-domain",
           "@beep/schema",
           "@beep/shared-domain"
+        ]
+      },
+      {
+        "from": "@beep/matters-host",
+        "allow": [
+          "@beep/duckdb",
+          "@beep/identity",
+          "@beep/matters-contract",
+          "@beep/matters-host"
+        ],
+        "allowTypeOnly": [
+          "@beep/duckdb",
+          "@beep/identity",
+          "@beep/matters-contract",
+          "@beep/matters-host"
         ]
       },
       {

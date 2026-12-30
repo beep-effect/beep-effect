@@ -330,7 +330,8 @@
     "packages/intake/host",
     "packages/matters/contract",
     "packages/matters/domain",
-    "packages/intake/contract"
+    "packages/intake/contract",
+    "packages/matters/host"
   ],
   "trustedDependencies": [
     "lefthook",
