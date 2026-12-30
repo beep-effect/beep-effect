@@ -13,9 +13,9 @@ import { $BeepId } from "@beep/identity/Root"
  * **Example** (Identify CyclicDependencyError)
  *
  * ```ts
- * import { $BeepId } from "@beep/identity/Root"
+ * import { $RepoWorkspacesId } from "./RepoWorkspacesId.ts"
  *
- * const id = $BeepId.create("repo-workspaces").create("DependencyGraph")
+ * const id = $RepoWorkspacesId.create("DependencyGraph")
  * console.log(id.make("CyclicDependencyError"))
  * // "@beep/repo-workspaces/DependencyGraph/CyclicDependencyError"
  * ```

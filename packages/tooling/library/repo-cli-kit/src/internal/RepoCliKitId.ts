@@ -13,9 +13,9 @@ import { $BeepId } from "@beep/identity/Root"
  * **Example** (Identify CheckoutFacts)
  *
  * ```ts
- * import { $BeepId } from "@beep/identity/Root"
+ * import { $RepoCliKitId } from "./RepoCliKitId.ts"
  *
- * const id = $BeepId.create("repo-cli-kit").create("CheckoutSubject")
+ * const id = $RepoCliKitId.create("CheckoutSubject")
  * console.log(id.make("CheckoutFacts"))
  * // "@beep/repo-cli-kit/CheckoutSubject/CheckoutFacts"
  * ```
