@@ -8,7 +8,6 @@ import * as Atom from "effect/reactivity/Atom"
 
 import { useId } from "react"
 
-import { $OipWebId } from "@beep/identity"
 import { EmailString } from "@beep/schema"
 import { Button } from "@beep/ui/components/Button"
 import { Input } from "@beep/ui/components/Input"
@@ -16,6 +15,7 @@ import { Textarea } from "@beep/ui/components/Textarea"
 
 import { OipContactHttpApiClient } from "../contact/ContactSubmission.http.ts"
 import { ContactSubmissionStatus, contactSubmissionPayloadFromFormData } from "../contact/ContactSubmission.model.ts"
+import { $OipWebId } from "../internal/OipWebId.ts"
 
 const $I = $OipWebId.create("components/ContactForm")
 const labelClass = "grid gap-2 text-xs font-medium uppercase tracking-oip-wide text-oip-on-burgundy-accent"
