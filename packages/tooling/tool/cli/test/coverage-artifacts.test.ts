@@ -2113,6 +2113,11 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
       return Exit.match(exit, { onSuccess: (run) => `ran ${A.length(run.actualTestFiles)}`, onFailure: Cause.pretty })
     })
 
+    const replayTitle = "replays the exact verdict, lock and refused verdict on a fresh ReviewBatch"
+    const verdictStep = (recordedAt: number) => ({
+      _tag: "RecordVerdict",
+      judgment: { itemId: "x", batchId: "A", verdict: "right", note: "x", recordedAt }
+    })
     const proofReports: Readonly<Record<string, unknown>> = {
       "proves the revision bounds across all allowed option counts": {
         modelProof: {
@@ -2123,6 +2128,12 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
           commands: [{ command: "AnswerQuestion", paths: 94, schema: "Proved" }],
           invariants: ["LatestWithinMaximum"],
           transitions: ["MaximumNeverDecreases"]
+        }
+      },
+      [replayTitle]: {
+        lockReplay: {
+          trace: [verdictStep(300), { _tag: "LockBatch", batchId: "A", lockedAt: 400 }, verdictStep(500)],
+          outcome: "BatchAlreadyLocked"
         }
       },
       "proves revision maxima and safe allocation with one prior counter": {
@@ -2246,7 +2257,8 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
             titles: [
               "proves revision maxima and safe allocation with one prior counter",
               "proves lock safety independently of the pure revision operations",
-              "reaches all outcomes except revision exhaustion from an empty sitting in three commands"
+              "reaches all outcomes except revision exhaustion from an empty sitting in three commands",
+              replayTitle
             ]
           },
           {
@@ -2334,7 +2346,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
         }
         yield* write("intake", [docket])
         const accepted = yield* verify
-        expect(accepted).toHaveLength(11)
+        expect(accepted).toHaveLength(12)
       })
     )
     for (const { owner, files } of modelReports) {
@@ -2388,6 +2400,10 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
           if (owner === "review") {
             for (const alter of [
               Str.replace('"RecordVerdict","LockBatch","RecordVerdict"', '"RecordVerdict","RecordVerdict","LockBatch"'),
+              Str.replace('"recordedAt":500', '"recordedAt":501'),
+              Str.replace('"lockedAt":400', '"lockedAt":400,"extra":true'),
+              Str.replace('"outcome":"BatchAlreadyLocked"', '"outcome":"RevisionExhausted"'),
+              Str.replace('"outcome":"BatchAlreadyLocked"', '"outcome":["VerdictRecorded"]'),
               Str.replace('"standing":"broken"', '"standing":"proved"'),
               Str.replace('"proved":false', '"proved":true'),
               Str.replace('"schema":"Proved"', '"schema":"Unknown"')

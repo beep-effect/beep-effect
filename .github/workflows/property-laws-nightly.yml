@@ -94,7 +94,7 @@ jobs:
                   status,
                   assertions: [.assertionResults[] | {
                     title, status,
-                    meta: (.meta | {modelProof, modelSearch, modelNative, modelCounterexample})
+                    meta: (.meta | {modelProof, modelSearch, modelNative, modelCounterexample, lockReplay})
                   }]
                 }]
               }' "$report" > "$diagnostics/$slice.json"; then
