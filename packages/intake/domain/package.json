@@ -54,10 +54,12 @@
     "test:integration": "bun run beep:test:integration"
   },
   "dependencies": {
+    "@alchemy.run/domain": "catalog:",
     "@beep/schema": "workspace:^",
     "effect": "catalog:"
   },
   "devDependencies": {
+    "@effect/platform-node": "catalog:",
     "@effect/vitest": "catalog:",
     "@types/node": "catalog:",
     "bun-types": "catalog:"

@@ -795,10 +795,12 @@
       "name": "@beep/intake-domain",
       "version": "0.0.0",
       "dependencies": {
+        "@alchemy.run/domain": "catalog:",
         "@beep/schema": "workspace:^",
         "effect": "catalog:",
       },
       "devDependencies": {
+        "@effect/platform-node": "catalog:",
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
         "bun-types": "catalog:",

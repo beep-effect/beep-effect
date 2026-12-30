@@ -1,2 +1,8 @@
 export { draftQuestion } from "./Docket/QuestionDraft.rules.ts"
 export { DeadlineReview } from "./Docket/values/DeadlineReview.value.ts"
+export { Intake, IntakeMemory } from "./Intake.model.ts"
+export { Docket } from "./Docket/Docket.aggregate.ts"
+export { Command as AssessMessage } from "./Docket/commands/AssessMessage.command.ts"
+export { Event as ReviewRequested } from "./Docket/events/ReviewRequested.event.ts"
+export { Event as AttemptRecorded } from "./Docket/events/AttemptRecorded.event.ts"
+export { MessageSettled } from "./Docket/MessageSettled.rejection.ts"
