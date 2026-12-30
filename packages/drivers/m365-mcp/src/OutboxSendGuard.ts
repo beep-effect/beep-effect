@@ -19,12 +19,12 @@ import * as Order from "effect/Order"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $M365McpId } from "@beep/identity/packages"
 import type { GraphRecipient } from "@beep/m365"
 import { GraphMessage } from "@beep/m365"
 import { LiteralKit } from "@beep/schema"
 
 import { OutboxAttachmentDigest } from "./OutboxAttachmentSource.ts"
+import { $M365McpId } from "./internal/M365McpId.ts"
 
 const $I = $M365McpId.create("OutboxSendGuard")
 

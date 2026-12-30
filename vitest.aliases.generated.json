@@ -164,14 +164,32 @@
   "@beep/hubspot": [
     "./packages/drivers/hubspot/src/index.ts"
   ],
-  "@beep/hubspot/*": [
-    "./packages/drivers/hubspot/src/*"
+  "@beep/hubspot/HubSpot.config": [
+    "./packages/drivers/hubspot/src/HubSpot.config.ts"
+  ],
+  "@beep/hubspot/HubSpot.errors": [
+    "./packages/drivers/hubspot/src/HubSpot.errors.ts"
+  ],
+  "@beep/hubspot/HubSpot.service": [
+    "./packages/drivers/hubspot/src/HubSpot.service.ts"
+  ],
+  "@beep/hubspot/index": [
+    "./packages/drivers/hubspot/src/index.ts"
   ],
   "@beep/sanity": [
     "./packages/drivers/sanity/src/index.ts"
   ],
-  "@beep/sanity/*": [
-    "./packages/drivers/sanity/src/*"
+  "@beep/sanity/Sanity.config": [
+    "./packages/drivers/sanity/src/Sanity.config.ts"
+  ],
+  "@beep/sanity/Sanity.errors": [
+    "./packages/drivers/sanity/src/Sanity.errors.ts"
+  ],
+  "@beep/sanity/Sanity.service": [
+    "./packages/drivers/sanity/src/Sanity.service.ts"
+  ],
+  "@beep/sanity/index": [
+    "./packages/drivers/sanity/src/index.ts"
   ],
   "@beep/repo-cli/commands/Ci": [
     "./packages/tooling/tool/cli/src/commands/Ci/index.ts"
@@ -326,8 +344,23 @@
   "@beep/libpff": [
     "./packages/drivers/libpff/src/index.ts"
   ],
-  "@beep/libpff/*": [
-    "./packages/drivers/libpff/src/*"
+  "@beep/libpff/Libpff.eml": [
+    "./packages/drivers/libpff/src/Libpff.eml.ts"
+  ],
+  "@beep/libpff/Libpff.error-translation": [
+    "./packages/drivers/libpff/src/Libpff.error-translation.ts"
+  ],
+  "@beep/libpff/Libpff.errors": [
+    "./packages/drivers/libpff/src/Libpff.errors.ts"
+  ],
+  "@beep/libpff/Libpff.messages": [
+    "./packages/drivers/libpff/src/Libpff.messages.ts"
+  ],
+  "@beep/libpff/Libpff.pffexport": [
+    "./packages/drivers/libpff/src/Libpff.pffexport.ts"
+  ],
+  "@beep/libpff/index": [
+    "./packages/drivers/libpff/src/index.ts"
   ],
   "@beep/repo-cli/commands/Fallow": [
     "./packages/tooling/tool/cli/src/commands/Fallow/index.ts"
@@ -335,8 +368,20 @@
   "@beep/uspto": [
     "./packages/drivers/uspto/src/index.ts"
   ],
-  "@beep/uspto/*": [
-    "./packages/drivers/uspto/src/*"
+  "@beep/uspto/Uspto.config": [
+    "./packages/drivers/uspto/src/Uspto.config.ts"
+  ],
+  "@beep/uspto/Uspto.errors": [
+    "./packages/drivers/uspto/src/Uspto.errors.ts"
+  ],
+  "@beep/uspto/Uspto.models": [
+    "./packages/drivers/uspto/src/Uspto.models.ts"
+  ],
+  "@beep/uspto/Uspto.service": [
+    "./packages/drivers/uspto/src/Uspto.service.ts"
+  ],
+  "@beep/uspto/index": [
+    "./packages/drivers/uspto/src/index.ts"
   ],
   "@beep/file-processing/PathSafety": [
     "./packages/foundation/capability/file-processing/src/PathSafety/index.ts"
@@ -362,8 +407,14 @@
   "@beep/pglite": [
     "./packages/drivers/pglite/src/index.ts"
   ],
-  "@beep/pglite/*": [
-    "./packages/drivers/pglite/src/*"
+  "@beep/pglite/Pglite.errors": [
+    "./packages/drivers/pglite/src/Pglite.errors.ts"
+  ],
+  "@beep/pglite/PgliteClient.service": [
+    "./packages/drivers/pglite/src/PgliteClient.service.ts"
+  ],
+  "@beep/pglite/index": [
+    "./packages/drivers/pglite/src/index.ts"
   ],
   "@beep/law-practice-use-cases/test": [
     "./packages/law-practice/use-cases/src/test.ts"
@@ -371,14 +422,68 @@
   "@beep/m365": [
     "./packages/drivers/m365/src/index.ts"
   ],
-  "@beep/m365/*": [
-    "./packages/drivers/m365/src/*"
-  ],
   "@beep/m365-mcp": [
     "./packages/drivers/m365-mcp/src/index.ts"
   ],
-  "@beep/m365-mcp/*": [
-    "./packages/drivers/m365-mcp/src/*"
+  "@beep/m365-mcp/OutboxAttachmentSource": [
+    "./packages/drivers/m365-mcp/src/OutboxAttachmentSource.ts"
+  ],
+  "@beep/m365-mcp/OutboxAuditLog": [
+    "./packages/drivers/m365-mcp/src/OutboxAuditLog.ts"
+  ],
+  "@beep/m365-mcp/OutboxBasis": [
+    "./packages/drivers/m365-mcp/src/OutboxBasis.ts"
+  ],
+  "@beep/m365-mcp/OutboxBasisReader": [
+    "./packages/drivers/m365-mcp/src/OutboxBasisReader.ts"
+  ],
+  "@beep/m365-mcp/OutboxConfig": [
+    "./packages/drivers/m365-mcp/src/OutboxConfig.ts"
+  ],
+  "@beep/m365-mcp/OutboxEventGuard": [
+    "./packages/drivers/m365-mcp/src/OutboxEventGuard.ts"
+  ],
+  "@beep/m365-mcp/OutboxHandlers": [
+    "./packages/drivers/m365-mcp/src/OutboxHandlers.ts"
+  ],
+  "@beep/m365-mcp/OutboxSendGuard": [
+    "./packages/drivers/m365-mcp/src/OutboxSendGuard.ts"
+  ],
+  "@beep/m365-mcp/OutboxServer": [
+    "./packages/drivers/m365-mcp/src/OutboxServer.ts"
+  ],
+  "@beep/m365-mcp/OutboxStoredAttachments": [
+    "./packages/drivers/m365-mcp/src/OutboxStoredAttachments.ts"
+  ],
+  "@beep/m365-mcp/OutboxTools": [
+    "./packages/drivers/m365-mcp/src/OutboxTools.ts"
+  ],
+  "@beep/m365-mcp/index": [
+    "./packages/drivers/m365-mcp/src/index.ts"
+  ],
+  "@beep/m365/M365.auth": [
+    "./packages/drivers/m365/src/M365.auth.ts"
+  ],
+  "@beep/m365/M365.config": [
+    "./packages/drivers/m365/src/M365.config.ts"
+  ],
+  "@beep/m365/M365.env": [
+    "./packages/drivers/m365/src/M365.env.ts"
+  ],
+  "@beep/m365/M365.errors": [
+    "./packages/drivers/m365/src/M365.errors.ts"
+  ],
+  "@beep/m365/M365.links": [
+    "./packages/drivers/m365/src/M365.links.ts"
+  ],
+  "@beep/m365/M365.schemas": [
+    "./packages/drivers/m365/src/M365.schemas.ts"
+  ],
+  "@beep/m365/M365.service": [
+    "./packages/drivers/m365/src/M365.service.ts"
+  ],
+  "@beep/m365/index": [
+    "./packages/drivers/m365/src/index.ts"
   ],
   "@beep/ui/themes/theme-provider": [
     "./packages/foundation/ui-system/ui/src/themes/AppThemeProvider.component.tsx"
@@ -443,8 +548,11 @@
   "@beep/skill-contract": [
     "./packages/foundation/modeling/skill-contract/src/index.ts"
   ],
-  "@beep/skill-contract/*": [
-    "./packages/foundation/modeling/skill-contract/src/*"
+  "@beep/skill-contract/IsoDateTimeString": [
+    "./packages/foundation/modeling/skill-contract/src/IsoDateTimeString.ts"
+  ],
+  "@beep/skill-contract/index": [
+    "./packages/foundation/modeling/skill-contract/src/index.ts"
   ],
   "@beep/codegen-kit": [
     "./packages/tooling/library/codegen-kit/src/index.ts"
@@ -503,14 +611,32 @@
   "@beep/occt": [
     "./packages/drivers/occt/src/index.ts"
   ],
-  "@beep/occt/*": [
-    "./packages/drivers/occt/src/*"
+  "@beep/occt/Occt.errors": [
+    "./packages/drivers/occt/src/Occt.errors.ts"
+  ],
+  "@beep/occt/Occt.models": [
+    "./packages/drivers/occt/src/Occt.models.ts"
+  ],
+  "@beep/occt/Occt.service": [
+    "./packages/drivers/occt/src/Occt.service.ts"
+  ],
+  "@beep/occt/index": [
+    "./packages/drivers/occt/src/index.ts"
   ],
   "@beep/pdf-tools": [
     "./packages/drivers/pdf-tools/src/index.ts"
   ],
-  "@beep/pdf-tools/*": [
-    "./packages/drivers/pdf-tools/src/*"
+  "@beep/pdf-tools/PdfTools.errors": [
+    "./packages/drivers/pdf-tools/src/PdfTools.errors.ts"
+  ],
+  "@beep/pdf-tools/PdfTools.models": [
+    "./packages/drivers/pdf-tools/src/PdfTools.models.ts"
+  ],
+  "@beep/pdf-tools/PdfTools.service": [
+    "./packages/drivers/pdf-tools/src/PdfTools.service.ts"
+  ],
+  "@beep/pdf-tools/index": [
+    "./packages/drivers/pdf-tools/src/index.ts"
   ],
   "@beep/repo-cli/commands/Drawings": [
     "./packages/tooling/tool/cli/src/commands/Drawings/index.ts"
@@ -584,11 +710,17 @@
   "@beep/jsonc": [
     "./packages/foundation/modeling/jsonc/src/index.ts"
   ],
-  "@beep/jsonc/*": [
-    "./packages/foundation/modeling/jsonc/src/*"
+  "@beep/jsonc/JsoncFingerprint": [
+    "./packages/foundation/modeling/jsonc/src/JsoncFingerprint.ts"
   ],
-  "@beep/jsonc/internal/*": [
-    "./packages/foundation/modeling/jsonc/src/internal/*"
+  "@beep/jsonc/Mint": [
+    "./packages/foundation/modeling/jsonc/src/Mint.ts"
+  ],
+  "@beep/jsonc/index": [
+    "./packages/foundation/modeling/jsonc/src/index.ts"
+  ],
+  "@beep/jsonc/internal/limits": [
+    "./packages/foundation/modeling/jsonc/src/internal/limits.ts"
   ],
   "@beep/jsonl": [
     "./packages/foundation/modeling/jsonl/src/index.ts"
@@ -734,8 +866,14 @@
   "@beep/sqlite": [
     "./packages/drivers/sqlite/src/index.ts"
   ],
-  "@beep/sqlite/*": [
-    "./packages/drivers/sqlite/src/*"
+  "@beep/sqlite/Sqlite.errors": [
+    "./packages/drivers/sqlite/src/Sqlite.errors.ts"
+  ],
+  "@beep/sqlite/SqliteClient.service": [
+    "./packages/drivers/sqlite/src/SqliteClient.service.ts"
+  ],
+  "@beep/sqlite/index": [
+    "./packages/drivers/sqlite/src/index.ts"
   ],
   "@beep/alchemy-github-runners": [
     "./packages/tooling/library/alchemy-github-runners/src/index.ts"
@@ -797,8 +935,68 @@
   "@beep/gate-report": [
     "./packages/foundation/modeling/gate-report/src/index.ts"
   ],
-  "@beep/gate-report/*": [
-    "./packages/foundation/modeling/gate-report/src/*"
+  "@beep/gate-report/CauseFold": [
+    "./packages/foundation/modeling/gate-report/src/CauseFold.ts"
+  ],
+  "@beep/gate-report/Classify": [
+    "./packages/foundation/modeling/gate-report/src/Classify.ts"
+  ],
+  "@beep/gate-report/ConsoleDocument": [
+    "./packages/foundation/modeling/gate-report/src/ConsoleDocument.ts"
+  ],
+  "@beep/gate-report/Dispatch": [
+    "./packages/foundation/modeling/gate-report/src/Dispatch.ts"
+  ],
+  "@beep/gate-report/Escapes": [
+    "./packages/foundation/modeling/gate-report/src/Escapes.ts"
+  ],
+  "@beep/gate-report/FailureSignature": [
+    "./packages/foundation/modeling/gate-report/src/FailureSignature.ts"
+  ],
+  "@beep/gate-report/Format": [
+    "./packages/foundation/modeling/gate-report/src/Format.ts"
+  ],
+  "@beep/gate-report/GateEvent": [
+    "./packages/foundation/modeling/gate-report/src/GateEvent.ts"
+  ],
+  "@beep/gate-report/GateRecord": [
+    "./packages/foundation/modeling/gate-report/src/GateRecord.ts"
+  ],
+  "@beep/gate-report/GateReport": [
+    "./packages/foundation/modeling/gate-report/src/GateReport.ts"
+  ],
+  "@beep/gate-report/History": [
+    "./packages/foundation/modeling/gate-report/src/History.ts"
+  ],
+  "@beep/gate-report/Item": [
+    "./packages/foundation/modeling/gate-report/src/Item.ts"
+  ],
+  "@beep/gate-report/ItemKey": [
+    "./packages/foundation/modeling/gate-report/src/ItemKey.ts"
+  ],
+  "@beep/gate-report/PlainText": [
+    "./packages/foundation/modeling/gate-report/src/PlainText.ts"
+  ],
+  "@beep/gate-report/Policy": [
+    "./packages/foundation/modeling/gate-report/src/Policy.ts"
+  ],
+  "@beep/gate-report/Reducer": [
+    "./packages/foundation/modeling/gate-report/src/Reducer.ts"
+  ],
+  "@beep/gate-report/ReportMerge": [
+    "./packages/foundation/modeling/gate-report/src/ReportMerge.ts"
+  ],
+  "@beep/gate-report/Scalars": [
+    "./packages/foundation/modeling/gate-report/src/Scalars.ts"
+  ],
+  "@beep/gate-report/StrayOutput": [
+    "./packages/foundation/modeling/gate-report/src/StrayOutput.ts"
+  ],
+  "@beep/gate-report/Vocabulary": [
+    "./packages/foundation/modeling/gate-report/src/Vocabulary.ts"
+  ],
+  "@beep/gate-report/index": [
+    "./packages/foundation/modeling/gate-report/src/index.ts"
   ],
   "@beep/repo-gate-record": [
     "./packages/tooling/library/repo-gate-record/src/index.ts"
@@ -839,8 +1037,23 @@
   "@beep/text": [
     "./packages/foundation/modeling/text/src/index.ts"
   ],
-  "@beep/text/*": [
-    "./packages/foundation/modeling/text/src/*"
+  "@beep/text/Occurrence": [
+    "./packages/foundation/modeling/text/src/Occurrence.ts"
+  ],
+  "@beep/text/Selector": [
+    "./packages/foundation/modeling/text/src/Selector.ts"
+  ],
+  "@beep/text/SourceTextIdentity": [
+    "./packages/foundation/modeling/text/src/SourceTextIdentity.ts"
+  ],
+  "@beep/text/TextAnchor": [
+    "./packages/foundation/modeling/text/src/TextAnchor.ts"
+  ],
+  "@beep/text/VerifiedTextAnchor": [
+    "./packages/foundation/modeling/text/src/VerifiedTextAnchor.ts"
+  ],
+  "@beep/text/index": [
+    "./packages/foundation/modeling/text/src/index.ts"
   ],
   "@beep/law-practice-domain/values/MatterScope": [
     "./packages/law-practice/domain/src/values/MatterScope/index.ts"

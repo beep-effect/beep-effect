@@ -11,9 +11,10 @@ import * as Result from "effect/Result"
 import * as S from "effect/Schema"
 import * as HttpClientError from "effect/http/HttpClientError"
 
-import { $SanityId } from "@beep/identity"
 import { LiteralKit, SchemaUtils } from "@beep/schema"
 import { O, thunkFalse, thunkUndefined } from "@beep/utils"
+
+import { $SanityId } from "./internal/SanityId.ts"
 
 const $I = $SanityId.create("Sanity.errors")
 

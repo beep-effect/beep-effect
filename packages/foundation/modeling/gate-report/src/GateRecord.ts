@@ -8,10 +8,9 @@
 
 import * as S from "effect/Schema"
 
-import { $GateReportId } from "@beep/identity/packages"
-
 import { GateReport } from "./GateReport.ts"
 import { IsoInstant } from "./Scalars.ts"
+import { $GateReportId } from "./internal/GateReportId.ts"
 
 const $I = $GateReportId.create("GateRecord")
 

@@ -19,7 +19,6 @@ import * as McpServer from "effect/ai/McpServer"
 import type * as Digest from "effect/crypto/Digest"
 import type * as SecureRandom from "effect/crypto/SecureRandom"
 
-import { $M365McpId } from "@beep/identity/packages"
 import type { M365Error } from "@beep/m365"
 import { M365 } from "@beep/m365"
 import { M365AppOnlyConfigInput } from "@beep/m365/M365.config"
@@ -33,6 +32,7 @@ import { OutboxBasisReader } from "./OutboxBasisReader.ts"
 import type { OutboxConfig } from "./OutboxConfig.ts"
 import { OutboxHandlerSettings, makeOutboxToolkitHandlers } from "./OutboxHandlers.ts"
 import { OutboxToolkit } from "./OutboxTools.ts"
+import { $M365McpId } from "./internal/M365McpId.ts"
 import { m365McpProtocols } from "./internal/McpProtocols.ts"
 
 const $I = $M365McpId.create("OutboxServer")
