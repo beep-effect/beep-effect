@@ -39,6 +39,7 @@ import {
   CI_LANE_PARTITIONS,
   CiLaneId,
   CiLanePartition,
+  CiLanePartitionId,
   CiLanePartitionShard,
   CiLanePartitionStepRequest,
   CiLaneRunOptions,
@@ -65,6 +66,7 @@ import {
 } from "@beep/repo-cli/commands/Ci"
 import * as CiCoverage from "@beep/repo-cli/commands/Ci/CiCoverage"
 import { GATE_CHECK, withChecksBehindGate } from "@beep/repo-cli/commands/Pr/internal/BehindGate"
+import * as QualityTasks from "@beep/repo-cli/commands/Quality/Tasks"
 import { CiCoverageArtifactPlan } from "@beep/repo-cli/commands/Quality/Tasks"
 import { CoverageProducerIdentity, CoverageScopeOwner } from "@beep/repo-cli/test/Quality"
 import {
@@ -164,6 +166,7 @@ const isLocalCiLaneId = S.is(CiLaneId)
 const isWorkflowScript = S.is(S.String)
 const isStepList = S.is(S.Array(S.Unknown))
 const decodeShard = S.decodeUnknownOption(CiLanePartitionShard)
+const decodeUnitPreview = S.decodeUnknownEffect(S.fromJsonString(S.NonEmptyArray(CiLanePartitionId)))
 
 const baseOptions = CiLaneRunOptions.make({
   affected: false,
@@ -1967,6 +1970,94 @@ const consoleOutput = Effect.map(TestConsole.logLines, (lines) => A.join(A.filte
 it.layer(Layer.mergeAll(PartitionLaneLayer, NodeStdio.layer, NodeTerminal.layer), { timeout: "10 seconds" })(
   "partition plan command",
   (it) => {
+    it.effect("previews coverage owners without workflow identity, step outputs or task execution", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem
+        const commands = yield* withPartitionShim(
+          { dryRunOutput: turboDryRunOutput("test", []) },
+          ({ commandLogPath }) =>
+            Command.runWith(ciLaneCommand, { version: "0.0.0" })(["test-unit", "--plan-partitions", "--dry-run"]).pipe(
+              Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown({})),
+              Effect.andThen(fs.readFileString(commandLogPath))
+            )
+        )
+        expect(pipe(commands, Str.split("\n"), A.filter(Str.isNonEmpty))).toHaveLength(1)
+        expect(commands).toContain("--dry-run=json")
+        const lines = yield* TestConsole.logLines
+        const output = O.getOrThrow(A.last(lines))
+        const ids = yield* decodeUnitPreview(output)
+        const units = A.filter(CI_LANE_PARTITIONS, (partition) => partition.lane === "test-unit")
+        expect(A.dedupe(ids)).toEqual(ids)
+        expect(A.map(units, (partition) => partition.id)).toEqual(expect.arrayContaining([...ids]))
+      })
+    )
+
+    it.effect("matches the hosted plan for an affected coverage owner at an explicit base", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem
+        const output = yield* fs.makeTempFileScoped()
+        const base = coverageDispatchIdentity.baseSha
+        const packageName = "@beep/cli-kit"
+        const owners = [
+          CoverageScopeOwner.make({
+            packageName,
+            packagePath: "packages/foundation/capability/cli-kit",
+            hasCoverage: true
+          })
+        ]
+        const preview = vi
+          .spyOn(QualityTasks, "resolveCiCoverageScope")
+          .mockReturnValue(Effect.succeed({ names: [packageName], owners, scoped: true }))
+        const hosted = vi
+          .spyOn(CiCoverage, "ciCoveragePlan")
+          .mockReturnValue(
+            Effect.succeed(CiCoverageArtifactPlan.make({ identity: coverageDispatchIdentity, owners, scoped: true }))
+          )
+        yield* Effect.addFinalizer(() =>
+          Effect.sync(() => {
+            preview.mockRestore()
+            hosted.mockRestore()
+          })
+        )
+        const run = Command.runWith(ciLaneCommand, { version: "0.0.0" })
+        const args = ["test-unit", "--plan-partitions", "--affected", "--base", base]
+        yield* withPartitionShim({ dryRunOutput: turboDryRunOutput("test", []) }, () =>
+          Effect.gen(function* () {
+            yield* run([...args, "--dry-run"])
+            expect(preview).toHaveBeenCalledWith(expect.any(String), ["--affected"], base)
+            expect(hosted).not.toHaveBeenCalled()
+            const lines = yield* TestConsole.logLines
+            const partitions = O.getOrThrow(A.last(lines))
+            expect(partitions).toBe('["unit-a"]')
+            yield* run(args).pipe(
+              Effect.provideService(
+                ConfigProvider.ConfigProvider,
+                ConfigProvider.fromUnknown({ GITHUB_OUTPUT: output })
+              )
+            )
+            expect(hosted).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ affected: true, base }))
+            const contents = yield* fs.readFileString(output)
+            expect(Str.split(contents, "\n")).toContain(partitions)
+          })
+        )
+      })
+    )
+
+    it.effect("requires the workflow output for a hosted plan", () =>
+      Effect.gen(function* () {
+        yield* withPartitionShim({ dryRunOutput: turboDryRunOutput("lint", []) }, () =>
+          Command.runWith(ciLaneCommand, { version: "0.0.0" })(["lint", "--plan-partitions"]).pipe(
+            Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown({})),
+            Effect.flip
+          )
+        )
+        const errors = yield* TestConsole.errorLines
+        expect(A.join(A.filter(errors, P.isString), "\n")).toContain(
+          "Failed to write the partition plan to GITHUB_OUTPUT."
+        )
+      })
+    )
+
     it.effect("publishes the planned partitions as one JSON step output and runs nothing", () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem

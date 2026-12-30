@@ -1265,6 +1265,37 @@ export class CiCoverageArtifactPlan extends S.Opaque<CiCoverageArtifactPlan, { r
 ) {}
 
 /**
+ * Select coverage owners for a partition preview without creating a workflow identity.
+ *
+ * **Example** (Plan an affected preview)
+ * ```ts
+ * import { resolveCiCoverageScope } from "./Tasks.ts"
+ * import * as Effect from "effect/Effect"
+ * console.log(Effect.isEffect(resolveCiCoverageScope("/repo", ["--affected"], "HEAD"))) // true
+ * ```
+ * @category utilities
+ * @since 0.0.0
+ */
+export const resolveCiCoverageScope = Effect.fn("QualityTasks.resolveCiCoverageScope")(function* (
+  repoRoot: string,
+  args: ReadonlyArray<string>,
+  base?: string
+) {
+  const options = yield* resolveCoverageTaskOptions(repoRoot, args, base)
+  const owners = yield* workspaceCoverageScopeOwners(repoRoot)
+  const names = options.skip
+    ? A.empty<string>()
+    : options.scoped
+      ? options.expectedPackageNames
+      : A.map(
+          A.filter(owners, (owner) => owner.hasCoverage),
+          (owner) => owner.packageName
+        )
+  const selected = A.filter(owners, (owner) => A.contains(names, owner.packageName))
+  return { names, owners: selected, scoped: options.scoped }
+})
+
+/**
  * Reuse the legacy coverage scope planner without cleaning or executing tests.
  *
  * **Example** (Build a report planning effect)
@@ -1281,24 +1312,14 @@ export const resolveCiCoverageArtifactPlan = Effect.fn("QualityTasks.resolveCiCo
   args: ReadonlyArray<string>,
   base?: string
 ) {
-  const options = yield* resolveCoverageTaskOptions(repoRoot, args, base)
-  const owners = yield* workspaceCoverageScopeOwners(repoRoot)
-  const names = options.skip
-    ? A.empty<string>()
-    : options.scoped
-      ? options.expectedPackageNames
-      : A.map(
-          A.filter(owners, (owner) => owner.hasCoverage),
-          (owner) => owner.packageName
-        )
-  const selected = A.filter(owners, (owner) => A.contains(names, owner.packageName))
+  const { names, owners, scoped } = yield* resolveCiCoverageScope(repoRoot, args, base)
   const comparisonBase =
     base ??
     (yield* Effect.map(configStringOption("TURBO_SCM_BASE"), (value) => O.getOrElse(value, () => "origin/main")))
   return CiCoverageArtifactPlan.make({
     identity: yield* resolveCoverageProducerIdentity(repoRoot, { base: comparisonBase, packageNames: names }),
-    owners: selected,
-    scoped: options.scoped
+    owners,
+    scoped
   })
 })
 
