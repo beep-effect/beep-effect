@@ -31,7 +31,7 @@ const contend = Effect.fn("test.contend")(function* () {
   const busy = yield* Effect.flip(queue.recordVerdict(input))
   expect(busy).toMatchObject({ _tag: "VerdictLogError", reason: "Cannot claim verdicts.jsonl.lock" })
   const file = path.join(cwd, "verdicts.jsonl")
-  return { child, open, file, lock: `${file}.lock` }
+  return { child, queue, open, file, lock: `${file}.lock` }
 })
 
 it.layer(NodeServices.layer)("file verdict ownership", (it) => {
@@ -39,11 +39,10 @@ it.layer(NodeServices.layer)("file verdict ownership", (it) => {
     "resumes at revision two after a competing process releases its claim",
     () =>
       Effect.gen(function* () {
-        const { child, open } = yield* contend()
+        const { child, queue } = yield* contend()
         yield* Stream.run(Stream.make(new TextEncoder().encode("append\n")), child.stdin)
         const status = yield* child.exitCode
         expect(status).toBe(0)
-        const queue = yield* open
         const next = yield* queue.recordVerdict(input)
         expect(next.revision).toBe(2)
         const saved = yield* queue.readLog

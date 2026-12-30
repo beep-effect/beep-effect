@@ -326,6 +326,31 @@ describe("@beep/law-practice-server ReviewFiles", () => {
       )
     )
 
+    it.effect("keeps a synced verdict and blocks the next writer when claim removal fails", () =>
+      oneRun(
+        Effect.gen(function* () {
+          const directory = yield* temporaryDirectory
+          const fs = yield* FileSystem.FileSystem
+          const lock = (yield* Path.Path).join(directory, "verdicts.jsonl.lock")
+          const denied = PlatformError.systemError({ module: "FileSystem", method: "remove", _tag: "PermissionDenied" })
+          const faulty = FileSystem.FileSystem.of({
+            ...fs,
+            remove: Effect.fn("ReviewFilesTest.remove")((path, options) =>
+              path === lock ? Effect.fail(denied) : fs.remove(path, options)
+            )
+          })
+          const writer = yield* queueIn(directory).pipe(Effect.provideService(FileSystem.FileSystem, faulty))
+          const input = RecordVerdictInput.make({ itemId: verdict.itemId, batchId: verdict.batchId, verdict: "right" })
+          const accepted = yield* writer.recordVerdict(input)
+          const reopened = yield* queueIn(directory)
+          const refused = yield* Effect.flip(reopened.recordVerdict(input))
+          expect(refused).toMatchObject({ _tag: "VerdictLogError", reason: "Cannot claim verdicts.jsonl.lock" })
+          const saved = yield* reopened.readLog
+          expect(saved).toStrictEqual([accepted])
+        })
+      )
+    )
+
     it.effect("reports filesystem failures through each store and permits recovery", () =>
       oneRun(
         Effect.gen(function* () {
