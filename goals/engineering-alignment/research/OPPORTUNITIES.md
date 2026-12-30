@@ -225,3 +225,10 @@ The edit fixture accepted a one-file report naming another path and rendered
 missing coordinates as `null`. The wrong-file fixture failed before the fix.
 Validate a single report against the requested path and positive locations
 before summarizing any findings. Tell the reader when the summary omits rows.
+
+## Nightly report diagnostics
+
+Removing the Docket suite, changing its proof to inconclusive and lowering
+its search depth all made `bun run beep quality nightly-models` print only
+`Nightly model verification failed.` Preserve the verifier's explanation
+so a missing report can be distinguished from a failed evidence check.
