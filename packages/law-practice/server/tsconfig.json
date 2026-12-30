@@ -45,6 +45,9 @@
       "path": "../use-cases/tsconfig.json"
     },
     {
+      "path": "../../matters/contract/tsconfig.json"
+    },
+    {
       "path": "../../shared/domain/tsconfig.json"
     },
     {

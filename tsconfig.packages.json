@@ -139,6 +139,9 @@
       "path": "packages/law-practice/use-cases"
     },
     {
+      "path": "packages/matters/contract"
+    },
+    {
       "path": "packages/review/contract"
     },
     {

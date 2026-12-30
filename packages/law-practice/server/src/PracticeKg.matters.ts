@@ -17,14 +17,14 @@ import * as Str from "effect/String"
 import { DuckDb } from "@beep/duckdb"
 import { $LawPracticeServerId } from "@beep/identity/packages"
 import { KgAttributionSource, PracticeKgEpistemicStatus } from "@beep/law-practice-domain/values"
-import type { PracticeKgMatterLookupRequest } from "@beep/law-practice-use-cases/server"
+import type { PracticeKgMatterLookupRequest } from "@beep/matters-contract"
 import {
   PracticeKgMatter,
   PracticeKgMatterDocket,
   PracticeKgMatterLookupError,
   PracticeKgMatterLookupResult,
   PracticeKgMatterMatchedOn
-} from "@beep/law-practice-use-cases/server"
+} from "@beep/matters-contract"
 import * as O from "@beep/utils/Option"
 
 import { PracticeKgProjectionError } from "./PracticeKg.errors.ts"
