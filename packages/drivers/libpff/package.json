@@ -21,14 +21,24 @@
   "sideEffects": [],
   "exports": {
     ".": "./src/index.ts",
-    "./*": "./src/*.ts",
+    "./Libpff.eml": "./src/Libpff.eml.ts",
+    "./Libpff.error-translation": "./src/Libpff.error-translation.ts",
+    "./Libpff.errors": "./src/Libpff.errors.ts",
+    "./Libpff.messages": "./src/Libpff.messages.ts",
+    "./Libpff.pffexport": "./src/Libpff.pffexport.ts",
+    "./index": "./src/index.ts",
     "./internal/*": null,
     "./package.json": "./package.json"
   },
   "publishConfig": {
     "exports": {
       ".": "./dist/index.js",
-      "./*": "./dist/*.js",
+      "./Libpff.eml": "./dist/Libpff.eml.js",
+      "./Libpff.error-translation": "./dist/Libpff.error-translation.js",
+      "./Libpff.errors": "./dist/Libpff.errors.js",
+      "./Libpff.messages": "./dist/Libpff.messages.js",
+      "./Libpff.pffexport": "./dist/Libpff.pffexport.js",
+      "./index": "./dist/index.js",
       "./internal/*": null,
       "./package.json": "./package.json"
     },

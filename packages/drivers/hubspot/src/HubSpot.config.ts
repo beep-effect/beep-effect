@@ -12,9 +12,10 @@ import * as R from "effect/Record"
 import * as S from "effect/Schema"
 import * as SchemaTransformation from "effect/SchemaTransformation"
 
-import { $HubspotId } from "@beep/identity"
 import { URLStr } from "@beep/schema"
 import { Str } from "@beep/utils"
+
+import { $HubspotId } from "./internal/HubspotId.ts"
 
 const $I = $HubspotId.create("HubSpot.config")
 const normalizeHubSpotBaseUrl = Str.replace(/\/+$/, "")

@@ -8,9 +8,10 @@
 import * as Effect from "effect/Effect"
 import * as S from "effect/Schema"
 
-import { $PdfToolsId } from "@beep/identity/packages"
 import { LiteralKit, SchemaUtils } from "@beep/schema"
 import { O, P } from "@beep/utils"
+
+import { $PdfToolsId } from "./internal/PdfToolsId.ts"
 
 const $I = $PdfToolsId.create("PdfTools.errors")
 const PdfToolsErrorReasonBase = LiteralKit(["invalid-request", "tool-unavailable", "tool-failed", "parse", "io"])

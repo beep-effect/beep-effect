@@ -10,9 +10,10 @@ import { dual } from "effect/Function"
 import * as P from "effect/Predicate"
 import * as S from "effect/Schema"
 
-import { $UsptoId } from "@beep/identity"
 import { LiteralKit, SchemaUtils } from "@beep/schema"
 import * as O from "@beep/utils/Option"
+
+import { $UsptoId } from "./internal/UsptoId.ts"
 
 const $I = $UsptoId.create("Uspto.errors")
 const UsptoErrorReasonKit = LiteralKit([

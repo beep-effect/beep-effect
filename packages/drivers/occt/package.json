@@ -21,14 +21,20 @@
   "sideEffects": [],
   "exports": {
     ".": "./src/index.ts",
-    "./*": "./src/*.ts",
+    "./Occt.errors": "./src/Occt.errors.ts",
+    "./Occt.models": "./src/Occt.models.ts",
+    "./Occt.service": "./src/Occt.service.ts",
+    "./index": "./src/index.ts",
     "./internal/*": null,
     "./package.json": "./package.json"
   },
   "publishConfig": {
     "exports": {
       ".": "./dist/index.js",
-      "./*": "./dist/*.js",
+      "./Occt.errors": "./dist/Occt.errors.js",
+      "./Occt.models": "./dist/Occt.models.js",
+      "./Occt.service": "./dist/Occt.service.js",
+      "./index": "./dist/index.js",
       "./internal/*": null,
       "./package.json": "./package.json"
     },
