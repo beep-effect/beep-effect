@@ -379,6 +379,7 @@ const graphReads = Effect.fn("TwoMatterTest.graphReads")(function* () {
   const bundleStatus = yield* toolRows("kg_provenance", {})
   const bareFamily = yield* toolRows("kg_docket_family", { family })
   const matters = yield* toolRows("kg_matter_lookup", { reference: family })
+  const betaDocket = yield* toolRows("kg_matter_lookup", { reference: `${clients.b}.${family}US02` })
   return {
     clients: A.dedupe(
       columnValues(
@@ -389,6 +390,7 @@ const graphReads = Effect.fn("TwoMatterTest.graphReads")(function* () {
     found: A.dedupe(columnValues(found, "naturalKey")),
     provenance: columnValues(provenance, "naturalKey"),
     betaProvenance: columnValues(betaProvenance, "naturalKey"),
+    betaDocket: A.dedupe(columnValues(betaDocket, "familyKey")),
     bundleStatusCounted: A.map(bundleStatus, P.hasProperty("count")),
     families: A.dedupe(columnValues(bareFamily, "family")),
     matters: A.dedupe(columnValues(matters, "familyKey"))
@@ -443,6 +445,7 @@ describe("MatterWall two matters with identical bytes", () => {
         expect(underA.clients).toEqual([clients.a])
         expect(underA.families).toEqual([`${clients.a}.${family}`])
         expect(underA.matters).toEqual([`${clients.a}.${family}`])
+        expect(underA.betaDocket).toEqual([])
         expect(underA.provenance).toEqual([`${digests.shared}@${clients.a}.${family}US01`])
         expect(underA.betaProvenance).toEqual([])
         expect(underA.bundleStatusCounted).toEqual([false])
@@ -454,6 +457,7 @@ describe("MatterWall two matters with identical bytes", () => {
           `${digests.shared}@${clients.b}.${family}US02`
         ])
         expect(underAB.matters).toEqual([`${clients.a}.${family}`, `${clients.b}.${family}`])
+        expect(underAB.betaDocket).toEqual([`${clients.b}.${family}`])
         expect(A.some(underAB.found, (key) => P.isString(key) && Str.includes(`${clients.b}.`)(key))).toBe(true)
       })
     )

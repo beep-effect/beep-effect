@@ -13,7 +13,9 @@ import { questionEvidence, questionOptions } from "./DocketQuestion.adapter.ts"
 
 type Request = Parameters<ReviewSubmission["Service"]["submit"]>[0][number]
 type Sources = (messageId: string) => Effect.Effect<ReadonlyArray<typeof SourceRef.Type>, SubmissionFailed>
-const validate = S.decodeEffect(S.toType(SubmitQuestion))
+const validate = S.decodeEffect(S.toType(SubmitQuestion), { onExcessProperty: "error" })
+const decodeReceipt = S.decodeUnknownEffect(SubmissionReceipt, { onExcessProperty: "error" })
+const translationFailed = () => SubmissionFailed.make({ stage: "translate" })
 const plain = (text: string) => ({ text, sourceRefs: [] })
 const translate = (sources: Sources) =>
   Effect.fn("IntakeHost.translate")(function* (request: Request) {
@@ -35,7 +37,7 @@ const translate = (sources: Sources) =>
         ...A.map(dates, (date) => ({ text: date, sourceRefs })),
         ...A.map(O.toArray(rounds), plain)
       ]
-    }).pipe(Effect.mapError(() => SubmissionFailed.make({ stage: "translate" })))
+    }).pipe(Effect.mapError(translationFailed))
   })
 
 /** Resolve authorized document references for each message before submitting a single ordered batch.
@@ -73,7 +75,7 @@ export const reviewSubmissionLayer = (sources: Sources) =>
           const receipt = yield* receiver
             .submit(questions)
             .pipe(Effect.mapError(() => SubmissionFailed.make({ stage: "store" })))
-          return SubmissionReceipt.make({ held: receipt.held })
+          return yield* decodeReceipt(receipt).pipe(Effect.mapError(translationFailed))
         })
       })
     })
