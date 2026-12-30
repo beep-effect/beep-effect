@@ -29,9 +29,7 @@ import * as Layer from "effect/Layer"
  * runMcpbEntrypoint({ isMain: false, program: Effect.void })
  * ```
  *
- * @param input - Whether the module is the entrypoint, and the program.
  * @category utilities
- * @since 0.0.0
  */
 export const runMcpbEntrypoint = <A, E>(input: {
   readonly isMain: boolean

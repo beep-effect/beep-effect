@@ -29,7 +29,10 @@
     "!packages/foundation/*/*/src/test/**/*.test-kit.ts",
     "**/tests/**",
     "packages/tooling/*/*/scripts/**",
-    "packages/tooling/*/*/src/internal/**"
+    "packages/tooling/*/*/src/internal/**",
+    "!packages/tooling/library/codegen-kit/src/internal/**",
+    "!packages/tooling/library/mcpb-kit/src/internal/**",
+    "!packages/tooling/library/repo-gate-record/src/internal/**"
   ],
   "rules": {},
   "overrides": [
@@ -98,6 +101,18 @@
         "beep/require-returns-description": "warn",
         "beep/match-description": "warn",
         "beep/require-file-overview": "warn"
+      }
+    },
+    {
+      "files": [
+        "packages/tooling/library/codegen-kit/src/**/*.{ts,tsx}",
+        "packages/tooling/library/mcpb-kit/src/**/*.{ts,tsx}",
+        "packages/tooling/library/repo-gate-record/src/**/*.{ts,tsx}"
+      ],
+      "rules": {
+        "beep/require-param": "off",
+        "beep/require-returns": "off",
+        "beep/declaration-tags": "error"
       }
     }
   ]

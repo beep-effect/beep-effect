@@ -133,13 +133,13 @@ const makeService = Effect.fn("CodegenKit.make")(function* () {
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export class CodegenKit extends Context.Service<CodegenKit, Effect.Success<ReturnType<typeof makeService>>>()(
   $CodegenKitId`CodegenKit`
 ) {
   /**
-   * Builds the kit from the platform file system, path and process services.
+   * Provide the drift checker as a layer using the platform file system,
+   * path and process services.
    *
    * **Example** (Build the default layer)
    *
@@ -149,9 +149,7 @@ export class CodegenKit extends Context.Service<CodegenKit, Effect.Success<Retur
    * console.log(CodegenKit.layer())
    * ```
    *
-   * @returns A layer that provides the drift checker.
    * @category layers
-   * @since 0.0.0
    */
   static readonly layer = (): Layer.Layer<
     CodegenKit,

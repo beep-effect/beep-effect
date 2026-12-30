@@ -23,7 +23,6 @@ const $I = $McpbKitId.create("McpbKit.models")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const McpbTarget = LiteralKit(["linux-x64", "windows-x64"]).pipe(
   $I.annoteSchema("McpbTarget", {
@@ -42,7 +41,6 @@ export const McpbTarget = LiteralKit(["linux-x64", "windows-x64"]).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type McpbTarget = typeof McpbTarget.Type
 
@@ -56,7 +54,6 @@ export type McpbTarget = typeof McpbTarget.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const McpbTargetSelection = LiteralKit(["all", "linux-x64", "windows-x64"]).pipe(
   $I.annoteSchema("McpbTargetSelection", {
@@ -75,7 +72,6 @@ export const McpbTargetSelection = LiteralKit(["all", "linux-x64", "windows-x64"
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type McpbTargetSelection = typeof McpbTargetSelection.Type
 
@@ -89,7 +85,6 @@ export type McpbTargetSelection = typeof McpbTargetSelection.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const McpbPlatform = LiteralKit(["linux", "win32"]).pipe(
   $I.annoteSchema("McpbPlatform", {
@@ -108,7 +103,6 @@ export const McpbPlatform = LiteralKit(["linux", "win32"]).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type McpbPlatform = typeof McpbPlatform.Type
 
@@ -137,7 +131,6 @@ export type McpbPlatform = typeof McpbPlatform.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class McpbRuntimePin extends S.Opaque<McpbRuntimePin, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -174,7 +167,6 @@ export class McpbRuntimePin extends S.Opaque<McpbRuntimePin, { readonly brand: u
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const McpbLaunchKind = LiteralKit(["compiled", "runtime-script"]).pipe(
   $I.annoteSchema("McpbLaunchKind", {
@@ -193,7 +185,6 @@ export const McpbLaunchKind = LiteralKit(["compiled", "runtime-script"]).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type McpbLaunchKind = typeof McpbLaunchKind.Type
 
@@ -220,7 +211,6 @@ export type McpbLaunchKind = typeof McpbLaunchKind.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const McpbLaunch = McpbLaunchKind.toTaggedUnion("kind")({
   compiled: {
@@ -251,7 +241,6 @@ export const McpbLaunch = McpbLaunchKind.toTaggedUnion("kind")({
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type McpbLaunch = typeof McpbLaunch.Type
 
@@ -271,7 +260,6 @@ export type McpbLaunch = typeof McpbLaunch.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class McpbTargetSpec extends S.Opaque<McpbTargetSpec, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -298,7 +286,6 @@ export class McpbTargetSpec extends S.Opaque<McpbTargetSpec, { readonly brand: u
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const McpbUserConfigType = LiteralKit(["string", "number", "boolean", "directory", "file"]).pipe(
   $I.annoteSchema("McpbUserConfigType", {
@@ -317,7 +304,6 @@ export const McpbUserConfigType = LiteralKit(["string", "number", "boolean", "di
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type McpbUserConfigType = typeof McpbUserConfigType.Type
 
@@ -337,7 +323,6 @@ export type McpbUserConfigType = typeof McpbUserConfigType.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class McpbUserConfigField extends S.Opaque<McpbUserConfigField, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -363,7 +348,6 @@ export class McpbUserConfigField extends S.Opaque<McpbUserConfigField, { readonl
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class McpbTool extends S.Opaque<McpbTool, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -403,7 +387,6 @@ export class McpbTool extends S.Opaque<McpbTool, { readonly brand: unique symbol
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class McpbManifestFields extends S.Opaque<McpbManifestFields, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -461,7 +444,6 @@ export class McpbManifestFields extends S.Opaque<McpbManifestFields, { readonly 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class McpbPackageSpec extends S.Opaque<McpbPackageSpec, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -502,7 +484,6 @@ export class McpbPackageSpec extends S.Opaque<McpbPackageSpec, { readonly brand:
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class McpbManifest extends S.Opaque<McpbManifest, { readonly brand: unique symbol }>()(
   S.Struct({
