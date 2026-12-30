@@ -42,9 +42,8 @@ import * as RpcGroup from "effect/rpc/RpcGroup"
 import type * as RpcMessage from "effect/rpc/RpcMessage"
 import type * as RpcSerialization from "effect/rpc/RpcSerialization"
 
-import { $McpKitId } from "@beep/identity/packages"
-
 import { MCP_PROTOCOL_VERSION, VERSION } from "./Version.ts"
+import { $McpKitId } from "./internal/McpKitId.ts"
 
 const $I = $McpKitId.create("client")
 
@@ -61,7 +60,6 @@ const $I = $McpKitId.create("client")
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const MCP_PROTOCOL_VERSION_HEADER = "MCP-Protocol-Version"
 
@@ -78,7 +76,6 @@ export const MCP_PROTOCOL_VERSION_HEADER = "MCP-Protocol-Version"
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const MCP_METHOD_HEADER = "Mcp-Method"
 
@@ -96,7 +93,6 @@ export const MCP_METHOD_HEADER = "Mcp-Method"
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const MCP_NAME_HEADER = "Mcp-Name"
 
@@ -114,7 +110,6 @@ export const MCP_NAME_HEADER = "Mcp-Name"
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const PROTOCOL_VERSION_META_KEY = "io.modelcontextprotocol/protocolVersion"
 
@@ -131,7 +126,6 @@ export const PROTOCOL_VERSION_META_KEY = "io.modelcontextprotocol/protocolVersio
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const CLIENT_CAPABILITIES_META_KEY = "io.modelcontextprotocol/clientCapabilities"
 
@@ -148,7 +142,6 @@ export const CLIENT_CAPABILITIES_META_KEY = "io.modelcontextprotocol/clientCapab
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const CLIENT_INFO_META_KEY = "io.modelcontextprotocol/clientInfo"
 
@@ -168,7 +161,6 @@ export const CLIENT_INFO_META_KEY = "io.modelcontextprotocol/clientInfo"
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const UNSUPPORTED_PROTOCOL_VERSION_ERROR_CODE = -32022
 
@@ -186,7 +178,6 @@ export const UNSUPPORTED_PROTOCOL_VERSION_ERROR_CODE = -32022
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const SERVER_INFO_META_KEY = "io.modelcontextprotocol/serverInfo"
 
@@ -215,7 +206,6 @@ const defaultClientInfo: ImplementationInput = { name: "@beep/mcp-kit/client", v
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class McpClientOptions extends S.Opaque<McpClientOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -251,7 +241,6 @@ export class McpClientOptions extends S.Opaque<McpClientOptions, { readonly bran
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class JsonRpcError extends S.Opaque<JsonRpcError, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -273,7 +262,6 @@ export class JsonRpcError extends S.Opaque<JsonRpcError, { readonly brand: uniqu
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const JsonRpcId = S.Union([S.String, S.Finite]).pipe(
   $I.annoteSchema("JsonRpcId", { description: "JSON-RPC request id: a string or a finite number." })
@@ -281,7 +269,6 @@ export const JsonRpcId = S.Union([S.String, S.Finite]).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type JsonRpcId = typeof JsonRpcId.Type
 
@@ -301,7 +288,6 @@ export type JsonRpcId = typeof JsonRpcId.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class JsonRpcMessage extends S.Opaque<JsonRpcMessage, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -329,7 +315,6 @@ export class JsonRpcMessage extends S.Opaque<JsonRpcMessage, { readonly brand: u
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const JsonRpcMessageFromLine = S.fromJsonString(JsonRpcMessage)
 
@@ -347,7 +332,6 @@ export const JsonRpcMessageFromLine = S.fromJsonString(JsonRpcMessage)
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class McpDiscoverResult extends S.Class<McpDiscoverResult, { readonly brand: unique symbol }>(
   $I`McpDiscoverResult`
@@ -385,7 +369,6 @@ const isImplementation = S.is(McpSchema.Implementation)
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class ServerDiscover extends Rpc.make("server/discover", {
   success: McpDiscoverResult,
@@ -405,7 +388,6 @@ export class ServerDiscover extends Rpc.make("server/discover", {
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class ToolsList extends Rpc.make("tools/list", {
   payload: { cursor: S.optionalKey(S.String) },
@@ -426,7 +408,6 @@ export class ToolsList extends Rpc.make("tools/list", {
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class ToolsCall extends Rpc.make("tools/call", {
   payload: { name: S.String, arguments: S.optionalKey(S.Record(S.String, S.Unknown)) },
@@ -447,7 +428,6 @@ export class ToolsCall extends Rpc.make("tools/call", {
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class PromptsList extends Rpc.make("prompts/list", {
   payload: { cursor: S.optionalKey(S.String) },
@@ -468,7 +448,6 @@ export class PromptsList extends Rpc.make("prompts/list", {
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class PromptsGet extends Rpc.make("prompts/get", {
   payload: { name: S.String, arguments: S.optionalKey(S.Record(S.String, S.String)) },
@@ -489,7 +468,6 @@ export class PromptsGet extends Rpc.make("prompts/get", {
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class ResourcesRead extends Rpc.make("resources/read", {
   payload: { uri: S.String },
@@ -513,7 +491,6 @@ export class ResourcesRead extends Rpc.make("resources/read", {
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class McpClientRpcs extends RpcGroup.make(
   ServerDiscover,
@@ -548,7 +525,6 @@ const encodeImplementation = S.encodeEffect(McpSchema.Implementation)
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const requestMetadata = (options: McpClientOptions): Effect.Effect<JsonObject, S.SchemaError> =>
   Effect.map(
@@ -577,7 +553,6 @@ export const requestMetadata = (options: McpClientOptions): Effect.Effect<JsonOb
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const withRequestMetadata: {
   (metadata: JsonObject): (params: unknown) => JsonObject
@@ -603,7 +578,6 @@ export const withRequestMetadata: {
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const routingName = (message: JsonRpcMessage): O.Option<string> => {
   const key =
@@ -641,7 +615,6 @@ const claimedProtocolVersion = (message: JsonRpcMessage): string =>
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const routingHeaders = (message: JsonRpcMessage): Readonly<Record<string, string>> => ({
   [MCP_PROTOCOL_VERSION_HEADER]: claimedProtocolVersion(message),
@@ -665,7 +638,6 @@ export const routingHeaders = (message: JsonRpcMessage): Readonly<Record<string,
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const parseServerSentEvents = (text: string): ReadonlyArray<string> => {
   const payloads: Array<string> = []
@@ -705,7 +677,6 @@ const encodeJsonRpcError = S.encodeEffect(JsonRpcError)
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const decodeHttpMessages: {
   (contentType: string): (body: string) => Effect.Effect<ReadonlyArray<JsonRpcMessage>, S.SchemaError>
@@ -736,7 +707,6 @@ export const decodeHttpMessages: {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class McpHttpExchange extends S.Opaque<McpHttpExchange, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -775,7 +745,6 @@ export class McpHttpExchange extends S.Opaque<McpHttpExchange, { readonly brand:
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const postJsonRpc = Effect.fn("McpKit.client.postJsonRpc")(function* (
   url: string,
@@ -843,7 +812,6 @@ const codecFor = S.toCodecJson as RpcSerialization.CodecFor
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class McpHttpProtocolOptions extends S.Opaque<McpHttpProtocolOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -881,7 +849,6 @@ export class McpHttpProtocolOptions extends S.Opaque<McpHttpProtocolOptions, { r
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const layerProtocolHttp = (
   options: McpHttpProtocolOptions
@@ -957,7 +924,6 @@ export const layerProtocolHttp = (
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export interface McpNdjsonTransport {
   /**
@@ -993,7 +959,6 @@ export interface McpNdjsonTransport {
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const decodeLines = <E, R>(bytes: Stream.Stream<Uint8Array, E, R>): Stream.Stream<string, E, R> =>
   bytes.pipe(Stream.decodeText(), Stream.splitLines)
@@ -1023,7 +988,6 @@ export const decodeLines = <E, R>(bytes: Stream.Stream<Uint8Array, E, R>): Strea
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const layerProtocolNdjson = (transport: McpNdjsonTransport): Layer.Layer<RpcClient.Protocol> =>
   Layer.effect(RpcClient.Protocol)(
@@ -1107,7 +1071,6 @@ export const layerProtocolNdjson = (transport: McpNdjsonTransport): Layer.Layer<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type McpRpcClient = RpcClient.RpcClient<RpcGroup.Rpcs<typeof McpClientRpcs>, RpcClientError.RpcClientError>
 
@@ -1126,7 +1089,6 @@ export type McpRpcClient = RpcClient.RpcClient<RpcGroup.Rpcs<typeof McpClientRpc
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export interface McpClientConnection {
   /**
@@ -1178,7 +1140,6 @@ export interface McpClientConnection {
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const connect: Effect.Effect<
   McpClientConnection,
@@ -1204,6 +1165,5 @@ export const connect: Effect.Effect<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type McpHttpError = HttpClientError

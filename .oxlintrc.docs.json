@@ -44,6 +44,7 @@
         "packages/foundation/capability/chalk/src/**/*.{ts,tsx}",
         "packages/foundation/capability/cli-kit/src/**/*.{ts,tsx}",
         "packages/foundation/capability/file-processing/src/**/*.{ts,tsx}",
+        "packages/foundation/capability/mcp-kit/src/**/*.{ts,tsx}",
         "packages/foundation/capability/observability/src/**/*.{ts,tsx}",
         "packages/foundation/capability/technical-drawing/src/**/*.{ts,tsx}",
         "packages/foundation/capability/runtime-env/src/**/*.{ts,tsx}",

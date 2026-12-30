@@ -81,7 +81,6 @@ const UnknownJson = S.fromJsonString(S.Unknown)
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const defaultSanitizedSpanKeys: ReadonlyArray<string> = ["parameters", "gen_ai.tool.call.arguments"]
 
@@ -106,7 +105,6 @@ export const defaultSanitizedSpanKeys: ReadonlyArray<string> = ["parameters", "g
  * ```
  *
  * @category combinators
- * @since 0.0.0
  */
 export const sanitizeTracerAttributes: {
   (sanitizedKeys?: ReadonlyArray<string>): (tracer: Tracer.Tracer) => Tracer.Tracer
@@ -117,11 +115,7 @@ export const sanitizeTracerAttributes: {
     ...tracer,
     span(options) {
       const span = tracer.span(options)
-      // Span implementations (e.g. `NativeSpan`) define their methods on the
-      // class prototype, so a shallow `{ ...span }` spread would silently drop
-      // `end`/`event`/`addLinks` (only own instance fields survive a spread).
-      // Every member below is an explicit delegate so the wrapper stays a
-      // fully conformant `Span`, with `attribute` the only overridden method.
+      // hazard: Spreading a span drops prototype methods, so delegate every operation except attribute.
       return {
         get _tag() {
           return span._tag
@@ -195,7 +189,6 @@ export const sanitizeTracerAttributes: {
  * ```
  *
  * @category combinators
- * @since 0.0.0
  */
 export const withSanitizedToolSpan: {
   <A, E, R>(
@@ -264,7 +257,6 @@ const withTopLevelObjectInputSchema = (schema: JsonObject): JsonObject =>
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 export const withTopLevelObjectInputSchemaForTesting = withTopLevelObjectInputSchema
 
@@ -586,7 +578,6 @@ const registerSanitizedToolkit = Effect.fnUntraced(function* <Tools extends Reco
  * ```
  *
  * @category combinators
- * @since 0.0.0
  */
 export const sanitizedToolkit = <Tools extends Record<string, AiTool.Any>>(
   toolkit: Toolkit.Toolkit<Tools>

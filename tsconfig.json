@@ -297,7 +297,30 @@
       "@beep/mcp-kit": [
         "./packages/foundation/capability/mcp-kit/src/index.ts"
       ],
-      "@beep/mcp-kit/*": ["./packages/foundation/capability/mcp-kit/src/*"],
+      "@beep/mcp-kit/ApiKeyRequired": [
+        "./packages/foundation/capability/mcp-kit/src/ApiKeyRequired.ts"
+      ],
+      "@beep/mcp-kit/FieldTier": [
+        "./packages/foundation/capability/mcp-kit/src/FieldTier.ts"
+      ],
+      "@beep/mcp-kit/McpCaller": [
+        "./packages/foundation/capability/mcp-kit/src/McpCaller.ts"
+      ],
+      "@beep/mcp-kit/SanitizedSpan": [
+        "./packages/foundation/capability/mcp-kit/src/SanitizedSpan.ts"
+      ],
+      "@beep/mcp-kit/SourceAuth": [
+        "./packages/foundation/capability/mcp-kit/src/SourceAuth.ts"
+      ],
+      "@beep/mcp-kit/ToolAnnotations": [
+        "./packages/foundation/capability/mcp-kit/src/ToolAnnotations.ts"
+      ],
+      "@beep/mcp-kit/ToolkitComposition": [
+        "./packages/foundation/capability/mcp-kit/src/ToolkitComposition.ts"
+      ],
+      "@beep/mcp-kit/Version": [
+        "./packages/foundation/capability/mcp-kit/src/Version.ts"
+      ],
       "@beep/repo-cli/commands/Worktree": [
         "./packages/tooling/tool/cli/src/commands/Worktree/index.ts"
       ],
@@ -346,6 +369,9 @@
       ],
       "@beep/mcp-kit/client": [
         "./packages/foundation/capability/mcp-kit/src/client.ts"
+      ],
+      "@beep/mcp-kit/index": [
+        "./packages/foundation/capability/mcp-kit/src/index.ts"
       ],
       "@beep/mcp-kit/test/Conformance": [
         "./packages/foundation/capability/mcp-kit/src/test/Conformance.test-kit.ts"
