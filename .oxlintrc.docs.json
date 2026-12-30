@@ -34,7 +34,8 @@
     "!packages/tooling/library/mcpb-kit/src/internal/**",
     "!packages/tooling/library/repo-gate-record/src/internal/**",
     "!packages/tooling/library/repo-utils/src/internal/**",
-    "!packages/tooling/library/repo-gate-run/src/internal/**"
+    "!packages/tooling/library/repo-gate-run/src/internal/**",
+    "!packages/tooling/library/repo-workspaces/src/internal/**"
   ],
   "rules": {},
   "overrides": [
@@ -111,7 +112,8 @@
         "packages/tooling/library/mcpb-kit/src/**/*.{ts,tsx}",
         "packages/tooling/library/repo-gate-record/src/**/*.{ts,tsx}",
         "packages/tooling/library/repo-utils/src/**/*.{ts,tsx}",
-        "packages/tooling/library/repo-gate-run/src/**/*.{ts,tsx}"
+        "packages/tooling/library/repo-gate-run/src/**/*.{ts,tsx}",
+        "packages/tooling/library/repo-workspaces/src/**/*.{ts,tsx}"
       ],
       "rules": {
         "beep/require-param": "off",

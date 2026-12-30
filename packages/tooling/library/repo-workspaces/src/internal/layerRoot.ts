@@ -9,22 +9,7 @@ import type { WorkspaceRootNotFoundError, WorkspaceRootShape } from "../Workspac
 
 const $I = $RepoWorkspacesId.create("internal/layerRoot")
 
-/**
- * The layer-level options the workspace root is looked up from.
- *
- * **Example** (Leave the ambient directory unresolved)
- *
- * ```ts
- * import { LayerRootOptions } from "@beep/repo-workspaces/internal/layerRoot";
- * import * as S from "effect/Schema";
- *
- * console.log(S.is(LayerRootOptions)({})); // true
- * ```
- *
- * @category configuration
- * @since 0.0.0
- */
-export class LayerRootOptions extends S.Opaque<LayerRootOptions, { readonly brand: unique symbol }>()(
+class LayerRootOptions extends S.Opaque<LayerRootOptions, { readonly brand: unique symbol }>()(
   S.Struct({
     cwd: S.optionalKey(S.String).pipe(
       $I.annoteKey("LayerRootOptions.cwd", {
@@ -42,19 +27,6 @@ export class LayerRootOptions extends S.Opaque<LayerRootOptions, { readonly bran
     })
   )
 ) {}
-/**
- * @category type-level
- * @since 0.0.0
- */
-export declare namespace LayerRootOptions {
-  /**
-   * The plain, unbranded encoded shape of a {@link LayerRootOptions}.
-   *
-   * @category type-level
-   * @since 0.0.0
-   */
-  export type Encoded = typeof LayerRootOptions.Encoded
-}
 
 /**
  * Reads a host's current directory, or `None` when the host exposes none.
@@ -74,33 +46,11 @@ export declare namespace LayerRootOptions {
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const cwdOf = (host: { readonly cwd?: (() => string) | undefined } | undefined): O.Option<string> =>
   O.fromUndefinedOr(host?.cwd?.())
 
-/**
- * Reads the ambient current directory at use, dying when the runtime has none.
- *
- * **Gotchas**
- *
- * Upstream reads `process.cwd()` directly, so a runtime without `process`
- * throws. This keeps that failure as a defect instead of starting the root
- * ascent at `/`, where it could climb to, or match, an unrelated workspace.
- *
- * **Example** (Read the ambient directory)
- *
- * ```ts
- * import { ambientCwd } from "@beep/repo-workspaces/internal/layerRoot";
- * import * as Effect from "effect/Effect";
- *
- * console.log(Effect.runSync(ambientCwd).length > 0); // true
- * ```
- *
- * @category utilities
- * @since 0.0.0
- */
-export const ambientCwd: Effect.Effect<string> = Effect.suspend(() =>
+const ambientCwd: Effect.Effect<string> = Effect.suspend(() =>
   O.match(cwdOf(globalThis.process), {
     onNone: () => Effect.die("repo-workspaces: no ambient current directory; pass an explicit cwd"),
     onSome: Effect.succeed
@@ -129,19 +79,18 @@ export const ambientCwd: Effect.Effect<string> = Effect.suspend(() =>
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const findLayerRoot: {
   (
-    options: LayerRootOptions.Encoded | undefined
+    options: typeof LayerRootOptions.Encoded | undefined
   ): (roots: WorkspaceRootShape) => Effect.Effect<string, WorkspaceRootNotFoundError>
   (
     roots: WorkspaceRootShape,
-    options: LayerRootOptions.Encoded | undefined
+    options: typeof LayerRootOptions.Encoded | undefined
   ): Effect.Effect<string, WorkspaceRootNotFoundError>
 } = dual(
   2,
-  Effect.fnUntraced(function* (roots: WorkspaceRootShape, options: LayerRootOptions.Encoded | undefined) {
+  Effect.fnUntraced(function* (roots: WorkspaceRootShape, options: typeof LayerRootOptions.Encoded | undefined) {
     const stopAt = options?.stopAt
     const cwd = options?.cwd === undefined ? yield* ambientCwd : options.cwd
     return yield* roots.find(cwd, stopAt === undefined ? undefined : { stopAt })

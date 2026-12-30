@@ -12,7 +12,6 @@ import type { DependencyBlocks } from "./manifestFields.ts"
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const ALL_DEPENDENCY_FIELDS: ReadonlyArray<keyof DependencyBlocks.Encoded> = [
   "dependencies",

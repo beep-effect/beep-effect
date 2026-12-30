@@ -69,21 +69,29 @@ const prepare = Effect.fn("test.prepare")(function* () {
   return { dir, filename, input, original, open }
 })
 
+const commitChild = Effect.fn("test.commitChild")(function* (child: Effect.Success<ReturnType<typeof startWriter>>) {
+  yield* Stream.run(Stream.make(new TextEncoder().encode("commit\n")), child.stdin)
+  const status = yield* child.exitCode
+  expect(status).toBe(0)
+})
+
+const busy = { _tag: "SqlError", reason: { _tag: "LockTimeoutError" } }
+const withdrawalRow = '{"itemId":"x","batchId":"A","verdict":"withdrawn","recordedAt":200,"revision":8}\n'
+
 const compete = Effect.fn("test.compete")(function* (phase: string) {
   const { dir, filename, input, open, original } = yield* prepare()
   yield* original`PRAGMA busy_timeout = 0`
   const previous = yield* open
   const child = yield* startWriter(dir, phase, "holding")
-  const stale = previous.send("stale", action)
-  const concurrent = yield* Effect.flip(stale)
-  const timeout = { _tag: "SqlError", reason: { _tag: "LockTimeoutError" } }
-  expect(concurrent).toMatchObject(timeout)
   const blocked = yield* Effect.flip(open)
-  expect(blocked).toMatchObject(timeout)
-  yield* Stream.run(Stream.make(new TextEncoder().encode("commit\n")), child.stdin)
-  const status = yield* child.exitCode
-  expect(status).toBe(0)
-  const resumed = yield* Effect.flip(stale)
+  expect(blocked).toMatchObject(busy)
+  const blockedSeal = yield* sealVerdictJournal(input).pipe(
+    Effect.provideService(SqlClient.SqlClient, original),
+    Effect.flip
+  )
+  expect(blockedSeal).toMatchObject(busy)
+  yield* commitChild(child)
+  const resumed = yield* Effect.flip(previous.send("stale", action))
   expect(resumed).toMatchObject({ _tag: "VerdictWriterError", reason: "Fenced" })
   const writer = yield* open
   return { filename, input, writer, original }
@@ -114,6 +122,25 @@ it.layer(Layer.mergeAll(NodeServices.layer, Reactivity.layer, Digest.layerWebCry
           expect(actions).toEqual([{ action: "review-import:1" }, { action: "review-import:2" }])
           const exported = yield* Effect.provideService(sealVerdictJournal(source), SqlClient.SqlClient, sql)
           expect(exported).toEqual(source.bytes)
+        }),
+      30000
+    )
+  }
+
+  for (const phase of ["hold-lock", "hold-withdraw"]) {
+    it.effect(
+      `times out a competing judgment while the child holds the ${phase} transaction`,
+      () =>
+        Effect.gen(function* () {
+          const { dir, open, original } = yield* prepare()
+          yield* original`PRAGMA busy_timeout = 0`
+          const previous = yield* open
+          const child = yield* startWriter(dir, phase, "holding")
+          const concurrent = yield* Effect.flip(previous.send("concurrent", action))
+          expect(concurrent).toMatchObject(busy)
+          yield* commitChild(child)
+          const counts = yield* original`SELECT attempts, position FROM review_writer`
+          expect(counts).toEqual([{ attempts: 1, position: 2 }])
         }),
       30000
     )
@@ -176,6 +203,46 @@ it.layer(Layer.mergeAll(NodeServices.layer, Reactivity.layer, Digest.layerWebCry
     30000
   )
 
+  it.effect(
+    "includes the competing withdrawal exactly once when sealing retries after contention",
+    () =>
+      Effect.gen(function* () {
+        const { input, original, writer } = yield* compete("hold-withdraw")
+        const output = yield* sealVerdictJournal(input).pipe(Effect.provideService(SqlClient.SqlClient, original))
+        expect(output.slice(0, input.bytes.length)).toEqual(input.bytes)
+        expect(new TextDecoder().decode(output.slice(input.bytes.length))).toBe(withdrawalRow)
+        const late = yield* Effect.flip(writer.send("late", action))
+        expect(late).toMatchObject({ _tag: "VerdictWriterError", reason: "Fenced" })
+      }),
+    30000
+  )
+
+  it.effect(
+    "blocks a judgment during a competing seal and refuses a fresh writer after commit",
+    () =>
+      Effect.gen(function* () {
+        const { dir, filename, input, original, open } = yield* prepare()
+        yield* original`PRAGMA busy_timeout = 0`
+        const writer = yield* open
+        const child = yield* startWriter(dir, "hold-seal", "holding")
+        const send = writer.send("withdraw", action)
+        const blocked = yield* Effect.flip(send)
+        expect(blocked).toMatchObject(busy)
+        yield* commitChild(child)
+        const retry = yield* Effect.flip(send)
+        expect(retry).toMatchObject({ _tag: "VerdictWriterError", reason: "Fenced" })
+        const fresh = yield* connect(filename)
+        const restart = yield* openVerdictWriter(input).pipe(
+          Effect.provideService(SqlClient.SqlClient, fresh),
+          Effect.flip
+        )
+        expect(restart).toMatchObject({ _tag: "VerdictWriterError", reason: "Fenced" })
+        const output = yield* sealVerdictJournal(input).pipe(Effect.provideService(SqlClient.SqlClient, original))
+        expect(output).toEqual(input.bytes)
+      }),
+    30000
+  )
+
   for (const phase of ["during-seal", "after-seal"]) {
     it.effect(
       `preserves the committed history and correct writer authority after a ${phase} crash`,
@@ -199,10 +266,9 @@ it.layer(Layer.mergeAll(NodeServices.layer, Reactivity.layer, Digest.layerWebCry
           const output = yield* seal
           expect(output.slice(0, input.bytes.length)).toEqual(input.bytes)
           const suffix = new TextDecoder().decode(output.slice(input.bytes.length))
-          const row = '{"itemId":"x","batchId":"A","verdict":"withdrawn","recordedAt":200,"revision":8}\n'
           const locked =
             '{"itemId":"x","batchId":"A","verdict":"withdrawn","recordedAt":200,"revision":9,"lockedAt":300}\n'
-          expect(suffix).toBe(phase === "during-seal" ? row + locked : row)
+          expect(suffix).toBe(phase === "during-seal" ? withdrawalRow + locked : withdrawalRow)
           const restart = yield* Effect.flip(open)
           expect(restart).toMatchObject({ reason: "Fenced" })
           const repeated = yield* seal
