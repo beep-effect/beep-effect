@@ -256,3 +256,10 @@ when a writable client set `PRAGMA query_only` before inspection. Both drivers
 start writable transactions with `BEGIN IMMEDIATE`. Open the file again with
 `readonly: true` to test inspection in a deferred transaction and prove the
 seal survives a new connection.
+
+### Theme coverage scope
+
+The UI coverage text report showed only the URL helper, although the
+package ran 40 tests. The shared config merges file patterns and the
+text summary hides fully covered files. Check the per-file entries in
+`coverage/coverage-summary.json` before changing the package include list.
