@@ -123,8 +123,15 @@ They exercise the replacement writer without switching practice data.
   must refuse to open a writer with `Fenced` before any second seal. The
   export matches the original bytes. All 14 cases passed with each parent.
 - [Original queue rollback](../../../apps/practice-service/test/VerdictRollback.test.ts)
-  compares each prefix of an interleaved history and keeps the old queue
-  usable after a partial import. It opens the sealed export with the old
+  compares eight prefixes from empty through six judgments and one lock.
+  At each prefix, compare the active snapshot with a fresh projection built
+  after sealing, closing and reopening SQLite read-only. Check the ordered
+  events, notes, revisions and open items against the file queue and compare
+  the exported bytes with the input. The lock at time 550 must leave the
+  previous judgment in the item index. A later judgment in the other batch
+  still changes that index.
+  The old queue remains usable after a partial import. The test opens the
+  sealed export with the old
   reader and appends through the old writer. A fresh connection to the
   sealed journal must refuse to open a writer with `Fenced`. Sealing again
   must return the same bytes as the first export. The test then reopens
@@ -199,6 +206,20 @@ revision 8 and its lock at revision 9. The lock preserves the withdrawal's
 recording time. The service releases its claim after appending.
 Another fresh Bun process must report that batch A is locked and leave
 the file byte for byte unchanged.
+
+## Competing hubs after release
+
+Two separate Bun processes start authenticated hubs against one synthetic
+directory. Both must refuse a lock while the handoff claim is held.
+After reconciliation, race both requests. Exactly one must succeed.
+The other sees either a busy store or the committed lock. Check that only
+revision 8 follows the original revision 7. A third process must see the
+lock, leave the bytes unchanged and leave no claim behind.
+
+From the Practice Service workspace, run
+`bunx vitest run test/Serve.test.ts test/VerdictRollback.test.ts test/hub/Hub.test.ts`
+and repeat with `bunx --bun vitest run` and the same paths. All 22 tests
+passed under each parent runtime.
 
 ## Restart at the replacement boundary
 
