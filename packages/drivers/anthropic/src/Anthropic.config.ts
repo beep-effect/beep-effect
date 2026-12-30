@@ -38,7 +38,6 @@ const AnthropicTokenPriceUsd = S.Finite.check(S.isGreaterThanOrEqualTo(0))
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const ANTHROPIC_API_KEY_ENV = "AI_ANTHROPIC_API_KEY" as const
 
@@ -65,7 +64,6 @@ export const ANTHROPIC_API_KEY_ENV = "AI_ANTHROPIC_API_KEY" as const
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const ANTHROPIC_MODEL_ENV = "AI_ANTHROPIC_MODEL" as const
 
@@ -90,7 +88,6 @@ export const ANTHROPIC_MODEL_ENV = "AI_ANTHROPIC_MODEL" as const
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const ANTHROPIC_DEFAULT_MODEL = "claude-opus-4-6" as const
 
@@ -114,7 +111,6 @@ export const ANTHROPIC_DEFAULT_MODEL = "claude-opus-4-6" as const
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const ANTHROPIC_DEFAULT_MAX_TOKENS = 16_384 as const
 
@@ -136,7 +132,6 @@ export const ANTHROPIC_DEFAULT_MAX_TOKENS = 16_384 as const
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const ANTHROPIC_DEFAULT_RETRY_ATTEMPTS = 4 as const
 
@@ -155,7 +150,6 @@ export const ANTHROPIC_DEFAULT_RETRY_ATTEMPTS = 4 as const
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const ANTHROPIC_DEFAULT_RETRY_BASE_DELAY_MILLIS = 250 as const
 
@@ -181,7 +175,6 @@ export const ANTHROPIC_DEFAULT_RETRY_BASE_DELAY_MILLIS = 250 as const
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export class AnthropicApproximatePrice extends S.Opaque<AnthropicApproximatePrice, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -215,7 +208,6 @@ export class AnthropicApproximatePrice extends S.Opaque<AnthropicApproximatePric
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const ANTHROPIC_DEFAULT_APPROXIMATE_PRICE = AnthropicApproximatePrice.make({
   inputPerMillionTokensUsd: 15,
@@ -249,7 +241,6 @@ const anthropicLanguageModelOptionsMaxTokensDefault = PosInt.make(ANTHROPIC_DEFA
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class AnthropicLanguageModelOptions extends S.Opaque<
   AnthropicLanguageModelOptions,
