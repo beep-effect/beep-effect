@@ -12,7 +12,6 @@ import type * as Effect from "effect/Effect"
 import * as O from "effect/Option"
 import * as S from "effect/Schema"
 
-import { $LawPracticeUseCasesId } from "@beep/identity/packages"
 import {
   ReviewItem,
   ReviewItemId,
@@ -21,6 +20,7 @@ import {
   isLegacyReviewItemImported
 } from "@beep/law-practice-domain"
 
+import { $LawPracticeUseCasesId } from "../internal/LawPracticeUseCasesId.ts"
 import type { ReviewItemStoreError } from "./ReviewItemStore.errors.ts"
 
 const $I = $LawPracticeUseCasesId.create("ReviewItemStore/ReviewItemStore.ports")

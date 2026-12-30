@@ -15,7 +15,6 @@ import * as Path from "effect/Path"
 import * as S from "effect/Schema"
 
 import { DuckDb, DuckDbConnectionOptions } from "@beep/duckdb"
-import { $LawPracticeServerId } from "@beep/identity/packages"
 import { PracticeKgMatterLookup } from "@beep/matters-contract"
 import { documentMentions } from "@beep/matters-host"
 import { SchemaUtils } from "@beep/schema"
@@ -24,6 +23,7 @@ import { PracticeKgBundle, PracticeKgBundleContext } from "./PracticeKg.host.ts"
 import { lookupPracticeKgMatters } from "./PracticeKg.matters.ts"
 import { PracticeKgBundleManifest, PracticeKgSchemaVersions } from "./PracticeKg.schemas.ts"
 import { PracticeKgReadScope } from "./PracticeKg.wall.ts"
+import { $LawPracticeServerId } from "./internal/LawPracticeServerId.ts"
 
 const $I = $LawPracticeServerId.create("PracticeKg.matter-lookup")
 

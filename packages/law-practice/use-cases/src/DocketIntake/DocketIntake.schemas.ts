@@ -10,13 +10,13 @@
 import * as Effect from "effect/Effect"
 import * as S from "effect/Schema"
 
-import { $LawPracticeUseCasesId } from "@beep/identity/packages"
 import { DocketCategory, DocketDueDate, DocketResponsePeriod } from "@beep/law-practice-domain/values/DocketDeadline"
 import { LiteralKit } from "@beep/schema"
 import { LocalDateFromString } from "@beep/schema/LocalDate"
 import { UnitInterval } from "@beep/schema/UnitInterval"
 import { CalendarDate } from "@beep/shared-domain"
 
+import { $LawPracticeUseCasesId } from "../internal/LawPracticeUseCasesId.ts"
 import {
   ExtractorFieldResponse,
   FieldAgreement,

@@ -85,7 +85,7 @@ const writeWorkspaceFixture = Effect.fn("writeWorkspaceFixture")(function* (opti
       name: "fixture-root",
       private: true,
       type: "module",
-      workspaces: ["packages/*"]
+      workspaces: ["packages/*", "packages/*/domain"]
     })}\n`
   )
 
@@ -500,6 +500,46 @@ it.layer(testLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
             expect(logLines).toContain(
               "[lint:identity-registry] OK: 2 workspace packages registered; no orphan or local root composers."
             )
+          })
+        ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make)),
+      LINT_TIMEOUT
+    )
+
+    it.effect(
+      "requires the slice identity module to own the root and use its registered slug",
+      () =>
+        Effect.andThen(
+          temporaryWorkingDirectory,
+          Effect.gen(function* () {
+            const fs = yield* FileSystem.FileSystem
+            yield* writeWorkspaceFixture({ registrySlugs: ["identity", "widget-domain"], extraPackages: [] })
+            const dir = "packages/widget/domain"
+            const leaf = `${dir}/src/internal/identity.ts`
+            const alternate = `${dir}/src/internal/WidgetDomainId.ts`
+            const composer = (slug: string) =>
+              `import { $BeepId } from "@beep/identity/Root";\nexport const $WidgetDomainId = $BeepId.create("${slug}");\n`
+            yield* fs.makeDirectory(`${dir}/src/internal`, { recursive: true })
+            yield* fs.writeFileString(
+              `${dir}/package.json`,
+              encodeJson({ name: "@beep/widget-domain", version: "0.0.0" })
+            )
+            yield* fs.writeFileString(leaf, composer("widget-domain"))
+            yield* runLintCommand(["identity-registry"])
+
+            yield* fs.writeFileString(leaf, composer("widget"))
+            yield* fs.writeFileString(alternate, composer("widget-domain"))
+            const exit = yield* Effect.exit(runLintCommand(["identity-registry"]))
+            expectReportedExit(exit)
+            const errors = yield* TestConsole.errorLines
+            expect(
+              A.some(errors, (line) => P.isString(line) && Str.startsWith(`${leaf}:1 [root-leaf-slug-mismatch]`)(line))
+            ).toBe(true)
+            expect(
+              A.some(
+                errors,
+                (line) => P.isString(line) && Str.startsWith(`${alternate}:1 [root-composer-outside-leaf]`)(line)
+              )
+            ).toBe(true)
           })
         ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make)),
       LINT_TIMEOUT

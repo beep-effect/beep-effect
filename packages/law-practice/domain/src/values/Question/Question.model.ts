@@ -10,10 +10,10 @@ import * as A from "effect/Array"
 import * as Effect from "effect/Effect"
 import * as S from "effect/Schema"
 
-import { $LawPracticeDomainId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 import { CalendarDate } from "@beep/shared-domain"
 
+import { $LawPracticeDomainId } from "../../internal/identity.ts"
 import { SourceRef } from "../SourceRef/index.ts"
 
 const $I = $LawPracticeDomainId.create("values/Question/Question.model")

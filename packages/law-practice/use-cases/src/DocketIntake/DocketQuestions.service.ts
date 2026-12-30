@@ -18,13 +18,13 @@ import * as Str from "effect/String"
 import * as Digest from "effect/crypto/Digest"
 import * as Hex from "effect/encoding/Hex"
 
-import { $LawPracticeUseCasesId } from "@beep/identity/packages"
 import type { ReviewItemId } from "@beep/law-practice-domain"
 import { OptionWrite, QuestionFact, QuestionOption, ReviewItem } from "@beep/law-practice-domain"
 import type { LocalDate } from "@beep/schema/LocalDate"
 import { Order as LocalDateOrder, equals } from "@beep/schema/LocalDate"
 
 import type { QuestionReviewItem } from "../QuestionQueue/QuestionQueue.schemas.ts"
+import { $LawPracticeUseCasesId } from "../internal/LawPracticeUseCasesId.ts"
 import type { DocketIntakeError } from "./DocketIntake.ports.ts"
 import type { DocketCandidateDate, DocketNeedsReview } from "./DocketIntake.schemas.ts"
 import {

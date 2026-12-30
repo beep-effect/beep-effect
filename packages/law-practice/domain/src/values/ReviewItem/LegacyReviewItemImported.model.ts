@@ -9,9 +9,9 @@
 
 import * as S from "effect/Schema"
 
-import { $LawPracticeDomainId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 
+import { $LawPracticeDomainId } from "../../internal/identity.ts"
 import { BoxFileId, PageCrop } from "../SourceRef/index.ts"
 import { ReviewItem, ReviewItemId, ReviewItemKind } from "./ReviewItem.model.ts"
 

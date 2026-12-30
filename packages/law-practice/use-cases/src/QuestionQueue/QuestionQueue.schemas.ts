@@ -9,9 +9,10 @@
 import * as S from "effect/Schema"
 import * as Struct from "effect/Struct"
 
-import { $LawPracticeUseCasesId } from "@beep/identity/packages"
 import { AnswerRow, AnswerState, ReviewItem } from "@beep/law-practice-domain"
 import { LocalDateFromString } from "@beep/schema/LocalDate"
+
+import { $LawPracticeUseCasesId } from "../internal/LawPracticeUseCasesId.ts"
 
 const $I = $LawPracticeUseCasesId.create("QuestionQueue/QuestionQueue.schemas")
 

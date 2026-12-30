@@ -28,7 +28,6 @@ import * as S from "effect/Schema"
 import * as SchemaGetter from "effect/SchemaGetter"
 import * as Str from "effect/String"
 
-import { $LawPracticeServerId } from "@beep/identity/packages"
 import {
   LegacyQuoteUnresolved,
   LegacyReviewItemImported,
@@ -38,6 +37,8 @@ import {
   ReviewItemKind,
   StoredReviewItem
 } from "@beep/law-practice-domain"
+
+import { $LawPracticeServerId } from "./LawPracticeServerId.ts"
 
 const $I = $LawPracticeServerId.create("internal/ReviewItemLine")
 

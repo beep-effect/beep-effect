@@ -15,7 +15,6 @@ import * as McpServer from "effect/ai/McpServer"
 import type { SqlClient } from "effect/sql/SqlClient"
 
 import type { DuckDb } from "@beep/duckdb"
-import { $LawPracticeServerId } from "@beep/identity/packages"
 import type { LawPrincipal, MatterAuthority } from "@beep/law-practice-use-cases/MatterWall"
 import { PracticeKgToolkit } from "@beep/law-practice-use-cases/server"
 import {
@@ -28,6 +27,7 @@ import {
 
 import type { PracticeKgBundle } from "./PracticeKg.host.ts"
 import { PracticeKgToolkitHandlersLive } from "./PracticeKg.tool-handlers.ts"
+import { $LawPracticeServerId } from "./internal/LawPracticeServerId.ts"
 
 /**
  * Canonical read-only practice KG toolkit, re-exported so packaging and smoke

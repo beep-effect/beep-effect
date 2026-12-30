@@ -15,11 +15,11 @@ import * as MutableHashMap from "effect/MutableHashMap"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $LawPracticeServerId } from "@beep/identity/packages"
 import { SchemaUtils } from "@beep/schema"
 import * as O from "@beep/utils/Option"
 
 import { readJsonlLines } from "./internal/Jsonl.ts"
+import { $LawPracticeServerId } from "./internal/LawPracticeServerId.ts"
 
 const $I = $LawPracticeServerId.create("PracticeKg.register")
 
