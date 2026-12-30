@@ -56,6 +56,7 @@ it.effect("refuses incomplete pages, missing evidence and mismatched or ambiguou
       [{ ...issue, user: null }],
       [{ ...issue, body: null }],
       [{ ...issue, body: Str.repeat(issue.body, 2) }],
+      [{ ...issue, title: "Renamed finding" }],
       [{ ...issue, title: `${issue.title} edited` }]
     ]) {
       const error = yield* Effect.flip(nightlyFindings(invalid))

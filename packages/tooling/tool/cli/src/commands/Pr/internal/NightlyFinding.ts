@@ -65,7 +65,7 @@ export const nightlyFindings = Effect.fn("Pr.nightlyFindings")(function* (respon
       entry.user.login === "github-actions[bot]" &&
       entry.state === "open" &&
       !P.hasProperty(entry, "pull_request") &&
-      Str.startsWith(entry.title, prefix)
+      (Str.startsWith(entry.title, prefix) || Str.includes(entry.body ?? "", '"ReviewBatch.NoWritesAfterLock"'))
   )
   return yield* Effect.forEach(
     candidates,

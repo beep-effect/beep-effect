@@ -17,7 +17,7 @@ const replayVerdict = (recordedAt: 300 | 500) =>
  * **Example** (Reject a trace without commands)
  *
  * ```ts
- * import { ForbiddenWrite } from "./LockReplay.schema.ts"
+ * import { ForbiddenWrite } from "@beep/repo-cli/test/SharedInternals"
  * import * as S from "effect/Schema"
  *
  * console.log(S.is(ForbiddenWrite)({ trace: [], outcome: ["VerdictRecorded"] })) // false
