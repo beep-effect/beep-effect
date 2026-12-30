@@ -35,9 +35,9 @@ import * as S from "effect/Schema"
  * console.log(Result.getOrThrow(S.decodeResult(json(S.Struct({ port: S.Finite })))('{"port":3000}'))) // { port: 3000 }
  * ```
  *
- * @typeParam Options - The text format's parse options.
+ * The type parameter `Options` represents the parse options for the text format.
+ *
  * @category type-level
- * @since 0.0.0
  */
 export type TextDecodeTo<Options> = {
   <Target extends S.Top>(
@@ -79,11 +79,10 @@ export type TextDecodeTo<Options> = {
  * console.log(Result.getOrThrow(S.decodeResult(fromJson()(Config))('{"port":8080}'))) // { port: 8080 }
  * ```
  *
- * @typeParam Options - The text format's parse options.
- * @param fromString - Builds the format's `string -> unknown` codec for the given options.
- * @returns The dual composer of text and target schemas.
+ * The `fromString` factory builds a string-to-unknown codec for the supplied parse options. The result
+ * is a dual composer of text and target schemas.
+ *
  * @category constructors
- * @since 0.0.0
  */
 export const makeTextDecodeTo = <Options>(
   fromString: (options?: Options) => S.Codec<unknown, string>

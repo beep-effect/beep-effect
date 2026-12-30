@@ -23,7 +23,6 @@ import { renderDocLines } from "./renderDoc.ts"
  * ```
  *
  * @category formatting
- * @since 0.0.0
  */
 export const plainInline: {
   (ctx: RenderContext.Encoded): (inlines: ReadonlyArray<Inline>) => ReadonlyArray<Span.Encoded>
@@ -62,16 +61,12 @@ const plain: Flavour = {
  * console.log(JSON.stringify(renderPlainLines([Doc.paragraph("Ready")], ctx))) // ["Ready"]
  * ```
  *
- * @internal
  * @category formatting
- * @since 0.0.0
  */
 export const renderPlainLines: {
   (ctx: RenderContext.Encoded): (doc: Document) => ReadonlyArray<string>
   (doc: Document, ctx: RenderContext.Encoded): ReadonlyArray<string>
 } = dual(2, (doc: Document, ctx: RenderContext.Encoded): ReadonlyArray<string> =>
-  // Plain text is for agents whatever the context says, so the path separator is always the agent one, and the
-  // context's paint and link are never reached: a span's token and link are dropped when its line is finished.
   renderDocLines(doc, { ...ctx, audience: "agent" }, plain)
 )
 
@@ -88,9 +83,7 @@ export const renderPlainLines: {
  * console.log(renderPlain([Doc.paragraph("Ready")], ctx)) // Ready
  * ```
  *
- * @internal
  * @category formatting
- * @since 0.0.0
  */
 export const renderPlain: {
   (ctx: RenderContext.Encoded): (doc: Document) => string

@@ -37,7 +37,6 @@ import type * as TF from "type-fest"
  * ```
  *
  * @category predicates
- * @since 0.0.0
  */
 export const equivalence: {
   (self: string, that: string): boolean
@@ -68,7 +67,6 @@ export const equivalence: {
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const orderAsc: {
   (that: string): (self: string) => Ordering.Ordering
@@ -85,7 +83,6 @@ export const orderAsc: {
  * instantiation resolves back to the corresponding concatenated template-literal type.
  *
  * @category type-level
- * @since 0.0.0
  */
 export type Prefixed<Pre extends string, S extends string> = Pre extends string ? `${Pre}${S}` : never
 
@@ -115,7 +112,6 @@ export type Prefixed<Pre extends string, S extends string> = Pre extends string 
  * ```
  *
  * @category combinators
- * @since 0.0.0
  */
 export const prefix: {
   <const Pre extends string>(prefix: Pre): <S extends string>(str: S) => Prefixed<Pre, S>
@@ -135,7 +131,6 @@ export const prefix: {
  * concrete instantiation resolves back to the corresponding concatenated template-literal type.
  *
  * @category type-level
- * @since 0.0.0
  */
 export type Postfixed<S extends string, Post extends string> = Post extends string ? `${S}${Post}` : never
 
@@ -165,7 +160,6 @@ export type Postfixed<S extends string, Post extends string> = Post extends stri
  * ```
  *
  * @category combinators
- * @since 0.0.0
  */
 export const postfix: {
   <const Post extends string>(postfix: Post): <S extends string>(str: S) => Postfixed<S, Post>
@@ -189,7 +183,6 @@ export const postfix: {
  * ```
  *
  * @category combinators
- * @since 0.0.0
  */
 export const snakeCase = <const TStr extends string>(str: TStr): TF.SnakeCase<TStr> => cast(Str.snakeCase(str))
 
@@ -207,7 +200,6 @@ export const snakeCase = <const TStr extends string>(str: TStr): TF.SnakeCase<TS
  * ```
  *
  * @category combinators
- * @since 0.0.0
  */
 export const kebabCase = <const TStr extends string>(str: TStr): TF.KebabCase<TStr> => cast(Str.kebabCase(str))
 
@@ -225,7 +217,6 @@ export const kebabCase = <const TStr extends string>(str: TStr): TF.KebabCase<TS
  * ```
  *
  * @category combinators
- * @since 0.0.0
  */
 export const pascalCase = <const TStr extends string>(str: TStr): TF.PascalCase<TStr> => cast(Str.pascalCase(str))
 
@@ -243,7 +234,6 @@ export const pascalCase = <const TStr extends string>(str: TStr): TF.PascalCase<
  * ```
  *
  * @category combinators
- * @since 0.0.0
  */
 export const snakeToPascal = <const TStr extends TF.SnakeCase<string>>(str: TStr): TF.PascalCase<TStr> =>
   cast(Str.snakeToPascal(str))
@@ -270,7 +260,6 @@ export const snakeToPascal = <const TStr extends TF.SnakeCase<string>>(str: TStr
  * ```
  *
  * @category predicates
- * @since 0.0.0
  */
 export const startsWith: {
   <const SearchString extends string>(
@@ -310,7 +299,6 @@ export const startsWith: {
  * ```
  *
  * @category predicates
- * @since 0.0.0
  */
 export const endsWith: {
   <const SearchString extends string>(
@@ -355,7 +343,6 @@ export const endsWith: {
  * ```
  *
  * @category predicates
- * @since 0.0.0
  */
 export const contains: {
   <const SearchString extends string>(
@@ -399,7 +386,6 @@ export const contains: {
  * ```
  *
  * @category combinators
- * @since 0.0.0
  */
 export const repeat: {
   <const Count extends number>(count: Count): <const Input extends string>(self: Input) => TF.StringRepeat<Input, Count>
@@ -440,7 +426,6 @@ const globalSearchPattern = (searchValue: string | RegExp): RegExp => {
  * ```
  *
  * @category combinators
- * @since 0.0.0
  */
 export const replaceWith: {
   (
@@ -494,7 +479,6 @@ export const replaceWith: {
  * ```
  *
  * @category combinators
- * @since 0.0.0
  */
 export const replaceAllWith: {
   (
@@ -525,7 +509,6 @@ export const replaceAllWith: {
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export * from "effect/String"
 
@@ -553,11 +536,9 @@ export * from "effect/String"
  * console.log(piped)
  * ```
  *
- * @param text - The text to trim and truncate.
- * @param maxLength - The number of characters to keep before appending `...`.
- * @returns The trimmed text, or the truncated text with an ellipsis suffix.
+ * The result is trimmed. If truncated, it keeps `maxLength` characters before appending `...`.
+ *
  * @category combinators
- * @since 0.0.0
  */
 export const truncate: {
   (text: string, maxLength: number): string

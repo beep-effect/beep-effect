@@ -5,7 +5,6 @@ import * as P from "effect/Predicate"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $CliKitId } from "@beep/identity/packages"
 import * as O from "@beep/utils/Option"
 
 import type { Inline } from "../Doc.ts"
@@ -14,6 +13,7 @@ import type { LinkTargetInput } from "../LinkTarget.ts"
 import { LinkTarget } from "../LinkTarget.ts"
 import type { RenderContext } from "../Render.ts"
 import { Style, TokenName } from "../Token.ts"
+import { $CliKitId } from "./CliKitId.ts"
 import { displayWidth, graphemes } from "./displayWidth.ts"
 
 const $I = $CliKitId.create("internal/layout")
@@ -35,9 +35,7 @@ const $I = $CliKitId.create("internal/layout")
  * console.log(S.is(Span)({ text: "hello", token: "accent" })) // true
  * ```
  *
- * @internal
  * @category type-level
- * @since 0.0.0
  */
 export class Span extends S.Opaque<Span, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -85,12 +83,10 @@ export class Span extends S.Opaque<Span, { readonly brand: unique symbol }>()(
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace Span {
   /** The plain, unbranded shape callers pass, so an object literal works.
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof Span.Encoded
 }
@@ -98,12 +94,9 @@ export declare namespace Span {
 const pathSeparator = (ctx: RenderContext.Encoded): string =>
   ctx.audience === "agent" ? ctx.glyphs.pathSeparator.agent : ` ${ctx.glyphs.pathSeparator.human} `
 
-/** A link target is sanitized like content, and loses its line breaks, which no URL or path holds. */
 const safeTargetText = (text: string): string => Str.replace(/[\r\n]/g, "")(sanitize(text))
 
 const safeTarget = (target: LinkTargetInput): LinkTargetInput =>
-  // A structural test, so this module needs no runtime edge to Doc.ts (which imports Render, which imports this). A
-  // file target may carry `url: undefined` and stays a file target, as the schema decides.
   Match.value(target).pipe(
     Match.when({ url: P.isString }, (target) => ({ url: safeTargetText(target.url) })),
     Match.orElse((target) => ({
@@ -122,8 +115,6 @@ const spansOf: {
     ],
     Code: (inline): ReadonlyArray<Span.Encoded> => [{ text: sanitize(inline.value), code: true }],
     Link: (inline) => {
-      // Links do not nest: the outer target wins over one inside the label. The target is sanitized like content,
-      // since a control character in a URL ends an OSC 8 early; one copy is shared by every span of the link.
       const link = safeTarget(inline.target)
       const suffix = inline.suffix === undefined ? {} : { suffix: inline.suffix }
       return pipe(
@@ -176,9 +167,7 @@ const spansOf: {
  * console.log(JSON.stringify(spans)) // [{"text":"ready"}]
  * ```
  *
- * @internal
  * @category formatting
- * @since 0.0.0
  */
 export const flatten: {
   (ctx: RenderContext.Encoded): (inlines: ReadonlyArray<Inline>) => ReadonlyArray<Span.Encoded>
@@ -208,14 +197,11 @@ export const flatten: {
  * console.log(widthOf([{ text: "界" }, { text: "ok" }])) // 4
  * ```
  *
- * @internal
  * @category formatting
- * @since 0.0.0
  */
 export const widthOf = (spans: ReadonlyArray<Span.Encoded>): number =>
   A.reduce(spans, 0, (sum, span) => sum + displayWidth(span.text))
 
-/** One grapheme with its width and the span it came from. */
 interface Cell {
   readonly grapheme: string
   readonly span: Span.Encoded
@@ -227,7 +213,6 @@ const cellsOf = (spans: ReadonlyArray<Span.Encoded>): ReadonlyArray<Cell> =>
     A.map(graphemes(span.text), (grapheme) => ({ grapheme, width: displayWidth(grapheme), span }))
   )
 
-/** Rebuild spans from cells, merging a run that came from the same span. */
 const spansFromCells = (cells: ReadonlyArray<Cell>): ReadonlyArray<Span.Encoded> => {
   const out: Array<Span.Encoded> = []
   let current: Cell["span"] | undefined
@@ -261,7 +246,6 @@ const appendEllipsis = (
 ): ReadonlyArray<Span.Encoded> => {
   const last = out[out.length - 1]
   if (last === undefined) {
-    // Nothing but the marker fits: it stands for the whole label, so it keeps the first span's style and link.
     const first = A.getUnsafe(spans, 0)
     return [
       {
@@ -296,9 +280,7 @@ const appendEllipsis = (
  * console.log(JSON.stringify(truncateSpans([{ text: "world" }], 4, "…"))) // [{"text":"wor…"}]
  * ```
  *
- * @internal
  * @category formatting
- * @since 0.0.0
  */
 export const truncateSpans: {
   (width: number, ellipsis: string): (spans: ReadonlyArray<Span.Encoded>) => ReadonlyArray<Span.Encoded>
@@ -335,9 +317,7 @@ export const truncateSpans: {
  * console.log(paintSpans([{ text: "ready" }], Render.contextOf({ audience: "agent" }))) // ready
  * ```
  *
- * @internal
  * @category formatting
- * @since 0.0.0
  */
 export const paintSpans: {
   (ctx: RenderContext.Encoded): (spans: ReadonlyArray<Span.Encoded>) => string
@@ -394,9 +374,7 @@ const wordRun = (cells: ReadonlyArray<Cell>, start: number) => {
  * console.log(S.is(WrapOptions)({ hardBreak: true })) // true
  * ```
  *
- * @internal
  * @category type-level
- * @since 0.0.0
  */
 export class WrapOptions extends S.Opaque<WrapOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -418,12 +396,10 @@ export class WrapOptions extends S.Opaque<WrapOptions, { readonly brand: unique 
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace WrapOptions {
   /** The plain, unbranded shape callers pass, so an object literal works.
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof WrapOptions.Encoded
 }
@@ -450,9 +426,7 @@ export declare namespace WrapOptions {
  * console.log(JSON.stringify(lines)) // [[{"text":"hello"}],[{"text":"world"}]]
  * ```
  *
- * @internal
  * @category formatting
- * @since 0.0.0
  */
 export const wrapSpans: {
   (
@@ -526,7 +500,6 @@ export const wrapSpans: {
       i = run.end
       if (word.length === 0) continue
 
-      // Every overflow flush immediately appends a word or cell; an empty line is a leading line.
       const lead = spaces
       const leadWidth = cellsWidth(lead)
       const wordWidth = cellsWidth(word)

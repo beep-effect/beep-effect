@@ -85,12 +85,10 @@ const withNodeUrl = <A>(
  * console.log(recovered)
  * ```
  *
- * @param url - The `file:` URL to convert.
- * @returns An effect that succeeds with the platform path string.
- * @effects Defers Node URL conversion until the returned Effect is executed and
- * maps thrown conversion errors into `PlatformError.BadArgument`.
+ * Running the effect converts the `file:` URL to a platform path. Conversion exceptions become
+ * `PlatformError.BadArgument`.
+ *
  * @category utilities
- * @since 0.0.0
  */
 export const fromFileUrl = (url: URL): Effect.Effect<string, PlatformError.BadArgument> =>
   withNodeUrl("fromFileUrl", "URL must be a valid file: URL", (nodeUrl) => nodeUrl.fileURLToPath(url))
@@ -130,12 +128,10 @@ export const fromFileUrl = (url: URL): Effect.Effect<string, PlatformError.BadAr
  * console.log(recovered)
  * ```
  *
- * @param path - The platform path string to convert.
- * @returns An effect that succeeds with a `file:` URL.
- * @effects Defers Node path conversion until the returned Effect is executed and
- * maps thrown conversion errors into `PlatformError.BadArgument`.
+ * Running the effect converts the platform path to a `file:` URL. Conversion exceptions become
+ * `PlatformError.BadArgument`.
+ *
  * @category utilities
- * @since 0.0.0
  */
 export const toFileUrl = (path: string): Effect.Effect<URL, PlatformError.BadArgument> =>
   withNodeUrl("toFileUrl", "Path must be a valid filesystem path", (nodeUrl) => nodeUrl.pathToFileURL(path))

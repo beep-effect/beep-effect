@@ -25,7 +25,6 @@ import * as Str from "effect/String"
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const splitCommaSeparatedTrimmed = flow(Str.split(","), A.map(Str.trim), A.filter(Str.isNonEmpty))
 
@@ -44,7 +43,6 @@ export const splitCommaSeparatedTrimmed = flow(Str.split(","), A.map(Str.trim), 
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const joinLines = (lines: ReadonlyArray<string>): string => A.join(lines, "\n")
 
@@ -89,12 +87,10 @@ const lineBreakWidth = (text: string, index: number, pairEnd: number, unicodeSep
  * lineCharacterAt("a\u2028b", 2, { unicodeSeparators: true }) // => { line: 1, character: 0 }
  * ```
  *
- * @param text - The source text the offset indexes into.
- * @param offset - The code-unit offset to locate.
- * @param grammar - Which extra separators count and where the CRLF check may read.
- * @returns The zero-based `line` and `character` of `offset`.
+ * The offset counts code units in `text`. The grammar controls extra separators and CRLF lookahead.
+ * Both `line` and `character` start at zero.
+ *
  * @category utilities
- * @since 0.0.0
  */
 export const lineCharacterAt: {
   (offset: number, grammar?: LineBreakGrammar): (text: string) => { readonly line: number; readonly character: number }
@@ -140,11 +136,10 @@ export const lineCharacterAt: {
  * position(5) // => { line: 1, character: 1 }
  * ```
  *
- * @param text - The source shared by the offset lookups.
- * @param grammar - The newline and CRLF lookahead rules to preserve.
- * @returns An independent lookup using the same positions as `lineCharacterAt`.
+ * The lookup shares the source text across queries and uses the same newline and CRLF lookahead rules
+ * as `lineCharacterAt`. Each lookup is independent.
+ *
  * @category utilities
- * @since 0.0.0
  */
 export const lineCharacterIndex: {
   (text: string, grammar?: LineBreakGrammar): (offset: number) => { readonly line: number; readonly character: number }

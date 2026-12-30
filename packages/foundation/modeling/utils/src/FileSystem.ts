@@ -61,9 +61,9 @@ const NFS = (): Option.Option<NodeFs> => {
  * console.log(exists)
  * ```
  *
- * @effects Performs a synchronous existence check when the returned effect is run.
+ * The synchronous existence check runs when the effect executes.
+ *
  * @category getters
- * @since 0.0.0
  */
 export const existsSync = (path: string): Effect.Effect<boolean> =>
   Effect.suspend(() =>

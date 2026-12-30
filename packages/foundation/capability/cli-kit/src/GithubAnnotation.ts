@@ -7,8 +7,9 @@
 
 import * as S from "effect/Schema"
 
-import { $CliKitId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
+
+import { $CliKitId } from "./internal/CliKitId.ts"
 
 const $I = $CliKitId.create("GithubAnnotation")
 
@@ -21,9 +22,7 @@ const $I = $CliKitId.create("GithubAnnotation")
  * console.log(AnnotationLevel.literals) // ["error", "warning", "notice"]
  * ```
  *
- * @public
  * @category schemas
- * @since 0.0.0
  */
 export const AnnotationLevel = LiteralKit(["error", "warning", "notice"]).pipe(
   $I.annoteSchema("AnnotationLevel", { description: "The severity of a GitHub annotation." })
@@ -32,7 +31,6 @@ export const AnnotationLevel = LiteralKit(["error", "warning", "notice"]).pipe(
  * A severity accepted by GitHub Actions annotations.
  *
  * @category type-level
- * @since 0.0.0
  */
 export type AnnotationLevel = typeof AnnotationLevel.Type
 
@@ -48,9 +46,7 @@ export type AnnotationLevel = typeof AnnotationLevel.Type
  * console.log(S.is(GithubAnnotationProperties)({ level: "notice", title: "Build" })) // true
  * ```
  *
- * @public
  * @category schemas
- * @since 0.0.0
  */
 export class GithubAnnotationProperties extends S.Opaque<
   GithubAnnotationProperties,
@@ -105,12 +101,10 @@ export class GithubAnnotationProperties extends S.Opaque<
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace GithubAnnotationProperties {
   /** The plain, unbranded shape callers pass, so an object literal works.
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof GithubAnnotationProperties.Encoded
 }

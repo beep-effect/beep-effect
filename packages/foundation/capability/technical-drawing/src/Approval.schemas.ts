@@ -16,10 +16,10 @@
 
 import * as S from "effect/Schema"
 
-import { $TechnicalDrawingId } from "@beep/identity/packages"
 import { EmailString, LiteralKit, SchemaUtils } from "@beep/schema"
 
 import { Sha256Hex } from "./Manifest.schemas.ts"
+import { $TechnicalDrawingId } from "./internal/TechnicalDrawingId.ts"
 
 const $I = $TechnicalDrawingId.create("Approval.schemas")
 
@@ -36,7 +36,6 @@ const $I = $TechnicalDrawingId.create("Approval.schemas")
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const approvalStatement = (sheetSetSha256: Sha256Hex): string =>
   `I approve design-figure sheet set ${sheetSetSha256} for filing.`
@@ -54,7 +53,6 @@ export const approvalStatement = (sheetSetSha256: Sha256Hex): string =>
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const EmailAddress = EmailString
 
@@ -72,7 +70,6 @@ export const EmailAddress = EmailString
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type EmailAddress = typeof EmailAddress.Type
 
@@ -100,7 +97,6 @@ export type EmailAddress = typeof EmailAddress.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class EmailConfirmation extends S.Opaque<EmailConfirmation, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -134,7 +130,6 @@ export class EmailConfirmation extends S.Opaque<EmailConfirmation, { readonly br
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PdfConfirmation extends S.Opaque<PdfConfirmation, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -174,7 +169,6 @@ export class PdfConfirmation extends S.Opaque<PdfConfirmation, { readonly brand:
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const Confirmation = S.Union([EmailConfirmation, PdfConfirmation]).pipe(
   S.toTaggedUnion("kind"),
@@ -195,7 +189,6 @@ export const Confirmation = S.Union([EmailConfirmation, PdfConfirmation]).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type Confirmation = typeof Confirmation.Type
 
@@ -218,7 +211,6 @@ const ApprovalRefusalReasonBase = LiteralKit([
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const ApprovalRefusalReason = ApprovalRefusalReasonBase.pipe(
   $I.annoteSchema("ApprovalRefusalReason", {
@@ -239,7 +231,6 @@ export const ApprovalRefusalReason = ApprovalRefusalReasonBase.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type ApprovalRefusalReason = typeof ApprovalRefusalReason.Type
 
@@ -271,7 +262,6 @@ export type ApprovalRefusalReason = typeof ApprovalRefusalReason.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ApprovalRecord extends S.Opaque<ApprovalRecord, { readonly brand: unique symbol }>()(
   S.Struct({

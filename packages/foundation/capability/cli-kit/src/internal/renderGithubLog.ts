@@ -11,7 +11,6 @@ import { sanitize } from "../Fmt.ts"
 import type { RenderContext } from "../Render.ts"
 import { plainInline, renderPlainLines } from "./renderPlain.ts"
 
-/** Plain lines, neutralized; a block that draws nothing, such as an empty table, gives no line at all. */
 const plainLines: {
   (blocks: ReadonlyArray<Block>, ctx: RenderContext.Encoded): ReadonlyArray<string>
   (ctx: RenderContext.Encoded): (blocks: ReadonlyArray<Block>) => ReadonlyArray<string>
@@ -19,7 +18,6 @@ const plainLines: {
   A.flatMap(renderPlainLines(blocks, ctx), (line) => CommandNeutralizer.lines(line))
 )
 
-/** An annotation as the kit's own command, on the trusted path: escaped by `WorkflowCommand`, never neutralized. */
 const annotationLine = (block: Extract<Block, { readonly _tag: "Annotation" }>): string =>
   WorkflowCommand[block.level](sanitize(block.message), {
     ...O.getSomesStruct({ title: O.map(O.fromUndefinedOr(block.title), sanitize) }),
@@ -30,7 +28,6 @@ const annotationLine = (block: Extract<Block, { readonly _tag: "Annotation" }>):
     ...O.getSomesStruct({ endColumn: O.fromUndefinedOr(block.endColumn) })
   })
 
-/** A group's body: plain text, except an annotation, which is still a command inside a group. */
 const bodyLines: {
   (blocks: ReadonlyArray<Block>, ctx: RenderContext.Encoded): ReadonlyArray<string>
   (ctx: RenderContext.Encoded): (blocks: ReadonlyArray<Block>) => ReadonlyArray<string>
@@ -45,17 +42,14 @@ const blockLines: {
   Match.value(block).pipe(
     Match.tag("Annotation", (block): ReadonlyArray<string> => [annotationLine(block)]),
     Match.tag("Collapsible", (block): ReadonlyArray<string> => {
-      // The title is a command's data, so its line breaks are escaped: a raw one would end the command.
       const title = pipe(
         plainInline(block.title, ctx),
         A.map((span) => span.text),
         A.join("")
       )
-      // Groups do not nest: inside this one a collapsible is plain text, its title and its indented body.
       return [WorkflowCommand.group(title), ...bodyLines(block.body, ctx), WorkflowCommand.endGroup()]
     }),
     Match.tag("Section", (block): ReadonlyArray<string> => {
-      // A section's children start a line, so they may be groups. Everything else is plain text.
       const groups: Array<ReadonlyArray<string>> = [
         ...(block.title === undefined ? [] : [plainLines([{ _tag: "Heading", level: 1, content: block.title }], ctx)]),
         ...A.map(block.children, (child) => blockLines(child, ctx))
@@ -79,9 +73,7 @@ const blockLines: {
  * console.log(renderGithubLog([Doc.paragraph("Ready")], ctx)) // Ready
  * ```
  *
- * @internal
  * @category formatting
- * @since 0.0.0
  */
 export const renderGithubLog: {
   (ctx: RenderContext.Encoded): (doc: Document) => string

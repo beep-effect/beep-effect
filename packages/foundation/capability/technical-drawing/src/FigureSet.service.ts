@@ -16,7 +16,6 @@ import * as Order from "effect/Order"
 import * as Path from "effect/Path"
 import * as S from "effect/Schema"
 
-import { $TechnicalDrawingId } from "@beep/identity/packages"
 import { A, O, Str } from "@beep/utils"
 
 import type { EdgeSet, ShadingBand, ShadingCoverage } from "./Geometry.schemas.ts"
@@ -65,6 +64,7 @@ import type { FigureSpec, OmissionClaim, ViewName } from "./View.schemas.ts"
 import { FigureSetSpec, PictorialProjection, cameraForView } from "./View.schemas.ts"
 import type { LabelFace } from "./internal/LabelOutline.ts"
 import { fontNamesOf, outlineFontFile } from "./internal/LabelOutline.ts"
+import { $TechnicalDrawingId } from "./internal/TechnicalDrawingId.ts"
 
 const $I = $TechnicalDrawingId.create("FigureSet.service")
 const decodeSpec = S.decodeUnknownEffect(S.fromJsonString(FigureSetSpec))
@@ -98,7 +98,6 @@ const textLabelsOf = (sheet: SheetOptions): ReadonlyArray<{ readonly label: Shee
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export class RenderRequest extends S.Opaque<RenderRequest, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -150,7 +149,6 @@ export class RenderRequest extends S.Opaque<RenderRequest, { readonly brand: uni
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export interface FigureSetShape {
   readonly render: (request: RenderRequest) => Effect.Effect<RenderManifest, DrawingError>
@@ -301,7 +299,7 @@ const makeService = Effect.fn("FigureSet.makeService")(function* () {
     const bytes = yield* fs.readFile(resolved).pipe(Effect.mapError(io(`Could not read "${resolved}".`)))
     const pdfSha256 = yield* sha256Hex(bytes)
     const facts = yield* pdf.inspect(resolved)
-    // `A.range(1, 0)` is `[1]`, so an empty document needs its own branch.
+    // hazard: `A.range(1, 0)` is `[1]`, so an empty document needs its own branch.
     const pages = A.length(facts.pages) === 0 ? A.empty<number>() : A.range(1, A.length(facts.pages))
     const rasterFindings = yield* Effect.forEach(
       pages,
@@ -761,7 +759,6 @@ const makeService = Effect.fn("FigureSet.makeService")(function* () {
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export class FigureSet extends Context.Service<FigureSet, FigureSetShape>()($I`FigureSet`) {
   /**
@@ -776,7 +773,6 @@ export class FigureSet extends Context.Service<FigureSet, FigureSetShape>()($I`F
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layer: Layer.Layer<
     FigureSet,

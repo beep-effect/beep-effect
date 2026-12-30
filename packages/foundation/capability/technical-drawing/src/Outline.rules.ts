@@ -94,7 +94,6 @@ type Drawing = { readonly segments: ReadonlyArray<Segment2>; readonly shifts: Re
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const OUTLINE_COINCIDENCE_MM = 0.15
 
@@ -721,12 +720,11 @@ const movesOf = (segments: ReadonlyArray<Segment2>, shifts: ReadonlyArray<Point>
  * console.log(result.segments[1], result.moves) // [0, 0.7, 90, 0.7] [0.36]
  * ```
  *
- * @param input - The outline segments, the broken lines drawn with them, the emphasis lines drawn over them, the
+ * Supply the outline segments, the broken lines drawn with them, the emphasis lines drawn over them, the
  * spacing, overlap and coincidence thresholds, and the step the coordinates are rounded to (`quantum`, default 0),
  * all in the segments' units.
- * @returns The separated segments, broken lines and emphasis lines, and how far each moved line moved.
+ * The result contains the separated segments, broken lines and emphasis lines, and the distance each line moved.
  * @category utilities
- * @since 0.0.0
  */
 export const separateCloseOutlines = (input: {
   readonly segments: ReadonlyArray<Segment2>
@@ -788,10 +786,9 @@ export const separateCloseOutlines = (input: {
  * console.log(gaps) // [0.34]
  * ```
  *
- * @param input - The segments and the spacing, overlap and coincidence thresholds in their units.
- * @returns The closest spacing of every pair that runs too close, in the segments' units.
+ * Supply the segments and the spacing, overlap and coincidence thresholds in their units.
+ * The result contains the closest spacing of every pair that runs too close, in the segments' units.
  * @category utilities
- * @since 0.0.0
  */
 export const closeOutlineGaps = (input: {
   readonly segments: ReadonlyArray<Segment2>

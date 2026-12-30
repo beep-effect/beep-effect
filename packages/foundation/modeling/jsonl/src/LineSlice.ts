@@ -6,7 +6,7 @@
 
 import * as S from "effect/Schema"
 
-import { $JsonlId } from "@beep/identity/packages"
+import { $JsonlId } from "./internal/JsonlId.ts"
 
 const $I = $JsonlId.create("LineSlice")
 
@@ -24,7 +24,6 @@ const $I = $JsonlId.create("LineSlice")
  * S.is(ByteCount)(1.5) // => false
  * ```
  * @category schemas
- * @since 0.0.0
  */
 export const ByteCount = S.Int.check(S.isGreaterThanOrEqualTo(0)).pipe(
   $I.annoteSchema("ByteCount", { description: "A non-negative integer UTF-8 byte count or offset." })
@@ -33,7 +32,6 @@ export const ByteCount = S.Int.check(S.isGreaterThanOrEqualTo(0)).pipe(
 /**
  * The validated numeric type of a byte count or offset.
  * @category type-level
- * @since 0.0.0
  */
 export type ByteCount = typeof ByteCount.Type
 
@@ -60,9 +58,7 @@ export type ByteCount = typeof ByteCount.Type
  * first.pipe(O.map((line) => [line.offset, line.length, line.end])) // => O.some([0, 7, 9])
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class LineSlice extends S.Opaque<LineSlice, { readonly brand: unique symbol }>()(
   S.Struct({

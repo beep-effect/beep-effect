@@ -21,9 +21,7 @@ import { CurrentRuntimeEnv } from "@beep/runtime-env"
  * console.log(Effect.runSync(underGithubActions)) // false
  * ```
  *
- * @internal
  * @category predicates
- * @since 0.0.0
  */
 export const underGithubActions: Effect.Effect<boolean> = Effect.gen(function* () {
   const runtime = yield* Effect.serviceOption(CurrentRuntimeEnv)
@@ -50,9 +48,7 @@ export const underGithubActions: Effect.Effect<boolean> = Effect.gen(function* (
  * console.log(Effect.runSync(autoFormat("agent"))) // plain
  * ```
  *
- * @internal
  * @category formatting
- * @since 0.0.0
  */
 export const autoFormat = Effect.fn("AutoFormat.autoFormat")(function* (
   audience: AudienceKind

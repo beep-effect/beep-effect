@@ -5,10 +5,10 @@ import * as O from "effect/Option"
 import * as P from "effect/Predicate"
 import * as Str from "effect/String"
 
-import { $CliKitId } from "@beep/identity/packages"
 import { CurrentRuntimeEnv } from "@beep/runtime-env"
 
 import { sanitize } from "../Fmt.ts"
+import { $CliKitId } from "./CliKitId.ts"
 
 const $I = $CliKitId.create("internal/logSafety")
 
@@ -30,9 +30,7 @@ const $I = $CliKitId.create("internal/logSafety")
  * console.log(Effect.runSync(TrustedLine)) // false
  * ```
  *
- * @internal
  * @category configuration
- * @since 0.0.0
  */
 export const TrustedLine = Context.Reference<boolean>($I`TrustedLine`, { defaultValue: () => false })
 
@@ -50,9 +48,7 @@ export const TrustedLine = Context.Reference<boolean>($I`TrustedLine`, { default
  * console.log(Effect.runSync(program)) // false
  * ```
  *
- * @internal
  * @category predicates
- * @since 0.0.0
  */
 export const underActionsIn = (fiber: Fiber.Fiber<unknown, unknown>): boolean => {
   const runtime = Context.getOption(fiber.context, CurrentRuntimeEnv)
@@ -73,9 +69,7 @@ export const underActionsIn = (fiber: Fiber.Fiber<unknown, unknown>): boolean =>
  * console.log(JSON.stringify(sanitizeParts(["\u001b[31mred\u001b[39m", 42]))) // ["red",42]
  * ```
  *
- * @internal
  * @category formatting
- * @since 0.0.0
  */
 export const sanitizeParts = (message: unknown): unknown => {
   if (P.isString(message)) return sanitize(message)
@@ -96,8 +90,6 @@ export const sanitizeParts = (message: unknown): unknown => {
  * console.log(line.includes("##[")) // false
  * ```
  *
- * @internal
  * @category encoding
- * @since 0.0.0
  */
 export const neutralizeJson = (line: string): string => Str.replaceAll("##[", "#\\u0023[")(line)

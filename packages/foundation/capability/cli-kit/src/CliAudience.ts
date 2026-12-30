@@ -7,8 +7,7 @@
 
 import * as S from "effect/Schema"
 
-import { $CliKitId } from "@beep/identity/packages"
-
+import { $CliKitId } from "./internal/CliKitId.ts"
 import { AudienceFlagValues } from "./internal/scanAudience.ts"
 
 const $I = $CliKitId.create("CliAudience")
@@ -25,9 +24,7 @@ const $I = $CliKitId.create("CliAudience")
  * console.log(S.is(AudienceFlagInput)({ audience: [], human: [], agent: [true], ci: [] })) // true
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export const AudienceFlagInput = S.Struct(AudienceFlagValues.fields).pipe(
   $I.annoteSchema("AudienceFlagInput", { description: "The four audience flag arrays shared onto a root command." })
@@ -35,6 +32,5 @@ export const AudienceFlagInput = S.Struct(AudienceFlagValues.fields).pipe(
 
 /**
  * @category type-level
- * @since 0.0.0
  */
 export type AudienceFlagInput = typeof AudienceFlagInput.Type

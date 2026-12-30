@@ -16,9 +16,10 @@ import * as Effect from "effect/Effect"
 import * as S from "effect/Schema"
 import * as SchemaTransformation from "effect/SchemaTransformation"
 
-import { $TechnicalDrawingId } from "@beep/identity/packages"
 import { LiteralKit, SchemaUtils } from "@beep/schema"
 import { O } from "@beep/utils"
+
+import { $TechnicalDrawingId } from "./internal/TechnicalDrawingId.ts"
 
 const $I = $TechnicalDrawingId.create("Geometry.schemas")
 
@@ -33,7 +34,6 @@ const $I = $TechnicalDrawingId.create("Geometry.schemas")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const Vec3 = S.Tuple([S.Finite, S.Finite, S.Finite]).pipe(
   $I.annoteSchema("Vec3", {
@@ -52,7 +52,6 @@ export const Vec3 = S.Tuple([S.Finite, S.Finite, S.Finite]).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type Vec3 = typeof Vec3.Type
 
@@ -66,7 +65,6 @@ export type Vec3 = typeof Vec3.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const PositiveLength = S.Finite.check(
   S.isGreaterThan(
@@ -94,7 +92,6 @@ export const PositiveLength = S.Finite.check(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type PositiveLength = typeof PositiveLength.Type
 
@@ -109,7 +106,6 @@ export type PositiveLength = typeof PositiveLength.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class Rotation extends S.Opaque<Rotation, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -154,7 +150,6 @@ const PartLineStyleBase = LiteralKit(["solid", "broken"])
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const PartLineStyle = PartLineStyleBase.pipe(
   $I.annoteSchema("PartLineStyle", {
@@ -174,7 +169,6 @@ export const PartLineStyle = PartLineStyleBase.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type PartLineStyle = typeof PartLineStyle.Type
 
@@ -244,7 +238,6 @@ const primitiveFields = {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class Box extends S.Opaque<Box, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -281,7 +274,6 @@ export class Box extends S.Opaque<Box, { readonly brand: unique symbol }>()(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class Prism extends S.Opaque<Prism, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -324,7 +316,6 @@ export class Prism extends S.Opaque<Prism, { readonly brand: unique symbol }>()(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class Cylinder extends S.Opaque<Cylinder, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -353,7 +344,6 @@ export class Cylinder extends S.Opaque<Cylinder, { readonly brand: unique symbol
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const Primitive = S.Union([Box, Prism, Cylinder]).pipe(
   S.toTaggedUnion("kind"),
@@ -374,7 +364,6 @@ export const Primitive = S.Union([Box, Prism, Cylinder]).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type Primitive = typeof Primitive.Type
 
@@ -410,7 +399,6 @@ export type Primitive = typeof Primitive.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class Part extends S.Opaque<Part, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -467,7 +455,6 @@ const OverlayStyleBase = LiteralKit(["emphasis", "broken"])
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const OverlayStyle = OverlayStyleBase.pipe(
   $I.annoteSchema("OverlayStyle", {
@@ -488,7 +475,6 @@ export const OverlayStyle = OverlayStyleBase.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type OverlayStyle = typeof OverlayStyle.Type
 
@@ -541,7 +527,6 @@ const OverlayFacing = Vec3.check(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class OverlayLine extends S.Opaque<OverlayLine, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -594,7 +579,6 @@ const LengthUnitBase = LiteralKit(["mm", "in"])
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const LengthUnit = LengthUnitBase.pipe(
   $I.annoteSchema("LengthUnit", {
@@ -614,7 +598,6 @@ export const LengthUnit = LengthUnitBase.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type LengthUnit = typeof LengthUnit.Type
 
@@ -636,7 +619,6 @@ export type LengthUnit = typeof LengthUnit.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ModelSpec extends S.Opaque<ModelSpec, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -699,7 +681,6 @@ const HiddenLinePassAboutBase = LiteralKit(["origin", "target"])
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const HiddenLinePassAbout = HiddenLinePassAboutBase.pipe(
   $I.annoteSchema("HiddenLinePassAbout", {
@@ -719,7 +700,6 @@ export const HiddenLinePassAbout = HiddenLinePassAboutBase.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type HiddenLinePassAbout = typeof HiddenLinePassAbout.Type
 
@@ -766,7 +746,6 @@ const hiddenLinePassAboutKey = S.optionalKey(HiddenLinePassAbout).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class Camera extends S.Opaque<Camera, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -807,7 +786,6 @@ export class Camera extends S.Opaque<Camera, { readonly brand: unique symbol }>(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const Segment2 = S.Tuple([S.Finite, S.Finite, S.Finite, S.Finite]).pipe(
   $I.annoteSchema("Segment2", {
@@ -826,7 +804,6 @@ export const Segment2 = S.Tuple([S.Finite, S.Finite, S.Finite, S.Finite]).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type Segment2 = typeof Segment2.Type
 
@@ -865,7 +842,6 @@ const ShadingSkipReasonBase = LiteralKit([
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const ShadingSkipReason = ShadingSkipReasonBase.pipe(
   $I.annoteSchema("ShadingSkipReason", {
@@ -886,7 +862,6 @@ export const ShadingSkipReason = ShadingSkipReasonBase.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type ShadingSkipReason = typeof ShadingSkipReason.Type
 
@@ -902,7 +877,6 @@ export type ShadingSkipReason = typeof ShadingSkipReason.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ShadingSkip extends S.Opaque<ShadingSkip, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -937,7 +911,6 @@ const ShadingStretchSkipReasonBase = LiteralKit(["narrow", "sliver", "no-room", 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const ShadingStretchSkipReason = ShadingStretchSkipReasonBase.pipe(
   $I.annoteSchema("ShadingStretchSkipReason", {
@@ -958,7 +931,6 @@ export const ShadingStretchSkipReason = ShadingStretchSkipReasonBase.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type ShadingStretchSkipReason = typeof ShadingStretchSkipReason.Type
 
@@ -981,7 +953,6 @@ export type ShadingStretchSkipReason = typeof ShadingStretchSkipReason.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ShadingStretchSkip extends S.Opaque<ShadingStretchSkip, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -1030,7 +1001,6 @@ export class ShadingStretchSkip extends S.Opaque<ShadingStretchSkip, { readonly 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ShadingCoverage extends S.Opaque<ShadingCoverage, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -1097,7 +1067,6 @@ export class ShadingCoverage extends S.Opaque<ShadingCoverage, { readonly brand:
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ShadingBand extends S.Opaque<ShadingBand, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -1137,7 +1106,6 @@ export class ShadingBand extends S.Opaque<ShadingBand, { readonly brand: unique 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class EdgeSet extends S.Opaque<EdgeSet, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -1206,7 +1174,6 @@ const ShadingStyleBase = LiteralKit(["uniform", "graded"])
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const ShadingStyle = ShadingStyleBase.pipe(
   $I.annoteSchema("ShadingStyle", {
@@ -1226,7 +1193,6 @@ export const ShadingStyle = ShadingStyleBase.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type ShadingStyle = typeof ShadingStyle.Type
 
@@ -1254,7 +1220,6 @@ const HatchAxisBase = LiteralKit(["longest-edge", "surface-class"])
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const HatchAxis = HatchAxisBase.pipe(
   $I.annoteSchema("HatchAxis", {
@@ -1274,7 +1239,6 @@ export const HatchAxis = HatchAxisBase.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type HatchAxis = typeof HatchAxis.Type
 
@@ -1326,7 +1290,6 @@ const ExposureThreshold = S.Finite.check(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ShadingPlan extends S.Opaque<ShadingPlan, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -1416,7 +1379,6 @@ export class ShadingPlan extends S.Opaque<ShadingPlan, { readonly brand: unique 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class BoundingBox extends S.Opaque<BoundingBox, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -1453,7 +1415,6 @@ export class BoundingBox extends S.Opaque<BoundingBox, { readonly brand: unique 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ModelSummary extends S.Opaque<ModelSummary, { readonly brand: unique symbol }>()(
   S.Struct({
