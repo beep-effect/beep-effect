@@ -206,6 +206,50 @@ describe("DependencyGraph", () => {
     })
   )
 
+  it.effect("explains direct and indirect Review consumers without reversing edges", () =>
+    Effect.gen(function* () {
+      const graph = DependencyGraph.make({
+        packages: [
+          pkg("practice", { "review-host": "workspace:*" }),
+          pkg("review-host", { "review-domain": "workspace:*" }),
+          pkg("review-domain"),
+          pkg("oip-web")
+        ]
+      })
+      const self = yield* graph.dependencyPath("review-domain", "review-domain")
+      const direct = yield* graph.dependencyPath("review-host", "review-domain")
+      const indirect = yield* graph.dependencyPath("practice", "review-domain")
+      const independent = yield* graph.dependencyPath("oip-web", "review-domain")
+      const reverse = yield* graph.dependencyPath("review-domain", "practice")
+      assert.deepStrictEqual(self, O.some(["review-domain"]))
+      assert.deepStrictEqual(direct, O.some(["review-host", "review-domain"]))
+      assert.deepStrictEqual(indirect, O.some(["practice", "review-host", "review-domain"]))
+      assert.deepStrictEqual(independent, O.none())
+      assert.deepStrictEqual(reverse, O.none())
+    })
+  )
+
+  it.effect("prefers the shortest dependency path through a cycle and a development edge", () =>
+    Effect.gen(function* () {
+      const graph = DependencyGraph.make({
+        packages: [pkg("a", { b: "*", c: "*" }, "devDependencies"), pkg("b", { a: "*", c: "*" }), pkg("c")]
+      })
+      const route = yield* graph.dependencyPath("a", "c")
+      assert.deepStrictEqual(route, O.some(["a", "c"]))
+    })
+  )
+
+  it.effect("fails for either unknown endpoint instead of reporting independence", () =>
+    Effect.gen(function* () {
+      const source = yield* Effect.flip(aOnBOnCWithDIsolated.dependencyPath("missing", "a"))
+      const target = yield* Effect.flip(aOnBOnCWithDIsolated.dependencyPath("a", "gone"))
+      assert.instanceOf(source, PackageNotFoundError)
+      assert.strictEqual(source.packageName, "missing")
+      assert.strictEqual(target.packageName, "gone")
+      assert.deepStrictEqual(target.available, ["a", "b", "c", "d"])
+    })
+  )
+
   it.effect("affectedBy walks the reverse edges TRANSITIVELY", () =>
     Effect.gen(function* () {
       const affectedBy9 = yield* aOnBOnCWithDIsolated.affectedBy(["c"])
