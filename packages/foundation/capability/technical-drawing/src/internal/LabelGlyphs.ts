@@ -15,7 +15,6 @@
  * - sans: baccc64becc3eb7d104b7c84d99f5314a0a1f896e2b3ea6c2f22fc08d2003bee
  * - serif: 86b9ea1c2f41bed9d7c09ccad4abc2894b33df5de60e5bbbece5d48610911870
  *
- * @internal
  * @packageDocumentation
  * @since 0.0.0
  */
@@ -24,9 +23,6 @@ import { LabelFace } from "./LabelOutline.ts"
 
 /**
  * Sans label face, metric-compatible with Arial.
- *
- * @internal
- * @since 0.0.0
  */
 export const SANS_FACE = LabelFace.make({
   unitsPerEm: 2048,
@@ -493,9 +489,6 @@ export const SANS_FACE = LabelFace.make({
 
 /**
  * Serif label face, metric-compatible with Times New Roman.
- *
- * @internal
- * @since 0.0.0
  */
 export const SERIF_FACE = LabelFace.make({
   unitsPerEm: 2048,

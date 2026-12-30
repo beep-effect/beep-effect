@@ -10,9 +10,9 @@ import * as Context from "effect/Context"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
 
-import { $CliKitId } from "@beep/identity/packages"
 import { Audience, TerminalEnv } from "@beep/runtime-env"
 
+import { $CliKitId } from "./internal/CliKitId.ts"
 import { canPrompt } from "./internal/canPrompt.ts"
 
 const $I = $CliKitId.create("CliInteractive")
@@ -45,9 +45,7 @@ const $I = $CliKitId.create("CliInteractive")
  * console.log(Effect.runSync(CliInteractive)); // false
  * ```
  *
- * @public
  * @category services
- * @since 0.0.0
  */
 export class CliInteractive extends Context.Reference<boolean>($I`CliInteractive`, {
   defaultValue: () => false
@@ -75,7 +73,6 @@ export class CliInteractive extends Context.Reference<boolean>($I`CliInteractive
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layer: Layer.Layer<never, never, Audience | TerminalEnv> = Layer.effect(
     CliInteractive,
@@ -99,9 +96,9 @@ export class CliInteractive extends Context.Reference<boolean>($I`CliInteractive
    * console.log(Effect.runSync(program)); // true
    * ```
    *
-   * @param value - whether the run is interactive
+   * - `value` — whether the run is interactive
+   *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layerTest = (value: boolean): Layer.Layer<never> => Layer.succeed(CliInteractive, value)
 
@@ -127,9 +124,9 @@ export class CliInteractive extends Context.Reference<boolean>($I`CliInteractive
    * console.log(Effect.runSync(program)); // false
    * ```
    *
-   * @param condition - `true` to switch prompting off for `self`
+   * - `condition` — `true` to switch prompting off for `self`
+   *
    * @category combinators
-   * @since 0.0.0
    */
   static readonly unless = (condition: boolean) =>
     Effect.fnUntraced(function* <A, E, R>(self: Effect.Effect<A, E, R>): Effect.fn.Return<A, E, R> {

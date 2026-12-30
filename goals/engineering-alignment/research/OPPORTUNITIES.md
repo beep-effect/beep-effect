@@ -142,6 +142,13 @@ report counts and file cardinality together with a schema keeps the validation
 explicit. Running the affected health check alongside the focused tests would
 have caught this before the local commit.
 
+## 2026-12-30 · Check transitive declaration references
+
+Technical Drawing emitted an empty LabelOutline declaration with internal
+stripping while its public sheet declarations still imported LabelFace.
+Comparing only public files missed the broken reference. Include an external
+consumer check of the transitive types when changing package visibility.
+
 ## Package tests need their own aliases
 
 Removing the Commands wildcard exposed three suites that relied on the
@@ -170,3 +177,10 @@ The full repo-cli package audit caught three jobs over the seven-minute
 limit and three unregistered hosted contexts. Run `ci-job-budget.test.ts`
 and `ci-runner-security.test.ts` alongside the workflow test when adding
 jobs. Pin the permissions and checkout settings in the workflow test.
+
+## 2026-12-30 · Exercise documentation imports separately from test aliases
+
+CLI Kit tests resolved the seven helper imports, but the example compiler
+reported TS2307 on all seven. Its package-local source alias resolves those
+examples without extending the published export map. Check both compilers
+when closing an export path.

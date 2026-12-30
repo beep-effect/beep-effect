@@ -27,9 +27,7 @@ import { Fmt } from "../Fmt.ts"
  * console.log(counterLabel(counter, 3)) // repos
  * ```
  *
- * @internal
  * @category formatting
- * @since 0.0.0
  */
 export const counterLabel: {
   (count?: number): (counter: Counter.Encoded) => string
@@ -57,9 +55,7 @@ export const counterLabel: {
  * console.log(columnLabel(counter)) // repos
  * ```
  *
- * @internal
  * @category formatting
- * @since 0.0.0
  */
 export const columnLabel = (counter: Counter.Encoded): string =>
   P.isString(counter.label) ? counter.label : counter.label.other
@@ -80,9 +76,7 @@ export const columnLabel = (counter: Counter.Encoded): string =>
  * console.log(totalOf({ _tag: "Counts", layout: "inline", counters: [] })) // 0
  * ```
  *
- * @internal
  * @category folding
- * @since 0.0.0
  */
 export const totalOf = (block: BlockOf<"Counts">): number =>
   block.total === undefined
@@ -111,9 +105,7 @@ export const totalOf = (block: BlockOf<"Counts">): number =>
  * console.log(visibleCountersOf({ ...block, counters: [{ ...counter, n: 0, showZero: true }] }).length) // 1
  * ```
  *
- * @internal
  * @category filtering
- * @since 0.0.0
  */
 export const visibleCountersOf = (block: BlockOf<"Counts">): ReadonlyArray<Counter.Encoded> =>
   A.filter(block.counters, (counter) => counter.n !== 0 || counter.showZero === true)
@@ -137,9 +129,7 @@ export const visibleCountersOf = (block: BlockOf<"Counts">): ReadonlyArray<Count
  * console.log(table.columns.length) // 1
  * ```
  *
- * @internal
  * @category formatting
- * @since 0.0.0
  */
 export const countsTableOf = (block: BlockOf<"CountsTable">): BlockOf<"Table"> => {
   const keys: Array<Counter.Encoded> = []

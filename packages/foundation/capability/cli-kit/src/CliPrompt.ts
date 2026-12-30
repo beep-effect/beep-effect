@@ -21,10 +21,9 @@ import type * as Param from "effect/cli/Param"
 import * as Prompt from "effect/cli/Prompt"
 import * as TerminalCapabilities from "effect/cli/TerminalCapabilities"
 
-import { $CliKitId } from "@beep/identity/packages"
-
 import { Cancelled } from "./Cancelled.ts"
 import { CliInteractive } from "./CliInteractive.ts"
+import { $CliKitId } from "./internal/CliKitId.ts"
 import { answerWithoutPerson } from "./internal/fallbackAnswer.ts"
 
 const $I = $CliKitId.create("CliPrompt")
@@ -40,7 +39,6 @@ const $I = $CliKitId.create("CliPrompt")
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class FlagTarget extends S.Opaque<FlagTarget, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -59,14 +57,12 @@ export class FlagTarget extends S.Opaque<FlagTarget, { readonly brand: unique sy
  * console.log(S.is(FlagTarget)(plain)) // true
  * ```
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace FlagTarget {
   /**
    * The plain target input.
    *
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof FlagTarget.Encoded
 }
@@ -81,7 +77,6 @@ export declare namespace FlagTarget {
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class ArgumentTarget extends S.Opaque<ArgumentTarget, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -104,14 +99,12 @@ export class ArgumentTarget extends S.Opaque<ArgumentTarget, { readonly brand: u
  * console.log(S.is(ArgumentTarget)(plain)) // true
  * ```
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace ArgumentTarget {
   /**
    * The plain target input.
    *
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof ArgumentTarget.Encoded
 }
@@ -127,9 +120,7 @@ export declare namespace ArgumentTarget {
  * console.log(S.is(CliPromptTarget)({ argument: "file" })) // true
  * ```
  *
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export const CliPromptTarget = S.Union([FlagTarget, ArgumentTarget]).pipe(
   $I.annoteSchema("CliPromptTarget", { description: "A plain flag or argument target for a prompt fallback." })
@@ -138,7 +129,6 @@ export const CliPromptTarget = S.Union([FlagTarget, ArgumentTarget]).pipe(
 /**
  * The plain missing-parameter cases validated by {@link CliPromptTarget}.
  * @category type-level
- * @since 0.0.0
  */
 export type CliPromptTarget = typeof CliPromptTarget.Type
 /** Companion types for {@link CliPromptTarget}.
@@ -151,14 +141,12 @@ export type CliPromptTarget = typeof CliPromptTarget.Type
  * console.log(S.is(CliPromptTarget)(plain)) // true
  * ```
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace CliPromptTarget {
   /**
    * Plain missing-parameter input.
    *
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof CliPromptTarget.Encoded
 }
@@ -166,9 +154,7 @@ export declare namespace CliPromptTarget {
 /**
  * Options for {@link CliPrompt.fallback}.
  *
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export type CliPromptFallbackOptions<A> = CliPromptTarget.Encoded & {
   /** The value to use when the run is not interactive. Without it a non-interactive run fails as missing. */
@@ -188,9 +174,7 @@ export type CliPromptFallbackOptions<A> = CliPromptTarget.Encoded & {
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
- * @public
  * @category services
- * @since 0.0.0
  */
 export abstract class CliPrompt {
   /**
@@ -228,10 +212,10 @@ export abstract class CliPrompt {
    * console.log(Effect.isEffect(program)) // true
    * ```
    *
-   * @param prompt - the prompt to show
-   * @param options - the parameter it stands in for, and the non-interactive default
+   * - `prompt` — the prompt to show
+   * - `options` — the parameter it stands in for, and the non-interactive default
+   *
    * @category utilities
-   * @since 0.0.0
    */
   static readonly fallback: {
     <A>(prompt: Prompt.Prompt<A>, options: CliPromptFallbackOptions<A>): Param.FallbackPrompt<A>
@@ -283,7 +267,6 @@ export abstract class CliPrompt {
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly gateTerminal: Layer.Layer<Terminal.Terminal, never, Terminal.Terminal> = Layer.merge(
     Layer.effect(
@@ -335,11 +318,9 @@ export abstract class CliPrompt {
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly gateWizard: Layer.Layer<never> = Layer.effectContext(
     Effect.gen(function* () {
-      // The ambient config, never core's full list: a consumer's own `builtIns` (from `CliConfig.layer`) survive.
       const ambient = yield* CliConfig.CliConfig
       const unchanged = Context.make(CliConfig.CliConfig, ambient)
       if ((yield* CliInteractive) || !ambient.builtIns.includes(GlobalFlag.Wizard)) return unchanged
