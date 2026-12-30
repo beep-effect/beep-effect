@@ -26,7 +26,6 @@ import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
 import { CommandNeutralizer } from "@beep/github-commands/CommandNeutralizer"
-import { $CliKitId } from "@beep/identity/packages"
 import type { AudienceKind } from "@beep/runtime-env"
 import { Audience, CurrentRuntimeEnv, RuntimeEnv, TerminalEnv } from "@beep/runtime-env"
 import * as O from "@beep/utils/Option"
@@ -36,6 +35,7 @@ import { CliTheme } from "./CliTheme.ts"
 import { sanitize } from "./Fmt.ts"
 import type { Status } from "./Status.ts"
 import type { Style } from "./Token.ts"
+import { $CliKitId } from "./internal/CliKitId.ts"
 import { paintStyle } from "./internal/ansi.ts"
 import { Level, passes } from "./internal/diagnostics.ts"
 import { makeFileSink } from "./internal/fileSink.ts"
@@ -61,9 +61,7 @@ const CliLogOptionsExtraLoggersItem = S.declare<Logger.Logger<unknown, unknown>>
  * console.log(S.is(CliLogStatusOptions)({ level: "Warn", indent: 2 })) // true
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class CliLogStatusOptions extends S.Opaque<CliLogStatusOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -115,23 +113,18 @@ export class CliLogStatusOptions extends S.Opaque<CliLogStatusOptions, { readonl
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace CliLogStatusOptions {
   /** The plain, unbranded shape callers pass, so an object literal works.
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof CliLogStatusOptions.Encoded
 }
 
-/** The most spaces a numeric `indent` writes. */
 const MAX_INDENT = 64
 
-/** An indent as written before the glyph: spaces for a number, a string with nothing in it that is not text. */
 const indentOf = (indent: number | string | undefined): string => {
   if (indent === undefined) return ""
-  // Floored and capped: `indent: 1e12` would make `repeat` throw a RangeError inside the log call.
   if (P.isNumber(indent))
     return Number.isFinite(indent) && indent > 0 ? Str.repeat(Math.min(MAX_INDENT, Math.floor(indent)))(" ") : ""
   return Str.replace(/\r\n|\r|\n/g, "")(sanitize(indent))
@@ -147,9 +140,7 @@ const indentOf = (indent: number | string | undefined): string => {
  * console.log(S.is(CliLogOptions)({ envVar: "TOOL_LOG_LEVEL", format: "auto" })) // true
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class CliLogOptions extends S.Opaque<CliLogOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -289,12 +280,10 @@ export class CliLogOptions extends S.Opaque<CliLogOptions, { readonly brand: uni
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace CliLogOptions {
   /** The plain, unbranded shape callers pass, so an object literal works.
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof CliLogOptions.Encoded
 }
@@ -327,9 +316,7 @@ const CliLogFileEnvironment = S.Struct({
  * console.log(S.is(CliLogFile)({ envVar: "TOOL_LOG_FILE" })) // true
  * ```
  *
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export const CliLogFile = S.Union([CliLogFilePath, CliLogFileEnvironment]).pipe(
   $I.annoteSchema("CliLogFile", {
@@ -340,7 +327,6 @@ export const CliLogFile = S.Union([CliLogFilePath, CliLogFileEnvironment]).pipe(
 /**
  * The plain configuration cases validated by {@link CliLogFile}.
  * @category type-level
- * @since 0.0.0
  */
 export type CliLogFile = typeof CliLogFile.Type
 
@@ -356,9 +342,7 @@ export type CliLogFile = typeof CliLogFile.Type
  * console.log(S.is(CliLogFileOptions)({ file: undefined })) // true
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class CliLogFileOptions extends S.Opaque<CliLogFileOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -399,17 +383,14 @@ export class CliLogFileOptions extends S.Opaque<CliLogFileOptions, { readonly br
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace CliLogFileOptions {
   /** The plain, unbranded shape callers pass, so an object literal works.
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof CliLogFileOptions.Encoded
 }
 
-/** The accepted spellings of a level, lower-cased, to the level they mean. */
 const LEVELS: Readonly<Record<string, LogLevel.LogLevel>> = {
   all: "All",
   trace: "Trace",
@@ -431,7 +412,6 @@ const LEVEL_STYLES: Readonly<Record<string, Style.Encoded>> = {
   TRACE: { dim: true }
 }
 
-/** The diagnostics level: the option when given, else the env var, and the raw text when that is not a level. */
 const readLevel: {
   (
     explicit: LogLevel.LogLevel | undefined,
@@ -462,10 +442,6 @@ const readLevel: {
   })
 )
 
-/**
- * Whether a record's line is neutralized: the `neutralize` option when it is a boolean, else whether the logging
- * fiber's `CurrentRuntimeEnv`, or `fallback` where the fiber has none, says GitHub Actions.
- */
 const actionsDecision: {
   (neutralize: boolean | "auto", fallback: O.Option<RuntimeEnv>): (fiber: Fiber.Fiber<unknown, unknown>) => boolean
   (fallback: O.Option<RuntimeEnv>): (neutralize: boolean | "auto") => (fiber: Fiber.Fiber<unknown, unknown>) => boolean
@@ -546,9 +522,7 @@ const logColor = (terminal: typeof TerminalEnv.Service | undefined) => terminal?
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
- * @public
  * @category services
- * @since 0.0.0
  */
 export class CliLog {
   private constructor() {}
@@ -571,7 +545,6 @@ export class CliLog {
    * ```
    *
    * @category constants
-   * @since 0.0.0
    */
   static readonly Level: Context.Reference<LogLevel.LogLevel> = Level
 
@@ -615,9 +588,9 @@ export class CliLog {
    * console.log(Layer.isLayer(live)) // true
    * ```
    *
-   * @param options - the level, the env var, the format, the `CliLogger` options and the optional file sink
+   * - `options` — the level, the env var, the format, the `CliLogger` options and the optional file sink
+   *
    * @category layers
-   * @since 0.0.0
    */
   static layer(
     options: CliLogOptions.Encoded & { readonly format: "json"; readonly file?: undefined }
@@ -639,9 +612,9 @@ export class CliLog {
    * console.log(Layer.isLayer(live)) // true
    * ```
    *
-   * @param options - the level, the env var, the `CliLogger` options and the file sink
+   * - `options` — the level, the env var, the `CliLogger` options and the file sink
+   *
    * @category layers
-   * @since 0.0.0
    */
   static layer(
     options: CliLogFileOptions.Encoded & { readonly format: "json" }
@@ -663,9 +636,9 @@ export class CliLog {
    * console.log(Layer.isLayer(live)) // true
    * ```
    *
-   * @param options - the level, the env var and the `CliLogger` options
+   * - `options` — the level, the env var and the `CliLogger` options
+   *
    * @category layers
-   * @since 0.0.0
    */
   static layer(
     options: CliLogOptions.Encoded & { readonly format: "pretty"; readonly file?: undefined }
@@ -687,9 +660,9 @@ export class CliLog {
    * console.log(Layer.isLayer(live)) // true
    * ```
    *
-   * @param options - the level, the env var, the `CliLogger` options and the file sink
+   * - `options` — the level, the env var, the `CliLogger` options and the file sink
+   *
    * @category layers
-   * @since 0.0.0
    */
   static layer(
     options: CliLogFileOptions.Encoded & { readonly format: "pretty" }
@@ -711,9 +684,9 @@ export class CliLog {
    * console.log(Layer.isLayer(live)) // true
    * ```
    *
-   * @param options - the level, the env var, the format and the `CliLogger` options
+   * - `options` — the level, the env var, the format and the `CliLogger` options
+   *
    * @category layers
-   * @since 0.0.0
    */
   static layer(
     options?: CliLogOptions.Encoded & { readonly file?: undefined }
@@ -735,9 +708,9 @@ export class CliLog {
    * console.log(Layer.isLayer(live)) // true
    * ```
    *
-   * @param options - the level, the env var, the format, the `CliLogger` options and the file sink
+   * - `options` — the level, the env var, the format, the `CliLogger` options and the file sink
+   *
    * @category layers
-   * @since 0.0.0
    */
   static layer(
     options: CliLogFileOptions.Encoded
@@ -749,14 +722,11 @@ export class CliLog {
     const format = options.format ?? "auto"
     return Layer.unwrap(
       Effect.gen(function* () {
-        // Read only what the format needs, so a fixed format never requires the rest (the overloads say so).
         const audience = format === "auto" ? yield* Audience : undefined
         const terminal = format === "json" ? undefined : yield* TerminalEnv
         const { level, invalid } = yield* readLevel(options.level, options.envVar)
         const ambient = yield* References.MinimumLogLevel
-        // Captured here, not required: the fallback for a record whose own fiber has no CurrentRuntimeEnv.
         const captured = yield* Effect.serviceOption(CurrentRuntimeEnv)
-        // The option beats the capture: a host that names its environment means it.
         const fallback = O.orElse(O.fromUndefinedOr(options.runtimeEnv), () => captured)
         const underActionsIn = actionsDecision(options.neutralize ?? "auto", fallback)
 
@@ -765,24 +735,19 @@ export class CliLog {
           if (format !== "auto") return format === "pretty"
           const inForce = Context.getOption(record.fiber.context, Audience)
           const kind = O.isSome(inForce) ? inForce.value.kind : audience?.kind
-          // The audience alone decides, as it does at build time: stderr's terminal state is never consulted.
           return kind === "human"
         }
 
-        // Effect filters on MinimumLogLevel before any logger runs: lower it just far enough for the sink.
         const lowered = LogLevel.isLessThan(level, ambient) ? level : ambient
         const isLowered = lowered !== ambient
 
         const render = (record: Logger.Options<unknown>): string => {
           const underActions = underActionsIn(record.fiber)
-          // NDJSON: JSON.stringify escapes every control character, but the runner's legacy parser reads `##[`
-          // anywhere in a line, so under Actions it is written as a JSON escape that decodes to the same text.
           if (!isPretty(record)) {
             const json = Logger.formatJson.log(record)
             return underActions ? neutralizeJson(json) : json
           }
           const annotations = record.fiber.getRef(References.CurrentLogAnnotations)
-          // The program's text is sanitised before anything is painted, and the line is neutralized last.
           const component = annotations.component === undefined ? "" : ` [${sanitize(String(annotations.component))}]`
           const message = sanitize(
             A.isArray(record.message) ? pipe(record.message, A.map(String), A.join(" ")) : String(record.message)
@@ -795,12 +760,10 @@ export class CliLog {
         }
 
         const sink = Logger.make<unknown, void>((record) => {
-          // While core's --log-level flag is in force the sink follows it: an explicit request for that level.
           if (!passes(record, lowered)) return
           record.fiber.getRef(Console.Console).error(render(record))
         })
 
-        // Every ordinary logger keeps filtering at the minimum it had, however far MinimumLogLevel was lowered.
         const floor = (inner: Logger.Logger<unknown, unknown>): Logger.Logger<unknown, unknown> =>
           isLowered
             ? Logger.make<unknown, unknown>((record) => {
@@ -809,11 +772,9 @@ export class CliLog {
                 if (LogLevel.isGreaterThanOrEqualTo(record.logLevel, threshold)) inner.log(record)
               })
             : inner
-        // The same decision as the sink's, so the plain line and the diagnostics line are neutralized alike.
         const cliLogger = floor(makeCliLogger(options.logger, underActionsIn))
         const extras = A.map(options.extraLoggers ?? [], floor)
 
-        // An invalid level warns through the CliLogger only, never through the sink.
         if (invalid !== undefined) {
           yield* Effect.scopedWith((scope) =>
             Effect.flatMap(Layer.buildWithScope(Logger.layer([cliLogger]), scope), (context) =>
@@ -888,12 +849,12 @@ export class CliLog {
    * console.log(Effect.isEffect(program)) // true
    * ```
    *
-   * @param vocab - the vocabulary the status belongs to
-   * @param name - the status
-   * @param text - the text after the glyph, sanitised
-   * @param options - the level to log at, and the indent before the glyph
+   * - `vocab` — the vocabulary the status belongs to
+   * - `name` — the status
+   * - `text` — the text after the glyph, sanitised
+   * - `options` — the level to log at, and the indent before the glyph
+   *
    * @category utilities
-   * @since 0.0.0
    */
   static readonly status: {
     <N extends string>(
@@ -947,9 +908,9 @@ export class CliLog {
    * console.log(Effect.isEffect(program)) // true
    * ```
    *
-   * @param name - the component
+   * - `name` — the component
+   *
    * @category utilities
-   * @since 0.0.0
    */
   static readonly component =
     (name: string) =>
@@ -976,7 +937,6 @@ const buildTimeAudience: {
   ): Effect.Effect<AudienceKind> => {
     const { given, conflict } = scanAudience(argv ?? [])
     const [flagged] = given
-    // A conflict is core's usage error later; until then the environment decides, as it does at runtime.
     if (!conflict && flagged !== undefined) return Effect.succeed(flagged)
     return Effect.map(Audience, (audience) => audience.kind).pipe(
       provideBuilt(
@@ -989,7 +949,6 @@ const buildTimeAudience: {
   }
 )
 
-/** What the build-time loggers decide from, read once: the format and the runtime environment to neutralize by. */
 const buildTimeDecision: {
   (
     options: CliLogOptions.Encoded | CliLogFileOptions.Encoded,
@@ -1006,8 +965,6 @@ const buildTimeDecision: {
     options: CliLogOptions.Encoded | CliLogFileOptions.Encoded,
     audienceEnvVar: string | undefined
   ): Effect.fn.Return<{ readonly ndjson: boolean; readonly runtimeEnv: RuntimeEnv }> {
-    // No CurrentRuntimeEnv exists while the platform builds: detect it here, from the environment alone, so the
-    // build-time lines are neutralized under GitHub Actions as the program's are; `runtimeEnv` wins when given.
     const detected: RuntimeEnv = yield* Effect.scopedWith((scope) =>
       Effect.flatMap(Layer.buildWithScope(CurrentRuntimeEnv.layer, scope), (context) =>
         Effect.provideContext(CurrentRuntimeEnv, context)
@@ -1058,16 +1015,14 @@ const makeBuildLogLayer = (
  * **Example** (Construct the build-time logger)
  *
  * ```ts
- * import { platformLogLayer } from "@beep/cli-kit/CliLog"
+ * import { platformLogLayer } from "@/CliLog"
  * import * as Layer from "effect/Layer"
  *
  * const live = platformLogLayer({ format: "json", level: "Debug" })
  * console.log(Layer.isLayer(live)) // true
  * ```
  *
- * @internal
  * @category layers
- * @since 0.0.0
  */
 export const platformLogLayer: BuildLogLayer = makeBuildLogLayer(
   Effect.fnUntraced(function* (options, audienceEnvVar) {
@@ -1108,23 +1063,19 @@ export const platformLogLayer: BuildLogLayer = makeBuildLogLayer(
  * **Example** (Construct the build-time logger)
  *
  * ```ts
- * import { envBuildLogLayer } from "@beep/cli-kit/CliLog"
+ * import { envBuildLogLayer } from "@/CliLog"
  * import * as Layer from "effect/Layer"
  *
  * const live = envBuildLogLayer({ format: "json", level: "Debug" })
  * console.log(Layer.isLayer(live)) // true
  * ```
  *
- * @internal
  * @category layers
- * @since 0.0.0
  */
 export const envBuildLogLayer: BuildLogLayer = makeBuildLogLayer(
   Effect.fnUntraced(function* (options, audienceEnvVar) {
     const { ndjson, runtimeEnv } = yield* buildTimeDecision(options, audienceEnvVar)
     const underActions = actionsDecision(options.neutralize ?? "auto", O.some(runtimeEnv))
-    // A configuration warning is never program output: whatever `stderrFrom` the program's logger raises, every
-    // line the environment build writes goes to stderr.
     if (!ndjson) return Logger.layer([makeCliLogger({ ...options.logger, stderrFrom: "All" }, underActions)])
     return Logger.layer([
       Logger.make<unknown, void>((record) => {

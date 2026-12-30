@@ -6,6 +6,8 @@ import { Render } from "@beep/cli-kit/Render"
 import { Status } from "@beep/cli-kit/Status"
 import { renderMarkdown } from "@beep/cli-kit/internal/renderMarkdown"
 
+import { scriptProtocol } from "../helpers/hostileDoc.ts"
+
 const ctx = Render.contextOf({ audience: "agent" })
 describe("renderMarkdown boundary branches", () => {
   it.effect("keeps empty fenced bodies, callouts and empty list items", () =>
@@ -68,7 +70,7 @@ describe("renderMarkdown boundary branches", () => {
         )
       }
       assert.strictEqual(
-        renderMarkdown([Doc.paragraph(Doc.link({ file: "x.ts" }, "file"))], { ...ctx, linkBase: "javascript:" }),
+        renderMarkdown([Doc.paragraph(Doc.link({ file: "x.ts" }, "file"))], { ...ctx, linkBase: scriptProtocol }),
         "file (`x.ts`)"
       )
       assert.strictEqual(

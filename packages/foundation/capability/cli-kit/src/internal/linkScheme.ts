@@ -5,7 +5,6 @@ import * as Str from "effect/String"
 
 import { sanitize } from "../Fmt.ts"
 
-/** The URL schemes a link may have, besides a relative URL. */
 const ALLOWED = HashSet.make("http", "https", "mailto", "file", "vscode", "vscode-insiders")
 
 /**
@@ -27,9 +26,7 @@ const ALLOWED = HashSet.make("http", "https", "mailto", "file", "vscode", "vscod
  * console.log(isAllowedLinkUrl("javascript:alert(1)")) // false
  * ```
  *
- * @internal
  * @category predicates
- * @since 0.0.0
  */
 export const isAllowedLinkUrl = (url: string): boolean => {
   const scheme = /^([a-z][a-z0-9+.-]*):/.exec(pipe(sanitize(url), Str.replace(/\s/g, ""), Str.toLowerCase))

@@ -7,8 +7,9 @@ import * as O from "effect/Option"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { CliLinks, ambientLinksLayer } from "@beep/cli-kit/CliLinks"
+import { CliLinks } from "@beep/cli-kit/CliLinks"
 import { Fmt } from "@beep/cli-kit/Fmt"
+import { ambientLinksLayer } from "@beep/cli-kit/internal/CliLinks"
 import { CurrentRuntimeEnv } from "@beep/runtime-env"
 import { fcRuns } from "@beep/test-runner/FastCheckRuns"
 

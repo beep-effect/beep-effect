@@ -10,9 +10,9 @@
  * `I`, `G`, `.`, `/`, and the space. The opentype.js parser is loaded with a
  * dynamic import and read through the local {@link OpenTypeFontLike} shim,
  * so the package program never loads `@types/opentype.js`, which references
- * the DOM library.
+ * the DOM library. Ink bounds use curve extrema. The cap height comes from
+ * OS/2 `sCapHeight` or the ink top of `F` when the table lacks a height.
  *
- * @internal
  * @packageDocumentation
  * @since 0.0.0
  */
@@ -22,20 +22,14 @@ import { pipe } from "effect/Function"
 import * as Result from "effect/Result"
 import * as S from "effect/Schema"
 
-import { $TechnicalDrawingId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 import { A, O, P, R, Str } from "@beep/utils"
 
 import { DrawingError } from "../TechnicalDrawing.errors.ts"
+import { $TechnicalDrawingId } from "./TechnicalDrawingId.ts"
 
 const $I = $TechnicalDrawingId.create("internal/LabelOutline")
 
-/**
- * One outline command in font units: move, line, quadratic, or close.
- *
- * @internal
- * @since 0.0.0
- */
 const GlyphCommand = S.Union([
   S.Tuple([S.Literal("M"), S.Finite, S.Finite]),
   S.Tuple([S.Literal("L"), S.Finite, S.Finite]),
@@ -47,36 +41,16 @@ const GlyphCommand = S.Union([
   })
 )
 
-/**
- * Type for {@link GlyphCommand}.
- *
- * @internal
- * @since 0.0.0
- */
 type GlyphCommand = typeof GlyphCommand.Type
 
-/**
- * @internal
- * @since 0.0.0
- */
-export const InkBox = S.Tuple([S.Finite, S.Finite, S.Finite, S.Finite]).pipe(
+const InkBox = S.Tuple([S.Finite, S.Finite, S.Finite, S.Finite]).pipe(
   $I.annoteSchema("InkBox", {
     description: "Ink box [xMin, yMin, xMax, yMax] of a glyph or glyph run in font units, y up."
   })
 )
 
-/**
- * @internal
- * @since 0.0.0
- */
 export type InkBox = typeof InkBox.Type
 
-/**
- * One glyph: advance width, ink box (all zero for a blank glyph), and outline.
- *
- * @internal
- * @since 0.0.0
- */
 const LabelGlyph = S.Struct({
   advance: S.Finite.annotateKey({ description: "Advance width in font units." }),
   commands: S.Array(GlyphCommand).annotateKey({ description: "Outline commands; empty for a blank glyph." }),
@@ -87,19 +61,10 @@ const LabelGlyph = S.Struct({
   })
 )
 
-/**
- * Type for {@link LabelGlyph}.
- *
- * @internal
- * @since 0.0.0
- */
 type LabelGlyph = typeof LabelGlyph.Type
 
 /**
  * A label face: em size, cap height, and the label alphabet's glyphs.
- *
- * @internal
- * @since 0.0.0
  */
 export class LabelFace extends S.Opaque<LabelFace, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -113,20 +78,8 @@ export class LabelFace extends S.Opaque<LabelFace, { readonly brand: unique symb
   )
 ) {}
 
-/**
- * Characters a sheet label can contain.
- *
- * @internal
- * @since 0.0.0
- */
 const LABEL_ALPHABET = "0123456789FIG./ "
 
-/**
- * The slice of an opentype.js font this module reads.
- *
- * @internal
- * @since 0.0.0
- */
 interface OpenTypeFontLike {
   readonly charToGlyph: (char: string) => {
     readonly index: number
@@ -145,12 +98,6 @@ interface OpenTypeFontLike {
   readonly unitsPerEm: number
 }
 
-/**
- * Whether a parsed value has the {@link OpenTypeFontLike} surface.
- *
- * @internal
- * @since 0.0.0
- */
 const isOpenTypeFontLike = (value: unknown): value is OpenTypeFontLike =>
   P.hasProperty(value, "unitsPerEm") &&
   P.isNumber(value.unitsPerEm) &&
@@ -201,12 +148,6 @@ type Extremes = {
   readonly at: readonly [number, number]
 }
 
-/**
- * Exact ink box of outline commands: curve extrema, never control points.
- *
- * @internal
- * @since 0.0.0
- */
 const inkOf = (commands: ReadonlyArray<GlyphCommand>): InkBox => {
   const { xs, ys } = A.reduce(commands, { xs: [], ys: [], at: [0, 0] } as Extremes, (acc, command): Extremes =>
     command[0] === "Q"
@@ -238,17 +179,6 @@ const glyphOf = (font: OpenTypeFontLike, char: string): Result.Result<LabelGlyph
       : Result.fail(`the outline of "${char}" is not TrueType (only M, L, Q, Z commands are supported)`)
 }
 
-/**
- * Outline the label alphabet of a parsed font.
- *
- * **Details**
- *
- * The cap height is the font's OS/2 `sCapHeight`, or the ink top of `F` when
- * the table has none.
- *
- * @internal
- * @since 0.0.0
- */
 const faceFromFont = (font: OpenTypeFontLike): Result.Result<typeof LabelFace.Encoded, string> =>
   pipe(
     Result.all(
@@ -268,9 +198,6 @@ const faceFromFont = (font: OpenTypeFontLike): Result.Result<typeof LabelFace.En
 /**
  * Vertical ink span `[yMin, yMax]` of the whole label alphabet in font units:
  * the height every label of the face fits in, whatever its digits.
- *
- * @internal
- * @since 0.0.0
  */
 export const alphabetSpan = (face: LabelFace): readonly [number, number] => {
   const inked = A.filter(R.values(face.glyphs), (g) => A.isReadonlyArrayNonEmpty(g.commands))
@@ -321,9 +248,6 @@ const parseFont = Effect.fnUntraced(function* (fontFile: string, bytes: Uint8Arr
 /**
  * Family and subfamily (style) names of a font file, from its `name` table
  * (name IDs 1 and 2), English entry first.
- *
- * @internal
- * @since 0.0.0
  */
 export const fontNamesOf = Effect.fnUntraced(function* (fontFile: string, bytes: Uint8Array) {
   const font = yield* parseFont(fontFile, bytes)
@@ -346,9 +270,6 @@ export const fontNamesOf = Effect.fnUntraced(function* (fontFile: string, bytes:
 
 /**
  * Outline the label alphabet of an operator-supplied TrueType file.
- *
- * @internal
- * @since 0.0.0
  */
 export const outlineFontFile = Effect.fnUntraced(function* (fontFile: string, bytes: Uint8Array) {
   const failed = fontFailure(fontFile)

@@ -9,7 +9,7 @@ import * as Str from "effect/String"
 
 import type { Inline, RenderContext } from "@beep/cli-kit"
 import { Doc, Glyphs, Status } from "@beep/cli-kit"
-import { sanitize } from "@beep/cli-kit/Fmt"
+import { sanitize } from "@beep/cli-kit/internal/Fmt"
 import { displayWidth, graphemes, stripAnsi } from "@beep/cli-kit/internal/displayWidth"
 import type { Span } from "@beep/cli-kit/internal/layout"
 import { flatten, paintSpans, truncateSpans, widthOf, wrapSpans } from "@beep/cli-kit/internal/layout"

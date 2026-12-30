@@ -8,7 +8,7 @@
 import * as Runtime from "effect/Runtime"
 import * as S from "effect/Schema"
 
-import { $CliKitId } from "@beep/identity/packages"
+import { $CliKitId } from "./internal/CliKitId.ts"
 
 const $I = $CliKitId.create("Cancelled")
 
@@ -30,9 +30,7 @@ const $I = $CliKitId.create("Cancelled")
  * console.log(Cancelled.make({ reason: "escape" }).message); // cancelled; nothing written
  * ```
  *
- * @public
  * @category errors
- * @since 0.0.0
  */
 export class Cancelled extends S.TaggedError<Cancelled, { readonly brand: unique symbol }>($I`Cancelled`)(
   "Cancelled",
@@ -65,15 +63,12 @@ export class Cancelled extends S.TaggedError<Cancelled, { readonly brand: unique
    * ```
    *
    * @category getters
-   * @since 0.0.0
    */
   override get message(): string {
     return "cancelled; nothing written"
   }
 
-  override set message(_value: string) {
-    // Ignored by design: see the getter.
-  }
+  override set message(_value: string) {}
 
   /**
    * The process exit code: `130`.
@@ -93,7 +88,6 @@ export class Cancelled extends S.TaggedError<Cancelled, { readonly brand: unique
    * ```
    *
    * @category getters
-   * @since 0.0.0
    */
   override get [Runtime.errorExitCode](): number {
     return 130

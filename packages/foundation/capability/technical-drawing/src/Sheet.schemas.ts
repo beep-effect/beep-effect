@@ -8,13 +8,13 @@
 import * as Effect from "effect/Effect"
 import * as S from "effect/Schema"
 
-import { $TechnicalDrawingId } from "@beep/identity/packages"
 import { Fn, LiteralKit, SchemaUtils } from "@beep/schema"
 import { O, Str } from "@beep/utils"
 
 import { HatchAxis, ShadingStyle } from "./Geometry.schemas.ts"
 import { SANS_FACE, SERIF_FACE } from "./internal/LabelGlyphs.ts"
 import { LabelFace } from "./internal/LabelOutline.ts"
+import { $TechnicalDrawingId } from "./internal/TechnicalDrawingId.ts"
 
 const $I = $TechnicalDrawingId.create("Sheet.schemas")
 
@@ -32,7 +32,6 @@ const SheetFormatBase = LiteralKit(["letter", "a4"])
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const SheetFormat = SheetFormatBase.pipe(
   $I.annoteSchema("SheetFormat", {
@@ -52,7 +51,6 @@ export const SheetFormat = SheetFormatBase.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type SheetFormat = typeof SheetFormat.Type
 
@@ -79,7 +77,6 @@ const PositiveFinite = S.Finite.check(
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const PT_PER_CM = 72 / 2.54
 
@@ -95,7 +92,6 @@ export const PT_PER_CM = 72 / 2.54
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const PT_PER_MM = PT_PER_CM / 10
 
@@ -109,7 +105,6 @@ export const PT_PER_MM = PT_PER_CM / 10
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PagePoints extends S.Opaque<PagePoints, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -140,7 +135,6 @@ const PageSizePt = Fn({ input: SheetFormat, output: PagePoints }).pipe(
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const pageSizePt: (format: SheetFormat) => PagePoints = PageSizePt.implementSync((format) =>
   SheetFormat.match(format, {
@@ -161,7 +155,6 @@ export const pageSizePt: (format: SheetFormat) => PagePoints = PageSizePt.implem
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const MARGINS_CM = { top: 2.5, left: 2.5, right: 1.5, bottom: 1.0 } as const
 
@@ -177,7 +170,6 @@ export const MARGINS_CM = { top: 2.5, left: 2.5, right: 1.5, bottom: 1.0 } as co
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const MIN_LETTER_HEIGHT_CM = 0.32
 
@@ -206,7 +198,6 @@ const MarginStandardBase = LiteralKit(["cfr-cm", "cfr-strict"])
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const MarginStandard = MarginStandardBase.pipe(
   $I.annoteSchema("MarginStandard", {
@@ -227,7 +218,6 @@ export const MarginStandard = MarginStandardBase.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type MarginStandard = typeof MarginStandard.Type
 
@@ -241,7 +231,6 @@ export type MarginStandard = typeof MarginStandard.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class SheetMargins extends S.Opaque<SheetMargins, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -280,7 +269,6 @@ const MarginsCm = Fn({ input: MarginStandard, output: SheetMargins }).pipe(
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const marginsCm: (standard: MarginStandard) => SheetMargins = MarginsCm.implementSync((standard) =>
   MarginStandard.match(standard, {
@@ -317,7 +305,6 @@ const LabelTypefaceBase = LiteralKit(["stroke", "sans", "serif"])
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const LabelTypeface = LabelTypefaceBase.pipe(
   $I.annoteSchema("LabelTypeface", {
@@ -338,7 +325,6 @@ export const LabelTypeface = LabelTypefaceBase.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type LabelTypeface = typeof LabelTypeface.Type
 
@@ -374,7 +360,6 @@ const LabelCapHeightCm = Fn({
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const labelCapHeightCm: (style: typeof LabelCapHeightCm.inputSchema.Type) => number =
   LabelCapHeightCm.implementSync((style) => (style.sizePt * capPerEm(style.typeface)) / PT_PER_CM)
@@ -401,7 +386,6 @@ const LabelRenderBase = LiteralKit(["outline", "text"])
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const LabelRender = LabelRenderBase.pipe(
   $I.annoteSchema("LabelRender", {
@@ -421,7 +405,6 @@ export const LabelRender = LabelRenderBase.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type LabelRender = typeof LabelRender.Type
 
@@ -468,7 +451,6 @@ const AbsoluteFontFile = S.NonEmptyString.check(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class LabelStyle extends S.Opaque<LabelStyle, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -564,7 +546,6 @@ export class LabelStyle extends S.Opaque<LabelStyle, { readonly brand: unique sy
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const labelFontFamily = (style: LabelStyle): string =>
   O.getOrElse(style.fontFamily, () =>
@@ -591,7 +572,6 @@ export const labelFontFamily = (style: LabelStyle): string =>
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class SheetLabelFaces extends S.Opaque<SheetLabelFaces, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -623,7 +603,6 @@ export class SheetLabelFaces extends S.Opaque<SheetLabelFaces, { readonly brand:
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class LabelFontAlias extends S.Opaque<LabelFontAlias, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -659,7 +638,6 @@ export class LabelFontAlias extends S.Opaque<LabelFontAlias, { readonly brand: u
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class SheetFonts extends S.Opaque<SheetFonts, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -691,7 +669,6 @@ export class SheetFonts extends S.Opaque<SheetFonts, { readonly brand: unique sy
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class SheetOptions extends S.Opaque<SheetOptions, { readonly brand: unique symbol }>()(
   S.Struct({
