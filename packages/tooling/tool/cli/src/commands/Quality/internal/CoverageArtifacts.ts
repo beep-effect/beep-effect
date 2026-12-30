@@ -685,23 +685,29 @@ const verifyModelAssertions = Effect.fn("CoverageArtifacts.verifyModelAssertions
   checks: ReadonlyArray<{ readonly title: string; readonly decodeSearch?: (value: unknown) => O.Option<unknown> }>,
   assertions: NonNullable<(typeof UnitResults.Type)["testResults"][number]["assertionResults"]>
 ) {
-  const verified: Array<CoverageUnsealedRun["modelResults"][number]> = []
-  for (const { title, decodeSearch } of checks) {
-    const matches = A.filter(assertions, (assertion) => assertion.title === title)
-    if (!P.isTupleOf(matches, 1) || matches[0].status !== "passed") {
-      return yield* configurationError(`Expected one passing model check in ${file}: ${title}`)
-    }
-    const modelSearch = matches[0].meta?.modelSearch
-    if (decodeSearch === undefined) {
-      verified.push({ file, title, status: "passed" })
-      continue
-    }
-    if (modelSearch === undefined || O.isNone(decodeSearch(modelSearch))) {
-      return yield* configurationError(`Missing or unexpected search bounds or counts in ${file}: ${title}`)
-    }
-    verified.push({ file, title, status: "passed", meta: { modelSearch } })
-  }
-  return verified
+  return yield* Effect.forEach(
+    checks,
+    Effect.fnUntraced(function* ({ title, decodeSearch }) {
+      const matches = A.filter(assertions, (assertion) => assertion.title === title)
+      if (!P.isTupleOf(matches, 1) || matches[0].status !== "passed") {
+        return yield* configurationError(`Expected one passing model check in ${file}: ${title}`)
+      }
+      const modelSearch = matches[0].meta?.modelSearch
+      if (decodeSearch === undefined) {
+        return { file, title, status: "passed" } satisfies CoverageUnsealedRun["modelResults"][number]
+      }
+      if (modelSearch === undefined || O.isNone(decodeSearch(modelSearch))) {
+        return yield* configurationError(`Missing or unexpected search bounds or counts in ${file}: ${title}`)
+      }
+      return {
+        file,
+        title,
+        status: "passed",
+        meta: { modelSearch }
+      } satisfies CoverageUnsealedRun["modelResults"][number]
+    }),
+    { concurrency: 1 }
+  )
 })
 
 const verifyRecordedResults = Effect.fn("CoverageArtifacts.verifyRecordedResults")(function* (
