@@ -19,8 +19,8 @@ import * as Flag from "effect/cli/Flag"
 
 import { Git } from "@beep/git/Git"
 import { TermSnapshot } from "@beep/identity/Term"
-import { $RepoCliId } from "@beep/identity/packages"
 
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import {
   BaseSnapshot,
   DEFAULT_BASE_REF,

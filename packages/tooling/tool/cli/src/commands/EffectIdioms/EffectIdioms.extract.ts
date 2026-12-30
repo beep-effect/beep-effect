@@ -27,8 +27,7 @@ import * as S from "effect/Schema"
 import type { SemVer } from "effect/SemVer"
 import * as Str from "effect/String"
 
-import { $RepoCliId } from "@beep/identity/packages"
-
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import { RuntimePackageExports } from "../IdiomIndex/IdiomIndex.model.ts"
 import { readPackageManifest } from "../IdiomIndex/IdiomIndex.ts"
 import { jsDocSummary } from "../SchemaIdioms/SchemaIdioms.extract.ts"

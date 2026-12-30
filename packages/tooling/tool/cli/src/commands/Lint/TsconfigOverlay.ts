@@ -41,13 +41,13 @@ import * as Path from "effect/Path"
 import * as S from "effect/Schema"
 import * as Command from "effect/cli/Command"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import { renderTruncatedLines } from "@beep/repo-cli-kit/artifacts/index"
 import { CliReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError"
 import { decodeJsoncText } from "@beep/repo-cli-kit/schema/TextCodec"
 import { LiteralKit, normalizePath } from "@beep/schema"
 import { A, O, R, Str, pipe } from "@beep/utils"
 
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import { expandWorkspaceFiles, pathExists, testFixtureSegment } from "../../internal/quality/TestTypecheckCoverage.ts"
 import { TsconfigOverlayReadError } from "./Lint.errors.ts"
 

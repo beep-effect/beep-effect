@@ -25,7 +25,7 @@ import * as Str from "effect/String"
 import * as ChildProcess from "effect/process/ChildProcess"
 import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
 
-import { $RepoCliId } from "@beep/identity/packages"
+import { $RepoCliId } from "../../../internal/RepoCliId.ts"
 
 const $I = $RepoCliId.create("commands/Pr/internal/SquashCommitlint")
 

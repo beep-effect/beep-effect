@@ -13,8 +13,9 @@ import * as R from "effect/Record"
 import * as ChildProcess from "effect/process/ChildProcess"
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import { DomainError } from "@beep/repo-utils"
+
+import { $RepoCliId } from "../../../internal/RepoCliId.ts"
 
 const $I = $RepoCliId.create("commands/Vendor/internal/VendorRuns.service")
 
