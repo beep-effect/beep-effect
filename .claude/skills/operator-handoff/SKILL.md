@@ -80,7 +80,8 @@ successor's claim appears.
 
 1. Record each watched PR, its owner, head SHA and pending
    condition in the handoff. Include detached non-merge job IDs and each
-   one-time wake’s task ID and deadline.
+   one-time wake’s task ID and deadline. Stop every merge that still waits in
+   the background and list its PR and head: it never reads who holds the role.
 2. Update `HANDOFF.md` by hand in
    [the template's format](../orchestrate/HANDOFF.template.md). Record holder,
    rulings, `bun run beep pr list` output, register, journal pointer,

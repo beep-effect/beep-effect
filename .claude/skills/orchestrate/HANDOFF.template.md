@@ -64,8 +64,8 @@ a YubiKey-gated `sudo`, a sign-in. Agents decide everything else.
 
 The successor watches every open PR with `watch_pull_request` and merges each
 ready one with `bun run beep pr merge <pr> --wait --head <sha>`. List the merges
-still waiting in the background, since they end with the session that started
-them. Record one-time wake deadlines and task IDs, detached non-merge
+you stopped for the hand-off, with PR and head, for the successor to start again.
+None may still wait when the role moves. Record one-time wake deadlines and task IDs, detached non-merge
 job IDs and worker launch arguments (pins and `clientRequestId`).
 Keep private paths and IDs out of git.
 
