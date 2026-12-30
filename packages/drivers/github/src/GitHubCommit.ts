@@ -32,9 +32,7 @@ const $I = $GithubId.create("GitHubCommit")
  * console.log(S.is(FileStatus)("renamed")); // true
  * ```
  *
- * @public
  * @category schemas
- * @since 0.0.0
  */
 export const FileStatus = LiteralKit([
   "added",
@@ -47,9 +45,7 @@ export const FileStatus = LiteralKit([
 ]).pipe($I.annoteSchema("FileStatus", { description: "How a file changed in a commit or a comparison." }))
 
 /**
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export type FileStatus = typeof FileStatus.Type
 
@@ -69,9 +65,7 @@ export type FileStatus = typeof FileStatus.Type
  * console.log(file.previousPath); // src/old.ts
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class CommitFile extends S.Opaque<CommitFile, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -112,7 +106,6 @@ export class CommitFile extends S.Opaque<CommitFile, { readonly brand: unique sy
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class RawFile extends S.Opaque<RawFile, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -137,14 +130,12 @@ export class RawFile extends S.Opaque<RawFile, { readonly brand: unique symbol }
 
 /**
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace RawFile {
   /**
    * The plain diff-entry shape accepted by {@link fileOf}, so a caller can pass a REST payload.
    *
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof RawFile.Encoded
 }
@@ -169,7 +160,6 @@ export declare namespace RawFile {
  * ```
  *
  * @category mapping
- * @since 0.0.0
  */
 export const fileOf: {
   (raw: RawFile.Encoded, operation: string): Effect.Effect<CommitFile, GitHubError>

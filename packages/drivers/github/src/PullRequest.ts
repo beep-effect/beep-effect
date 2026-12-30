@@ -47,18 +47,14 @@ const $I = $GithubId.create("PullRequest")
  * console.log(S.is(MergeMethod)("squash")) // true
  * ```
  *
- * @public
  * @category schemas
- * @since 0.0.0
  */
 export const MergeMethod = LiteralKit(["merge", "squash", "rebase"]).pipe(
   $I.annoteSchema("MergeMethod", { description: "How a pull request is merged." })
 )
 
 /**
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export type MergeMethod = typeof MergeMethod.Type
 
@@ -84,9 +80,7 @@ export type MergeMethod = typeof MergeMethod.Type
  * console.log(O.isNone(pullRequest.mergedAt)) // true
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class PullRequestInfo extends S.Opaque<PullRequestInfo, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -176,9 +170,7 @@ export class PullRequestInfo extends S.Opaque<PullRequestInfo, { readonly brand:
  * console.log(S.is(UpsertedPullRequest)(result)) // true
  * ```
  *
- * @public
  * @category schemas
- * @since 0.0.0
  */
 export class UpsertedPullRequest extends S.Opaque<UpsertedPullRequest, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -236,9 +228,7 @@ const GRAPHQL_MERGE_METHOD = { merge: "MERGE", squash: "SQUASH", rebase: "REBASE
  * console.log(S.is(MergeQueueEntryState)("AWAITING_CHECKS")) // true
  * ```
  *
- * @public
  * @category schemas
- * @since 0.0.0
  */
 export const MergeQueueEntryState = LiteralKit([
   "AWAITING_CHECKS",
@@ -249,9 +239,7 @@ export const MergeQueueEntryState = LiteralKit([
 ]).pipe($I.annoteSchema("MergeQueueEntryState", { description: "Where a pull request stands in a merge queue." }))
 
 /**
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export type MergeQueueEntryState = typeof MergeQueueEntryState.Type
 
@@ -278,9 +266,7 @@ export type MergeQueueEntryState = typeof MergeQueueEntryState.Type
  * console.log(entry.state) // QUEUED
  * ```
  *
- * @public
  * @category models
- * @since 0.0.0
  */
 export class MergeQueueEntry extends S.Opaque<MergeQueueEntry, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -399,9 +385,7 @@ const entryOf = (pullRequestNumber: number, wire: typeof WireQueueEntry.Type): M
  * Read, list, create, update, merge and label pull requests, and control
  * auto-merge.
  *
- * @public
  * @category services
- * @since 0.0.0
  */
 export interface PullRequestShape {
   /**
@@ -421,7 +405,6 @@ export interface PullRequestShape {
    * ```
    *
    * @category commands
-   * @since 0.0.0
    */
   readonly addLabels: {
     (number: number, labels: ReadonlyArray<string>): Effect.Effect<void, GitHubError, Repo>
@@ -444,7 +427,6 @@ export interface PullRequestShape {
    * ```
    *
    * @category commands
-   * @since 0.0.0
    */
   readonly create: (input: {
     readonly title: string
@@ -491,7 +473,6 @@ export interface PullRequestShape {
    * ```
    *
    * @category commands
-   * @since 0.0.0
    */
   readonly dequeuePullRequest: (
     entry: MergeQueueEntry
@@ -537,7 +518,6 @@ export interface PullRequestShape {
    * ```
    *
    * @category commands
-   * @since 0.0.0
    */
   readonly enqueuePullRequest: (
     pullRequest: PullRequestInfo,
@@ -563,7 +543,6 @@ export interface PullRequestShape {
    * ```
    *
    * @category queries
-   * @since 0.0.0
    */
   readonly get: (number: number) => Effect.Effect<PullRequestInfo, GitHubError, Repo>
   /**
@@ -598,7 +577,6 @@ export interface PullRequestShape {
    * ```
    *
    * @category queries
-   * @since 0.0.0
    */
   readonly list: (options?: {
     readonly head?: string | undefined
@@ -627,7 +605,6 @@ export interface PullRequestShape {
    * ```
    *
    * @category queries
-   * @since 0.0.0
    */
   readonly listAssociatedWithCommit: {
     (
@@ -662,7 +639,6 @@ export interface PullRequestShape {
    * ```
    *
    * @category queries
-   * @since 0.0.0
    */
   readonly listFiles: {
     (
@@ -690,7 +666,6 @@ export interface PullRequestShape {
    * ```
    *
    * @category commands
-   * @since 0.0.0
    */
   readonly merge: {
     (
@@ -731,7 +706,6 @@ export interface PullRequestShape {
    * ```
    *
    * @category queries
-   * @since 0.0.0
    */
   readonly mergeQueueEntry: (number: number) => Effect.Effect<O.Option<MergeQueueEntry>, GitHubGraphQLError, Repo>
   /**
@@ -751,7 +725,6 @@ export interface PullRequestShape {
    * ```
    *
    * @category commands
-   * @since 0.0.0
    */
   readonly requestReviewers: {
     (
@@ -797,7 +770,6 @@ export interface PullRequestShape {
    * ```
    *
    * @category commands
-   * @since 0.0.0
    */
   readonly setAutoMerge: {
     (pullRequest: PullRequestInfo, method: MergeMethod | "off"): Effect.Effect<void, GitHubGraphQLError, Repo>
@@ -820,7 +792,6 @@ export interface PullRequestShape {
    * ```
    *
    * @category commands
-   * @since 0.0.0
    */
   readonly update: {
     (
@@ -861,7 +832,6 @@ export interface PullRequestShape {
    * ```
    *
    * @category commands
-   * @since 0.0.0
    */
   readonly upsert: (input: {
     readonly title: string
@@ -900,9 +870,7 @@ export interface PullRequestShape {
  * console.log(Effect.isEffect(openOrUpdate)) // true
  * ```
  *
- * @public
  * @category services
- * @since 0.0.0
  */
 export class PullRequest extends Context.Service<PullRequest, PullRequestShape>()($I`PullRequest`) {
   /**
@@ -918,7 +886,6 @@ export class PullRequest extends Context.Service<PullRequest, PullRequestShape>(
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layer: Layer.Layer<PullRequest, never, GitHubClient> = Layer.effect(
     this,
@@ -945,7 +912,6 @@ export class PullRequest extends Context.Service<PullRequest, PullRequestShape>(
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly makeTest = (overrides: Partial<PullRequestShape> = {}): PullRequestShape => ({
     ...unstubbedShape(),
@@ -976,7 +942,6 @@ export class PullRequest extends Context.Service<PullRequest, PullRequestShape>(
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layerTest = (overrides: Partial<PullRequestShape> = {}): Layer.Layer<PullRequest> =>
     Layer.succeed(PullRequest, PullRequest.makeTest(overrides))
