@@ -29,12 +29,9 @@ const $I = $LawPracticeUseCasesId.create("ReviewQueue/ReviewQueue.ports")
  *
  * **Gotchas**
  *
- * The queue reads the log, checks the lock, then appends, and it serializes
- * those steps for its own writes within one process. Writers in separate
- * processes sharing one durable store can still both pass the lock check or
- * both compute the same revision, so only cross-process writers need
- * adapter-level serialization. Append-only rows mean such a race never loses
- * a verdict, only duplicates a revision number.
+ * Each queue serializes its own writes. Stores shared by independent queues
+ * must implement `appendIfCurrent` to reject decisions based on a stale log.
+ * A caller receiving a conflict must read again before deciding what to do.
  *
  * **Example** (Name a store method)
  *
@@ -51,6 +48,11 @@ const $I = $LawPracticeUseCasesId.create("ReviewQueue/ReviewQueue.ports")
 export interface VerdictLogShape {
   /** Append one row to the end of the log. A failure may or may not have stored it. */
   readonly append: (row: VerdictRow) => Effect.Effect<void, VerdictLogError>
+  /** Compare the decision history and append under one exclusive writer claim. */
+  readonly appendIfCurrent?: (
+    expected: ReadonlyArray<VerdictRow>,
+    row: VerdictRow
+  ) => Effect.Effect<void, VerdictLogError>
   /** Every stored row, in append order. Empty only when the store answered and holds no rows. */
   readonly rows: Effect.Effect<ReadonlyArray<VerdictRow>, VerdictLogError>
 }
