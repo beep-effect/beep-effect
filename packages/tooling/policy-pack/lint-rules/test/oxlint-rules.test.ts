@@ -63,10 +63,7 @@ const PATHS_WITH_OLD_COMMENTS = [
   "packages/tooling/policy-pack/repo-configs/**",
   "packages/tooling/test-kit/repo-gate-vitest/**",
   "packages/tooling/test-kit/test-runner/**",
-  "packages/tooling/tool/cli/**",
-  "tools/tsgo-shim/**",
-  "vitest.setup.ts",
-  "vitest.shared.ts"
+  "packages/tooling/tool/cli/**"
 ]
 
 const ReportedNode = S.Struct({ node: S.Unknown })

@@ -379,10 +379,7 @@ const config: OxlintConfig = {
         "packages/tooling/policy-pack/repo-configs/**",
         "packages/tooling/test-kit/repo-gate-vitest/**",
         "packages/tooling/test-kit/test-runner/**",
-        "packages/tooling/tool/cli/**",
-        "tools/tsgo-shim/**",
-        "vitest.setup.ts",
-        "vitest.shared.ts"
+        "packages/tooling/tool/cli/**"
       ],
       rules: { "beep/no-comments": "warn" }
     },
