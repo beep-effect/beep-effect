@@ -12,8 +12,8 @@ import * as S from "effect/Schema"
 
 import { $LawPracticeDomainId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
+import { CalendarDate } from "@beep/shared-domain"
 
-import { CalendarDate } from "../CalendarDate/index.ts"
 import { SourceRef } from "../SourceRef/index.ts"
 
 const $I = $LawPracticeDomainId.create("values/Question/Question.model")

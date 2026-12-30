@@ -1,7 +1,7 @@
 import * as S from "effect/Schema"
 
 import { LiteralKit } from "@beep/schema/LiteralKit"
-import { LocalDateFromString } from "@beep/schema/LocalDate"
+import { CalendarDate } from "@beep/shared-domain"
 
 /** Reasons to check the entry, in the order recorded by Intake.
  * @category values
@@ -35,7 +35,7 @@ const text = S.OptionFromOptionalKey(S.NonEmptyString)
 export const QuestionContext = S.Struct({
   subject: text,
   sender: text,
-  receivedDate: S.OptionFromOptionalKey(LocalDateFromString),
+  receivedDate: S.OptionFromOptionalKey(CalendarDate),
   messageLink: text,
   entryLink: text,
   matter: text,

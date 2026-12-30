@@ -91,10 +91,7 @@ describe("@beep/law-practice-use-cases QuestionQueue schemas", () => {
     Effect.fnUntraced(function* () {
       const selection = yield* roundTrips(DigestSelection, { today: "2026-11-02", items: [question] })
 
-      expect(
-        selection.items,
-        "a fixed example, not a property: the LocalDateFromString arbitrary can name a day the month lacks"
-      ).toHaveLength(1)
+      expect(selection.items).toHaveLength(1)
     })
   )
 })

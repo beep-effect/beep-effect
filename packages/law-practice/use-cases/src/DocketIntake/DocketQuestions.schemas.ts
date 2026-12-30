@@ -10,7 +10,8 @@ import * as Effect from "effect/Effect"
 import * as S from "effect/Schema"
 
 import { $LawPracticeUseCasesId } from "@beep/identity/packages"
-import { CalendarDate, SourceRef } from "@beep/law-practice-domain"
+import { SourceRef } from "@beep/law-practice-domain"
+import { CalendarDate } from "@beep/shared-domain"
 
 import { DocketCandidateDate, DocketIntakeOutcome } from "./DocketIntake.schemas.ts"
 

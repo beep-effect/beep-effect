@@ -2,7 +2,7 @@ import * as A from "effect/Array"
 import * as Effect from "effect/Effect"
 import * as S from "effect/Schema"
 
-import { LocalDateFromString } from "@beep/schema/LocalDate"
+import { CalendarDate } from "@beep/shared-domain"
 
 import { QuestionOptionId } from "../Question/RecordAnswer.payload.ts"
 
@@ -31,7 +31,7 @@ export const QuestionOptionIds = S.Union([
 export const OptionWrite = S.Struct({
   kind: S.Literal("calendar-date"),
   title: S.NonEmptyString,
-  dueOn: LocalDateFromString,
+  dueOn: CalendarDate,
   eventId: S.NonEmptyString.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone))
 })
 

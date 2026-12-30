@@ -795,11 +795,13 @@
         "from": "@beep/intake-domain",
         "allow": [
           "@beep/intake-domain",
-          "@beep/schema"
+          "@beep/schema",
+          "@beep/shared-domain"
         ],
         "allowTypeOnly": [
           "@beep/intake-domain",
-          "@beep/schema"
+          "@beep/schema",
+          "@beep/shared-domain"
         ]
       },
       {
@@ -1388,11 +1390,13 @@
         "allow": [
           "@beep/review-contract",
           "@beep/schema",
+          "@beep/shared-domain",
           "@beep/text"
         ],
         "allowTypeOnly": [
           "@beep/review-contract",
           "@beep/schema",
+          "@beep/shared-domain",
           "@beep/text"
         ]
       },
