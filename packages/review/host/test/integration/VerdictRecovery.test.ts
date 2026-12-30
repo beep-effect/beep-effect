@@ -230,6 +230,13 @@ it.layer(Layer.mergeAll(NodeServices.layer, Reactivity.layer, Digest.layerWebCry
           expect(initial.log).toHaveLength(phase === "before-commit" ? 1 : 2)
           expect(initial.open).toEqual(phase === "before-commit" ? [] : [{ itemId: "x", kind: "drawing" }])
           const writer = yield* openVerdictWriter(input).pipe(Effect.provideService(SqlClient.SqlClient, sql))
+          const lock = LockBatch.make({ batchId: "A", lockedAt: 300 })
+          if (committed) {
+            const changed = yield* Effect.flip(writer.send("withdraw", lock))
+            expect(changed).toMatchObject({ _tag: "VerdictWriterError", reason: "ActionChanged" })
+            const unchanged = yield* read
+            expect(unchanged).toEqual(initial)
+          }
           const receipt = yield* writer.send("withdraw", action)
           expect(receipt).toMatchObject({ _tag: "Accepted", position: 2, event: { revision: 8 } })
           const retry = yield* writer.send("withdraw", action)
@@ -241,7 +248,8 @@ it.layer(Layer.mergeAll(NodeServices.layer, Reactivity.layer, Digest.layerWebCry
           expect(recovered.open).toEqual([{ itemId: "x", kind: "drawing" }])
           const counters = yield* sql`SELECT attempts, position FROM review_writer`
           expect(counters).toEqual([{ attempts: 1, position: 2 }])
-          yield* writer.send("lock", LockBatch.make({ batchId: "A", lockedAt: 300 }))
+          const accepted = yield* writer.send("lock", lock)
+          expect(accepted).toMatchObject({ _tag: "Accepted", position: 3, event: { revision: 9 } })
           const late = yield* writer.send("late", action)
           expect(late).toMatchObject({
             _tag: "Rejected",

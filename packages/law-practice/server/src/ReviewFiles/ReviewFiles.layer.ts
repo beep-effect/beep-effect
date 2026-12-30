@@ -8,7 +8,7 @@
 
 import * as Context from "effect/Context"
 import * as Effect from "effect/Effect"
-import type * as FileSystem from "effect/FileSystem"
+import * as FileSystem from "effect/FileSystem"
 import * as Layer from "effect/Layer"
 import * as O from "effect/Option"
 import * as Path from "effect/Path"
@@ -58,20 +58,47 @@ export class ReviewFilesConfig extends S.Opaque<ReviewFilesConfig, { readonly br
   )
 ) {}
 
-const verdictLog = (file: string) =>
-  Effect.map(
-    makeJsonlLog({
-      file,
-      schema: VerdictRow,
-      readFailure: (reason, cause) => VerdictLogError.make({ cause: O.some(cause), operation: "read", reason }),
-      appendFailure: (reason, cause) => VerdictLogError.make({ cause: O.some(cause), operation: "append", reason })
-    }),
-    (log) =>
-      VerdictLog.of({
-        append: Effect.fn("ReviewFiles.appendVerdict")((row: VerdictRow) => log.serialized(log.append([row]))),
-        rows: log.rows.pipe(Effect.withSpan("ReviewFiles.readVerdicts"))
-      })
+const sameHistory = S.toEquivalence(S.Array(VerdictRow))
+
+const verdictLog = Effect.fnUntraced(function* (file: string) {
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const lock = `${file}.lock`
+  const claim = fs.makeDirectory(path.dirname(file), { recursive: true, mode: 0o700 }).pipe(
+    Effect.andThen(fs.open(lock, { flag: "wx", mode: 0o600 })),
+    Effect.mapError((cause) =>
+      VerdictLogError.make({ cause: O.some(cause), operation: "append", reason: "Cannot claim verdicts.jsonl.lock" })
+    )
   )
+  const log = yield* makeJsonlLog({
+    file,
+    schema: VerdictRow,
+    readFailure: (reason, cause) => VerdictLogError.make({ cause: O.some(cause), operation: "read", reason }),
+    appendFailure: (reason, cause) => VerdictLogError.make({ cause: O.some(cause), operation: "append", reason })
+  })
+  const append = Effect.fn("ReviewFiles.appendVerdict")(
+    function* (row: VerdictRow, expected: O.Option<ReadonlyArray<VerdictRow>>) {
+      yield* Effect.acquireRelease(claim, () =>
+        fs.remove(lock).pipe(Effect.catch(() => Effect.logError("Could not release verdicts.jsonl.lock")))
+      )
+      // hazard: The history comparison and synced append must share the same exclusive claim.
+      if (O.isSome(expected)) {
+        const current = yield* log.rows
+        if (!sameHistory(expected.value, current)) {
+          return yield* VerdictLogError.make({ operation: "append", reason: "Verdict history changed" })
+        }
+      }
+      yield* log.append([row])
+    },
+    Effect.scoped,
+    log.serialized
+  )
+  return VerdictLog.of({
+    append: Effect.fn("VerdictLog.append")((row) => append(row, O.none())),
+    appendIfCurrent: Effect.fn("VerdictLog.appendIfCurrent")((expected, row) => append(row, O.some(expected))),
+    rows: log.rows.pipe(Effect.withSpan("ReviewFiles.readVerdicts"))
+  })
+})
 
 const answerLog = (file: string) =>
   Effect.map(
@@ -127,7 +154,9 @@ const reviewItemStore = (file: string) =>
  * error, naming the file and line only. A last line without a line break is
  * an append still in progress, by this process or another, and is left for
  * the next read. Appends to each file are serialized by one permit and synced
- * to disk, and the files are created owner-only.
+ * to disk, and the files are created owner-only. Verdict writers also claim
+ * `verdicts.jsonl.lock` exclusively. A competing claim or a changed history
+ * fails the queue write. A crash can leave a claim that blocks later writes.
  * `items.jsonl` lines are written as `review-item/v2` envelopes; older
  * untagged v1 lines are read through a frozen reader and never rewritten, a
  * v1 item with an empty quote reading as a `LegacyReviewItemImported`.
