@@ -104,6 +104,19 @@ it.effect("aborts a batch on lookup failure or unknown source fields and disting
   })
 )
 
+it.effect("refuses unknown receipt fields and empty held identifiers as translation failures", () =>
+  Effect.gen(function* () {
+    const event = yield* request("mail-1")
+    for (const receipt of [{ held: [], internalNote: "synthetic" }, { held: [""] }]) {
+      const receiver = ReviewSubmission.of({
+        submit: Effect.fn("test.malformedReceipt")(() => Effect.succeed(receipt))
+      })
+      const failure = yield* Effect.flip(deliver([event], () => Effect.succeed([]), receiver))
+      expect(failure.stage).toBe("translate")
+    }
+  })
+)
+
 it.effect("retries the same ordered batch after an ambiguous store failure", () =>
   Effect.gen(function* () {
     const events = yield* Effect.forEach(["mail-2", "mail-1"], request, { concurrency: 1 })
