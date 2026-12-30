@@ -1,9 +1,12 @@
 import { describe, expect, it } from "@effect/vitest"
 import { assertTrue } from "@effect/vitest/utils"
+import * as Effect from "effect/Effect"
 import * as O from "effect/Option"
+import * as S from "effect/Schema"
 
 import {
   YeetReviewThreadNewestComment,
+  YeetReviewThreadState,
   YeetReviewThreadStateInput,
   deriveYeetReviewThreadState,
   summarizeYeetReviewThreadStates,
@@ -158,4 +161,39 @@ describe("review thread state tallies", () => {
     expect(counts.acknowledged).toBe(0)
     expect(counts.answered).toBe(0)
   })
+})
+
+describe("review thread wire format", () => {
+  const decode = S.decodeUnknownEffect(YeetReviewThreadState)
+  const encode = S.encodeEffect(YeetReviewThreadState)
+  const thread = { threadId: "PRRT_1", isOutdated: true }
+
+  it.effect(
+    "round-trips all four states with and without locations",
+    Effect.fnUntraced(function* () {
+      for (const state of ["unresolved", "resolved-answered", "resolved-follow-up", "resolved-acknowledged"]) {
+        const actor =
+          state === "resolved-follow-up" || state === "resolved-acknowledged" ? { followUpAuthor: "reviewer" } : {}
+        const bare = { state, ...thread, ...actor }
+        const located = { ...bare, path: "src/file.ts", line: 12 }
+        const bareResult = yield* Effect.flatMap(decode(bare), encode)
+        expect(bareResult).toEqual(bare)
+        const locatedResult = yield* Effect.flatMap(decode(located), encode)
+        expect(locatedResult).toEqual(located)
+      }
+    })
+  )
+
+  it.effect(
+    "requires the follow-up author for both kinds of later comment",
+    Effect.fnUntraced(function* () {
+      for (const state of ["resolved-follow-up", "resolved-acknowledged"]) {
+        const rejected = yield* Effect.isFailure(decode({ state, ...thread }))
+        expect(rejected).toBe(true)
+        const dated = { state, ...thread, followUpAuthor: "reviewer", followUpAt: "2026-09-22T11:00:00Z" }
+        const datedResult = yield* Effect.flatMap(decode(dated), encode)
+        expect(datedResult).toEqual(dated)
+      }
+    })
+  )
 })
