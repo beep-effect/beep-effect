@@ -23,10 +23,9 @@ import * as GitHub from "@alchemy.run/github"
 import * as Repos from "@distilled.cloud/github/repos"
 import * as ProviderModule from "alchemy/Provider"
 
-import { $InfraGithubId } from "@beep/identity/packages"
-
 import type { LiveRuleset } from "./RulesetGuard.ts"
 import { FieldDiff, decodeLiveRuleset, diffFields, liveFields } from "./RulesetGuard.ts"
+import { $InfraGithubId } from "./internal/InfraGithubId.ts"
 
 const $I = $InfraGithubId.create("RulesetWriteGuard")
 

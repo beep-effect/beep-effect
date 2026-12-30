@@ -14,8 +14,9 @@ import * as HashSet from "effect/HashSet"
 import * as O from "effect/Option"
 import * as S from "effect/Schema"
 
-import { $InfraGithubId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
+
+import { $InfraGithubId } from "./internal/InfraGithubId.ts"
 
 const $I = $InfraGithubId.create("Config")
 

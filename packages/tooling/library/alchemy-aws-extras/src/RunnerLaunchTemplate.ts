@@ -26,12 +26,12 @@ import * as Provider from "alchemy/Provider"
 import { Resource } from "alchemy/Resource"
 import { createInternalTags, diffTags, hasTags } from "alchemy/Tags"
 
-import { $AlchemyAwsExtrasId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 import * as O from "@beep/utils/Option"
 
 import { LaunchTemplateUnexpectedResponse } from "./Errors.ts"
 import type { Providers } from "./Providers.ts"
+import { $AlchemyAwsExtrasId } from "./internal/AlchemyAwsExtrasId.ts"
 import type { ExtrasResource } from "./internal/ExtrasResource.ts"
 import { decodeProps } from "./internal/decodeProps.ts"
 
