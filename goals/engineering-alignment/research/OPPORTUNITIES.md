@@ -264,3 +264,10 @@ in the Turbo cache package. The Worker also logged `OTLP collector rejected
 spans` with HTTP 404. Distinguish a local trace receiver failure from a cache
 request failure in the test harness and check telemetry separately before
 claiming that spans arrived.
+
+### Cache state helper visibility
+
+After closing the cache package wildcard, `bun run fallow:dead-code:json`
+reported `readOnlyStateLayer` in StateReader.ts. Only the state reader
+itself builds this layer. Checking the export graph with the proposed
+manifest before writing the public map would reveal local helpers earlier.

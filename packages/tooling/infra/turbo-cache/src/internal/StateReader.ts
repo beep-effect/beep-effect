@@ -47,25 +47,7 @@ export const withoutStateProvisioning = <A, E, R>(effect: Effect.Effect<A, E, R>
     Effect.updateService(ConfigProvider.ConfigProvider, promptsFailUnderCi)
   )
 
-/**
- * The given state store layer with auth providers registered and provisioning
- * off, the shape `alchemy state read` uses.
- *
- * **Example** (Build a read-only layer)
- *
- * ```ts
- * import { ok } from "node:assert"
- * import * as Layer from "effect/Layer"
- * import { inMemoryState } from "alchemy/State"
- * import { readOnlyStateLayer } from "./StateReader.ts"
- *
- * const layer = readOnlyStateLayer(inMemoryState())
- * ok(Layer.isLayer(layer))
- * ```
- *
- * @category layers
- */
-export const readOnlyStateLayer = <E, R>(state: Layer.Layer<State.State, E, R>) =>
+const readOnlyStateLayer = <E, R>(state: Layer.Layer<State.State, E, R>) =>
   state.pipe(
     Layer.provide(AuthProvidersLive),
     Layer.updateService(AlchemyContext, readOnlyStore),
