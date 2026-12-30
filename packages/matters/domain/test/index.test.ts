@@ -3,7 +3,8 @@ import * as Effect from "effect/Effect"
 import * as HashSet from "effect/HashSet"
 import * as S from "effect/Schema"
 
-import { Target, WallPolicy, openMatterWall } from "@beep/matters-domain"
+import { Matters, Target, WallPolicy, openMatterWall } from "@beep/matters-domain"
+import * as PublicModel from "@beep/matters-domain/Matters.model"
 import { MatterId } from "@beep/shared-domain/identity/LawPractice"
 import { UserId } from "@beep/shared-domain/identity/Shared"
 
@@ -17,6 +18,12 @@ const family = Target.cases.Family.make({ key })
 const grant = (matter: MatterId) => ({ principal, matters: HashSet.make(matter) })
 
 describe("Matter wall", () => {
+  it("shares one model and wall across both public entry points without exposing the client", () => {
+    expect(PublicModel.Matters).toBe(Matters)
+    expect(PublicModel.openMatterWall).toBe(openMatterWall)
+    expect(PublicModel).not.toHaveProperty("AccessApi")
+  })
+
   it("rejects conflicting scope and family bindings before the last row can win", () => {
     const conflicts = [
       [key, first],
