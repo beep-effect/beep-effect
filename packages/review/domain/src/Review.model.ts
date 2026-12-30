@@ -23,8 +23,13 @@ export class Review extends Domain.Model("Review", {
 /** Share one in-memory verdict index between the projection and query.
  * @category layers
  */
-export const ReviewMemory = Review.layer(
+export const ReviewLive = Review.layer(
   Layer.mergeAll(LatestVerdictsLive, OpenItemsLive, LatestByItemLive, CurrentAnswersLive, QuestionsDueLive).pipe(
     Layer.provide(VerdictRowsMemory)
   )
-).pipe(Layer.provide(Domain.InMemory))
+)
+
+/** Deliver Review events in the background on an isolated in-memory platform.
+ * @category layers
+ */
+export const ReviewMemory = ReviewLive.pipe(Layer.provide(Domain.InMemory))
