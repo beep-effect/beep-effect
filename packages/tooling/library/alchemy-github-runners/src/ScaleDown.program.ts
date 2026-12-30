@@ -41,7 +41,6 @@ const minuteMillis = 60_000
 
 const isRunnerType = S.is(RunnerType)
 
-// Whether `minutes` have passed since launch; a runner without a launch time counts as launched now.
 const minutesElapsed = (input: {
   readonly launchTime: O.Option<number>
   readonly minutes: number

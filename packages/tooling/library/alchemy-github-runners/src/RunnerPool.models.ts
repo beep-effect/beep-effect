@@ -263,7 +263,6 @@ export class JobRetryPolicy extends S.Opaque<JobRetryPolicy, { readonly brand: u
  */
 export class RunnerPool extends S.Opaque<RunnerPool, { readonly brand: unique symbol }>()(
   S.Struct({
-    // No "-": with dash-free pool names, `<prefix>-<pool>` is unique per (prefix, pool), so no two pools derive one name.
     name: S.String.check(S.isPattern(/^[a-z][a-z0-9]{0,23}$/u)).annotateKey({
       description:
         "Pool name (lower-case letters and digits): resource ids, queue names and the ghr:environment suffix."

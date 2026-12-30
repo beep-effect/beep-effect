@@ -61,8 +61,6 @@ type Value<T> = T | Output.Output<T>
 
 const $I = $AlchemyGithubRunnersId.create("RunnerFleet")
 
-// Fields that carry Alchemy outputs or inputs are declared, not decoded: the
-// composite passes them straight to the resources that resolve them.
 const StringValue = S.Union([S.String, S.declare((u): u is Output.Output<string> => Output.isOutput(u))]).pipe(
   $I.annoteSchema("StringValue", { description: "A string or an Alchemy output of one." })
 )
@@ -189,7 +187,6 @@ const allow = (input: {
 
 const lambdaRole = (statements: ReadonlyArray<Statement>) => ({ policyStatements: A.copy(statements) })
 
-// Collects an array of outputs into one output of the array, keeping order.
 const collect = <T>(values: ReadonlyArray<Value<T>>): Output.Output<ReadonlyArray<T>> =>
   A.reduce(values, Output.asOutput<ReadonlyArray<T>>([]), (acc, value) =>
     Output.all(acc, Output.asOutput(value)).pipe(Output.map(([items, item]) => A.append(items, item)))
@@ -217,7 +214,6 @@ const scheduledFunction = Effect.fn("RunnerFleet.scheduledFunction")(function* (
   return rule
 })
 
-// The permissions boundary every role of the fleet carries, when the fleet sets one.
 const boundaryOf = (props: RunnerFleetProps) =>
   props.permissionsBoundaryArn === undefined ? {} : { permissionsBoundary: props.permissionsBoundaryArn }
 
@@ -227,7 +223,6 @@ const queueConsumer = (queue: SQS.Queue): Statement =>
     resources: [queue.queueArn]
   })
 
-// Without a `maxReceiveCount` SQS never moves a message to the DLQ: only an explicit send reaches it.
 const queueWithDlq = Effect.fn("RunnerFleet.queueWithDlq")(function* (input: {
   readonly id: string
   readonly visibilityTimeout: Duration.Input
@@ -298,7 +293,6 @@ export const RunnerFleet = (props: RunnerFleetProps) =>
     props.id,
     Effect.gen(function* () {
       const appNames = appParameterNames(props.ssmRoot)
-      // Every ARN the fleet's own policies name carries the stage's account and region, not a wildcard.
       const { accountId, region } = yield* AWSEnvironment.current
       const prefix = O.fromUndefinedOr(props.namePrefix)
       const fleetNames = O.map(prefix, fleetResourceNames)
@@ -375,10 +369,7 @@ export const RunnerFleet = (props: RunnerFleetProps) =>
                         resources: [Output.interpolate`${tokenArn}/*`],
                         condition: { StringLike: { "ec2:SourceInstanceARN": "*/${aws:ResourceTag/InstanceId}" } }
                       }),
-                      // Decrypt only as Parameter Store serving one of this pool's own tokens. Tokens are SecureString
-                      // under the account's aws/ssm key (scale-up names no key), so the resource is any key of this
-                      // account and region; the encryption context is what holds it to the pool. The App parameters
-                      // sit under another path, so no context this statement admits can decrypt them.
+                      // hazard: keep decryption scoped to this pool's tokens so the GitHub App parameters stay outside the grant.
                       allow({
                         actions: ["kms:Decrypt"],
                         resources: [`arn:aws:kms:${region}:${accountId}:key/*`],
@@ -409,7 +400,6 @@ export const RunnerFleet = (props: RunnerFleetProps) =>
                 ...props.launchTemplate,
                 ...pin("launchTemplateName", (names) => names.launchTemplate),
                 instanceProfileArn: instanceProfile.instanceProfileArn,
-                // A runner that powers itself off must not leak as a stopped instance (upstream does the same).
                 instanceInitiatedShutdownBehavior: "terminate",
                 metadataOptions: {
                   httpEndpoint: "enabled",
@@ -435,9 +425,7 @@ export const RunnerFleet = (props: RunnerFleetProps) =>
 
               const { queue: buildQueue, dlq: buildDlq } = yield* queueWithDlq({
                 id: "BuildQueue",
-                // A message over the cap comes back once per visibility timeout, and each return is a receive. A redrive
-                // would dead-letter a job for waiting, so waiters live for the retention, as on the live fleet. The
-                // timeout is the function's: shorter would redeliver a batch still being handled, longer idles a slot.
+                // hazard: automatic redrive would dead-letter jobs just for waiting at the pool cap.
                 visibilityTimeout: "1 minute",
                 messageRetentionPeriod: "1 day",
                 names: queueNames(
@@ -535,13 +523,9 @@ export const RunnerFleet = (props: RunnerFleetProps) =>
                     actions: ["ssm:PutParameter", "ssm:AddTagsToResource", "ssm:GetParameter"],
                     resources: [Output.interpolate`${tokenArn}/*`, Output.interpolate`${configArn}/*`]
                   }),
-                  // Removes the token of a runner whose configuration failed: a token left behind counts as a launched
-                  // runner for the in-flight window and holds a slot under the cap.
                   allow({ actions: ["ssm:DeleteParameter"], resources: [Output.interpolate`${tokenArn}/*`] }),
-                  // Counts launched runners EC2 does not show yet: their JIT configs under the token path.
                   allow({ actions: ["ssm:GetParametersByPath"], resources: [tokenArn] }),
                   ...readAppSecrets,
-                  // A message whose runner configuration failed deterministically goes straight to the DLQ.
                   allow({ actions: ["sqs:SendMessage"], resources: [buildDlq.queueArn] }),
                   ...O.match(jobRetryQueue, {
                     onNone: () => [],
@@ -662,7 +646,6 @@ export const RunnerFleet = (props: RunnerFleetProps) =>
         handler: "handler",
         functionUrl: false,
         timeout: Duration.minutes(5),
-        // Lambda's 128 MB default left 8 MB free (peak 120 MB, 2026-11-20); its work grows with the token count.
         memorySize: 256,
         logging,
         env: {
@@ -721,8 +704,6 @@ export const RunnerFleet = (props: RunnerFleetProps) =>
       yield* syncer.bind(
         "RunnerBinariesSyncer",
         lambdaRole([
-          // The mirror is a multipart upload: s3:PutObject covers create, part and complete; a failed upload is
-          // aborted, which needs s3:AbortMultipartUpload, or its parts would stay in the bucket.
           allow({
             actions: ["s3:AbortMultipartUpload", "s3:GetObjectTagging", "s3:PutObject", "s3:PutObjectTagging"],
             resources: [Output.interpolate`${binaries.bucketArn}/${runnerTarballKey}`]
@@ -754,7 +735,6 @@ export const RunnerFleet = (props: RunnerFleetProps) =>
         handler: "handler",
         functionUrl: false,
         timeout: Duration.seconds(60),
-        // Lambda's 128 MB default left 2 MB free (peak 126 MB over 1,186 runs, 2026-11-20).
         memorySize: 256,
         logging,
         env: { [runtimeConfigEnvName]: watcherConfig }
@@ -818,7 +798,6 @@ export const RunnerFleet = (props: RunnerFleetProps) =>
       yield* declareRunnerSweep("Sweep", {
         environments: A.map(pools, (pool) => pool.environment),
         tokenPaths,
-        // Everything the sweep reads at delete time stays alive until it finishes.
         dependsOn: [
           ...A.map(pools, (pool) => pool.scaleUp.functionName),
           watcher.functionName,
