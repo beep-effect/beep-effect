@@ -52,6 +52,13 @@ const scopeOf = (matter: LawPractice.MatterId, refs: ReadonlyArray<string>, fami
 
 const staffed = MatterGrant.make({ principal: fixturePrincipal, matters: HashSet.make(matterA) })
 
+const staffingCases = [
+  MatterGrant.make({ principal: LawPrincipalId.make(6), matters: HashSet.empty() }),
+  staffed,
+  MatterGrant.make({ principal: LawPrincipalId.make(8), matters: HashSet.make(matterB) }),
+  MatterGrant.make({ principal: LawPrincipalId.make(9), matters: HashSet.make(matterA, matterB) })
+]
+
 const twoMatters = MatterAuthorityConfig.make({
   scopes: [scopeOf(matterA, ["matter:a"], ["acme.F1"]), scopeOf(matterB, ["matter:b"], ["acme.F2"])],
   grants: [staffed]
@@ -111,6 +118,35 @@ describe("MatterAuthority", () => {
       const other = yield* authority.grantedScopes(LawPrincipalId.make(99))
       expect(HashSet.size(other.scopeRefs)).toBe(0)
     }).pipe(provideMatterAuthority(twoMatters))
+  )
+
+  it.effect("agrees on bulk and single reads for every staffing subset of two matters", () =>
+    Effect.gen(function* () {
+      const authority = yield* MatterAuthority
+      const bindings = [
+        { scope: "matter:a", family: "acme.F1", matter: matterA },
+        { scope: "matter:b", family: "acme.F2", matter: matterB }
+      ]
+      for (const grant of staffingCases) {
+        const { principal, matters } = grant
+        const bulk = yield* authority.grantedScopes(principal)
+        const encoded = yield* S.encodeEffect(GrantedScopes)(bulk)
+        for (const { scope, family, matter } of bindings) {
+          const allowed = HashSet.has(matters, matter)
+          const expected = allowed ? { _tag: "Granted", matter } : { _tag: "Denied", reason: "not-staffed" }
+          const scoped = yield* authority.authorize({ principal, scope, access: "source-retrieval" })
+          const related = yield* authority.authorizeFamily({
+            principal,
+            family: familyKey(family),
+            access: "graph-query"
+          })
+          expect(scoped).toEqual(expected)
+          expect(related).toEqual(expected)
+          expect(HashSet.has(bulk.scopeRefs, scope)).toBe(allowed)
+          expect(A.contains(encoded.familyKeys, family)).toBe(allowed)
+        }
+      }
+    }).pipe(provideMatterAuthority(MatterAuthorityConfig.make({ scopes: twoMatters.scopes, grants: staffingCases })))
   )
 
   it.effect("unions the matters of two grants to one principal", () =>

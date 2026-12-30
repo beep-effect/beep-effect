@@ -25,6 +25,11 @@ import {
   PracticeKgMatterLookupResult,
   PracticeKgMatterMatchedOn
 } from "@beep/matters-contract"
+import {
+  classifyMatterMatches,
+  matchPracticeKgMatterReferences as matchReferences,
+  normalizeMatterReference
+} from "@beep/matters-domain"
 import * as O from "@beep/utils/Option"
 
 import { PracticeKgProjectionError } from "./PracticeKg.errors.ts"
@@ -471,35 +476,6 @@ ORDER BY docket_key`
 
 const splitList = (value: string): ReadonlyArray<string> => A.filter(Str.split(value, listSeparator), Str.isNonEmpty)
 
-const whitespacePattern = /\s+/gu
-const usPrefixPattern = /^US[ -]?(?=[0-9])/iu
-const kindCodePattern = /[ABU][0-9]$/iu
-const nonDigitPattern = /[^0-9]/gu
-const usptoNumberPattern = /^[0-9]{2}\/[0-9]{3},?[0-9]{3}$|^[0-9]{1,2},[0-9]{3},[0-9]{3}$|^[0-9]{7,8}$/u
-const docketFamilyPattern = /^(?:([0-9]{4,6})\.)?([0-9]{5,6})[A-Z]/u
-
-const normalizeReference = (
-  reference: string
-): { readonly compact: string; readonly digits: string; readonly family: string; readonly familyKey: string } => {
-  const upperCasedWhitespaceFreeLikeStoredKeys = Str.toUpperCase(Str.replace(whitespacePattern, "")(reference))
-  const numberLike = Str.replace(
-    kindCodePattern,
-    ""
-  )(Str.replace(usPrefixPattern, "")(upperCasedWhitespaceFreeLikeStoredKeys))
-  const digitsOnlyWhenUsptoShapedNeverDocketDigits = usptoNumberPattern.test(numberLike)
-    ? Str.replace(nonDigitPattern, "")(numberLike)
-    : ""
-  const docketFamily = docketFamilyPattern.exec(upperCasedWhitespaceFreeLikeStoredKeys)
-  const client = docketFamily?.[1]
-  const family = docketFamily?.[2] ?? ""
-  return {
-    compact: upperCasedWhitespaceFreeLikeStoredKeys,
-    digits: digitsOnlyWhenUsptoShapedNeverDocketDigits,
-    family,
-    familyKey: client === undefined || family === "" ? "" : `${client}.${family}`
-  }
-}
-
 const lookupFailure =
   (message: string) =>
   (cause: unknown): PracticeKgMatterLookupError =>
@@ -544,7 +520,7 @@ export const lookupPracticeKgMatters = Effect.fn("PracticeKg.lookupMatters")(fun
 ): Effect.fn.Return<PracticeKgMatterLookupResult, PracticeKgMatterLookupError, DuckDb | PracticeKgBundle> {
   const db = yield* DuckDb
   const bundle = yield* PracticeKgBundle
-  const normalized = normalizeReference(request.reference)
+  const normalized = normalizeMatterReference(request.reference)
   const queryHits = (statement: string, parameters: ReadonlyArray<string>) =>
     db
       .query(grantedHits(scope, statement), A.fromIterable(parameters))
@@ -594,7 +570,7 @@ export const lookupPracticeKgMatters = Effect.fn("PracticeKg.lookupMatters")(fun
     bundleVersion: bundle.manifest.bundleVersion,
     matters,
     reference: request.reference,
-    resolution: A.length(matters) === 0 ? "none" : A.length(matters) === 1 ? "unique" : "ambiguous"
+    resolution: classifyMatterMatches(matters)
   })
 })
 
@@ -656,64 +632,7 @@ export const readPracticeKgMatterTables: Effect.Effect<PracticeKgMatterTables, P
     })
   }).pipe(PracticeKgProjectionError.mapError("Practice KG matter tables could not be read."))
 
-/**
- * **Example** (A hit on a docket key)
- *
- * ```ts
- * import { PracticeKgMatterReferenceHit } from "@beep/law-practice-server"
- *
- * const hit = PracticeKgMatterReferenceHit.make({ familyKey: "11111.12345", matchedOn: "docket-key" })
- * console.log(hit.matchedOn) // "docket-key"
- * ```
- *
- * @category schemas
- * @since 0.0.0
- */
-export class PracticeKgMatterReferenceHit extends S.Opaque<
-  PracticeKgMatterReferenceHit,
-  { readonly brand: unique symbol }
->()(
-  S.Struct({
-    familyKey: S.NonEmptyString,
-    matchedOn: PracticeKgMatterMatchedOn
-  }).pipe(
-    $I.annoteSchema("PracticeKgMatterReferenceHit", {
-      description: "A matter named by one reference found in free text, with the matter field it matched."
-    })
-  )
-) {}
-
-const digitsOf = (value: string): string =>
-  pipe(
-    value,
-    Str.replace(whitespacePattern, ""),
-    Str.toUpperCase,
-    Str.replace(usPrefixPattern, ""),
-    Str.replace(kindCodePattern, ""),
-    Str.replace(nonDigitPattern, "")
-  )
-
-const familyKeysByValue = (
-  entries: ReadonlyArray<readonly [string, string]>
-): MutableHashMap.MutableHashMap<string, ReadonlyArray<string>> => {
-  const familyKeysByValueKeepingUnreadEmptyDigitlessKeys = MutableHashMap.empty<string, ReadonlyArray<string>>()
-  A.forEach(entries, ([value, familyKey]) =>
-    appendTo(familyKeysByValueKeepingUnreadEmptyDigitlessKeys, value, familyKey)
-  )
-  return familyKeysByValueKeepingUnreadEmptyDigitlessKeys
-}
-
-const hitsAt = (
-  map: MutableHashMap.MutableHashMap<string, ReadonlyArray<string>>,
-  value: string,
-  matchedOn: PracticeKgMatterMatchedOn
-): ReadonlyArray<PracticeKgMatterReferenceHit> =>
-  A.map(A.dedupe(valuesAt(map, value)), (familyKey) => PracticeKgMatterReferenceHit.make({ familyKey, matchedOn }))
-
-const byHit = Order.mapInput(
-  Order.String,
-  (hit: PracticeKgMatterReferenceHit) => `${hit.familyKey}\u0000${hit.matchedOn}`
-)
+export { PracticeKgMatterReferenceHit } from "@beep/matters-domain"
 
 /**
  * Builds a matcher that resolves the docket, application, and patent
@@ -744,35 +663,5 @@ const byHit = Order.mapInput(
  * @category use-cases
  * @since 0.0.0
  */
-export const matchPracticeKgMatterReferences = (
-  tables: PracticeKgMatterTables
-): ((references: ReadonlyArray<string>) => ReadonlyArray<PracticeKgMatterReferenceHit>) => {
-  const familyKeys = familyKeysByValue(A.map(tables.matters, (matter) => [matter.familyKey, matter.familyKey] as const))
-  const docketKeys = familyKeysByValue(A.map(tables.dockets, (docket) => [docket.docketKey, docket.familyKey] as const))
-  const dockets = familyKeysByValue(A.map(tables.dockets, (docket) => [docket.docket, docket.familyKey] as const))
-  const applications = familyKeysByValue(
-    A.flatMap(tables.dockets, (docket) =>
-      A.map(docket.applicationNumbers, (number) => [digitsOf(number), docket.familyKey] as const)
-    )
-  )
-  const patents = familyKeysByValue(
-    A.flatMap(tables.dockets, (docket) =>
-      A.map(docket.patentNumbers, (number) => [digitsOf(number), docket.familyKey] as const)
-    )
-  )
-  const hitsOf = (reference: string): ReadonlyArray<PracticeKgMatterReferenceHit> => {
-    const normalized = normalizeReference(reference)
-    if (Str.isNonEmpty(normalized.familyKey)) {
-      const keyed = hitsAt(docketKeys, normalized.compact, "docket-key")
-      return A.isReadonlyArrayNonEmpty(keyed) ? keyed : hitsAt(familyKeys, normalized.familyKey, "family-key")
-    }
-    if (Str.isNonEmpty(normalized.digits)) {
-      return A.appendAll(
-        hitsAt(applications, normalized.digits, "application"),
-        hitsAt(patents, normalized.digits, "patent")
-      )
-    }
-    return Str.isNonEmpty(normalized.family) ? hitsAt(dockets, normalized.compact, "docket") : A.empty()
-  }
-  return (references) => A.sort(A.dedupe(A.flatMap(references, hitsOf)), byHit)
-}
+export const matchPracticeKgMatterReferences: (tables: PracticeKgMatterTables) => ReturnType<typeof matchReferences> =
+  matchReferences

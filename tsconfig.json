@@ -740,6 +740,12 @@
       ],
       "@beep/matters-contract/*": [
         "./packages/matters/contract/src/*"
+      ],
+      "@beep/matters-domain": [
+        "./packages/matters/domain/src/index.ts"
+      ],
+      "@beep/matters-domain/*": [
+        "./packages/matters/domain/src/*"
       ]
     }
   }

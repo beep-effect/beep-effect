@@ -142,6 +142,9 @@
       "path": "packages/matters/contract"
     },
     {
+      "path": "packages/matters/domain"
+    },
+    {
       "path": "packages/review/contract"
     },
     {

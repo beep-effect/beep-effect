@@ -33,6 +33,9 @@
       "path": "../../../matters/contract/tsconfig.json"
     },
     {
+      "path": "../../../matters/domain/tsconfig.json"
+    },
+    {
       "path": "../../../shared/domain/tsconfig.json"
     },
     {
