@@ -47,6 +47,7 @@ import {
   discoverCoverageArtifactSources,
   resolveCoverageProducerIdentity,
   verifyCoverageInvocationRun,
+  verifyLockRepair,
   verifyLockViolation,
   verifyNightlyModelResults,
   writeCoverageProducerArtifact
@@ -2343,6 +2344,73 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
           original: lockReplay,
           replay: lockReplay
         })
+      })
+    )
+
+    it.effect("accepts only the isolated forbidden write followed by the same trace refused on the candidate", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem
+        const root = yield* fs.makeTempDirectoryScoped()
+        const directory = `${root}/.beep/model-nightly`
+        yield* fs.makeDirectory(directory, { recursive: true })
+        const trace = [verdictStep(300), { _tag: "LockBatch", batchId: "A", lockedAt: 400 }, verdictStep(500)]
+        const replay = { trace, outcome: ["VerdictRecorded"] }
+        const candidate = { trace, outcome: "BatchAlreadyLocked" }
+        const name = "packages/review/domain/test/ReviewBatch.test.ts"
+        const failed = { title: replayTitle, status: "failed", meta: { lockReplay: replay } }
+        const passed = { title: replayTitle, status: "passed", meta: { lockReplay: candidate } }
+        const skipped = { title: "sibling", status: "skipped" }
+        const file = { name, status: "passed", assertionResults: [passed, skipped] }
+        const green = { success: true, numFailedTests: 0, numFailedTestSuites: 0, testResults: [file] }
+        const red = {
+          success: false,
+          numFailedTests: 1,
+          numFailedTestSuites: 1,
+          testResults: [{ name, status: "failed", assertionResults: [failed, skipped] }]
+        }
+        const write = Effect.fn("writeReplay")(function* (run: string, report: unknown) {
+          const text = yield* encode(report)
+          yield* fs.writeFileString(`${directory}/${run}.json`, text)
+        })
+        const verify = verifyLockRepair(root)
+        const reject = Effect.gen(function* () {
+          const exit = yield* Effect.exit(verify)
+          expect(Exit.isFailure(exit)).toBe(true)
+        })
+        yield* write("candidate", green)
+        yield* reject
+        yield* write("replay", green)
+        yield* reject
+        yield* write("replay", red)
+        const evidence = yield* verify
+        expect(evidence).toEqual({ replay, candidate })
+        for (const invalid of [
+          red,
+          { ...green, testResults: [] },
+          { ...green, testResults: [file, file] },
+          { ...green, testResults: [{ ...file, name: "other.ts" }] },
+          { ...green, testResults: [{ name, status: "passed" }] }
+        ]) {
+          yield* write("candidate", invalid)
+          yield* reject
+        }
+        for (const assertionResults of [
+          [skipped],
+          [passed, passed],
+          [passed, { ...skipped, status: "pending" }],
+          [passed, { ...skipped, status: "passed" }],
+          [
+            { ...passed, status: "skipped" },
+            { ...skipped, status: "passed" }
+          ],
+          [{ title: replayTitle, status: "passed" }],
+          [{ ...passed, meta: { lockReplay: replay } }],
+          [{ ...passed, meta: { lockReplay: { ...candidate, trace: [verdictStep(500)] } } }],
+          [{ ...passed, meta: { lockReplay: { ...candidate, trace: [trace[1], trace[0], trace[2]] } } }]
+        ]) {
+          yield* write("candidate", { ...green, testResults: [{ ...file, assertionResults }] })
+          yield* reject
+        }
       })
     )
 
