@@ -20,15 +20,20 @@ import { openVerdictWriter, readVerdictSnapshot, resumeVerdictImport } from "@be
 import { action, frozen } from "./Writer.fixture.ts"
 
 const childFile = NodeURL.fileURLToPath(new URL("./Writer.child.ts", import.meta.url))
-const stopWriter = Effect.fn("test.stopWriter")(function* (cwd: string, phase: string) {
+const startWriter = Effect.fn("test.startWriter")(function* (cwd: string, phase: string, ready: string) {
   const child = yield* ChildProcess.make("bun", [childFile, phase], {
     cwd,
-    stdin: "ignore",
+    stdin: "pipe",
     stdout: "pipe",
     stderr: "inherit"
   })
   const marker = yield* child.stdout.pipe(Stream.decodeText(), Stream.splitLines, Stream.runHead)
-  expect(marker).toEqual(O.some(phase))
+  expect(marker).toEqual(O.some(ready))
+  return child
+})
+
+const stopWriter = Effect.fn("test.stopWriter")(function* (cwd: string, phase: string) {
+  const child = yield* startWriter(cwd, phase, phase)
   yield* child.kill({ killSignal: "SIGKILL" })
   yield* Effect.flip(child.exitCode)
 })
@@ -40,20 +45,72 @@ const connect = Effect.fn("test.connect")(function* (filename: string) {
   return yield* driver.make({ filename })
 })
 
+const prepare = Effect.fn("test.prepare")(function* () {
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const dir = yield* fs.makeTempDirectoryScoped({ prefix: "review-recovery-" })
+  const filename = path.join(dir, "synthetic.sqlite")
+  const input = yield* frozen
+  const original = yield* connect(filename)
+  yield* resumeVerdictImport({ ...input, limit: 1 }).pipe(Effect.provideService(SqlClient.SqlClient, original))
+  const open = openVerdictWriter(input).pipe(Effect.provideService(SqlClient.SqlClient, original))
+  return { dir, filename, input, original, open }
+})
+
+const compete = Effect.fn("test.compete")(function* (phase: string) {
+  const { dir, open, original } = yield* prepare()
+  yield* original`PRAGMA busy_timeout = 0`
+  const child = yield* startWriter(dir, phase, "holding")
+  const blocked = yield* Effect.flip(open)
+  expect(blocked).toMatchObject({ _tag: "SqlError", reason: { _tag: "LockTimeoutError" } })
+  yield* Stream.run(Stream.make(new TextEncoder().encode("commit\n")), child.stdin)
+  const status = yield* child.exitCode
+  expect(status).toBe(0)
+  const writer = yield* open
+  return { writer, original }
+})
+
 it.layer(Layer.mergeAll(NodeServices.layer, Reactivity.layer, Digest.layerWebCrypto))("process recovery", (it) => {
+  it.effect(
+    "serializes two judgments and reuses a duplicate receipt across processes",
+    () =>
+      Effect.gen(function* () {
+        const { writer, original } = yield* compete("hold-withdraw")
+        const retry = yield* writer.send("withdraw", action)
+        expect(retry).toMatchObject({ _tag: "Accepted", position: 2, event: { revision: 8 } })
+        const next = yield* writer.send("second", action)
+        expect(next).toMatchObject({ _tag: "Accepted", position: 3, event: { revision: 9 } })
+        const lock = yield* writer.send("lock", LockBatch.make({ batchId: "A", lockedAt: 300 }))
+        expect(lock).toMatchObject({ _tag: "Accepted", position: 4, event: { revision: 10 } })
+        const counts = yield* original`SELECT attempts, position FROM review_writer`
+        expect(counts).toEqual([{ attempts: 3, position: 4 }])
+      }),
+    30000
+  )
+
+  it.effect(
+    "refuses a competing lock and judgment when the other process commits the lock first",
+    () =>
+      Effect.gen(function* () {
+        const { writer, original } = yield* compete("hold-lock")
+        const late = yield* writer.send("withdraw", action)
+        const other = yield* writer.send("other", LockBatch.make({ batchId: "A", lockedAt: 301 }))
+        const refusal = { _tag: "Rejected", error: { _tag: "BatchAlreadyLocked", lockedAt: 300 } }
+        expect(late).toMatchObject(refusal)
+        expect(other).toMatchObject(refusal)
+        const counts = yield* original`SELECT attempts, position FROM review_writer`
+        expect(counts).toEqual([{ attempts: 3, position: 2 }])
+      }),
+    30000
+  )
+
   for (const phase of ["before-commit", "after-commit"]) {
     it.effect(
       `recovers exactly one withdrawal after a ${phase} crash`,
       () =>
         Effect.gen(function* () {
-          const fs = yield* FileSystem.FileSystem
-          const path = yield* Path.Path
-          const dir = yield* fs.makeTempDirectoryScoped({ prefix: "review-recovery-" })
-          const filename = path.join(dir, "synthetic.sqlite")
-          const input = yield* frozen
-          const original = yield* connect(filename)
-          yield* resumeVerdictImport({ ...input, limit: 1 }).pipe(Effect.provideService(SqlClient.SqlClient, original))
-          const previous = yield* openVerdictWriter(input).pipe(Effect.provideService(SqlClient.SqlClient, original))
+          const { dir, filename, input, open } = yield* prepare()
+          const previous = yield* open
           yield* stopWriter(dir, phase)
           const stale = yield* Effect.flip(previous.send("stale", action))
           expect(stale).toMatchObject({ reason: "Fenced" })
@@ -67,17 +124,21 @@ it.layer(Layer.mergeAll(NodeServices.layer, Reactivity.layer, Digest.layerWebCry
           const writer = yield* openVerdictWriter(input).pipe(Effect.provideService(SqlClient.SqlClient, sql))
           const receipt = yield* writer.send("withdraw", action)
           expect(receipt).toMatchObject({ _tag: "Accepted", position: 2, event: { revision: 8 } })
-          expect(yield* writer.send("withdraw", action)).toEqual(receipt)
+          const retry = yield* writer.send("withdraw", action)
+          expect(retry).toEqual(receipt)
           const recovered = yield* read
           expect(recovered.log).toHaveLength(2)
           expect(recovered.open).toEqual([{ itemId: "x", kind: "drawing" }])
-          expect(yield* sql`SELECT attempts, position FROM review_writer`).toEqual([{ attempts: 1, position: 2 }])
+          const counters = yield* sql`SELECT attempts, position FROM review_writer`
+          expect(counters).toEqual([{ attempts: 1, position: 2 }])
           yield* writer.send("lock", LockBatch.make({ batchId: "A", lockedAt: 300 }))
-          expect(yield* writer.send("late", action)).toMatchObject({
+          const late = yield* writer.send("late", action)
+          expect(late).toMatchObject({
             _tag: "Rejected",
             error: { _tag: "BatchAlreadyLocked" }
           })
-          expect((yield* read).log).toHaveLength(3)
+          const final = yield* read
+          expect(final.log).toHaveLength(3)
         }),
       30000
     )
