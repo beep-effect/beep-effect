@@ -808,5 +808,17 @@
   ],
   "@beep/review-contract/*": [
     "./packages/review/contract/src/*"
+  ],
+  "@beep/intake-domain": [
+    "./packages/intake/domain/src/index.ts"
+  ],
+  "@beep/intake-domain/*": [
+    "./packages/intake/domain/src/*"
+  ],
+  "@beep/intake-host": [
+    "./packages/intake/host/src/index.ts"
+  ],
+  "@beep/intake-host/*": [
+    "./packages/intake/host/src/*"
   ]
 }
