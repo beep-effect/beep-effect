@@ -103,32 +103,12 @@ export declare namespace AnnotationProperties {
   export type Encoded = typeof AnnotationProperties.Encoded
 }
 
-/** Property values the runner accepts on a command. */
 type CommandProperties = Readonly<Record<string, string | number | boolean | undefined>>
 
-/**
- * Escape a command's message.
- *
- * **Gotchas**
- *
- * The percent sign is replaced **first**, and the order is load-bearing: doing
- * it last would re-escape the `%` of an escape sequence this function just
- * produced, turning `%0A` into `%250A`.
- */
 const escapeMessage = flow(Str.replaceAll("%", "%25"), Str.replaceAll("\r", "%0D"), Str.replaceAll("\n", "%0A"))
 
-/**
- * Escape a property value.
- *
- * **Gotchas**
- *
- * Everything a message escapes, plus `:` and `,` — the two characters that
- * delimit the property list and terminate it. An unescaped one truncates the
- * command or lets a value be read as a new property.
- */
 const escapeProperty = flow(escapeMessage, Str.replaceAll(":", "%3A"), Str.replaceAll(",", "%2C"))
 
-/** Map readable annotation fields onto GitHub's abbreviated wire names. */
 const annotation = (properties: AnnotationProperties.Encoded): CommandProperties => ({
   title: properties.title,
   file: properties.file,
@@ -138,13 +118,11 @@ const annotation = (properties: AnnotationProperties.Encoded): CommandProperties
   endColumn: properties.endColumn
 })
 
-/** The data-first and data-last signatures shared by `notice`, `warning` and `error`. */
 interface AnnotationCommand {
   (message: string, properties?: AnnotationProperties.Encoded): string
   (properties?: AnnotationProperties.Encoded): (message: string) => string
 }
 
-/** Build an annotation command (`notice`, `warning`, `error`) that maps its properties onto wire names. */
 const annotationCommand = (name: "notice" | "warning" | "error"): AnnotationCommand =>
   dual(
     (args) => P.isString(args[0]),
@@ -191,6 +169,8 @@ export class WorkflowCommand {
    * **Gotchas**
    *
    * Properties whose value is `undefined` are omitted.
+   * The renderer escapes percent signs first to avoid encoding its own escapes. It also
+   * escapes commas and colons in property values because the runner treats them as delimiters.
    *
    * Use a name the runner registers (`error`, `warning`, `notice`, `debug`, `group`, `endgroup`, `add-mask` and the
    * rest of its list). The runner tries its V2 parser first and, if the name is not registered, rejects the line, and
