@@ -1,4 +1,5 @@
 import * as A from "effect/Array"
+import * as Context from "effect/Context"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
 import * as O from "effect/Option"
@@ -19,6 +20,13 @@ const decodeLimit = S.decodeUnknownEffect(VerdictSegment.fields.ordinal)
 const encodeSource = S.encodeEffect(S.fromJsonString(Source))
 const encodeSegment = S.encodeEffect(S.fromJsonString(VerdictSegment))
 const mismatch = (ordinal: number) => VerdictImportMismatch.make({ ordinal, reason: "CheckpointChanged" })
+
+/** Deliver queued projections before checking a receipt on a manually driven replay platform.
+ * @category services
+ */
+export const ReplayDrain = Context.Reference<Effect.Effect<void>>("@beep/review-host/VerdictJournal/ReplayDrain", {
+  defaultValue: () => Effect.void
+})
 
 class ReplayApi extends Domain.Api("ReplayApi", {
   model: Review,
@@ -43,7 +51,11 @@ class ReplayApi extends Domain.Api("ReplayApi", {
 export const awaitJudgment = Effect.fn("ReviewHost.awaitJudgment")(function* (batchId: string, version: number) {
   const api = yield* ReplayApi.clientInProcess
   const stream = streamOf(ReviewBatch.ref(batchId))
-  yield* api.OpenItems({ items: [] }, { atLeast: { stream, version } }).pipe(Effect.timeout("5 seconds"))
+  const drain = yield* ReplayDrain
+  yield* drain.pipe(
+    Effect.andThen(api.OpenItems({ items: [] }, { atLeast: { stream, version } })),
+    Effect.timeout("5 seconds")
+  )
 })
 
 const Fact = S.Struct({ position: VerdictSegment.fields.ordinal, action: S.String, segment: S.String })

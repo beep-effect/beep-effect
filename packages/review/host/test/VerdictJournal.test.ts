@@ -13,6 +13,7 @@ import * as SqlClient from "effect/sql/SqlClient"
 
 import { Judgment, LockBatch, RecordVerdict, ReviewMemory } from "@beep/review-domain"
 import { openVerdictWriter, readVerdictSnapshot, resumeVerdictImport, sealVerdictJournal } from "@beep/review-host"
+import { replayVerdictJournal } from "@beep/review-host/VerdictWriter.host"
 
 const first = '{"batchId":"A","itemId":"x","verdict":"right","revision":7,"recordedAt":200}'
 const second = '{"batchId":"B","itemId":"x","verdict":"withdrawn","revision":1,"recordedAt":200}'
@@ -38,7 +39,8 @@ const setup = Effect.fn("test.setup")(function* (filename = ":memory:", input = 
       { itemId: "q", kind: "question" }
     ]
   }).pipe(Effect.provideService(SqlClient.SqlClient, sql))
-  return { sql, resume, open, seal, read }
+  const replay = replayVerdictJournal({ source, bytes: input }).pipe(Effect.provideService(SqlClient.SqlClient, sql))
+  return { sql, resume, open, seal, read, replay }
 })
 
 const journalFile = Effect.gen(function* () {
@@ -369,6 +371,20 @@ journal("legacy rollback", (it) => {
 })
 
 journal("offline read parity", (it) => {
+  it.effect("rebuilds the same log with background delivery and a manually drained snapshot", () =>
+    Effect.gen(function* () {
+      const { resume, open, read, replay } = yield* setup()
+      yield* resume(3)
+      const writer = yield* open
+      yield* writer.send("lock", LockBatch.make({ batchId: "A", lockedAt: 500 }))
+      const model = yield* Layer.build(Layer.fresh(ReviewMemory))
+      const background = yield* Effect.provide(replay, model)
+      const snapshot = yield* read
+      expect(snapshot.log).toStrictEqual(background)
+      expect(snapshot.open).toEqual([])
+      expect(HashMap.get(snapshot.latest, "x")).toMatchObject(O.some({ position: 3, revision: 7 }))
+    })
+  )
   it.effect("projects every tied pair in append order across imported and newly written streams", () =>
     Effect.gen(function* () {
       const { resume, open, read } = yield* setup()
