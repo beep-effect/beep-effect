@@ -48,6 +48,14 @@ const cases: ReadonlyArray<{ readonly args: readonly [DocsRuleId, string, string
     ],
     count: 0
   },
+  { args: ["examples-last", `/** Size.\n${example}${example} * Trailing body.\n */\nexport const size = 1`], count: 1 },
+  {
+    args: [
+      "examples-last",
+      `/** Size.\n${example} * **Example** (Read again)\n * A caption.\n * \`\`\`ts\n * console.log(size)\n * \`\`\`\n * @category models\n */\nexport const size = 1`
+    ],
+    count: 0
+  },
   { args: ["declaration-tags", valid], count: 2 },
   { args: ["declaration-tags", "/** @internal */\nexport const secret = 1"], count: 1 },
   { args: ["declaration-tags", "/** @since 0.0.0 */\nexport type Size = number"], count: 1 },
