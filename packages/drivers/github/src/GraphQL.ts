@@ -22,9 +22,9 @@ import * as Result from "effect/Result"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $GithubId } from "@beep/identity/packages"
 import * as O from "@beep/utils/Option"
 
+import { $GithubId } from "./internal/GithubId.ts"
 import { retryAfterMillisFrom } from "./internal/headers.ts"
 
 const $I = $GithubId.create("GraphQL")

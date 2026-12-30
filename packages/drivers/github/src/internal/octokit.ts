@@ -29,7 +29,6 @@ import { Octokit } from "@octokit/core"
 import { composePaginateRest } from "@octokit/plugin-paginate-rest"
 import type { OctokitResponse } from "@octokit/types"
 
-import { $GithubId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
 import * as O from "@beep/utils/Option"
 
@@ -37,6 +36,7 @@ import { GitHubError } from "../GitHubError.ts"
 import { GitHubGraphQLError } from "../GraphQL.ts"
 import type { RetryableFailure } from "../Resilience.ts"
 import { GitHubRateLimitResource, RateLimitSnapshot, RetryPolicy } from "../Resilience.ts"
+import { $GithubId } from "./GithubId.ts"
 import { headerNumber, headerString } from "./headers.ts"
 import type { PageSource } from "./paginate.ts"
 
