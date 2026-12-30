@@ -81,21 +81,13 @@ const interruptTransaction = Effect.fn("test.interruptTransaction")(function* <A
   return yield* pause(phase)
 })
 
-const run = Effect.gen(function* () {
-  const mode = process.argv[2]
+const write = Effect.fn("test.write")(function* (
+  mode: string,
+  sql: SqlClient.SqlClient,
+  input: Effect.Success<typeof frozen>
+) {
   const competing = S.is(S.Literals(["hold-lock", "hold-withdraw"]))(mode)
   const committed = S.is(S.Literals(["after-commit", "during-projection"]))(mode)
-  const sql = yield* make({ filename: "synthetic.sqlite" })
-  if (S.is(S.Literals(["during-import", "after-import"]))(mode)) {
-    const source = yield* twoRows
-    const resume = resumeVerdictImport({ ...source, limit: 1 }).pipe(Effect.provideService(SqlClient.SqlClient, sql))
-    return yield* interruptTransaction(resume, mode, "UPDATE review_import SET committed")
-  }
-  const input = yield* frozen
-  if (S.is(S.Literals(["during-seal", "after-seal"]))(mode)) {
-    const seal = sealVerdictJournal(input).pipe(Effect.provideService(SqlClient.SqlClient, sql))
-    return yield* interruptTransaction(seal, mode, "FROM review_actions ORDER BY attempt")
-  }
   if (!competing && mode !== "before-commit" && !committed) return yield* Effect.die("Missing checkpoint")
   const writer = yield* openVerdictWriter(input).pipe(Effect.provideService(SqlClient.SqlClient, sql))
   const send =
@@ -119,6 +111,22 @@ const run = Effect.gen(function* () {
       Effect.provideService(SqlClient.SqlClient, sql)
     )
   }
+})
+
+const run = Effect.gen(function* () {
+  const mode = process.argv[2]
+  const sql = yield* make({ filename: "synthetic.sqlite" })
+  if (S.is(S.Literals(["during-import", "after-import"]))(mode)) {
+    const source = yield* twoRows
+    const resume = resumeVerdictImport({ ...source, limit: 1 }).pipe(Effect.provideService(SqlClient.SqlClient, sql))
+    return yield* interruptTransaction(resume, mode, "UPDATE review_import SET committed")
+  }
+  const input = yield* frozen
+  if (S.is(S.Literals(["during-seal", "after-seal"]))(mode)) {
+    const seal = sealVerdictJournal(input).pipe(Effect.provideService(SqlClient.SqlClient, sql))
+    return yield* interruptTransaction(seal, mode, "FROM review_actions ORDER BY attempt")
+  }
+  return yield* write(mode ?? "", sql, input)
 })
 
 await Effect.runPromise(
