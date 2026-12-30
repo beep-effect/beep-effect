@@ -1,6 +1,7 @@
 import * as NodeServices from "@effect/platform-node/NodeServices"
 import { expect, it } from "@effect/vitest"
 import * as A from "effect/Array"
+import * as Config from "effect/Config"
 import * as Effect from "effect/Effect"
 import * as O from "effect/Option"
 import * as S from "effect/Schema"
@@ -16,6 +17,8 @@ import * as AnswerRecorded from "@beep/review-domain/Question/events/AnswerRecor
 import { LocalDateFromString } from "@beep/schema/LocalDate"
 
 import { proofResult } from "./fixtures/ProofResult.fixture.ts"
+
+const nightly = Config.Boolean("BEEP_MODEL_NIGHTLY").pipe(Config.withDefault(false), Effect.runSync)
 
 const itemId = "q"
 const available = ["first", "second", "third", "fourth", "fifth"]
@@ -56,12 +59,14 @@ const explore = (before: typeof State.Type, commands: ReadonlyArray<AnswerQuesti
 }
 
 it.effect(
-  "checks every choice at both timestamps in three-step histories, including ties and late arrivals",
+  nightly
+    ? "checks every choice at both timestamps in four-step histories"
+    : "checks every choice at both timestamps in three-step histories, including ties and late arrivals",
   ({ task }) =>
     Effect.gen(function* () {
       const resurfaceOn = yield* S.decodeEffect(LocalDateFromString)("2028-02-29")
       const sizes = [2, 3, 4, 5]
-      const depth = 3
+      const depth = nightly ? 4 : 3
       let histories = 0
       for (const size of sizes) {
         const options = A.take(available, size)
@@ -78,12 +83,13 @@ it.effect(
           A.map([0, 1], (recordedAt) => AnswerQuestion.Command.make({ question, answer, recordedAt }))
         )
         const paths = explore(initial, commands, depth)
-        expect(paths).toBe((2 * (size + 5)) ** 3)
+        expect(paths).toBe((2 * (size + 5)) ** depth)
         histories += paths
       }
-      expect(histories).toBe(20672)
+      expect(histories).toBe(nightly ? 368928 : 20672)
       Object.assign(task.meta, { modelSearch: { model: "Question", engine: "enumeration", sizes, depth, histories } })
-    })
+    }),
+  120000
 )
 
 it.layer(NodeServices.layer)("Question safety", (it) => {

@@ -125,3 +125,11 @@ Repo Sanity rejected three string concatenations and Coverage Regression
 found one uncovered branch in `CoverageArtifacts.ts`. Run Oxlint on both
 changed files and the artifact tests with Istanbul coverage. Include a
 passing suite with no assertion list alongside the missing individual checks.
+
+## 2026-12-30 · Run deep model checks sequentially within each file
+
+With concurrent Vitest tests, the four-command Question enumeration took
+14.5 seconds and the neighboring proof was skipped. The JSON report showed
+zero failed tests but two failed suites. Run the nightly profile with
+`--sequence.concurrent=false --hookTimeout=120000` and check the suite result
+and expected assertions. All 36 Review tests then passed, including the proof.

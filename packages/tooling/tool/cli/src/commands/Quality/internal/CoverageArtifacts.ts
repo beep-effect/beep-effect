@@ -136,6 +136,11 @@ const nativeBatch = (model: string, standing: string) =>
   })
 const strictEvidence = (schema: S.ConstraintDecoder<unknown, never>) =>
   S.decodeUnknownOption(schema, { onExcessProperty: "error" })
+const nightlyBounds = {
+  depth: S.Literal(5),
+  complete: S.Literal(5),
+  budget: S.Literal(30000)
+}
 const modelObligations = [
   {
     owner: "@beep/intake-domain",
@@ -162,7 +167,21 @@ const modelObligations = [
       },
       {
         title: "reaches both events and rejection within three attempts",
-        decodeEvidence: strictEvidence(S.Struct({ modelSearch: DocketSearch }))
+        decodeEvidence: strictEvidence(S.Struct({ modelSearch: DocketSearch })),
+        nightly: {
+          title: "checks settlement and retry across five attempts",
+          decodeEvidence: strictEvidence(
+            S.Struct({
+              modelSearch: DocketSearch.pipe(
+                S.fieldsAssign({
+                  ...nightlyBounds,
+                  sequences: S.Literal(48),
+                  states: S.Literal(20)
+                })
+              )
+            })
+          )
+        }
       }
     ]
   },
@@ -172,7 +191,17 @@ const modelObligations = [
     checks: [
       {
         title: "checks both namespaces for every pair of two-matter staffing subsets",
-        decodeEvidence: strictEvidence(S.Struct({ modelSearch: AuthorizeSearch }))
+        decodeEvidence: strictEvidence(S.Struct({ modelSearch: AuthorizeSearch })),
+        nightly: {
+          title: "checks both namespaces for every pair of three-matter staffing subsets",
+          decodeEvidence: strictEvidence(
+            S.Struct({
+              modelSearch: AuthorizeSearch.pipe(
+                S.fieldsAssign({ staffingPairs: S.Literal(64), reads: S.Literal(4096) })
+              )
+            })
+          )
+        }
       }
     ]
   },
@@ -250,7 +279,21 @@ const modelObligations = [
       },
       {
         title: "reaches all outcomes except revision exhaustion from an empty sitting in three commands",
-        decodeEvidence: strictEvidence(S.Struct({ modelSearch: ReviewBatchSearch }))
+        decodeEvidence: strictEvidence(S.Struct({ modelSearch: ReviewBatchSearch })),
+        nightly: {
+          title: "checks locks and verdicts across five commands",
+          decodeEvidence: strictEvidence(
+            S.Struct({
+              modelSearch: ReviewBatchSearch.pipe(
+                S.fieldsAssign({
+                  ...nightlyBounds,
+                  sequences: S.Literal(8590),
+                  states: S.Literal(7114)
+                })
+              )
+            })
+          )
+        }
       }
     ]
   },
@@ -260,7 +303,15 @@ const modelObligations = [
     checks: [
       {
         title: "checks every choice at both timestamps in three-step histories, including ties and late arrivals",
-        decodeEvidence: strictEvidence(S.Struct({ modelSearch: QuestionSearch }))
+        decodeEvidence: strictEvidence(S.Struct({ modelSearch: QuestionSearch })),
+        nightly: {
+          title: "checks every choice at both timestamps in four-step histories",
+          decodeEvidence: strictEvidence(
+            S.Struct({
+              modelSearch: QuestionSearch.pipe(S.fieldsAssign({ depth: S.Literal(4), histories: S.Literal(368928) }))
+            })
+          )
+        }
       },
       {
         title: "proves the revision bounds across all allowed option counts",
@@ -764,12 +815,13 @@ const sourceInventory = Effect.fn("CoverageArtifacts.sourceInventory")(function*
 })
 
 const verifyModelResults = Effect.fn("CoverageArtifacts.verifyModelResults")(function* (
-  selection: CoverageProducerPackage,
+  selection: Pick<CoverageProducerPackage, "packageName" | "expectedTestFiles" | "shard">,
   files: ReadonlyArray<string>,
   assertionsFor: (
     file: string,
     index: number
-  ) => NonNullable<(typeof UnitResults.Type)["testResults"][number]["assertionResults"]>
+  ) => NonNullable<(typeof UnitResults.Type)["testResults"][number]["assertionResults"]>,
+  profile: "pr" | "nightly" = "pr"
 ) {
   const required = A.filter(modelObligations, ({ owner }) => owner === selection.packageName)
   const sharded = (selection.shard?.total ?? 1) > 1
@@ -784,7 +836,8 @@ const verifyModelResults = Effect.fn("CoverageArtifacts.verifyModelResults")(fun
         if (sharded) return []
         return yield* configurationError(`Missing model test result: ${file}`)
       }
-      return yield* verifyModelAssertions(file, checks, assertionsFor(file, index.value))
+      const obligations = profile === "nightly" ? A.map(checks, (check) => check.nightly ?? check) : checks
+      return yield* verifyModelAssertions(file, obligations, assertionsFor(file, index.value))
     }),
     { concurrency: 1 }
   )
@@ -811,6 +864,45 @@ const verifyModelAssertions = Effect.fn("CoverageArtifacts.verifyModelAssertions
     }),
     { concurrency: 1 }
   )
+})
+
+/**
+ * Read the complete nightly model reports and return only validated assertion evidence.
+ *
+ * **Example** (Check the nightly report reader)
+ *
+ * ```ts
+ * import { verifyNightlyModelResults } from "@beep/repo-cli/test/Quality"
+ *
+ * console.log(typeof verifyNightlyModelResults) // "function"
+ * ```
+ *
+ * @category validation
+ */
+export const verifyNightlyModelResults = Effect.fn("CoverageArtifacts.verifyNightlyModelResults")(function* (
+  repoRoot: string
+) {
+  const results = yield* Effect.forEach(
+    ["intake", "matters", "review"],
+    Effect.fnUntraced(function* (slice) {
+      const report = yield* readText(repoRoot, `.beep/model-nightly/${slice}.json`).pipe(
+        Effect.flatMap(decodeResults),
+        mapError(`unsuccessful nightly report for ${slice}.`)
+      )
+      const files = yield* Effect.forEach(report.testResults, (result) => relativeFile(repoRoot, result.name), {
+        concurrency: 1
+      })
+      yield* requireUnique(files, "nightly test file")
+      return yield* verifyModelResults(
+        { packageName: `@beep/${slice}-domain`, expectedTestFiles: files },
+        files,
+        (_, index) => report.testResults[index]?.assertionResults ?? [],
+        "nightly"
+      )
+    }),
+    { concurrency: 1 }
+  )
+  return A.flatten(results)
 })
 
 const verifyRecordedResults = Effect.fn("CoverageArtifacts.verifyRecordedResults")(function* (
