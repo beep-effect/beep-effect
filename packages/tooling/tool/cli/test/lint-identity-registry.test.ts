@@ -493,6 +493,11 @@ it.layer(testLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
                 'require("@beep/identity");',
                 'import Registry = require("@beep/identity/packages");',
                 'import { type IdentityComposer } from "@beep/identity";',
+                'void import(("@beep/identity/packages" as const));',
+                '(require)("@beep/identity" satisfies string);',
+                'require((<string>"@beep/identity/packages")!);',
+                'void import(other as "@beep/identity/packages");',
+                'require("other", ("@beep/identity" as const));',
                 'export type { IdentityComposer } from "@beep/identity";',
                 'type Composer = typeof import("@beep/identity/packages");',
                 'console.log("@beep/identity");'
@@ -501,8 +506,8 @@ it.layer(testLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
             const exit = yield* Effect.exit(runLintCommand(["identity-registry"]))
             expectReportedExit(exit)
             const errors = yield* TestConsole.errorLines
-            expect(errors).toContain("[lint:identity-registry] found 7 violation(s).")
-            for (const line of A.range(1, 7)) {
+            expect(errors).toContain("[lint:identity-registry] found 10 violation(s).")
+            for (const line of A.range(1, 10)) {
               const prefix = `packages/widget/src/Widget.ts:${line} [leaf-package-registry-import]`
               expect(A.some(errors, (error) => P.isString(error) && Str.startsWith(prefix)(error))).toBe(true)
             }

@@ -265,3 +265,10 @@ against 99.44% and statement coverage was 99.71% against 99.72%. Compare
 the four summary percentages with the committed ledger before opening a
 migration PR. Exercising grayscale hex conversion and both public call forms
 of `ColorLevel.fromEnv` brought those metrics above their floors.
+
+### Wrapped registry imports
+
+The registry fixture missed three literal loads when parentheses or erased
+assertions separated a literal from its call. Test both the callee and the
+specifier with wrappers, alongside a literal type and a second argument
+that must remain unreported.

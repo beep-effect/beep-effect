@@ -309,8 +309,20 @@ const visitCompositionCall = (call: CallExpression, scan: CompositionScan): void
   }
 }
 
+const isExpressionWrapper = (node: Node | undefined) =>
+  Node.isParenthesizedExpression(node) ||
+  Node.isAsExpression(node) ||
+  Node.isSatisfiesExpression(node) ||
+  Node.isTypeAssertion(node) ||
+  Node.isNonNullExpression(node)
+
 const isRuntimeModuleLoad = (literal: Node): boolean => {
-  const parent = literal.getParent()
+  let argument = literal
+  let parent = argument.getParent()
+  while (isExpressionWrapper(parent) && parent.getExpression() === argument) {
+    argument = parent
+    parent = argument.getParent()
+  }
   if (Node.isImportDeclaration(parent) || Node.isExportDeclaration(parent)) {
     return !parent.isTypeOnly() && parent.getModuleSpecifier() === literal
   }
@@ -318,10 +330,13 @@ const isRuntimeModuleLoad = (literal: Node): boolean => {
     const declaration = parent.getParent()
     return Node.isImportEqualsDeclaration(declaration) && !declaration.isTypeOnly()
   }
-  if (!Node.isCallExpression(parent) || parent.getArguments()[0] !== literal) {
+  if (!Node.isCallExpression(parent) || parent.getArguments()[0] !== argument) {
     return false
   }
-  const callee = parent.getExpression()
+  let callee: Node = parent.getExpression()
+  while (isExpressionWrapper(callee)) {
+    callee = callee.getExpression()
+  }
   return callee.getKind() === SyntaxKind.ImportKeyword || (Node.isIdentifier(callee) && callee.getText() === "require")
 }
 

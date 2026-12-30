@@ -14,3 +14,7 @@ specifiers can leave an empty runtime import under verbatim module syntax.
 Tests may still load the registry to compare the public identity with the
 package composer. This check covers direct literal loads and does not resolve
 computed module names.
+
+Parentheses, assertions and other erased wrappers retain the same runtime
+expression. Follow only their expression operand and the first argument of
+a loader call. This keeps literal types and extra arguments out of the report.
