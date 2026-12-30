@@ -203,8 +203,20 @@ const resolveSummaryPaths = Effect.fn("Ci.resolveSummaryPaths")(function* (
   return includeAll ? A.reverse(sortedPaths) : A.take(sortedPaths, 1)
 })
 
-const renderTurboSummary = (repoRoot: string, summaryPath: string, run: TurboSummary, path: Path.Path): string => {
-  const tasks = turboSummaryTasks(run.tasks)
+const turboCacheLines = (tasks: ReadonlyArray<TurboSummaryTask>) => {
+  const cacheHits = A.filter(tasks, (task) => task.cache?.status === "HIT")
+  const localHits = A.filter(cacheHits, (task) => task.cache?.local === true)
+  const remoteHits = A.filter(cacheHits, (task) => task.cache?.remote === true)
+  const cacheMisses = A.filter(tasks, (task) => task.cache?.status === "MISS")
+  const cacheBypassed = A.filter(tasks, (task) => task.resolvedTaskDefinition?.cache === false)
+  return [
+    `- Cached tasks: ${A.length(cacheHits)} (${A.length(localHits)} local, ${A.length(remoteHits)} remote)`,
+    `- Cache misses: ${A.length(cacheMisses)}`,
+    `- Cache-disabled tasks: ${A.length(cacheBypassed)}`
+  ]
+}
+
+const longestTaskLines = (tasks: ReadonlyArray<TurboSummaryTask>): ReadonlyArray<string> => {
   const longestTasks = pipe(
     tasks,
     A.map((task): LongestTask =>
@@ -218,11 +230,20 @@ const renderTurboSummary = (repoRoot: string, summaryPath: string, run: TurboSum
     A.sort(Order.mapInput(Order.Number, (task: LongestTask) => -task.durationMs)),
     A.take(5)
   )
-  const cacheHits = A.filter(tasks, (task) => task.cache?.status === "HIT")
-  const localHits = A.filter(cacheHits, (task) => task.cache?.local === true)
-  const remoteHits = A.filter(cacheHits, (task) => task.cache?.remote === true)
-  const cacheMisses = A.filter(tasks, (task) => task.cache?.status === "MISS")
-  const cacheBypassed = A.filter(tasks, (task) => task.resolvedTaskDefinition?.cache === false)
+  if (A.isReadonlyArrayEmpty(longestTasks)) return []
+  return [
+    "",
+    "| Task | Duration | Cache |",
+    "| --- | ---: | --- |",
+    ...A.map(
+      longestTasks,
+      (task) => `| \`${task.taskId}\` | ${formatDuration(task.durationMs)} | ${task.cacheStatus} |`
+    )
+  ]
+}
+
+const renderTurboSummary = (repoRoot: string, summaryPath: string, run: TurboSummary, path: Path.Path): string => {
+  const tasks = turboSummaryTasks(run.tasks)
   const runDurationMs = optionNumber(run.execution?.endTime) - optionNumber(run.execution?.startTime)
   const lines = [
     "## Turbo Summary",
@@ -230,21 +251,11 @@ const renderTurboSummary = (repoRoot: string, summaryPath: string, run: TurboSum
     `- Command: \`${run.execution?.command ?? "unknown"}\``,
     `- Attempted tasks: ${run.execution?.attempted ?? A.length(tasks)}`,
     `- Successful tasks: ${run.execution?.success ?? 0}`,
-    `- Cached tasks: ${A.length(cacheHits)} (${A.length(localHits)} local, ${A.length(remoteHits)} remote)`,
-    `- Cache misses: ${A.length(cacheMisses)}`,
-    `- Cache-disabled tasks: ${A.length(cacheBypassed)}`,
+    ...turboCacheLines(tasks),
     `- Run duration: ${formatDuration(runDurationMs)}`,
-    `- Summary file: \`${path.relative(repoRoot, summaryPath)}\``
+    `- Summary file: \`${path.relative(repoRoot, summaryPath)}\``,
+    ...longestTaskLines(tasks)
   ]
-
-  if (A.isReadonlyArrayNonEmpty(longestTasks)) {
-    A.appendAllInPlace(lines, ["", "| Task | Duration | Cache |", "| --- | ---: | --- |"])
-
-    for (const task of longestTasks) {
-      A.appendInPlace(lines, `| \`${task.taskId}\` | ${formatDuration(task.durationMs)} | ${task.cacheStatus} |`)
-    }
-  }
-
   return `${A.join(lines, "\n")}\n`
 }
 

@@ -129,6 +129,20 @@ const renderChangeProfile = (profile: CiChangeProfile): string =>
     "\n"
   )
 
+const capture = Effect.fn("Ci.capture")(function* (command: string, args: ReadonlyArray<string>) {
+  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner
+  const handle = yield* spawner.spawn(
+    ChildProcess.make(command, args, { stdin: "ignore", stdout: "pipe", stderr: "inherit" })
+  )
+  const [stdout, status] = yield* Effect.all(
+    [handle.stdout.pipe(Stream.decodeText, Stream.mkString), handle.exitCode],
+    {
+      concurrency: 2
+    }
+  )
+  return { stdout, status }
+}, Effect.scoped)
+
 const diffLines = (stdout: string): ReadonlyArray<string> =>
   A.filter(Str.split(Str.replace(/\n+$/u, "")(stdout), "\n"), Str.isNonEmpty)
 
@@ -161,21 +175,10 @@ export const readPinnedPrDiff = Effect.fn("Ci.readPinnedPrDiff")(function* (
   base: string,
   head: string
 ): Effect.fn.Return<O.Option<ReadonlyArray<string>>, never, ChildProcessSpawner.ChildProcessSpawner> {
-  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner
-  return yield* Effect.gen(function* () {
-    const handle = yield* spawner.spawn(
-      ChildProcess.make("git", ["diff", "--name-only", "--no-renames", `${base}...${head}`], {
-        stdin: "ignore",
-        stdout: "pipe",
-        stderr: "inherit"
-      })
-    )
-    const [stdout, status] = yield* Effect.all(
-      [handle.stdout.pipe(Stream.decodeText, Stream.mkString), handle.exitCode],
-      { concurrency: 2 }
-    )
-    return status === 0 ? O.some(diffLines(stdout)) : O.none<ReadonlyArray<string>>()
-  }).pipe(Effect.scoped, Effect.orElseSucceed(O.none<ReadonlyArray<string>>))
+  return yield* capture("git", ["diff", "--name-only", "--no-renames", `${base}...${head}`]).pipe(
+    Effect.map(({ stdout, status }) => (status === 0 ? O.some(diffLines(stdout)) : O.none<ReadonlyArray<string>>())),
+    Effect.orElseSucceed(O.none<ReadonlyArray<string>>)
+  )
 })
 
 /**
@@ -293,18 +296,6 @@ export const CiOperationalLive = Layer.effect(
       },
       Effect.mapError(CiCommandError.new("Failed to synchronize CI patterns. Run bun run beep ci patterns --write."))
     )
-    const capture = Effect.fn("Ci.capture")(function* (command: string, args: ReadonlyArray<string>) {
-      const handle = yield* spawner.spawn(
-        ChildProcess.make(command, args, { stdin: "ignore", stdout: "pipe", stderr: "inherit" })
-      )
-      const [stdout, status] = yield* Effect.all(
-        [handle.stdout.pipe(Stream.decodeText, Stream.mkString), handle.exitCode],
-        {
-          concurrency: 2
-        }
-      )
-      return { stdout, status }
-    }, Effect.scoped)
     const pinnedDiff = (base: string, head: string) =>
       readPinnedPrDiff(base, head).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner))
     const basePatterns = (base: string) =>
@@ -345,7 +336,9 @@ export const CiOperationalLive = Layer.effect(
           command: string,
           args: ReadonlyArray<string>
         ) {
-          const { stdout, status } = yield* capture(command, args)
+          const { stdout, status } = yield* capture(command, args).pipe(
+            Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner)
+          )
           if (Str.isNonEmpty(stdout)) yield* Console.log(Str.replace(/\n$/u, "")(stdout))
           if (status !== 0) return yield* CiCommandError.make({ message: `ci prune-apt: ${label} exited ${status}` })
         })

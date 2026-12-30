@@ -13,17 +13,9 @@ import * as Str from "effect/String"
 
 import { A } from "@beep/utils"
 
-const decodeUnknownRecordOption = S.decodeUnknownOption(S.Record(S.String, S.Unknown))
+import { csvValues, unknownRecordProperty } from "../../../internal/quality/FallowInput.ts"
+
 const decodeUnknownArrayOption = S.decodeUnknownOption(S.Array(S.Unknown))
-
-const csvValues = (value: string): ReadonlyArray<string> =>
-  pipe(Str.split(value, ","), A.map(Str.trim), A.filter(Str.isNonEmpty))
-
-const unknownRecordProperty = (value: unknown, key: string): O.Option<unknown> =>
-  pipe(
-    decodeUnknownRecordOption(value),
-    O.flatMap((record) => O.fromUndefinedOr(record[key]))
-  )
 
 const unknownStringProperty = (value: unknown, key: string): O.Option<string> =>
   pipe(unknownRecordProperty(value, key), O.filter(P.isString))

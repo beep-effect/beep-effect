@@ -26,6 +26,7 @@ import { findRepoRoot, jsonStringifyPretty } from "@beep/repo-utils"
 import { LiteralKit } from "@beep/schema"
 import { A, Str } from "@beep/utils"
 
+import { extractJsonDocumentText } from "../../internal/quality/FallowInput.ts"
 import { ContextLayout } from "../ContextLayout.ts"
 
 const $I = $RepoCliId.create("commands/Fallow/Fallow.command")
@@ -411,12 +412,6 @@ export const renderFallowBoundaryConfig = Effect.fn("Fallow.renderFallowBoundary
 
   return { filePath, content } as const
 })
-
-const extractJsonDocumentText = (output: string): O.Option<string> =>
-  pipe(
-    Str.match(/\{[\s\S]*\}/u)(output),
-    O.flatMap((match) => O.fromUndefinedOr(match[0]))
-  )
 
 const runFallowBoundaryReport = Effect.fn("Fallow.runFallowBoundaryReport")(function* (
   repoRoot: string,
