@@ -1,20 +1,25 @@
 import * as NodeServices from "@effect/platform-node/NodeServices"
 import { expect, it } from "@effect/vitest"
+import * as A from "effect/Array"
 import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
 
 import * as Explore from "@alchemy.run/domain/Explore"
 import * as Native from "@alchemy.run/domain/Native"
 import * as Prove from "@alchemy.run/domain/Prove"
 
 import { Batch, BrokenBatch, BrokenReview, BrokenReviewApi, Review, ReviewApi } from "./fixtures/Batch.aggregate.ts"
+import { proofResult } from "./fixtures/ProofResult.fixture.ts"
+const commandTag = S.decodeUnknownEffect(S.Struct({ _tag: S.Literals(["RecordVerdict", "LockBatch"]) }))
 const source = new URL("./fixtures/Batch.aggregate.ts", import.meta.url)
 const search = { source, depth: 3, budget: 100 }
 it.layer(NodeServices.layer)("Review batch qualification", (it) => {
   it.effect(
     "proves a batch must have a verdict before locking and cannot change after locking",
-    () =>
+    ({ task }) =>
       Effect.gen(function* () {
         const proof = yield* Prove.report(Batch, { source })
+        Object.assign(task.meta, { modelProof: proofResult(proof) })
         expect(Prove.proved(proof), Prove.render(proof)).toBe(true)
         const report = yield* Explore.check(Batch, search)
         expect(report.complete).toBe(3)
@@ -24,13 +29,21 @@ it.layer(NodeServices.layer)("Review batch qualification", (it) => {
 
   it.effect(
     "finds the shortest write after lock when the verdict guard is missing",
-    () =>
+    ({ task }) =>
       Effect.gen(function* () {
         const proof = yield* Prove.report(BrokenBatch, { source })
+        Object.assign(task.meta, { modelProof: proofResult(proof) })
         expect(proof.transitions, Prove.render(proof)).toMatchObject([
           { commands: [{ verdict: { _tag: "Violated" } }, { verdict: { _tag: "Proved" } }] }
         ])
         const report = yield* Explore.report(BrokenBatch, search)
+        Object.assign(task.meta, {
+          modelCounterexample: yield* Effect.forEach(
+            report.invariants[1]?.broken ?? [],
+            (step) => Effect.map(commandTag(step.command), (command) => command._tag),
+            { concurrency: 1 }
+          )
+        })
         expect(report.invariants, Explore.render(report)).toMatchObject([
           { name: "OnlyRecordedBatchesLock", broken: undefined },
           {
@@ -49,10 +62,18 @@ it.layer(NodeServices.layer)("Review batch qualification", (it) => {
 
 it.effect(
   "checks both rules with the native engine and exposes the missing guard",
-  () =>
+  ({ task }) =>
     Effect.gen(function* () {
       const valid = yield* Native.check(Review, { source, apis: [ReviewApi], depth: 3 })
       const broken = yield* Native.check(BrokenReview, { source, apis: [BrokenReviewApi], depth: 3 })
+      Object.assign(task.meta, {
+        modelNative: A.map([valid, broken], (result) => ({
+          complete: result.complete,
+          depth: result.depth,
+          transitions: result.transitions,
+          rules: A.map(result.rules, ({ name, standing }) => ({ name, standing }))
+        }))
+      })
       for (const result of [valid, broken]) {
         expect(result.complete).toBe(true)
         expect(result.depth).toBe(3)
