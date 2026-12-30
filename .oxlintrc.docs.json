@@ -35,6 +35,11 @@
   "overrides": [
     {
       "files": [
+        "packages/drivers/hubspot/src/**/*.{ts,tsx}",
+        "packages/drivers/m365/src/**/*.{ts,tsx}",
+        "packages/drivers/pglite/src/**/*.{ts,tsx}",
+        "packages/drivers/sanity/src/**/*.{ts,tsx}",
+        "packages/drivers/sqlite/src/**/*.{ts,tsx}",
         "packages/foundation/capability/chalk/src/**/*.{ts,tsx}",
         "packages/foundation/capability/file-processing/src/**/*.{ts,tsx}",
         "packages/foundation/capability/observability/src/**/*.{ts,tsx}",

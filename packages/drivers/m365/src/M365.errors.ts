@@ -116,7 +116,6 @@ type M365HttpStatus = typeof M365HttpStatus.Type
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export const M365ErrorReason = LiteralKit([
   "config",
@@ -145,7 +144,6 @@ export const M365ErrorReason = LiteralKit([
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export type M365ErrorReason = typeof M365ErrorReason.Type
 
@@ -210,7 +208,6 @@ const normalizeM365ErrorOptions = (options: M365ErrorOptionsInputRaw): M365Error
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class M365Error extends S.TaggedError<M365Error, { readonly brand: unique symbol }>($I`M365Error`)(
   "M365Error",
@@ -239,7 +236,6 @@ export class M365Error extends S.TaggedError<M365Error, { readonly brand: unique
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly fromReason = (reason: M365ErrorReason, options: M365ErrorOptionsInputRaw = {}): M365Error => {
     const normalizedOptions = normalizeM365ErrorOptions(options)
@@ -267,7 +263,6 @@ export class M365Error extends S.TaggedError<M365Error, { readonly brand: unique
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly failEffectFromReason = flow(this.fromReason, Effect.fail)
 
@@ -284,7 +279,6 @@ export class M365Error extends S.TaggedError<M365Error, { readonly brand: unique
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly failEffectFromReasonThunk = flow(this.failEffectFromReason, (effect) => () => effect)
 }
@@ -357,7 +351,6 @@ const causeFromUnknown = (cause: unknown): O.Option<string> =>
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export const M365EnvProblem = LiteralKit(["missing", "unresolved-reference", "unreadable", "invalid"]).pipe(
   $I.annoteSchema("M365EnvProblem", {
@@ -376,7 +369,6 @@ export const M365EnvProblem = LiteralKit(["missing", "unresolved-reference", "un
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export type M365EnvProblem = typeof M365EnvProblem.Type
 
@@ -404,7 +396,6 @@ const ENV_PROBLEM_TEXT: Record<M365EnvProblem, string> = {
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class M365EnvError extends S.TaggedError<M365EnvError, { readonly brand: unique symbol }>($I`M365EnvError`)(
   "M365EnvError",
@@ -429,7 +420,6 @@ export class M365EnvError extends S.TaggedError<M365EnvError, { readonly brand: 
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly of = (setting: string, problem: M365EnvProblem): M365EnvError =>
     M365EnvError.make({ setting, problem, message: `${setting} ${ENV_PROBLEM_TEXT[problem]}.` })

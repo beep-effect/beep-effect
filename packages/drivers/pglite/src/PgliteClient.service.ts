@@ -35,7 +35,6 @@ import { PgliteError } from "./Pglite.errors.ts"
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export const PgliteClient = Pglite.PgliteClient
 
@@ -52,7 +51,6 @@ export const PgliteClient = Pglite.PgliteClient
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type PgliteClientValue = Pglite.PgliteClient
 
@@ -71,7 +69,6 @@ export type PgliteClientValue = Pglite.PgliteClient
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type PgliteClientOptions = Pglite.PgliteClientConfig.Create
 
@@ -89,7 +86,6 @@ export type PgliteClientOptions = Pglite.PgliteClientConfig.Create
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const make = (
   options: PgliteClientOptions = {}
@@ -111,7 +107,6 @@ export const make = (
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const makeLayer = (
   options: PgliteClientOptions = {}
