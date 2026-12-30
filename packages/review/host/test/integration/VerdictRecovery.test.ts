@@ -18,7 +18,7 @@ import * as SqlClient from "effect/sql/SqlClient"
 import { LockBatch } from "@beep/review-domain"
 import { openVerdictWriter, readVerdictSnapshot, resumeVerdictImport, sealVerdictJournal } from "@beep/review-host"
 
-import { action, frozen } from "./Writer.fixture.ts"
+import { action, frozen, twoRows } from "./Writer.fixture.ts"
 
 const childFile = NodeURL.fileURLToPath(new URL("./Writer.child.ts", import.meta.url))
 const startWriter = Effect.fn("test.startWriter")(function* (cwd: string, phase: string, ready: string) {
@@ -36,7 +36,8 @@ const startWriter = Effect.fn("test.startWriter")(function* (cwd: string, phase:
 const stopWriter = Effect.fn("test.stopWriter")(function* (cwd: string, phase: string) {
   const child = yield* startWriter(cwd, phase, phase)
   yield* child.kill({ killSignal: "SIGKILL" })
-  yield* Effect.flip(child.exitCode)
+  const status = yield* child.exitStatus
+  expect(status).toEqual({ _tag: "Signaled", signal: "SIGKILL" })
 })
 
 const connect = Effect.fn("test.connect")(function* (filename: string) {
@@ -46,11 +47,16 @@ const connect = Effect.fn("test.connect")(function* (filename: string) {
   return yield* driver.make({ filename })
 })
 
-const prepare = Effect.fn("test.prepare")(function* () {
+const destination = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem
   const path = yield* Path.Path
   const dir = yield* fs.makeTempDirectoryScoped({ prefix: "review-recovery-" })
   const filename = path.join(dir, "synthetic.sqlite")
+  return { dir, filename }
+})
+
+const prepare = Effect.fn("test.prepare")(function* () {
+  const { dir, filename } = yield* destination
   const input = yield* frozen
   const original = yield* connect(filename)
   yield* resumeVerdictImport({ ...input, limit: 1 }).pipe(Effect.provideService(SqlClient.SqlClient, original))
@@ -72,6 +78,35 @@ const compete = Effect.fn("test.compete")(function* (phase: string) {
 })
 
 it.layer(Layer.mergeAll(NodeServices.layer, Reactivity.layer, Digest.layerWebCrypto))("process recovery", (it) => {
+  for (const phase of ["during-import", "after-import"]) {
+    it.effect(
+      `resumes from the last atomic checkpoint after a ${phase} crash`,
+      () =>
+        Effect.gen(function* () {
+          const { dir, filename } = yield* destination
+          const source = yield* twoRows
+          const resume = resumeVerdictImport({ ...source, limit: 1 })
+          const first = yield* Effect.scoped(
+            Effect.flatMap(connect(filename), (sql) => Effect.provideService(resume, SqlClient.SqlClient, sql))
+          )
+          expect(first).toEqual({ committed: 1, total: 2 })
+          yield* stopWriter(dir, phase)
+          const sql = yield* connect(filename)
+          const checkpoint =
+            yield* sql`SELECT committed, (SELECT count(*) FROM review_history) AS facts FROM review_import`
+          const committed = phase === "during-import" ? 1 : 2
+          expect(checkpoint).toEqual([{ committed, facts: committed }])
+          const result = yield* Effect.provideService(resume, SqlClient.SqlClient, sql)
+          expect(result).toEqual({ committed: 2, total: 2 })
+          const actions = yield* sql`SELECT action FROM review_history ORDER BY position`
+          expect(actions).toEqual([{ action: "review-import:1" }, { action: "review-import:2" }])
+          const exported = yield* Effect.provideService(sealVerdictJournal(source), SqlClient.SqlClient, sql)
+          expect(exported).toEqual(source.bytes)
+        }),
+      30000
+    )
+  }
+
   it.effect(
     "serializes two judgments and reuses a duplicate receipt across processes",
     () =>

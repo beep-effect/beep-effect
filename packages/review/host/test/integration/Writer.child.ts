@@ -22,11 +22,11 @@ import { LatestVerdictsLive } from "@beep/review-domain/ReviewBatch/LatestVerdic
 import { OpenItemsLive } from "@beep/review-domain/ReviewBatch/OpenItems.query"
 import { VerdictRowsMemory } from "@beep/review-domain/ReviewBatch/VerdictRows.memory"
 import { VerdictRows } from "@beep/review-domain/ReviewBatch/VerdictRows.port"
-import { openVerdictWriter, sealVerdictJournal } from "@beep/review-host"
+import { openVerdictWriter, resumeVerdictImport, sealVerdictJournal } from "@beep/review-host"
 import { replayVerdictJournal } from "@beep/review-host/VerdictWriter.host"
 import { make } from "@beep/sqlite"
 
-import { action, frozen } from "./Writer.fixture.ts"
+import { action, frozen, twoRows } from "./Writer.fixture.ts"
 
 const pause = (marker: string) =>
   Console.log(marker).pipe(
@@ -74,6 +74,20 @@ const run = Effect.gen(function* () {
   const competing = mode === "hold-lock" || mode === "hold-withdraw"
   const committed = mode === "after-commit" || mode === "during-projection"
   const sql = yield* make({ filename: "synthetic.sqlite" })
+  if (mode === "during-import" || mode === "after-import") {
+    const source = yield* twoRows
+    const resume = resumeVerdictImport({ ...source, limit: 1 }).pipe(Effect.provideService(SqlClient.SqlClient, sql))
+    if (mode === "during-import") {
+      yield* Effect.provideService(
+        resume,
+        Statement.CurrentTransformer,
+        intercept(pause(mode), "UPDATE review_import SET committed")
+      )
+      return yield* Effect.die("Missed the import checkpoint")
+    }
+    yield* resume
+    return yield* pause(mode)
+  }
   const input = yield* frozen
   if (mode === "during-seal" || mode === "after-seal") {
     const seal = sealVerdictJournal(input).pipe(Effect.provideService(SqlClient.SqlClient, sql))
