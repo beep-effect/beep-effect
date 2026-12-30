@@ -2113,6 +2113,9 @@ type PartitionedLaneSelection = {
   readonly workspacePackageNames: ReadonlyArray<string>
 }
 
+const requiresDomainTests = (laneId: PartitionedCiLane, options: CiLaneRunOptions, packages: ReadonlyArray<string>) =>
+  laneId === "test-unit" && options.affected && A.some(packages, Str.endsWith("-host"))
+
 // decision: partition-plan-proof
 const resolvePartitionedLaneSelection = Effect.fn("CiLane.resolvePartitionedLaneSelection")(function* (
   repoRoot: string,
@@ -2219,7 +2222,7 @@ const resolvePartitionedLaneSelection = Effect.fn("CiLane.resolvePartitionedLane
   )
 
   const coveragePlan = instrumented ? yield* ciCoveragePlan(repoRoot, options) : undefined
-  const selectedPackages =
+  const affectedPackages =
     coveragePlan === undefined
       ? selectedTaskPackages
       : A.sort(
@@ -2231,6 +2234,9 @@ const resolvePartitionedLaneSelection = Effect.fn("CiLane.resolvePartitionedLane
           ),
           Order.String
         )
+  const selectedPackages = requiresDomainTests(laneId, options, affectedPackages)
+    ? A.sort(A.union(affectedPackages, A.filter(workspacePackageNames, Str.endsWith("-domain"))), Order.String)
+    : affectedPackages
   return { coveragePlan, selectedPackages, taskPackageNames, workspacePackageNames }
 })
 
