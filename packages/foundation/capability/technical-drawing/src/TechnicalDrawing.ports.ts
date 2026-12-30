@@ -10,14 +10,13 @@ import * as Context from "effect/Context"
 import type * as Effect from "effect/Effect"
 import type * as O from "effect/Option"
 
-import { $TechnicalDrawingId } from "@beep/identity/packages"
-
 import type { EmailConfirmation } from "./Approval.schemas.ts"
 import type { Camera, EdgeSet, ModelSpec, ModelSummary, ShadingPlan } from "./Geometry.schemas.ts"
 import type { EngineInfo } from "./Manifest.schemas.ts"
 import type { SheetFonts } from "./Sheet.schemas.ts"
 import type { DrawingError } from "./TechnicalDrawing.errors.ts"
 import type { PageMetrics, PdfFacts } from "./Validation.schemas.ts"
+import { $TechnicalDrawingId } from "./internal/TechnicalDrawingId.ts"
 
 const $I = $TechnicalDrawingId.create("TechnicalDrawing.ports")
 
@@ -38,7 +37,6 @@ const $I = $TechnicalDrawingId.create("TechnicalDrawing.ports")
  * ```
  *
  * @category ports
- * @since 0.0.0
  */
 export interface GeometryEngineShape {
   readonly info: Effect.Effect<EngineInfo, DrawingError>
@@ -64,7 +62,6 @@ export interface GeometryEngineShape {
  * ```
  *
  * @category ports
- * @since 0.0.0
  */
 export class GeometryEngine extends Context.Service<GeometryEngine, GeometryEngineShape>()($I`GeometryEngine`) {}
 
@@ -86,7 +83,6 @@ export class GeometryEngine extends Context.Service<GeometryEngine, GeometryEngi
  * ```
  *
  * @category ports
- * @since 0.0.0
  */
 export interface PdfBackendShape {
   readonly inspect: (pdfPath: string) => Effect.Effect<PdfFacts, DrawingError>
@@ -124,7 +120,6 @@ export interface PdfBackendShape {
  * ```
  *
  * @category ports
- * @since 0.0.0
  */
 export class PdfBackend extends Context.Service<PdfBackend, PdfBackendShape>()($I`PdfBackend`) {}
 
@@ -141,7 +136,6 @@ export class PdfBackend extends Context.Service<PdfBackend, PdfBackendShape>()($
  * ```
  *
  * @category ports
- * @since 0.0.0
  */
 export interface MailReaderShape {
   readonly authoredText: (messageId: string) => Effect.Effect<EmailConfirmation, DrawingError>
@@ -160,6 +154,5 @@ export interface MailReaderShape {
  * ```
  *
  * @category ports
- * @since 0.0.0
  */
 export class MailReader extends Context.Service<MailReader, MailReaderShape>()($I`MailReader`) {}

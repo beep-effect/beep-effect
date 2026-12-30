@@ -44,6 +44,7 @@
         "packages/foundation/capability/chalk/src/**/*.{ts,tsx}",
         "packages/foundation/capability/file-processing/src/**/*.{ts,tsx}",
         "packages/foundation/capability/observability/src/**/*.{ts,tsx}",
+        "packages/foundation/capability/technical-drawing/src/**/*.{ts,tsx}",
         "packages/foundation/capability/runtime-env/src/**/*.{ts,tsx}",
         "packages/foundation/capability/xdg/src/**/*.{ts,tsx}",
         "packages/foundation/modeling/gate-report/src/**/*.{ts,tsx}",

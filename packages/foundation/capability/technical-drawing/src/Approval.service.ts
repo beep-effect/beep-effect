@@ -16,8 +16,6 @@ import * as Result from "effect/Result"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $TechnicalDrawingId } from "@beep/identity/packages"
-
 import { verifyConfirmation } from "./Approval.rules.ts"
 import type { Confirmation } from "./Approval.schemas.ts"
 import { ApprovalRecord, EmailAddress, PdfConfirmation, approvalStatement } from "./Approval.schemas.ts"
@@ -25,6 +23,7 @@ import { sha256Hex } from "./Manifest.digest.ts"
 import { RenderManifest, Sha256Hex } from "./Manifest.schemas.ts"
 import { DrawingError } from "./TechnicalDrawing.errors.ts"
 import { MailReader, PdfBackend } from "./TechnicalDrawing.ports.ts"
+import { $TechnicalDrawingId } from "./internal/TechnicalDrawingId.ts"
 
 const $I = $TechnicalDrawingId.create("Approval.service")
 const decodeManifest = S.decodeUnknownEffect(S.fromJsonString(RenderManifest))
@@ -43,7 +42,6 @@ const encoder = new TextEncoder()
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const ConfirmationSource = S.Union([
   S.TaggedStruct("email", {
@@ -77,7 +75,6 @@ export const ConfirmationSource = S.Union([
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type ConfirmationSource = typeof ConfirmationSource.Type
 
@@ -98,7 +95,6 @@ export type ConfirmationSource = typeof ConfirmationSource.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class SignRequest extends S.Opaque<SignRequest, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -129,7 +125,6 @@ export class SignRequest extends S.Opaque<SignRequest, { readonly brand: unique 
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export interface SheetSetApprovalShape {
   readonly sign: (request: SignRequest) => Effect.Effect<ApprovalRecord, DrawingError>
@@ -254,7 +249,6 @@ const makeService = Effect.fn("SheetSetApproval.makeService")(function* () {
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export class SheetSetApproval extends Context.Service<SheetSetApproval, SheetSetApprovalShape>()($I`SheetSetApproval`) {
   /**
@@ -269,7 +263,6 @@ export class SheetSetApproval extends Context.Service<SheetSetApproval, SheetSet
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layer: Layer.Layer<
     SheetSetApproval,

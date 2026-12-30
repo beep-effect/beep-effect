@@ -30,7 +30,6 @@ import { Sha256Hex } from "./Manifest.schemas.ts"
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const sha256Hex = (bytes: Uint8Array): Effect.Effect<Sha256Hex> =>
   Effect.promise(() => crypto.subtle.digest("SHA-256", bytes.slice().buffer)).pipe(

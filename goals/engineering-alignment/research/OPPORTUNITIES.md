@@ -142,6 +142,13 @@ report counts and file cardinality together with a schema keeps the validation
 explicit. Running the affected health check alongside the focused tests would
 have caught this before the local commit.
 
+## 2026-12-30 · Check transitive declaration references
+
+Technical Drawing emitted an empty LabelOutline declaration with internal
+stripping while its public sheet declarations still imported LabelFace.
+Comparing only public files missed the broken reference. Include an external
+consumer check of the transitive types when changing package visibility.
+
 ## Package tests need their own aliases
 
 Removing the Commands wildcard exposed three suites that relied on the
