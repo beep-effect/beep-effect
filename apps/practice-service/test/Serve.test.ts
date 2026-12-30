@@ -11,17 +11,21 @@ import * as A from "effect/Array"
 import * as ConfigProvider from "effect/ConfigProvider"
 import * as Effect from "effect/Effect"
 import * as Fiber from "effect/Fiber"
+import * as FileSystem from "effect/FileSystem"
 import * as Layer from "effect/Layer"
 import * as Match from "effect/Match"
 import * as O from "effect/Option"
+import * as Path from "effect/Path"
 import * as Ref from "effect/Ref"
 import * as Runtime from "effect/Runtime"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
+import * as Digest from "effect/crypto/Digest"
 import * as FetchHttpClient from "effect/http/FetchHttpClient"
 import * as HttpClient from "effect/http/HttpClient"
 import * as HttpRouter from "effect/http/HttpRouter"
 import * as HttpServer from "effect/http/HttpServer"
+import * as Reactivity from "effect/reactivity/Reactivity"
 import * as TestClock from "effect/testing/TestClock"
 
 import { isCurrentReviewItem } from "@beep/law-practice-domain/values/ReviewItem"
@@ -34,6 +38,8 @@ import {
 } from "@beep/law-practice-use-cases/DocketIntake"
 import { OpenItems } from "@beep/law-practice-use-cases/ReviewHub"
 import { McpHttpProtocolOptions, connect, layerProtocolHttp } from "@beep/mcp-kit/client"
+import { Judgment, RecordVerdict } from "@beep/review-domain"
+import { openVerdictWriter, resumeVerdictImport, sealVerdictJournal } from "@beep/review-host"
 import { LocalDate } from "@beep/schema/LocalDate"
 import { it } from "@beep/test-runner"
 
@@ -51,8 +57,10 @@ import {
   dryRunPipelineLayer
 } from "./docket/support/Pipeline.ts"
 import { readStatus } from "./docket/support/StatusFile.ts"
+import { Platform, expectVerdictStoreUnavailable } from "./hub/Hub.fixture.ts"
 import { asleepUntil, eventually } from "./support/Eventually.ts"
 import { CapturedLogs, CapturedLogsLayer } from "./support/Logs.ts"
+import { journal } from "./support/VerdictJournal.ts"
 
 const API_TOKEN = "synthetic-test-token-with-32-characters"
 const ATTORNEY = "attorney@example.test"
@@ -102,6 +110,17 @@ const hubOnTestServer = (config: ReviewHubConfig) =>
     disableLogger: true
   })
 
+const retryingHub = (starts: Ref.Ref<number>) => {
+  const firstStartFails = Ref.updateAndGet(starts, (count) => count + 1).pipe(
+    Effect.filterOrFail(
+      (count) => count > 1,
+      () => "port taken"
+    )
+  )
+  return (config: ReviewHubConfig) =>
+    hubOnTestServer(config).pipe(Layer.provideMerge(Layer.effectDiscard(firstStartFails)))
+}
+
 const wiring = {
   dryRun: ({ directory }: { readonly directory: string }) => dryRunPipelineLayer(directory),
   hub: hubOnTestServer,
@@ -141,7 +160,7 @@ const hubAnswers = Effect.gen(function* () {
 
 const decodeOpenItems = S.decodeUnknownEffect(OpenItems)
 
-const openItemIds = Effect.gen(function* () {
+const connectHub = Effect.gen(function* () {
   yield* hubAnswers
   const url = yield* endpoint
   const protocol = yield* Layer.build(
@@ -152,7 +171,11 @@ const openItemIds = Effect.gen(function* () {
       })
     )
   )
-  const { rpc } = yield* connect.pipe(Effect.provideContext(protocol))
+  return yield* connect.pipe(Effect.provideContext(protocol))
+})
+
+const openItemIds = Effect.gen(function* () {
+  const { rpc } = yield* connectHub
   const result = yield* rpc["tools/call"]({ name: "review_open_items", arguments: { today: "2030-01-09" } })
   const { items } = yield* decodeOpenItems(result.structuredContent)
   return A.map(A.filter(items, isCurrentReviewItem), ({ itemId }) => itemId)
@@ -241,19 +264,93 @@ describe("@beep/practice-service serve", () => {
     )
   })
 
+  it.layer(Layer.mergeAll(serveLayer(hubEnv), Platform, Reactivity.layer, Digest.layerWebCrypto), {
+    timeout: "20 seconds"
+  })((it) => {
+    it.effect("honors a pre-start claim across bind retry and locks the restored journal revision", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem
+        const path = yield* Path.Path
+        const dir = yield* fs.makeTempDirectoryScoped()
+        const file = path.join(dir, "verdicts.jsonl")
+        const claim = path.join(dir, "verdicts.jsonl.lock")
+        const history = '{"itemId":"kg-answer:1","batchId":"A","verdict":"right","revision":7,"recordedAt":200}\n'
+        yield* fs.writeFileString(file, history)
+        yield* fs.writeFileString(claim, "synthetic owner", { flag: "wx" })
+        const starts = yield* Ref.make(0)
+        const hub = retryingHub(starts)
+        const env = ConfigProvider.fromUnknown({ ...hubEnv, PRACTICE_REVIEW_HUB_DATA_DIR: dir })
+        yield* serve({ ...serveOptions, wiring: { ...wiring, hub } }).pipe(
+          Effect.provideService(ConfigProvider.ConfigProvider, env),
+          Effect.forkChild
+        )
+        yield* asleepUntil(HALF_A_MINUTE)
+        yield* TestClock.adjust("30 seconds")
+        const { rpc } = yield* connectHub
+        const lock = rpc["tools/call"]({ name: "review_lock_batch", arguments: { batchId: "A" } })
+        const denied = yield* lock
+        yield* expectVerdictStoreUnavailable(denied)
+        const intact = yield* fs.readFileString(file)
+        const owner = yield* fs.readFileString(claim)
+        expect(intact).toBe(history)
+        expect(owner).toBe("synthetic owner")
+        const original = yield* fs.readFile(file)
+        const bytes = new Uint8Array(original)
+        const digest = yield* Digest.Digest
+        const sha256 = yield* digest.digestHex(Digest.sha256, bytes)
+        const input = { bytes, source: { identity: "synthetic", size: bytes.length, sha256 } }
+        const sealed = yield* Effect.gen(function* () {
+          yield* resumeVerdictImport({ ...input, limit: 1 })
+          const writer = yield* openVerdictWriter(input)
+          const judgment = Judgment.make({
+            itemId: "kg-answer:1",
+            batchId: "A",
+            verdict: "withdrawn",
+            recordedAt: 400,
+            note: O.none()
+          })
+          const command = RecordVerdict.make({ judgment })
+          const receipt = yield* writer.send("withdraw", command)
+          expect(receipt).toMatchObject({ _tag: "Accepted", position: 2, event: { revision: 8 } })
+          const blocked = yield* lock
+          yield* expectVerdictStoreUnavailable(blocked)
+          const output = yield* sealVerdictJournal(input)
+          const stale = yield* Effect.flip(writer.send("late", command))
+          expect(stale).toMatchObject({ _tag: "VerdictWriterError", reason: "Fenced" })
+          return output
+        }).pipe(journal(path.join(dir, "candidate.sqlite")), Effect.scoped)
+        const staged = path.join(dir, "sealed.jsonl")
+        yield* fs.writeFile(staged, sealed, { flag: "wx" })
+        const frozen = yield* fs.readFileString(file)
+        expect(frozen).toBe(history)
+        yield* fs.rename(staged, file)
+        const stillHeld = yield* lock
+        yield* expectVerdictStoreUnavailable(stillHeld)
+        const restored = yield* fs.readFileString(file)
+        expect(restored).toBe(
+          `${history}{"itemId":"kg-answer:1","batchId":"A","verdict":"withdrawn","recordedAt":400,"revision":8}\n`
+        )
+        yield* fs.remove(claim)
+        const accepted = yield* lock
+        expect(accepted.isError).toBe(false)
+        const saved = yield* fs.readFileString(file)
+        expect(saved).toBe(
+          `${restored}{"itemId":"kg-answer:1","batchId":"A","verdict":"withdrawn","revision":9,"recordedAt":400,"lockedAt":30000}\n`
+        )
+        const released = yield* fs.exists(claim)
+        expect(released).toBe(false)
+        const attempts = yield* Ref.get(starts)
+        expect(attempts).toBe(2)
+      })
+    )
+  })
+
   it.layer(serveLayer(hubEnv), { timeout: "20 seconds" })((it) => {
     it.effect(
       "starts the hub's server again 30 seconds after it could not start",
       Effect.fnUntraced(function* () {
         const starts = yield* Ref.make(0)
-        const firstStartFails = Ref.updateAndGet(starts, (count) => count + 1).pipe(
-          Effect.filterOrFail(
-            (count) => count > 1,
-            () => "port taken"
-          )
-        )
-        const hub = (config: ReviewHubConfig) =>
-          hubOnTestServer(config).pipe(Layer.provideMerge(Layer.effectDiscard(firstStartFails)))
+        const hub = retryingHub(starts)
 
         yield* Effect.forkChild(serve({ ...serveOptions, wiring: { ...wiring, hub } }))
         yield* asleepUntil(HALF_A_MINUTE)

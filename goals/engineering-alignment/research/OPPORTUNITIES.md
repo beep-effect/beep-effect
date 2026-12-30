@@ -232,3 +232,10 @@ Removing the Docket suite, changing its proof to inconclusive and lowering
 its search depth all made `bun run beep quality nightly-models` print only
 `Nightly model verification failed.` Preserve the verifier's explanation
 so a missing report can be distinguished from a failed evidence check.
+
+## Practice Service test collection across runtimes
+
+On #4197, Bun ran the service claim test but the Node unit shard reported
+`Received protocol 'bun:'` before collecting the suite. Share the rollback
+fixture that selects the SQLite driver at runtime and run the service suite
+under both runtimes when changing its imports.
