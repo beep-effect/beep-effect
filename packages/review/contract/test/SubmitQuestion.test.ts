@@ -40,7 +40,7 @@ it.effect("distinguishes a held item from an unavailable receiver", () =>
       })
     )
     expect(unavailable._tag).toBe("SubmissionUnavailable")
-    yield* Effect.flip(S.decodeUnknownEffect(QuestionReceipt)({ held: [""] }))
+    yield* Effect.flip(S.decodeEffect(QuestionReceipt)({ held: [""] }))
   })
 )
 
