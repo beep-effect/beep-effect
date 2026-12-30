@@ -204,6 +204,93 @@ it.layer(Layer.mergeAll(NodeServices.layer, Reactivity.layer, Digest.layerWebCry
     })
   )
 
+  it.effect("fences an open file queue until the sealed journal replaces the frozen history", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem
+      const path = yield* Path.Path
+      const dir = yield* fs.makeTempDirectoryScoped()
+      const file = path.join(dir, "verdicts.jsonl")
+      const claim = `${file}.lock`
+      yield* fs.writeFile(file, original)
+      const queue = yield* legacy(dir)
+      const before = yield* queue.readLog
+      expect(before).toMatchObject([{ revision: 7, verdict: "right" }])
+      const append = queue.recordVerdict(RecordVerdictInput.make({ itemId, batchId: "A", verdict: "wrong" }))
+      const refused = Effect.gen(function* () {
+        const error = yield* Effect.flip(append)
+        expect(error).toMatchObject({ _tag: "VerdictLogError", reason: "Cannot claim verdicts.jsonl.lock" })
+      })
+      yield* fs.writeFileString(claim, "synthetic handover", { flag: "wx" })
+      const source = yield* fs.readFile(file)
+      const input = yield* snapshot(new Uint8Array(source))
+      yield* refused
+      yield* Effect.gen(function* () {
+        const progress = yield* resumeVerdictImport({ ...input, limit: 1 })
+        expect(progress).toEqual({ committed: 1, total: 1 })
+        const writer = yield* openVerdictWriter(input)
+        const judgment = Judgment.make({ itemId, batchId: "A", verdict: "withdrawn", recordedAt: 400, note })
+        const command = RecordVerdict.make({ judgment })
+        const accepted = yield* writer.send("withdraw", command)
+        expect(accepted).toMatchObject({ _tag: "Accepted", position: 2, event: { revision: 8 } })
+        yield* refused
+        const frozen = yield* fs.readFile(file)
+        expect(new Uint8Array(frozen)).toEqual(original)
+        const output = yield* sealVerdictJournal(input)
+        expect(output.slice(0, original.length)).toEqual(original)
+        const staging = path.join(dir, "sealed.jsonl")
+        yield* fs.writeFile(staging, output, { flag: "wx" })
+        yield* fs.rename(staging, file)
+        yield* refused
+        const restored = yield* queue.readLog
+        expect(restored).toStrictEqual([
+          ...before,
+          VerdictRow.make({
+            itemId,
+            batchId: "A",
+            verdict: "withdrawn",
+            recordedAt: DateTime.makeUnsafe(400),
+            revision: 8,
+            note
+          })
+        ])
+        yield* fs.remove(claim)
+        yield* TestClock.setTime(500)
+        const next = yield* append
+        expect(next).toMatchObject({ revision: 9, verdict: "wrong" })
+        const stale = yield* Effect.flip(writer.send("late", command))
+        expect(stale).toMatchObject({ _tag: "VerdictWriterError", reason: "Fenced" })
+        yield* Effect.scoped(readLegacy(dir, [...restored, next]))
+      }).pipe(journal(path.join(dir, "candidate.sqlite")), Effect.scoped)
+    })
+  )
+
+  it.effect("refuses file append and reimport when a rollback copy loses the final line break", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem
+      const path = yield* Path.Path
+      const dir = yield* fs.makeTempDirectoryScoped()
+      const output = yield* exportHistory.pipe(journal(path.join(dir, "sealed.sqlite")), Effect.scoped)
+      const torn = output.slice(0, -1)
+      const file = path.join(dir, "verdicts.jsonl")
+      yield* fs.writeFile(file, torn)
+      const queue = yield* legacy(dir)
+      const complete = yield* queue.readLog
+      expect(complete).toHaveLength(2)
+      const input = RecordVerdictInput.make({ itemId, batchId: "B", verdict: "right" })
+      const refused = yield* Effect.flip(queue.recordVerdict(input))
+      expect(refused).toMatchObject({ _tag: "VerdictLogError", operation: "append" })
+      const frozen = yield* snapshot(torn)
+      const failure = yield* resumeVerdictImport({ ...frozen, limit: 3 }).pipe(
+        Effect.flip,
+        journal(path.join(dir, "candidate.sqlite")),
+        Effect.scoped
+      )
+      expect(failure).toMatchObject({ _tag: "VerdictImportMismatch", reason: "InvalidRange", ordinal: 3 })
+      const preserved = yield* fs.readFile(file)
+      expect(new Uint8Array(preserved)).toEqual(torn)
+    })
+  )
+
   it.effect("leaves the file queue usable when a partial import cannot become the writer", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem
@@ -213,14 +300,23 @@ it.layer(Layer.mergeAll(NodeServices.layer, Reactivity.layer, Digest.layerWebCry
       const interrupted = path.join(dir, "interrupted.sqlite")
       const output = yield* exportHistory.pipe(journal(path.join(dir, "source.sqlite")), Effect.scoped)
       yield* fs.writeFile(file, output)
-      const input = yield* snapshot(output)
+      const claim = `${file}.lock`
+      yield* fs.writeFileString(claim, "synthetic import", { flag: "wx" })
+      const source = yield* fs.readFile(file)
+      const input = yield* snapshot(new Uint8Array(source))
       const partial = yield* resumeVerdictImport({ ...input, limit: 2 }).pipe(journal(interrupted), Effect.scoped)
       expect(partial).toEqual({ committed: 2, total: 3 })
       const refused = yield* openVerdictWriter(input).pipe(Effect.flip, journal(interrupted), Effect.scoped)
       expect(refused).toMatchObject({ _tag: "VerdictImportMismatch", reason: "CheckpointChanged", ordinal: 3 })
+      const contender = yield* legacy(dir)
+      const blocked = yield* Effect.flip(
+        contender.recordVerdict(RecordVerdictInput.make({ itemId, batchId: "B", verdict: "right" }))
+      )
+      expect(blocked).toMatchObject({ _tag: "VerdictLogError", reason: "Cannot claim verdicts.jsonl.lock" })
       const readBytes = Effect.map(fs.readFile(file), (data) => new Uint8Array(data))
       const untouched = yield* readBytes
       expect(untouched).toEqual(output)
+      yield* fs.remove(claim)
       const expected = yield* Effect.scoped(appendLegacy(dir))
       const updated = yield* readBytes
       const replacement = yield* snapshot(updated)
