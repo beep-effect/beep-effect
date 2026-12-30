@@ -17,8 +17,9 @@ import { dual, pipe } from "effect/Function"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $GitId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
+
+import { $GitId } from "./internal/GitId.ts"
 
 const $I = $GitId.create("Git")
 

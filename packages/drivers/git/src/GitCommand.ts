@@ -14,9 +14,10 @@ import * as Stream from "effect/Stream"
 import * as Str from "effect/String"
 import * as ChildProcess from "effect/process/ChildProcess"
 
-import { $GitId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
 import * as O from "@beep/utils/Option"
+
+import { $GitId } from "./internal/GitId.ts"
 
 const $I = $GitId.create("GitCommand")
 

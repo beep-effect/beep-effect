@@ -24,13 +24,13 @@ import { isSqlError } from "effect/sql/SqlError"
 
 import type { DuckDBConnection, DuckDBInstance, DuckDBValue } from "@duckdb/node-api"
 
-import { $DuckdbId } from "@beep/identity/packages"
 import { A, O } from "@beep/utils"
 
 import type { DuckDbOperation } from "./DuckDb.errors.ts"
 import { DuckDbError } from "./DuckDb.errors.ts"
 import type { DuckDbConnectionOptions } from "./DuckDb.models.ts"
 import { DuckDbRows } from "./DuckDb.models.ts"
+import { $DuckdbId } from "./internal/DuckdbId.ts"
 import { NativeGate } from "./internal/gate.ts"
 import { ignoreNativeClose, openInstance, releaseNativeConnection } from "./internal/native.ts"
 import { ABORT_PROBE_SQL, isAbortedTransactionError } from "./internal/transaction.ts"
