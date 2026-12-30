@@ -1,5 +1,5 @@
 import * as NodeServices from "@effect/platform-node/NodeServices"
-import { expect, it } from "@effect/vitest"
+import { assert, expect, it } from "@effect/vitest"
 import * as A from "effect/Array"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
@@ -151,21 +151,24 @@ it.layer(IntakeMemory)("Transition checks", (it) => {
       const after = yield* client.get(ref)
       const step = { before, after, command, events }
       const rules = Docket.definition.transitions
-      expect(rules?.NoWritesAfterSettlement?.(step)).toBe(true)
-      expect(rules?.NoWritesAfterSettlement?.({ ...step, before: after })).toBe(true)
-      expect(rules?.NoWritesAfterSettlement?.({ ...step, before: { status: "entered" } })).toBe(false)
-      expect(rules?.OnlyFailuresRetry?.(step)).toBe(true)
-      expect(rules?.OnlyFailuresRetry?.({ ...step, after: { status: "entered" } })).toBe(false)
-      expect(rules?.OnlyProvisionalEntriesRequestReview?.(step)).toBe(true)
-      expect(rules?.OnlyProvisionalEntriesRequestReview?.({ ...step, after: { status: "review-requested" } })).toBe(
-        false
-      )
-      expect(rules?.AttemptsLeaveUnseen?.(step)).toBe(true)
-      expect(rules?.AttemptsLeaveUnseen?.({ ...step, after: before })).toBe(false)
+      assert.isDefined(rules)
+      assert.isDefined(rules.NoWritesAfterSettlement)
+      assert.isDefined(rules.OnlyFailuresRetry)
+      assert.isDefined(rules.OnlyProvisionalEntriesRequestReview)
+      assert.isDefined(rules.AttemptsLeaveUnseen)
+      expect(rules.NoWritesAfterSettlement(step)).toBe(true)
+      expect(rules.NoWritesAfterSettlement({ ...step, before: after })).toBe(true)
+      expect(rules.NoWritesAfterSettlement({ ...step, before: { status: "entered" } })).toBe(false)
+      expect(rules.OnlyFailuresRetry(step)).toBe(true)
+      expect(rules.OnlyFailuresRetry({ ...step, after: { status: "entered" } })).toBe(false)
+      expect(rules.OnlyProvisionalEntriesRequestReview(step)).toBe(true)
+      expect(rules.OnlyProvisionalEntriesRequestReview({ ...step, after: { status: "review-requested" } })).toBe(false)
+      expect(rules.AttemptsLeaveUnseen(step)).toBe(true)
+      expect(rules.AttemptsLeaveUnseen({ ...step, after: before })).toBe(false)
       const refused = { before: after, after, command, events: [] }
-      expect(rules?.OnlyFailuresRetry?.(refused)).toBe(true)
-      expect(rules?.OnlyProvisionalEntriesRequestReview?.(refused)).toBe(true)
-      expect(rules?.AttemptsLeaveUnseen?.(refused)).toBe(true)
+      expect(rules.OnlyFailuresRetry(refused)).toBe(true)
+      expect(rules.OnlyProvisionalEntriesRequestReview(refused)).toBe(true)
+      expect(rules.AttemptsLeaveUnseen(refused)).toBe(true)
     })
   )
 })
