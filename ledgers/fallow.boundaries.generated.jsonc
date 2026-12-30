@@ -150,6 +150,18 @@
         ]
       },
       {
+        "name": "@beep/intake-domain",
+        "patterns": [
+          "packages/intake/domain/src/**"
+        ]
+      },
+      {
+        "name": "@beep/intake-host",
+        "patterns": [
+          "packages/intake/host/src/**"
+        ]
+      },
+      {
         "name": "@beep/jsonc",
         "patterns": [
           "packages/foundation/modeling/jsonc/src/**"
@@ -765,6 +777,30 @@
           "@beep/identity",
           "@beep/infra-turbo-cache",
           "@beep/schema"
+        ]
+      },
+      {
+        "from": "@beep/intake-domain",
+        "allow": [
+          "@beep/intake-domain",
+          "@beep/schema"
+        ],
+        "allowTypeOnly": [
+          "@beep/intake-domain",
+          "@beep/schema"
+        ]
+      },
+      {
+        "from": "@beep/intake-host",
+        "allow": [
+          "@beep/intake-domain",
+          "@beep/intake-host",
+          "@beep/review-contract"
+        ],
+        "allowTypeOnly": [
+          "@beep/intake-domain",
+          "@beep/intake-host",
+          "@beep/review-contract"
         ]
       },
       {
