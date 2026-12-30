@@ -453,9 +453,8 @@
       "@beep/github-actions": [
         "./packages/drivers/github-actions/src/index.ts"
       ],
-      "@beep/github-actions/*": ["./packages/drivers/github-actions/src/*"],
-      "@beep/github-actions/internal/*": [
-        "./packages/drivers/github-actions/src/internal/*"
+      "@beep/github-actions/*": [
+        "./packages/drivers/github-actions/src/*"
       ],
       "@beep/schema/IeeeNumber": [
         "./packages/foundation/modeling/schema/src/IeeeNumber.ts"

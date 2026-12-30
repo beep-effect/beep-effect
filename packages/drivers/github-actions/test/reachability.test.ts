@@ -49,6 +49,15 @@ describe("the source scan", () => {
 })
 
 describe("bundle reachability", () => {
+  it("keeps runner helpers private in both source and published exports", () => {
+    for (const exportsMap of [manifest.exports, manifest.publishConfig.exports]) {
+      assert.isNull(exportsMap["./internal/*"])
+      assert.isString(exportsMap["."])
+      assert.isString(exportsMap["./*"])
+      assert.deepStrictEqual(A.filter(R.keys(exportsMap), Str.startsWith("./internal/")), ["./internal/*"])
+    }
+  })
+
   it.effect("each pinned module reaches exactly the packages it is expected to", () =>
     Effect.gen(function* () {
       const actual = yield* Effect.forEach(
