@@ -30,10 +30,10 @@ import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
 import { GitHubClient } from "@beep/github/GitHubClient"
 import type { GitHubError } from "@beep/github/GitHubError"
 import { Repo } from "@beep/github/Repo"
-import { $RepoCliId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 import { A, O, Str } from "@beep/utils"
 
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import {
   GithubClientRequest,
   layerGithubClientFor,

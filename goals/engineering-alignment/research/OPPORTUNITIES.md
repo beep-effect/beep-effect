@@ -260,6 +260,14 @@ start writable transactions with `BEGIN IMMEDIATE`. Open the file again with
 `readonly: true` to test inspection in a deferred transaction and prove the
 seal survives a new connection.
 
+## Checking CLI subpaths before narrowing the source map
+
+Removing the CLI command wildcard in a local probe produced 276 TS2307
+diagnostics in package verification and 57 Fallow findings. A scan of
+runtime imports alone misses documentation examples and test aliases.
+Compare the doctest resolver, test project and dead-code report against
+the proposed map before changing command visibility.
+
 ## Coverage can drift while package tests stay green
 
 At `af0154a773f`, package-local `bun run coverage` passed but Chalk branch
@@ -291,3 +299,16 @@ Package verification passed while Laws reported `tsdoc-characters-after-block-ta
 in six identity headers. Service templates also put scoped names in prose.
 Check rendered documentation with `lint:jsdoc` and reserve the scoped spelling
 for code spans and fenced examples.
+
+### CLI boundary checks
+
+On #4226 both Laws and Repo Sanity reported the same unresolved enforcer
+after a test title changed. Run `bun run lint:decisions` when renaming a
+boundary test. Redirecting the source-only CiBinaryPin key to CiBinaryClosure
+also passed all three export tests. Verify each command key against its path
+before checking file existence.
+
+Adding the source-only command assertion inside the file check on #4226
+raised cognitive complexity to 10. Fallow health and audit caught this
+even though the fixture passed. Keep the mapping assertion independent of
+filesystem setup and run both checks on the changed test.

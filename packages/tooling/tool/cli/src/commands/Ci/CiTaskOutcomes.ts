@@ -34,12 +34,12 @@ import * as Flag from "effect/cli/Flag"
 
 import { GateReport } from "@beep/gate-report/GateReport"
 import { Text } from "@beep/gate-report/Scalars"
-import { $RepoCliId } from "@beep/identity/packages"
 import { writeArtifact } from "@beep/repo-cli-kit/artifacts/ArtifactIo"
 import { GateName, RecordTarget, RepoRelativeDir, recordLocation } from "@beep/repo-gate-record/GatePaths"
 import { GateRecordStore } from "@beep/repo-gate-record/GateRecordStore"
 import { findRepoRoot } from "@beep/repo-utils"
 
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import { storedLogBytes } from "../Gate/GateRuntime.ts"
 import { CiCommandError, reportCiCommandError } from "./Ci.errors.ts"
 import { findJobGateRecordTargets } from "./CiGateRecordSearch.ts"

@@ -67,7 +67,6 @@ import type { CallExpression, ImportDeclaration, ImportSpecifier, SourceFile } f
 import { Node, Project } from "ts-morph"
 
 import { TermSnapshot } from "@beep/identity/Term"
-import { $RepoCliId } from "@beep/identity/packages"
 import {
   isCheckoutSubjectPruned,
   loadCheckoutInventory,
@@ -80,6 +79,7 @@ import { findRepoRoot } from "@beep/repo-utils"
 import { LiteralKit, normalizePath } from "@beep/schema"
 import { A, Str, thunkFalse } from "@beep/utils"
 
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import { registerMissingWorkspaceIdentityPackages } from "../CreatePackage/internal/IdentityBulkRegistration.ts"
 import { CreatePackageIdentityRegistration } from "../CreatePackage/internal/IdentityRegistration.ts"
 import type { RegistryLayout } from "../Identity/Registry.ts"

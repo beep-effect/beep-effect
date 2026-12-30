@@ -23,8 +23,7 @@ import * as Str from "effect/String"
 import type { JSDocableNode, SourceFile, Type } from "ts-morph"
 import { Node, Project, ts } from "ts-morph"
 
-import { $RepoCliId } from "@beep/identity/packages"
-
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import { readPackageManifest } from "../IdiomIndex/IdiomIndex.ts"
 import { SchemaIdiomsError } from "./SchemaIdioms.errors.ts"
 import type { SchemaIndexEntry } from "./SchemaIdioms.model.ts"

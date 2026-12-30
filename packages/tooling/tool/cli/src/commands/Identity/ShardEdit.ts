@@ -45,11 +45,11 @@ import {
   moveCode,
   registryConflictMessage
 } from "@beep/identity/Term"
-import { $RepoCliId } from "@beep/identity/packages"
 import { failWithReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError"
 import { findRepoRoot } from "@beep/repo-utils"
 import { LiteralKit } from "@beep/schema"
 
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import type { BaseSnapshot, IdentityRegistryIssue, RegistryWrite } from "./Registry.ts"
 import {
   IdentityRegistryGeneratorError,

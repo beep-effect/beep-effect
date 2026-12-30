@@ -19,10 +19,11 @@ import * as Ref from "effect/Ref"
 import * as S from "effect/Schema"
 import * as Struct from "effect/Struct"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import { DomainError } from "@beep/repo-utils"
 import { LiteralKit, SchemaUtils, normalizePath } from "@beep/schema"
 import { A, Str, thunkFalse } from "@beep/utils"
+
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 
 const $I = $RepoCliId.create("commands/CreatePackage/FileGenerationPlanService")
 const relativePlanPathSegments = flow(normalizePath, Str.split("/"), A.filter(Str.isNonEmpty))

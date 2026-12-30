@@ -15,8 +15,7 @@ import * as Str from "effect/String"
 import * as Command from "effect/cli/Command"
 import * as Flag from "effect/cli/Flag"
 
-import { $RepoCliId } from "@beep/identity/packages"
-
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import { gh } from "./Gh.ts"
 import { PrError } from "./Pr.errors.ts"
 import { readReviewThreads } from "./internal/ReviewThreads.ts"
