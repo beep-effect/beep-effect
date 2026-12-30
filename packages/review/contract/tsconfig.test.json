@@ -16,6 +16,9 @@
   "references": [
     {
       "path": "../../foundation/modeling/schema/tsconfig.json"
+    },
+    {
+      "path": "../../foundation/modeling/text/tsconfig.json"
     }
   ]
 }
