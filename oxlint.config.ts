@@ -371,8 +371,6 @@ const config: OxlintConfig = {
         "packages/law-practice/domain/**",
         "packages/tooling/infra/ci-runners/**",
         "packages/tooling/library/alchemy-github-runners/**",
-        "packages/tooling/library/repo-cli-kit/**",
-        "packages/tooling/test-kit/test-runner/**",
         "packages/tooling/tool/cli/**",
         "tools/tsgo-shim/**",
         "vitest.setup.ts",

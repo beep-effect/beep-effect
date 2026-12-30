@@ -131,7 +131,6 @@ export const writeChunkOnce: {
   }).pipe(Result.getOrElse((cause) => settle(O.some(causeMessage(cause)))))
 })
 
-// Count queued lines, including the active line until its final chunk callback fires.
 const inflightWrites = MutableRef.make(0)
 const drainWaiters = MutableRef.make<ReadonlyArray<() => void>>(A.empty())
 const utf8Encoder = new TextEncoder()
@@ -168,12 +167,7 @@ const makeLineWriter = (name: ProcessStreamName, stream: () => NodeJS.WriteStrea
     MutableRef.set(failure, O.some(StreamWriteFailure.make({ stream: name, message, droppedLines: 1 })))
     marker(`[beep-cli] ${name} write failed: ${message}; later ${name} lines are dropped`)
   }
-  // Bun completes many writes synchronously and runs their callbacks inside `write`, so
-  // chaining the next line or chunk from a callback nests one stack frame set per write.
-  // A 100 MB payload then overflows the stack; the overflow lands in a chunk that already
-  // settled, is swallowed, and the chain stops with nothing keeping the loop alive, so the
-  // process exits 0 with the output cut short. Both chains are trampolined instead: a
-  // synchronous completion is recorded and the driving loop takes the next step.
+  // hazard: Starting the next write inside a synchronous callback can overflow the stack and silently truncate output.
   const startingLine = MutableRef.make(false)
   const lineReady = MutableRef.make(false)
   const startNext = (): void => {
@@ -201,10 +195,7 @@ const makeLineWriter = (name: ProcessStreamName, stream: () => NodeJS.WriteStrea
     }
     const bytes = utf8Encoder.encode(`${formatArgs(args)}\n`)
     const offset = MutableRef.make(0)
-    // writeChunkOnce reports each chunk exactly once, so a line reaches fail or
-    // complete at most once; a done flag here would never be read.
     const complete = (): void => {
-      // Drop this line only if it is the head, without a separate branch.
       MutableRef.update(
         queue,
         A.dropWhile((line) => line === start)
@@ -212,9 +203,6 @@ const makeLineWriter = (name: ProcessStreamName, stream: () => NodeJS.WriteStrea
       startNext()
       settleWrite()
     }
-    // First failure wins: a chunk that errors after another writer already
-    // latched this stream (a JSON payload noting EPIPE mid-line) only counts
-    // as one more dropped line and never re-emits the marker.
     const fail = (message: string): void => {
       if (failed()) {
         dropLine()
@@ -247,14 +235,11 @@ const makeLineWriter = (name: ProcessStreamName, stream: () => NodeJS.WriteStrea
         MutableRef.set(offset, start + STREAM_CHUNK_SIZE_BYTES)
         MutableRef.set(writing, true)
         MutableRef.set(settledDuringWrite, O.none())
-        // Each chunk owns its once-only completion; a duplicate callback must not advance a later chunk.
         writeChunkOnce(stream(), bytes.subarray(start, start + STREAM_CHUNK_SIZE_BYTES), chunkSettled)
         MutableRef.set(writing, false)
         next = MutableRef.get(settledDuringWrite)
       }
     }
-    // A chunk settled inside its own `write` call resumes the loop above; a later callback
-    // re-enters it from the top of a fresh stack.
     const chunkSettled = (failure: O.Option<string>): void => {
       if (MutableRef.get(writing)) {
         MutableRef.set(settledDuringWrite, O.some(failure))

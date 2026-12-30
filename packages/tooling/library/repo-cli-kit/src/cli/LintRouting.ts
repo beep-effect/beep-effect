@@ -7,12 +7,6 @@
  * @since 0.0.0
  */
 
-/**
- * Keep a list of subcommand names as a literal tuple.
- *
- * @param values - The subcommand names.
- * @returns The same names, typed as a readonly literal tuple.
- */
 const subcommands = <const T extends ReadonlyArray<string>>(...values: T): T => values
 
 /**

@@ -31,23 +31,9 @@ const LOG_LEVEL_INLINE_PREFIX = `${LOG_LEVEL_FLAG}=`
 
 const isVerboseLevel: (value: O.Option<string>) => boolean = O.exists((level) => A.contains(VERBOSE_LOG_LEVELS, level))
 
-/**
- * `--log-level=debug` carries its value in the same argv entry.
- *
- * @param entry - One argv entry.
- * @returns The inline log level, when `entry` is the `--log-level=` form.
- */
 const inlineLogLevel = (entry: string): O.Option<string> =>
   Str.startsWith(LOG_LEVEL_INLINE_PREFIX)(entry) ? O.some(Str.slice(LOG_LEVEL_INLINE_PREFIX.length)(entry)) : O.none()
 
-/**
- * `--log-level debug` carries its value in the next entry, which may not exist.
- *
- * @param argv - The full argv list.
- * @param entry - The argv entry at `index`.
- * @param index - The position of `entry` in `argv`.
- * @returns The following entry, when `entry` is a bare `--log-level` flag.
- */
 const separatedLogLevel = (argv: ReadonlyArray<string>, entry: string, index: number): O.Option<string> =>
   entry === LOG_LEVEL_FLAG ? A.get(argv, index + 1) : O.none()
 
