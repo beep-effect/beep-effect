@@ -628,7 +628,8 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
               "An editor package"
             ])
 
-            const output = A.join(A.map(yield* TestConsole.logLines, String), "\n")
+            const scaffoldLines = yield* TestConsole.logLines
+            const output = A.join(A.map(scaffoldLines, String), "\n")
             expect(output).toContain(
               "Check @beep/example-domain against packages/tooling/tool/cli/test/fixtures/runtime-obligations.json"
             )
