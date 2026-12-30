@@ -603,6 +603,15 @@ describe("@beep/oip-web", { concurrent: false }, () => {
     })
   })
 
+  it("preserves the contact request and response identifiers", () => {
+    expect(SchemaAST.resolveIdentifier(ContactSubmission.ast)).toBe(
+      "@beep/oip-web/contact/ContactSubmission.model/ContactSubmission"
+    )
+    expect(SchemaAST.resolveIdentifier(ContactSubmissionResponse.ast)).toBe(
+      "@beep/oip-web/contact/ContactSubmission.model/ContactSubmissionResponse"
+    )
+  })
+
   it("keeps the hero clip schema identity stable across component file renames", () => {
     expect(SchemaAST.resolveIdentifier(HeroClipMedia.ast)).toBe("@beep/oip-web/components/HeroVideo/HeroClipMedia")
   })

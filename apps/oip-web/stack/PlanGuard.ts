@@ -16,10 +16,10 @@ import * as Result from "effect/Result"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $OipWebId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 import * as O from "@beep/utils/Option"
 
+import { $OipWebId } from "../src/internal/OipWebId.ts"
 import { LiveStage } from "./OipWebConfig.ts"
 
 const $I = $OipWebId.create("stack/PlanGuard")

@@ -16,9 +16,10 @@ import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
 import { EnvVarValueSource } from "@beep/alchemy-vercel/EnvVar"
-import { $OipWebId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 import * as O from "@beep/utils/Option"
+
+import { $OipWebId } from "../src/internal/OipWebId.ts"
 
 const $I = $OipWebId.create("stack/OipWebConfig")
 

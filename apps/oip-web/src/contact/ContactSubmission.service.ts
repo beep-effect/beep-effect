@@ -20,10 +20,10 @@ import {
   HubSpotSubmitFormRequest,
   HubSpotUpsertContactRequest
 } from "@beep/hubspot"
-import { $OipWebId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 import { A, O } from "@beep/utils"
 
+import { $OipWebId } from "../internal/OipWebId.ts"
 import { makeRedactedConfigOptionReader, makeTextConfigOptionReader } from "../runtime/OipRuntimeConfig.ts"
 import type { ContactResponseMessage, ContactSubmission } from "./ContactSubmission.model.ts"
 import { ContactSubmissionResponse, decodeContactSubmission } from "./ContactSubmission.model.ts"

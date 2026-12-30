@@ -10,9 +10,9 @@ import * as S from "effect/Schema"
 
 import type { ExperimentalConfig as ExperimentalConfigFromNext } from "next/dist/server/config-shared.js"
 
-import { $OipWebId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 
+import { $OipWebId } from "../../internal/OipWebId.ts"
 import { isFunctionValue } from "../internal.ts"
 import { LightningCssFeatures } from "./ConfigPrimitives.schema.ts"
 import { SizeLimit } from "./Shared.schema.ts"
