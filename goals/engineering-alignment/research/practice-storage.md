@@ -179,10 +179,26 @@ The file must contain the original revision 7, the exported withdrawal at
 revision 8 and its lock at revision 9. The lock preserves the withdrawal's
 recording time. The service releases its claim after appending.
 
+## Restart at the replacement boundary
+
+Run the Practice Service rollback tests under Bun and Node. The two
+replacement cases leave the file claim in place and reopen SQLite from
+disk with a separate frozen backup. One case still has a staged file.
+In the other the rename has already consumed it. A fresh journal writer
+must be fenced, and the old queue must refuse a write to the open batch.
+
+Sealing again must reproduce the original export byte for byte. Compare
+the staged file before renaming it or verify the installed file if the
+rename already happened. Before releasing the claim, the old reader must
+recover the original judgment, the new lock and the withdrawal in order,
+and show the item as open. After release, the locked batch still refuses
+writes and the other batch accepts revision 2. Reopen the file queue to
+verify the result and compare the backup with the original bytes.
+
 ## Remaining verification
 
 The fixture coordinates both stores directly. The running service still
 uses the file queue. Verify writer selection at the service boundary,
-refusal on each reconciliation discrepancy and recovery from interruption
+refusal on each reconciliation discrepancy and recovery from a process kill
 during replacement. The synthetic rename alone does not prove durability
 across power loss.
