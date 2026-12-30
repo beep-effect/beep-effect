@@ -241,3 +241,9 @@ cleared 14, including every unresolved import. Making the remaining unused
 exports local cleared ten more. Run the scoped check when changing export
 maps with private test imports, for example
 `bunx fallow dead-code --workspace @beep/repo-workspaces`.
+## Practice Service test collection across runtimes
+
+On #4197, Bun ran the service claim test but the Node unit shard reported
+`Received protocol 'bun:'` before collecting the suite. Share the rollback
+fixture that selects the SQLite driver at runtime and run the service suite
+under both runtimes when changing its imports.

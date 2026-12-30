@@ -9,10 +9,8 @@ import * as HashMap from "effect/HashMap"
 import * as Layer from "effect/Layer"
 import * as O from "effect/Option"
 import * as Path from "effect/Path"
-import * as P from "effect/Predicate"
 import * as Digest from "effect/crypto/Digest"
 import * as Reactivity from "effect/reactivity/Reactivity"
-import * as SqlClient from "effect/sql/SqlClient"
 import * as TestClock from "effect/testing/TestClock"
 
 import { ReviewItem, VerdictRow } from "@beep/law-practice-domain"
@@ -20,6 +18,8 @@ import { ReviewFilesConfig, makeReviewFilesLayer } from "@beep/law-practice-serv
 import { RecordVerdictInput, ReviewQueue, ReviewQueueLive } from "@beep/law-practice-use-cases/ReviewQueue"
 import { Judgment, LockBatch, RecordVerdict } from "@beep/review-domain"
 import { openVerdictWriter, readVerdictSnapshot, resumeVerdictImport, sealVerdictJournal } from "@beep/review-host"
+
+import { journal } from "./support/VerdictJournal.ts"
 
 const itemId = "kg-answer:1"
 const item = ReviewItem.cases["kg-answer"].make({ itemId, text: "Synthetic answer", sourceRefs: [] })
@@ -122,17 +122,6 @@ const readLegacy = Effect.fn("test.readLegacy")(function* (dir: string, expected
 
   return saved
 })
-
-const journal = (filename: string) =>
-  Effect.provideServiceEffect(
-    SqlClient.SqlClient,
-    Effect.gen(function* () {
-      const driver = yield* P.isUndefined(process.versions.bun)
-        ? Effect.promise(() => import("@effect/sql-sqlite-node/SqliteClient"))
-        : Effect.promise(() => import("@beep/sqlite"))
-      return yield* driver.make({ filename })
-    })
-  )
 
 it.layer(Layer.mergeAll(NodeServices.layer, Reactivity.layer, Digest.layerWebCrypto))("Review rollback", (it) => {
   it.effect("matches the file queue at every prefix of an interleaved history", () =>
