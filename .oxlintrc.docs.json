@@ -43,7 +43,8 @@
         "packages/foundation/modeling/skill-contract/src/**/*.{ts,tsx}",
         "packages/foundation/modeling/text/src/**/*.{ts,tsx}",
         "packages/foundation/primitive/types/src/**/*.{ts,tsx}",
-        "packages/foundation/ui-system/ui/src/**/*.{ts,tsx}"
+        "packages/foundation/ui-system/ui/src/**/*.{ts,tsx}",
+        "packages/shared/domain/src/**/*.{ts,tsx}"
       ],
       "rules": {
         "beep/declaration-tags": "error"

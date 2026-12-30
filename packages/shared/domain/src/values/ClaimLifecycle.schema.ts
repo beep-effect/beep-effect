@@ -41,7 +41,6 @@ const ClaimLifecycleTransitionReason = S.NonEmptyString.pipe(
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const ClaimLifecycle = ClaimLifecycleBase.pipe(
   $I.annoteSchema("ClaimLifecycle", {
@@ -61,7 +60,6 @@ export const ClaimLifecycle = ClaimLifecycleBase.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type ClaimLifecycle = typeof ClaimLifecycle.Type
 
@@ -85,7 +83,6 @@ export type ClaimLifecycle = typeof ClaimLifecycle.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ClaimLifecycleTransition extends S.Opaque<ClaimLifecycleTransition, { readonly brand: unique symbol }>()(
   S.Struct({

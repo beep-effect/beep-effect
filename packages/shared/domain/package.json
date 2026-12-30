@@ -25,7 +25,7 @@
     "./identity/Epistemic": "./src/identity/Epistemic/index.ts",
     "./identity/LawPractice": "./src/identity/LawPractice/index.ts",
     "./identity/Shared": "./src/identity/Shared/index.ts",
-    "./values/ClaimLifecycle": "./src/values/ClaimLifecycle/index.ts",
+    "./values/ClaimLifecycle": "./src/values/ClaimLifecycle.schema.ts",
     "./internal/*": null,
     "./package.json": "./package.json",
     "./identity/Epistemic/CandidateClaimId": "./src/values/CandidateClaimId.id.ts",
@@ -35,8 +35,8 @@
     "./identity/Shared/UserId": "./src/values/UserId.id.ts",
     "./identity/Shared/index": "./src/identity/Shared/index.ts",
     "./index": "./src/index.ts",
-    "./values/ClaimLifecycle/ClaimLifecycle.model": "./src/values/ClaimLifecycle/ClaimLifecycle.model.ts",
-    "./values/ClaimLifecycle/index": "./src/values/ClaimLifecycle/index.ts"
+    "./values/ClaimLifecycle/ClaimLifecycle.model": "./src/values/ClaimLifecycle.schema.ts",
+    "./values/ClaimLifecycle/index": "./src/values/ClaimLifecycle.schema.ts"
   },
   "publishConfig": {
     "exports": {
@@ -45,7 +45,7 @@
       "./identity/Epistemic": "./dist/identity/Epistemic/index.js",
       "./identity/LawPractice": "./dist/identity/LawPractice/index.js",
       "./identity/Shared": "./dist/identity/Shared/index.js",
-      "./values/ClaimLifecycle": "./dist/values/ClaimLifecycle/index.js",
+      "./values/ClaimLifecycle": "./dist/values/ClaimLifecycle.schema.js",
       "./internal/*": null,
       "./package.json": "./package.json",
       "./identity/Epistemic/CandidateClaimId": "./dist/values/CandidateClaimId.id.js",
@@ -55,8 +55,8 @@
       "./identity/Shared/UserId": "./dist/values/UserId.id.js",
       "./identity/Shared/index": "./dist/identity/Shared/index.js",
       "./index": "./dist/index.js",
-      "./values/ClaimLifecycle/ClaimLifecycle.model": "./dist/values/ClaimLifecycle/ClaimLifecycle.model.js",
-      "./values/ClaimLifecycle/index": "./dist/values/ClaimLifecycle/index.js"
+      "./values/ClaimLifecycle/ClaimLifecycle.model": "./dist/values/ClaimLifecycle.schema.js",
+      "./values/ClaimLifecycle/index": "./dist/values/ClaimLifecycle.schema.js"
     },
     "access": "public",
     "provenance": true

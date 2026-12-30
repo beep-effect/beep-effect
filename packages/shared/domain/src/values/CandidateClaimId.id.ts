@@ -26,7 +26,6 @@ const $I = $SharedDomainId.create("identity/Epistemic")
  * ```
  *
  * @category entity-ids
- * @since 0.0.0
  */
 export const CandidateClaimId = EntityIdValue.pipe(
   S.brand("EpistemicCandidateClaimId"),
@@ -53,6 +52,5 @@ export const CandidateClaimId = EntityIdValue.pipe(
  * ```
  *
  * @category entity-ids
- * @since 0.0.0
  */
 export type CandidateClaimId = typeof CandidateClaimId.Type
