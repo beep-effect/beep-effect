@@ -21,7 +21,7 @@ import {
   OutputEncodeError,
   RunnerFileUnavailableError
 } from "@beep/github-actions"
-import { $GithubActionsId } from "@beep/identity/packages"
+import { $GithubActionsId } from "@beep/github-actions/internal/GithubActionsId"
 import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem"
 import { UnstubbedMemberError } from "@beep/utils/TestDouble"
 

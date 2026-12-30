@@ -16,12 +16,12 @@ import * as Str from "effect/String"
 import * as ChildProcess from "effect/process/ChildProcess"
 import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
 
-import { $GitId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
 
 import { GitCommandError } from "../Git.errors.ts"
 import type { GitOptions } from "../Git.models.ts"
 import type { GitInvocation } from "../GitCommand.ts"
+import { $GitId } from "./GitId.ts"
 import type { Collected } from "./run.ts"
 import { OutputTooLarge, runCollected } from "./run.ts"
 

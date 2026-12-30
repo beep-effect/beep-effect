@@ -14,6 +14,7 @@ export default mergeConfig(
   defineConfig({
     resolve: {
       alias: {
+        "@beep/git/internal/GitId": NodeURL.fileURLToPath(new URL("./src/internal/GitId.ts", import.meta.url)),
         "@beep/git/internal/classification": NodeURL.fileURLToPath(
           new URL("./src/internal/classification.ts", import.meta.url)
         ),

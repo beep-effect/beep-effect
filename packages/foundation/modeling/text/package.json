@@ -21,16 +21,24 @@
   "sideEffects": [],
   "exports": {
     ".": "./src/index.ts",
-    "./*": "./src/*.ts",
-    "./internal/*": null,
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./Occurrence": "./src/Occurrence.ts",
+    "./Selector": "./src/Selector.ts",
+    "./SourceTextIdentity": "./src/SourceTextIdentity.ts",
+    "./TextAnchor": "./src/TextAnchor.ts",
+    "./VerifiedTextAnchor": "./src/VerifiedTextAnchor.ts",
+    "./index": "./src/index.ts"
   },
   "publishConfig": {
     "exports": {
       ".": "./dist/index.js",
-      "./*": "./dist/*.js",
-      "./internal/*": null,
-      "./package.json": "./package.json"
+      "./package.json": "./package.json",
+      "./Occurrence": "./dist/Occurrence.js",
+      "./Selector": "./dist/Selector.js",
+      "./SourceTextIdentity": "./dist/SourceTextIdentity.js",
+      "./TextAnchor": "./dist/TextAnchor.js",
+      "./VerifiedTextAnchor": "./dist/VerifiedTextAnchor.js",
+      "./index": "./dist/index.js"
     },
     "access": "public",
     "provenance": true

@@ -22,10 +22,10 @@ import * as ChildProcess from "effect/process/ChildProcess"
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
 import type * as CommandLine from "effect/process/CommandLine"
 
-import { $CommandsId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
 
 import { ExitCode, RunOptions } from "./Run.ts"
+import { $CommandsId } from "./internal/CommandsId.ts"
 
 const $I = $CommandsId.create("ScriptedSpawner")
 

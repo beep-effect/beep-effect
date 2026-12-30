@@ -6,7 +6,7 @@
 
 import * as S from "effect/Schema"
 
-import { $GithubActionsId } from "@beep/identity/packages"
+import { $GithubActionsId } from "./GithubActionsId.ts"
 
 const $I = $GithubActionsId.create("internal/messageText")
 
