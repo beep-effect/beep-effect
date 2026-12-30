@@ -118,21 +118,6 @@ const readDownload = Effect.fn("McpbPackage.readDownload")(function* (file: stri
     .pipe(Effect.mapError((cause) => McpbPackageFailure.make({ cause, message: `Failed reading ${what}.` })))
 })
 
-/**
- * Fill one cache entry atomically and return its directory, reusing an entry
- * another run already completed.
- *
- * **Details**
- *
- * The cache is shared by every app and checkout on the machine, so `fill`
- * downloads and unpacks into `<staging>/<entry>` inside a fresh temporary
- * directory under the cache. A complete entry is then renamed into place,
- * and the temporary directory is always removed. When a concurrent run wins
- * the rename, its complete entry is used; an incomplete leftover from an
- * interrupted older run is replaced.
- *
- * @since 0.0.0
- */
 const fillCacheEntry = Effect.fnUntraced(function* <E, R>(
   cacheDir: string,
   entry: string,

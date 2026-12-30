@@ -412,16 +412,6 @@ export type ImportBinding = typeof ImportBinding.Type
 const makeModuleBinding = (kind: "namespace" | "default", local: string): ImportBinding =>
   kind === "namespace" ? NamespaceImportBinding.make({ local }) : DefaultImportBinding.make({ local })
 
-/**
- * Classify a single import specifier into an {@link ImportBinding}, dropping type-only
- * named specifiers (`import { type X }`). Shared by every binding-tracking rule so each
- * rule's per-specifier handler stays small.
- *
- * @param specifier - The import specifier to classify.
- * @returns The binding, or `None` for a type-only named specifier.
- * @category utilities
- * @since 0.0.0
- */
 const MODULE_BINDING_KINDS = HashMap.fromIterable<string, "namespace" | "default">([
   ["ImportNamespaceSpecifier", "namespace"],
   ["ImportDefaultSpecifier", "default"]
