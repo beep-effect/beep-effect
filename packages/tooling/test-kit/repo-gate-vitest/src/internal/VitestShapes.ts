@@ -1,18 +1,3 @@
-/**
- * The parts of Vitest's reported-task objects the adapter reads, typed by
- * shape instead of by class: Vitest's `TestCase` and `TestModule` carry
- * private fields, so a test fixture could never satisfy the class types.
- * Every field the adapter reads is optional or guarded, because a reporter
- * must survive whatever a test threw.
- *
- * @since 0.0.0
- */
-
-/**
- * A parsed stack frame as Vitest serializes it.
- *
- * @since 0.0.0
- */
 interface VitestFrame {
   readonly column?: number | undefined
   readonly file?: string | undefined
@@ -35,30 +20,15 @@ export interface VitestError {
   readonly stacks?: ReadonlyArray<string | VitestFrame> | undefined
 }
 
-/**
- * One attempt of a test the runner retried or repeated.
- *
- * @since 0.0.0
- */
 interface VitestAttempt {
   readonly state: string
 }
 
-/**
- * What `TestCase.result()` returns; `undefined` while a test is pending.
- *
- * @since 0.0.0
- */
 interface VitestResult {
   readonly errors?: ReadonlyArray<VitestError> | undefined
   readonly state: string
 }
 
-/**
- * What `TestCase.diagnostic()` returns; `undefined` for a test that never ran.
- *
- * @since 0.0.0
- */
 interface VitestTestDiagnostic {
   readonly duration: number
 }
@@ -76,11 +46,6 @@ export interface VitestSuite {
   readonly type: "suite"
 }
 
-/**
- * The module end of a parent chain.
- *
- * @since 0.0.0
- */
 interface VitestParent {
   readonly type: "module"
 }

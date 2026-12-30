@@ -200,15 +200,10 @@ export const flatMapNonEmptyReadonly: {
   ): A.NonEmptyReadonlyArray<U> => A.flatMap(self, f)
 )
 
-/**
- * Options accepted by the `fromIndex`-taking element-lookup helpers
- * (`indexOf`, `lastIndexOf`).
- */
 interface IndexLookupOptions {
   readonly fromIndex?: number
 }
 
-/** Shared dual call-signature for `indexOf`/`lastIndexOf`. */
 type IndexLookupSignature = {
   <T>(value: T, options?: IndexLookupOptions): (self: ReadonlyArray<T>) => O.Option<number>
   <T>(self: ReadonlyArray<T>, value: T, options?: IndexLookupOptions): O.Option<number>
@@ -216,7 +211,6 @@ type IndexLookupSignature = {
 
 const hasArrayAndValueArgs = (args: IArguments): boolean => args.length >= 2 && A.isArray(args[0])
 
-/** Wraps a native `-1`-sentinel index lookup result as an `Option`. */
 const optionFromNativeIndex = (index: number): O.Option<number> => (index === -1 ? O.none() : O.some(index))
 
 /**

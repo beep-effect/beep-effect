@@ -91,11 +91,6 @@ export interface ChalkInstance extends ChalkInstanceSurface {
   (...text: ReadonlyArray<unknown>): string
 }
 
-/**
- * Runtime type for isolated Chalk instances created by {@link Chalk}.
- *
- * @category models
- */
 class ChalkValue {}
 
 interface ChalkValue extends ChalkInstance {}

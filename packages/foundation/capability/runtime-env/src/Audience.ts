@@ -150,7 +150,6 @@ export declare namespace AudienceOptions {
   export type Encoded = typeof AudienceOptions.Encoded
 }
 
-/** The audience the override variable names, or `detected` when it is unset, empty or invalid (which warns once). */
 const overridden = Effect.fnUntraced(function* (envVar: string, detected: AudienceShape) {
   const raw = yield* Config.option(Config.String(envVar)).pipe(Effect.orElseSucceed(O.none<string>))
   if (O.isNone(raw) || raw.value === "") return detected

@@ -49,6 +49,13 @@ const program = Effect.gen(function* () {
 | **PackageJson** | `PackageJson`, `decodePackageJsonEffect` | Workspace names and scripts for repository tasks |
 | **TSMorphService** | `TSMorphService`, `TSMorphServiceLive` | Scoped ts-morph graph extraction, deterministic JSDoc derivation, symbol query/search, and JSDoc validate/plan/apply/drift flows |
 
+## Root lookup
+
+`findRepoRoot` uses the caller’s file system and supplies its own POSIX path service.
+It checks `.git` before `bun.lock` at each directory, starting with the nearest one.
+An unreadable marker counts as absent. A relative lookup stops at `.` or an unresolved
+parent segment.
+
 ## Installation
 
 Private workspace package:

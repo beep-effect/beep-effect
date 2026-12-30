@@ -53,3 +53,15 @@ MIT
 ## Contributor boundaries
 
 Import helpers through `@beep/repo-cli-kit/<dir>/<Module>`. The root entry is empty.
+
+## Console and JSON writes
+
+A queued line stays in flight until its last chunk settles. Bun can run a write
+callback before the write returns. The writer records that result and advances
+in a loop so stack depth stays bounded for both long lines and long queues.
+A late or duplicate callback cannot advance another chunk. JSON output stops
+at the first failed chunk.
+
+Console and JSON writers share the first failure for each stream. If JSON
+reports a broken pipe while a console chunk is pending, a subsequent failure
+of that chunk increments the dropped line count without emitting another marker.

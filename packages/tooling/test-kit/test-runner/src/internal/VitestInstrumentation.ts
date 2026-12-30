@@ -213,8 +213,7 @@ const instrumentEffect = Effect.fnUntraced(function* <A, E, R>(
               (deadlineMillis, timeoutMillis) => ({
                 reportMillis: timeoutMillis,
                 sleepMillis: deadlineMillis - armedAtMillis,
-                // raceFirst starts the body first. Charge synchronous body setup
-                // too, by reading NOW again in the watchdog branch itself.
+                // hazard: Read the clock inside the watchdog so synchronous setup in the first branch counts against the deadline.
                 wait: monotonicMillis.pipe(
                   Effect.flatMap((nowMillis) => {
                     const remainingMillis = deadlineMillis - nowMillis
@@ -364,8 +363,6 @@ const instrumentEach = <R>(tester: Vitest.Tester<R>, clock: Clock.Clock): Vitest
           const formatRowsThenDelegate = TestRunner.createTaskCollector((formattedName, options, callback) =>
             Reflect.apply(tester, registerThisArg, [formattedName, callback, options])
           )
-          // The collector transports the returned Effect to the original tester;
-          // its public .for types otherwise expect an ordinary Promise/void body.
           return Reflect.apply(formatRowsThenDelegate.for(cases), registerThisArg, [
             name,
             P.isNumber(timeout) ? { timeout } : (timeout ?? {}),
