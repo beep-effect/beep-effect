@@ -987,10 +987,10 @@ export const verifyLockRepair = Effect.fn("CoverageArtifacts.verifyLockRepair")(
     Effect.flatMap(decodeResults),
     mapError("expected a successful candidate replay.")
   )
-  const file = report.testResults[0]
-  if (report.testResults.length !== 1 || !file) {
+  if (!P.isTupleOf(report.testResults, 1)) {
     return yield* configurationError("expected one candidate replay file.")
   }
+  const [file] = report.testResults
   const path = yield* relativeFile(root, file.name)
   const tests = file.assertionResults ?? []
   const active = A.filter(tests, (test) => test.status !== "skipped")
