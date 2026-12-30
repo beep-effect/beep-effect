@@ -33,7 +33,6 @@ const $I = $PgliteId.create("Pglite.errors")
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class PgliteError extends S.TaggedError<PgliteError, { readonly brand: unique symbol }>($I`PgliteError`)(
   "PgliteError",
@@ -61,7 +60,6 @@ export class PgliteError extends S.TaggedError<PgliteError, { readonly brand: un
    * ```
    *
    * @category errors
-   * @since 0.0.0
    */
   static readonly fromUnknown = (operation: string, cause?: unknown): PgliteError =>
     PgliteError.make({ operation, ...defectDiagnostics(cause) })

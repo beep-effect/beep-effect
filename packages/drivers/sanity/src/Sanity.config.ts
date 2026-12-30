@@ -62,7 +62,6 @@ const SanityApiVersion = S.String.check(S.isPattern(/^\d{4}-\d{2}-\d{2}$/u)).pip
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const SANITY_API_VERSION = "2025-05-14"
 
@@ -83,7 +82,6 @@ const sanityConfigInputHeadersDefault = R.empty()
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class SanityConfigInput extends S.Opaque<SanityConfigInput, { readonly brand: unique symbol }>()(
   S.Struct({

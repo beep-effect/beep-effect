@@ -208,7 +208,6 @@ const acquireAppOnlyToken = Effect.fn("M365Auth.acquireAppOnlyToken")(function* 
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export type M365AuthShape = {
   readonly acquireToken: Effect.Effect<Redacted.Redacted<string>, M365Error>
@@ -227,7 +226,6 @@ export type M365AuthShape = {
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export class M365Auth extends Context.Service<M365Auth, M365AuthShape>()($I`M365Auth`) {
   /**
@@ -244,7 +242,6 @@ export class M365Auth extends Context.Service<M365Auth, M365AuthShape>()($I`M365
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layerStatic = (token: Redacted.Redacted<string>): Layer.Layer<M365Auth> =>
     Layer.succeed(M365Auth, M365Auth.of({ acquireToken: Effect.succeed(token) }))
@@ -265,7 +262,6 @@ export class M365Auth extends Context.Service<M365Auth, M365AuthShape>()($I`M365
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly makeLayer = (config: M365ConfigInput): Layer.Layer<M365Auth, M365Error> =>
     Layer.effect(
@@ -320,7 +316,6 @@ export class M365Auth extends Context.Service<M365Auth, M365AuthShape>()($I`M365
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly makeAppOnlyLayer = (config: M365AppOnlyConfigInput): Layer.Layer<M365Auth, M365Error> =>
     Layer.effect(
