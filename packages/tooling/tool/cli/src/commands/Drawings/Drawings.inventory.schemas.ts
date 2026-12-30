@@ -17,9 +17,10 @@ import { dual } from "effect/Function"
 import * as S from "effect/Schema"
 import type * as AST from "effect/SchemaAST"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import { LiteralKit, SchemaUtils } from "@beep/schema"
 import { A } from "@beep/utils"
+
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 
 const $I = $RepoCliId.create("commands/Drawings/Drawings.inventory.schemas")
 

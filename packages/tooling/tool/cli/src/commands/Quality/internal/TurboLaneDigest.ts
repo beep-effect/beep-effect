@@ -11,11 +11,12 @@ import * as S from "effect/Schema"
 import * as Digest from "effect/crypto/Digest"
 import * as Hex from "effect/encoding/Hex"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import { Line } from "@beep/jsonl/Line"
 import { LiteralKit } from "@beep/schema"
 import { A, P, Str } from "@beep/utils"
 import * as O from "@beep/utils/Option"
+
+import { $RepoCliId } from "../../../internal/RepoCliId.ts"
 
 const $I = $RepoCliId.create("commands/Quality/internal/TurboLaneDigest")
 

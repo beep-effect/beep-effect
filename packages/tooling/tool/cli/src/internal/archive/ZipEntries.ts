@@ -19,7 +19,7 @@ import * as S from "effect/Schema"
 import * as Stream from "effect/Stream"
 import * as Zip from "effect/encoding/Zip"
 
-import { $RepoCliId } from "@beep/identity/packages"
+import { $RepoCliId } from "../RepoCliId.ts"
 
 const $I = $RepoCliId.create("internal/archive/ZipEntries")
 

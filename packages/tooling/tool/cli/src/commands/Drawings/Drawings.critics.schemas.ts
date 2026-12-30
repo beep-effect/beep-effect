@@ -25,9 +25,9 @@ import * as R from "effect/Record"
 import * as Result from "effect/Result"
 import * as S from "effect/Schema"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import { LiteralKit, SchemaUtils, Sha256Hex } from "@beep/schema"
 
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import { QaSeverity } from "./Drawings.inventory.schemas.ts"
 import { FigureNumber } from "./Drawings.review.schemas.ts"
 
