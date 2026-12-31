@@ -128,22 +128,41 @@ it.layer(Layer.mergeAll(NodeServices.layer, Reactivity.layer, Digest.layerWebCry
   }
 
   for (const phase of ["hold-lock", "hold-withdraw"]) {
-    it.effect(
-      `times out a competing judgment while the child holds the ${phase} transaction`,
-      () =>
-        Effect.gen(function* () {
-          const { dir, open, original } = yield* prepare()
-          yield* original`PRAGMA busy_timeout = 0`
-          const previous = yield* open
-          const child = yield* startWriter(dir, phase, "holding")
-          const concurrent = yield* Effect.flip(previous.send("concurrent", action))
-          expect(concurrent).toMatchObject(busy)
-          yield* commitChild(child)
-          const counts = yield* original`SELECT attempts, position FROM review_writer`
-          expect(counts).toEqual([{ attempts: 1, position: 2 }])
-        }),
-      30000
-    )
+    const id = phase === "hold-lock" ? "lock" : "withdraw"
+    const command = phase === "hold-lock" ? LockBatch.make({ batchId: "A", lockedAt: 300 }) : action
+    const competingLock = LockBatch.make({ batchId: "A", lockedAt: 301 })
+    for (const attempt of [
+      { name: "judgment", key: "concurrent", value: action },
+      { name: "lock", key: "other", value: competingLock },
+      { name: "duplicate", key: id, value: command }
+    ]) {
+      it.effect(
+        `blocks a competing ${attempt.name} during ${phase} and preserves the child's receipt`,
+        () =>
+          Effect.gen(function* () {
+            const { dir, open, original } = yield* prepare()
+            yield* original`PRAGMA busy_timeout = 0`
+            const previous = yield* open
+            const child = yield* startWriter(dir, phase, "holding")
+            const send = previous.send(attempt.key, attempt.value)
+            const blocked = yield* Effect.flip(send)
+            expect(blocked).toMatchObject(busy)
+            yield* commitChild(child)
+            const stale = yield* Effect.flip(send)
+            expect(stale).toMatchObject({ _tag: "VerdictWriterError", reason: "Fenced" })
+            const successor = yield* open
+            const receipt = yield* successor.send(id, command)
+            expect(receipt).toMatchObject({ _tag: "Accepted", position: 2, event: { revision: 8 } })
+            const changed = yield* Effect.flip(successor.send(id, competingLock))
+            expect(changed).toMatchObject({ _tag: "VerdictWriterError", reason: "ActionChanged" })
+            const retry = yield* successor.send(id, command)
+            expect(retry).toEqual(receipt)
+            const counts = yield* original`SELECT attempts, position FROM review_writer`
+            expect(counts).toEqual([{ attempts: 1, position: 2 }])
+          }),
+        30000
+      )
+    }
   }
 
   it.effect(
