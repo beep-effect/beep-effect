@@ -67,6 +67,14 @@ coverage comparison against the base in the rename checklist. Regenerate the
 affected package with `bun run coverage -- --filter=@beep/ui --write-baseline`
 and review the generated diff for unrelated changes before staging it.
 
+## 2026-12-30 · Internal example coverage
+
+The Corpus Restore doctest still counted 25 examples after 42 internal
+examples were added. The DoctestTypes file filter skips internal modules
+even when the package barrel exports their schemas. Compiling the examples
+next to their modules caught use of the global console. Include opted-in
+internal trees in type checks and report a count by tree.
+
 ## 2026-12-29 · Missing compiler diagnostics
 
 On #4076 the check and build reports showed zero units and one error.

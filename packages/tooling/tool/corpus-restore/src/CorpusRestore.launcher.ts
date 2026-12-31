@@ -29,7 +29,6 @@ import * as Flag from "effect/cli/Flag"
 import * as ChildProcess from "effect/process/ChildProcess"
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
 
-import { $CorpusRestoreId } from "@beep/identity/packages"
 import type { CliReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError"
 import { failWithPrintedExit } from "@beep/repo-cli-kit/cli/ExitCodeError"
 import { JsonStringCodec } from "@beep/repo-cli-kit/schema/JsonCodec"
@@ -37,6 +36,7 @@ import { LiteralKit, Sha256Hex } from "@beep/schema"
 import * as O from "@beep/utils/Option"
 
 import { CorpusCommandError } from "./CorpusRestore.errors.ts"
+import { $CorpusRestoreId } from "./internal/CorpusRestoreId.ts"
 import { MailOccurrenceMembership } from "./internal/Restoration.schemas.ts"
 import { hashRestorationFileStreaming } from "./internal/Restoration.ts"
 
