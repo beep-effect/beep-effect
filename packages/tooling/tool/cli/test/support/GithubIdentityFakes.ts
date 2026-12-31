@@ -10,6 +10,8 @@ import * as Str from "effect/String"
 import * as ChildProcess from "effect/process/ChildProcess"
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
 
+import { fixtureDefect } from "./RepoCliFixture.ts"
+
 const textStream = (text: string) => (Str.isEmpty(text) ? Stream.empty : Stream.make(new TextEncoder().encode(text)))
 
 const outputHandle = (stdout: string, exitCode: number) =>
@@ -44,7 +46,7 @@ export interface ScriptedProcess {
 export const scriptedSpawner = (script: Readonly<Record<string, ScriptedProcess>>) => {
   const spawned: Array<string> = []
   const spawner = ChildProcessSpawner.make((command) => {
-    if (!ChildProcess.isStandardCommand(command)) return Effect.die("unexpected piped command")
+    if (!ChildProcess.isStandardCommand(command)) return fixtureDefect("unexpected piped command")
     const line = A.join(
       A.prepend(
         A.map(command.args, (word) => (Redacted.isRedacted(word) ? Redacted.value(word) : word)),

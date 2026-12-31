@@ -35,6 +35,8 @@ import { RecordTarget } from "@beep/repo-gate-record/GatePaths"
 import { GateRecordStore } from "@beep/repo-gate-record/GateRecordStore"
 import { fcRuns } from "@beep/test-runner/FastCheckRuns"
 
+import { fixtureTerminal } from "./support/RepoCliFixture.ts"
+
 const encode = S.encodeUnknownEffect(S.fromJsonString(S.Unknown))
 const decodeRecord = S.decodeUnknownEffect(S.fromJsonString(TaskOutcomeRecord))
 const decodeRecordV2 = S.decodeUnknownEffect(S.fromJsonString(TaskOutcomeRecordV2))
@@ -238,17 +240,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer), { timeout: "30 se
 const CommandLayer = Layer.mergeAll(
   NodeServices.layer,
   Stdio.layerTest({ stdinIsTerminal: Effect.succeed(false), stdoutIsTerminal: Effect.succeed(false) }),
-  Layer.succeed(
-    Terminal.Terminal,
-    Terminal.make({
-      columns: Effect.succeed(80),
-      rows: Effect.succeed(24),
-      size: Effect.die("unused"),
-      readInput: Effect.die("unused"),
-      readLine: Effect.die("unused"),
-      display: () => Effect.void
-    })
-  ),
+  Layer.succeed(Terminal.Terminal, fixtureTerminal("unused")),
   TestConsole.layer
 )
 const runTaskOutcomesCommand = Command.runWith(ciTaskOutcomesCommand, { version: "0.0.0" })

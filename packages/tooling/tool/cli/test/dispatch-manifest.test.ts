@@ -31,24 +31,16 @@ import { it } from "@beep/test-runner"
 import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem"
 import { A, O, P } from "@beep/utils"
 
+import { fixtureDefect, fixtureTerminal } from "./support/RepoCliFixture.ts"
+
 const HelpRenderLayer = Layer.mergeAll(
   MemoryFileSystem.layer,
   Path.layer,
   Stdio.layerTest({}),
-  Layer.succeed(
-    Terminal.Terminal,
-    Terminal.make({
-      columns: Effect.succeed(80),
-      rows: Effect.succeed(24),
-      size: Effect.die("Help rendering must not prompt."),
-      readInput: Effect.die("Help rendering must not prompt."),
-      readLine: Effect.die("Help rendering must not prompt."),
-      display: () => Effect.void
-    })
-  ),
+  Layer.succeed(Terminal.Terminal, fixtureTerminal("Help rendering must not prompt.")),
   Layer.succeed(
     ChildProcessSpawner.ChildProcessSpawner,
-    ChildProcessSpawner.make(() => Effect.die("Help rendering must not spawn subprocesses."))
+    ChildProcessSpawner.make(() => fixtureDefect("Help rendering must not spawn subprocesses."))
   )
 )
 

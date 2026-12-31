@@ -11,6 +11,8 @@ import { MailReaderFromM365, MailReaderUnavailable } from "@beep/repo-cli/comman
 import { EmailAddress, MailReader, Sha256Hex, approvalStatement, verifyConfirmation } from "@beep/technical-drawing"
 import { it } from "@beep/test-runner"
 
+import { fixtureDefect } from "./support/RepoCliFixture.ts"
+
 const sheetSet = Sha256Hex.make("8d5be0c406afacf451f01d2343597810bc62dfee8f0f95bf001bf057bb894029")
 
 const recordedReply = {
@@ -27,7 +29,7 @@ const recordedReply = {
 }
 
 const unused = Effect.fnUntraced(function* () {
-  return yield* Effect.die("not used by drawings sign")
+  return yield* fixtureDefect("not used by drawings sign")
 })
 
 const fakeM365 = (getMessageAuthoredText: M365Shape["getMessageAuthoredText"]) =>
