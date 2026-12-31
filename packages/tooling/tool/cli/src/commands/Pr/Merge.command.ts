@@ -125,7 +125,7 @@ export const mergeCommand = Command.make(
       })
     )
     yield* refuseHeld(pr, holds)
-    yield* checkNightly(process.cwd(), baseSha, head)
+    if (O.isNone(labEntry)) yield* checkNightly(process.cwd(), baseSha, head)
     const { message } = input.read.squashCommitlint
     yield* Console.log(renderMergeGateDecision(decideMergeGate(input)))
     if (dryRun) return yield* Console.log(renderSquashCommitMessage(message))

@@ -382,6 +382,19 @@ it.layer(NodeTestLayer, { timeout: "60 seconds" })("beep pr merge", (it) => {
     })
   )
 
+  it.effect("isolates verified lab admission from main nightly findings on both reads", () =>
+    Effect.gen(function* () {
+      const run = yield* runPr(labArgs, {
+        answers: { ...labAnswers, "GET {repo}/issues": [{ body: {} }] },
+        programs
+      })
+      expect(run.calls).not.toContain("GET {repo}/issues")
+      expect(run.refusal).toBe("")
+      expect(run.mutations).toMatchObject([{ variables: { expectedHeadOid: HEAD } }])
+      expect(run.merges).toEqual([])
+    })
+  )
+
   it.effect("validates the lab marker twice and only enqueues the reviewed head", () =>
     Effect.gen(function* () {
       const run = yield* runPr(labArgs, { answers: labAnswers, programs })

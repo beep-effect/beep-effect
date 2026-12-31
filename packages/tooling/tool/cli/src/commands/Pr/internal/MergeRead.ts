@@ -341,7 +341,7 @@ export const judgeAgain = Effect.fn("Pr.judgeAgain")(function* (
   if ((read.queue !== undefined) !== (head.queue !== undefined)) {
     return yield* PrError.make({ message: "The merge queue policy changed during admission. Run the gate again." })
   }
-  yield* checkNightly(cwd, pull.baseSha, pull.headSha)
+  if (O.isNone(labEntry)) yield* checkNightly(cwd, pull.baseSha, pull.headSha)
   const unresolvedThreads = yield* readThreads(read.prNumber)
   return holdsOf(
     MergeGateInput.make({

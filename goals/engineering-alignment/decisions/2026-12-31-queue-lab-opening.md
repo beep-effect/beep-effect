@@ -30,3 +30,9 @@ The single commit must match the pull head and its sole parent must match the la
 Require the lab queue rule, the queue-lab-gate context and the full review window.
 A missing queue blocks admission even if the branch would otherwise allow direct merges.
 Remove the corresponding merge option with the opening option when retiring the lab.
+
+Nightly model findings identify revisions in the main history. The isolated lab
+predates that history and cannot prove ancestry for those findings. Both admission
+reads validate the restricted lab comparison instead. Keep both nightly checks
+for main, including the final read immediately before mutation. A failed lab
+comparison stops admission and cannot fall back to merging into main.
