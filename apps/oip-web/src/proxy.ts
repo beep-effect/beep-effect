@@ -107,7 +107,6 @@ const respondWithNonce = (request: NextRequest, nonce: string): NextResponse => 
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const proxy = (request: NextRequest): Promise<NextResponse> =>
   proxyRuntime.runPromise(Effect.map(nextNonce, (nonce) => respondWithNonce(request, nonce)))
@@ -124,7 +123,6 @@ export const proxy = (request: NextRequest): Promise<NextResponse> =>
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const config = {
   matcher: [

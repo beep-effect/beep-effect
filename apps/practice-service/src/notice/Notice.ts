@@ -57,7 +57,6 @@ const REVIEW_QUESTIONS_PROMPT = "Walk me through my waiting review questions."
  * ```
  *
  * @category workflows
- * @since 0.0.0
  */
 export const sendDailyNotice = Effect.fn("ReviewNotice.send")(function* (timeZone: DateTime.TimeZone) {
   const now1 = yield* DateTime.now
@@ -92,7 +91,6 @@ const encodeOutcomeLine = S.encodeEffect(S.fromJsonString(DailyNoticeOutcome))
  * ```
  *
  * @category workflows
- * @since 0.0.0
  */
 export const noticeOutcomeLine = flow(sendDailyNotice, Effect.flatMap(encodeOutcomeLine))
 
@@ -126,7 +124,6 @@ export const noticeOutcomeLine = flow(sendDailyNotice, Effect.flatMap(encodeOutc
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const makeNoticeLayer = (options: {
   readonly claudeFolder: O.Option<NoticeClaudeFolder>
@@ -168,7 +165,6 @@ export const makeNoticeLayer = (options: {
  * ```
  *
  * @category workflows
- * @since 0.0.0
  */
 export const prepareNotice = Effect.fn("ReviewNotice.prepare")(function* <E, R>(options: {
   readonly config: ReviewNoticeConfig

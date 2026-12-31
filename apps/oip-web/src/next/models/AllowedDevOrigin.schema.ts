@@ -26,7 +26,6 @@ const allowedDevOriginPattern =
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const AllowedDevOrigin = S.Trim.check(
   S.isPattern(
@@ -59,6 +58,5 @@ export const AllowedDevOrigin = S.Trim.check(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type AllowedDevOrigin = typeof AllowedDevOrigin.Type

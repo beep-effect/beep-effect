@@ -67,7 +67,6 @@ interface DocketDryRunRecorderShape {
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export class DocketDryRunRecorder extends Context.Service<DocketDryRunRecorder, DocketDryRunRecorderShape>()(
   $I`DocketDryRunRecorder`
@@ -95,7 +94,6 @@ const recordedEntry = (key: string) => DocketWrittenEntry.make({ eventId: key })
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const DocketDryRunPortsLive: Layer.Layer<
   DocketCalendar | DocketDryRunRecorder | DocketMailbox,
@@ -169,7 +167,6 @@ class DocketDryRunEntry extends S.Opaque<DocketDryRunEntry, { readonly brand: un
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DocketDryRunReport extends S.Opaque<DocketDryRunReport, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -221,7 +218,6 @@ const entryReport =
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const prepareDryRun = Effect.fn("DocketIntakeApp.prepareDryRun")(function* (config: DocketIntakeAppConfig) {
   const fs = yield* FileSystem.FileSystem
@@ -255,7 +251,6 @@ export const prepareDryRun = Effect.fn("DocketIntakeApp.prepareDryRun")(function
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const dryRunCycle = Effect.fn("DocketIntakeApp.dryRunCycle")(function* (input: {
   readonly config: DocketIntakeAppConfig

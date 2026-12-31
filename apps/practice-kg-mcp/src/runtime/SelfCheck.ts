@@ -41,6 +41,9 @@ const refuse = (error: PracticeKgHostError) =>
  *
  * The stdio entrypoint also runs this check before starting the MCP transport.
  *
+ * - `bundleDir` — Directory containing `bundle.manifest.json` and both stores.
+ * - `corpusRoot` — Optional pointer to the external corpus content tree.
+ *
  * **Example** (Check a bundle folder)
  *
  * ```ts
@@ -50,10 +53,7 @@ const refuse = (error: PracticeKgHostError) =>
  * console.log(Effect.isEffect(check)) // true
  * ```
  *
- * @param bundleDir - Directory containing `bundle.manifest.json` and both stores.
- * @param corpusRoot - Optional pointer to the external corpus content tree.
  * @category use-cases
- * @since 0.0.0
  */
 export const runPracticeKgMcpSelfCheck = Effect.fn("PracticeKgSelfCheck.runMcp")(function* (
   bundleDir: string,
@@ -72,6 +72,8 @@ export const runPracticeKgMcpSelfCheck = Effect.fn("PracticeKgSelfCheck.runMcp")
  * `SelfCheckFailure`, which exits the process non-zero without a second
  * report: nothing but the one line reaches stdout.
  *
+ * - `check` — Self-check to run and report.
+ *
  * **Example** (Print a self-check line)
  *
  * ```ts
@@ -81,9 +83,7 @@ export const runPracticeKgMcpSelfCheck = Effect.fn("PracticeKgSelfCheck.runMcp")
  * console.log(Effect.isEffect(printing)) // true
  * ```
  *
- * @param check - Self-check to run and report.
  * @category use-cases
- * @since 0.0.0
  */
 export const printPracticeKgSelfCheck = <R>(
   check: Effect.Effect<PracticeKgSelfCheckReport, PracticeKgHostError, R>

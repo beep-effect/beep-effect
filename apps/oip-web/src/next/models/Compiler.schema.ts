@@ -91,7 +91,6 @@ class StyledComponentsConfig extends S.Opaque<StyledComponentsConfig, { readonly
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class ReactCompilerOptions extends S.Opaque<ReactCompilerOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -158,7 +157,6 @@ class StyledJsxConfig extends S.Opaque<StyledJsxConfig, { readonly brand: unique
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class CompilerConfig extends S.Opaque<CompilerConfig, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -198,7 +196,6 @@ export class CompilerConfig extends S.Opaque<CompilerConfig, { readonly brand: u
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const SassOptions = S.declare<SassOptionsFromNext>(isSassOptions, {
   expected: "SassOptions",

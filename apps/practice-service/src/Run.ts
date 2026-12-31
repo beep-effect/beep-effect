@@ -32,7 +32,6 @@ import * as Layer from "effect/Layer"
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const runWith: {
   <ROut, E2, R2>(

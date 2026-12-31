@@ -43,7 +43,6 @@ const LOOK_INTERVAL = Duration.minutes(1)
  * ```
  *
  * @category workflows
- * @since 0.0.0
  */
 export const attemptDaily = Effect.fn("ReviewNotice.attemptDaily")(function* <E, R>(options: {
   readonly attempt: Effect.Effect<void, E, R>
