@@ -1,8 +1,8 @@
 name: Queue owner hold
 
 on:
-  pull_request_target:
-    branches: [main]
+  pull_request:
+    branches: [main, queue-lab]
     types: [labeled, enqueued]
 
 permissions: {}
@@ -10,7 +10,9 @@ permissions: {}
 jobs:
   withdraw:
     name: Withdraw held pull request
-    if: github.event.action == 'enqueued' || github.event.label.name == 'owner-merge-hold'
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.event.action == 'enqueued' || github.event.label.name == 'owner-merge-hold')
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     permissions:
@@ -35,9 +37,11 @@ jobs:
               return repository.pullRequest
             }
             const pull = await read()
-            if (pull.baseRefName !== "main" || !pull.mergeQueueEntry) return
+            if (!["main", "queue-lab"].includes(pull.baseRefName)) return
+            if (pull.baseRefName !== context.payload.pull_request.base.ref || !pull.mergeQueueEntry) return
             await github.graphql(`
               mutation ($id: ID!) {
                 dequeuePullRequest(input: { id: $id }) { mergeQueueEntry { id } }
               }`, { id: pull.id })
             if ((await read()).mergeQueueEntry) throw new Error("Held pull request remains queued")
+            core.info(`Verified withdrawal of #${number} from ${pull.baseRefName} (entry ${pull.mergeQueueEntry.id})`)
