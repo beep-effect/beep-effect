@@ -272,6 +272,8 @@ describe("oxlint rules in process", () => {
     expect(check(bound, literal("invalid"))).toBe(1)
     expect(check(ast)).toBe(1)
     const release = { type: "ArrowFunctionExpression", params: [id] }
+    expect(check(call("E", "acquireRelease", [null, member(identifier("S"), "close")]))).toBe(0)
+    expect(check(call("E", "acquireRelease", [null]))).toBe(1)
     expect(check(call("E", "acquireRelease", [null, release]))).toBe(0)
     expect(check(call("E", "acquireUseRelease", [null, null, { ...release, type: "FunctionExpression" }]))).toBe(0)
     expect(check(call("E", "acquireRelease", [null, identifier("unknown")]))).toBe(1)

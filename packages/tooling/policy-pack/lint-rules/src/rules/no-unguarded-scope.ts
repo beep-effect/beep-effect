@@ -17,12 +17,6 @@ const declaration = (scope: Scope | null, name: string): ESTree.Node | undefined
   return variable === undefined ? declaration(scope.upper, name) : variable.identifiers[0]
 }
 
-const acquired = (call: ESTree.CallExpression, position: number) => {
-  const release = call.arguments[position]
-  if (release?.type === "ArrowFunctionExpression" || release?.type === "FunctionExpression") return release.params[0]
-  return undefined
-}
-
 /**
  * Require an explicit close guarded by an Effect finalizer for each manual scope.
  *
@@ -66,19 +60,29 @@ export default defineRule({
         return true
       return guarded(parent)
     }
-    const protectedBy = (allocation: ESTree.CallExpression, finalizer: ESTree.CallExpression) => {
+    const closes = (id: ESTree.Node, finalizer: ESTree.CallExpression) => {
       const [arg] = finalizer.arguments
-      if (arg?.type !== "Identifier") return false
-      const id = declaration(context.sourceCode.getScope(arg), arg.name)
-      if (id === undefined) return false
+      return arg?.type === "Identifier" && declaration(context.sourceCode.getScope(arg), arg.name) === id
+    }
+    const releases = (release: ESTree.Node | undefined) => {
+      if (release === undefined) return false
+      if (close(release)) return true
+      if (release.type !== "ArrowFunctionExpression" && release.type !== "FunctionExpression") return false
+      const [param] = release.params
+      return param !== undefined && A.some(closed, (finalizer) => closes(param, finalizer))
+    }
+    const protectedScope = (allocation: ESTree.CallExpression) => {
       const owner = allocation.parent
       if (owner.type === "YieldExpression") {
         const binding = owner.parent
-        return binding.type === "VariableDeclarator" && binding.id === id && guarded(finalizer)
+        return (
+          binding.type === "VariableDeclarator" &&
+          A.some(closed, (finalizer) => closes(binding.id, finalizer) && guarded(finalizer))
+        )
       }
       if (owner.type !== "CallExpression" || owner.arguments[0] !== allocation) return false
-      if (acquire(owner.callee)) return acquired(owner, 1) === id
-      return use(owner.callee) && acquired(owner, 2) === id
+      if (acquire(owner.callee)) return releases(owner.arguments[1])
+      return use(owner.callee) && releases(owner.arguments[2])
     }
     return {
       CallExpression(node) {
@@ -87,7 +91,7 @@ export default defineRule({
       },
       "Program:exit"() {
         for (const node of opened)
-          if (!A.some(closed, (finalizer) => protectedBy(node, finalizer)))
+          if (!protectedScope(node))
             context.report({
               node,
               message: "Prefer Effect.scoped. For a manual scope, guard Scope.close with a finalizer or acquireRelease."

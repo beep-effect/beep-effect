@@ -1540,6 +1540,11 @@ export const OXLINT_SOURCES: {
       { count: 0, source: 'import * as S from "effect/Scope"; import * as E from "effect/Effect"; S.fork(parent)' },
       {
         count: 0,
+        source:
+          'import * as S from "effect/Scope"; import * as E from "effect/Effect"; E.acquireRelease(S.make(),S.close)'
+      },
+      {
+        count: 0,
         source: 'import * as S from "effect/Scope"; import * as E from "effect/Effect"; function f(S){S.make()}'
       },
       { count: 0, source: "import * as Scope from './local'; Scope.make()" },
