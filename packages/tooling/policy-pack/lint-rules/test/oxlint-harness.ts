@@ -60,14 +60,15 @@ export const OXLINT_RULES = [
   "no-js-extension-imports",
   "no-manual-effect-runtime-in-tests",
   "no-global-process-runtime",
+  "no-unchecked-construction",
   "no-direct-effect-gen-return",
   "no-direct-process-io",
   "no-effect-barrel-reference",
   "namespace-node-imports",
+  "no-switch",
   "no-comments",
   "no-inline-suppression",
   "no-record-key-count",
-  "no-switch",
   "no-exported-data-type-in-domain"
 ] as const
 

@@ -16,10 +16,11 @@ const exampleSwitches = function* (value: string) {
   const text = Str.replace(value, /^([ \t]*)\*/gmu, "$1 ")
   for (const fence of Str.matchAll(
     text,
-    /^[ \t]*((`|~)\2{2,})[ \t]*([^\r\n]*)\r?\n([\s\S]*?)^[ \t]*\1\2*[ \t]*\r?$/gmu
+    /^[ \t>]*((`|~)\2{2,})[ \t]*([^\r\n]*)\r?\n([\s\S]*?)^[ \t>]*\1\2*[ \t]*\r?$/gmu
   )) {
     const info = O.getOrThrow(O.fromUndefinedOr(fence[3]))
-    const code = O.getOrThrow(O.fromUndefinedOr(fence[4]))
+    const body = O.getOrThrow(O.fromUndefinedOr(fence[4]))
+    const code = /^[ \t]*>/u.test(fence[0]) ? Str.replace(body, /(?<=^[ \t>]*)>/gmu, " ") : body
     if (!/^(?:(?:[jt]sx?|javascript|typescript)(?:\s|$)|$)/iu.test(info) || !Str.includes(code, "switch")) continue
     const offsets: Array<number> = []
     const start = O.getOrThrow(O.fromUndefinedOr(fence.index)) + Str.indexOf(fence[0], "\n").pipe(O.getOrThrow) + 1
@@ -27,7 +28,7 @@ const exampleSwitches = function* (value: string) {
       SwitchStatement(node) {
         offsets.push(start + node.start)
       }
-    }).visit(parseSync(/^[jt]sx\b/iu.test(info) ? "example.tsx" : "example.ts", code).program)
+    }).visit(parseSync(/^(?:[jt]sx|typescript\s+jsx)\b/iu.test(info) ? "example.tsx" : "example.ts", code).program)
     yield* offsets
   }
 }

@@ -274,6 +274,23 @@ describe("manual Effect runtimes in tests", () => {
 
 describe("root oxlint config", () => {
   it.layer(NodeServices.layer, { timeout: "60 seconds" })((it) =>
+    it.effect("requires checked constructors outside test fixtures", () =>
+      Effect.gen(function* () {
+        const source = "export const opts = { disableChecks: true }"
+        const rows = yield* lintWithRootConfig([
+          ["packages/x/src/seed.ts", source],
+          ["apps/x/src/seed.tsx", source],
+          ["packages/x/test/seed.ts", source],
+          ["apps/x/src/seed.spec.ts", source]
+        ])
+        expect(rows).toEqual([
+          "apps/x/src/seed.tsx:1 beep(no-unchecked-construction) error",
+          "packages/x/src/seed.ts:1 beep(no-unchecked-construction) error"
+        ])
+      })
+    )
+  )
+  it.layer(NodeServices.layer, { timeout: "60 seconds" })((it) =>
     it.effect("limits ambient process and MUI augmentation exceptions to their owning files", () =>
       Effect.gen(function* () {
         const source = yield* Effect.promise(() => import(rootConfigPath))
@@ -548,19 +565,6 @@ describe("root oxlint config", () => {
       })
     )
 
-    it.effect("rejects switches in source, tests and examples at their actual line", () =>
-      Effect.gen(function* () {
-        const rows = yield* lintWithRootConfig([
-          ["packages/x/src/a.ts", "/**\n * ```ts\n * switch (x) { case 1: break }\n * ```\n */\nexport const x = 1"],
-          ["packages/x/test/b.test.ts", "switch (x) { case 1: break; default: break }"],
-          ["packages/x/src/generated/c.ts", "switch (x) { case 1: break; default: break }"]
-        ])
-        expect(rows).toEqual([
-          "packages/x/src/a.ts:3 beep(no-switch) error",
-          "packages/x/test/b.test.ts:1 beep(no-switch) error"
-        ])
-      })
-    )
     it.effect("requires Record.size for key counts in maintained source and tests", () =>
       Effect.gen(function* () {
         const planted = 'import * as R from "effect/Record";\nexport const count = R.keys({ slot: 1 }).length'
@@ -577,6 +581,22 @@ describe("root oxlint config", () => {
       })
     )
 
+    it.effect("rejects switches in source, tests and examples at their actual line", () =>
+      Effect.gen(function* () {
+        const rows = yield* lintWithRootConfig([
+          [
+            "packages/x/src/a.ts",
+            "/**\n * > > ```typescript jsx\n * > > const view = <A/>\n * > > switch (x) { case 1: break }\n * > > ```\n */\nexport const x = 1"
+          ],
+          ["packages/x/test/b.test.ts", "switch (x) { case 1: break; default: break }"],
+          ["packages/x/src/generated/c.ts", "switch (x) { case 1: break; default: break }"]
+        ])
+        expect(rows).toEqual([
+          "packages/x/src/a.ts:4 beep(no-switch) error",
+          "packages/x/test/b.test.ts:1 beep(no-switch) error"
+        ])
+      })
+    )
     it.effect("keeps import rules on agent scripts and generated output", () =>
       Effect.gen(function* () {
         const planted =

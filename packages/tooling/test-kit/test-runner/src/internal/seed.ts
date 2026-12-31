@@ -23,6 +23,15 @@ import * as Str from "effect/String"
 
 import type { MemoryFileSystemOptionsInput } from "../MemoryFileSystem.ts"
 
+const SeedNumber = S.Finite.pipe(
+  S.decodeTo(
+    S.declare(P.isNumber, {
+      description: "Numeric seed input validated by the filesystem when applied.",
+      toCodecArbitrary: () => S.link<number>()(S.Finite, SchemaTransformation.passthrough())
+    })
+  )
+)
+
 /**
  * A seed entry describing a file, optionally carrying its initial permission
  * mode — built with `MemoryFileSystem.file`.
@@ -45,14 +54,14 @@ export class MemoryFileSystemSeedFile extends S.Opaque<MemoryFileSystemSeedFile,
       S.annotateKey({ description: "UTF-8 text or verbatim file bytes." })
     ),
     /** Initial permission bits (defaults to the volume's `0o644`). */
-    mode: S.optionalKey(S.Finite).pipe(S.annotateKey({ description: "Initial permission bits." })),
+    mode: S.optionalKey(SeedNumber).pipe(S.annotateKey({ description: "Initial permission bits." })),
     /**
      * Initial modification time as epoch milliseconds. Defaults to the volume's
      * clock at seed time, which makes every seeded entry effectively
      * simultaneous — set this when a test needs one file to read as older than
      * another.
      */
-    mtime: S.optionalKey(S.Finite).pipe(
+    mtime: S.optionalKey(SeedNumber).pipe(
       S.annotateKey({
         description: "Initial epoch-millisecond modification time."
       })
@@ -86,7 +95,7 @@ export class MemoryFileSystemSeedDirectory extends S.Opaque<
 >()(
   S.TaggedStruct("MemoryFileSystemSeedDirectory", {
     /** Initial permission bits (defaults to the volume's `0o755`). */
-    mode: S.optionalKey(S.Finite).pipe(S.annotateKey({ description: "Initial permission bits." }))
+    mode: S.optionalKey(SeedNumber).pipe(S.annotateKey({ description: "Initial permission bits." }))
   }).pipe(
     S.annotate({
       description: "The upstream MemoryFileSystemSeedDirectory plain-object payload."

@@ -27,6 +27,7 @@ import noManualEffectRuntimeInTests from "./no-manual-effect-runtime-in-tests.ts
 import noOpaqueInstanceFields from "./no-opaque-instance-fields.ts"
 import noRecordKeyCount from "./no-record-key-count.ts"
 import noSwitch from "./no-switch.ts"
+import noUncheckedConstruction from "./no-unchecked-construction.ts"
 
 /**
  * **Example** (Confirm that the compatibility map is empty)
@@ -90,15 +91,16 @@ export default definePlugin({
     "model-role-imports": modelRoleImports,
     "namespace-node-imports": namespaceNodeImports,
     "no-comments": noComments,
+    "no-unchecked-construction": noUncheckedConstruction,
     "no-direct-effect-gen-return": noDirectEffectGenReturn,
     "no-direct-process-io": noDirectProcessIo,
     "no-effect-barrel-reference": noEffectBarrelReference,
     "no-exported-data-type-in-domain": noExportedDataTypeInDomain,
     "no-global-process-runtime": noGlobalProcessRuntime,
     "no-inline-schema-compile": noInlineSchemaCompile,
+    "no-switch": noSwitch,
     "no-inline-suppression": noInlineSuppression,
     "no-record-key-count": noRecordKeyCount,
-    "no-switch": noSwitch,
     "no-js-extension-imports": noJsExtensionImports,
     "no-manual-effect-runtime-in-tests": noManualEffectRuntimeInTests,
     "no-opaque-instance-fields": noOpaqueInstanceFields
