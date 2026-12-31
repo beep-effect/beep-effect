@@ -20,6 +20,7 @@ import * as TestClock from "effect/testing/TestClock"
 
 import { TestContextUnavailable, TestHang, it } from "@beep/test-runner"
 import { fcRuns } from "@beep/test-runner/FastCheckRuns"
+import { fixtureDefect } from "@beep/test-runner/Fixture"
 import { makeIt } from "@beep/test-runner/test/Vitest"
 
 class Probe extends Context.Service<Probe, { readonly value: number }>()("@beep/test-runner/test/Vitest.test/Probe") {}
@@ -114,8 +115,8 @@ it.effect.prop(
   { arbitrary: { ...fcRuns(2), seed: 42 } }
 )
 
-it.effect.skip("preserves skipped registration", () => Effect.die("must not run"))
-it.effect.skipIf(true)("preserves conditional skip registration", () => Effect.die("must not run"))
+it.effect.skip("preserves skipped registration", () => fixtureDefect("must not run"))
+it.effect.skipIf(true)("preserves conditional skip registration", () => fixtureDefect("must not run"))
 it.effect.runIf(true)("preserves conditional run registration", () => Effect.void)
 it.effect.fails("preserves expected-failure registration", () => Effect.fail("expected failure"))
 
@@ -482,7 +483,7 @@ it.effect.each([1])(
   { retry: 1, timeout: 1_000 }
 )
 
-it.effect.each([1])("preserves each skip options", () => Effect.die("must not run"), { skip: true })
+it.effect.each([1])("preserves each skip options", () => fixtureDefect("must not run"), { skip: true })
 it.effect.each([1])("preserves each expected failures", () => Effect.fail("expected case failure"), { fails: true })
 
 afterAll(() => {

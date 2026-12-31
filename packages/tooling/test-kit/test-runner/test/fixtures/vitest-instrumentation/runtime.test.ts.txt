@@ -1,3 +1,4 @@
+import { fixtureDefect } from "@beep/test-runner/Fixture";
 import { fcRuns } from "@beep/test-runner/FastCheckRuns";
 import { it } from "@beep/test-runner/Vitest";
 import { afterAll, beforeEach, describe, expect, it as originalIt, TestRunner } from "@effect/vitest";
@@ -152,7 +153,7 @@ if (mode === "trace-failure") {
 
 if (mode === "defect") {
   it.layer(TraceSink)("defect layer", (layerIt) => {
-    layerIt.effect("preserves defect", () => Effect.die("preserved-defect"), { timeout: 500 });
+    layerIt.effect("preserves defect", () => fixtureDefect("preserved-defect"), { timeout: 500 });
   });
 }
 
@@ -581,7 +582,7 @@ if (mode === "each-titles") {
 }
 
 if (mode === "only") {
-  it.effect("ordinary case is not selected", () => Effect.die("must-not-run"));
+  it.effect("ordinary case is not selected", () => fixtureDefect("must-not-run"));
   it.effect.only("selected only case", () =>
     Effect.sync(() => {
       recordCleanup("only-ran\n");

@@ -22,6 +22,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./FastCheckRuns": "./src/FastCheckRuns.ts",
+    "./Fixture": "./src/Fixture.ts",
     "./ImportGraph": "./src/ImportGraph.ts",
     "./Layer": "./src/Layer.ts",
     "./MemoryFileSystem": "./src/MemoryFileSystem.ts",
@@ -41,6 +42,7 @@
     "exports": {
       ".": "./dist/index.js",
       "./FastCheckRuns": "./dist/FastCheckRuns.js",
+      "./Fixture": "./dist/Fixture.js",
       "./ImportGraph": "./dist/ImportGraph.js",
       "./Layer": "./dist/Layer.js",
       "./MemoryFileSystem": "./dist/MemoryFileSystem.js",

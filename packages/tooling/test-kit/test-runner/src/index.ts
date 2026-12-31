@@ -7,6 +7,7 @@
  */
 
 export * from "./FastCheckRuns.ts"
+export * from "./Fixture.ts"
 export { UnknownFaultKeyError } from "./internal/faults.ts"
 export * from "./Layer.ts"
 export { InvalidFaultCountError, MemoryFileSystem } from "./MemoryFileSystem.ts"
