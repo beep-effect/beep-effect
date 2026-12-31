@@ -4,50 +4,63 @@
  * @packageDocumentation
  * @since 0.0.0
  */
+import * as A from "effect/Array"
 import * as Str from "effect/String"
 
 import { defineRule } from "@oxlint/plugins"
+import { fromMarkdown } from "mdast-util-from-markdown"
 import { Visitor, parseSync } from "oxc-parser"
 
 const message = "Use effect/Match for branching. Use Match.exhaustive for a closed set of cases."
 
-const openingFence = (raw: string, offset: number) => {
-  const prefix = /^(?:[ \t>]|(?:[-*+]|\d{1,9}[.)])[ \t])*/u.exec(raw)![0]
-  const line = Str.slice(raw, prefix.length)
-  const marker = /^(`{3,}|~{3,})/u.exec(line)?.[0]
-  return marker === undefined
-    ? undefined
-    : { marker, info: Str.trim(Str.slice(line, marker.length)), start: offset, quoted: Str.includes(prefix, ">") }
+type MarkdownNode = ReturnType<typeof fromMarkdown>["children"][number]
+
+const descendants = function* (nodes: ReadonlyArray<MarkdownNode>) {
+  const pending = A.reverse(nodes)
+  while (pending.length > 0) {
+    const node = pending.pop()!
+    if ("children" in node) {
+      for (const child of A.reverse(node.children)) pending.push(child)
+    }
+    yield node
+  }
 }
 
-const fences = function* (value: string) {
-  const text = Str.replace(value, /^([ \t]*)\*/gmu, "$1 ")
-  let open: ReturnType<typeof openingFence>
-  let offset = 0
-  for (const raw of Str.split(text, "\n")) {
-    const start = offset
-    offset += raw.length + 1
-    const line = Str.trim(Str.replace(raw, /^[ \t>]*/u, ""))
-    if (open === undefined) {
-      open = openingFence(raw, offset)
-    } else if (Str.startsWith(line, open.marker) && /^(`+|~+)$/u.test(line)) {
-      yield { ...open, body: Str.slice(text, open.start, start) }
-      open = undefined
-    }
+const exceedsContainerLimit = /^(?:[ \t]*(?:>|(?:[-*+]|\d{1,9}[.)])(?=[ \t]))){257}/mu
+
+const fences = function* (text: string) {
+  if (exceedsContainerLimit.test(text)) return
+  for (const node of descendants(fromMarkdown(text).children)) {
+    if (node.type !== "code" || node.position?.start.offset === undefined) continue
+    if (/^(`{3,}|~{3,})/u.test(Str.slice(text, node.position.start.offset))) yield node
   }
-  if (open !== undefined) yield { ...open, body: Str.slice(text, open.start) }
 }
+
+const lineEnds = (text: string) => A.map(A.fromIterable(Str.matchAll(text, /\r\n?|\n|$/gu)), (match) => match.index)
 
 const exampleSwitches = function* (value: string) {
-  for (const { body, info, start, quoted } of fences(value)) {
-    const code = quoted ? Str.replace(body, /(?<=^[ \t>]*)>/gmu, " ") : body
-    if (!/^(?:(?:[jt]sx?|javascript|typescript)(?:\s|$)|$)/iu.test(info) || !Str.includes(code, "switch")) continue
+  if (!/(`{3,}|~{3,})/u.test(value)) return
+  const text = Str.replace(value, /^[ \t]*\*[ \t]?/gmu, "")
+  const ends = lineEnds(value)
+  for (const { value: code, lang, meta, position } of fences(text)) {
+    if (
+      position === undefined ||
+      !/^(?:[jt]sx?|javascript|typescript)?$/iu.test(lang ?? "") ||
+      !Str.includes(code, "switch")
+    )
+      continue
     const offsets: Array<number> = []
+    const codeEnds = lineEnds(code)
+    let line = 0
     new Visitor({
       SwitchStatement(node) {
-        offsets.push(start + node.start)
+        while (codeEnds[line]! < node.start) line += 1
+        const remaining = codeEnds[line]! - node.start
+        offsets.push(ends[position.start.line + line]! - remaining)
       }
-    }).visit(parseSync(/^(?:[jt]sx|typescript\s+jsx)\b/iu.test(info) ? "example.tsx" : "example.ts", code).program)
+    }).visit(
+      parseSync(/^(?:[jt]sx|typescript\s+jsx)\b/iu.test(`${lang} ${meta}`) ? "example.tsx" : "example.ts", code).program
+    )
     yield* offsets
   }
 }
