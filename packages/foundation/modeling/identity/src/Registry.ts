@@ -39,9 +39,9 @@ import { IRI } from "./Iri.ts"
 import type { RegistryTable } from "./Term.ts"
 import { Namespace, NamespaceIri, Term, TermIri, TermLocal, isNamespaceShapedIri } from "./Term.ts"
 import type { Curie, Expand, VocabShape } from "./Vocab.ts"
+import { $IdentityId } from "./internal/IdentityId.ts"
 import { SegmentSchema } from "./internal/Segment.ts"
 import { RegistryBindings, RegistryDeprecations, RegistryVocab } from "./internal/generated/Registry.data.ts"
-import { $IdentityId } from "./packages.ts"
 
 const $I = $IdentityId.create("Registry")
 

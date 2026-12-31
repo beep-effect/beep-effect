@@ -166,6 +166,7 @@ const bootstrapWorkspace = Effect.fn(function* (
     readonly dependencies?: Record<string, string>
     readonly references?: ReadonlyArray<string>
     readonly checkReferences?: ReadonlyArray<string>
+    readonly publishConfig?: unknown
     readonly exports?: unknown
   }
 ) {
@@ -176,9 +177,10 @@ const bootstrapWorkspace = Effect.fn(function* (
     name: options.packageName,
     version: "0.0.0",
     ...O.getSomesStruct({ dependencies: O.fromUndefinedOr(options.dependencies) }),
+    ...O.getSomesStruct({ publishConfig: O.fromUndefinedOr(options.publishConfig) }),
     exports: options.exports ?? {
       ".": "./src/index.ts",
-      "./*": "./src/*.ts"
+      "./index": "./src/index.ts"
     }
   })
   yield* writeJsonFile(path.join(workspaceDir, "tsconfig.json"), {
@@ -215,6 +217,23 @@ const bootstrapWorkspace = Effect.fn(function* (
 })
 
 describe("tsconfig-sync planning data", () => {
+  it("preserves the CLI, MCP and restore mappings for callers of the legacy test-kit helper", () => {
+    const { buildSourceOnlySubpathAliasTargets } = TsconfigSyncSchemaInternals
+    expect(buildSourceOnlySubpathAliasTargets("@beep/repo-cli", "packages/tooling/tool/cli")).toEqual({
+      "@beep/repo-cli/test/CreatePackage": "./packages/tooling/tool/cli/src/test/CreatePackage.test-kit.ts",
+      "@beep/repo-cli/test/Docgen": "./packages/tooling/tool/cli/src/test/Docgen.test-kit.ts",
+      "@beep/repo-cli/test/Laws": "./packages/tooling/tool/cli/src/test/Laws.test-kit.ts",
+      "@beep/repo-cli/test/Quality": "./packages/tooling/tool/cli/src/test/Quality.test-kit.ts"
+    })
+    expect(buildSourceOnlySubpathAliasTargets("@beep/mcp-kit", "packages/foundation/capability/mcp-kit")).toEqual({
+      "@beep/mcp-kit/test/Conformance": "./packages/foundation/capability/mcp-kit/src/test/Conformance.test-kit.ts"
+    })
+    expect(buildSourceOnlySubpathAliasTargets("@beep/corpus-restore", "packages/tooling/tool/corpus-restore")).toEqual({
+      "@beep/corpus-restore/test/CorpusRestore":
+        "./packages/tooling/tool/corpus-restore/src/test/CorpusRestore.test-kit.ts"
+    })
+  })
+
   it("names the source-only test-kit aliases of @beep/schema and none for a package without them", () => {
     expect(
       TsconfigSyncSchemaInternals.buildSourceOnlySubpathAliasTargets(
@@ -340,7 +359,7 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
             references: ["packages/foundation/modeling/identity"],
             paths: {
               "@beep/identity": ["./packages/foundation/modeling/identity/src/index.ts"],
-              "@beep/identity/*": ["./packages/foundation/modeling/identity/src/*"]
+              "@beep/identity/index": ["./packages/foundation/modeling/identity/src/index.ts"]
             },
             syncpackSources: ["package.json", "packages/foundation/*/*/package.json"]
           })
@@ -377,9 +396,9 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
           const paths = yield* decodeTsconfigPaths(readJsoncFile5)
           expect(paths.compilerOptions.paths).toMatchObject({
             "@beep/identity": ["./packages/foundation/modeling/identity/src/index.ts"],
-            "@beep/identity/*": ["./packages/foundation/modeling/identity/src/*"],
+            "@beep/identity/index": ["./packages/foundation/modeling/identity/src/index.ts"],
             "@beep/example-domain": ["./packages/example-domain/src/index.ts"],
-            "@beep/example-domain/*": ["./packages/example-domain/src/*"]
+            "@beep/example-domain/index": ["./packages/example-domain/src/index.ts"]
           })
 
           const syncpackConfig = yield* fs.readFileString(path.join(rootDir, "syncpack.config.ts"))
@@ -389,7 +408,7 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
     )
 
     it.effect(
-      "generates the source-only Laws test seam from the repo-cli registry",
+      "generates the source-only Laws test seam from the repo-cli manifest",
       flow(
         Effect.fnUntraced(function* () {
           yield* Effect.andThen(
@@ -397,11 +416,13 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
             Effect.gen(function* () {
               const path = yield* Path.Path
               const rootDir = process.cwd()
+              const aliasesPath = path.join(rootDir, "vitest.aliases.generated.json")
+              yield* writeTextFile(aliasesPath, "{}\n")
 
               yield* bootstrapRootConfig(rootDir, {
                 workspaces: ["packages/tooling/tool/cli"],
                 references: [],
-                paths: {},
+                paths: { "@beep/repo-cli/test/Docgen": ["./packages/tooling/tool/cli/src/test/Docgen.test-kit.ts"] },
                 syncpackSources: ["package.json"]
               })
               yield* bootstrapWorkspace(rootDir, {
@@ -410,7 +431,9 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
                 exports: {
                   ".": "./src/index.ts",
                   "./commands/Laws": "./src/commands/Laws/index.ts",
-                  "./test/*": "./src/test/*.test-kit.ts",
+                  "./internal/*": null,
+                  "./test/Laws": "./src/test/Renamed.test-kit.ts",
+                  "./test/Docgen": null,
                   "./package.json": "./package.json"
                 }
               })
@@ -424,8 +447,12 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
 
               const readJsoncFile6 = yield* readJsoncFile(path.join(rootDir, "tsconfig.json"))
               const paths = yield* decodeTsconfigPaths(readJsoncFile6)
+              const generatedAliases = yield* readJsonFile(aliasesPath)
+              expect(generatedAliases).toEqual(paths.compilerOptions.paths)
+              expect(paths.compilerOptions.paths).not.toHaveProperty("@beep/repo-cli/test/Docgen")
+              expect(paths.compilerOptions.paths).not.toHaveProperty("@beep/repo-cli/test/Quality")
               assert.deepStrictEqual(paths.compilerOptions.paths["@beep/repo-cli/test/Laws"], [
-                "./packages/tooling/tool/cli/src/test/Laws.test-kit.ts"
+                "./packages/tooling/tool/cli/src/test/Renamed.test-kit.ts"
               ])
             })
           )
@@ -434,7 +461,7 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
       )
     )
     it.effect(
-      "generates the source-only Conformance test seam from the mcp-kit registry",
+      "generates the source-only Conformance test seam from the mcp-kit manifest",
       flow(
         Effect.fnUntraced(function* () {
           yield* Effect.andThen(
@@ -454,7 +481,8 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
                 exports: {
                   ".": "./src/index.ts",
                   "./client": "./src/client.ts",
-                  "./test/*": "./src/test/*.test-kit.ts",
+                  "./internal/*": null,
+                  "./test/Conformance": "./src/test/Conformance.test-kit.ts",
                   "./package.json": "./package.json"
                 }
               })
@@ -477,7 +505,7 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
     )
 
     it.effect(
-      "generates the source-only CorpusRestore test seam from the corpus-restore registry",
+      "generates the source-only CorpusRestore test seam from the corpus-restore manifest",
       flow(
         Effect.fnUntraced(function* () {
           yield* Effect.andThen(
@@ -485,6 +513,8 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
             Effect.gen(function* () {
               const path = yield* Path.Path
               const rootDir = process.cwd()
+              const aliasesPath = path.join(rootDir, "vitest.aliases.generated.json")
+              yield* writeTextFile(aliasesPath, "{}\n")
               yield* bootstrapRootConfig(rootDir, {
                 workspaces: ["packages/tooling/tool/corpus-restore"],
                 references: [],
@@ -495,8 +525,10 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
                 relativeDir: "packages/tooling/tool/corpus-restore",
                 packageName: "@beep/corpus-restore",
                 exports: {
-                  ".": "./src/index.ts",
-                  "./test/*": "./src/test/*.test-kit.ts",
+                  ".": null,
+                  "./internal/*": null,
+                  "./blocked": { import: { default: null }, default: "./src/private.ts" },
+                  "./test/CorpusRestore": [null, "./src/test/CorpusRestore.test-kit.ts"],
                   "./package.json": "./package.json"
                 }
               })
@@ -508,6 +540,10 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
               )
               const tsconfig = yield* readJsoncFile(path.join(rootDir, "tsconfig.json"))
               const paths = yield* decodeTsconfigPaths(tsconfig)
+              expect(paths.compilerOptions.paths).not.toHaveProperty("@beep/corpus-restore")
+              expect(paths.compilerOptions.paths).not.toHaveProperty("@beep/corpus-restore/blocked")
+              const generatedAliases = yield* readJsonFile(aliasesPath)
+              expect(generatedAliases).toEqual(paths.compilerOptions.paths)
               assert.deepStrictEqual(paths.compilerOptions.paths["@beep/corpus-restore/test/CorpusRestore"], [
                 "./packages/tooling/tool/corpus-restore/src/test/CorpusRestore.test-kit.ts"
               ])
@@ -585,7 +621,7 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
             references: ["packages/example-domain"],
             paths: {
               "@beep/example-domain": ["./packages/example-domain/src/index.ts"],
-              "@beep/example-domain/*": ["./packages/example-domain/src/*"]
+              "@beep/example-domain/index": ["./packages/example-domain/src/index.ts"]
             },
             syncpackSources: ["package.json", "packages/example-domain/package.json"]
           })
@@ -608,7 +644,36 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
       ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
     )
 
-    it.effect("emits scoped aliases only for file-stem scoped wildcard exports", () =>
+    it.effect("rejects a publish-only wildcard in check mode even with a fixed target", () =>
+      Effect.andThen(
+        temporaryRepository,
+        Effect.gen(function* () {
+          const rootDir = process.cwd()
+
+          yield* bootstrapRootConfig(rootDir, {
+            workspaces: ["packages/example-slices"],
+            references: ["packages/example-slices"],
+            paths: {
+              "@beep/example-slices": ["./packages/example-slices/src/index.ts"]
+            },
+            syncpackSources: ["package.json", "packages/example-slices/package.json"]
+          })
+          yield* bootstrapWorkspace(rootDir, {
+            relativeDir: "packages/example-slices",
+            packageName: "@beep/example-slices",
+            exports: { ".": "./src/index.ts", "./internal/*": null },
+            publishConfig: { exports: { "./public/*": "./dist/single.js" } }
+          })
+          const failure = yield* Effect.flip(
+            syncTsconfigAtRoot(rootDir, TsconfigSyncRunOptionsCheck.make({ mode: "check" }))
+          )
+          expect(failure._tag).toBe("DomainError")
+          expect(failure.message).toContain("publishConfig.exports[./public/*]")
+        })
+      ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
+    )
+
+    it.effect("rejects wildcard source and publish entries before generating any aliases", () =>
       Effect.andThen(
         temporaryRepository,
         Effect.gen(function* () {
@@ -629,28 +694,27 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
             exports: {
               ".": "./src/index.ts",
               "./flat/*": "./src/flat/*.ts",
+              "./named": { import: ["./src/named.ts", "./src/*.ts"] },
               "./aggregates/*": "./src/aggregates/*/index.ts",
               "./aggregates/*/server": "./src/aggregates/*/server.ts",
               "./internal/*": null,
               "./package.json": "./package.json"
-            }
+            },
+            publishConfig: { exports: { "./*": { default: "./dist/*.js" }, "./denied/*": null } }
           })
 
-          yield* syncTsconfigAtRoot(
-            rootDir,
-            TsconfigSyncRunOptionsSync.make({
-              mode: "sync"
-            })
+          const failure = yield* Effect.flip(
+            syncTsconfigAtRoot(rootDir, TsconfigSyncRunOptionsSync.make({ mode: "sync" }))
           )
-
-          const readJsoncFile9 = yield* readJsoncFile(path.join(rootDir, "tsconfig.json"))
-          const paths = yield* decodeTsconfigPaths(readJsoncFile9)
-          expect(paths.compilerOptions.paths).toMatchObject({
-            "@beep/example-slices/flat/*": ["./packages/example-slices/src/flat/*"]
+          expect(failure._tag).toBe("DomainError")
+          expect(failure.message).toBe(
+            "packages/example-slices/package.json: name public exports explicitly or deny them with null. Wildcards in exports[./flat/*], exports[./named][import][1], exports[./aggregates/*], exports[./aggregates/*/server], publishConfig.exports[./*]"
+          )
+          const unchanged = yield* readJsoncFile(path.join(rootDir, "tsconfig.json"))
+          const paths = yield* decodeTsconfigPaths(unchanged)
+          expect(paths.compilerOptions.paths).toEqual({
+            "@beep/example-slices": ["./packages/example-slices/src/index.ts"]
           })
-          expect(paths.compilerOptions.paths).not.toHaveProperty("@beep/example-slices/aggregates/*")
-          expect(paths.compilerOptions.paths).not.toHaveProperty("@beep/example-slices/aggregates/*/server")
-          expect(paths.compilerOptions.paths).not.toHaveProperty("@beep/example-slices/internal/*")
         })
       ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make))
     )
@@ -669,7 +733,7 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
               references: ["packages/foundation/modeling/identity"],
               paths: {
                 "@beep/identity": ["./packages/foundation/modeling/identity/src/index.ts"],
-                "@beep/identity/*": ["./packages/foundation/modeling/identity/src/*"]
+                "@beep/identity/index": ["./packages/foundation/modeling/identity/src/index.ts"]
               },
               syncpackSources: ["package.json", "packages/foundation/*/*/package.json"]
             })
@@ -739,9 +803,9 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
               references: ["packages/example-domain", "packages/foundation/modeling/identity"],
               paths: {
                 "@beep/identity": ["./packages/foundation/modeling/identity/src/index.ts"],
-                "@beep/identity/*": ["./packages/foundation/modeling/identity/src/*"],
+                "@beep/identity/index": ["./packages/foundation/modeling/identity/src/index.ts"],
                 "@beep/example-domain": ["./packages/example-domain/src/index.ts"],
-                "@beep/example-domain/*": ["./packages/example-domain/src/*"]
+                "@beep/example-domain/index": ["./packages/example-domain/src/index.ts"]
               },
               syncpackSources: [
                 "package.json",
@@ -858,9 +922,9 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
               references: ["packages/example-domain", "packages/foundation/modeling/identity"],
               paths: {
                 "@beep/identity": ["./packages/foundation/modeling/identity/src/index.ts"],
-                "@beep/identity/*": ["./packages/foundation/modeling/identity/src/*"],
+                "@beep/identity/index": ["./packages/foundation/modeling/identity/src/index.ts"],
                 "@beep/example-domain": ["./packages/example-domain/src/index.ts"],
-                "@beep/example-domain/*": ["./packages/example-domain/src/*"]
+                "@beep/example-domain/index": ["./packages/example-domain/src/index.ts"]
               },
               syncpackSources: [
                 "package.json",
@@ -1163,7 +1227,7 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
           compilerOptions: {
             paths: {
               "@beep/example-domain": "./packages/example-domain/src/index.ts",
-              "@beep/example-domain/*": ["./packages/example-domain/src/*"]
+              "@beep/example-domain/index": ["./packages/example-domain/src/index.ts"]
             }
           }
         },
@@ -1186,7 +1250,7 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
                 references: ["packages/example-domain"],
                 paths: {
                   "@beep/example-domain": ["./packages/example-domain/src/index.ts"],
-                  "@beep/example-domain/*": ["./packages/example-domain/src/*"]
+                  "@beep/example-domain/index": ["./packages/example-domain/src/index.ts"]
                 },
                 syncpackSources: ["package.json", "packages/example-domain/package.json"]
               })
@@ -1226,7 +1290,7 @@ it.layer(TestLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
               references: [],
               paths: {
                 "@beep/example-domain": ["./packages/example-domain/src/index.ts"],
-                "@beep/example-domain/*": ["./packages/example-domain/src/*"]
+                "@beep/example-domain/index": ["./packages/example-domain/src/index.ts"]
               },
               syncpackSources: ["package.json", "packages/example-domain/package.json"]
             })
