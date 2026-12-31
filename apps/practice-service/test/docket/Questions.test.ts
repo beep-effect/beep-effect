@@ -19,7 +19,7 @@ import * as Ref from "effect/Ref"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { ReviewSubmission, SubmissionFailed, SubmissionReceipt } from "@beep/intake-domain"
+import { ReviewSubmission, ReviewVerdict, SubmissionFailed, SubmissionReceipt } from "@beep/intake-domain"
 import { DocketWrittenEntry } from "@beep/intake-domain/Docket/values/DocketCalendarEntry.value"
 import {
   DocketIntakeState,
@@ -36,6 +36,7 @@ import { DocketQuestions, DocketQuestionsLive } from "@beep/law-practice-use-cas
 import type { ReviewItemStoreShape } from "@beep/law-practice-use-cases/ReviewItemStore"
 import { ReviewItemStore, ReviewItemStoreError } from "@beep/law-practice-use-cases/ReviewItemStore"
 import { LocalDate } from "@beep/schema/LocalDate"
+import { UnitInterval } from "@beep/schema/UnitInterval"
 import { it } from "@beep/test-runner"
 
 import { pollCycle } from "@/docket/Cycle"
@@ -130,6 +131,18 @@ describe("@beep/practice-service docket review hub questions", () => {
             ...needsReview,
             outcome: DocketNeedsReview.make({
               messageId: `mail-${reason}`,
+              review:
+                reason === "flagged-low-confidence"
+                  ? O.some(
+                      ReviewVerdict.make({
+                        finalScore: UnitInterval.make(0.6),
+                        maxRounds: 5,
+                        rounds: 5,
+                        status: "flagged-low-confidence",
+                        threshold: UnitInterval.make(0.85)
+                      })
+                    )
+                  : O.none(),
               entry: DocketWrittenEntry.make({ eventId: `event-${reason}` }),
               reason,
               candidateDates: [
@@ -164,6 +177,10 @@ describe("@beep/practice-service docket review hub questions", () => {
         const batch = yield* encodeItems(items)
         const prior = yield* encodeItems(A.getSomes(expected))
         expect(batch).toStrictEqual(prior)
+        const facts = A.flatMap(items, (item) => (item.kind === "question" ? item.facts : []))
+        expect(A.filter(facts, ({ text }) => Str.startsWith(text, "The automated review ran"))).toStrictEqual([
+          { text: "The automated review ran 5 of 5 rounds.", sourceRefs: [] }
+        ])
       })
     )
   })
