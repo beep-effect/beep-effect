@@ -25,6 +25,7 @@ import noInlineSuppression from "./no-inline-suppression.ts"
 import noJsExtensionImports from "./no-js-extension-imports.ts"
 import noManualEffectRuntimeInTests from "./no-manual-effect-runtime-in-tests.ts"
 import noOpaqueInstanceFields from "./no-opaque-instance-fields.ts"
+import noUncheckedConstruction from "./no-unchecked-construction.ts"
 
 /**
  * **Example** (Confirm that the compatibility map is empty)
@@ -88,6 +89,7 @@ export default definePlugin({
     "model-role-imports": modelRoleImports,
     "namespace-node-imports": namespaceNodeImports,
     "no-comments": noComments,
+    "no-unchecked-construction": noUncheckedConstruction,
     "no-direct-effect-gen-return": noDirectEffectGenReturn,
     "no-direct-process-io": noDirectProcessIo,
     "no-effect-barrel-reference": noEffectBarrelReference,

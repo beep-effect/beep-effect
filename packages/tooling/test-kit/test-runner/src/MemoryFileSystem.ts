@@ -944,14 +944,11 @@ export class MemoryFileSystem {
       content: string | Uint8Array,
       options?: { readonly mode?: number | undefined; readonly mtime?: number | undefined }
     ): MemoryFileSystemSeedFile =>
-      MemoryFileSystemSeedFile.make(
-        {
-          content,
-          ...(options?.mode === undefined ? {} : { mode: options.mode }),
-          ...(options?.mtime === undefined ? {} : { mtime: options.mtime })
-        },
-        { disableChecks: true }
-      )
+      MemoryFileSystemSeedFile.make({
+        content,
+        ...(options?.mode === undefined ? {} : { mode: options.mode }),
+        ...(options?.mtime === undefined ? {} : { mtime: options.mtime })
+      })
   )
 
   /**
@@ -978,9 +975,7 @@ export class MemoryFileSystem {
    * @category constructors
    */
   static readonly directory = (options?: { readonly mode?: number | undefined }): MemoryFileSystemSeedDirectory =>
-    MemoryFileSystemSeedDirectory.make(options?.mode === undefined ? {} : { mode: options.mode }, {
-      disableChecks: true
-    })
+    MemoryFileSystemSeedDirectory.make(options?.mode === undefined ? {} : { mode: options.mode })
 
   /**
    * A seed entry for a symbolic link to `target`.

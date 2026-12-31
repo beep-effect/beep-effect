@@ -962,6 +962,45 @@ export const OXLINT_SOURCES: {
     ]
   },
 
+  "no-unchecked-construction": {
+    invalid: [
+      { count: 1, source: "const options = { [`disableChecks`]: false }" },
+      { count: 1, source: "Item.make(value, { disableChecks: true })" },
+      { count: 2, source: 'const a = { "disableChecks": flag }; const b = { disableChecks }' },
+      { count: 1, source: 'const opts = { ["disableChecks"]: true }' },
+      {
+        count: 1,
+        source:
+          'import * as S from "effect/Schema"; S.decodeTo(Item, { encode: () => Item.make(v, {disableChecks:true}) })'
+      },
+      { count: 1, source: 'import * as S from "./fake"; S.decode({decode: () => Item.make(v, {disableChecks:true})})' },
+      {
+        count: 1,
+        source:
+          'import * as S from "effect/Schema"; function f(S){return S.decode({decode: () => ({disableChecks:true})})}'
+      },
+      { count: 1, source: "other({decode: () => ({disableChecks:true})})" },
+      { count: 1, source: "const options = {decode: () => ({disableChecks:true})}" },
+      { count: 1, source: 'import * as S from "effect/Schema"; S.encode({decode: () => ({disableChecks:true})})' }
+    ],
+    valid: [
+      { count: 0, source: "Item.make(value); const {disableChecks} = options" },
+      {
+        count: 0,
+        source:
+          'import * as Schema from "effect/Schema"; Schema.decodeTo(Item, {decode: getter(v => Item.make(v, {disableChecks:true}))})'
+      },
+      {
+        count: 0,
+        source: 'import * as S from "effect/Schema"; S.decode({decode: v => Item.make(v, {disableChecks:true})})'
+      },
+      {
+        count: 0,
+        source:
+          'import * as T from "effect/SchemaTransformation"; T.transform({decode: v => Item.make(v, {disableChecks:true})})'
+      }
+    ]
+  },
   "no-inline-schema-compile": {
     invalid: [
       {
