@@ -2466,24 +2466,6 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
             counts: { depth: 4, histories: 368928 }
           }
         }
-        for (const { owner, files } of modelReports) {
-          yield* write(
-            owner,
-            A.map(files, ({ file, titles, search }) => ({
-              name: `packages/${owner}/domain/test/${file}`,
-              status: "passed",
-              assertionResults: A.map(titles, (title, index) => {
-                if (search?.index !== index) return { title, status: "passed", meta: proofReports[title] }
-                const deep = O.getOrThrow(R.get(searches, search.evidence.model))
-                return {
-                  title: deep.title,
-                  status: "passed",
-                  meta: { modelSearch: { ...search.evidence, ...deep.counts } }
-                }
-              })
-            }))
-          )
-        }
         const { proof, search, evidence } = docketAssertions()
         const deep = {
           ...search,
@@ -2496,6 +2478,36 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
           assertionResults: [proof, deep]
         }
         const verify = verifyNightlyModelResults(root)
+        yield* write("intake", [docket])
+        const profiles = A.map(modelReports, ({ owner, files }) => {
+          const report = (shallow?: string) =>
+            A.map(files, ({ file, titles, search }) => ({
+              name: `packages/${owner}/domain/test/${file}`,
+              status: "passed",
+              assertionResults: A.map(titles, (title, index) => {
+                if (search.index !== index) return { title, status: "passed", meta: proofReports[title] }
+                const deep = O.getOrThrow(R.get(searches, search.evidence.model))
+                return {
+                  title: deep.title,
+                  status: "passed",
+                  meta: { modelSearch: { ...search.evidence, ...(shallow === deep.title ? {} : deep.counts) } }
+                }
+              })
+            }))
+          return { owner, files, report }
+        })
+        for (const { owner, report } of profiles) yield* write(owner, report())
+        yield* verify
+        for (const { owner, files, report } of profiles) {
+          for (const { search } of files) {
+            const { title } = O.getOrThrow(R.get(searches, search.evidence.model))
+            yield* write(owner, report(title))
+            const failure = yield* Effect.flip(verify)
+            expect(failure.message).toContain(title)
+            expect(failure.message).toContain("unexpected model evidence")
+          }
+          yield* write(owner, report())
+        }
         for (const invalid of [
           [],
           [docket, docket],
