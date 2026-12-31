@@ -204,6 +204,8 @@
         "!LICENSE",
         "$TURBO_ROOT$/vitest.shared.ts",
         "$TURBO_ROOT$/vitest.setup.ts",
+        "$TURBO_ROOT$/vitest.solver.setup.ts",
+        "$TURBO_ROOT$/patches/**",
         "$TURBO_ROOT$/vitest.aliases.generated.json",
         "!.beep/**",
         "!.fallow/**",
@@ -292,7 +294,9 @@
         "vitest.coverage.config.ts",
         "$TURBO_ROOT$/vitest.aliases.generated.json",
         "$TURBO_ROOT$/vitest.shared.ts",
-        "$TURBO_ROOT$/vitest.setup.ts"
+        "$TURBO_ROOT$/vitest.setup.ts",
+        "$TURBO_ROOT$/vitest.solver.setup.ts",
+        "$TURBO_ROOT$/patches/**"
       ],
       "outputs": ["coverage/**"]
     },

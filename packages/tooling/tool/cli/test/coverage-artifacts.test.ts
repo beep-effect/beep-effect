@@ -132,9 +132,12 @@ const CoverageRepositoryTemplateLive = Layer.effect(
     yield* fs.makeDirectory(path.join(root, "vendor/alchemy"), { recursive: true })
     yield* fs.writeFileString(path.join(root, "vendor/alchemy/sources.json"), "{}")
     yield* fs.writeFileString(path.join(root, "bun.lock"), "{}")
+    yield* fs.makeDirectory(path.join(root, "patches"))
+    yield* fs.writeFileString(path.join(root, "patches/domain.patch"), "patch")
+    yield* fs.writeFileString(path.join(root, "vitest.solver.setup.ts"), "export {}")
     const staged = yield* StepExec.runCaptured({
       command: "git",
-      args: ["add", "packages", "bun.lock", "vendor/alchemy"],
+      args: ["add", "packages", "bun.lock", "vendor/alchemy", "package.json", "patches", "vitest.solver.setup.ts"],
       cwd: root
     })
     expect(staged.exitCode).toBe(0)
@@ -2912,8 +2915,16 @@ it.layer(Layer.provideMerge(CoverageRepositoryTemplateLive, CoverageDiscoveryRep
           Effect.flip
         )
         expect(missingInput.message).toContain("cannot resolve model input packages")
-        expect(A.map(manifest.modelInputs, (input) => input.path)).toEqual(["packages", "bun.lock", "vendor/alchemy"])
+        expect(A.map(manifest.modelInputs, (input) => input.path)).toEqual([
+          "packages",
+          "bun.lock",
+          "vendor/alchemy",
+          "package.json",
+          "patches",
+          "vitest.solver.setup.ts"
+        ])
         for (const modelInputs of [
+          A.take(manifest.modelInputs, 3),
           [],
           ...A.map(manifest.modelInputs, (changed) =>
             A.map(manifest.modelInputs, (input) =>
