@@ -35,6 +35,7 @@ import { findRepoRoot, jsonStringifyPretty } from "@beep/repo-utils"
 import { Fn } from "@beep/schema"
 
 import { $RepoCliId } from "../../internal/RepoCliId.ts"
+import { csvValues, extractJsonDocumentText, unknownRecordProperty } from "../../internal/quality/FallowInput.ts"
 import {
   ensureFallowAuditCacheRoot,
   fallowAuditCacheEnv,
@@ -463,13 +464,6 @@ type FallowReportPathOptions = {
 }
 
 const commandText = (command: string, args: ReadonlyArray<string>) => A.join([command, ...args], " ")
-const csvValues = (value: string): ReadonlyArray<string> =>
-  pipe(
-    Str.split(value, ","),
-    A.map(Str.trim),
-    A.filter((item) => item.length > 0)
-  )
-
 const normalizePath = Str.replaceAll("\\", "/")
 const parserName = (feature: FallowFeature): string => `fallow/${feature}/v1`
 const subCategoryName = (feature: FallowFeature, rule: string): string => `fallow:${feature}:${rule}`
@@ -478,12 +472,6 @@ const slugify: (value: string) => string = flow(
   Str.replace(/[^a-z0-9]+/gu, "-"),
   Str.replace(/^-|-$/gu, "")
 )
-
-const unknownRecordProperty = (value: unknown, key: string): O.Option<unknown> =>
-  pipe(
-    decodeUnknownRecordOption(value),
-    O.flatMap((record) => O.fromUndefinedOr(record[key]))
-  )
 
 const unknownNumberProperty = (value: unknown, key: string): O.Option<number> =>
   pipe(unknownRecordProperty(value, key), O.flatMap(decodeNumberOption))
@@ -798,12 +786,6 @@ const rawFindingCount = (feature: FallowFeature, document: unknown): number =>
     health: () => rawCountValue(rawArrayCount(document, "findings")),
     security: () => rawCountValue(rawSecurityFindingCount(document))
   })
-
-const extractJsonDocumentText = (output: string): O.Option<string> =>
-  pipe(
-    Str.match(/\{[\s\S]*\}/u)(output),
-    O.flatMap((match) => O.fromUndefinedOr(match[0]))
-  )
 
 const normalizeToolVersion = (output: string): string =>
   pipe(
@@ -2071,6 +2053,38 @@ const checkEnvelopePath = Effect.fn("FallowQuality.checkEnvelopePath")(function*
   yield* Console.log(`[fallow] envelope ok: ${filePath}`)
 })
 
+const dispatchMetadataDiagnostics = (
+  envelope: FallowReportEnvelope,
+  feature: FallowFeature,
+  options: FallowCommandOptions,
+  out: string,
+  expectedStatus: typeof FallowEnvelopeStatus.Type,
+  paths: ReportPathResolution
+): ReadonlyArray<string> => {
+  const expectedCommand = renderWrapperCommand(feature, options, paths.relative)
+  return [
+    ...(sameFeatureFamily(envelope.subcommand, feature)
+      ? []
+      : [`${out}: expected subcommand ${feature}, got ${envelope.subcommand}`]),
+    ...(envelope.command === expectedCommand
+      ? []
+      : [`${out}: expected command ${expectedCommand}, got ${envelope.command}`]),
+    ...(envelope.advisory === options.advisory
+      ? []
+      : [`${out}: expected advisory ${String(options.advisory)}, got ${String(envelope.advisory)}`]),
+    ...(envelope.baseRef === options.base ? [] : [`${out}: expected baseRef ${options.base}, got ${envelope.baseRef}`]),
+    ...(sameEnvelopeStatus(envelope.status, expectedStatus)
+      ? []
+      : [`${out}: expected status ${expectedStatus}, got ${envelope.status}`]),
+    ...(envelope.reportPath === paths.relative
+      ? []
+      : [`${out}: expected reportPath ${paths.relative}, got ${envelope.reportPath}`]),
+    ...(envelope.rawOutputRef === paths.rawRelative
+      ? []
+      : [`${out}: expected rawOutputRef ${paths.rawRelative}, got ${envelope.rawOutputRef}`])
+  ]
+}
+
 const checkPublicDispatchEnvelope = Effect.fn("FallowQuality.checkPublicDispatchEnvelope")(function* (
   feature: FallowFeature,
   options: FallowCommandOptions,
@@ -2103,7 +2117,6 @@ const checkPublicDispatchEnvelope = Effect.fn("FallowQuality.checkPublicDispatch
     O.getOrElse(() => -1)
   )
   const generatedAt = DateTime.make(envelope.generatedAt)
-  const expectedCommand = renderWrapperCommand(feature, options, paths.relative)
   const rawOutputText = yield* fs.readFileString(rawOutputPath).pipe(Effect.option)
   const rawJsonText = pipe(rawOutputText, O.flatMap(extractJsonDocumentText), O.getOrUndefined)
   const rawDocument = P.isUndefined(rawJsonText) ? O.none() : yield* decodeJsonText(rawJsonText).pipe(Effect.option)
@@ -2115,25 +2128,7 @@ const checkPublicDispatchEnvelope = Effect.fn("FallowQuality.checkPublicDispatch
   )
 
   yield* failWithDiagnostics("fallow public dispatch envelope", [
-    ...(sameFeatureFamily(envelope.subcommand, feature)
-      ? []
-      : [`${out}: expected subcommand ${feature}, got ${envelope.subcommand}`]),
-    ...(envelope.command === expectedCommand
-      ? []
-      : [`${out}: expected command ${expectedCommand}, got ${envelope.command}`]),
-    ...(envelope.advisory === options.advisory
-      ? []
-      : [`${out}: expected advisory ${String(options.advisory)}, got ${String(envelope.advisory)}`]),
-    ...(envelope.baseRef === options.base ? [] : [`${out}: expected baseRef ${options.base}, got ${envelope.baseRef}`]),
-    ...(sameEnvelopeStatus(envelope.status, expectedStatus)
-      ? []
-      : [`${out}: expected status ${expectedStatus}, got ${envelope.status}`]),
-    ...(envelope.reportPath === paths.relative
-      ? []
-      : [`${out}: expected reportPath ${paths.relative}, got ${envelope.reportPath}`]),
-    ...(envelope.rawOutputRef === paths.rawRelative
-      ? []
-      : [`${out}: expected rawOutputRef ${paths.rawRelative}, got ${envelope.rawOutputRef}`]),
+    ...dispatchMetadataDiagnostics(envelope, feature, options, out, expectedStatus, paths),
     ...(O.exists(generatedAt, (instant) => DateTime.toEpochMillis(instant) >= probeStartedAtMillis)
       ? []
       : [

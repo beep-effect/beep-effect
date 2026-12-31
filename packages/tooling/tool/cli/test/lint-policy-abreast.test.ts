@@ -84,13 +84,17 @@ describe("hosted lint policy width", () => {
 describe("lint policy steps on a heavy hosted runner", () => {
   it("starts every step of the full sweep at once", () => {
     const stages = hostedStages({})
-    expect(labels(stages)).toEqual([["lint:policy:medium", "lint:jsdoc", "lint:deprecated-apis", "quality:test-tsgo"]])
+    expect(labels(stages)).toEqual([
+      ["lint:policy:medium", "lint:jsdoc", "lint:deprecated-apis", "lint:schema-topology", "quality:test-tsgo"]
+    ])
     expect(turboWidth(stepLabelled(stages, "lint:policy:medium"))).toBe(6)
   })
 
   it("starts every step of a changed scope at once", () => {
     const stages = hostedStages({ base: BASE, targets })
-    expect(labels(stages)).toEqual([["lint:policy:medium", "lint:jsdoc", "lint:deprecated-apis", "quality:test-tsgo"]])
+    expect(labels(stages)).toEqual([
+      ["lint:policy:medium", "lint:jsdoc", "lint:deprecated-apis", "lint:schema-topology", "quality:test-tsgo"]
+    ])
     expect(turboWidth(stepLabelled(stages, "lint:policy:medium"))).toBe(6)
   })
 
