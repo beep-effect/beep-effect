@@ -4,9 +4,8 @@
  *
  * **Details**
  *
- * The repo catalog command merges this file with every other package's
- * `*.instruments.ts` file. Each key here is static or bounded, so it is valid
- * as a metric label, and is allowed at every tier.
+ * The catalog combines these attribute keys with the refusal counter from
+ * `Observability.metrics.ts`. Each key is static or bounded and allowed at every tier.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -16,14 +15,19 @@ import * as O from "effect/Option"
 
 import { LiteralKit } from "@beep/schema"
 
+import { TelemetryRefused } from "./Observability.metrics.ts"
 import { IdentitySource, PackageFamily, SignalKind, TelemetryTier } from "./catalog/Catalog.literals.ts"
-import { AttributeKey, InstrumentDeclarations, MetricInstrument } from "./catalog/Catalog.models.ts"
-import { AttributeKeyName, MetricName, PackageName, UcumUnit } from "./catalog/Catalog.names.ts"
+import { AttributeKey, InstrumentDeclarations } from "./catalog/Catalog.models.ts"
+import { AttributeKeyName } from "./catalog/Catalog.names.ts"
 import { $ObservabilityId } from "./internal/ObservabilityId.ts"
+import { SchemaFailureTagKey, owner } from "./internal/ObservabilityKeys.ts"
 
 const $I = $ObservabilityId.create("Observability.instruments")
 
-const owner = PackageName.make("@beep/observability")
+/**
+ * @category constants
+ */
+export { SchemaFailureTagKey, TelemetryRefused }
 
 /**
  * Why an emitter refused a telemetry record or attribute, the value of the
@@ -66,22 +70,6 @@ export const TelemetryRefusalTag = LiteralKit([
  * @category models
  */
 export type TelemetryRefusalTag = typeof TelemetryRefusalTag.Type
-
-/**
- * Attribute key that labels {@link TelemetryRefused} with a
- * {@link TelemetryRefusalTag}.
- *
- * **Example** (Read the refusal label key)
- *
- * ```ts import.meta.vitest name="Read the refusal label key"
- * import { SchemaFailureTagKey } from "@beep/observability/catalog"
- *
- * SchemaFailureTagKey // => "beep.schema_failure_tag"
- * ```
- *
- * @category constants
- */
-export const SchemaFailureTagKey = AttributeKeyName.make("beep.schema_failure_tag")
 
 /**
  * Coarse duration class a shape-only span carries instead of its exact
@@ -140,36 +128,6 @@ export type TelemetryDurationBucket = typeof TelemetryDurationBucket.Type
  * @category constants
  */
 export const DurationBucketKey = AttributeKeyName.make("beep.duration_bucket")
-
-/**
- * Counter of telemetry an emitter refused, labelled by
- * `beep.schema_failure_tag`.
- *
- * **Details**
- *
- * A refusal means the emitter met telemetry its tier does not allow; it
- * carries no content, so it is safe at every tier.
- *
- * **Example** (Read the refusal counter name)
- *
- * ```ts import.meta.vitest name="Read the refusal counter name"
- * import { TelemetryRefused } from "@beep/observability/catalog"
- *
- * TelemetryRefused.name // => "beep.telemetry.refused"
- * TelemetryRefused.kind // => "counter"
- * ```
- *
- * @category constants
- */
-export const TelemetryRefused = MetricInstrument.make({
-  name: MetricName.make("beep.telemetry.refused"),
-  owner,
-  attributes: [SchemaFailureTagKey],
-  minTier: "shape-only",
-  description: "Telemetry an emitter refused, by schema failure tag.",
-  kind: "counter",
-  unit: UcumUnit.make("{attribute}")
-})
 
 /**
  * Kernel declarations: `beep.package`, `beep.family`, `beep.privacy_tier`,
