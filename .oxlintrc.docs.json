@@ -19,7 +19,6 @@
     "**/docs/**",
     "**/node_modules/**",
     "**/.turbo/**",
-    "**/*.d.ts",
     "**/*.stories.tsx",
     "packages/tooling/*/*/scripts/**",
     "packages/tooling/*/*/src/internal/**",
@@ -40,9 +39,7 @@
     "!packages/tooling/library/repo-utils/src/internal/**",
     "!packages/tooling/library/repo-cli-kit/src/internal/**",
     "!packages/tooling/library/repo-gate-run/src/internal/**",
-    "!packages/tooling/tool/cli/src/test/**/*.test-kit.ts",
     "!packages/tooling/tool/cli/src/internal/**",
-    "!packages/tooling/tool/corpus-restore/src/test/**/*.test-kit.ts",
     "!packages/tooling/tool/corpus-restore/src/internal/**",
     "!packages/tooling/library/repo-workspaces/src/internal/**"
   ],
