@@ -130,7 +130,96 @@ const readLegacy = Effect.fn("test.readLegacy")(function* (dir: string, expected
   return saved
 })
 
+const interleaved = [
+  '{"itemId":"kg-answer:1","batchId":"A","verdict":"right","revision":7,"recordedAt":300}',
+  '{"itemId":"drawing:2","batchId":"B","verdict":"wrong","revision":1,"recordedAt":500}',
+  '{"itemId":"kg-answer:1","batchId":"B","verdict":"withdrawn","revision":1,"recordedAt":300}',
+  '{"itemId":"kg-answer:1","batchId":"A","verdict":"wrong","revision":8,"recordedAt":200}',
+  '{"itemId":"drawing:2","batchId":"A","verdict":"partly","revision":1,"recordedAt":500,"note":"café\\nsecond line"}',
+  '{"itemId":"drawing:2","batchId":"A","verdict":"partly","revision":2,"recordedAt":500,"note":"café\\nsecond line","lockedAt":550}',
+  '{"itemId":"drawing:2","batchId":"B","verdict":"right","revision":2,"recordedAt":600}'
+]
+
+const prefixBytes = (lines: ReadonlyArray<string>, length: number) =>
+  new TextEncoder().encode(
+    A.join(
+      A.map(A.take(lines, length), (line) => `${line}\n`),
+      ""
+    )
+  )
+
+const compareNextWrite = Effect.fn("test.compareNextWrite")(function* (
+  bytes: Uint8Array,
+  batchId: string,
+  revision: number | "locked"
+) {
+  const fs = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const dir = yield* fs.makeTempDirectoryScoped()
+  const input = yield* snapshot(bytes)
+  const verdict = "right"
+  const { receipt, exported } = yield* Effect.gen(function* () {
+    yield* resumeVerdictImport({ ...input, limit: 10 })
+    const writer = yield* openVerdictWriter(input)
+    const judgment = Judgment.make({ itemId, batchId, verdict, recordedAt: 500, note: O.none() })
+    const receipt = yield* writer.send("probe", RecordVerdict.make({ judgment }))
+    const exported = yield* sealVerdictJournal(input)
+    return { receipt, exported }
+  }).pipe(journal(path.join(dir, "probe.sqlite")), Effect.scoped)
+  yield* fs.writeFile(path.join(dir, "verdicts.jsonl"), bytes)
+  const queue = yield* legacy(dir)
+  const write = queue.recordVerdict(RecordVerdictInput.make({ itemId, batchId, verdict }))
+  if (revision === "locked") {
+    const denied = yield* Effect.flip(write)
+    expect(denied).toMatchObject({ _tag: "VerdictBatchLockedError", lockedAt: DateTime.makeUnsafe(550) })
+    expect(receipt).toMatchObject({ _tag: "Rejected", error: { _tag: "BatchAlreadyLocked", lockedAt: 550 } })
+    expect(exported).toEqual(bytes)
+  } else {
+    const accepted = yield* write
+    expect(accepted.revision).toBe(revision)
+    expect(receipt).toMatchObject({ _tag: "Accepted", event: { revision } })
+  }
+  const expected = yield* queue.readLog
+  const restored = yield* fs.makeTempDirectoryScoped()
+  yield* fs.writeFile(path.join(restored, "verdicts.jsonl"), exported)
+  const reopened = yield* legacy(restored)
+  const actual = yield* reopened.readLog
+  expect(actual).toStrictEqual(expected)
+}, Effect.scoped)
+
 it.layer(Layer.mergeAll(NodeServices.layer, Reactivity.layer, Digest.layerWebCrypto))("Review rollback", (it) => {
+  it.effect(
+    "matches both writers and the reopened export at each prefix, including a lower revision",
+    () =>
+      Effect.gen(function* () {
+        yield* TestClock.setTime(500)
+        const lines = [
+          ...interleaved,
+          '{"itemId":"kg-answer:1","batchId":"B","verdict":"right","revision":4,"recordedAt":150}',
+          '{"itemId":"kg-answer:1","batchId":"B","verdict":"wrong","revision":1,"recordedAt":100}'
+        ]
+        const expected = [
+          [1, 1],
+          [8, 1],
+          [8, 1],
+          [8, 2],
+          [9, 2],
+          [9, 2],
+          ["locked", 2],
+          ["locked", 2],
+          ["locked", 5],
+          ["locked", 5]
+        ] as const
+        expect(expected).toHaveLength(lines.length + 1)
+        for (const [length, [a, b]] of expected.entries()) {
+          const bytes = prefixBytes(lines, length)
+          yield* compareNextWrite(bytes, "A", a)
+          yield* compareNextWrite(bytes, "B", b)
+        }
+      }),
+    30000
+  )
+
   it.effect("rebuilds the file queue from a cold journal at every prefix of an interleaved history", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem
@@ -144,25 +233,11 @@ it.layer(Layer.mergeAll(NodeServices.layer, Reactivity.layer, Digest.layerWebCry
       const candidates = [drawing, unseen, item]
       const candidate = ({ itemId, kind }: ReviewItem) => ({ itemId, kind })
       const items = A.map(candidates, candidate)
-      const lines = [
-        '{"itemId":"kg-answer:1","batchId":"A","verdict":"right","revision":7,"recordedAt":300}',
-        '{"itemId":"drawing:2","batchId":"B","verdict":"wrong","revision":1,"recordedAt":500}',
-        '{"itemId":"kg-answer:1","batchId":"B","verdict":"withdrawn","revision":1,"recordedAt":300}',
-        '{"itemId":"kg-answer:1","batchId":"A","verdict":"wrong","revision":8,"recordedAt":200}',
-        '{"itemId":"drawing:2","batchId":"A","verdict":"partly","revision":1,"recordedAt":500,"note":"café\\nsecond line"}',
-        '{"itemId":"drawing:2","batchId":"A","verdict":"partly","revision":2,"recordedAt":500,"note":"café\\nsecond line","lockedAt":550}',
-        '{"itemId":"drawing:2","batchId":"B","verdict":"right","revision":2,"recordedAt":600}'
-      ]
       yield* Effect.forEach(
         [[], [0], [0, 1], [2, 1], [2, 1], [2, 4], [2, 4], [2, 6]],
         Effect.fn(function* (latestIndices: ReadonlyArray<number>, length: number) {
           const dir = yield* fs.makeTempDirectoryScoped()
-          const bytes = new TextEncoder().encode(
-            A.join(
-              A.map(A.take(lines, length), (line) => `${line}\n`),
-              ""
-            )
-          )
+          const bytes = prefixBytes(interleaved, length)
           yield* fs.writeFile(path.join(dir, "verdicts.jsonl"), bytes)
           const queue = yield* legacy(dir)
           const rows = yield* queue.readLog
@@ -171,7 +246,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, Reactivity.layer, Digest.layerWebCry
           const input = yield* snapshot(bytes)
           const filename = path.join(dir, "candidate.sqlite")
           const { exported, warm } = yield* Effect.gen(function* () {
-            yield* resumeVerdictImport({ ...input, limit: lines.length })
+            yield* resumeVerdictImport({ ...input, limit: interleaved.length })
             yield* openVerdictWriter(input)
             const warm = yield* readVerdictSnapshot({ ...input, items })
             const exported = yield* sealVerdictJournal(input)
