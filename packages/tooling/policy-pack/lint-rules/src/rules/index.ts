@@ -14,6 +14,7 @@ import modelFileFolder from "./model-file-folder.ts"
 import modelRoleExports from "./model-role-exports.ts"
 import modelRoleImports from "./model-role-imports.ts"
 import namespaceNodeImports from "./namespace-node-imports.ts"
+import noCauseCoercion from "./no-cause-coercion.ts"
 import noCauseSquash from "./no-cause-squash.ts"
 import noComments from "./no-comments.ts"
 import noDirectEffectGenReturn from "./no-direct-effect-gen-return.ts"
@@ -105,6 +106,7 @@ export default definePlugin({
     "no-string-defect": noStringDefect,
     "no-switch": noSwitch,
     "no-inline-suppression": noInlineSuppression,
+    "no-cause-coercion": noCauseCoercion,
     "no-record-key-count": noRecordKeyCount,
     "no-unguarded-scope": noUnguardedScope,
     "no-js-extension-imports": noJsExtensionImports,

@@ -128,10 +128,10 @@ export class PracticeServiceCommandError extends S.TaggedError<
    *
    * @category constructors
    */
-  static readonly fromIntake = (error: DocketIntakeError): PracticeServiceCommandError =>
+  static readonly fromIntake = ({ cause: reason, stage }: DocketIntakeError): PracticeServiceCommandError =>
     PracticeServiceCommandError.make({
-      kind: error.cause === "throttled" ? "throttled" : "failed",
-      message: `stage ${error.stage}: ${error.cause}`
+      kind: reason === "throttled" ? "throttled" : "failed",
+      message: `stage ${stage}: ${reason}`
     })
 
   /**
@@ -139,6 +139,6 @@ export class PracticeServiceCommandError extends S.TaggedError<
    *
    * @category constructors
    */
-  static readonly fromModelAccess = (error: DocketModelAccessError): PracticeServiceCommandError =>
-    PracticeServiceCommandError.make({ kind: "failed", message: `model ${error.problem}: ${error.cause}` })
+  static readonly fromModelAccess = ({ cause: reason, problem }: DocketModelAccessError): PracticeServiceCommandError =>
+    PracticeServiceCommandError.make({ kind: "failed", message: `model ${problem}: ${reason}` })
 }

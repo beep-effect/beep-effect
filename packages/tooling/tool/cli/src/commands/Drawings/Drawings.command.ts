@@ -87,7 +87,7 @@ const pdfArgument = Argument.File("pdf", { mustExist: true }).pipe(
 )
 
 const describe = (error: DrawingError | OcctError): string =>
-  pipe(error.cause, O.match({ onNone: () => error.message, onSome: (cause) => `${error.message} (${cause})` }))
+  pipe(error.cause, O.match({ onNone: () => error.message, onSome: (detail) => `${error.message} (${detail})` }))
 
 const renderFindings = (report: ValidationReport): ReadonlyArray<string> =>
   A.length(report.findings) === 0
