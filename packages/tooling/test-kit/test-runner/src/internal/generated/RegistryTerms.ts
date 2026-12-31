@@ -10,7 +10,6 @@
  * Every code identity this package binds in the identity registry: the identity, its term IRI and its CURIE.
  *
  * @category constants
- * @since 0.0.0
  */
 export const RegistryTerms = {
   "@beep/test-runner/Vitest/PositiveTimeoutMillis": {

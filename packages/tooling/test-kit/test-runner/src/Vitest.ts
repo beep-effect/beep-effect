@@ -10,7 +10,6 @@
  * Typed failures raised by the instrumented test runner.
  *
  * @category errors
- * @since 0.0.0
  */
 export { TestContextUnavailable, TestHang } from "./Vitest.errors.ts"
 
@@ -44,6 +43,5 @@ import { InstrumentedVitestRuntime } from "./internal/VitestRuntime.ts"
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 export const it = InstrumentedVitestRuntime.it

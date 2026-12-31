@@ -292,11 +292,16 @@ controlledIt.effect(
 )
 controlledIt.effect(
   "allows synchronous completion with a tiny positive watchdog budget",
-  () =>
-    Effect.sync(() => {
+  (context) => {
+    const outerTimeout = context.task.timeout
+    // hazard: Vitest has armed the outer timer, and the watchdog reads the task timeout after this factory returns.
+    expect(Reflect.set(context.task, "timeout", 20)).toBe(true)
+    return Effect.sync(() => {
+      expect(context.task.timeout).toBe(20)
       expect(watchdogMillis).toBe(155)
-    }),
-  20
+    }).pipe(Effect.ensuring(Effect.sync(() => Reflect.set(context.task, "timeout", outerTimeout))))
+  },
+  { timeout: 5_000 }
 )
 
 it.layer(ConfigProvider.layer(ConfigProvider.fromUnknown({ CI: "invalid", component: "runner" })), {

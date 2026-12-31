@@ -20,6 +20,9 @@ import * as Layer from "effect/Layer"
  * `@beep/test-runner/Vitest` so the test block owns its lifetime. Use an inner
  * `Effect.scoped` only for resources that must be released during an assertion body.
  *
+ * - `layer` — Pure stub layer to build for the assertion body.
+ * - Result — A data-last provider for the supplied layer.
+ *
  * **Example** (Provide a pure service stub)
  *
  * ```ts
@@ -39,10 +42,7 @@ import * as Layer from "effect/Layer"
  * Effect.runSync(program) // "Hello"
  * ```
  *
- * @param layer - Pure stub layer to build for the assertion body.
- * @returns A data-last provider for the supplied layer.
  * @category layers
- * @since 0.0.0
  */
 export const provideScopedLayer =
   <ROut, E2, RIn>(layer: Layer.Layer<ROut, E2, RIn>) =>

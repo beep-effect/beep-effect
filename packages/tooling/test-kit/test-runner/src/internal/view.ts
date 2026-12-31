@@ -1,3 +1,10 @@
+/**
+ * Expose an inspectable filesystem through the test volume service.
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
 import * as A from "effect/Array"
 import { pipe } from "effect/Function"
 import * as Order from "effect/Order"
@@ -39,7 +46,6 @@ const decoder = new TextDecoder()
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const makeVolumeService = (engine: InspectableFileSystem): MemoryFileSystemVolume => {
   const at = (path: string) => engine.lookup(normalizeAbsolute(path))

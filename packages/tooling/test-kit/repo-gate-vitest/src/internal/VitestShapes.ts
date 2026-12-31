@@ -1,3 +1,10 @@
+/**
+ * Structural views of the Vitest inputs the reporter reads.
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
 interface VitestFrame {
   readonly column?: number | undefined
   readonly file?: string | undefined
@@ -10,7 +17,7 @@ interface VitestFrame {
  * unhandled error. `stacks` holds parsed frames or, from older callers,
  * already formatted strings.
  *
- * @since 0.0.0
+ * @category models
  */
 export interface VitestError {
   readonly diff?: unknown
@@ -36,7 +43,7 @@ interface VitestTestDiagnostic {
 /**
  * A suite: its name, state, parent and the errors its hooks threw.
  *
- * @since 0.0.0
+ * @category models
  */
 export interface VitestSuite {
   errors?(): ReadonlyArray<VitestError>
@@ -53,7 +60,7 @@ interface VitestParent {
 /**
  * A test case.
  *
- * @since 0.0.0
+ * @category models
  */
 export interface VitestTestCase {
   attempts?(): ReadonlyArray<VitestAttempt>
@@ -68,7 +75,7 @@ export interface VitestTestCase {
 /**
  * A test module (one test file).
  *
- * @since 0.0.0
+ * @category models
  */
 export interface VitestModule {
   readonly children: {
@@ -85,7 +92,7 @@ export interface VitestModule {
 /**
  * A line a test printed through `console`, as Vitest hands it to reporters.
  *
- * @since 0.0.0
+ * @category models
  */
 export interface VitestConsoleLog {
   readonly content: string
