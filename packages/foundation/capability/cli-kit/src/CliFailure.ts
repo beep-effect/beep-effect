@@ -52,13 +52,13 @@ const CliFailureOptionsRenderValue = S.declare<(error: unknown) => Document>(
  *
  * **Example** (Let an error supply its own document)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Let an error supply its own document"
  * import { CliDoc, CliFailure } from "@beep/cli-kit/CliFailure";
  * import { Doc } from "@beep/cli-kit/Doc";
  * import * as Cause from "effect/Cause";
  *
  * const failure = { [CliDoc]: () => [Doc.paragraph("custom failure")] };
- * console.log(CliFailure.toDoc(Cause.fail(failure)).length); // 1
+ * CliFailure.toDoc(Cause.fail(failure)).length // => 1
  * ```
  *
  * @category symbols
@@ -77,11 +77,11 @@ export interface CliDocSource {
 /**
  * **Example** (Validate plain options)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Validate plain options"
  * import { CliFailureOptions } from "@beep/cli-kit/CliFailure"
  * import * as S from "effect/Schema"
  *
- * console.log(S.is(CliFailureOptions)({ stackFrames: "all" })) // true
+ * S.is(CliFailureOptions)({ stackFrames: "all" }) // => true
  * ```
  *
  * @category configuration
@@ -145,12 +145,12 @@ export class CliFailureOptions extends S.Opaque<CliFailureOptions, { readonly br
 /**
  * **Example** (Refer to the plain input)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Refer to the plain input"
  * import { CliFailureOptions } from "@beep/cli-kit/CliFailure"
  * import * as S from "effect/Schema"
  *
  * const plain: CliFailureOptions.Encoded = { stackFrames: "all" }
- * console.log(S.is(CliFailureOptions)(plain)) // true
+ * S.is(CliFailureOptions)(plain) // => true
  * ```
  *
  * @category type-level
@@ -533,12 +533,12 @@ const spanBlocks: {
  *
  * **Example** (Build a typed failure document)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Build a typed failure document"
  * import { CliFailure } from "@beep/cli-kit/CliFailure";
  * import * as Cause from "effect/Cause";
  *
  * const document = CliFailure.toDoc(Cause.fail("could not save"));
- * console.log(document.length); // 1
+ * document.length // => 1
  * ```
  *
  * @category utilities
@@ -554,12 +554,12 @@ export class CliFailure {
    *
    * **Example** (Render a typed failure as document blocks)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Render a typed failure as document blocks"
    * import { CliFailure } from "@beep/cli-kit/CliFailure";
    * import * as Cause from "effect/Cause";
    *
    * const document = CliFailure.toDoc(Cause.fail("could not save"));
-   * console.log(document.length); // 1
+   * document.length // => 1
    * ```
    *
    * @category formatting

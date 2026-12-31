@@ -24,10 +24,10 @@ const $I = $CliKitId.create("Cancelled")
  *
  * **Example** (Inspect a cancelled prompt)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Inspect a cancelled prompt"
  * import { Cancelled } from "@beep/cli-kit/Cancelled";
  *
- * console.log(Cancelled.make({ reason: "escape" }).message); // cancelled; nothing written
+ * Cancelled.make({ reason: "escape" }).message // => "cancelled; nothing written"
  * ```
  *
  * @category errors
@@ -56,10 +56,10 @@ export class Cancelled extends S.TaggedError<Cancelled, { readonly brand: unique
    *
    * **Example** (Read the fixed cancellation message)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Read the fixed cancellation message"
    * import { Cancelled } from "@beep/cli-kit/Cancelled";
    *
-   * console.log(Cancelled.make({ reason: "interrupt" }).message); // cancelled; nothing written
+   * Cancelled.make({ reason: "interrupt" }).message // => "cancelled; nothing written"
    * ```
    *
    * @category getters
@@ -80,11 +80,11 @@ export class Cancelled extends S.TaggedError<Cancelled, { readonly brand: unique
    *
    * **Example** (Read the cancellation exit code)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Read the cancellation exit code"
    * import { Cancelled } from "@beep/cli-kit/Cancelled";
    * import * as Runtime from "effect/Runtime";
    *
-   * console.log(Cancelled.make({ reason: "escape" })[Runtime.errorExitCode]); // 130
+   * Cancelled.make({ reason: "escape" })[Runtime.errorExitCode] // => 130
    * ```
    *
    * @category getters

@@ -19,11 +19,11 @@ const ALLOWED = HashSet.make("http", "https", "mailto", "file", "vscode", "vscod
  *
  * **Example** (Accept HTTPS and refuse executable schemes)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Accept HTTPS and refuse executable schemes"
  * import { isAllowedLinkUrl } from "./linkScheme.ts"
  *
- * console.log(isAllowedLinkUrl("https://example.com")) // true
- * console.log(isAllowedLinkUrl("javascript:alert(1)")) // false
+ * isAllowedLinkUrl("https://example.com") // => true
+ * isAllowedLinkUrl("javascript:alert(1)") // => false
  * ```
  *
  * @category predicates
