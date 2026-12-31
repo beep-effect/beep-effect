@@ -61,16 +61,17 @@ pending_revision() {
   if [[ ! -e "$target" && ! -L "$target" ]]; then
     [[ $(realpath -m -- "$target") == "$target" ]] && printf 'absent'
   else
+    [[ $(stat -c '%h' -- "$target") == 1 ]] || return 1
     revision
   fi
 }
 if [[ $event == PreToolUse ]]; then
   jq -e '.tool_name == "Write" and (.tool_input.content | type == "string")' <<<"$payload" >/dev/null || exit 0
-  before=$(pending_revision) || report "Edit feedback stale. Cannot identify the original file."
+  before=$(pending_revision) || report "Edit feedback stale. Cannot verify a single file. Check for hard links or redirects."
   jq -j '.tool_input.content' <<<"$payload" > "$scratch/input"
   formatted=true
   format_input || formatted=false
-  after=$(pending_revision) || report "Edit feedback stale. Cannot identify the edited file."
+  after=$(pending_revision) || report "Edit feedback stale. Cannot verify a single file after formatting. Check for hard links or redirects."
   [[ $before == "$after" ]] || report "Edit feedback stale. File changed during formatting."
   [[ $formatted == true ]] || report "Formatting incomplete. Check the syntax of the pending write."
   cmp -s "$scratch/input" "$scratch/output" && exit 0

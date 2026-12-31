@@ -107,3 +107,25 @@ p95 with peak RSS of 230788 KiB. The CLI took 0.65 s on the first run and
 The sandbox rejects multiple JSON reports, a different filename and missing
 coordinates. Seven diagnostics must produce a summary naming the six shown
 and the total count.
+
+## Shared files during a pending write
+
+On base `2ca43b3d156`, the fixture for a hard-linked target failed before
+the change. The updated hook denied the pending Write both for an existing
+second name and for a name linked by the formatter fixture. Neither case
+returned updated input. The original bytes and staged tree survived.
+
+The hook with SHA-256
+`673cc5fa83b6fa293149ade26acf3fe85f3f294e1f69e692169e7ae81c625f9d`
+passed `.claude/hooks/edit-feedback.test.sh` and
+`.claude/hooks/edit-feedback.bench.sh --scope`. Each file had one initial
+sample and 20 warm samples. All 42 returned the required diagnostic.
+
+| File | Initial | Warm p95 | Peak process RSS |
+| --- | ---: | ---: | ---: |
+| Docket.test.ts | 0.69 s | 0.61 s | 231208 KiB |
+| Quality.command.ts | 0.69 s | 0.81 s | 258716 KiB |
+
+The scope's peak memory charge was 224350208 bytes. This measures the hook
+and simulated write. The interval after the hook returns still depends on
+the editor's own revision check.

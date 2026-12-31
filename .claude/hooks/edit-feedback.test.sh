@@ -31,6 +31,13 @@ jq '.tool_input.content="const ="' <<<"$pre" | "$hook" | grep -q incomplete
 jq '.hook_event_name="PostToolUse"' <<<"$pre" | "$hook" | grep -q stale
 ln -s "$sandbox/sibling" packages/example/src/Symlink.ts
 jq '.tool_input.file_path="packages/example/src/Symlink.ts"' <<<"$pre" | "$hook" | grep -q redirected
+ln sibling packages/example/src/Shared.ts
+jq '.tool_input.file_path="packages/example/src/Shared.ts"' <<<"$pre" | "$hook" |
+  jq -es 'length == 1 and (.[0].hookSpecificOutput |
+    .permissionDecision == "deny" and (.permissionDecisionReason | contains("hard link")) and
+    (has("updatedInput") | not))' >/dev/null
+[[ packages/example/src/Shared.ts -ef sibling && $(cat sibling) == unrelated && $(git write-tree) == "$index" ]]
+rm packages/example/src/Shared.ts
 cat > node_modules/.bin/oxlint <<'LINT'
 #!/usr/bin/env bash
 set -eu
@@ -101,13 +108,14 @@ case "$race" in
   replace) cp "$target" replacement && mv replacement "$target" ;;
   delete) rm "$target" ;;
   redirect) ln -s "$PWD/sibling" "$target" ;;
+  link) ln "$target" second-name ;;
 esac
 FORMAT
 chmod +x node_modules/.bin/oxfmt
-for race in edit replace delete create redirect; do
+for race in edit replace delete create redirect link; do
   rm -f "$file"
   case "$race" in
-    edit|replace|delete) printf 'original\n' > "$file" ;;
+    edit|replace|delete|link) printf 'original\n' > "$file" ;;
   esac
   race="$race" "$hook" <<<"$pre" | jq -es 'length == 1 and (.[0].hookSpecificOutput |
     .permissionDecision == "deny" and (has("updatedInput") | not))' >/dev/null
@@ -116,6 +124,7 @@ for race in edit replace delete create redirect; do
     replace) [[ $(cat "$file") == original ]] ;;
     delete) [[ ! -e $file && ! -L $file ]] ;;
     redirect) [[ -L $file && $(readlink "$file") == "$sandbox/sibling" ]] ;;
+    link) [[ $file -ef second-name && $(cat second-name) == original ]] ;;
   esac
   [[ $(git write-tree) == "$index" && $(cat sibling) == unrelated ]]
 done

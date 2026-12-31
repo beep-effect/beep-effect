@@ -247,6 +247,14 @@ empty post-write output. A hook that skipped lint could appear fast. Require
 a diagnostic tied to bytes written during each timed sample. A silent hook
 now fails the first sample.
 
+## Shared names during edit feedback
+
+The original hook accepted a hard link in `edit-feedback.test.sh`. A canonical
+path alone cannot establish exclusive ownership of the bytes. Check the link
+count before and after formatting and include both cases in the race fixtures.
+Run the scope benchmark with the user runtime directory set when the shell
+has no session bus address.
+
 ## Misattributed edit diagnostics
 
 The edit fixture accepted a one-file report naming another path and rendered
