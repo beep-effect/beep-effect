@@ -36,7 +36,6 @@ const $I = $InfraCostControlsId.create("PlanCheck")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const PlanAction = LiteralKit(["create", "update", "adopted", "replace", "delete", "orphaned", "noop"]).pipe(
   $I.annoteSchema("PlanAction", { description: "The action alchemy plan prints for one resource." })
@@ -44,7 +43,6 @@ export const PlanAction = LiteralKit(["create", "update", "adopted", "replace", 
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type PlanAction = typeof PlanAction.Type
 
@@ -63,7 +61,6 @@ export type PlanAction = typeof PlanAction.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PlanEntry extends S.Opaque<PlanEntry, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -91,7 +88,6 @@ export class PlanEntry extends S.Opaque<PlanEntry, { readonly brand: unique symb
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class UnreadableResourceLine extends S.Opaque<UnreadableResourceLine, { readonly brand: unique symbol }>()(
   S.Struct({ fqn: S.String, action: S.String }).pipe(
@@ -116,7 +112,6 @@ export class UnreadableResourceLine extends S.Opaque<UnreadableResourceLine, { r
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PlanLog extends S.Opaque<PlanLog, { readonly brand: unique symbol }>()(
   S.Struct({ entries: S.Array(PlanEntry), unreadable: S.Array(UnreadableResourceLine) }).pipe(
@@ -154,7 +149,6 @@ const MonitorSummary = S.Struct({
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class LiveSettings extends S.Opaque<LiveSettings, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -191,7 +185,6 @@ export class LiveSettings extends S.Opaque<LiveSettings, { readonly brand: uniqu
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class AwsSettingsOutputs extends S.Opaque<AwsSettingsOutputs, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -213,6 +206,9 @@ export class AwsSettingsOutputs extends S.Opaque<AwsSettingsOutputs, { readonly 
  * Shape the raw AWS outputs into {@link LiveSettings}, keeping each
  * member-account flag only when AWS reported it.
  *
+ * - `raw` — The decoded raw AWS outputs.
+ * - Result — The live settings the gate checks.
+ *
  * **Example** (Shape outputs without member-account flags)
  *
  * ```ts
@@ -229,10 +225,7 @@ export class AwsSettingsOutputs extends S.Opaque<AwsSettingsOutputs, { readonly 
  * console.log("memberAccountsEnrolled" in live.computeOptimizer) // false
  * ```
  *
- * @param raw - The decoded raw AWS outputs.
- * @returns The live settings the gate checks.
  * @category validation
- * @since 0.0.0
  */
 export const liveSettingsFromAws = (raw: AwsSettingsOutputs): LiveSettings =>
   LiveSettings.make({
@@ -269,7 +262,6 @@ export const liveSettingsFromAws = (raw: AwsSettingsOutputs): LiveSettings =>
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const ViolationReason = LiteralKit([
   "delete-or-replace",
@@ -283,7 +275,6 @@ export const ViolationReason = LiteralKit([
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type ViolationReason = typeof ViolationReason.Type
 
@@ -301,7 +292,6 @@ export type ViolationReason = typeof ViolationReason.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PlanViolation extends S.Opaque<PlanViolation, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -327,7 +317,6 @@ export class PlanViolation extends S.Opaque<PlanViolation, { readonly brand: uni
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class PlanCheckFailed extends S.TaggedError<PlanCheckFailed, { readonly brand: unique symbol }>(
   $I`PlanCheckFailed`
@@ -402,6 +391,9 @@ const emptyParse: ParseState = { entries: [], unreadable: [], latestReadable: tr
  * list scalar such as `- token123` or `- https://hooks.example.com/x` included,
  * reports `(value)`, so no declared value reaches the job log.
  *
+ * - `log` — The plan output, as written by `alchemy plan --detailed`.
+ * - Result — The readable entries in log order and every unreadable resource line.
+ *
  * **Example** (Parse one adopted resource)
  *
  * ```ts
@@ -411,10 +403,7 @@ const emptyParse: ParseState = { entries: [], unreadable: [], latestReadable: tr
  * console.log(log.entries[0]?.action) // "adopted"
  * ```
  *
- * @param log - The plan output, as written by `alchemy plan --detailed`.
- * @returns The readable entries in log order and every unreadable resource line.
  * @category validation
- * @since 0.0.0
  */
 export const parsePlanLog = (log: string): PlanLog => {
   const parsed = A.reduce(
@@ -543,6 +532,10 @@ const planCheckViolations = (log: PlanLog, live: LiveSettings): ReadonlyArray<Pl
  * affect EC2, Spot or Lambda. Every other delete, every replace and every
  * orphan is refused, and the nine adopted settings may not change.
  *
+ * - `log` — The parsed plan.
+ * - `live` — The live values of the nine adopted settings.
+ * - Result — The checked entries.
+ *
  * **Example** (Gate a plan)
  *
  * ```ts
@@ -559,11 +552,7 @@ const planCheckViolations = (log: PlanLog, live: LiveSettings): ReadonlyArray<Pl
  * console.log(exit._tag) // "Failure"
  * ```
  *
- * @param log - The parsed plan.
- * @param live - The live values of the nine adopted settings.
- * @returns The checked entries.
  * @category validation
- * @since 0.0.0
  */
 export const checkPlan = Effect.fn("CostControls.checkPlan")(function* (log: PlanLog, live: LiveSettings) {
   const violations = planCheckViolations(log, live)

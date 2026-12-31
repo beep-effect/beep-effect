@@ -54,7 +54,6 @@ const productionTypeScript = (path: string): boolean =>
  * ```
  *
  * @category tools
- * @since 0.0.0
  */
 export const noDirectProcessIo = defineRule({
   meta: {

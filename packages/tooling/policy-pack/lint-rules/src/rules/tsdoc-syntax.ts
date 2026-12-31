@@ -60,7 +60,6 @@ const loadFreshConfigurationPerFile = Effect.fn("Docs.loadTSDocConfiguration")(f
  * console.log(plugin.rules["tsdoc-syntax"]?.meta?.type)
  * ```
  * @category tools
- * @since 0.0.0
  */
 export default defineRule({
   meta: {

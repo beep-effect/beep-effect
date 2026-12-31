@@ -39,7 +39,6 @@ import {
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const productionStage = "prod"
 
@@ -90,7 +89,6 @@ const vercelEnvironment = unmanaged(
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const productionConfig: StackConfig = StackConfig.make({
   owner: "beep-effect",
@@ -332,7 +330,6 @@ export const productionConfig: StackConfig = StackConfig.make({
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const productionCreateAllowList: CreateAllowList = CreateAllowList.make({
   logicalIds: [
@@ -390,7 +387,6 @@ export const productionCreateAllowList: CreateAllowList = CreateAllowList.make({
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const productionSecretsConfig: SecretsConfig = SecretsConfig.make({
   owner: productionConfig.owner,

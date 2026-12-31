@@ -20,8 +20,7 @@ import type { ResourceClass, ResourceLike } from "alchemy/Resource"
  * fixed-arity overload on an exported value. Declarations yield their props
  * first instead (`const props = yield* ...`), which is equivalent.
  *
- * @since 0.0.0
- * @internal
+ * @category models
  */
 export interface DeclaredResource<R extends ResourceLike> extends Pick<
   ResourceClass<R>,

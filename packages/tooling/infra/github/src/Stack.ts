@@ -41,7 +41,6 @@ const $I = $InfraGithubId.create("Stack")
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const idFragment = Str.replace(/[^A-Za-z0-9-]/gu, "-")
 
@@ -61,7 +60,6 @@ const labelId = (name: string) => `Label-${idFragment(name)}`
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const DeclarationKind = LiteralKit(["environment", "environment variable", "variable", "label"]).pipe(
   $I.annoteSchema("DeclarationKind", { description: "A declaration whose logical id comes from a config name." })
@@ -69,7 +67,6 @@ export const DeclarationKind = LiteralKit(["environment", "environment variable"
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type DeclarationKind = typeof DeclarationKind.Type
 
@@ -86,7 +83,6 @@ export type DeclarationKind = typeof DeclarationKind.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class Declaration extends S.Opaque<Declaration, { readonly brand: unique symbol }>()(
   S.Struct({ logicalId: S.String, kind: DeclarationKind, source: S.String }).pipe(
@@ -110,7 +106,6 @@ export class Declaration extends S.Opaque<Declaration, { readonly brand: unique 
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class DuplicateLogicalId extends S.TaggedError<DuplicateLogicalId, { readonly brand: unique symbol }>(
   $I`DuplicateLogicalId`
@@ -124,9 +119,6 @@ export class DuplicateLogicalId extends S.TaggedError<DuplicateLogicalId, { read
   /**
    * The collision as one line: the kind, the shared logical id and both
    * config names.
-   *
-   * @returns The rendered collision.
-   * @since 0.0.0
    */
   override get message(): string {
     return `${this.kind} "${this.first}" and "${this.second}" both derive ${this.logicalId}; rename one.`
@@ -137,6 +129,9 @@ export class DuplicateLogicalId extends S.TaggedError<DuplicateLogicalId, { read
  * Every declaration whose logical id is derived from a config name: the
  * environments, their variables, the repository variables and the labels.
  *
+ * - `config` — The stack configuration.
+ * - Result — The derived declarations, in declaration order.
+ *
  * **Example** (Count the label declarations)
  *
  * ```ts
@@ -146,10 +141,7 @@ export class DuplicateLogicalId extends S.TaggedError<DuplicateLogicalId, { read
  * console.log(declarations(productionConfig).filter((entry) => entry.kind === "label").length) // 26
  * ```
  *
- * @param config - The stack configuration.
- * @returns The derived declarations, in declaration order.
  * @category utilities
- * @since 0.0.0
  */
 export const declarations = (config: StackConfig): ReadonlyArray<Declaration> => [
   ...A.flatMap(config.environments, (environment) => [
@@ -175,6 +167,9 @@ export const declarations = (config: StackConfig): ReadonlyArray<Declaration> =>
  * any. Ids are compared case-insensitively because GitHub resolves the names
  * behind them case-insensitively.
  *
+ * - `config` — The stack configuration.
+ * - Result — The first collision, or `None`.
+ *
  * **Example** (Find no collision in production)
  *
  * ```ts
@@ -185,10 +180,7 @@ export const declarations = (config: StackConfig): ReadonlyArray<Declaration> =>
  * console.log(O.isNone(findDuplicateLogicalId(productionConfig))) // true
  * ```
  *
- * @param config - The stack configuration.
- * @returns The first collision, or `None`.
  * @category validation
- * @since 0.0.0
  */
 export const findDuplicateLogicalId = (config: StackConfig): O.Option<DuplicateLogicalId> => {
   const seen = MutableHashMap.empty<string, Declaration>()
@@ -318,7 +310,6 @@ const declareLabel = (config: StackConfig, spec: LabelSpec) =>
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const declareStack = Effect.fn("InfraGithub.declareStack")(function* (
   config: StackConfig,

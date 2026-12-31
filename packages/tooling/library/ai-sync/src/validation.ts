@@ -389,6 +389,9 @@ const validateRepoSafetyPolicyContent = Effect.fn("AiSync.validateRepoSafetyPoli
 /**
  * Validate one repo-local config file through its native schema.
  *
+ * Reads the requested repo-local config file through `FileSystem` and
+ * `Path`, then decodes it with the registered native V1 schema.
+ *
  * **Example** (Validate repo config schemaId)
  *
  * ```ts
@@ -407,10 +410,7 @@ const validateRepoSafetyPolicyContent = Effect.fn("AiSync.validateRepoSafetyPoli
  * Effect.runPromise(program).then(console.log)
  * ```
  *
- * @effects Reads the requested repo-local config file through `FileSystem` and
- * `Path`, then decodes it with the registered native V1 schema.
  * @category validation
- * @since 0.0.0
  */
 export const validateRepoConfig = Effect.fn("AiSync.validateRepoConfig")(function* (options: {
   readonly repoRoot: string
@@ -435,6 +435,9 @@ export const validateRepoConfig = Effect.fn("AiSync.validateRepoConfig")(functio
  * read-only GitHub queries and intentional Yeet publication commands remain
  * approved members of the allow domain; direct Git pushes require approval.
  *
+ * Reads either the Codex or Claude repo-local config and applies the
+ * repository's exact approval, sandbox, and Bash-grant policy.
+ *
  * **Example** (Reject ambient agent authority)
  *
  * ```ts
@@ -450,10 +453,7 @@ export const validateRepoConfig = Effect.fn("AiSync.validateRepoConfig")(functio
  * Effect.runPromise(program)
  * ```
  *
- * @effects Reads either the Codex or Claude repo-local config and applies the
- * repository's exact approval, sandbox, and Bash-grant policy.
  * @category validation
- * @since 0.0.0
  */
 export const validateRepoSafetyPolicy = Effect.fn("AiSync.validateRepoSafetyPolicy")(function* (options: {
   readonly repoRoot: string
@@ -476,6 +476,9 @@ const validateRepoConfigWithSafetyPolicy = Effect.fn("AiSync.validateRepoConfigW
 /**
  * Validate every mandatory repo-local agent config.
  *
+ * Reads the checked-in Codex and Claude configs, validates each
+ * native schema, then applies the repository safety policy to both.
+ *
  * **Example** (Validate Codex and Claude dogfood configs)
  *
  * ```ts
@@ -492,10 +495,7 @@ const validateRepoConfigWithSafetyPolicy = Effect.fn("AiSync.validateRepoConfigW
  * Effect.runPromise(program).then(console.log)
  * ```
  *
- * @effects Reads the checked-in Codex and Claude configs, validates each
- * native schema, then applies the repository safety policy to both.
  * @category validation
- * @since 0.0.0
  */
 export const validateDogfoodConfigs = Effect.fn("AiSync.validateDogfoodConfigs")(function* (repoRoot: string) {
   return yield* Effect.all(
@@ -510,6 +510,9 @@ export const validateDogfoodConfigs = Effect.fn("AiSync.validateDogfoodConfigs")
 /**
  * Resolve the repository root from the package source directory.
  *
+ * Resolves a path using the active `Path` service. It does not read or
+ * write the filesystem.
+ *
  * **Example** (Resolve default repository root)
  *
  * ```ts
@@ -521,10 +524,7 @@ export const validateDogfoodConfigs = Effect.fn("AiSync.validateDogfoodConfigs")
  * Effect.runPromise(program).then((repoRoot) => console.log(repoRoot.endsWith("beep-effect2")))
  * ```
  *
- * @effects Resolves a path using the active `Path` service; it does not read or
- * write the filesystem.
  * @category validation
- * @since 0.0.0
  */
 export const defaultRepoRoot = Effect.fn("AiSync.defaultRepoRoot")(function* () {
   const path = yield* Path.Path
@@ -533,6 +533,9 @@ export const defaultRepoRoot = Effect.fn("AiSync.defaultRepoRoot")(function* () 
 
 /**
  * Validate all mandatory agent configs from the current checkout.
+ *
+ * Resolves this package's checkout root and validates both mandatory
+ * agent configs through their native schemas and repository safety policies.
  *
  * **Example** (Validate current Codex and Claude dogfood)
  *
@@ -550,10 +553,7 @@ export const defaultRepoRoot = Effect.fn("AiSync.defaultRepoRoot")(function* () 
  * Effect.runPromise(program).then(console.log)
  * ```
  *
- * @effects Resolves this package's checkout root and validates both mandatory
- * agent configs through their native schemas and repository safety policies.
  * @category validation
- * @since 0.0.0
  */
 export const validateCurrentCheckoutDogfoodConfigs = Effect.fn("AiSync.validateCurrentCheckoutDogfoodConfigs")(
   function* () {

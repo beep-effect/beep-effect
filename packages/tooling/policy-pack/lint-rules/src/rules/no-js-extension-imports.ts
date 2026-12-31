@@ -59,7 +59,6 @@ const isStringLiteral = (node: ESTree.Expression): node is ESTree.StringLiteral 
  * ```
  *
  * @category tools
- * @since 0.0.0
  */
 export default defineRule({
   meta: {

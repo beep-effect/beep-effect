@@ -33,7 +33,7 @@ const $I = $LintRulesId.create("rules/comment-grammar")
  * are banned ({@link BannedCommentKind}); every other kind is exempt.
  * `jsdoc-member` stays exempt until the exported-JSDoc law is ruled, and
  * `jsdoc-tagged` covers local blocks that carry a tag a tool reads
- * (`@internal`, `@public`, `@expected-unused`, `@ignore`, `@deprecated`) or an
+ * (`internal`, `public`, `expected-unused`, `ignore`, `deprecated`) or an
  * in-source test fence. `decision-pointer` cites a recorded decision: a line
  * comment `decision: <slug>` whose slug names a file under the owning package
  * `decisions/` directory; `beep decisions check` rejects a pointer that names
@@ -60,7 +60,6 @@ const $I = $LintRulesId.create("rules/comment-grammar")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const CommentKind = LiteralKit([
   "shebang",
@@ -84,7 +83,6 @@ export const CommentKind = LiteralKit([
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type CommentKind = typeof CommentKind.Type
 
@@ -101,7 +99,6 @@ export type CommentKind = typeof CommentKind.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const BannedCommentKind = LiteralKit([
   "prose",
@@ -113,7 +110,6 @@ export const BannedCommentKind = LiteralKit([
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type BannedCommentKind = typeof BannedCommentKind.Type
 
@@ -129,7 +125,6 @@ export type BannedCommentKind = typeof BannedCommentKind.Type
  * ```
  *
  * @category predicates
- * @since 0.0.0
  */
 export const isBannedCommentKind: (kind: CommentKind) => kind is BannedCommentKind = S.is(BannedCommentKind)
 
@@ -143,7 +138,6 @@ export const isBannedCommentKind: (kind: CommentKind) => kind is BannedCommentKi
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const CommentSyntax = LiteralKit(["Line", "Block", "Shebang"]).pipe(
   $I.annoteSchema("CommentSyntax", { description: "Comment syntax reported by the oxc parser and oxlint." })
@@ -151,7 +145,6 @@ export const CommentSyntax = LiteralKit(["Line", "Block", "Shebang"]).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type CommentSyntax = typeof CommentSyntax.Type
 
@@ -167,7 +160,6 @@ export type CommentSyntax = typeof CommentSyntax.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class SourceComment extends S.Opaque<SourceComment, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -194,7 +186,6 @@ export class SourceComment extends S.Opaque<SourceComment, { readonly brand: uni
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ClassifiedComment extends S.Opaque<ClassifiedComment, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -235,7 +226,6 @@ const GrammarNodeShape = S.Struct({
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const GrammarNode = GrammarNodeShape.pipe(
   S.is,
@@ -251,7 +241,6 @@ export const GrammarNode = GrammarNodeShape.pipe(
  * The type stays structural, so a parser node with more fields is accepted.
  *
  * @category models
- * @since 0.0.0
  */
 export type GrammarNode = typeof GrammarNode.Type
 
@@ -265,7 +254,6 @@ export type GrammarNode = typeof GrammarNode.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const ExportNodeType = LiteralKit([
   "ExportNamedDeclaration",
@@ -278,7 +266,6 @@ export const ExportNodeType = LiteralKit([
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type ExportNodeType = typeof ExportNodeType.Type
 
@@ -292,7 +279,6 @@ export type ExportNodeType = typeof ExportNodeType.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const DeclarationNodeType = LiteralKit([
   "FunctionDeclaration",
@@ -308,7 +294,6 @@ export const DeclarationNodeType = LiteralKit([
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type DeclarationNodeType = typeof DeclarationNodeType.Type
 
@@ -322,7 +307,6 @@ export type DeclarationNodeType = typeof DeclarationNodeType.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const MemberNodeType = LiteralKit([
   "Property",
@@ -346,7 +330,6 @@ export const MemberNodeType = LiteralKit([
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type MemberNodeType = typeof MemberNodeType.Type
 
@@ -366,7 +349,6 @@ export type MemberNodeType = typeof MemberNodeType.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const FunctionNodeType = LiteralKit([
   "FunctionDeclaration",
@@ -376,7 +358,6 @@ export const FunctionNodeType = LiteralKit([
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type FunctionNodeType = typeof FunctionNodeType.Type
 
@@ -399,7 +380,6 @@ export type FunctionNodeType = typeof FunctionNodeType.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class FunctionBodySpan extends S.Opaque<FunctionBodySpan, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -520,7 +500,6 @@ const decoratorStarts = (node: GrammarNode): ReadonlyArray<number> =>
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CommentAttachment extends S.Opaque<CommentAttachment, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -556,7 +535,6 @@ export class CommentAttachment extends S.Opaque<CommentAttachment, { readonly br
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export interface AttachmentIndex {
   readonly enter: (node: GrammarNode) => void
@@ -573,6 +551,9 @@ export interface AttachmentIndex {
  * top-level declaration named by `export { x }` or `export default x` is in
  * export context when the walk reaches it.
  *
+ * - `program` — The parsed ESTree `Program`.
+ * - Result — A fresh index.
+ *
  * **Example** (Index an empty program)
  *
  * ```ts
@@ -584,10 +565,7 @@ export interface AttachmentIndex {
  * console.log(HashMap.size(index.result().memberStarts)) // 0
  * ```
  *
- * @param program - The parsed ESTree `Program`.
- * @returns A fresh index.
  * @category constructors
- * @since 0.0.0
  */
 export const makeAttachmentIndex = (program: GrammarNode): AttachmentIndex => {
   const body = nodesField(program, "body")
@@ -636,6 +614,9 @@ export const makeAttachmentIndex = (program: GrammarNode): AttachmentIndex => {
  * oxlint runtime exposes fields as getters, so the rule feeds
  * {@link makeAttachmentIndex} from visitors instead.
  *
+ * - `program` — The parsed ESTree `Program`, as plain objects.
+ * - Result — The attachment index for the file.
+ *
  * **Example** (Index an empty program)
  *
  * ```ts
@@ -645,10 +626,7 @@ export const makeAttachmentIndex = (program: GrammarNode): AttachmentIndex => {
  * console.log(HashSet.size(attachmentOf({ type: "Program", start: 0, end: 0 }).publicStarts)) // 0
  * ```
  *
- * @param program - The parsed ESTree `Program`, as plain objects.
- * @returns The attachment index for the file.
  * @category constructors
- * @since 0.0.0
  */
 export const attachmentOf = (program: GrammarNode): CommentAttachment => {
   const index = makeAttachmentIndex(program)
@@ -692,6 +670,10 @@ const nextCodeOffset = (source: string, from: number, commentEnds: HashMap.HashM
  * comment keeps its text. A line comment keeps its stars, so `// * note` and
  * `// note` stay distinct. Delimiters are never part of the value.
  *
+ * - `value` — Comment value without its `//`, `/*` or `*\/` delimiters.
+ * - `syntax` — Comment syntax. Only `Block` comments lose their star decoration.
+ * - Result — The normalized text.
+ *
  * **Example** (Normalize a JSDoc block)
  *
  * ```ts
@@ -701,11 +683,7 @@ const nextCodeOffset = (source: string, from: number, commentEnds: HashMap.HashM
  * console.log(normalizeCommentText(" * note", "Line")) // "* note"
  * ```
  *
- * @param value - Comment value without its `//`, `/*` or `*\/` delimiters.
- * @param syntax - Comment syntax; only `Block` comments lose their star decoration.
- * @returns The normalized text.
  * @category utilities
- * @since 0.0.0
  */
 export const normalizeCommentText: {
   (syntax: CommentSyntax): (value: string) => string
@@ -826,7 +804,6 @@ const leadingRuns = (
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CommentGrammarInput extends S.Opaque<CommentGrammarInput, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -955,6 +932,9 @@ const kindOf = (probe: KindProbe): CommentKind =>
  * the attachment index, never by scanning braces, so a brace in a string or
  * a regular expression does not move it.
  *
+ * - `input` — Source text, its parsed ESTree `Program` and the parser comments in source order.
+ * - Result — One classified comment per input comment, in the same order.
+ *
  * **Example** (Classify a small file)
  *
  * ```ts
@@ -967,10 +947,7 @@ const kindOf = (probe: KindProbe): CommentKind =>
  * console.log(classifyComments(CommentGrammarInput.make({ source, program, comments }))[0]?.kind) // "prose"
  * ```
  *
- * @param input - Source text, its parsed ESTree `Program` and the parser comments in source order.
- * @returns One classified comment per input comment, in the same order.
  * @category utilities
- * @since 0.0.0
  */
 export const classifyComments = (input: CommentGrammarInput): ReadonlyArray<ClassifiedComment> => {
   const { source, program, comments } = input
@@ -1006,6 +983,9 @@ export const classifyComments = (input: CommentGrammarInput): ReadonlyArray<Clas
 /**
  * Report text for a banned comment kind, in the package's `Rule/Why/Fix` shape.
  *
+ * - `kind` — The banned kind.
+ * - Result — The diagnostic message.
+ *
  * **Example** (Read the prose message)
  *
  * ```ts
@@ -1014,10 +994,7 @@ export const classifyComments = (input: CommentGrammarInput): ReadonlyArray<Clas
  * console.log(commentLawMessage("prose").startsWith("Rule: no comments.")) // true
  * ```
  *
- * @param kind - The banned kind.
- * @returns The diagnostic message.
  * @category utilities
- * @since 0.0.0
  */
 export const commentLawMessage = (kind: BannedCommentKind): string =>
   BannedCommentKind.match(kind, {

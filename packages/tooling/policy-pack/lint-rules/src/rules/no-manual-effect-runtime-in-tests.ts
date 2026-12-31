@@ -67,7 +67,6 @@ const PIPE_SOURCES = HashSet.make("effect/Function", EFFECT_ROOT_SOURCE)
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const MANUAL_EFFECT_RUNTIME_LEGACY_BASELINE = HashMap.empty<string, number>()
 
@@ -149,7 +148,6 @@ const isImportedName = (scope: Scope | null, name: string): boolean => {
  * ```
  *
  * @category tools
- * @since 0.0.0
  */
 export default defineRule({
   meta: {

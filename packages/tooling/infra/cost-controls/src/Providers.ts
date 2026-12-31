@@ -77,7 +77,6 @@ const extrasCollection = Layer.effect(
  * ```
  *
  * @category providers
- * @since 0.0.0
  */
 export const providers = Layer.mergeAll(awsCollection, extrasCollection).pipe(
   Layer.provideMerge(AwsRegion.of(CostControlsRegion.Enum["us-east-1"])),
