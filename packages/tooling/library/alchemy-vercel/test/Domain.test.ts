@@ -1,6 +1,8 @@
 import { describe, expect } from "@effect/vitest"
 import * as A from "effect/Array"
+import * as Cause from "effect/Cause"
 import * as Effect from "effect/Effect"
+import * as Exit from "effect/Exit"
 import * as O from "effect/Option"
 
 import { Unowned, adopt } from "alchemy/AdoptPolicy"
@@ -22,6 +24,24 @@ const onProject = Effect.fn("onProject")(function* (
 })
 
 describe("Vercel.Domain", () => {
+  test.provider("dies with a tagged defect when an acknowledged create is missing on readback", (scratch) =>
+    Effect.gen(function* () {
+      const stack = typed(scratch)
+      yield* stack.destroy()
+      const project = "vt-domain-missing"
+      FakeVercel.dropNextResourceCreate(project)
+      const result = yield* Effect.exit(stack.deploy(onProject(project, { name: "missing.test" })))
+      expect(failureTag(result)).toEqual(O.some("DomainMissingAfterReconcile"))
+      if (Exit.isFailure(result)) {
+        expect(Cause.hasDies(result.cause)).toBe(true)
+        expect(Cause.squash(result.cause)).toMatchObject({
+          message: `Vercel domain missing.test is missing from project ${O.getOrThrow(FakeVercel.project(project)).id} after reconcile`
+        })
+      }
+      yield* stack.destroy()
+    })
+  )
+
   test.provider("creates, updates and deletes a redirecting domain", (scratch) =>
     Effect.gen(function* () {
       const stack = typed(scratch)

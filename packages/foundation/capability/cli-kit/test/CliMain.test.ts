@@ -22,22 +22,14 @@ import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
 import { CliExit, CliRuntime } from "@beep/cli-kit"
 import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem"
 
+import { fixtureDefect, fixtureTerminal } from "./helpers/cliFixture.ts"
+
 const platformServices = Layer.mergeAll(
   Layer.mock(ChildProcessSpawner.ChildProcessSpawner, {}),
   MemoryFileSystem.layer,
   Path.layer,
   Stdio.layerTest({ stdinIsTerminal: Effect.succeed(false), stdoutIsTerminal: Effect.succeed(false) }),
-  Layer.succeed(
-    Terminal.Terminal,
-    Terminal.make({
-      columns: Effect.succeed(80),
-      rows: Effect.succeed(24),
-      size: Effect.die("unused"),
-      readInput: Effect.die("unused"),
-      readLine: Effect.die("unused"),
-      display: () => Effect.void
-    })
-  )
+  Layer.succeed(Terminal.Terminal, fixtureTerminal())
 )
 
 const Json = S.fromJsonString(S.Unknown)
@@ -327,7 +319,7 @@ for (const channel of ["interrupt", "mixed", "failure", "defect"] as const) {
         env: { log: { format: "json", level: "None" } }
       }).pipe(Effect.exit, Effect.provideService(Console.Console, double))
       if (channel === "interrupt" || channel === "mixed") {
-        if (!Exit.isFailure(exit)) return yield* Effect.die("expected initialization interruption")
+        if (!Exit.isFailure(exit)) return yield* fixtureDefect("expected initialization interruption")
         assertExitFailure(exit, exit.cause)
         assert.isTrue(Cause.hasInterrupts(exit.cause))
         assert.strictEqual(Cause.hasFails(exit.cause), channel === "mixed")

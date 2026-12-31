@@ -29,10 +29,17 @@ import { make } from "@beep/sqlite"
 
 import { action, frozen, twoRows } from "./Writer.fixture.ts"
 
+class WriterFixtureError extends S.TaggedError<WriterFixtureError, { readonly brand: unique symbol }>()(
+  "WriterFixtureError",
+  { message: S.String }
+) {}
+
+const fixtureDefect = (message: string) => Effect.die(WriterFixtureError.make({ message }))
+
 const pause = (marker: string) =>
   Console.log(marker).pipe(
     Effect.andThen(Effect.sleep("1 minute")),
-    Effect.andThen(Effect.die("Parent did not stop writer"))
+    Effect.andThen(fixtureDefect("Parent did not stop writer"))
   )
 
 const interruptedProjection = LatestVerdictsLive.pipe(
@@ -60,7 +67,7 @@ const interruptedReview = Review.layer(
 const hold = Effect.fnUntraced(function* (io: Stdio.Stdio) {
   yield* Console.log("holding")
   const release = yield* io.stdin.pipe(Stream.decodeText(), Stream.splitLines, Stream.runHead)
-  if (!O.contains(release, "commit")) return yield* Effect.die("Missing commit signal")
+  if (!O.contains(release, "commit")) return yield* fixtureDefect("Missing commit signal")
 }, Effect.orDie)
 
 const intercept =
@@ -75,7 +82,7 @@ const interruptTransaction = Effect.fn("test.interruptTransaction")(function* <A
 ) {
   if (Str.startsWith("during-")(phase)) {
     yield* Effect.provideService(operation, Statement.CurrentTransformer, intercept(pause(phase), statement))
-    return yield* Effect.die(`Missed checkpoint ${phase}`)
+    return yield* fixtureDefect(`Missed checkpoint ${phase}`)
   }
   yield* operation
   return yield* pause(phase)
@@ -118,7 +125,7 @@ const write = Effect.fn("test.write")(function* (
         Statement.CurrentTransformer,
         intercept(checkpoint, "FROM review_actions JOIN review_writer")
       )
-  if (result._tag !== "Accepted") return yield* Effect.die("Expected an accepted action")
+  if (result._tag !== "Accepted") return yield* fixtureDefect("Expected an accepted action")
   if (mode === "during-projection") {
     return yield* replayVerdictJournal(input).pipe(
       Effect.andThen(Effect.never),
@@ -135,7 +142,7 @@ const rejectEmptyBatch = Effect.fn("test.rejectEmptyBatch")(function* (
   const writer = yield* openVerdictWriter(input).pipe(Effect.provideService(SqlClient.SqlClient, sql))
   const denied = yield* writer.send("empty", LockBatch.make({ batchId: "B", lockedAt: 300 }))
   if (denied._tag !== "Rejected" || denied.error._tag !== "BatchEmpty")
-    return yield* Effect.die("Expected an empty batch")
+    return yield* fixtureDefect("Expected an empty batch")
   return yield* pause("after-rejection")
 })
 
@@ -158,7 +165,7 @@ const run = Effect.gen(function* () {
     return yield* interruptTransaction(seal, mode, statement)
   }
   if (mode === "after-rejection") return yield* rejectEmptyBatch(sql, input)
-  if (!isWrite(mode)) return yield* Effect.die("Missing checkpoint")
+  if (!isWrite(mode)) return yield* fixtureDefect("Missing checkpoint")
   return yield* write(mode, sql, input)
 })
 

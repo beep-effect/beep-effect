@@ -65,6 +65,8 @@ import { LiteralKit, Sha256Hex } from "@beep/schema"
 import { it } from "@beep/test-runner"
 import { fcRuns } from "@beep/test-runner/FastCheckRuns"
 
+import { fixtureDefect } from "./fixtureDefect.ts"
+
 const unknownJson = S.fromJsonString(S.Unknown)
 
 const PosInt = S.Int.check(S.isGreaterThan(0, { message: "Expected a positive integer" }))
@@ -167,7 +169,7 @@ const makeSealedLedgerVariants = Effect.fn("CorpusTest.makeSealedLedgerVariants"
   const firstTerminal = terminalRows[0]
   const secondTerminal = terminalRows[1]
   if (firstTerminal === undefined || secondTerminal === undefined) {
-    return yield* Effect.die("Expected at least two archive terminal fixture rows.")
+    return yield* fixtureDefect("Expected at least two archive terminal fixture rows.")
   }
   const duplicateDestinationTerminal =
     secondTerminal.recordType === "archive-file-pass"
@@ -184,7 +186,7 @@ const makeSealedLedgerVariants = Effect.fn("CorpusTest.makeSealedLedgerVariants"
   )
   const firstInheritedLoss = A.findFirst(withoutSeal, (record) => record.recordType === "inherited-loss")
   if (O.isNone(firstInheritedLoss) || firstInheritedLoss.value.recordType !== "inherited-loss") {
-    return yield* Effect.die("Expected an inherited-loss fixture row.")
+    return yield* fixtureDefect("Expected an inherited-loss fixture row.")
   }
   const duplicateInheritedLossClass = yield* reseal(A.append(withoutSeal, firstInheritedLoss.value))
   const withOperatorDeletedClass = yield* reseal(
@@ -1842,7 +1844,7 @@ it.layer(testLayer, { timeout: "30 seconds" })("corpus restoration preservation"
         O.isNone(directoryTerminal) ||
         O.isNone(preflight)
       ) {
-        return yield* Effect.die("Expected sealed preflight, file, and directory terminal fixture rows.")
+        return yield* fixtureDefect("Expected sealed preflight, file, and directory terminal fixture rows.")
       }
       const archiveRoot = path.join(fixture.corpusRoot, "raw", "synthetic-restoration")
       const emptySeal = ArchiveLedgerRecord.cases["archive-manifest-seal"].make({
@@ -2351,11 +2353,11 @@ const truncateLedgerAtFirstAttemptStart = Effect.fnUntraced(function* (ledgerPat
   const decoded = yield* readTransformationLedgerFixture(ledgerPath)
   const start = A.findFirst(decoded.records, (record) => record.recordType === "family-attempt-start")
   if (O.isNone(start)) {
-    return yield* Effect.die("Mail run did not publish its durable attempt start.")
+    return yield* fixtureDefect("Mail run did not publish its durable attempt start.")
   }
   const index = A.findFirstIndex(decoded.records, (record) => record === start.value)
   if (O.isNone(index)) {
-    return yield* Effect.die("Mail attempt start was absent from its ledger.")
+    return yield* fixtureDefect("Mail attempt start was absent from its ledger.")
   }
   yield* fs.writeFileString(ledgerPath, `${A.join(A.take(decoded.lines, index.value + 1), "\n")}\n`)
   return start.value
@@ -2439,7 +2441,7 @@ const makeMailMembershipFixture = Effect.fnUntraced(function* (
     A.findFirst(records, (row) => row.recordType === "archive-file-pass" && row.sizeBytes === 1024 * 1024 + 64)
   )
   if (pass.recordType !== "archive-file-pass") {
-    return yield* Effect.die("Expected synthetic PST pass.")
+    return yield* fixtureDefect("Expected synthetic PST pass.")
   }
   const membership = yield* S.decodeEffect(MailOccurrenceMembership)({
     schema: "mail-occurrence-membership/v1",
@@ -3159,11 +3161,11 @@ it.layer(testLayer, { concurrent: false, timeout: "30 seconds" })("corpus restor
         const acceptance = records[records.length - 1]
         const summary = records[records.length - 2]
         if (O.isNone(interrupted) || acceptance?.recordType !== "family-acceptance-pass" || summary === undefined) {
-          return yield* Effect.die("Expected complete restarted mail evidence for tampering.")
+          return yield* fixtureDefect("Expected complete restarted mail evidence for tampering.")
         }
         const tampered = tamperRestartedMailSegment(segment, interrupted.value.attemptId, tamper)
         if (O.isNone(tampered)) {
-          return yield* Effect.die(`Mail ledger lacked the ${tamper} evidence selected for tampering.`)
+          return yield* fixtureDefect(`Mail ledger lacked the ${tamper} evidence selected for tampering.`)
         }
         const tamperedSegment = tampered.value
         const encodedSegment = yield* Effect.forEach(tamperedSegment, encodeTransformationLedgerRecordJson, {
@@ -3262,7 +3264,7 @@ it.layer(testLayer, { concurrent: false, timeout: "30 seconds" })("corpus restor
       const records = yield* Effect.forEach(lines, decodeTransformationLedgerRecordJson, { concurrency: 1 })
       const terminal = A.findFirst(records, (record) => record.recordType === "mail-store-exception")
       if (O.isNone(terminal) || terminal.value.recordType !== "mail-store-exception") {
-        return yield* Effect.die("Expected an approved corrupt-store terminal.")
+        return yield* fixtureDefect("Expected an approved corrupt-store terminal.")
       }
       expect(terminal.value.approved).toBe(true)
       expect(terminal.value.retainedOutputBytes).toBe(0)
@@ -3879,7 +3881,7 @@ it.layer(testLayer, { concurrent: false, timeout: "30 seconds" })("corpus restor
       const lines = A.filter(Str.split(/\r?\n/u)(ledgerText), Str.isNonEmpty)
       const acceptance = yield* decodeTransformationLedgerRecordJson(O.getOrElse(A.last(lines), () => ""))
       if (acceptance.recordType !== "family-acceptance-pass") {
-        return yield* Effect.die("Expected a real full-mail acceptance row.")
+        return yield* fixtureDefect("Expected a real full-mail acceptance row.")
       }
       const priorFailure = TransformationLedgerRecord.cases["family-acceptance-failure"].make({
         ...acceptance,

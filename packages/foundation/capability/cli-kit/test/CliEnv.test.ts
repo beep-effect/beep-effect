@@ -30,6 +30,8 @@ import { Audience, CurrentRuntimeEnv, TerminalEnv } from "@beep/runtime-env"
 import { AudienceShape } from "@beep/runtime-env/Audience"
 import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem"
 
+import { fixtureDefect, fixtureTerminal } from "./helpers/cliFixture.ts"
+
 class TestError extends S.TaggedError<TestError, { readonly brand: unique symbol }>()("TestError", {
   message: S.String
 }) {
@@ -53,17 +55,7 @@ const platform = (io: {
 }) =>
   Layer.mergeAll(
     Stdio.layerTest({ stdinIsTerminal: Effect.succeed(io.stdin), stdoutIsTerminal: Effect.succeed(io.stdout) }),
-    Layer.succeed(
-      Terminal.Terminal,
-      Terminal.make({
-        columns: io.columns ?? Effect.succeed(80),
-        rows: Effect.succeed(24),
-        size: Effect.die("unused"),
-        readInput: Effect.die("unused"),
-        readLine: Effect.die("unused"),
-        display: () => Effect.void
-      })
-    )
+    Layer.succeed(Terminal.Terminal, fixtureTerminal({ columns: io.columns }))
   )
 
 const TTY = platform({ stdin: true, stdout: true })
@@ -303,7 +295,7 @@ describe("CliRuntime.main with the env option", () => {
                 Layer.succeed(FileSystem.FileSystem, FileSystem4),
                 Path.layer,
                 Layer.mock(ChildProcessSpawner.ChildProcessSpawner, {
-                  spawn: () => Effect.die("unexpected child process")
+                  spawn: () => fixtureDefect("unexpected child process")
                 })
               ),
               PIPED
@@ -377,7 +369,7 @@ describe("CliRuntime.main with the env option", () => {
                 Layer.succeed(FileSystem.FileSystem, FileSystem5),
                 Path.layer,
                 Layer.mock(ChildProcessSpawner.ChildProcessSpawner, {
-                  spawn: () => Effect.die("unexpected child process")
+                  spawn: () => fixtureDefect("unexpected child process")
                 })
               ),
               io
