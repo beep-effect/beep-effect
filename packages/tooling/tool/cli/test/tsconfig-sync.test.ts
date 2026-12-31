@@ -217,6 +217,23 @@ const bootstrapWorkspace = Effect.fn(function* (
 })
 
 describe("tsconfig-sync planning data", () => {
+  it("preserves the CLI, MCP and restore mappings for callers of the legacy test-kit helper", () => {
+    const { buildSourceOnlySubpathAliasTargets } = TsconfigSyncSchemaInternals
+    expect(buildSourceOnlySubpathAliasTargets("@beep/repo-cli", "packages/tooling/tool/cli")).toEqual({
+      "@beep/repo-cli/test/CreatePackage": "./packages/tooling/tool/cli/src/test/CreatePackage.test-kit.ts",
+      "@beep/repo-cli/test/Docgen": "./packages/tooling/tool/cli/src/test/Docgen.test-kit.ts",
+      "@beep/repo-cli/test/Laws": "./packages/tooling/tool/cli/src/test/Laws.test-kit.ts",
+      "@beep/repo-cli/test/Quality": "./packages/tooling/tool/cli/src/test/Quality.test-kit.ts"
+    })
+    expect(buildSourceOnlySubpathAliasTargets("@beep/mcp-kit", "packages/foundation/capability/mcp-kit")).toEqual({
+      "@beep/mcp-kit/test/Conformance": "./packages/foundation/capability/mcp-kit/src/test/Conformance.test-kit.ts"
+    })
+    expect(buildSourceOnlySubpathAliasTargets("@beep/corpus-restore", "packages/tooling/tool/corpus-restore")).toEqual({
+      "@beep/corpus-restore/test/CorpusRestore":
+        "./packages/tooling/tool/corpus-restore/src/test/CorpusRestore.test-kit.ts"
+    })
+  })
+
   it("names the source-only test-kit aliases of @beep/schema and none for a package without them", () => {
     expect(
       TsconfigSyncSchemaInternals.buildSourceOnlySubpathAliasTargets(
