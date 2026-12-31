@@ -46,7 +46,18 @@ jq --arg source 'import "./z.mjs"; import "./a.mjs"; export const x=1;;' '.tool_
 jq '.tool_input.content="const ="' <<<"$pre" | "$hook" | grep -q incomplete
 jq '.hook_event_name="PostToolUse"' <<<"$pre" | "$hook" | grep -q stale
 ln -s "$sandbox/sibling" packages/example/src/Symlink.ts
-jq '.tool_input.file_path="packages/example/src/Symlink.ts"' <<<"$pre" | "$hook" | grep -q redirected
+ln -s "$sandbox/missing" packages/example/src/Dangling.ts
+ln -s "$sandbox" packages/example/redirect
+for redirected in src/Symlink.ts src/Dangling.ts redirect/New.ts; do
+  request=$(jq --arg path "packages/example/$redirected" '.tool_input.file_path=$path' <<<"$pre")
+  "$hook" <<<"$request" | jq -es 'length == 1 and (.[0].hookSpecificOutput |
+    .permissionDecision == "deny" and (.permissionDecisionReason | contains("redirected")) and
+    (has("updatedInput") | not))' >/dev/null
+  jq '.hook_event_name="PostToolUse"' <<<"$request" | "$hook" |
+    jq -es 'length == 1 and (.[0].hookSpecificOutput |
+      (.additionalContext | contains("redirected")) and (has("permissionDecision") | not))' >/dev/null
+done
+[[ ! -e missing && ! -e New.ts && $(cat sibling) == unrelated && $(git write-tree) == "$index" ]]
 ln sibling packages/example/src/Shared.ts
 jq '.tool_input.file_path="packages/example/src/Shared.ts"' <<<"$pre" | "$hook" |
   jq -es 'length == 1 and (.[0].hookSpecificOutput |

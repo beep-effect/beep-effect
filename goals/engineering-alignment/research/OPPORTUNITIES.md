@@ -253,6 +253,13 @@ Running `edit-feedback.test.sh` from a nested fixture exposed a wrong-file
 lookup when the event omitted its working directory. Test both the caller
 directory and an explicit event directory before accepting relative paths.
 
+## Redirected writes
+
+The symlink fixture in `edit-feedback.test.sh` checked for the word
+`redirected`. A skipped check passed even when it left a Write pending.
+Assert the actual denial, absence of replacement input and unchanged target
+for both leaf and directory links. Check the post-edit report separately.
+
 ## Shared names during edit feedback
 
 The original hook accepted a hard link in `edit-feedback.test.sh`. A canonical

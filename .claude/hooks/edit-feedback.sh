@@ -47,8 +47,13 @@ while IFS= read -r pattern; do
   esac
 done <<<"$exclusions"
 target="$root/$relative"
-[[ $(realpath -m -- "$target") == "$target" ]] || report "Edit feedback skipped a redirected path."
 tool=$(jq -er '.tool_name | strings' <<<"$payload") || report "Edit feedback incomplete. Missing tool name."
+if [[ $(realpath -m -- "$target") != "$target" ]]; then
+  if [[ $event == PreToolUse && $tool == Write ]]; then
+    report "Edit feedback stale. Cannot write through a redirected path."
+  fi
+  report "Edit feedback skipped a redirected path."
+fi
 if [[ $tool == Write ]]; then
   jq -e '.tool_input.content | type == "string"' <<<"$payload" >/dev/null ||
     report "Edit feedback incomplete. Missing Write content."

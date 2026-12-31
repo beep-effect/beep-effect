@@ -148,3 +148,21 @@ returned a diagnostic. The scope peaked at 200384512 bytes.
 | --- | ---: | ---: | ---: |
 | Docket.test.ts | 0.60 s | 0.68 s | 203488 KiB |
 | Quality.command.ts | 0.68 s | 0.68 s | 235840 KiB |
+
+## Redirects before formatting
+
+The pending Write assertion failed on `0431e6e1012`. The updated fixture
+checks a link to a neighboring file, a dangling link and a directory link
+above a missing file. The hook denies each pending Write and supplies no
+replacement. The post-edit check only reports the redirect. The neighbor,
+missing paths and staged tree remain unchanged.
+
+Hook SHA-256 `6d549955bb1bca900f61911fbffc33c9d48a676788fdf7c3001b4d482e5a18c8`
+passed the safety suite and the scoped benchmark with no skipped samples.
+The simulated write benchmark peaked at 210657280 bytes across the scope.
+It does not exercise a live editor's final write.
+
+| File | Initial | Warm p95 (20 samples) | Peak process RSS |
+| --- | ---: | ---: | ---: |
+| Docket.test.ts | 0.70 s | 0.73 s | 216132 KiB |
+| Quality.command.ts | 0.67 s | 1.18 s | 236656 KiB |
