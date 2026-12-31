@@ -10,9 +10,14 @@ import * as S from "effect/Schema"
 import * as Digest from "effect/crypto/Digest"
 import * as SqlClient from "effect/sql/SqlClient"
 
+import { VerdictRow } from "@beep/law-practice-domain"
 import { ReviewFilesConfig, makeReviewFilesLayer } from "@beep/law-practice-server/ReviewFiles"
 import { VerdictLog } from "@beep/law-practice-use-cases/ReviewQueue"
 import { readSealedVerdictExport } from "@beep/review-host"
+
+import { journalRows } from "./HubJournal.ts"
+
+const sameRows = S.toEquivalence(S.Array(VerdictRow))
 
 const provideJournal = (readOnly: boolean) => (filename: string) =>
   Effect.provideServiceEffect(
@@ -52,10 +57,8 @@ export const releaseVerifiedHistory = Effect.fn("test.releaseVerifiedHistory")(f
   const claim = `${file}.lock`
   const backup = yield* fs.readFile(path.join(dir, "frozen.jsonl"))
   const input = yield* snapshot(new Uint8Array(backup))
-  const sealed = yield* readSealedVerdictExport(input).pipe(
-    inspectJournal(path.join(dir, "candidate.sqlite")),
-    Effect.scoped
-  )
+  const inspect = inspectJournal(path.join(dir, "candidate.sqlite"))
+  const sealed = yield* readSealedVerdictExport(input).pipe(inspect, Effect.scoped)
   if (O.isNone(sealed)) return yield* Effect.fail("Active")
   const { bytes, position } = sealed.value
   if (position !== expectedPosition) return yield* Effect.fail("Position")
@@ -65,6 +68,8 @@ export const releaseVerifiedHistory = Effect.fn("test.releaseVerifiedHistory")(f
   const context = yield* Layer.build(stores)
   const rows = yield* Context.get(context, VerdictLog).rows
   if (rows.length !== position) return yield* Effect.fail("Count")
+  const expected = yield* journalRows(input).pipe(inspect, Effect.scoped)
+  if (!sameRows(rows, expected)) return yield* Effect.fail("Rows")
   const owner = yield* fs.readFileString(claim)
   if (owner !== "synthetic handover") return yield* Effect.fail("Owner")
   yield* fs.remove(claim)

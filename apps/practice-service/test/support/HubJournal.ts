@@ -16,6 +16,14 @@ const decodeRow = S.decodeEffect(S.fromJsonString(VerdictRow))
 const unavailable = (operation: "read" | "append") => () =>
   VerdictLogError.make({ operation, reason: "Synthetic journal unavailable" })
 
+/** Decode the replayed journal in commit order using the legacy row schema. */
+export const journalRows = (input: { readonly source: unknown; readonly bytes: Uint8Array }) =>
+  readVerdictSnapshot({ ...input, items: [] }).pipe(
+    Effect.flatMap(({ log }) =>
+      Effect.forEach(log, (event) => Effect.flatMap(encodeLegacyVerdict(event), decodeRow), { concurrency: 1 })
+    )
+  )
+
 /** Share the scoped candidate writer across the synthetic service. */
 export const hubJournal = Effect.fn("test.hubJournal")(function* (input: {
   readonly source: unknown
@@ -24,12 +32,9 @@ export const hubJournal = Effect.fn("test.hubJournal")(function* (input: {
   const writer = yield* openVerdictWriter(input)
   const sql = yield* SqlClient.SqlClient
   const digest = yield* Digest.Digest
-  const rows = readVerdictSnapshot({ ...input, items: [] }).pipe(
+  const rows = journalRows(input).pipe(
     Effect.provideService(SqlClient.SqlClient, sql),
     Effect.provideService(Digest.Digest, digest),
-    Effect.flatMap(({ log }) =>
-      Effect.forEach(log, (event) => Effect.flatMap(encodeLegacyVerdict(event), decodeRow), { concurrency: 1 })
-    ),
     Effect.mapError(unavailable("read"))
   )
   const append = Effect.fn("test.append")(
