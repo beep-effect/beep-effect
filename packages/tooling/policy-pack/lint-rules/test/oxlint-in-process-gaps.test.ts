@@ -254,7 +254,7 @@ describe("oxlint rules in process", () => {
   it("limits unchecked construction to the decode property of a schema call", () => {
     const program = { type: "Program" }
     const property = (name: string, parent: object) => ({ type: "Property", key: identifier(name), parent })
-    const check = (callee: object, source: string, direction = "decode") => {
+    const check = (callee: object, source: string, direction = "decode", position = 0) => {
       const reports: Array<unknown> = []
       const ast = parseSync("fixture.ts", `import * as S from "${source}"`).program
       const [parent] = ast.body
@@ -264,7 +264,9 @@ describe("oxlint rules in process", () => {
       const scope = scopeWhere(undefined, outer)
       const rule = createRule("no-unchecked-construction", "fixture.ts", reports, singleQuoted, scope)
       const invocation = { type: "CallExpression", callee, parent: program }
-      const option = property(direction, { type: "ObjectExpression", parent: invocation })
+      const options = { type: "ObjectExpression", parent: invocation }
+      Object.assign(invocation, { arguments: { [position]: options } })
+      const option = property(direction, options)
       const value = { type: "ObjectExpression", parent: option }
       Object.assign(option, { value })
       rule.Property?.(property("disableChecks", value) as never)
@@ -279,7 +281,10 @@ describe("oxlint rules in process", () => {
     const schema = identifier("S")
     const decode = member(schema, "decode")
     expect(check(decode, "effect/Schema")).toHaveLength(0)
-    expect(check(member(schema, "decodeTo"), "effect/Schema")).toHaveLength(0)
+    expect(check(member(schema, "decodeTo"), "effect/Schema", "decode", 1)).toHaveLength(0)
+    expect(check(member(schema, "decodeTo"), "effect/Schema")).toHaveLength(1)
+    expect(check(decode, "effect/Schema", "decode", 1)).toHaveLength(1)
+    expect(check(member(schema, "isTransformation"), "effect/SchemaTransformation")).toHaveLength(1)
     expect(check(member(schema, "transform"), "effect/SchemaTransformation")).toHaveLength(0)
     expect(check(decode, "effect/Schema", "encode")).toHaveLength(1)
     expect(check(decode, "./local")).toHaveLength(1)

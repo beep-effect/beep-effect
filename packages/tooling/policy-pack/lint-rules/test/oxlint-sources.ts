@@ -964,6 +964,12 @@ export const OXLINT_SOURCES: {
 
   "no-unchecked-construction": {
     invalid: [
+      {
+        count: 1,
+        source:
+          'import * as T from "effect/SchemaTransformation"; T.isTransformation({decode: () => ({disableChecks:true})})'
+      },
+      { count: 1, source: 'import * as S from "effect/Schema"; S.decodeTo({decode: () => ({disableChecks:true})})' },
       { count: 1, source: "const options = { [`disableChecks`]: false }" },
       { count: 1, source: "Item.make(value, { disableChecks: true })" },
       { count: 2, source: 'const a = { "disableChecks": flag }; const b = { disableChecks }' },
