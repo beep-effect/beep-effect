@@ -119,6 +119,7 @@ export const StoredDeadlineIdentity = {
  * @category constants
  */
 export const StoredMailboxIdentity = {
+  DocketEntryFlag: stored("law-practice-use-cases/DocketIntake/DocketIntake.schemas", "DocketEntryFlag"),
   DocketEntryKind: stored("law-practice-use-cases/DocketIntake/DocketIntake.schemas", "DocketEntryKind"),
   DocketCalendarEntry: stored("law-practice-use-cases/DocketIntake/DocketIntake.schemas", "DocketCalendarEntry"),
   DocketWrittenEntry: stored("law-practice-use-cases/DocketIntake/DocketIntake.schemas", "DocketWrittenEntry"),

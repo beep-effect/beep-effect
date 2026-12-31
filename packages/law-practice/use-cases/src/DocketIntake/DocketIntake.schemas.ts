@@ -12,6 +12,7 @@ import * as S from "effect/Schema"
 import { DocketWrittenEntry } from "@beep/intake-domain/Docket/values/DocketCalendarEntry.value"
 import { DocketDueDate } from "@beep/intake-domain/Docket/values/DocketDueDate.value"
 import { DocketResponsePeriod } from "@beep/intake-domain/Docket/values/DocketResponsePeriod.value"
+import { DocketEntryFlag } from "@beep/intake-domain/Docket/values/QuestionContext.value"
 import { LiteralKit } from "@beep/schema"
 import { LocalDateFromString } from "@beep/schema/LocalDate"
 import { UnitInterval } from "@beep/schema/UnitInterval"
@@ -383,49 +384,6 @@ export const MatterLookupResult = S.Union([MatterUnique, MatterAmbiguous, Matter
  * @category models
  */
 export type MatterLookupResult = typeof MatterLookupResult.Type
-
-/**
- * Things the attorney should look at on a tentative entry.
- *
- * **Example** (Guard a flag)
- *
- * ```ts
- * import { DocketEntryFlag } from "@beep/law-practice-use-cases/DocketIntake";
- *
- * console.log(DocketEntryFlag.is["dates-differ"]("dates-differ")); // true
- * ```
- *
- * @category models
- */
-export const DocketEntryFlag = LiteralKit([
-  "dates-differ",
-  "matter-ambiguous",
-  "matter-suggested",
-  "matter-not-found",
-  "matter-unverified",
-  "matter-lookup-failed",
-  "ladder-truncated",
-  "source-document-missing",
-  "due-date-past",
-  "junk-folder",
-  "deleted-folder",
-  "tracked-date-differs",
-  "tracked-dates-unavailable"
-]).pipe($I.annoteSchema("DocketEntryFlag", { description: "A reason the attorney should check a tentative entry." }))
-
-/**
- * **Example** (Type a flag)
- *
- * ```ts
- * import type { DocketEntryFlag } from "@beep/law-practice-use-cases/DocketIntake";
- *
- * const flag: DocketEntryFlag = "dates-differ";
- * console.log(flag);
- * ```
- *
- * @category models
- */
-export type DocketEntryFlag = typeof DocketEntryFlag.Type
 
 /**
  * Why a docket item got a needs-review entry instead of a dated one.

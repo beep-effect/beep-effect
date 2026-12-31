@@ -2,7 +2,13 @@ import { expect } from "@effect/vitest"
 import * as Result from "effect/Result"
 import * as S from "effect/Schema"
 
-import { DocketCalendarEntry, DocketEntryKind, DocketWrittenEntry } from "@beep/intake-domain"
+import {
+  DocketCalendarEntry,
+  DocketEntryFlag,
+  DocketEntryKind,
+  DocketWrittenEntry,
+  EntryFlag
+} from "@beep/intake-domain"
 import { it } from "@beep/test-runner"
 
 const draft = {
@@ -47,7 +53,15 @@ it("retains provider event identifiers with and without a link", () => {
   }
   expect(DocketWrittenEntry.make({ eventId: "a" })).toEqual(Result.getOrThrow(read({ eventId: "a" })))
 })
+
+it("keeps question flags in the recorded order without changing the question schema identity", () => {
+  expect(DocketEntryFlag.literals).toEqual(EntryFlag.literals)
+  expect(S.resolveAnnotations(EntryFlag)).toBeUndefined()
+  expect(DocketEntryFlag.is["junk-folder"]("deleted-folder")).toBe(false)
+})
+
 for (const [name, schema] of [
+  ["DocketEntryFlag", DocketEntryFlag],
   ["DocketCalendarEntry", DocketCalendarEntry],
   ["DocketWrittenEntry", DocketWrittenEntry],
   ["DocketEntryKind", DocketEntryKind]

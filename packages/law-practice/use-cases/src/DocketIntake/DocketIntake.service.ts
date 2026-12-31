@@ -45,6 +45,7 @@ import type { DocketMessage, DocketSourceDocument } from "@beep/intake-domain/Do
 import { DocketSourceFolder } from "@beep/intake-domain/Docket/values/DocketMessage.value"
 import type { DocketReminderRung } from "@beep/intake-domain/Docket/values/DocketReminderLadder.value"
 import type { DocketResponsePeriod } from "@beep/intake-domain/Docket/values/DocketResponsePeriod.value"
+import type { DocketEntryFlag } from "@beep/intake-domain/Docket/values/QuestionContext.value"
 import { extractDocketReferences } from "@beep/matters-domain"
 import { LiteralKit } from "@beep/schema"
 import type { LocalDate } from "@beep/schema/LocalDate"
@@ -79,7 +80,6 @@ import {
 } from "./DocketIntake.ports.ts"
 import type {
   DocketCandidateDateSource,
-  DocketEntryFlag,
   ParalegalDocketEntry,
   ReviewRound,
   TrackedDate

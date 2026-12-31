@@ -18,6 +18,7 @@ import * as Str from "effect/String"
 import * as Digest from "effect/crypto/Digest"
 import * as Hex from "effect/encoding/Hex"
 
+import { DocketEntryFlag } from "@beep/intake-domain/Docket/values/QuestionContext.value"
 import type { ReviewItemId } from "@beep/law-practice-domain"
 import { OptionWrite, QuestionFact, QuestionOption, ReviewItem } from "@beep/law-practice-domain"
 import type { LocalDate } from "@beep/schema/LocalDate"
@@ -27,12 +28,7 @@ import type { QuestionReviewItem } from "../QuestionQueue/QuestionQueue.schemas.
 import { $LawPracticeUseCasesId } from "../internal/LawPracticeUseCasesId.ts"
 import type { DocketIntakeError } from "./DocketIntake.ports.ts"
 import type { DocketCandidateDate, DocketNeedsReview } from "./DocketIntake.schemas.ts"
-import {
-  DocketCandidateDateSource,
-  DocketEntryFlag,
-  DocketIntakeOutcome,
-  DocketNeedsReviewReason
-} from "./DocketIntake.schemas.ts"
+import { DocketCandidateDateSource, DocketIntakeOutcome, DocketNeedsReviewReason } from "./DocketIntake.schemas.ts"
 import type { DocketQuestionInput } from "./DocketQuestions.schemas.ts"
 import { DocketQuestionEmail } from "./DocketQuestions.schemas.ts"
 

@@ -21,12 +21,12 @@ import * as Str from "effect/String"
 
 import { ReviewSubmission, SubmissionFailed, SubmissionReceipt } from "@beep/intake-domain"
 import { DocketWrittenEntry } from "@beep/intake-domain/Docket/values/DocketCalendarEntry.value"
+import { DocketEntryFlag } from "@beep/intake-domain/Docket/values/QuestionContext.value"
 import { ReviewItem, ReviewItemId, isCurrentReviewItem } from "@beep/law-practice-domain"
 import { ReviewFilesConfig, makeReviewFilesLayer } from "@beep/law-practice-server/ReviewFiles"
 import {
   DocketCandidateDate,
   DocketCandidateDateSource,
-  DocketEntryFlag,
   DocketIntakeState,
   DocketLedgerRecord,
   DocketNeedsReview,
