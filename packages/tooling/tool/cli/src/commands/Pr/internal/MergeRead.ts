@@ -37,6 +37,7 @@ import {
 } from "./MergeDecision.ts"
 import { readMergeText } from "./MergeText.ts"
 import { checkNightly } from "./NightlyGate.ts"
+import { labSource } from "./QueueLab.ts"
 import { YEET_REVIEW_WINDOW_DEFAULT, YEET_REVIEW_WINDOW_ENV, readYeetReviewWindow } from "./ReviewWindow.ts"
 import { lintSquashCommitMessage, squashTitleDrift } from "./SquashCommitlint.ts"
 import { headWorkflowSuites } from "./SuiteShadow.ts"
@@ -116,9 +117,14 @@ const readThreads = Effect.fnUntraced(function* (prNumber: number) {
   return yield* known(Effect.map(threads.list(prNumber), outstanding))
 })
 
-const readHead = Effect.fnUntraced(function* (cwd: string, pull: GithubPullRequestRecord, headSha: string) {
+const readHead = Effect.fnUntraced(function* (
+  cwd: string,
+  pull: GithubPullRequestRecord,
+  headSha: string,
+  labEntry: O.Option<string>
+) {
   const rest = yield* GithubRest
-  const rules = yield* known(rest.branchAdmission(BASE))
+  const rules = yield* known(rest.branchAdmission(O.isSome(labEntry) ? "queue-lab" : BASE))
   const queued = O.exists(rules, (rule) => rule.queued)
   const review = readYeetReviewWindow({ prNumber: pull.number, headSha, pull })
   const { checkRuns, window, workflowRuns } = yield* Effect.all(
@@ -129,7 +135,8 @@ const readHead = Effect.fnUntraced(function* (cwd: string, pull: GithubPullReque
     },
     { concurrency: "unbounded" }
   )
-  const reviewed = queued && window._tag === "open" && (yield* rest.greptileReviewed(pull.number, headSha))
+  const reviewed =
+    O.isNone(labEntry) && queued && window._tag === "open" && (yield* rest.greptileReviewed(pull.number, headSha))
   return {
     queue: queued ? { reviewedHead: reviewed ? O.some(headSha) : O.none<string>() } : undefined,
     requiredContexts: O.map(rules, (rule) => rule.contexts),
@@ -137,6 +144,19 @@ const readHead = Effect.fnUntraced(function* (cwd: string, pull: GithubPullReque
     window,
     workflowSuites: headWorkflowSuites(workflowRuns, headSha)
   }
+})
+
+const checkLab = Effect.fnUntraced(function* (
+  cwd: string,
+  pull: GithubPullRequestRecord,
+  entry: O.Option<string>,
+  head: Pick<MergeGateRead, "queue" | "requiredContexts">
+) {
+  if (O.isNone(entry)) return
+  if (head.queue === undefined || !O.exists(head.requiredContexts, A.contains("queue-lab-gate"))) {
+    return yield* PrError.make({ message: "The lab requires a merge queue and queue-lab-gate." })
+  }
+  yield* labSource(cwd, entry.value, pull)
 })
 
 const mergeability = (pull: GithubPullRequestRecord): string => O.getOrElse(pull.mergeableState, () => "unknown")
@@ -173,7 +193,11 @@ export const readPull = Effect.fn("Pr.readPull")(function* (prNumber: number) {
   return pull
 })
 
-const holdsOf = (input: MergeGateInput, { baseRef, stack }: GithubPullRequestRecord): ReadonlyArray<MergeGateHold> => {
+const holdsOf = (
+  input: MergeGateInput,
+  { baseRef, stack }: GithubPullRequestRecord,
+  base: string
+): ReadonlyArray<MergeGateHold> => {
   const { mergeableState, prNumber, requiredContexts, squashCommitlint, title } = input.read
   return [
     ...mergeGateHolds(input),
@@ -188,26 +212,26 @@ const holdsOf = (input: MergeGateInput, { baseRef, stack }: GithubPullRequestRec
           })
       ),
       O.map(
-        O.liftPredicate(baseRef, (ref) => ref !== BASE),
+        O.liftPredicate(baseRef, (ref) => ref !== base),
         (ref) =>
           MergeGateHold.make({
             prNumber,
             reason: "base-not-main",
-            detail: `the base is ${ref}, and this command merges into ${BASE} only`
+            detail: `the base is ${ref}, and this command merges into ${base} only`
           })
       ),
       O.map(stack, ({ number, position, size }) =>
         MergeGateHold.make({
           prNumber,
           reason: "stacked",
-          detail: `layer ${position} of ${size} in stack #${number}; stacks have ended, open it again against ${BASE}`
+          detail: `layer ${position} of ${size} in stack #${number}; stacks have ended, open it again against ${base}`
         })
       ),
       O.map(O.filter(requiredContexts, A.contains(REVIEWER_CHECK)), () =>
         MergeGateHold.make({
           prNumber,
           reason: "reviewer-required",
-          detail: `${BASE} requires ${REVIEWER_CHECK}, and this command cannot tell which app posted it; the owner decides on the GitHub page`
+          detail: `${base} requires ${REVIEWER_CHECK}, and this command cannot tell which app posted it; the owner decides on the GitHub page`
         })
       ),
       O.map(squashTitleDrift(squashCommitlint.message, prNumber, title), (detail) =>
@@ -245,16 +269,18 @@ export const judgePull = Effect.fn("Pr.judgePull")(function* (
   cwd: string,
   pull: GithubPullRequestRecord,
   wantSha: string,
-  tolerate: ReadonlyArray<MergeGateTolerance>
+  tolerate: ReadonlyArray<MergeGateTolerance>,
+  labEntry: O.Option<string> = O.none()
 ) {
   const prNumber = pull.number
   const { head, text } = yield* Effect.all(
     {
-      head: readHead(cwd, pull, pull.headSha),
+      head: readHead(cwd, pull, pull.headSha, labEntry),
       text: readMergeText(pull)
     },
     { concurrency: "unbounded" }
   ).pipe(orRefuse(`#${prNumber}:`))
+  yield* checkLab(cwd, pull, labEntry, head)
   const { window } = head
   if (window._tag === "elapsed" && window.windowMs < Duration.toMillis(YEET_REVIEW_WINDOW_DEFAULT)) {
     return yield* PrError.make({
@@ -279,7 +305,7 @@ export const judgePull = Effect.fn("Pr.judgePull")(function* (
     }),
     options: MergeGateOptions.make({ wantSha, now, tolerate })
   })
-  return { input, baseSha: pull.baseSha, holds: holdsOf(input, pull) }
+  return { input, baseSha: pull.baseSha, holds: holdsOf(input, pull, O.isSome(labEntry) ? "queue-lab" : BASE) }
 })
 
 /**
@@ -304,9 +330,14 @@ export const judgePull = Effect.fn("Pr.judgePull")(function* (
  *
  * @category services
  */
-export const judgeAgain = Effect.fn("Pr.judgeAgain")(function* (cwd: string, { options, read }: MergeGateInput) {
+export const judgeAgain = Effect.fn("Pr.judgeAgain")(function* (
+  cwd: string,
+  { options, read }: MergeGateInput,
+  labEntry: O.Option<string> = O.none()
+) {
   const pull = yield* readPull(read.prNumber)
-  const head = yield* readHead(cwd, pull, read.headSha).pipe(orRefuse(`#${read.prNumber}:`))
+  const head = yield* readHead(cwd, pull, read.headSha, labEntry).pipe(orRefuse(`#${read.prNumber}:`))
+  yield* checkLab(cwd, pull, labEntry, head)
   if ((read.queue !== undefined) !== (head.queue !== undefined)) {
     return yield* PrError.make({ message: "The merge queue policy changed during admission. Run the gate again." })
   }
@@ -326,6 +357,7 @@ export const judgeAgain = Effect.fn("Pr.judgeAgain")(function* (cwd: string, { o
       }),
       options
     }),
-    pull
+    pull,
+    O.isSome(labEntry) ? "queue-lab" : BASE
   )
 })

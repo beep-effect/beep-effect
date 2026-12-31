@@ -30,6 +30,7 @@ import { decideMergeGate, parseMergeGateTolerance, renderMergeGateDecision } fro
 import { judgeAgain, judgePull, layerPrGithub, orRefuse, readPull } from "./internal/MergeRead.ts"
 import { requireMergeReservation } from "./internal/MergeReservation.ts"
 import { checkNightly } from "./internal/NightlyGate.ts"
+import { labEntryFlag } from "./internal/QueueLab.ts"
 import { renderSquashCommitMessage } from "./internal/SquashCommitlint.ts"
 
 const WAIT_AT_MOST = Duration.hours(2)
@@ -53,7 +54,7 @@ const refuseHeld = Effect.fn("Pr.refuseHeld")(function* (prNumber: number, holds
 })
 
 /**
- * Merges one pull request into main, or says everything that holds it.
+ * Merges into main by default. With `--queue-lab-entry`, only the named marker can enter the lab queue.
  *
  * **Details**
  *
@@ -94,6 +95,7 @@ export const mergeCommand = Command.make(
       Flag.filterMap(parseMergeGateTolerance, (value) => `Write it as "<check>=<reason>", not "${value}"`),
       Flag.atMost(16)
     ),
+    labEntry: labEntryFlag,
     dryRun: Flag.Boolean("dry-run").pipe(
       Flag.withDescription("Decide and print, but do not merge"),
       Flag.withDefault(false)
@@ -103,11 +105,11 @@ export const mergeCommand = Command.make(
       Flag.withDefault(false)
     )
   },
-  Effect.fn("Pr.merge")(function* ({ allowRed, dryRun, head, pr, wait }) {
+  Effect.fn("Pr.merge")(function* ({ allowRed, dryRun, head, labEntry, pr, wait }) {
     const startedAt = yield* DateTime.now
     const lastStart = DateTime.addDuration(startedAt, WAIT_AT_MOST)
     const { holds, input, baseSha } = yield* readPull(pr).pipe(
-      Effect.flatMap((pull) => judgePull(process.cwd(), pull, head, allowRed)),
+      Effect.flatMap((pull) => judgePull(process.cwd(), pull, head, allowRed, labEntry)),
       Effect.repeat({
         while: Effect.fnUntraced(function* (judged: { readonly holds: ReadonlyArray<MergeGateHold> }) {
           const now = yield* DateTime.now
@@ -133,7 +135,7 @@ export const mergeCommand = Command.make(
       input.read.queue === undefined
         ? O.none()
         : yield* pulls.get(pr).pipe(orRefuse("Cannot identify queue candidate:"), Effect.asSome)
-    const holdsNow = yield* judgeAgain(process.cwd(), input)
+    const holdsNow = yield* judgeAgain(process.cwd(), input, labEntry)
     yield* refuseHeld(pr, holdsNow)
     if (O.isSome(candidate)) {
       const entry = yield* pulls

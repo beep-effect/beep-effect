@@ -339,6 +339,62 @@ it.layer(NodeTestLayer, { timeout: "60 seconds" })("beep pr merge", (it) => {
     ]
   }
 
+  const labArgs = [...NAMED, "--queue-lab-entry", "proof"]
+  const labRules = "GET {repo}/rules/branches/queue-lab"
+  const labPolicy = {
+    body: [
+      { type: "merge_queue" },
+      { type: "required_status_checks", parameters: { required_status_checks: [{ context: "queue-lab-gate" }] } }
+    ]
+  }
+  const marker = { base: { ref: "queue-lab", sha: MAIN }, head: { ref: "queue-lab-entry-proof", sha: HEAD } }
+  const labAnswers = {
+    ...queued,
+    ...pullIs(marker),
+    [labRules]: [labPolicy],
+    [CHECKS]: [checks({ "queue-lab-gate": "success" })]
+  }
+  const compare = "gh api repos/beep-effect/beep-effect/compare/queue-lab...queue-lab-entry-proof"
+  const programs = (line: string) =>
+    line === compare
+      ? {
+          stdout: `{"status":"ahead","ahead_by":1,"behind_by":0,"commits":[{"sha":"${HEAD}","parents":[{"sha":"${MAIN}"}]}],"files":[{"status":"added","filename":".queue-lab/entries/proof.txt"}]}`
+        }
+      : undefined
+
+  it.effect("validates the lab marker twice and only enqueues the reviewed head", () =>
+    Effect.gen(function* () {
+      const run = yield* runPr(labArgs, { answers: labAnswers, programs })
+      expect(run.refusal).toBe("")
+      expect(A.filter(run.calls, (call) => call === labRules)).toHaveLength(2)
+      expect(A.filter(run.spawns, (spawn) => A.join([spawn.command, ...spawn.args], " ") === compare)).toHaveLength(2)
+      expect(run.mutations).toMatchObject([{ variables: { expectedHeadOid: HEAD } }])
+      expect(run.merges).toEqual([])
+    })
+  )
+
+  it.effect.each([
+    { when: "queue removed", answers: { [labRules]: [labPolicy, { body: [] }] } },
+    { when: "wrong required context", answers: { [labRules]: [queueRules] } },
+    { when: "base retargeted", answers: pullIs(marker, marker, { ...marker, base: { ref: "main", sha: MAIN } }) },
+    { when: "base moved", answers: pullIs(marker, marker, { ...marker, base: { ref: "queue-lab", sha: PARENT } }) },
+    { when: "head moved", answers: pullIs(marker, marker, { ...marker, head: { ...marker.head, sha: PARENT } }) },
+    { when: "wrong branch", answers: pullIs({ ...marker, head: { ...marker.head, ref: "other" } }) },
+    { when: "wrong repository", answers: pullIs({ ...marker, html_url: "https://github.com/other/repo/pull/7" }) },
+    { when: "window open", answers: {}, now: SOON_AFTER_READY }
+  ])("refuses the lab without a write when $when", ({ answers, now }) =>
+    Effect.gen(function* () {
+      const run = yield* runPr(labArgs, {
+        answers: { ...labAnswers, ...answers },
+        programs,
+        ...(now !== undefined ? { now } : {})
+      })
+      expect(run.refusal).not.toBe("")
+      expect(run.mutations).toEqual([])
+      expect(run.merges).toEqual([])
+    })
+  )
+
   it.effect("enqueues the reviewed head before timeout without reporting a merge", () =>
     Effect.gen(function* () {
       const run = yield* runPr(NAMED, { now: SOON_AFTER_READY, answers: queued })

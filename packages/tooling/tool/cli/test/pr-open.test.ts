@@ -32,7 +32,13 @@ const LAB_CREATE =
   "gh pr create --repo beep-effect/beep-effect --base queue-lab --head queue-lab-entry-proof --title feat: add x --body-file -"
 const LAB_FLAGS = ["--title", "feat: add x", "--queue-lab-entry", "proof"]
 const FILE = { status: "added", filename: ".queue-lab/entries/proof.txt" }
-const LAB = { status: "ahead", ahead_by: 1, behind_by: 0, commits: [{ parents: [{ sha: OLD }] }], files: [FILE] }
+const LAB = {
+  status: "ahead",
+  ahead_by: 1,
+  behind_by: 0,
+  commits: [{ sha: HEAD, parents: [{ sha: OLD }] }],
+  files: [FILE]
+}
 
 const HELD = `${CREATE} --label owner-merge-hold`
 
@@ -133,7 +139,7 @@ it.layer(NodeTestLayer, { timeout: "60 seconds" })("beep pr open", (it) => {
   it.effect.each([
     { behind_by: 1 },
     { ahead_by: 2 },
-    { commits: [{ parents: [{ sha: OLD }, { sha: HEAD }] }] },
+    { commits: [{ sha: HEAD, parents: [{ sha: OLD }, { sha: HEAD }] }] },
     { files: [{ ...FILE, status: "modified" }] },
     { files: [{ ...FILE, filename: ".queue-lab/entries/other.txt" }] },
     { files: [FILE, { ...FILE, filename: ".github/workflows/queue-lab.yml" }] }

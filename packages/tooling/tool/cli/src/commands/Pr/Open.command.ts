@@ -24,6 +24,7 @@ import { gh } from "./Gh.ts"
 import { PrError } from "./Pr.errors.ts"
 import { OPEN_FOOTER, withFooterOf } from "./internal/BodyFooter.ts"
 import { MERGE_GATE_OWNER_HOLD_LABEL } from "./internal/MergeDecision.ts"
+import { labEntryFlag, labSource } from "./internal/QueueLab.ts"
 
 const ONE_LINE_AND_NO_MERGE =
   /^(?!Merge (?:branch(?:es)? |remote-tracking branch |pull request #|commit |tag ))[^\r\n]+$/u
@@ -46,26 +47,6 @@ const mainSource = Effect.fnUntraced(function* (cwd: string) {
     })
   }
   return { branch, target: ["--base", "main"] }
-})
-
-const repository = "beep-effect/beep-effect"
-
-const labSource = Effect.fnUntraced(function* (cwd: string, entry: string) {
-  const branch = `queue-lab-entry-${entry}`
-  const comparison = yield* gh(cwd, ["api", `repos/${repository}/compare/queue-lab...${branch}`], "")
-  const marker = S.fromJsonString(
-    S.Struct({
-      status: S.Literal("ahead"),
-      ahead_by: S.Literal(1),
-      behind_by: S.Literal(0),
-      commits: S.Tuple([S.Struct({ parents: S.Tuple([S.Struct({ sha: S.NonEmptyString })]) })]),
-      files: S.Tuple([S.Struct({ status: S.Literal("added"), filename: S.Literal(`.queue-lab/entries/${entry}.txt`) })])
-    })
-  )
-  if (O.isNone(S.decodeOption(marker)(comparison))) {
-    return yield* PrError.make({ message: `${branch} must add only its marker in one commit on queue-lab.` })
-  }
-  return { branch, target: ["--repo", repository, "--base", "queue-lab"] }
 })
 
 const openPullRequest = Effect.fn("Pr.openPullRequest")(function* (
@@ -137,11 +118,7 @@ export const openCommand = Command.make(
       Flag.withDefault(false),
       Flag.withDescription("Let nobody merge it before the owner agrees")
     ),
-    labEntry: Flag.String("queue-lab-entry").pipe(
-      Flag.withSchema(S.String.check(S.isPattern(/^[a-z0-9][a-z0-9-]{0,47}$/u))),
-      Flag.optional,
-      Flag.withDescription("Open a single remote marker against queue-lab instead of the current branch against main")
-    ),
+    labEntry: labEntryFlag,
     text: Flag.FileText("body-file").pipe(Flag.withDescription("The Markdown file with the body")),
     title: Flag.String("title").pipe(
       Flag.withSchema(

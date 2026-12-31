@@ -12,3 +12,9 @@ new file at `.queue-lab/entries/<id>.txt`. Keep title validation and the provena
 
 This comparison describes the branch at opening time. Admission must independently verify
 the candidate and its exact head before enqueueing. The flag grants no merge authority.
+
+Admission with the same explicit entry checks the remote comparison on both reads.
+The single commit must match the pull head and its sole parent must match the lab base.
+Require the lab queue rule, the queue-lab-gate context and the full review window.
+A missing queue blocks admission even if the branch would otherwise allow direct merges.
+Remove the corresponding merge option with the opening option when retiring the lab.
