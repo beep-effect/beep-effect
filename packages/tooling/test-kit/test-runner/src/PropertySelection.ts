@@ -141,6 +141,9 @@ const codeReads =
  * by the sweep. The same words in a comment, a string or a template do not count, except in a
  * source that does not parse, which is read as written.
  *
+ * - `source` — Module source text.
+ * - Result — Whether the module can execute a property outside a `.prop` registration.
+ *
  * **Example** (Classify module sources)
  *
  * ```ts import.meta.vitest name="Classify module sources"
@@ -152,10 +155,7 @@ const codeReads =
  * runsPropertiesInline('it("bans fast-check", check)') // => false
  * ```
  *
- * @param source - Module source text.
- * @returns Whether the module can execute a property outside a `.prop` registration.
  * @category testing
- * @since 0.0.0
  */
 export const runsPropertiesInline = codeReads(readsInline)
 
@@ -170,6 +170,9 @@ export const runsPropertiesInline = codeReads(readsInline)
  * counts under any import name. The legacy FastCheck and `fc` shapes stay matched so an
  * unmigrated straggler is swept rather than silently dropped.
  *
+ * - `source` — Module source text.
+ * - Result — Whether the module's own code holds a property.
+ *
  * **Example** (Recognise property code)
  *
  * ```ts import.meta.vitest name="Recognise property code"
@@ -180,10 +183,7 @@ export const runsPropertiesInline = codeReads(readsInline)
  * isPropertyTestSource('it("names it.effect.prop in a title", f)') // => false
  * ```
  *
- * @param source - Module source text.
- * @returns Whether the module's own code holds a property.
  * @category testing
- * @since 0.0.0
  */
 export const isPropertyTestSource = codeReads(P.some([readsInline, readsRegistration, readsDerivation]))
 
@@ -212,6 +212,9 @@ const requestedRelativeImports = (source: string, parsed: ParseResult): Readonly
  * An import that a string, a template or a comment only quotes is not listed, except in a source
  * that does not parse, which is read as written.
  *
+ * - `source` — Module source text.
+ * - Result — Relative specifiers in source order, duplicates removed.
+ *
  * **Example** (Read relative specifiers)
  *
  * ```ts
@@ -221,10 +224,7 @@ const requestedRelativeImports = (source: string, parsed: ParseResult): Readonly
  * console.log(relativeImportSpecifiers(source)) // ["./support/A.ts", "../b"]
  * ```
  *
- * @param source - Module source text.
- * @returns Relative specifiers in source order, duplicates removed.
  * @category testing
- * @since 0.0.0
  */
 export const relativeImportSpecifiers = (source: string): ReadonlyArray<string> =>
   quotedRelativePath.test(source)
@@ -245,6 +245,9 @@ export const relativeImportSpecifiers = (source: string): ReadonlyArray<string> 
  * specifier also tries its `.tsx` twin; an extensionless specifier tries `.ts`, `.tsx`, and
  * an `index.ts` inside a directory.
  *
+ * - `specifier` — A relative module specifier.
+ * - Result — Candidate paths in resolution order.
+ *
  * **Example** (Expand specifiers)
  *
  * ```ts
@@ -254,10 +257,7 @@ export const relativeImportSpecifiers = (source: string): ReadonlyArray<string> 
  * console.log(relativeImportCandidates("./A")) // ["./A", "./A.ts", "./A.tsx", "./A/index.ts"]
  * ```
  *
- * @param specifier - A relative module specifier.
- * @returns Candidate paths in resolution order.
  * @category testing
- * @since 0.0.0
  */
 export const relativeImportCandidates = (specifier: string): ReadonlyArray<string> =>
   Str.endsWith(".ts")(specifier)
@@ -312,6 +312,9 @@ const drawsOrRegisters = codeReads(P.some([readsInline, readsRegistration]))
  * property file, whatever name the helper has. A support module that only derives an arbitrary
  * does not make its importer one. An entry that cannot be read is no test file.
  *
+ * - `graph` — The entry test file path, a read that returns a module's source (none when it cannot be read), and a resolver from an importer path and relative specifier to candidate paths.
+ * - Result — Whether the deep sweep runs the file.
+ *
  * **Example** (A law registered by a support module)
  *
  * ```ts
@@ -327,11 +330,7 @@ const drawsOrRegisters = codeReads(P.some([readsInline, readsRegistration]))
  * console.log(isPropertyTestFile({ entry: "/t/a.test.ts", readSource: read, resolveCandidates: resolve })) // true
  * ```
  *
- * @param graph - The entry test file path, a read that returns a module's source (none when it
- *   cannot be read), and a resolver from an importer path and relative specifier to candidate paths.
- * @returns Whether the deep sweep runs the file.
  * @category testing
- * @since 0.0.0
  */
 export const isPropertyTestFile = (graph: PropertyModuleGraph): boolean =>
   O.exists(
@@ -351,6 +350,9 @@ export const isPropertyTestFile = (graph: PropertyModuleGraph): boolean =>
  * (`@beep/*`, `effect/*`) are not followed; the only shared package helper that runs a
  * property inside a plain test, `assertSchemaArbitraryDecodesToSelf`, is matched by name.
  *
+ * - `graph` — The entry test file path, a read that returns a module's source (none when it cannot be read), and a resolver from an importer path and relative specifier to candidate paths.
+ * - Result — Whether any module in the relative import graph runs a property inline.
+ *
  * **Example** (Detect an inline helper one import away)
  *
  * ```ts
@@ -366,11 +368,7 @@ export const isPropertyTestFile = (graph: PropertyModuleGraph): boolean =>
  * console.log(moduleGraphRunsPropertiesInline({ entry: "/t/a.test.ts", readSource: read, resolveCandidates: resolve })) // true
  * ```
  *
- * @param graph - The entry test file path, a read that returns a module's source (none when it
- *   cannot be read), and a resolver from an importer path and relative specifier to candidate paths.
- * @returns Whether any module in the relative import graph runs a property inline.
  * @category testing
- * @since 0.0.0
  */
 export const moduleGraphRunsPropertiesInline = (graph: PropertyModuleGraph): boolean =>
   O.match(graph.readSource(graph.entry), {
@@ -392,6 +390,9 @@ const plainRegistration =
  * that mentions `.prop` anywhere is never plain, and so is every other shape: a custom wrapper,
  * a renamed `it` (`layerIt.effect(`), or a continuation line.
  *
+ * - `line` — One source line.
+ * - Result — Whether the line is a recognised plain registration.
+ *
  * **Example** (Classify registration lines)
  *
  * ```ts
@@ -403,16 +404,16 @@ const plainRegistration =
  * console.log(isPlainRegistrationLine('  layerIt.effect("x", () =>')) // false
  * ```
  *
- * @param line - One source line.
- * @returns Whether the line is a recognised plain registration.
  * @category testing
- * @since 0.0.0
  */
 export const isPlainRegistrationLine = (line: string): boolean =>
   plainRegistration.test(line) && !propertyRegistration.test(line)
 
 /**
  * List the 1-based line numbers of a source that are plain test registrations.
+ *
+ * - `source` — Test file source text.
+ * - Result — Ascending 1-based line numbers whose line is a plain registration.
  *
  * **Example** (Find plain registration lines)
  *
@@ -423,10 +424,7 @@ export const isPlainRegistrationLine = (line: string): boolean =>
  * console.log(plainRegistrationLines(source)) // [1, 3]
  * ```
  *
- * @param source - Test file source text.
- * @returns Ascending 1-based line numbers whose line is a plain registration.
  * @category testing
- * @since 0.0.0
  */
 export const plainRegistrationLines = (source: string): ReadonlyArray<number> =>
   pipe(

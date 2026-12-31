@@ -4,6 +4,7 @@
  * capture that some other party publishes on Vitest's `Logger` under
  * {@link STRAY_OUTPUT_SOURCE} is read at the end of a run.
  *
+ * @packageDocumentation
  * @since 0.0.0
  */
 
@@ -20,7 +21,7 @@ import { StrayOutput } from "@beep/gate-report/StrayOutput"
  * Vitest `Logger` whose streams it wraps. `Symbol.for`, so two copies of
  * this module meet on it.
  *
- * @since 0.0.0
+ * @category constants
  */
 export const STRAY_OUTPUT_SOURCE: unique symbol = Symbol.for("@beep/repo-gate-vitest/stray-output")
 
@@ -45,7 +46,7 @@ const snapshotOf = (source: unknown): O.Option<StrayOutput> =>
  * Read the current run's stray output from a Vitest `Logger` a capture was
  * published on; none when nothing was published or the run wrote nothing.
  *
- * @since 0.0.0
+ * @category utilities
  */
 export const readStrayOutput = (logger: unknown): O.Option<StrayOutput> =>
   pipe(

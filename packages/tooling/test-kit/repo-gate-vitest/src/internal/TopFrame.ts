@@ -3,6 +3,7 @@
  * `packages/plugin/src/utils/process-failure.ts`: the first frame outside
  * framework code locates the failure and feeds its signature.
  *
+ * @packageDocumentation
  * @since 0.0.0
  */
 
@@ -35,7 +36,7 @@ const FRAMEWORK_MARKERS: ReadonlyArray<string> = ["/node_modules/", "vitest/dist
 /**
  * True for a frame inside Vitest, a dependency or Node itself.
  *
- * @since 0.0.0
+ * @category utilities
  */
 export const isFrameworkPath = (file: string): boolean =>
   Str.startsWith("node:")(file) || A.some(FRAMEWORK_MARKERS, (marker) => pipe(file, Str.includes(marker)))
@@ -60,7 +61,7 @@ const parseLine = (line: string): O.Option<Frame> =>
  * The frames of an error: Vitest's parsed frames when present (already
  * source-mapped), otherwise the `at` lines of its raw stack.
  *
- * @since 0.0.0
+ * @category utilities
  */
 export const errorFrames = (error: VitestError): ReadonlyArray<Frame> =>
   A.match(framesOf(error), {
@@ -86,7 +87,7 @@ export const errorFrames = (error: VitestError): ReadonlyArray<Frame> =>
 /**
  * The first frame outside framework code with a known file.
  *
- * @since 0.0.0
+ * @category utilities
  */
 export const topFrame = (error: VitestError): O.Option<Frame> =>
   A.findFirst(errorFrames(error), (frame) => frame.file !== UNKNOWN_FILE && !isFrameworkPath(frame.file))
@@ -98,7 +99,7 @@ const relativeTo = (root: string, file: string): string =>
  * Where a failure happened: the top frame, its file made relative to the
  * package root when it lies inside it.
  *
- * @since 0.0.0
+ * @category utilities
  */
 export const failureLocation: {
   (root: string): (frame: Frame) => O.Option<Location>
@@ -111,7 +112,7 @@ export const failureLocation: {
  * The failure signature of an error: none when no frame lies outside
  * framework code.
  *
- * @since 0.0.0
+ * @category utilities
  */
 export const errorSignature = (error: VitestError): O.Option<string> =>
   O.map(topFrame(error), (frame) =>

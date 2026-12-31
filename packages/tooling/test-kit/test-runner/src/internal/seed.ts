@@ -1,3 +1,10 @@
+/**
+ * Decode initial files, directories and symbolic links for an in-memory volume.
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
 import * as A from "effect/Array"
 import * as DateTime from "effect/DateTime"
 import * as Effect from "effect/Effect"
@@ -29,9 +36,7 @@ import type { MemoryFileSystemOptionsInput } from "../MemoryFileSystem.ts"
  * console.log(entry.content); // hello
  * ```
  *
- * @public
  * @category schemas
- * @since 0.0.0
  */
 export class MemoryFileSystemSeedFile extends S.Opaque<MemoryFileSystemSeedFile, { readonly brand: unique symbol }>()(
   S.TaggedStruct("MemoryFileSystemSeedFile", {
@@ -73,9 +78,7 @@ export class MemoryFileSystemSeedFile extends S.Opaque<MemoryFileSystemSeedFile,
  * console.log(entry.mode); // 493
  * ```
  *
- * @public
  * @category schemas
- * @since 0.0.0
  */
 export class MemoryFileSystemSeedDirectory extends S.Opaque<
   MemoryFileSystemSeedDirectory,
@@ -104,9 +107,7 @@ export class MemoryFileSystemSeedDirectory extends S.Opaque<
  * console.log(entry.target); // /later.txt
  * ```
  *
- * @public
  * @category schemas
- * @since 0.0.0
  */
 export class MemoryFileSystemSeedSymlink extends S.Opaque<
   MemoryFileSystemSeedSymlink,
@@ -136,9 +137,7 @@ export class MemoryFileSystemSeedSymlink extends S.Opaque<
  * console.log(S.is(MemoryFileSystemSeedEntry)("hello")); // true
  * ```
  *
- * @public
  * @category schemas
- * @since 0.0.0
  */
 export const MemoryFileSystemSeedEntry = S.Union([
   S.String,
@@ -148,9 +147,10 @@ export const MemoryFileSystemSeedEntry = S.Union([
   MemoryFileSystemSeedSymlink
 ]).pipe(S.annotate({ description: "File contents or a tagged upstream seed entry." }))
 /**
+ * One decoded entry for a path in the initial volume.
+ *
  * @see {@link MemoryFileSystemSeedEntry} for the runtime schema and accepted values.
  * @category type-level
- * @since 0.0.0
  */
 export type MemoryFileSystemSeedEntry = typeof MemoryFileSystemSeedEntry.Type
 
@@ -178,17 +178,16 @@ export type MemoryFileSystemSeedEntry = typeof MemoryFileSystemSeedEntry.Type
  * console.log(S.is(MemoryFileSystemSeed)({ "/hello.txt": "hello" })); // true
  * ```
  *
- * @public
  * @category schemas
- * @since 0.0.0
  */
 export const MemoryFileSystemSeed = S.Record(S.String, MemoryFileSystemSeedEntry).pipe(
   S.annotate({ description: "Paths mapped to seed entries in application order." })
 )
 /**
+ * The decoded path map accepted by the volume initializer.
+ *
  * @see {@link MemoryFileSystemSeed} for the runtime schema and accepted values.
  * @category type-level
- * @since 0.0.0
  */
 export type MemoryFileSystemSeed = typeof MemoryFileSystemSeed.Type
 
@@ -255,7 +254,6 @@ const seedVolume = Effect.fnUntraced(function* (fs: FileSystem.FileSystem, seed:
  * ```
  *
  * @category normalization
- * @since 0.0.0
  */
 export const normalizeAbsolute = (path: string): string => {
   const segments: Array<string> = []
@@ -283,7 +281,6 @@ export const normalizeAbsolute = (path: string): string => {
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class SeedRootError extends S.Opaque<SeedRootError, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -331,7 +328,6 @@ const SeedReference = S.declare((u: unknown): u is MemoryFileSystemSeed => isSee
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class AppliedSeed extends S.Opaque<AppliedSeed, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -366,7 +362,6 @@ export class AppliedSeed extends S.Opaque<AppliedSeed, { readonly brand: unique 
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const applyRoot: {
   (root: string | undefined): (seed: MemoryFileSystemSeed) => Result.Result<AppliedSeed, SeedRootError>
@@ -411,7 +406,6 @@ export const applyRoot: {
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const seedWith: {
   (

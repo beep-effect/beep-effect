@@ -5,6 +5,7 @@
  * property access itself. Ported from upstream `coerce-error-text.ts` and the
  * error mapping of `build-report.ts`.
  *
+ * @packageDocumentation
  * @since 0.0.0
  */
 
@@ -25,7 +26,7 @@ type VitestFrame = Exclude<NonNullable<VitestError["stacks"]>[number], string>
 /**
  * What a field reads as when its getter throws.
  *
- * @since 0.0.0
+ * @category constants
  */
 export const UNREADABLE_FIELD = "<unreadable field>"
 
@@ -38,7 +39,7 @@ const UNSERIALIZABLE = "<unserializable>"
  * a string unchanged, anything else as compact JSON, and a marker when even
  * that throws (a null-prototype object).
  *
- * @since 0.0.0
+ * @category utilities
  */
 export const coerceErrorText = (value: unknown): O.Option<string> =>
   P.isNullish(value)
@@ -56,7 +57,7 @@ export const coerceErrorText = (value: unknown): O.Option<string> =>
  * Read one field through a guarded access and coerce it: a getter that
  * throws reads as {@link UNREADABLE_FIELD}.
  *
- * @since 0.0.0
+ * @category utilities
  */
 export const readField = (read: LazyArg<unknown>): O.Option<string> =>
   Result.match(Result.try(read), {
@@ -69,7 +70,7 @@ export const readField = (read: LazyArg<unknown>): O.Option<string> =>
  * as `at <method> (<file>:<line>:<column>)`, an empty method as
  * `<anonymous>`.
  *
- * @since 0.0.0
+ * @category utilities
  */
 export const formatStackFrame = (frame: string | VitestFrame): string =>
   P.isString(frame)
@@ -83,7 +84,7 @@ export const formatStackFrame = (frame: string | VitestFrame): string =>
 /**
  * The parsed frames of an error, guarded: absent when reading them throws.
  *
- * @since 0.0.0
+ * @category utilities
  */
 export const framesOf = (error: VitestError): ReadonlyArray<string | VitestFrame> =>
   Result.getOrElse(
@@ -101,7 +102,7 @@ const stackOf = (error: VitestError): O.Option<string> =>
 /**
  * The message an error reports, or {@link MISSING_MESSAGE}.
  *
- * @since 0.0.0
+ * @category utilities
  */
 export const messageOf = (error: VitestError): string =>
   O.getOrElse(
@@ -113,7 +114,7 @@ export const messageOf = (error: VitestError): string =>
  * The detail an item records for an error: its message, its diff and its
  * formatted stack.
  *
- * @since 0.0.0
+ * @category utilities
  */
 export const errorDetail = (error: VitestError): ItemDetail =>
   ItemDetail.make({

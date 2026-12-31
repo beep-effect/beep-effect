@@ -2233,9 +2233,22 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
         files: [
           {
             file: "Batch.prove.test.ts",
-            search: undefined,
+            search: {
+              index: 1,
+              evidence: {
+                model: "Batch",
+                engine: "Explore.check",
+                solverSha256,
+                depth: 3,
+                budget: 1000,
+                complete: 3,
+                sequences: 5,
+                states: 5
+              }
+            },
             titles: [
               "proves a batch must have a verdict before locking and cannot change after locking",
+              "explores the qualification batch across three commands",
               "finds the shortest write after lock when the verdict guard is missing",
               "checks both rules with the native engine and exposes the missing guard"
             ]
@@ -2261,6 +2274,21 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
               "reaches all outcomes except revision exhaustion from an empty sitting in three commands",
               replayTitle
             ]
+          },
+          {
+            file: "RevisionStep.search.test.ts",
+            search: {
+              index: 0,
+              evidence: {
+                model: "RevisionStep",
+                engine: "enumeration",
+                items: ["x", "y"],
+                revisions: [1, 2, 9007199254740990, 9007199254740991],
+                depth: 3,
+                histories: 512
+              }
+            },
+            titles: ["checks revision maxima and exhaustion across three observations"]
           },
           {
             file: "Question.search.test.ts",
@@ -2431,32 +2459,22 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
             title: "checks both namespaces for every pair of three-matter staffing subsets",
             counts: { staffingPairs: 64, reads: 4096 }
           },
+          Batch: {
+            title: "explores the qualification batch across five commands",
+            counts: { ...bounds, sequences: 9, states: 9 }
+          },
           ReviewBatch: {
             title: "checks locks and verdicts across five commands",
             counts: { ...bounds, sequences: 8590, states: 7114 }
+          },
+          RevisionStep: {
+            title: "checks revision maxima and exhaustion across four observations",
+            counts: { depth: 4, histories: 4096 }
           },
           Question: {
             title: "checks every choice at both timestamps in four-step histories",
             counts: { depth: 4, histories: 368928 }
           }
-        }
-        for (const { owner, files } of modelReports) {
-          yield* write(
-            owner,
-            A.map(files, ({ file, titles, search }) => ({
-              name: `packages/${owner}/domain/test/${file}`,
-              status: "passed",
-              assertionResults: A.map(titles, (title, index) => {
-                if (search?.index !== index) return { title, status: "passed", meta: proofReports[title] }
-                const deep = O.getOrThrow(R.get(searches, search.evidence.model))
-                return {
-                  title: deep.title,
-                  status: "passed",
-                  meta: { modelSearch: { ...search.evidence, ...deep.counts } }
-                }
-              })
-            }))
-          )
         }
         const { proof, search, evidence } = docketAssertions()
         const deep = {
@@ -2470,6 +2488,36 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
           assertionResults: [proof, deep]
         }
         const verify = verifyNightlyModelResults(root)
+        yield* write("intake", [docket])
+        const profiles = A.map(modelReports, ({ owner, files }) => {
+          const report = (shallow?: string) =>
+            A.map(files, ({ file, titles, search }) => ({
+              name: `packages/${owner}/domain/test/${file}`,
+              status: "passed",
+              assertionResults: A.map(titles, (title, index) => {
+                if (search.index !== index) return { title, status: "passed", meta: proofReports[title] }
+                const deep = O.getOrThrow(R.get(searches, search.evidence.model))
+                return {
+                  title: deep.title,
+                  status: "passed",
+                  meta: { modelSearch: { ...search.evidence, ...(shallow === deep.title ? {} : deep.counts) } }
+                }
+              })
+            }))
+          return { owner, files, report }
+        })
+        for (const { owner, report } of profiles) yield* write(owner, report())
+        yield* verify
+        for (const { owner, files, report } of profiles) {
+          for (const { search } of files) {
+            const { title } = O.getOrThrow(R.get(searches, search.evidence.model))
+            yield* write(owner, report(title))
+            const failure = yield* Effect.flip(verify)
+            expect(failure.message).toContain(title)
+            expect(failure.message).toContain("unexpected model evidence")
+          }
+          yield* write(owner, report())
+        }
         for (const invalid of [
           [],
           [docket, docket],
@@ -2484,7 +2532,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
         }
         yield* write("intake", [docket])
         const accepted = yield* verify
-        expect(accepted).toHaveLength(13)
+        expect(accepted).toHaveLength(15)
         const deepAccess = {
           title: O.getOrThrow(R.get(searches, "Authorize")).title,
           status: "passed",
@@ -2563,6 +2611,9 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
               Str.replace('"outcome":"BatchAlreadyLocked"', '"outcome":["VerdictRecorded"]'),
               Str.replace('"standing":"broken"', '"standing":"proved"'),
               Str.replace('"proved":false', '"proved":true'),
+              Str.replace('"sequences":5,"states":5', '"sequences":4,"states":5'),
+              Str.replace('"histories":512', '"histories":511'),
+              Str.replace("9007199254740990,9007199254740991", "3,4"),
               Str.replace('"schema":"Proved"', '"schema":"Unknown"')
             ]) {
               const altered = yield* check(undefined, undefined, alter)
