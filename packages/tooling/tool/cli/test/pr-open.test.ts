@@ -10,9 +10,11 @@ import type { ScriptResult } from "@beep/commands/ScriptedSpawner"
 import { ScriptedSpawner } from "@beep/commands/ScriptedSpawner"
 import { openCommand } from "@beep/repo-cli/commands/Pr/Open.command"
 import { OPEN_FOOTER } from "@beep/repo-cli/commands/Pr/internal/BodyFooter"
+import { findRepoRoot } from "@beep/repo-utils/Root"
 
 import { NodeTestLayer } from "./support/CommandTest.ts"
 import { bodyFile, printedLines, stdinOf, writesOf } from "./support/PrCommandTest.ts"
+import { git } from "./support/YeetHeadMove.ts"
 
 const HEAD = Str.repeat(40)("a")
 const OLD = Str.repeat(40)("b")
@@ -29,7 +31,7 @@ const CREATE = "gh pr create --base main --head feat/x --title feat: add x --bod
 const encodeComparison = S.encodeEffect(S.fromJsonString(S.Unknown))
 const WORKFLOW =
   "gh api repos/beep-effect/beep-effect/contents/.github/workflows/queue-owner-hold.yml?ref=main --jq .sha"
-const LAB_WORKFLOW = "5c84b7cb67cb80dcf47ac32158dc5ec02f034c99"
+const LAB_WORKFLOW = "1005ca5b6f60abaf01222c00b215e697698e5152"
 const HOLD_FILE = { status: "added", filename: ".github/workflows/queue-owner-hold.yml", sha: LAB_WORKFLOW }
 const COMPARE = "gh api repos/beep-effect/beep-effect/compare/queue-lab...queue-lab-entry-proof"
 const LAB_CREATE =
@@ -127,6 +129,14 @@ const REFUSED: ReadonlyArray<{ readonly when: string; readonly answers: Answers;
 ]
 
 it.layer(NodeTestLayer, { timeout: "60 seconds" })("beep pr open", (it) => {
+  it.effect("pins the exact withdrawal workflow shipped in the checkout", () =>
+    Effect.gen(function* () {
+      const root = yield* findRepoRoot()
+      const blob = yield* git(root, ["hash-object", "--", HOLD_FILE.filename])
+      expect(blob).toBe(LAB_WORKFLOW)
+    })
+  )
+
   it.effect(
     "opens a remote marker on queue-lab without checking out its history",
     Effect.fnUntraced(function* () {
