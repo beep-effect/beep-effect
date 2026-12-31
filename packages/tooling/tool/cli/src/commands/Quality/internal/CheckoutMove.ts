@@ -15,8 +15,9 @@ import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
 import { Git } from "@beep/git/Git"
-import { $RepoCliId } from "@beep/identity/packages"
 import { GitObjectId } from "@beep/schema/Conformance"
+
+import { $RepoCliId } from "../../../internal/RepoCliId.ts"
 
 const $I = $RepoCliId.create("commands/Quality/internal/CheckoutMove")
 

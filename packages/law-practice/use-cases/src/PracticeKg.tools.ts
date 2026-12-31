@@ -14,7 +14,6 @@ import * as Effect from "effect/Effect"
 import * as S from "effect/Schema"
 import * as Tool from "effect/ai/Tool"
 
-import { $LawPracticeUseCasesId } from "@beep/identity/packages"
 import {
   KgAttributionSource,
   KgNodeKind,
@@ -32,6 +31,7 @@ import {
 import { LiteralKit } from "@beep/schema"
 
 import { PracticeKgCorrespondentRowResolution } from "./PracticeKg.correspondent-lookup.ts"
+import { $LawPracticeUseCasesId } from "./internal/LawPracticeUseCasesId.ts"
 
 const $I = $LawPracticeUseCasesId.create("PracticeKg.tools")
 const PosInt = S.Int.check(S.isGreaterThan(0, { message: "Expected a positive integer" }))

@@ -19,7 +19,8 @@ import * as Effect from "effect/Effect"
 import * as S from "effect/Schema"
 
 import { defect } from "@beep/identity/Defect"
-import { $UtilsId } from "@beep/identity/packages"
+
+import { $UtilsId } from "./internal/UtilsId.ts"
 
 const $I = $UtilsId.create("TestDouble")
 

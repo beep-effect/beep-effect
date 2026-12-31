@@ -8,7 +8,7 @@
 
 import * as S from "effect/Schema"
 
-import { $AlchemyAwsExtrasId } from "@beep/identity/packages"
+import { $AlchemyAwsExtrasId } from "./internal/AlchemyAwsExtrasId.ts"
 
 const $I = $AlchemyAwsExtrasId.create("Errors")
 

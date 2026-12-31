@@ -23,28 +23,8 @@ import * as O from "@beep/utils/Option"
 
 import { PURE_ANNOTATION, toIdentityAccessorName, typedIdentityExportBlock } from "./IdentityExportBlock.ts"
 
-/**
- * Workspace package name for the identity composer package.
- *
- * @category utilities
- * @since 0.0.0
- */
-export const IDENTITY_PACKAGE_NAME = "@beep/identity" as const
-/**
- * Path segments for the `@beep/identity` package composer export file.
- *
- * **Example** (Join path segments)
- *
- * ```ts
- * import { IDENTITY_PACKAGES_EXPORT_PATH } from "@beep/repo-cli/commands/CreatePackage/internal/IdentityRegistration"
- *
- * console.log(IDENTITY_PACKAGES_EXPORT_PATH.join("/")) // "src/packages.ts"
- * ```
- *
- * @category utilities
- * @since 0.0.0
- */
-export const IDENTITY_PACKAGES_EXPORT_PATH = ["src", "packages.ts"] as const
+const IDENTITY_PACKAGE_NAME = "@beep/identity" as const
+const IDENTITY_PACKAGES_EXPORT_PATH = ["src", "packages.ts"] as const
 
 const resolveIdentityPackagesFilePath = Effect.fn(function* (repoRoot: string) {
   const path = yield* Path.Path
@@ -157,6 +137,11 @@ const identityPackageRegistrationNeeded = Effect.fn(function* (
 })
 
 const BEEP_SCOPE_PREFIX = "@beep/"
+
+const identityModuleName = (slug: string, workspace: string): string =>
+  /^(?:apps\/[^/]+|packages\/[^/]+\/(?:domain|contract|web|host|local))$/u.test(workspace)
+    ? "identity"
+    : `${Str.pascalCase(slug)}Id`
 
 const accessorExportPattern = (packageName: string): RegExp =>
   new RegExp(`export const \\$${Str.pascalCase(packageName)}Id\\b`, "i")
@@ -325,6 +310,7 @@ export const CreatePackageIdentityRegistration = {
   collectWorkspaceIdentityEntries,
   ensureIdentityPackageRegistration,
   identityLeafMismatches,
+  identityModuleName,
   identityPackageRegistrationNeeded,
   missingIdentityRegistrations,
   registeredIdentityComposerSlugs,

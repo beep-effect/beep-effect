@@ -13,9 +13,9 @@ import * as O from "effect/Option"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import { detectNoLocationTs2589Flake } from "../Quality/internal/FlakeQuarantine.ts"
 import { githubConclusion } from "./JobShape.ts"
 import { replaceTestRuns } from "./TestRunLog.ts"

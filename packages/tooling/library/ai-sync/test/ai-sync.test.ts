@@ -281,6 +281,8 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("@beep/ai-sync", (it) =>
     "renders generated literal domains through LiteralKit",
     Effect.fn(function* () {
       const generatedSchemas = renderGeneratedSchemas()
+      expect(generatedSchemas).toContain('import { $AiSyncId } from "../internal/AiSyncId.ts";')
+      expect(generatedSchemas).not.toContain("@beep/identity/packages")
       expect(generatedSchemas).toContain('import { LiteralKit } from "@beep/schema";')
       expect(generatedSchemas).toContain("approval_policy: LiteralKit([")
       expect(generatedSchemas).toContain("sandbox_mode: LiteralKit([")

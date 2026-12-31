@@ -9,9 +9,9 @@
 import * as Effect from "effect/Effect"
 import * as S from "effect/Schema"
 
-import { $LawPracticeDomainId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 
+import { $LawPracticeDomainId } from "../../internal/identity.ts"
 import { ReviewItemId } from "../ReviewItem/index.ts"
 
 const $I = $LawPracticeDomainId.create("values/VerdictRow/VerdictRow.model")

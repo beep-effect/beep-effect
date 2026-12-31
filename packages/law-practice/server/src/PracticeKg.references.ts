@@ -11,11 +11,11 @@ import * as Effect from "effect/Effect"
 import * as S from "effect/Schema"
 
 import { DuckDb } from "@beep/duckdb"
-import { $LawPracticeServerId } from "@beep/identity/packages"
 import { practiceKgDocketCountryCodes } from "@beep/law-practice-use-cases/server"
 
 import { PracticeKgProjectionError } from "./PracticeKg.errors.ts"
 import { PracticeKgDocketReferenceRow, PracticeKgNumberMentionRow } from "./PracticeKg.rows.ts"
+import { $LawPracticeServerId } from "./internal/LawPracticeServerId.ts"
 
 const $I = $LawPracticeServerId.create("PracticeKg.references")
 

@@ -25,7 +25,6 @@ import * as S from "effect/Schema"
 import * as Str from "effect/String"
 import * as Digest from "effect/crypto/Digest"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import type { GraphAttachment, GraphMessage, GraphRecipient, M365AppOnlyEnvSettings, M365Error } from "@beep/m365"
 import {
   GraphPathSegment,
@@ -45,6 +44,7 @@ import { EmailString } from "@beep/schema"
 import type { Sha256Hex } from "@beep/schema/Sha256"
 import { Sha256HexFromBytes } from "@beep/schema/Sha256"
 
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import { DrawingIntakeError, DrawingsCommandError } from "./Drawings.errors.ts"
 import type { IntakeAttachmentOutcome, IntakePick } from "./Drawings.intake.schemas.ts"
 import {

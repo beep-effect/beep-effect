@@ -19,8 +19,9 @@ import * as GitHub from "@alchemy.run/github"
 import * as ProviderModule from "alchemy/Provider"
 import type { ResourceClass, ResourceLike } from "alchemy/Resource"
 
-import { $InfraGithubId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
+
+import { $InfraGithubId } from "./internal/InfraGithubId.ts"
 
 const $I = $InfraGithubId.create("ReadOnlyProviders")
 

@@ -1,10 +1,20 @@
 import { describe, expect, it } from "@effect/vitest"
 import { assertTrue } from "@effect/vitest/utils"
+import * as A from "effect/Array"
 import * as O from "effect/Option"
+import * as S from "effect/Schema"
 
 import {
+  ThreadResolvedAcknowledged,
+  ThreadResolvedAnswered,
+  ThreadResolvedFollowUp,
+  ThreadUnresolved,
+  YeetReviewCommentAuthorKind,
   YeetReviewThreadNewestComment,
+  YeetReviewThreadState,
+  YeetReviewThreadStateCounts,
   YeetReviewThreadStateInput,
+  YeetReviewThreadStateTag,
   deriveYeetReviewThreadState,
   summarizeYeetReviewThreadStates,
   yeetReviewCommentAuthorKind,
@@ -13,7 +23,7 @@ import {
 
 const AUTHOR = "kriegcloud"
 
-const comment = (authorLogin: string, authorKind: "user" | "bot", createdAt?: string) =>
+const comment = (authorLogin: string, authorKind: YeetReviewCommentAuthorKind, createdAt?: string) =>
   YeetReviewThreadNewestComment.makeOption({
     authorLogin,
     authorKind,
@@ -127,6 +137,7 @@ describe("review thread state derivation", () => {
 
 describe("review comment author kind", () => {
   it("reads Bot as a bot and everything else as a person", () => {
+    expect(S.is(YeetReviewCommentAuthorKind)("Bot")).toBe(false)
     expect(yeetReviewCommentAuthorKind(O.some("Bot"))).toBe("bot")
     expect(yeetReviewCommentAuthorKind(O.some("User"))).toBe("user")
     expect(yeetReviewCommentAuthorKind(O.some("Organization"))).toBe("user")
@@ -136,13 +147,31 @@ describe("review comment author kind", () => {
 
 describe("review thread state tallies", () => {
   it("counts every state and leaves nothing uncounted", () => {
-    const counts = summarizeYeetReviewThreadStates([
+    const states = [
       deriveYeetReviewThreadState(input({ threadId: "a", isResolved: false })),
       deriveYeetReviewThreadState(input({ threadId: "b", newestComment: comment("reviewer", "user") })),
       deriveYeetReviewThreadState(input({ threadId: "c", newestComment: comment("coderabbitai", "bot") })),
       deriveYeetReviewThreadState(input({ threadId: "d", newestComment: comment(AUTHOR, "user") })),
       deriveYeetReviewThreadState(input({ threadId: "e", newestComment: O.none() }))
-    ])
+    ]
+    const counts = summarizeYeetReviewThreadStates(states)
+    assertTrue(S.is(YeetReviewThreadStateCounts)(counts))
+    assertTrue(S.is(ThreadUnresolved)(states[0]))
+    assertTrue(S.is(ThreadResolvedFollowUp)(states[1]))
+    assertTrue(S.is(ThreadResolvedAcknowledged)(states[2]))
+    assertTrue(S.is(ThreadResolvedAnswered)(states[3]))
+    const tags: ReadonlyArray<YeetReviewThreadStateTag> = [
+      "unresolved",
+      "resolved-follow-up",
+      "resolved-acknowledged",
+      "resolved-answered",
+      "resolved-answered"
+    ]
+    expect(A.map(states, (state) => state.state)).toEqual(tags)
+    for (const state of states) {
+      assertTrue(S.is(YeetReviewThreadState)(state))
+      assertTrue(S.is(YeetReviewThreadStateTag)(state.state))
+    }
 
     expect(counts.unresolved).toBe(1)
     expect(counts.followUp).toBe(1)

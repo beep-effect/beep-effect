@@ -18,7 +18,6 @@ import * as S from "effect/Schema"
 import * as Command from "effect/cli/Command"
 import * as Flag from "effect/cli/Flag"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import { workspaceMembers } from "@beep/repo-cli-kit/RepoWorkspaces"
 import { failWithPrintedExit, failWithReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError"
 import { runCaptured } from "@beep/repo-cli-kit/process/StepExec"
@@ -26,6 +25,7 @@ import { findRepoRoot, jsonStringifyPretty } from "@beep/repo-utils"
 import { LiteralKit } from "@beep/schema"
 import { A, Str } from "@beep/utils"
 
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import { ContextLayout } from "../ContextLayout.ts"
 
 const $I = $RepoCliId.create("commands/Fallow/Fallow.command")

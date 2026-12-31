@@ -15,8 +15,9 @@ import { dual } from "effect/Function"
 import * as HashSet from "effect/HashSet"
 import * as Str from "effect/String"
 
-import { $RuntimeEnvId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
+
+import { $RuntimeEnvId } from "../RuntimeEnvId.ts"
 
 const $I = $RuntimeEnvId.create("internal/osc8/env")
 
@@ -30,7 +31,7 @@ const $I = $RuntimeEnvId.create("internal/osc8/env")
  * **Example** (Validate the NO_COLOR truthiness policy)
  *
  * ```ts
- * import { TruthySpec } from "@beep/runtime-env/internal/osc8/env";
+ * import { TruthySpec } from "./env.ts";
  * import * as S from "effect/Schema";
  *
  * console.log(S.is(TruthySpec)("no-color")) // true
@@ -66,7 +67,7 @@ const DEFAULT_FALSY = HashSet.make("0", "false", "off", "no")
  *
  * ```ts
  * import { pipe } from "effect/Function";
- * import { envIsTruthy } from "@beep/runtime-env/internal/osc8/env";
+ * import { envIsTruthy } from "./env.ts";
  *
  * console.log(envIsTruthy("false", "default")) // false
  * console.log(pipe("0", envIsTruthy("no-color"))) // true

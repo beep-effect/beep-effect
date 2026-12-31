@@ -21,8 +21,7 @@ import * as Result from "effect/Result"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $RepoCliId } from "@beep/identity/packages"
-
+import { $RepoCliId } from "../../../internal/RepoCliId.ts"
 import { pythonDoubt } from "./InertPython.ts"
 import type { ShellWord, SimpleCommand } from "./ShellReader.ts"
 import { EXPANSION, leadingWords, readShell } from "./ShellReader.ts"

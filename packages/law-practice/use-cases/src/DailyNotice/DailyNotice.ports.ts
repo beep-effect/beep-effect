@@ -9,10 +9,10 @@
 import * as Context from "effect/Context"
 import type * as Effect from "effect/Effect"
 
-import { $LawPracticeUseCasesId } from "@beep/identity/packages"
 import type { LocalDate } from "@beep/schema/LocalDate"
 
 import type { QuestionReviewItem } from "../QuestionQueue/QuestionQueue.schemas.ts"
+import { $LawPracticeUseCasesId } from "../internal/LawPracticeUseCasesId.ts"
 import type { NoticeMailboxError } from "./DailyNotice.errors.ts"
 import type { DailyNoticeOutcome, NoticeMessage } from "./DailyNotice.schemas.ts"
 

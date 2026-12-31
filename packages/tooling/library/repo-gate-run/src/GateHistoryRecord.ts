@@ -30,9 +30,9 @@ import type { Item } from "@beep/gate-report/Item"
 import { fingerprint } from "@beep/gate-report/ItemKey"
 import { Count, IsoInstant, Text } from "@beep/gate-report/Scalars"
 import { ItemKind } from "@beep/gate-report/Vocabulary"
-import { $RepoGateRunId } from "@beep/identity/packages"
 
 import { HistoryAnswer } from "./GateHistory.ts"
+import { $RepoGateRunId } from "./internal/RepoGateRunId.ts"
 
 const $I = $RepoGateRunId.create("GateHistoryRecord")
 

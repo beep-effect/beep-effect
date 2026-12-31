@@ -42,7 +42,6 @@ import {
 import type { Item } from "@beep/gate-report/Item"
 import { fingerprint } from "@beep/gate-report/ItemKey"
 import type { HistoryLabel } from "@beep/gate-report/Vocabulary"
-import { $RepoGateRunId } from "@beep/identity/packages"
 
 import { GateHistory, HistoryAnswer, HistoryReadError } from "./GateHistory.ts"
 import type {
@@ -66,6 +65,7 @@ import {
   scopedReport
 } from "./GateHistoryRecord.ts"
 import { makeMemoryBackend } from "./internal/MemoryHistoryBackend.ts"
+import { $RepoGateRunId } from "./internal/RepoGateRunId.ts"
 
 const $I = $RepoGateRunId.create("GateHistoryStore")
 

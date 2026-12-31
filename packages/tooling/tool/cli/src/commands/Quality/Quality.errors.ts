@@ -10,12 +10,12 @@ import * as P from "effect/Predicate"
 import * as Runtime from "effect/Runtime"
 import * as S from "effect/Schema"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import { commandErrorFields, messageWithCause } from "@beep/repo-cli-kit/cli/CommandErrorFields"
 import { OpaqueDefect } from "@beep/repo-cli-kit/schema/OpaqueDefect"
 import { Err } from "@beep/utils"
 import * as O from "@beep/utils/Option"
 
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import type { GitCommandErrorAdapter } from "../../internal/repo-run/GitExec.ts"
 
 const isCauseFirst = (args: IArguments): boolean => args.length >= 3 || (args.length === 2 && !P.isString(args[0]))

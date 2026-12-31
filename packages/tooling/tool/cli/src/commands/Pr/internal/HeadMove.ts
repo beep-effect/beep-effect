@@ -20,12 +20,12 @@ import * as Stream from "effect/Stream"
 import * as Str from "effect/String"
 
 import { Git } from "@beep/git/Git"
-import { $RepoCliId } from "@beep/identity/packages"
 import type { RunFoldedStdoutOptions } from "@beep/repo-cli-kit/process/StepExec"
 import { formatCommandLine, runFoldedStdout } from "@beep/repo-cli-kit/process/StepExec"
 import { guardLiteralArg } from "@beep/repo-utils"
 import { LiteralKit } from "@beep/schema"
 
+import { $RepoCliId } from "../../../internal/RepoCliId.ts"
 import { PrError } from "../Pr.errors.ts"
 import type { YeetBaseMerge, YeetHeadMove, YeetHeadMoveChange, YeetHeadMoveRequest } from "./HeadMove.schemas.ts"
 import {

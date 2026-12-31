@@ -3,9 +3,8 @@ import { dual } from "effect/Function"
 import * as O from "effect/Option"
 import * as S from "effect/Schema"
 
-import { $RepoWorkspacesId } from "@beep/identity/packages"
-
 import type { WorkspaceRootNotFoundError, WorkspaceRootShape } from "../WorkspaceRoot.ts"
+import { $RepoWorkspacesId } from "./RepoWorkspacesId.ts"
 
 const $I = $RepoWorkspacesId.create("internal/layerRoot")
 

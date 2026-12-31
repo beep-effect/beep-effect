@@ -8,9 +8,8 @@
 import * as Context from "effect/Context"
 import * as S from "effect/Schema"
 
-import { $LawPracticeServerId } from "@beep/identity/packages"
-
 import { PracticeKgBundleManifest } from "./PracticeKg.schemas.ts"
+import { $LawPracticeServerId } from "./internal/LawPracticeServerId.ts"
 
 const $I = $LawPracticeServerId.create("PracticeKg.host")
 

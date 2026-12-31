@@ -12,7 +12,7 @@ import * as R from "effect/Record"
 import * as Result from "effect/Result"
 import * as S from "effect/Schema"
 
-import { $RepoWorkspacesId } from "@beep/identity/packages"
+import { $RepoWorkspacesId } from "./RepoWorkspacesId.ts"
 
 const $I = $RepoWorkspacesId.create("internal/manifestFields")
 

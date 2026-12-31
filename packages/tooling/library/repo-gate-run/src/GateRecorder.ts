@@ -29,7 +29,6 @@ import { GateRecord } from "@beep/gate-report/GateRecord"
 import { GateReport } from "@beep/gate-report/GateReport"
 import type { IncompleteRunError } from "@beep/gate-report/Reducer"
 import { reduceEvents } from "@beep/gate-report/Reducer"
-import { $RepoGateRunId } from "@beep/identity/packages"
 import type { OutputBound } from "@beep/repo-cli-kit/process/OutputBound"
 import { boundedChunkReducer, emptyBoundedOutput } from "@beep/repo-cli-kit/process/OutputBound"
 import { RecordTarget } from "@beep/repo-gate-record/GatePaths"
@@ -39,6 +38,7 @@ import { GateRecordStore } from "@beep/repo-gate-record/GateRecordStore"
 
 import { excerptBound } from "./Excerpt.ts"
 import { Omission } from "./Omission.ts"
+import { $RepoGateRunId } from "./internal/RepoGateRunId.ts"
 
 const $I = $RepoGateRunId.create("GateRecorder")
 

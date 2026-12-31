@@ -8,8 +8,9 @@
 import { dual } from "effect/Function"
 import * as S from "effect/Schema"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import { Err } from "@beep/utils"
+
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 
 const $I = $RepoCliId.create("commands/TsconfigSync/TsconfigSync.errors")
 
