@@ -34,6 +34,7 @@
     "!packages/tooling/infra/turbo-cache/src/internal/**",
     "!packages/tooling/library/alchemy-vercel/src/internal/**",
     "!packages/tooling/library/ai-sync/src/internal/**",
+    "!packages/tooling/infra/{cost-controls,github}/src/internal/**",
     "!packages/tooling/infra/ci-runners/src/internal/**",
     "!packages/tooling/library/alchemy-aws-extras/src/internal/**",
     "!packages/tooling/library/alchemy-github-runners/src/internal/**",
@@ -119,6 +120,8 @@
       "files": [
         "packages/tooling/library/alchemy-vercel/src/**/*.{ts,tsx}",
         "packages/tooling/library/ai-sync/src/**/*.{ts,tsx}",
+        "packages/tooling/infra/{cost-controls,github}/src/**/*.{ts,tsx}",
+        "packages/tooling/infra/{cost-controls,github}/*.ts",
         "packages/tooling/infra/ci-runners/src/**/*.{ts,tsx}",
         "packages/tooling/infra/ci-runners/{deploy-role-policy,fleet-pool-caps,plan-check}.ts",
         "packages/tooling/tool/cli/src/commands/Ci/FleetPoolCaps.generated.ts",

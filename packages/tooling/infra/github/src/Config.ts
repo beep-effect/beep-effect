@@ -31,7 +31,6 @@ const $I = $InfraGithubId.create("Config")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const MergeMethod = LiteralKit(["merge", "squash", "rebase"]).pipe(
   $I.annoteSchema("MergeMethod", { description: "A pull request merge method a ruleset allows." })
@@ -39,7 +38,6 @@ export const MergeMethod = LiteralKit(["merge", "squash", "rebase"]).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type MergeMethod = typeof MergeMethod.Type
 
@@ -55,7 +53,6 @@ export type MergeMethod = typeof MergeMethod.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const BypassActorType = LiteralKit(["RepositoryRole", "Team", "Integration", "OrganizationAdmin"]).pipe(
   $I.annoteSchema("BypassActorType", { description: "The kind of actor a ruleset bypass entry names." })
@@ -63,7 +60,6 @@ export const BypassActorType = LiteralKit(["RepositoryRole", "Team", "Integratio
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type BypassActorType = typeof BypassActorType.Type
 
@@ -79,7 +75,6 @@ export type BypassActorType = typeof BypassActorType.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const BypassMode = LiteralKit(["always", "pull_request"]).pipe(
   $I.annoteSchema("BypassMode", { description: "When a ruleset bypass actor may bypass its rules." })
@@ -87,7 +82,6 @@ export const BypassMode = LiteralKit(["always", "pull_request"]).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type BypassMode = typeof BypassMode.Type
 
@@ -101,7 +95,6 @@ export type BypassMode = typeof BypassMode.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const RulesetEnforcement = LiteralKit(["disabled", "active", "evaluate"]).pipe(
   $I.annoteSchema("RulesetEnforcement", { description: "Whether a ruleset is enforced, evaluated only, or off." })
@@ -109,7 +102,6 @@ export const RulesetEnforcement = LiteralKit(["disabled", "active", "evaluate"])
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type RulesetEnforcement = typeof RulesetEnforcement.Type
 
@@ -126,7 +118,6 @@ export type RulesetEnforcement = typeof RulesetEnforcement.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const ObjectClass = LiteralKit([
   "repository-setting",
@@ -141,7 +132,6 @@ export const ObjectClass = LiteralKit([
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type ObjectClass = typeof ObjectClass.Type
 
@@ -168,7 +158,6 @@ const Name = S.String.check(S.isNonEmpty()).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class RepositorySettings extends S.Opaque<RepositorySettings, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -201,7 +190,6 @@ export class RepositorySettings extends S.Opaque<RepositorySettings, { readonly 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class RequiredCheck extends S.Opaque<RequiredCheck, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -221,7 +209,6 @@ export class RequiredCheck extends S.Opaque<RequiredCheck, { readonly brand: uni
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class BypassActor extends S.Opaque<BypassActor, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -241,7 +228,6 @@ export class BypassActor extends S.Opaque<BypassActor, { readonly brand: unique 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PullRequestRule extends S.Opaque<PullRequestRule, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -269,7 +255,6 @@ export class PullRequestRule extends S.Opaque<PullRequestRule, { readonly brand:
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class MainRuleset extends S.Opaque<MainRuleset, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -303,7 +288,6 @@ export class MainRuleset extends S.Opaque<MainRuleset, { readonly brand: unique 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class VariableSpec extends S.Opaque<VariableSpec, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -332,7 +316,6 @@ export class VariableSpec extends S.Opaque<VariableSpec, { readonly brand: uniqu
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class EnvironmentSpec extends S.Opaque<EnvironmentSpec, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -361,7 +344,6 @@ export class EnvironmentSpec extends S.Opaque<EnvironmentSpec, { readonly brand:
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const OpReference = S.String.check(S.isPattern(/^op:\/\/[^/]+\/[^/]+\/[^/]+$/u)).pipe(
   $I.annoteSchema("OpReference", {
@@ -373,7 +355,6 @@ export const OpReference = S.String.check(S.isPattern(/^op:\/\/[^/]+\/[^/]+\/[^/
  * A pattern-checked string that only `op run` resolves; the repository never holds the value it names.
  *
  * @category models
- * @since 0.0.0
  */
 export type OpReference = typeof OpReference.Type
 
@@ -392,7 +373,6 @@ export type OpReference = typeof OpReference.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class SecretSpec extends S.Opaque<SecretSpec, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -416,7 +396,6 @@ export class SecretSpec extends S.Opaque<SecretSpec, { readonly brand: unique sy
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class SecretsConfig extends S.Opaque<SecretsConfig, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -446,7 +425,6 @@ export class SecretsConfig extends S.Opaque<SecretsConfig, { readonly brand: uni
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class LabelSpec extends S.Opaque<LabelSpec, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -469,7 +447,6 @@ export class LabelSpec extends S.Opaque<LabelSpec, { readonly brand: unique symb
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class UnmanagedObject extends S.Opaque<UnmanagedObject, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -493,7 +470,6 @@ export class UnmanagedObject extends S.Opaque<UnmanagedObject, { readonly brand:
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class StackConfig extends S.Opaque<StackConfig, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -520,7 +496,6 @@ export class StackConfig extends S.Opaque<StackConfig, { readonly brand: unique 
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const reviewerContext = "beep-reviewer"
 
@@ -533,6 +508,10 @@ export const reviewerContext = "beep-reviewer"
  * The ruleset is written as a whole body, so a check left out of it is
  * removed. The stack appends the live entry last to preserve its binding.
  *
+ * - `ruleset` — The configured checks.
+ * - `liveReviewer` — The live `beep-reviewer` check, `None` when the live ruleset lists none.
+ * - Result — The checks the ruleset requires, `beep-reviewer` last and at most once.
+ *
  * **Example** (Carry a live reviewer check)
  *
  * ```ts
@@ -544,11 +523,7 @@ export const reviewerContext = "beep-reviewer"
  * console.log(requiredChecks(productionConfig.mainRuleset, live).at(-1)?.context) // "beep-reviewer"
  * ```
  *
- * @param ruleset - The configured checks.
- * @param liveReviewer - The live `beep-reviewer` check, `None` when the live ruleset lists none.
- * @returns The checks the ruleset requires, `beep-reviewer` last and at most once.
  * @category utilities
- * @since 0.0.0
  */
 export const requiredChecks: {
   (liveReviewer: O.Option<RequiredCheck>): (ruleset: Pick<MainRuleset, "checks">) => ReadonlyArray<RequiredCheck>
@@ -577,7 +552,6 @@ export const requiredChecks: {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CreateAllowList extends S.Opaque<CreateAllowList, { readonly brand: unique symbol }>()(
   S.Struct({ logicalIds: S.Array(S.String) }).pipe(
@@ -598,7 +572,6 @@ export class CreateAllowList extends S.Opaque<CreateAllowList, { readonly brand:
  * ```
  *
  * @category predicates
- * @since 0.0.0
  */
 export const isCreateAllowed: {
   (logicalId: string): (allow: CreateAllowList) => boolean

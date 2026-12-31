@@ -43,7 +43,6 @@ const $I = $InfraGithubId.create("RulesetWriteGuard")
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class RulesetChangedSinceCapture extends S.TaggedError<
   RulesetChangedSinceCapture,
@@ -69,7 +68,6 @@ export class RulesetChangedSinceCapture extends S.TaggedError<
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class CaptureWithoutId extends S.TaggedError<CaptureWithoutId, { readonly brand: unique symbol }>(
   $I`CaptureWithoutId`
@@ -96,7 +94,6 @@ export class CaptureWithoutId extends S.TaggedError<CaptureWithoutId, { readonly
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class RulesetTargetIsNotTheCapture extends S.TaggedError<
   RulesetTargetIsNotTheCapture,
@@ -114,6 +111,10 @@ export class RulesetTargetIsNotTheCapture extends S.TaggedError<
  * Every guarded field in which two strictly decoded readings of the same
  * ruleset differ, server-managed fields excluded.
  *
+ * - `capture` — The reading the plan was built from.
+ * - `live` — The reading taken immediately before the write.
+ * - Result — The differing fields. An empty list means nothing changed.
+ *
  * **Example** (A capture equals itself)
  *
  * ```ts
@@ -128,11 +129,7 @@ export class RulesetTargetIsNotTheCapture extends S.TaggedError<
  * console.log(Effect.runSync(compareCaptures(capture, capture))) // []
  * ```
  *
- * @param capture - The reading the plan was built from.
- * @param live - The reading taken immediately before the write.
- * @returns The differing fields; empty when nothing changed.
  * @category utilities
- * @since 0.0.0
  */
 export const compareCaptures = Effect.fn("InfraGithub.compareCaptures")(function* (
   capture: LiveRuleset,
@@ -177,6 +174,9 @@ const verifyUnchanged = Effect.fn("InfraGithub.verifyRulesetUnchanged")(function
  * The re-read decodes the live ruleset as strictly as the guard does, so a
  * live shape the decoder cannot read refuses the write too.
  *
+ * - `capture` — The strictly decoded capture the plan was built from.
+ * - Result — A layer providing the guarded `GitHub.Ruleset` provider.
+ *
  * **Example** (Register the guarded provider)
  *
  * ```ts
@@ -192,10 +192,7 @@ const verifyUnchanged = Effect.fn("InfraGithub.verifyRulesetUnchanged")(function
  * console.log(Layer.isLayer(guardedRulesetProvider(capture)))
  * ```
  *
- * @param capture - The strictly decoded capture the plan was built from.
- * @returns A layer providing the guarded `GitHub.Ruleset` provider.
  * @category layers
- * @since 0.0.0
  */
 export const guardedRulesetProvider = (capture: LiveRuleset) =>
   ProviderModule.effect(

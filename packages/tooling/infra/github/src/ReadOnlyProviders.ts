@@ -35,7 +35,6 @@ const $I = $InfraGithubId.create("ReadOnlyProviders")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const MutatingOperation = LiteralKit(["precreate", "reconcile", "delete"]).pipe(
   $I.annoteSchema("MutatingOperation", { description: "A provider lifecycle operation that writes to GitHub." })
@@ -43,7 +42,6 @@ export const MutatingOperation = LiteralKit(["precreate", "reconcile", "delete"]
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type MutatingOperation = typeof MutatingOperation.Type
 
@@ -60,7 +58,6 @@ export type MutatingOperation = typeof MutatingOperation.Type
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class PreviewStageIsReadOnly extends S.TaggedError<PreviewStageIsReadOnly, { readonly brand: unique symbol }>(
   $I`PreviewStageIsReadOnly`
@@ -103,6 +100,9 @@ const readOnly = <R extends ResourceLike, E, RIn>(
  * Every writing method is refused, `precreate` included: Apply calls it only
  * inside a dependency cycle, and it writes a placeholder.
  *
+ * - `stage` — The preview stage, named in every refusal.
+ * - Result — A layer providing read-only providers for the declared resource types.
+ *
  * **Example** (Build the preview providers)
  *
  * ```ts
@@ -112,10 +112,7 @@ const readOnly = <R extends ResourceLike, E, RIn>(
  * console.log(Layer.isLayer(readOnlyGitHubProviders("dev_x")))
  * ```
  *
- * @param stage - The preview stage, named in every refusal.
- * @returns A layer providing read-only providers for the declared resource types.
  * @category layers
- * @since 0.0.0
  */
 export const readOnlyGitHubProviders = (stage: string) =>
   Layer.mergeAll(
