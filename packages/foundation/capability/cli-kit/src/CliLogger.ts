@@ -158,7 +158,10 @@ export abstract class CliLogger {
    * **Details**
    *
    * Prefer {@link CliLogger.layer}. Reach for this only when you are building
-   * the logger set yourself and want this one among several.
+   * the logger set yourself and want this one among several. In this example,
+   * `Logger.tracerLogger` sends the message, annotations, fiber ID, log level
+   * and any formatted cause to the active local span. Use `CliLogger.layer`
+   * when the span should receive only the level.
    *
    * **Example** (Compose a CLI logger into a logger set)
    *
@@ -167,7 +170,7 @@ export abstract class CliLogger {
    * import * as Layer from "effect/Layer"
    * import * as Logger from "effect/Logger"
    *
-   * const live = Logger.layer([CliLogger.make({ stderrFrom: "Error" })])
+   * const live = Logger.layer([CliLogger.make({ stderrFrom: "Error" }), Logger.tracerLogger])
    * Layer.isLayer(live) // => true
    * ```
    *
@@ -209,6 +212,10 @@ export abstract class CliLogger {
  * `CurrentRuntimeEnv`, else the one captured at build, or its `neutralize` option), so its plain line and its
  * diagnostics line are neutralized alike.
  *
+ * Neutralization applies to terminal output. The separate tracer below sends
+ * the original message, annotations, fiber ID, level and any formatted cause
+ * to the active local span. Use `CliLogger.layer` for level-only span events.
+ *
  * **Example** (Compose a neutralized CLI logger)
  *
  * ```ts import.meta.vitest name="Compose a neutralized CLI logger"
@@ -216,7 +223,7 @@ export abstract class CliLogger {
  * import * as Layer from "effect/Layer"
  * import * as Logger from "effect/Logger"
  *
- * const live = Logger.layer([makeCliLogger({ stderrFrom: "All" }, () => true)])
+ * const live = Logger.layer([makeCliLogger({ stderrFrom: "All" }, () => true), Logger.tracerLogger])
  * Layer.isLayer(live) // => true
  * ```
  *

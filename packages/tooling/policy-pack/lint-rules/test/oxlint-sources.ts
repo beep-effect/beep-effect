@@ -1504,6 +1504,66 @@ export const OXLINT_SOURCES: {
     ]
   },
 
+  "no-dropped-tracer": {
+    invalid: [
+      {
+        source:
+          'const [Console, Logger] = await Promise.all([import("effect/Console"), import("effect/Logger")]); Logger.layer([Logger.defaultLogger])',
+        count: 1
+      },
+      { source: 'const L = await import("effect/Logger"); L.layer([other.tracerLogger])', count: 1 },
+      { source: 'import * as L from "effect/Logger"; L.layer([]); L.layer(sinks)', count: 2 },
+      { source: 'import { layer as install } from "effect/Logger"; install([tracerLogger])', count: 1 },
+      { source: 'import * as L from "effect/Logger"; (L as typeof L)["layer"]([other.tracerLogger])', count: 1 },
+      {
+        source:
+          'import * as L from "effect/Logger"; L.layer([], {mergeWithExisting:true,...options}); L.layer([], {mergeWithExisting:true,[key]:1})',
+        count: 2
+      },
+      {
+        source:
+          'import * as L from "effect/Logger"; L.layer([shapeOnlyStderrLogger], {mergeWithExisting:false}); L.layer([spanLogger,...sinks])',
+        count: 2
+      },
+      { source: 'import * as L from "effect/Logger"; L.layer([], {mergeWithExisting: flag})', count: 1 }
+    ],
+    valid: [
+      { source: 'const [...others] = await Promise.all([import("effect/Logger")]); others.layer([])', count: 0 },
+      {
+        source:
+          'const [Other, L] = await Promise.all([import("other"), import("effect/Logger")]); Other.layer([]); L.layer([L.tracerLogger]); function f(L){ L.layer([]) }',
+        count: 0
+      },
+      {
+        source:
+          'const L = await import("other"); L.layer([]); const B = local; B.layer([]); const [C] = await load(); C.layer([]); const [D] = await items; D.layer([])',
+        count: 0
+      },
+      {
+        source:
+          "const [A] = await Other.all([]); A.layer([]); const [B] = await Promise.race([]); B.layer([]); const [C] = await Promise.all(xs); C.layer([]); const [D] = await Promise.all([...xs]); D.layer([])",
+        count: 0
+      },
+      {
+        source:
+          'const [L] = await Promise.all([import("effect/Logger")]); L.layer([L.tracerLogger]); get().layer([]); unknown.layer([])',
+        count: 0
+      },
+      {
+        source:
+          'import * as L from "effect/Logger"; L.layer([L.defaultLogger, L.tracerLogger]); L.layer([L["tracerLogger"]] as const)',
+        count: 0
+      },
+      { source: 'import { layer, tracerLogger as trace } from "effect/Logger"; layer([trace])', count: 0 },
+      {
+        source:
+          'import * as L from "effect/Logger"; L.layer(sinks, {...options, ["mergeWithExisting"]:true as const, extra: 1})',
+        count: 0
+      },
+      { source: 'import * as L from "effect/Logger"; function run(L) { L.layer([]) }', count: 0 },
+      { source: 'import * as L from "./other"; L.layer([])', count: 0 }
+    ]
+  },
   "no-cause-squash": {
     invalid: [
       { source: 'export * from "effect/Cause"', count: 1 },
