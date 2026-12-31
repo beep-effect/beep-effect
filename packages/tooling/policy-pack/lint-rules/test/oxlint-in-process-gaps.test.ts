@@ -393,29 +393,44 @@ describe("oxlint rules in process", () => {
     }
   })
 
-  it("checks imported logger layers, cause squashing, record counts and string defects", () => {
-    for (const name of ["no-dropped-tracer", "no-cause-squash", "no-record-key-count", "no-string-defect"] as const) {
+  it("checks metric labels, imported logger layers, cause squashing, record counts and string defects", () => {
+    const fixtures = {
+      "no-dropped-tracer": [
+        {
+          filename: "apps/practice-kg-mcp/src/runtime/Stderr.ts",
+          source:
+            'import * as L from "effect/Logger"; L.layer([shapeOnlyStderrLogger]); L.layer([shapeOnlyStderrLogger, other]); L.layer([other])',
+          count: 2
+        },
+        {
+          filename: "packages/foundation/capability/cli-kit/src/internal/cliLoggerLayer.ts",
+          source:
+            'import * as L from "effect/Logger"; L.layer([spanLogger,...sinks]); L.layer([spanLogger,...other]); L.layer([spanLogger,other]); L.layer([spanLogger,...other.sinks])',
+          count: 3
+        }
+      ],
+      "metric-placement": [
+        {
+          filename: "packages/foundation/capability/observability/src/catalog/MetricLabels.ts",
+          source:
+            'import * as M from "effect/Metric"; M.withAttributes(metric, entries); M.CurrentMetricAttributes; M.counter("x")',
+          count: 2
+        }
+      ],
+      "no-cause-squash": []
+    }
+    for (const name of [
+      "metric-placement",
+      "no-dropped-tracer",
+      "no-cause-squash",
+      "no-record-key-count",
+      "no-string-defect"
+    ] as const) {
       const cases = OXLINT_SOURCES[name]
-      const boundaries =
-        name === "no-dropped-tracer"
-          ? [
-              {
-                filename: "apps/practice-kg-mcp/src/runtime/Stderr.ts",
-                source:
-                  'import * as L from "effect/Logger"; L.layer([shapeOnlyStderrLogger]); L.layer([shapeOnlyStderrLogger, other]); L.layer([other])',
-                count: 2
-              },
-              {
-                filename: "packages/foundation/capability/cli-kit/src/internal/cliLoggerLayer.ts",
-                source:
-                  'import * as L from "effect/Logger"; L.layer([spanLogger,...sinks]); L.layer([spanLogger,...other]); L.layer([spanLogger,other]); L.layer([spanLogger,...other.sinks])',
-                count: 3
-              }
-            ]
-          : []
-      for (const { source, count, filename = "fixture.ts" } of name === "no-dropped-tracer" ||
+      for (const { source, count, filename = "fixture.ts" } of name === "metric-placement" ||
+      name === "no-dropped-tracer" ||
       name === "no-cause-squash"
-        ? [...cases.invalid, ...cases.valid, ...boundaries]
+        ? [...cases.invalid, ...cases.valid, ...fixtures[name]]
         : cases.invalid) {
         const { program: ast, comments } = parseSync("fixture.ts", source)
         const reports: Array<unknown> = []
@@ -455,6 +470,7 @@ describe("oxlint rules in process", () => {
         })
         rule.Program?.(ast as never)
         new Visitor({
+          ImportExpression: (node) => rule.ImportExpression?.(node as never),
           ExportAllDeclaration: (node) => rule.ExportAllDeclaration?.(node as never),
           FunctionDeclaration: (parent) => {
             parameters.push(A.flatMap(parent.params, (param) => (param.type === "Identifier" ? [param.name] : [])))
@@ -476,7 +492,8 @@ describe("oxlint rules in process", () => {
           AssignmentPattern: (parent) => {
             if (parent.left.type === "ObjectPattern") rule.ObjectPattern?.({ ...parent.left, parent } as never)
           },
-          MemberExpression: (node) => rule.MemberExpression?.({ ...node, parent: statement } as never),
+          MemberExpression: (node) =>
+            rule.MemberExpression?.((name === "metric-placement" ? node : { ...node, parent: statement }) as never),
           CallExpression: (node) => rule.CallExpression?.(node as never)
         }).visit(ast)
         expect(reports, source).toHaveLength(count)

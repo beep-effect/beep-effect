@@ -634,6 +634,25 @@ describe("root oxlint config", () => {
       })
     )
 
+    it.effect("keeps metric declarations in production catalogs", () =>
+      Effect.gen(function* () {
+        const planted = 'import * as M from "effect/Metric"\nexport const rows = M.counter("rows")'
+        const rows = yield* lintWithRootConfig([
+          ["apps/x/src/Rows.service.ts", planted],
+          ["packages/x/src/Rows.metrics.ts", planted],
+          ["packages/x/src/Rows.metrics.tsx", planted],
+          ["packages/x/test/Rows.ts", planted],
+          ["packages/x/src/Rows.generated.ts", planted],
+          ["packages/x/src/_generated/Rows.ts", planted],
+          ["packages/x/generated/Rows.ts", planted]
+        ])
+        expect(rows).toEqual([
+          "apps/x/src/Rows.service.ts:2 beep(metric-placement) error",
+          "packages/x/src/Rows.metrics.tsx:2 beep(metric-placement) error"
+        ])
+      })
+    )
+
     it.effect("checks cause coercion in application and package production sources", () =>
       Effect.gen(function* () {
         const planted = "export const render = (cause: unknown) => String(cause)"

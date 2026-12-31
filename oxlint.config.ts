@@ -279,7 +279,11 @@ const config: OxlintConfig = {
     {
       files: ["**/{apps,packages}/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}"],
       excludeFiles: ["**/{test,tests,__tests__}/**", "**/*.{test,spec}.*"],
-      rules: { "beep/no-unchecked-construction": "error", "beep/no-cause-coercion": "error" }
+      rules: {
+        "beep/metric-placement": "error",
+        "beep/no-unchecked-construction": "error",
+        "beep/no-cause-coercion": "error"
+      }
     },
     {
       files: [
@@ -374,9 +378,14 @@ const config: OxlintConfig = {
       rules: { "typescript/no-explicit-any": "off" }
     },
     {
+      files: ["**/*.generated.*", "**/_generated/**"],
+      rules: { "beep/metric-placement": "off" }
+    },
+    {
       files: ["**/.claude/**", "**/generated/**", "**/*.gen.*"],
       rules: {
         "beep/no-comments": "off",
+        "beep/metric-placement": "off",
         "beep/no-cause-coercion": "off",
         "beep/no-js-extension-imports": "off",
         "beep/no-opaque-instance-fields": "off",

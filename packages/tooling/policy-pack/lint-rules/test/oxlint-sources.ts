@@ -1564,6 +1564,93 @@ export const OXLINT_SOURCES: {
       { source: 'import * as L from "./other"; L.layer([])', count: 0 }
     ]
   },
+
+  "metric-placement": {
+    invalid: [
+      { source: 'require("effect/Metric").counter("rows")', count: 1 },
+      { source: 'require("effect/Metric").withAttributes(metric, labels)', count: 1 },
+      { source: 'const M = await import("effect/Metric"); M.counter("x")', count: 1 },
+      {
+        source:
+          'import * as M from "effect/Metric"; M.withAttributes(rows, labels); M.withAttributes(labels); M.CurrentMetricAttributes; M.CurrentMetricAttributesKey',
+        count: 4
+      },
+      { source: 'import {withAttributes as label} from "effect/Metric"; label(rows, labels)', count: 1 },
+      {
+        source:
+          'import * as M from "effect/Metric"; M.counter("x", {attributes: labels}); M.gauge("x", {["attributes"]: labels}); M.timer("x")',
+        filename: "Rows.metrics.ts",
+        count: 3
+      },
+      {
+        source:
+          'import * as M from "effect/Metric"; M.counter("x", opts); M.counter("x", {...opts}); M.counter(...args); M.counter("x", {[key]: labels}); M.counter("x", {__proto__: opts})',
+        filename: "Rows.metrics.ts",
+        count: 5
+      },
+      {
+        source:
+          'import * as M from "effect/Metric"; const make = M.counter; const {gauge} = M; M.withAttributes(labels)',
+        filename: "Rows.metrics.ts",
+        count: 3
+      },
+      {
+        source:
+          'import * as M from "effect/Metric"; M.counter("a"); M["gauge"]; M.histogram; M.timer; M.frequency; M.summary; M.summaryWithTimestamp',
+        count: 7
+      },
+      { source: 'import { timer as make } from "effect/Metric"; make("x")', count: 1 },
+      {
+        source: 'import * as M from "effect/Metric"; const {counter: count} = M; export * from "effect/Metric"',
+        count: 2
+      },
+      { source: 'export {counter as create} from "effect/Metric"', count: 1 },
+      {
+        source: 'import { MetricInstrument } from "../catalog/Catalog.models.ts"; MetricInstrument.make({})',
+        count: 1
+      },
+      { source: 'import { MetricInstrument } from "./catalog/index.ts"; MetricInstrument.make({})', count: 1 },
+      { source: 'import { MetricInstrument } from "../catalog/index.ts"; MetricInstrument.make({})', count: 1 },
+      {
+        source: 'import { Instrument } from "@beep/observability/catalog"; Instrument.cases.MetricInstrument.make({})',
+        count: 1
+      },
+      { source: 'import * as C from "../catalog/index.ts"; C.Instrument.cases["MetricInstrument"].make({})', count: 1 },
+      { source: 'import { MetricInstrument as I } from "@beep/observability/catalog"; I.make(options)', count: 1 },
+      { source: 'import * as C from "@beep/observability/catalog"; C.MetricInstrument.make(options)', count: 1 },
+      {
+        source: 'import { MetricInstrument } from "./catalog/Catalog.models.ts"; MetricInstrument.make(options)',
+        count: 1
+      }
+    ],
+    valid: [
+      { source: 'require("other"); require(path); loader("effect/Metric")', count: 0 },
+      { source: 'const M = await import("other"); await import(path)', count: 0 },
+      {
+        source:
+          'import * as M from "effect/Metric"; M.counter("x"); M.histogram("x", {boundaries: [1,2]} as const); M.update(rows,1); run()',
+        filename: "Rows.metrics.ts",
+        count: 0
+      },
+      {
+        source:
+          'import * as M from "effect/Metric"; M.update(rows,1); M.enableRuntimeMetricsLayer; function run(M) { M.counter("x") }',
+        count: 0
+      },
+      {
+        source: 'import { Instrument } from "@beep/observability/catalog"; Instrument.cases.SpanInstrument.make({})',
+        count: 0
+      },
+      { source: 'import { Instrument } from "other"; Instrument.cases.MetricInstrument.make({})', count: 0 },
+      {
+        source:
+          'import { Instrument } from "@beep/observability/catalog"; function run(Instrument) { Instrument.cases.MetricInstrument.make({}) }',
+        count: 0
+      },
+      { source: 'import { MetricInstrument } from "other"; MetricInstrument.make(options); make(options)', count: 0 },
+      { source: 'import type { counter } from "effect/Metric"; export type * from "effect/Metric"', count: 0 }
+    ]
+  },
   "no-cause-squash": {
     invalid: [
       { source: 'export * from "effect/Cause"', count: 1 },

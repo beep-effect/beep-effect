@@ -565,3 +565,78 @@ export const importedCallTarget =
     const receiver = memberReceiver(node, access)
     return receiver?.type === "Identifier" && imported(getScope(receiver), receiver.name, source, O.none())
   }
+
+const patternValue = (parent: ESTree.Node) => {
+  if (parent.type === "VariableDeclarator") return parent.init
+  return parent.type === "AssignmentExpression" || parent.type === "AssignmentPattern" ? parent.right : null
+}
+
+/**
+ * Visit direct imports, re-exports, namespace reads and destructuring of restricted module members.
+ *
+ * **Example** (Build a rule visitor)
+ *
+ * ```ts
+ * import { defineRule } from "@oxlint/plugins"
+ * import { restrictedModuleMembers } from "../../src/rules/utils"
+ *
+ * const rule = defineRule({
+ *   create(context) {
+ *     return restrictedModuleMembers(
+ *       (node) => context.sourceCode.getScope(node))(
+ *       "effect/Cause",
+ *       (name) => name === "squash",
+ *       (node) => context.report({ node, message: "Preserve the cause." })
+ *     )
+ *   }
+ * })
+ * ```
+ *
+ * @category utilities
+ */
+export const restrictedModuleMembers =
+  (getScope: (node: ESTree.Node) => Scope) =>
+  (source: string, restricted: (member: string) => boolean, report: (node: ESTree.Node) => void) => {
+    const namespace = importedCallTarget(getScope)(source)
+    return {
+      ImportDeclaration(node: ESTree.ImportDeclaration) {
+        if (node.source.value !== source || node.importKind === "type") return
+        for (const specifier of node.specifiers) {
+          if (
+            specifier.type === "ImportSpecifier" &&
+            specifier.importKind !== "type" &&
+            O.exists(getPropertyName(specifier.imported), restricted)
+          )
+            report(specifier)
+        }
+      },
+      ExportAllDeclaration(node: ESTree.ExportAllDeclaration) {
+        if (node.source.value === source && node.exportKind !== "type") report(node)
+      },
+      ExportNamedDeclaration(node: ESTree.ExportNamedDeclaration) {
+        if (node.source?.value !== source || node.exportKind === "type") return
+        for (const specifier of node.specifiers) {
+          if (specifier.exportKind !== "type" && O.exists(getPropertyName(specifier.local), restricted))
+            report(specifier)
+        }
+      },
+      MemberExpression(node: ESTree.MemberExpression) {
+        if (
+          O.exists(getPropertyName(staticProperty(node)), restricted) &&
+          O.exists(unwrapExpression(node.object), namespace)
+        )
+          report(node)
+      },
+      ObjectPattern(node: ESTree.ObjectPattern) {
+        if (!O.exists(unwrapExpression(patternValue(node.parent)), namespace)) return
+        for (const property of node.properties) {
+          if (
+            property.type === "Property" &&
+            (!property.computed || property.key.type === "Literal") &&
+            O.exists(getPropertyName(property.key), restricted)
+          )
+            report(property)
+        }
+      }
+    }
+  }
