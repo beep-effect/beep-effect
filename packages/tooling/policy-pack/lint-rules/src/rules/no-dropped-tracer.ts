@@ -28,13 +28,7 @@ const loggerImport = (node: MaybeNode) => {
   return value?.type === "ImportExpression" && value.source.type === "Literal" && value.source.value === "effect/Logger"
 }
 
-const lazyLogger = (node: ESTree.Node, name: string) => {
-  if (node.type !== "VariableDeclarator") return false
-  const init = peel(node.init)
-  if (init?.type !== "AwaitExpression") return false
-  const value = peel(init.argument)
-  if (node.id.type === "Identifier") return loggerImport(value)
-  if (node.id.type !== "ArrayPattern" || value?.type !== "CallExpression") return false
+const promiseImports = (value: ESTree.CallExpression) => {
   const callee = O.getOrUndefined(unwrapMemberExpression(value.callee))
   const imports = peel(value.arguments[0])
   if (
@@ -43,13 +37,29 @@ const lazyLogger = (node: ESTree.Node, name: string) => {
     !O.contains(getPropertyName(callee.property), "all") ||
     imports?.type !== "ArrayExpression"
   )
-    return false
-  for (const [index, binding] of node.id.elements.entries()) {
+    return undefined
+  return imports
+}
+
+const loggerAt = (bindings: ESTree.ArrayPattern, imports: ESTree.ArrayExpression, name: string) => {
+  for (const [index, binding] of bindings.elements.entries()) {
     const item = imports.elements[index]
     if (item?.type === "SpreadElement") return false
     if (binding?.type === "Identifier" && binding.name === name) return loggerImport(item)
   }
   return false
+}
+
+const lazyLogger = (node: ESTree.Node, name: string) => {
+  if (node.type !== "VariableDeclarator") return false
+  const init = peel(node.init)
+  if (init?.type !== "AwaitExpression") return false
+  const value = peel(init.argument)
+  if (node.id.type === "Identifier") return loggerImport(value)
+  if (node.id.type !== "ArrayPattern" || value?.type !== "CallExpression") return false
+  const imports = promiseImports(value)
+  if (imports === undefined) return false
+  return loggerAt(node.id, imports, name)
 }
 
 const boundLogger = (scope: Scope | null, name: string): boolean => {
