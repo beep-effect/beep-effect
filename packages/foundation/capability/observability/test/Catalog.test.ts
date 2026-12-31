@@ -37,11 +37,13 @@ import {
   ObservabilityInstruments,
   PackageName,
   ProtocolSpanName,
+  SchemaFailureTagKey,
   Server,
   Serverless,
   SpanInstrument,
   SpanName,
   StrictDesktop,
+  TelemetryRefused,
   TelemetryTier,
   UcumUnit,
   VcsRevision,
@@ -442,10 +444,27 @@ describe("allowedAttributes", () => {
     instruments: []
   })
 
+  it("limits metric labels to bounded and static keys even at the most permissive tier", () => {
+    const outcome = AttributeKeyName.make("beep.outcome")
+    const labels = InstrumentCatalog.make({
+      attributes: [...catalog.attributes, attribute(outcome, { cardinality: "static", minTier: "standard" })],
+      instruments: []
+    })
+    deepStrictEqual(allowedAttributes("metric", "dev-verbose")(labels), HashSet.make(source, outcome))
+    deepStrictEqual(allowedAttributes(labels, "metric", "shape-only"), HashSet.make(source))
+  })
+
+  it("keeps unbounded keys available to spans, events and logs at their declared tier", () => {
+    for (const signal of ["span", "event", "log"] as const) {
+      assertTrue(HashSet.has(allowedAttributes(catalog, signal, "standard"), matterId))
+      assertFalse(HashSet.has(allowedAttributes(catalog, signal, "shape-only"), matterId))
+    }
+  })
+
   it("returns the closed key set for a signal at a tier", () => {
     deepStrictEqual(A.fromIterable(allowedAttributes(catalog, "span", "shape-only")), [source])
     strictEqual(HashSet.size(allowedAttributes(catalog, "span", "dev-verbose")), 3)
-    assertTrue(HashSet.has(allowedAttributes(catalog, "metric", "standard"), matterId))
+    assertFalse(HashSet.has(allowedAttributes(catalog, "metric", "standard"), matterId))
     assertFalse(HashSet.has(allowedAttributes("metric", "dev-verbose")(catalog), spanOnly))
   })
 })
@@ -525,6 +544,18 @@ describe("emitter context tiers", () => {
 })
 
 describe("kernel declarations", () => {
+  it("registers the public refusal counter exactly once with its bounded label", () => {
+    const counters = A.filter(ObservabilityInstruments.instruments, (entry) => entry.name === TelemetryRefused.name)
+    strictEqual(counters.length, 1)
+    deepStrictEqual(counters[0], TelemetryRefused)
+    strictEqual(TelemetryRefused.name, "beep.telemetry.refused")
+    strictEqual(TelemetryRefused.owner, "@beep/observability")
+    strictEqual(TelemetryRefused.kind, "counter")
+    strictEqual(TelemetryRefused.unit, "{attribute}")
+    strictEqual(TelemetryRefused.minTier, "shape-only")
+    deepStrictEqual(TelemetryRefused.attributes, [SchemaFailureTagKey])
+  })
+
   it("declares the generic keys as shape-only, metric-safe keys", () => {
     deepStrictEqual(
       A.map(ObservabilityInstruments.attributes, ({ key, cardinality, minTier }) => ({ key, cardinality, minTier })),
