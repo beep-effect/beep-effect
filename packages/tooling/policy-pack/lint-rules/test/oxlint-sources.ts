@@ -80,6 +80,18 @@ const namedQuery = lines(
 export const OXLINT_SOURCES: {
   readonly [K in Exclude<OxlintRule, import("@beep/lint-rules/oxlint-docs").DocsRuleId>]: OxlintRuleSources
 } = {
+  "no-cause-coercion": {
+    invalid: [
+      { source: "String(cause); String(error.cause)", count: 2 },
+      { source: 'String((error?.["cause"] as unknown)!); (String)(cause, extra)', count: 2 },
+      { source: '`failed: ${cause} ${err.cause} ${err?.["cause"]}`', count: 3 }
+    ],
+    valid: [
+      { source: "String(); String(err.message); String(err[cause]); String(Cause.pretty(cause))", count: 0 },
+      { source: "function run(String) { return String(cause) }", count: 0 },
+      { source: "tag`raw ${cause}`; `${Cause.pretty(cause)} ${cause.message}`", count: 0 }
+    ]
+  },
   "direction-classes": {
     invalid: [
       {

@@ -595,6 +595,23 @@ describe("root oxlint config", () => {
       })
     )
 
+    it.effect("checks cause coercion in application and package production sources", () =>
+      Effect.gen(function* () {
+        const planted = "export const render = (cause: unknown) => String(cause)"
+        const rows = yield* lintWithRootConfig([
+          ["apps/x/src/render.ts", planted],
+          ["packages/x/src/render.ts", planted],
+          ["packages/x/test/render.ts", planted],
+          ["apps/x/src/render.spec.ts", planted],
+          ["packages/x/generated/render.ts", planted]
+        ])
+        expect(rows).toEqual([
+          "apps/x/src/render.ts:1 beep(no-cause-coercion) error",
+          "packages/x/src/render.ts:1 beep(no-cause-coercion) error"
+        ])
+      })
+    )
+
     it.effect("rejects string defects in source, tests and JSDoc at the call site", () =>
       Effect.gen(function* () {
         const planted = 'import * as Effect from "effect/Effect"\nexport const fail = Effect.die("lost")'

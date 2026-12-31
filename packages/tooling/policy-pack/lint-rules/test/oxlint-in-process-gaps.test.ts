@@ -353,6 +353,43 @@ describe("oxlint rules in process", () => {
     expect(reports).toHaveLength(1)
   })
 
+  it("distinguishes coercion from explicit rendering and tagged template arguments", () => {
+    const cases = OXLINT_SOURCES["no-cause-coercion"]
+    for (const { source, count } of [...cases.invalid, ...cases.valid]) {
+      const { program } = parseSync("fixture.ts", source)
+      const reports: Array<unknown> = []
+      const tagged: Array<unknown> = []
+      const rule = createRule("no-cause-coercion", "fixture.ts", reports, singleQuoted, importingModule, {
+        isGlobalReference: () =>
+          !A.some(
+            program.body,
+            (node) =>
+              node.type === "FunctionDeclaration" &&
+              A.some(node.params, (param) => param.type === "Identifier" && param.name === "String")
+          )
+      })
+      new Visitor({
+        CallExpression: (node) => rule.CallExpression?.(node as never),
+        TaggedTemplateExpression: (node) => {
+          tagged.push(node.quasi)
+        },
+        TemplateLiteral: (node) => {
+          const parent = A.contains(tagged, node)
+            ? {
+                type: "TaggedTemplateExpression",
+                get quasi(): unknown {
+                  return template
+                }
+              }
+            : statement
+          const template = { ...node, parent }
+          rule.TemplateLiteral?.(template as never)
+        }
+      }).visit(program)
+      expect(reports, source).toHaveLength(count)
+    }
+  })
+
   it("reports imported record counts and string defects in source and examples", () => {
     for (const name of ["no-record-key-count", "no-string-defect"] as const) {
       for (const { source, count } of OXLINT_SOURCES[name].invalid) {

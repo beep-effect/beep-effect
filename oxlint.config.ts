@@ -277,7 +277,7 @@ const config: OxlintConfig = {
     {
       files: ["**/{apps,packages}/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}"],
       excludeFiles: ["**/{test,tests,__tests__}/**", "**/*.{test,spec}.*"],
-      rules: { "beep/no-unchecked-construction": "error" }
+      rules: { "beep/no-unchecked-construction": "error", "beep/no-cause-coercion": "error" }
     },
     {
       files: [
@@ -371,6 +371,7 @@ const config: OxlintConfig = {
       files: ["**/.claude/**", "**/generated/**", "**/*.gen.*"],
       rules: {
         "beep/no-comments": "off",
+        "beep/no-cause-coercion": "off",
         "beep/no-js-extension-imports": "off",
         "beep/no-opaque-instance-fields": "off",
         "beep/no-manual-effect-runtime-in-tests": "off",
