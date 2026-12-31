@@ -36,22 +36,14 @@ import type { AudienceKind, StreamEnv } from "@beep/runtime-env"
 import { Audience, TerminalEnv } from "@beep/runtime-env"
 import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem"
 
+import { fixtureTerminal } from "./helpers/cliFixture.ts"
+
 const platformServices = Layer.mergeAll(
   Layer.mock(ChildProcessSpawner.ChildProcessSpawner, {}),
   MemoryFileSystem.layer,
   Path.layer,
   Stdio.layerTest({ stdinIsTerminal: Effect.succeed(false), stdoutIsTerminal: Effect.succeed(false) }),
-  Layer.succeed(
-    Terminal.Terminal,
-    Terminal.make({
-      columns: Effect.succeed(80),
-      rows: Effect.succeed(24),
-      size: Effect.die("unused"),
-      readInput: Effect.die("unused"),
-      readLine: Effect.die("unused"),
-      display: () => Effect.void
-    })
-  )
+  Layer.succeed(Terminal.Terminal, fixtureTerminal())
 )
 
 const ESC = String.fromCharCode(0x1b)
@@ -551,17 +543,7 @@ it.layer(platformServices, { timeout: "30 seconds" })((it) => {
     const platform = (stdout: boolean) =>
       Layer.mergeAll(
         Stdio.layerTest({ stdinIsTerminal: Effect.succeed(stdout), stdoutIsTerminal: Effect.succeed(stdout) }),
-        Layer.succeed(
-          Terminal.Terminal,
-          Terminal.make({
-            columns: Effect.succeed(100),
-            rows: Effect.succeed(24),
-            size: Effect.die("unused"),
-            readInput: Effect.die("unused"),
-            readLine: Effect.die("unused"),
-            display: () => Effect.void
-          })
-        )
+        Layer.succeed(Terminal.Terminal, fixtureTerminal({ columns: Effect.succeed(100) }))
       )
 
     const capturing = () => {

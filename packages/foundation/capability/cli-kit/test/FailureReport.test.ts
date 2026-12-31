@@ -22,6 +22,7 @@ import { AudienceShape } from "@beep/runtime-env/Audience"
 import { StreamEnv, TerminalSnapshot } from "@beep/runtime-env/TerminalEnv"
 
 import { deliberatelyInvalid } from "./deliberatelyInvalid.ts"
+import { fixtureTerminal } from "./helpers/cliFixture.ts"
 import { commandLines } from "./helpers/runnerCommands.ts"
 
 const Json = S.fromJsonString(S.Unknown)
@@ -36,17 +37,7 @@ const ESC = String.fromCharCode(0x1b)
 
 const platform = Layer.mergeAll(
   Stdio.layerTest({ stdinIsTerminal: Effect.succeed(true), stdoutIsTerminal: Effect.succeed(true) }),
-  Layer.succeed(
-    Terminal.Terminal,
-    Terminal.make({
-      columns: Effect.succeed(100),
-      rows: Effect.succeed(24),
-      size: Effect.die("unused"),
-      readInput: Effect.die("unused"),
-      readLine: Effect.die("unused"),
-      display: () => Effect.void
-    })
-  )
+  Layer.succeed(Terminal.Terminal, fixtureTerminal({ columns: Effect.succeed(100) }))
 )
 
 const capturing = () => {

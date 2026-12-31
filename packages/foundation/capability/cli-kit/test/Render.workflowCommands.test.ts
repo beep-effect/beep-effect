@@ -21,6 +21,7 @@ import type { AudienceKind } from "@beep/runtime-env"
 import { Audience, CurrentRuntimeEnv, RuntimeEnv, TerminalEnv } from "@beep/runtime-env"
 import { AudienceShape } from "@beep/runtime-env/Audience"
 
+import { fixtureTerminal } from "./helpers/cliFixture.ts"
 import { commandLines } from "./helpers/runnerCommands.ts"
 
 const Json = S.fromJsonString(S.Unknown)
@@ -262,17 +263,7 @@ it.layer(layers("agent", "absent"), { timeout: "30 seconds" })((it) => {
 describe("the default failure report", () => {
   const platform = Layer.mergeAll(
     Stdio.layerTest({ stdinIsTerminal: Effect.succeed(true), stdoutIsTerminal: Effect.succeed(true) }),
-    Layer.succeed(
-      Terminal.Terminal,
-      Terminal.make({
-        columns: Effect.succeed(100),
-        rows: Effect.succeed(24),
-        size: Effect.die("unused"),
-        readInput: Effect.die("unused"),
-        readLine: Effect.die("unused"),
-        display: () => Effect.void
-      })
-    )
+    Layer.succeed(Terminal.Terminal, fixtureTerminal({ columns: Effect.succeed(100) }))
   )
 
   const report = Effect.fn("report")(function* (env: Record<string, string>, message: string, withEnv?: boolean) {

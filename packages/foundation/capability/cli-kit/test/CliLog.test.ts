@@ -28,6 +28,7 @@ import { Audience, CurrentRuntimeEnv, RuntimeEnv, TerminalEnv } from "@beep/runt
 import { AudienceShape } from "@beep/runtime-env/Audience"
 import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem"
 
+import { fixtureTerminal } from "./helpers/cliFixture.ts"
 import { LINE_BREAK, isCommand } from "./helpers/runnerCommands.ts"
 
 const decodeLogRecord = S.decodeResult(
@@ -39,17 +40,7 @@ const platformServices = Layer.mergeAll(
   MemoryFileSystem.layer,
   Path.layer,
   Stdio.layerTest({ stdinIsTerminal: Effect.succeed(false), stdoutIsTerminal: Effect.succeed(false) }),
-  Layer.succeed(
-    Terminal.Terminal,
-    Terminal.make({
-      columns: Effect.succeed(80),
-      rows: Effect.succeed(24),
-      size: Effect.die("unused"),
-      readInput: Effect.die("unused"),
-      readLine: Effect.die("unused"),
-      display: () => Effect.void
-    })
-  )
+  Layer.succeed(Terminal.Terminal, fixtureTerminal())
 )
 
 class TestError extends S.TaggedError<TestError, { readonly brand: unique symbol }>()("TestError", {
