@@ -63,7 +63,6 @@ const $I = $PracticeServiceId.create("docket/Cycle")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DocketCycleReport extends S.Opaque<DocketCycleReport, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -82,7 +81,6 @@ export class DocketCycleReport extends S.Opaque<DocketCycleReport, { readonly br
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class DocketCycleDefect extends S.TaggedError<DocketCycleDefect, { readonly brand: unique symbol }>(
   $I`DocketCycleDefect`
@@ -115,7 +113,6 @@ const withoutModelPrefix = Str.replace(/^model:\s*/u, "")
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const docketLoopLabel = (error: unknown): string =>
   Match.value(error).pipe(
@@ -139,7 +136,6 @@ export const docketLoopLabel = (error: unknown): string =>
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const startOf = Effect.fn("DocketIntakeApp.startOf")(function* ({
   config,
@@ -171,7 +167,6 @@ export const startOf = Effect.fn("DocketIntakeApp.startOf")(function* ({
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const seedCursor = Effect.fn("DocketIntakeApp.seedCursor")(function* (startAt: string) {
   const store = yield* DocketIntakeStore
@@ -264,7 +259,6 @@ const writeOwedDigests: (
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const pollCycle = Effect.fn("DocketIntakeApp.pollCycle")(function* (
   config: DocketIntakeAppConfig,
@@ -326,7 +320,6 @@ const isRejectedModel = (error: DocketCycleDefect | DocketIntakeError | DocketMo
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const pollOnSchedule = Effect.fn("DocketIntakeApp.pollOnSchedule")(function* <Out, R>(options: {
   readonly config: DocketIntakeAppConfig

@@ -45,7 +45,6 @@ const $I = $PracticeServiceId.create("docket/Smoke")
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class DocketIntakeSmokeFailed extends S.TaggedError<DocketIntakeSmokeFailed, { readonly brand: unique symbol }>(
   $I`DocketIntakeSmokeFailed`
@@ -153,7 +152,6 @@ const writeSteps = Effect.fnUntraced(function* (m365: M365Shape, config: DocketI
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const smoke = Effect.fn("DocketIntakeApp.smoke")(function* (config: DocketIntakeAppConfig, write: boolean) {
   const m365 = yield* M365

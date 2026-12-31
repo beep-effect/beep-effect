@@ -1783,6 +1783,7 @@ describe("ciLaneStepsForTesting", () => {
       "lint:decisions",
       "lint:coverage-owners",
       "lint:vendor-alchemy",
+      "check:alchemy-domain",
       "ci:repo-sanity:shadcn",
       "ci:repo-sanity:skills-lock"
     ])
@@ -1817,6 +1818,11 @@ describe("ciLaneStepsForTesting", () => {
     ).toMatchObject({
       command: "bun",
       args: ["run", "beep", "vendor", "alchemy", "check"],
+      cwd: REPO_ROOT
+    })
+    expect(O.getOrThrow(A.findFirst(steps, (step) => step.label === "check:alchemy-domain"))).toMatchObject({
+      command: "bun",
+      args: ["run", "tsrs", "-p", "vendor/alchemy/tsconfig.consumer.json"],
       cwd: REPO_ROOT
     })
 

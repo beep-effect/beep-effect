@@ -42,7 +42,6 @@ const GuardedKind = LiteralKit(["project", "envVar", "domain", "dns", "bucket"])
  * Kind of resource a deploy may never replace or delete: `project`, `envVar`, `domain`, `dns` or `bucket`.
  *
  * @category models
- * @since 0.0.0
  */
 export type GuardedKind = typeof GuardedKind.Type
 
@@ -67,7 +66,6 @@ class PlanEntry extends S.Opaque<PlanEntry, { readonly brand: unique symbol }>()
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class PlanRefused extends S.TaggedError<PlanRefused, { readonly brand: unique symbol }>($I`PlanRefused`)(
   "PlanRefused",
@@ -92,7 +90,6 @@ export class PlanRefused extends S.TaggedError<PlanRefused, { readonly brand: un
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class PlanUnreadable extends S.TaggedError<PlanUnreadable, { readonly brand: unique symbol }>(
   $I`PlanUnreadable`
@@ -153,7 +150,6 @@ const creatableOnLiveStage: HashMap.HashMap<string, HashSet.HashSet<string>> = H
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class PlanCreateRefused extends S.TaggedError<PlanCreateRefused, { readonly brand: unique symbol }>(
   $I`PlanCreateRefused`
@@ -217,6 +213,11 @@ const toEntry = (line: string): O.Option<PlanEntry> =>
  *
  * Only complete supported summary shapes yield action counts. An explicit empty summary yields no counts; truncated or reshaped summaries such as Plan: 1 to must fail closed.
  *
+ * **Details**
+ *
+ * - `log` — The text `alchemy plan` printed.
+ * - Result — One entry per resource line, in log order.
+ *
  * **Example** (Parse a plan)
  *
  * ```ts
@@ -226,10 +227,7 @@ const toEntry = (line: string): O.Option<PlanEntry> =>
  * console.log(entries) // [{ fqn: "Project", action: "update" }]
  * ```
  *
- * @param log - The text `alchemy plan` printed.
- * @returns One entry per resource line, in log order.
  * @category constructors
- * @since 0.0.0
  */
 export const parsePlanLog: (log: string) => ReadonlyArray<PlanEntry> = flow(
   Str.split("\n"),
@@ -257,6 +255,11 @@ const disallowedCreates = (stage: string, entries: ReadonlyArray<PlanEntry>): Re
 /**
  * The guarded kind of a resource, from the last segment of its FQN.
  *
+ * **Details**
+ *
+ * - `fqn` — The resource FQN as the plan prints it.
+ * - Result — The kind, or `None` for a resource outside the guarded set.
+ *
  * **Example** (Classify a DNS record)
  *
  * ```ts
@@ -265,10 +268,7 @@ const disallowedCreates = (stage: string, entries: ReadonlyArray<PlanEntry>): Re
  * console.log(guardedKindOf("Dns-www-oip-law")) // { _tag: "Some", value: "dns" }
  * ```
  *
- * @param fqn - The resource FQN as the plan prints it.
- * @returns The kind, or `None` for a resource outside the guarded set.
  * @category constructors
- * @since 0.0.0
  */
 export const guardedKindOf = (fqn: string): O.Option<GuardedKind> => {
   const id = pipe(
@@ -305,6 +305,9 @@ const countActions = (counts: ReadonlyArray<readonly [string, number]>): HashMap
  * is the workflow's independent second gate. Failures name resource FQNs and
  * counts only, never line text.
  *
+ * - `log` — The text `alchemy plan` printed.
+ * - Result — The plan's entries when it passes.
+ *
  * **Example** (A passing plan)
  *
  * ```ts
@@ -315,10 +318,7 @@ const countActions = (counts: ReadonlyArray<readonly [string, number]>): HashMap
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
- * @param log - The text `alchemy plan` printed.
- * @returns The plan's entries when it passes.
  * @category constructors
- * @since 0.0.0
  */
 export const checkPlan = Effect.fn("OipWeb.checkPlan")(function* (log: string) {
   const lines = A.map(Str.split("\n")(log), cleanLine)

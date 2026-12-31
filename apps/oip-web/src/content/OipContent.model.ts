@@ -73,7 +73,6 @@ const ReviewStatusBase = LiteralKit(["approved", "needs_review"])
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const ReviewStatus = ReviewStatusBase.pipe(
   $I.annoteSchema("ReviewStatus", {
@@ -93,7 +92,6 @@ export const ReviewStatus = ReviewStatusBase.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 
 export type ReviewStatus = typeof ReviewStatus.Type
@@ -113,7 +111,6 @@ export type ReviewStatus = typeof ReviewStatus.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ReviewGate extends S.Opaque<ReviewGate, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -141,7 +138,6 @@ export class ReviewGate extends S.Opaque<ReviewGate, { readonly brand: unique sy
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ExternalLink extends S.Opaque<ExternalLink, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -165,7 +161,6 @@ export class ExternalLink extends S.Opaque<ExternalLink, { readonly brand: uniqu
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const SocialPlatform = LiteralKit([
   "instagram",
@@ -194,7 +189,6 @@ export const SocialPlatform = LiteralKit([
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type SocialPlatform = typeof SocialPlatform.Type
 
@@ -214,7 +208,6 @@ export type SocialPlatform = typeof SocialPlatform.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class SocialLink extends S.Opaque<SocialLink, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -249,7 +242,6 @@ export class SocialLink extends S.Opaque<SocialLink, { readonly brand: unique sy
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class SiteAsset extends S.Opaque<SiteAsset, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -284,7 +276,6 @@ export class SiteAsset extends S.Opaque<SiteAsset, { readonly brand: unique symb
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class SiteMetadataContent extends S.Opaque<SiteMetadataContent, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -312,7 +303,6 @@ export class SiteMetadataContent extends S.Opaque<SiteMetadataContent, { readonl
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class NavItem extends S.Opaque<NavItem, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -342,7 +332,6 @@ export class NavItem extends S.Opaque<NavItem, { readonly brand: unique symbol }
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class HeroClip extends S.Opaque<HeroClip, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -376,7 +365,6 @@ export class HeroClip extends S.Opaque<HeroClip, { readonly brand: unique symbol
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class HeroContent extends S.Opaque<HeroContent, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -410,7 +398,6 @@ export class HeroContent extends S.Opaque<HeroContent, { readonly brand: unique 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class AboutPanel extends S.Opaque<AboutPanel, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -441,7 +428,6 @@ export class AboutPanel extends S.Opaque<AboutPanel, { readonly brand: unique sy
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PracticeArea extends S.Opaque<PracticeArea, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -476,7 +462,6 @@ export class PracticeArea extends S.Opaque<PracticeArea, { readonly brand: uniqu
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class MatterItem extends S.Opaque<MatterItem, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -514,7 +499,6 @@ export class MatterItem extends S.Opaque<MatterItem, { readonly brand: unique sy
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ClientLogo extends S.Opaque<ClientLogo, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -549,7 +533,6 @@ export class ClientLogo extends S.Opaque<ClientLogo, { readonly brand: unique sy
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PressItem extends S.Opaque<PressItem, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -586,7 +569,6 @@ export class PressItem extends S.Opaque<PressItem, { readonly brand: unique symb
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ContactContent extends S.Opaque<ContactContent, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -618,7 +600,6 @@ export class ContactContent extends S.Opaque<ContactContent, { readonly brand: u
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class OipSiteContent extends S.Opaque<OipSiteContent, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -659,7 +640,6 @@ export class OipSiteContent extends S.Opaque<OipSiteContent, { readonly brand: u
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const decodeOipSiteContentResult: {
   (options?: AST.ParseOptions): (input: unknown) => Result.Result<OipSiteContent, S.SchemaError>
@@ -680,7 +660,6 @@ export const decodeOipSiteContentResult: {
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const decodeOipSiteContent: {
   (options?: AST.ParseOptions): (input: unknown) => Effect.Effect<OipSiteContent, S.SchemaError>

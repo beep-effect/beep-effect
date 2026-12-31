@@ -202,6 +202,9 @@ const makeCatalog = Effect.fn("PracticeKgSmoke.makeCatalog")(function* (database
  * The bundle is written to `<root>/bundle` from a corpus created under
  * `<root>/corpus`, through the same build layer `practice-kg-build` uses.
  *
+ * - `root` — Empty directory that receives the fixture corpus and bundle.
+ * - `bundleVersion` — Version marker for the fixture bundle.
+ *
  * **Example** (Build the fixture bundle)
  *
  * ```ts
@@ -211,10 +214,7 @@ const makeCatalog = Effect.fn("PracticeKgSmoke.makeCatalog")(function* (database
  * console.log(Effect.isEffect(building)) // true
  * ```
  *
- * @param root - Empty directory that receives the fixture corpus and bundle.
- * @param bundleVersion - Version marker for the fixture bundle.
  * @category testing
- * @since 0.0.0
  */
 export const makePracticeKgSmokeBundle = Effect.fn("PracticeKgSmoke.makeFixtureBundle")(function* (
   root: string,
@@ -264,7 +264,6 @@ export const makePracticeKgSmokeBundle = Effect.fn("PracticeKgSmoke.makeFixtureB
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export const SmokeProcess = Context.Reference<{
   readonly env: Record<string, string | undefined>
@@ -523,7 +522,6 @@ const runCompiledSelfCheck = Effect.fn("PracticeKgSmoke.runCompiledSelfCheck")(f
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 export const checkCompiledHost = Effect.fn("PracticeKgSmoke.checkCompiledHost")(function* (
   executable: string,

@@ -49,7 +49,6 @@ const toolIdOfSpan = (span: Tracer.AnySpan): O.Option<PracticeKgToolId> =>
  * ```
  *
  * @category formatting
- * @since 0.0.0
  */
 export const shapeOnlyLogLine: {
   (tool: O.Option<PracticeKgToolId>): (level: string) => string
@@ -84,7 +83,6 @@ const shapeOnlyStderrLogger: Logger.Logger<unknown, void> = Logger.withConsoleEr
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const layerShapeOnlyStderr: Layer.Layer<never> = Layer.mergeAll(
   Logger.layer([shapeOnlyStderrLogger], { mergeWithExisting: false }),
