@@ -67,6 +67,35 @@ it.effect("reports a stalled verdict projection and serves the same receipt afte
   })
 )
 
+it.effect("retries a committed verdict after the projection wait times out without spending a second revision", () =>
+  Effect.gen(function* () {
+    const memory = InMemory.make({ manual: true })
+    const services = yield* ReviewLive.pipe(Layer.provide(memory.layer), Layer.build)
+    const api = yield* Effect.provide(ReviewApi.clientInProcess, services)
+    const input = { judgment: judgment("A", 100, "right") }
+    const commandId = "stalled-verdict"
+    const send = () => api.RecordVerdict(input, { commandId, consistency: "strong" })
+    const originalReceipt = yield* send()
+    const progress = LatestVerdicts.caughtUp(originalReceipt, { timeout: "25 millis" })
+    const failure = yield* Effect.flip(Effect.provide(progress, services))
+    expect(failure).toMatchObject({ _tag: "ConsistencyTimeout", view: "LatestVerdicts", version: 1 })
+    const changed = { judgment: judgment("A", 101, "wrong") }
+    const refused = yield* Effect.flip(api.RecordVerdict(changed, { commandId }))
+    expect(refused).toMatchObject({ _tag: "CommandIdReused", commandId })
+    yield* memory.control.drain
+    const receipt = yield* send()
+    expect(receipt).toEqual(originalReceipt)
+    expect(failure).toMatchObject({ stream: receipt.stream, version: receipt.version })
+    const latest = yield* api.LatestByItem({}, { atLeast: { stream: receipt.stream, version: receipt.version } })
+    expect(HashMap.get(latest, "x")).toMatchObject(O.some({ ...input, revision: 1 }))
+    const next = yield* api.RecordVerdict(changed, { commandId: "next-verdict" })
+    expect(next.version).toBe(2)
+    yield* memory.control.drain
+    const updated = yield* api.LatestByItem({})
+    expect(HashMap.get(updated, "x")).toMatchObject(O.some({ ...changed, revision: 2 }))
+  })
+)
+
 it.layer(ReviewMemory)("Review reads", (it) => {
   it.effect("selects by timestamp then append across batches without promoting locks", () =>
     Effect.gen(function* () {
