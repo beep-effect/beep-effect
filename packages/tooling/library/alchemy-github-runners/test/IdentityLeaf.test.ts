@@ -3,10 +3,9 @@ import { describe, expect, it } from "@effect/vitest"
 import { Ec2Fleet } from "@beep/alchemy-github-runners/Ec2Fleet.service"
 import { GitHubApiError } from "@beep/alchemy-github-runners/RunnerFleet.errors"
 import { $AlchemyGithubRunnersId as leaf } from "@beep/alchemy-github-runners/internal/AlchemyGithubRunnersId"
-import { $AlchemyGithubRunnersId as registry } from "@beep/identity/packages"
 
 describe("AlchemyGithubRunnersId leaf", () => {
-  it("equals the registry composer for the same slug", () => {
+  it("keeps the published package identifiers", () => {
     expect({
       identifier: leaf.identifier,
       iri: leaf.iri,
@@ -14,18 +13,18 @@ describe("AlchemyGithubRunnersId leaf", () => {
       made: leaf.make("Probe"),
       child: leaf.create("RunnerFleet.errors").make("Probe")
     }).toStrictEqual({
-      identifier: registry.identifier,
-      iri: registry.iri,
-      curie: registry.curie,
-      made: registry.make("Probe"),
-      child: registry.create("RunnerFleet.errors").make("Probe")
+      identifier: "@beep/alchemy-github-runners",
+      iri: "https://beep-effect.com/ns/alchemy-github-runners",
+      curie: "beep:alchemy-github-runners",
+      made: "@beep/alchemy-github-runners/Probe",
+      child: "@beep/alchemy-github-runners/RunnerFleet.errors/Probe"
     })
   })
 
   it("keeps the error tags and service keys the package mints", () => {
     expect({ error: GitHubApiError.identifier, service: Ec2Fleet.key }).toStrictEqual({
-      error: registry.create("RunnerFleet.errors").make("GitHubApiError"),
-      service: registry.create("Ec2Fleet.service").make("Ec2Fleet")
+      error: "@beep/alchemy-github-runners/RunnerFleet.errors/GitHubApiError",
+      service: "@beep/alchemy-github-runners/Ec2Fleet.service/Ec2Fleet"
     })
   })
 })
