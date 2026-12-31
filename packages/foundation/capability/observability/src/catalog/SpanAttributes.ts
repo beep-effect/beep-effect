@@ -36,7 +36,7 @@ const admitted = (attribute: AttributeKey, value: unknown) =>
 const declared = (catalog: InstrumentCatalog, span: Span, tier: TelemetryTier, key: AttributeKeyName) => {
   const matches = A.filter(
     catalog.instruments,
-    (entry) => Instrument.guards.SpanInstrument(entry) && entry.name === span.name
+    (entry) => entry.name === span.name && Instrument.guards.SpanInstrument(entry)
   )
   const entry = matches[0]
   return (
@@ -56,14 +56,13 @@ const declared = (catalog: InstrumentCatalog, span: Span, tier: TelemetryTier, k
  * Supply the effective telemetry tier. The span name must identify one catalog
  * span and its kind must match. Ambiguous protocol names are refused. String
  * enumerations apply to every element of a string array. The helper copies
- * arrays before checking and writing them. It leaves existing attributes alone
- * on refusal and does not inspect attributes written by other instrumentation.
+ * arrays on each execution before checking and writing them. It leaves
+ * existing attributes alone on refusal and does not inspect attributes written by other instrumentation.
  *
  * **Example** (Refuse an unregistered span attribute)
  *
  * ```ts import.meta.vitest name="Refuse an unregistered span attribute"
  * import * as Effect from "effect/Effect"
-import { dual } from "effect/Function"
  * import { AttributeKeyName, InstrumentCatalog, annotateCatalogSpan } from "@beep/observability/catalog"
  *
  * const catalog = InstrumentCatalog.make({ attributes: [], instruments: [] })

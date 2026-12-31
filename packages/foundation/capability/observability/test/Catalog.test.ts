@@ -704,15 +704,30 @@ describe("catalog span attributes", () => {
     }).pipe(Effect.withSpan(name))
   )
 
+  const arrayCatalog = catalogFor(
+    AttributeKey.make({ ...attribute(source), type: "string-array", values: O.some(["mail", "web"]) })
+  )
+
+  it.effect("reads the current array on every execution of the same annotation", () =>
+    Effect.gen(function* () {
+      const items = ["mail"]
+      const annotate = annotateCatalogSpan(arrayCatalog, "standard", source, items)
+      const current = yield* Effect.currentSpan
+      items[0] = "private-canary"
+      yield* Effect.map(annotate, assertFalse)
+      assertFalse(current.attributes.has(source))
+      items[0] = "web"
+      yield* Effect.map(annotate, assertTrue)
+      deepStrictEqual(current.attributes.get(source), ["web"])
+    }).pipe(Effect.withSpan(name))
+  )
+
   it.effect("copies arrays and checks every token before writing", () =>
     Effect.gen(function* () {
-      const local = catalogFor(
-        AttributeKey.make({ ...attribute(source), type: "string-array", values: O.some(["mail"]) })
-      )
       const items = ["mail"]
-      yield* Effect.map(annotateCatalogSpan(local, "standard", source, items), assertTrue)
+      yield* Effect.map(annotateCatalogSpan(arrayCatalog, "standard", source, items), assertTrue)
       items.push("private-canary")
-      yield* Effect.map(annotateCatalogSpan(local, "standard", source, items), assertFalse)
+      yield* Effect.map(annotateCatalogSpan(arrayCatalog, "standard", source, items), assertFalse)
       const current = yield* Effect.currentSpan
       deepStrictEqual(current.attributes.get(source), ["mail"])
     }).pipe(Effect.withSpan(name))
