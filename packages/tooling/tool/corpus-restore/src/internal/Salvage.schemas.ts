@@ -46,7 +46,6 @@ const CorpusCopyMode = LiteralKit(["copied", "provenance-only"]).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CorpusProvenanceRecord extends S.Opaque<CorpusProvenanceRecord, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -93,7 +92,6 @@ export class CorpusProvenanceRecord extends S.Opaque<CorpusProvenanceRecord, { r
  * ```
  *
  * @category codecs
- * @since 0.0.0
  */
 export const decodeCorpusProvenanceRecordJson = JsonStringCodec(CorpusProvenanceRecord).decode
 
@@ -124,6 +122,5 @@ export const decodeCorpusProvenanceRecordJson = JsonStringCodec(CorpusProvenance
  * ```
  *
  * @category codecs
- * @since 0.0.0
  */
 export const encodeCorpusProvenanceRecordJson = JsonStringCodec(CorpusProvenanceRecord).encode

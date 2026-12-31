@@ -24,7 +24,6 @@ const $I = $CorpusRestoreId.create("internal/RecycleBin.schemas")
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const RecycleBinFormatVersion = LiteralKit(["v1", "v2"]).pipe(
   $I.annoteSchema("RecycleBinFormatVersion", {
@@ -34,7 +33,6 @@ export const RecycleBinFormatVersion = LiteralKit(["v1", "v2"]).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type RecycleBinFormatVersion = typeof RecycleBinFormatVersion.Type
 
@@ -59,7 +57,6 @@ export type RecycleBinFormatVersion = typeof RecycleBinFormatVersion.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class RecycleBinOriginal extends S.Opaque<RecycleBinOriginal, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -89,7 +86,6 @@ export class RecycleBinOriginal extends S.Opaque<RecycleBinOriginal, { readonly 
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const RecycleBinEntryKind = LiteralKit(["metadata", "content"]).pipe(
   $I.annoteSchema("RecycleBinEntryKind", {
@@ -99,6 +95,5 @@ export const RecycleBinEntryKind = LiteralKit(["metadata", "content"]).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type RecycleBinEntryKind = typeof RecycleBinEntryKind.Type

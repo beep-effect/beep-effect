@@ -150,7 +150,6 @@ const RestorationFamily = LiteralKit(["legacy-word", "mail", "preservation", "re
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const ArchiveObjectKind = LiteralKit(["directory", "file", "root-archive"]).pipe(
   $I.annoteSchema("ArchiveObjectKind", {
@@ -161,7 +160,6 @@ export const ArchiveObjectKind = LiteralKit(["directory", "file", "root-archive"
 /**
  * @see {@link ArchiveObjectKind} for the runtime schema and helper surface.
  * @category models
- * @since 0.0.0
  */
 export type ArchiveObjectKind = typeof ArchiveObjectKind.Type
 
@@ -210,7 +208,6 @@ const restorationPreserveOptionsExpectedCollectorUniqueSuccessfulDestinationCoun
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export class RestorationPreserveOptions extends S.Opaque<
   RestorationPreserveOptions,
@@ -306,7 +303,6 @@ export class RestorationPreserveOptions extends S.Opaque<
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export class RestorationVerifyOptions extends S.Opaque<RestorationVerifyOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -332,7 +328,6 @@ export class RestorationVerifyOptions extends S.Opaque<RestorationVerifyOptions,
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const MailRestorationScope = LiteralKit(["slice", "full"]).pipe(
   $I.annoteSchema("MailRestorationScope", {
@@ -345,7 +340,6 @@ export const MailRestorationScope = LiteralKit(["slice", "full"]).pipe(
  *
  * @see {@link MailRestorationScope} for the runtime schema and literal helpers.
  * @category models
- * @since 0.0.0
  */
 export type MailRestorationScope = typeof MailRestorationScope.Type
 
@@ -381,7 +375,6 @@ const TransformationEvidenceIdentity = S.Struct({
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class MailOccurrenceMember extends S.Opaque<MailOccurrenceMember, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -414,7 +407,6 @@ export class MailOccurrenceMember extends S.Opaque<MailOccurrenceMember, { reado
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class MailOccurrenceMembership extends S.Opaque<MailOccurrenceMembership, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -472,7 +464,6 @@ export class MailOccurrenceMembership extends S.Opaque<MailOccurrenceMembership,
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export class RestorationMailOptions extends S.Opaque<RestorationMailOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -534,7 +525,6 @@ export class RestorationMailOptions extends S.Opaque<RestorationMailOptions, { r
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export class RestorationRecycleOptions extends S.Opaque<RestorationRecycleOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -580,7 +570,6 @@ export class RestorationRecycleOptions extends S.Opaque<RestorationRecycleOption
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export class RestorationLegacyWordOptions extends S.Opaque<
   RestorationLegacyWordOptions,
@@ -629,8 +618,19 @@ export class RestorationLegacyWordOptions extends S.Opaque<
 ) {}
 
 /**
+ * **Example** (Recognize copied rows)
+ *
+ * ```ts
+ * import { strictEqual } from "node:assert"
+ * import * as S from "effect/Schema"
+ * import { CollectorCopiedManifestRecord } from "@beep/corpus-restore/CorpusRestore.schemas"
+ *
+ * const accepts = S.is(CollectorCopiedManifestRecord.fields.status)
+ * strictEqual(accepts("copied"), true)
+ * strictEqual(accepts("unknown"), false)
+ * ```
+ *
  * @category models
- * @since 0.0.0
  */
 export class CollectorCopiedManifestRecord extends S.Opaque<
   CollectorCopiedManifestRecord,
@@ -649,8 +649,19 @@ export class CollectorCopiedManifestRecord extends S.Opaque<
 ) {}
 
 /**
+ * **Example** (Recognize resumed rows)
+ *
+ * ```ts
+ * import { strictEqual } from "node:assert"
+ * import * as S from "effect/Schema"
+ * import { CollectorResumedManifestRecord } from "@beep/corpus-restore/CorpusRestore.schemas"
+ *
+ * const accepts = S.is(CollectorResumedManifestRecord.fields.status)
+ * strictEqual(accepts("resumed"), true)
+ * strictEqual(accepts("unknown"), false)
+ * ```
+ *
  * @category models
- * @since 0.0.0
  */
 export class CollectorResumedManifestRecord extends S.Opaque<
   CollectorResumedManifestRecord,
@@ -669,8 +680,19 @@ export class CollectorResumedManifestRecord extends S.Opaque<
 ) {}
 
 /**
+ * **Example** (Recognize error rows)
+ *
+ * ```ts
+ * import { strictEqual } from "node:assert"
+ * import * as S from "effect/Schema"
+ * import { CollectorErrorManifestRecord } from "@beep/corpus-restore/CorpusRestore.schemas"
+ *
+ * const accepts = S.is(CollectorErrorManifestRecord.fields.status)
+ * strictEqual(accepts("error"), true)
+ * strictEqual(accepts("unknown"), false)
+ * ```
+ *
  * @category models
- * @since 0.0.0
  */
 export class CollectorErrorManifestRecord extends S.Opaque<
   CollectorErrorManifestRecord,
@@ -688,8 +710,19 @@ export class CollectorErrorManifestRecord extends S.Opaque<
 ) {}
 
 /**
+ * **Example** (Recognize excluded-secret rows)
+ *
+ * ```ts
+ * import { strictEqual } from "node:assert"
+ * import * as S from "effect/Schema"
+ * import { CollectorExcludedSecretManifestRecord } from "@beep/corpus-restore/CorpusRestore.schemas"
+ *
+ * const accepts = S.is(CollectorExcludedSecretManifestRecord.fields.status)
+ * strictEqual(accepts("excluded-secret"), true)
+ * strictEqual(accepts("unknown"), false)
+ * ```
+ *
  * @category models
- * @since 0.0.0
  */
 export class CollectorExcludedSecretManifestRecord extends S.Opaque<
   CollectorExcludedSecretManifestRecord,
@@ -721,7 +754,6 @@ export class CollectorExcludedSecretManifestRecord extends S.Opaque<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const CollectorManifestRecord = S.Union([
   CollectorCopiedManifestRecord,
@@ -739,7 +771,6 @@ export const CollectorManifestRecord = S.Union([
  * One status-specific row from the inherited collector manifest.
  *
  * @category models
- * @since 0.0.0
  */
 export type CollectorManifestRecord = typeof CollectorManifestRecord.Type
 
@@ -756,13 +787,21 @@ export type CollectorManifestRecord = typeof CollectorManifestRecord.Type
  * ```
  *
  * @category codecs
- * @since 0.0.0
  */
 export const decodeCollectorManifestRecordJson = JsonStringCodec(CollectorManifestRecord).decode
 
 /**
+ * **Example** (Capture an empty source file)
+ *
+ * ```ts
+ * import { strictEqual } from "node:assert"
+ * import { SourceStat } from "@beep/corpus-restore/CorpusRestore.schemas"
+ *
+ * const stat = SourceStat.make({ mtimeMillis: 0, sizeBytes: 0 })
+ * strictEqual(stat.sizeBytes, 0)
+ * ```
+ *
  * @category models
- * @since 0.0.0
  */
 export class SourceStat extends S.Opaque<SourceStat, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -776,8 +815,19 @@ export class SourceStat extends S.Opaque<SourceStat, { readonly brand: unique sy
 ) {}
 
 /**
+ * **Example** (Recognize archive-preflight rows)
+ *
+ * ```ts
+ * import { strictEqual } from "node:assert"
+ * import * as S from "effect/Schema"
+ * import { ArchivePreflightRecord } from "@beep/corpus-restore/CorpusRestore.schemas"
+ *
+ * const accepts = S.is(ArchivePreflightRecord.fields.recordType)
+ * strictEqual(accepts("archive-preflight"), true)
+ * strictEqual(accepts("unknown"), false)
+ * ```
+ *
  * @category models
- * @since 0.0.0
  */
 export class ArchivePreflightRecord extends S.Opaque<ArchivePreflightRecord, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -800,8 +850,19 @@ export class ArchivePreflightRecord extends S.Opaque<ArchivePreflightRecord, { r
 ) {}
 
 /**
+ * **Example** (Recognize archive-directory-pass rows)
+ *
+ * ```ts
+ * import { strictEqual } from "node:assert"
+ * import * as S from "effect/Schema"
+ * import { ArchiveDirectoryPassRecord } from "@beep/corpus-restore/CorpusRestore.schemas"
+ *
+ * const accepts = S.is(ArchiveDirectoryPassRecord.fields.recordType)
+ * strictEqual(accepts("archive-directory-pass"), true)
+ * strictEqual(accepts("unknown"), false)
+ * ```
+ *
  * @category models
- * @since 0.0.0
  */
 export class ArchiveDirectoryPassRecord extends S.Opaque<
   ArchiveDirectoryPassRecord,
@@ -825,8 +886,19 @@ export class ArchiveDirectoryPassRecord extends S.Opaque<
 ) {}
 
 /**
+ * **Example** (Recognize archive-file-pass rows)
+ *
+ * ```ts
+ * import { strictEqual } from "node:assert"
+ * import * as S from "effect/Schema"
+ * import { ArchiveFilePassRecord } from "@beep/corpus-restore/CorpusRestore.schemas"
+ *
+ * const accepts = S.is(ArchiveFilePassRecord.fields.recordType)
+ * strictEqual(accepts("archive-file-pass"), true)
+ * strictEqual(accepts("unknown"), false)
+ * ```
+ *
  * @category models
- * @since 0.0.0
  */
 export class ArchiveFilePassRecord extends S.Opaque<ArchiveFilePassRecord, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -854,8 +926,19 @@ export class ArchiveFilePassRecord extends S.Opaque<ArchiveFilePassRecord, { rea
 ) {}
 
 /**
+ * **Example** (Recognize archive-changed-during-copy rows)
+ *
+ * ```ts
+ * import { strictEqual } from "node:assert"
+ * import * as S from "effect/Schema"
+ * import { ArchiveChangedDuringCopyRecord } from "@beep/corpus-restore/CorpusRestore.schemas"
+ *
+ * const accepts = S.is(ArchiveChangedDuringCopyRecord.fields.recordType)
+ * strictEqual(accepts("archive-changed-during-copy"), true)
+ * strictEqual(accepts("unknown"), false)
+ * ```
+ *
  * @category models
- * @since 0.0.0
  */
 export class ArchiveChangedDuringCopyRecord extends S.Opaque<
   ArchiveChangedDuringCopyRecord,
@@ -893,8 +976,19 @@ const ArchiveFailureKind = LiteralKit([
 )
 
 /**
+ * **Example** (Recognize archive-failure rows)
+ *
+ * ```ts
+ * import { strictEqual } from "node:assert"
+ * import * as S from "effect/Schema"
+ * import { ArchiveFailureRecord } from "@beep/corpus-restore/CorpusRestore.schemas"
+ *
+ * const accepts = S.is(ArchiveFailureRecord.fields.recordType)
+ * strictEqual(accepts("archive-failure"), true)
+ * strictEqual(accepts("unknown"), false)
+ * ```
+ *
  * @category models
- * @since 0.0.0
  */
 export class ArchiveFailureRecord extends S.Opaque<ArchiveFailureRecord, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -928,8 +1022,19 @@ const InheritedLossCategory = LiteralKit([
 )
 
 /**
+ * **Example** (Recognize inherited-loss rows)
+ *
+ * ```ts
+ * import { strictEqual } from "node:assert"
+ * import * as S from "effect/Schema"
+ * import { InheritedLossRecord } from "@beep/corpus-restore/CorpusRestore.schemas"
+ *
+ * const accepts = S.is(InheritedLossRecord.fields.recordType)
+ * strictEqual(accepts("inherited-loss"), true)
+ * strictEqual(accepts("unknown"), false)
+ * ```
+ *
  * @category models
- * @since 0.0.0
  */
 export class InheritedLossRecord extends S.Opaque<InheritedLossRecord, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -948,8 +1053,19 @@ export class InheritedLossRecord extends S.Opaque<InheritedLossRecord, { readonl
 ) {}
 
 /**
+ * **Example** (Recognize archive-manifest-seal rows)
+ *
+ * ```ts
+ * import { strictEqual } from "node:assert"
+ * import * as S from "effect/Schema"
+ * import { ArchiveManifestSealRecord } from "@beep/corpus-restore/CorpusRestore.schemas"
+ *
+ * const accepts = S.is(ArchiveManifestSealRecord.fields.recordType)
+ * strictEqual(accepts("archive-manifest-seal"), true)
+ * strictEqual(accepts("unknown"), false)
+ * ```
+ *
  * @category models
- * @since 0.0.0
  */
 export class ArchiveManifestSealRecord extends S.Opaque<ArchiveManifestSealRecord, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -978,7 +1094,6 @@ export class ArchiveManifestSealRecord extends S.Opaque<ArchiveManifestSealRecor
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const ArchiveLedgerRecord = S.Union([
   ArchiveChangedDuringCopyRecord,
@@ -1000,7 +1115,6 @@ export const ArchiveLedgerRecord = S.Union([
  *
  * @see {@link ArchiveLedgerRecord} for the tagged runtime schema and record cases.
  * @category models
- * @since 0.0.0
  */
 export type ArchiveLedgerRecord = typeof ArchiveLedgerRecord.Type
 
@@ -1016,7 +1130,6 @@ export type ArchiveLedgerRecord = typeof ArchiveLedgerRecord.Type
  * ```
  *
  * @category codecs
- * @since 0.0.0
  */
 export const encodeArchiveLedgerRecordJson = JsonStringCodec(ArchiveLedgerRecord).encode
 
@@ -1032,7 +1145,6 @@ export const encodeArchiveLedgerRecordJson = JsonStringCodec(ArchiveLedgerRecord
  * ```
  *
  * @category codecs
- * @since 0.0.0
  */
 export const decodeArchiveLedgerRecordJson = JsonStringCodec(ArchiveLedgerRecord).decode
 
@@ -1050,8 +1162,19 @@ const VerificationFailureKind = LiteralKit([
 )
 
 /**
+ * **Example** (Recognize verification-pass rows)
+ *
+ * ```ts
+ * import { strictEqual } from "node:assert"
+ * import * as S from "effect/Schema"
+ * import { ArchiveVerificationPassRecord } from "@beep/corpus-restore/CorpusRestore.schemas"
+ *
+ * const accepts = S.is(ArchiveVerificationPassRecord.fields.recordType)
+ * strictEqual(accepts("verification-pass"), true)
+ * strictEqual(accepts("unknown"), false)
+ * ```
+ *
  * @category models
- * @since 0.0.0
  */
 export class ArchiveVerificationPassRecord extends S.Opaque<
   ArchiveVerificationPassRecord,
@@ -1071,8 +1194,19 @@ export class ArchiveVerificationPassRecord extends S.Opaque<
 ) {}
 
 /**
+ * **Example** (Recognize verification-failure rows)
+ *
+ * ```ts
+ * import { strictEqual } from "node:assert"
+ * import * as S from "effect/Schema"
+ * import { ArchiveVerificationFailureRecord } from "@beep/corpus-restore/CorpusRestore.schemas"
+ *
+ * const accepts = S.is(ArchiveVerificationFailureRecord.fields.recordType)
+ * strictEqual(accepts("verification-failure"), true)
+ * strictEqual(accepts("unknown"), false)
+ * ```
+ *
  * @category models
- * @since 0.0.0
  */
 export class ArchiveVerificationFailureRecord extends S.Opaque<
   ArchiveVerificationFailureRecord,
@@ -1100,7 +1234,6 @@ export class ArchiveVerificationFailureRecord extends S.Opaque<
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const ArchiveVerificationRecord = S.Union([
   ArchiveVerificationFailureRecord,
@@ -1117,7 +1250,6 @@ export const ArchiveVerificationRecord = S.Union([
  *
  * @see {@link ArchiveVerificationRecord} for the tagged runtime schema and record cases.
  * @category models
- * @since 0.0.0
  */
 export type ArchiveVerificationRecord = typeof ArchiveVerificationRecord.Type
 
@@ -1139,7 +1271,6 @@ export type ArchiveVerificationRecord = typeof ArchiveVerificationRecord.Type
  * ```
  *
  * @category codecs
- * @since 0.0.0
  */
 export const encodeArchiveVerificationRecordJson = JsonStringCodec(ArchiveVerificationRecord).encode
 
@@ -1166,7 +1297,6 @@ export const encodeArchiveVerificationRecordJson = JsonStringCodec(ArchiveVerifi
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class RestorationRunSummary extends S.Opaque<RestorationRunSummary, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -1219,7 +1349,6 @@ export class RestorationRunSummary extends S.Opaque<RestorationRunSummary, { rea
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class RestorationAcceptanceRecord extends S.Opaque<
   RestorationAcceptanceRecord,
@@ -1288,7 +1417,6 @@ export class RestorationAcceptanceRecord extends S.Opaque<
  * ```
  *
  * @category codecs
- * @since 0.0.0
  */
 export const encodeRestorationAcceptanceRecordJson = JsonStringCodec(RestorationAcceptanceRecord).encode
 
@@ -1305,7 +1433,6 @@ export const encodeRestorationAcceptanceRecordJson = JsonStringCodec(Restoration
  * ```
  *
  * @category codecs
- * @since 0.0.0
  */
 export const decodeRestorationAcceptanceRecordJson = JsonStringCodec(RestorationAcceptanceRecord).decode
 
@@ -1322,8 +1449,19 @@ const MailDisposition = LiteralKit(["defer", "process", "quarantine"]).pipe(
 )
 
 /**
+ * **Example** (Recognize family-run-start rows)
+ *
+ * ```ts
+ * import { strictEqual } from "node:assert"
+ * import * as S from "effect/Schema"
+ * import { FamilyRunStartRecord } from "@beep/corpus-restore/CorpusRestore.schemas"
+ *
+ * const accepts = S.is(FamilyRunStartRecord.fields.recordType)
+ * strictEqual(accepts("family-run-start"), true)
+ * strictEqual(accepts("unknown"), false)
+ * ```
+ *
  * @category models
- * @since 0.0.0
  */
 export class FamilyRunStartRecord extends S.Class<FamilyRunStartRecord, { readonly brand: unique symbol }>(
   $I`FamilyRunStartRecord`
@@ -1345,8 +1483,19 @@ export class FamilyRunStartRecord extends S.Class<FamilyRunStartRecord, { readon
 ) {}
 
 /**
+ * **Example** (Recognize family-attempt-start rows)
+ *
+ * ```ts
+ * import { strictEqual } from "node:assert"
+ * import * as S from "effect/Schema"
+ * import { FamilyAttemptStartRecord } from "@beep/corpus-restore/CorpusRestore.schemas"
+ *
+ * const accepts = S.is(FamilyAttemptStartRecord.fields.recordType)
+ * strictEqual(accepts("family-attempt-start"), true)
+ * strictEqual(accepts("unknown"), false)
+ * ```
+ *
  * @category models
- * @since 0.0.0
  */
 export class FamilyAttemptStartRecord extends S.Class<FamilyAttemptStartRecord, { readonly brand: unique symbol }>(
   $I`FamilyAttemptStartRecord`
@@ -1369,8 +1518,19 @@ export class FamilyAttemptStartRecord extends S.Class<FamilyAttemptStartRecord, 
 ) {}
 
 /**
+ * **Example** (Recognize family-attempt-interrupted rows)
+ *
+ * ```ts
+ * import { strictEqual } from "node:assert"
+ * import * as S from "effect/Schema"
+ * import { FamilyAttemptInterruptedRecord } from "@beep/corpus-restore/CorpusRestore.schemas"
+ *
+ * const accepts = S.is(FamilyAttemptInterruptedRecord.fields.recordType)
+ * strictEqual(accepts("family-attempt-interrupted"), true)
+ * strictEqual(accepts("unknown"), false)
+ * ```
+ *
  * @category models
- * @since 0.0.0
  */
 export class FamilyAttemptInterruptedRecord extends S.Class<
   FamilyAttemptInterruptedRecord,
@@ -1396,8 +1556,19 @@ export class FamilyAttemptInterruptedRecord extends S.Class<
 ) {}
 
 /**
+ * **Example** (Recognize mail-store-pass rows)
+ *
+ * ```ts
+ * import { strictEqual } from "node:assert"
+ * import * as S from "effect/Schema"
+ * import { MailStorePassRecord } from "@beep/corpus-restore/CorpusRestore.schemas"
+ *
+ * const accepts = S.is(MailStorePassRecord.fields.recordType)
+ * strictEqual(accepts("mail-store-pass"), true)
+ * strictEqual(accepts("unknown"), false)
+ * ```
+ *
  * @category models
- * @since 0.0.0
  */
 export class MailStorePassRecord extends S.Class<MailStorePassRecord, { readonly brand: unique symbol }>(
   $I`MailStorePassRecord`
@@ -1444,7 +1615,6 @@ export class MailStorePassRecord extends S.Class<MailStorePassRecord, { readonly
  * ```
  *
  * @category diagnostics
- * @since 0.0.0
  */
 export const MailFailureCause = S.TaggedUnion({
   AttachmentRepairElapsedBudget: {
@@ -1473,13 +1643,23 @@ export const MailFailureCause = S.TaggedUnion({
  * Decoded diagnostic evidence for {@link MailFailureCause}.
  *
  * @category type-level
- * @since 0.0.0
  */
 export type MailFailureCause = typeof MailFailureCause.Type
 
 /**
+ * **Example** (Recognize mail-store-exception rows)
+ *
+ * ```ts
+ * import { strictEqual } from "node:assert"
+ * import * as S from "effect/Schema"
+ * import { MailStoreExceptionRecord } from "@beep/corpus-restore/CorpusRestore.schemas"
+ *
+ * const accepts = S.is(MailStoreExceptionRecord.fields.recordType)
+ * strictEqual(accepts("mail-store-exception"), true)
+ * strictEqual(accepts("unknown"), false)
+ * ```
+ *
  * @category models
- * @since 0.0.0
  */
 export class MailStoreExceptionRecord extends S.Class<MailStoreExceptionRecord, { readonly brand: unique symbol }>(
   $I`MailStoreExceptionRecord`
@@ -1507,8 +1687,19 @@ export class MailStoreExceptionRecord extends S.Class<MailStoreExceptionRecord, 
 ) {}
 
 /**
+ * **Example** (Recognize mail-warning rows)
+ *
+ * ```ts
+ * import { strictEqual } from "node:assert"
+ * import * as S from "effect/Schema"
+ * import { MailWarningRecord } from "@beep/corpus-restore/CorpusRestore.schemas"
+ *
+ * const accepts = S.is(MailWarningRecord.fields.recordType)
+ * strictEqual(accepts("mail-warning"), true)
+ * strictEqual(accepts("unknown"), false)
+ * ```
+ *
  * @category models
- * @since 0.0.0
  */
 export class MailWarningRecord extends S.Class<MailWarningRecord, { readonly brand: unique symbol }>(
   $I`MailWarningRecord`
@@ -1528,8 +1719,19 @@ export class MailWarningRecord extends S.Class<MailWarningRecord, { readonly bra
 ) {}
 
 /**
+ * **Example** (Recognize mail-child-pass rows)
+ *
+ * ```ts
+ * import { strictEqual } from "node:assert"
+ * import * as S from "effect/Schema"
+ * import { MailChildPassRecord } from "@beep/corpus-restore/CorpusRestore.schemas"
+ *
+ * const accepts = S.is(MailChildPassRecord.fields.recordType)
+ * strictEqual(accepts("mail-child-pass"), true)
+ * strictEqual(accepts("unknown"), false)
+ * ```
+ *
  * @category models
- * @since 0.0.0
  */
 export class MailChildPassRecord extends S.Class<MailChildPassRecord, { readonly brand: unique symbol }>(
   $I`MailChildPassRecord`
@@ -1552,8 +1754,19 @@ export class MailChildPassRecord extends S.Class<MailChildPassRecord, { readonly
 ) {}
 
 /**
+ * **Example** (Recognize attachment-type-repair rows)
+ *
+ * ```ts
+ * import { strictEqual } from "node:assert"
+ * import * as S from "effect/Schema"
+ * import { AttachmentTypeRepairRecord } from "@beep/corpus-restore/CorpusRestore.schemas"
+ *
+ * const accepts = S.is(AttachmentTypeRepairRecord.fields.recordType)
+ * strictEqual(accepts("attachment-type-repair"), true)
+ * strictEqual(accepts("unknown"), false)
+ * ```
+ *
  * @category models
- * @since 0.0.0
  */
 export class AttachmentTypeRepairRecord extends S.Class<AttachmentTypeRepairRecord, { readonly brand: unique symbol }>(
   $I`AttachmentTypeRepairRecord`
@@ -1584,8 +1797,19 @@ const RecycleJoinClass = LiteralKit(["duplicate", "missing-content", "orphan-con
 )
 
 /**
+ * **Example** (Recognize recycle-join rows)
+ *
+ * ```ts
+ * import { strictEqual } from "node:assert"
+ * import * as S from "effect/Schema"
+ * import { RecycleJoinRecord } from "@beep/corpus-restore/CorpusRestore.schemas"
+ *
+ * const accepts = S.is(RecycleJoinRecord.fields.recordType)
+ * strictEqual(accepts("recycle-join"), true)
+ * strictEqual(accepts("unknown"), false)
+ * ```
+ *
  * @category models
- * @since 0.0.0
  */
 export class RecycleJoinRecord extends S.Class<RecycleJoinRecord, { readonly brand: unique symbol }>(
   $I`RecycleJoinRecord`
@@ -1605,8 +1829,19 @@ export class RecycleJoinRecord extends S.Class<RecycleJoinRecord, { readonly bra
 ) {}
 
 /**
+ * **Example** (Recognize recycle-mapping rows)
+ *
+ * ```ts
+ * import { strictEqual } from "node:assert"
+ * import * as S from "effect/Schema"
+ * import { RecycleMappingRecord } from "@beep/corpus-restore/CorpusRestore.schemas"
+ *
+ * const accepts = S.is(RecycleMappingRecord.fields.recordType)
+ * strictEqual(accepts("recycle-mapping"), true)
+ * strictEqual(accepts("unknown"), false)
+ * ```
+ *
  * @category models
- * @since 0.0.0
  */
 export class RecycleMappingRecord extends S.Class<RecycleMappingRecord, { readonly brand: unique symbol }>(
   $I`RecycleMappingRecord`
@@ -1629,8 +1864,19 @@ export class RecycleMappingRecord extends S.Class<RecycleMappingRecord, { readon
 ) {}
 
 /**
+ * **Example** (Recognize legacy-word-pass rows)
+ *
+ * ```ts
+ * import { strictEqual } from "node:assert"
+ * import * as S from "effect/Schema"
+ * import { LegacyWordPassRecord } from "@beep/corpus-restore/CorpusRestore.schemas"
+ *
+ * const accepts = S.is(LegacyWordPassRecord.fields.recordType)
+ * strictEqual(accepts("legacy-word-pass"), true)
+ * strictEqual(accepts("unknown"), false)
+ * ```
+ *
  * @category models
- * @since 0.0.0
  */
 export class LegacyWordPassRecord extends S.Class<LegacyWordPassRecord, { readonly brand: unique symbol }>(
   $I`LegacyWordPassRecord`
@@ -1655,8 +1901,19 @@ export class LegacyWordPassRecord extends S.Class<LegacyWordPassRecord, { readon
 ) {}
 
 /**
+ * **Example** (Recognize legacy-word-exception rows)
+ *
+ * ```ts
+ * import { strictEqual } from "node:assert"
+ * import * as S from "effect/Schema"
+ * import { LegacyWordExceptionRecord } from "@beep/corpus-restore/CorpusRestore.schemas"
+ *
+ * const accepts = S.is(LegacyWordExceptionRecord.fields.recordType)
+ * strictEqual(accepts("legacy-word-exception"), true)
+ * strictEqual(accepts("unknown"), false)
+ * ```
+ *
  * @category models
- * @since 0.0.0
  */
 export class LegacyWordExceptionRecord extends S.Class<LegacyWordExceptionRecord, { readonly brand: unique symbol }>(
   $I`LegacyWordExceptionRecord`
@@ -1677,8 +1934,19 @@ export class LegacyWordExceptionRecord extends S.Class<LegacyWordExceptionRecord
 ) {}
 
 /**
+ * **Example** (Recognize family-acceptance-pass rows)
+ *
+ * ```ts
+ * import { strictEqual } from "node:assert"
+ * import * as S from "effect/Schema"
+ * import { FamilyAcceptancePassRecord } from "@beep/corpus-restore/CorpusRestore.schemas"
+ *
+ * const accepts = S.is(FamilyAcceptancePassRecord.fields.recordType)
+ * strictEqual(accepts("family-acceptance-pass"), true)
+ * strictEqual(accepts("unknown"), false)
+ * ```
+ *
  * @category models
- * @since 0.0.0
  */
 export class FamilyAcceptancePassRecord extends S.Class<FamilyAcceptancePassRecord, { readonly brand: unique symbol }>(
   $I`FamilyAcceptancePassRecord`
@@ -1702,8 +1970,19 @@ export class FamilyAcceptancePassRecord extends S.Class<FamilyAcceptancePassReco
 ) {}
 
 /**
+ * **Example** (Recognize family-acceptance-failure rows)
+ *
+ * ```ts
+ * import { strictEqual } from "node:assert"
+ * import * as S from "effect/Schema"
+ * import { FamilyAcceptanceFailureRecord } from "@beep/corpus-restore/CorpusRestore.schemas"
+ *
+ * const accepts = S.is(FamilyAcceptanceFailureRecord.fields.recordType)
+ * strictEqual(accepts("family-acceptance-failure"), true)
+ * strictEqual(accepts("unknown"), false)
+ * ```
+ *
  * @category models
- * @since 0.0.0
  */
 export class FamilyAcceptanceFailureRecord extends S.Class<
   FamilyAcceptanceFailureRecord,
@@ -1729,8 +2008,19 @@ export class FamilyAcceptanceFailureRecord extends S.Class<
 ) {}
 
 /**
+ * **Example** (Recognize family-run-summary rows)
+ *
+ * ```ts
+ * import { strictEqual } from "node:assert"
+ * import * as S from "effect/Schema"
+ * import { FamilyRunSummaryRecord } from "@beep/corpus-restore/CorpusRestore.schemas"
+ *
+ * const accepts = S.is(FamilyRunSummaryRecord.fields.recordType)
+ * strictEqual(accepts("family-run-summary"), true)
+ * strictEqual(accepts("unknown"), false)
+ * ```
+ *
  * @category models
- * @since 0.0.0
  */
 export class FamilyRunSummaryRecord extends S.Class<FamilyRunSummaryRecord, { readonly brand: unique symbol }>(
   $I`FamilyRunSummaryRecord`
@@ -1768,7 +2058,6 @@ export class FamilyRunSummaryRecord extends S.Class<FamilyRunSummaryRecord, { re
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const TransformationLedgerRecord = S.Union([
   AttachmentTypeRepairRecord,
@@ -1798,7 +2087,6 @@ export const TransformationLedgerRecord = S.Union([
  *
  * @see {@link TransformationLedgerRecord} for the tagged runtime schema and record cases.
  * @category models
- * @since 0.0.0
  */
 export type TransformationLedgerRecord = typeof TransformationLedgerRecord.Type
 
@@ -1814,7 +2102,6 @@ export type TransformationLedgerRecord = typeof TransformationLedgerRecord.Type
  * ```
  *
  * @category codecs
- * @since 0.0.0
  */
 export const encodeTransformationLedgerRecordJson = JsonStringCodec(TransformationLedgerRecord).encode
 
@@ -1830,6 +2117,5 @@ export const encodeTransformationLedgerRecordJson = JsonStringCodec(Transformati
  * ```
  *
  * @category codecs
- * @since 0.0.0
  */
 export const decodeTransformationLedgerRecordJson = JsonStringCodec(TransformationLedgerRecord).decode
