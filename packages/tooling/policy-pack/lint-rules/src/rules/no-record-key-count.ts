@@ -29,6 +29,16 @@ const imported = (scope: Scope | null, name: string, source: string, member: O.O
   })
 }
 
+const isWrite = (node: ESTree.MemberExpression): boolean => {
+  const parent = node.parent
+  return (
+    parent.type === "UpdateExpression" ||
+    (parent.type === "UnaryExpression" && parent.operator === "delete") ||
+    ((parent.type === "AssignmentExpression" || parent.type === "ForInStatement" || parent.type === "ForOfStatement") &&
+      parent.left === node)
+  )
+}
+
 const direct = (node: ESTree.CallExpression) =>
   !node.optional && node.typeArguments === null && !A.some(node.arguments, (arg) => arg.type === "SpreadElement")
 
@@ -80,6 +90,14 @@ export default defineRule({
         ? node.arguments.length === 1 && keys(node.callee)
         : node.arguments.length === 2 && keys(stage) && pipe(node.callee)
     }
+    const countsKeys = (node: ESTree.CallExpression): boolean => {
+      const [input, first, second] = node.arguments
+      if (input === undefined || node.arguments.length > 3) return false
+      if (first === undefined) return keyList(input) && length(node.callee)
+      return (
+        pipe(node.callee) && (second === undefined ? keyList(input) && length(first) : keys(first) && length(second))
+      )
+    }
     const report = (node: ESTree.Node) =>
       context.report({ node, message: "Use Record.size(record) to count the keys." })
     return {
@@ -91,26 +109,11 @@ export default defineRule({
           !keyList(node.object)
         )
           return
-        const parent = node.parent
-        if (
-          (parent.type === "AssignmentExpression" && parent.left === node) ||
-          parent.type === "UpdateExpression" ||
-          (parent.type === "UnaryExpression" && parent.operator === "delete") ||
-          ((parent.type === "ForInStatement" || parent.type === "ForOfStatement") && parent.left === node)
-        )
-          return
+        if (isWrite(node)) return
         report(node)
       },
       CallExpression(node) {
-        const [input, first, second] = node.arguments
-        if (input === undefined || node.arguments.length > 3 || !direct(node)) return
-        if (first === undefined) {
-          if (keyList(input) && length(node.callee)) report(node)
-          return
-        }
-        if (second === undefined ? keyList(input) && length(first) : keys(first) && length(second)) {
-          if (pipe(node.callee)) report(node)
-        }
+        if (direct(node) && countsKeys(node)) report(node)
       }
     }
   }
