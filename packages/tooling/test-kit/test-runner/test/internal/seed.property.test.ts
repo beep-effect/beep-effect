@@ -7,7 +7,8 @@ import * as Path from "effect/Path"
 import * as S from "effect/Schema"
 
 import { fcRuns } from "@beep/test-runner/FastCheckRuns"
-import { MemoryFileSystem, type MemoryFileSystemSeedEntry } from "@beep/test-runner/MemoryFileSystem"
+import type { MemoryFileSystemSeedEntry } from "@beep/test-runner/MemoryFileSystem"
+import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem"
 import { AppliedSeed, SeedRootError, applyRoot, normalizeAbsolute } from "@beep/test-runner/internal/seed"
 
 const runs = { arbitrary: fcRuns(100) }
