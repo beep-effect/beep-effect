@@ -135,7 +135,7 @@ export const runNode: {
     const exit = Effect.runSyncExit(effect)
     if (Exit.isSuccess(exit)) return exit.value
     const error = Cause.findErrorOption(exit.cause)
-    if (O.isNone(error)) throw Cause.squash(exit.cause)
+    if (O.isNone(error)) return Effect.runSync(exit)
     const reason = error.value.reason
     const code =
       reason._tag === "BadArgument"
