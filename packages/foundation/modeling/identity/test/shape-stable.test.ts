@@ -213,6 +213,30 @@ const assertComposerExport = (
 }
 
 describe("@beep/identity shape-stable harness", () => {
+  it("maps each public identity module to its own source and published file", () => {
+    const leaves = [
+      "Authority",
+      "Defect",
+      "Id",
+      "Iri",
+      "PnLocal",
+      "Registry",
+      "Root",
+      "Term",
+      "Vocab",
+      "index",
+      "packages"
+    ]
+    const expected = (root: string, extension: string) => ({
+      "./package.json": "./package.json",
+      ".": `./${root}/index.${extension}`,
+      ...R.fromIterableWith(leaves, (leaf) => [`./${leaf}`, `./${root}/${leaf}.${extension}`]),
+      "./internal/*": null
+    })
+    expect(manifest.exports).toStrictEqual(expected("src", "ts"))
+    expect(manifest.publishConfig.exports).toStrictEqual(expected("dist", "js"))
+  })
+
   it("ships the type-fest dependency used by Get and Paths in Id declarations", () => {
     expect(manifest.dependencies).toHaveProperty("type-fest")
   })
