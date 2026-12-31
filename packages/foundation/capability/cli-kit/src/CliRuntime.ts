@@ -12,7 +12,6 @@ import * as Effect from "effect/Effect"
 import type * as FileSystem from "effect/FileSystem"
 import { dual } from "effect/Function"
 import * as Layer from "effect/Layer"
-import * as Logger from "effect/Logger"
 import * as MutableRef from "effect/MutableRef"
 import type * as Path from "effect/Path"
 import * as P from "effect/Predicate"
@@ -34,7 +33,7 @@ import { CliEnv } from "./CliEnv.ts"
 import { CliExit } from "./CliExit.ts"
 import type { CliLogFileOptions, CliLogOptions } from "./CliLog.ts"
 import { CliLog, envBuildLogLayer, platformLogLayer } from "./CliLog.ts"
-import { CliLogger, makeCliLogger } from "./CliLogger.ts"
+import { CliLogger } from "./CliLogger.ts"
 import { sanitize } from "./Fmt.ts"
 import { NotInteractive } from "./NotInteractive.ts"
 import { $CliKitId } from "./internal/CliKitId.ts"
@@ -764,9 +763,8 @@ export abstract class CliRuntime {
                 const { spans, invalid } = yield* readSpans(options.env?.spans, options.env?.spansEnvVar)
                 if (invalid !== undefined) {
                   yield* Effect.scopedWith((scope) =>
-                    Effect.flatMap(
-                      Layer.buildWithScope(Logger.layer([makeCliLogger(envLog?.logger)]), scope),
-                      (context) => Effect.provideContext(Effect.logWarning(invalid), context)
+                    Effect.flatMap(Layer.buildWithScope(CliLogger.layer(envLog?.logger), scope), (context) =>
+                      Effect.provideContext(Effect.logWarning(invalid), context)
                     )
                   )
                 }
