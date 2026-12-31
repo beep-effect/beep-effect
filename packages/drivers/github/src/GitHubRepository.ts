@@ -544,7 +544,7 @@ const make = (client: GitHubClient["Service"]): GitHubRepositoryShape => {
         })
       }
 
-      if (R.keys(graphql).length > 0) {
+      if (R.size(graphql) > 0) {
         const repository = yield* client.request("GET /repos/{owner}/{repo}", { owner, repo })
         yield* client.graphql(UpdateRepository, {
           input: { repositoryId: repository.node_id, ...graphql }

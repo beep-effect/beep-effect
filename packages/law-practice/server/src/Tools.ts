@@ -40,7 +40,7 @@ import { $LawPracticeServerId } from "./internal/LawPracticeServerId.ts"
  * import { PracticeKgToolkit } from "@beep/law-practice-server"
  * import * as R from "effect/Record"
  *
- * console.log(R.keys(PracticeKgToolkit.tools).length) // 12
+ * console.log(R.size(PracticeKgToolkit.tools)) // 12
  * ```
  *
  * @category tools

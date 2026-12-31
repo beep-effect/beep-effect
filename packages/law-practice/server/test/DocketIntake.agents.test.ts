@@ -64,7 +64,7 @@ const json = (value: unknown): Effect.Effect<string> => Effect.orDie(encodeJson(
 
 const JsonObjectSchema = S.Struct({ schema: S.Struct({ properties: S.Record(S.String, S.Unknown) }) })
 const sharedDefinitionCountOf = (format: LanguageModel.ProviderOptions["responseFormat"]): number =>
-  format.type === "json" ? A.length(R.keys(S.toJsonSchemaDocument(format.schema).definitions)) : -1
+  format.type === "json" ? R.size(S.toJsonSchemaDocument(format.schema).definitions) : -1
 
 const answerSchemaPropertyNamesOf = (format: LanguageModel.ProviderOptions["responseFormat"]): ReadonlyArray<string> =>
   format.type === "json"

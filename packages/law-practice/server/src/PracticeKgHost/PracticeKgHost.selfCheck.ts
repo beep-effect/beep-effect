@@ -328,6 +328,6 @@ export const runPracticeKgSelfCheck = Effect.fn("PracticeKgSelfCheck.run")(funct
     schemaVersion: context.manifest.schemaVersion,
     nodes: counts.nodes,
     matters: counts.matters,
-    tools: S.Natural.make(A.length(R.keys(PracticeKgToolkit.tools)))
+    tools: S.Natural.make(R.size(PracticeKgToolkit.tools))
   })
 })

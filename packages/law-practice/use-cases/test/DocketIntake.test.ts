@@ -1455,7 +1455,7 @@ describe("@beep/law-practice-use-cases DocketIntake", () => {
           "source-document"
         ])
         assertTrue(
-          A.every(revises, (input) => A.every(input.disputes, (dispute) => R.keys(dispute).length === 2)),
+          A.every(revises, (input) => A.every(input.disputes, (dispute) => R.size(dispute) === 2)),
           "the disputes carry only the fields and the reasons"
         )
         assertTrue(

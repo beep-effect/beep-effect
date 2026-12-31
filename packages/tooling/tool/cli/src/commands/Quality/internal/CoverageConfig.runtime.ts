@@ -110,11 +110,7 @@ export const inspectCoverageRuntimeSources = Effect.fn("CoverageConfig.inspectSo
         })
         return A.filter(map.files(), (file) => {
           const data = map.fileCoverageFor(file).toJSON()
-          return (
-            R.keys(data.statementMap).length === 0 &&
-            R.keys(data.fnMap).length === 0 &&
-            R.keys(data.branchMap).length === 0
-          )
+          return R.size(data.statementMap) === 0 && R.size(data.fnMap) === 0 && R.size(data.branchMap) === 0
         })
       }
       return yield* configuredSources(provider)
