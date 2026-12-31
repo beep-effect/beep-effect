@@ -69,21 +69,16 @@ const ROUND_DIR = /^round-[1-9][0-9]*$/
 /**
  * Runtime shape of the {@link DrawingReview} service.
  *
- * **Example** (Stub the service)
+ * **Example** (Report a missing review manifest)
  *
  * ```ts
- * import type { DrawingReviewShape } from "@beep/repo-cli/commands/Drawings"
+ * import { type DrawingReviewShape, DrawingsCommandError } from "@beep/repo-cli/commands/Drawings"
  * import * as Effect from "effect/Effect"
+ * import * as O from "effect/Option"
  *
- * const service: DrawingReviewShape = {
- *   open: () => Effect.die("not implemented"),
- *   ingest: () => Effect.die("not implemented"),
- *   plan: () => Effect.die("not implemented"),
- *   status: () => Effect.die("not implemented"),
- *   deliver: () => Effect.die("not implemented"),
- *   guard: () => Effect.die("not implemented")
- * }
- * console.log(Object.keys(service).length)
+ * const guard: DrawingReviewShape["guard"] = (path) =>
+ *   Effect.fail(DrawingsCommandError.make({ message: `Missing ${path}` }))
+ * console.log(Effect.runSync(Effect.flip(guard("manifest.json", O.none()))).message) // Missing manifest.json
  * ```
  *
  * @category services

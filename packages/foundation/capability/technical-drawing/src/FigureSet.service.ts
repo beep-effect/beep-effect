@@ -136,16 +136,19 @@ export class RenderRequest extends S.Opaque<RenderRequest, { readonly brand: uni
 /**
  * Runtime shape of the {@link FigureSet} service.
  *
- * **Example** (Stub service)
+ * **Example** (Report a missing PDF during validation)
  *
  * ```ts
  * import type { FigureSetShape } from "@beep/technical-drawing/FigureSet.service"
- * import * as Effect from "effect/Effect";
- * const service: FigureSetShape = {
- *   render: () => Effect.die("not implemented"),
- *   validate: () => Effect.die("not implemented")
- * }
- * console.log(service)
+ * import { DrawingError } from "@beep/technical-drawing/TechnicalDrawing.errors"
+ * import * as Effect from "effect/Effect"
+ * import { ValidationOptions } from "@beep/technical-drawing/Validation.schemas"
+ * import * as O from "effect/Option"
+ *
+ * const validate: FigureSetShape["validate"] = (path) =>
+ *   Effect.fail(DrawingError.make({ reason: "pdf", message: `Missing ${path}` }))
+ * const options = ValidationOptions.make({ expectedPages: O.some(2) })
+ * console.log(Effect.runSync(Effect.flip(validate("sheet.pdf", options))).reason) // pdf
  * ```
  *
  * @category services

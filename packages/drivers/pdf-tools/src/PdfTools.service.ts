@@ -218,22 +218,14 @@ export class PdfToolsConfig extends S.Opaque<PdfToolsConfig, { readonly brand: u
  * object and cross-reference streams; past that it reports
  * `containerDiscovery: "limit-reached"` and still returns the structure.
  *
- * **Example** (Stub PdfToolsShape service)
+ * **Example** (Read annotations from an empty fixture)
  *
  * ```ts
  * import type { PdfToolsShape } from "@beep/pdf-tools"
- * import * as Effect from "effect/Effect";
- * const service: PdfToolsShape = {
- *   svgToPdf: () => Effect.die("not implemented"),
- *   inspect: () => Effect.die("not implemented"),
- *   measurePage: () => Effect.die("not implemented"),
- *   renderPng: () => Effect.die("not implemented"),
- *   pageText: () => Effect.die("not implemented"),
- *   pageWords: () => Effect.die("not implemented"),
- *   inkCoverage: () => Effect.die("not implemented"),
- *   annotations: () => Effect.die("not implemented")
- * }
- * console.log(service)
+ * import * as Effect from "effect/Effect"
+ *
+ * const annotations: PdfToolsShape["annotations"] = () => Effect.succeed([])
+ * console.log(Effect.runSync(annotations("blank.pdf")).length) // 0
  * ```
  *
  * @category services

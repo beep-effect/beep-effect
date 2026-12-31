@@ -235,23 +235,28 @@ const makeReader = Effect.fnUntraced(function* (mailbox: GraphPathSegment) {
  * Observes and rechecks the Graph items outbox drafts rest on, in one
  * mailbox.
  *
- * **Example** (Provide a scripted reader)
+ * **Example** (Simulate an unreadable outbox message)
  *
  * ```ts
- * import { OutboxBasisStatus } from "@beep/m365-mcp/OutboxBasis"
+ * import { OutboxBasisError, OutboxBasisPinRef, OutboxBasisStatus, OutboxMessageView } from "@beep/m365-mcp/OutboxBasis"
  * import { OutboxBasisReader } from "@beep/m365-mcp/OutboxBasisReader"
  * import * as Effect from "effect/Effect"
  * import * as Layer from "effect/Layer"
+ * import * as O from "effect/Option"
  *
+ * const ref = OutboxBasisPinRef.cases.message.make({
+ *   id: "message-id",
+ *   view: OutboxMessageView.make({ internetMessageId: "<request@example.test>", newestOtherReply: O.none() })
+ * })
  * const layer = Layer.succeed(
  *   OutboxBasisReader,
  *   OutboxBasisReader.of({
- *     observe: () => Effect.die("not scripted"),
+ *     observe: () => Effect.fail(OutboxBasisError.make({ reason: "basis-unreadable", message: "Message unavailable" })),
  *     recheck: () => Effect.succeed(OutboxBasisStatus.cases.Current.make({}))
  *   })
  * )
- * console.log(Layer.isLayer(layer))
- * // true
+ * const observation = OutboxBasisReader.use((reader) => reader.observe(ref)).pipe(Effect.provide(layer))
+ * console.log(Effect.runSync(Effect.flip(observation)).reason) // basis-unreadable
  * ```
  *
  * @category services

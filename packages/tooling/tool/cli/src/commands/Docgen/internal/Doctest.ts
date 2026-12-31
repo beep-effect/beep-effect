@@ -1294,17 +1294,20 @@ export const DoctestFenceRewriterLive = Layer.effect(
  * - `service` — Analyzer implementation supplied by the test.
  * - Result — A layer that provides the supplied analyzer.
  *
- * **Example** (Provide a test analyzer)
+ * **Example** (Provide an analyzer that reports a parsing failure)
  *
  * ```ts
+ * import { DoctestAnalysisError, DoctestCliConfig, DoctestFenceAnalyzer } from "@beep/repo-cli/commands/Docgen"
  * import { makeDoctestAnalyzerLayer } from "@beep/repo-cli/test/Docgen"
- * import * as Effect from "effect/Effect";
- * import * as Layer from "effect/Layer";
+ * import * as Effect from "effect/Effect"
+ *
  * const layer = makeDoctestAnalyzerLayer({
- *   analyze: () => Effect.die("analysis is not used in this fixture"),
+ *   analyze: () => Effect.fail(DoctestAnalysisError.make({ message: "Invalid example", line: 4 })),
  *   validateMarkedAssertions: () => Effect.void
  * })
- * console.log(Layer.isLayer(layer))
+ * const config = DoctestCliConfig.make({ write: false, include: ["src/index.ts"], json: true })
+ * const report = DoctestFenceAnalyzer.use((service) => service.analyze(config)).pipe(Effect.provide(layer))
+ * console.log(Effect.runSync(Effect.flip(report)).line) // 4
  * ```
  *
  * @category testing

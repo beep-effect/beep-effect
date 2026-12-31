@@ -208,14 +208,23 @@ type Resolved = {
 /**
  * Runtime shape of the {@link DrawingIntake} service.
  *
- * **Example** (Stub service)
+ * **Example** (Simulate an intake refusal)
  *
  * ```ts
- * import type { DrawingIntakeShape } from "@beep/repo-cli/commands/Drawings"
+ * import { OutlookItemRef } from "@beep/m365"
+ * import { DrawingIntakeError, type DrawingIntakeShape, IntakeRequest } from "@beep/repo-cli/commands/Drawings"
  * import * as Effect from "effect/Effect"
  *
- * const service: DrawingIntakeShape = { pull: () => Effect.die("not implemented") }
- * console.log(service)
+ * const service: DrawingIntakeShape = {
+ *   pull: () => Effect.fail(DrawingIntakeError.make({ reason: "refused", message: "Mailbox unavailable" }))
+ * }
+ * const request = IntakeRequest.make({
+ *   ref: OutlookItemRef.cases.conversation.make({ id: "AAQkAGI2" }),
+ *   mailbox: "mailbox@example.test",
+ *   outDir: "/corpus/matter/inputs",
+ *   corpusRoot: "/corpus"
+ * })
+ * console.log(Effect.runSync(Effect.flip(service.pull(request))).reason) // refused
  * ```
  *
  * @category services
