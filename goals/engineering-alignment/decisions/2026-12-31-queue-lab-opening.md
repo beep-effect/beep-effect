@@ -8,7 +8,10 @@ The isolated queue-lab branch predates the history rewrite. Running its CLI woul
 an older gate. Keep the current CLI checkout and let the owner name a marker with
 `beep pr open --queue-lab-entry <id>`. Compare the matching remote branch against queue-lab
 in beep-effect/beep-effect. Require one single-parent commit ahead, none behind, and one
-new file at `.queue-lab/entries/<id>.txt`. Keep title validation and the provenance footer.
+new marker at `.queue-lab/entries/<id>.txt`. The only other addition must be
+`.github/workflows/queue-owner-hold.yml` with the exact blob ID read from main.
+The isolated base lacks that file and pull request events use the merge commit.
+Keep title validation and the provenance footer.
 
 This comparison describes the branch at opening time. Admission must independently verify
 the candidate and its exact head before enqueueing. The flag grants no merge authority.

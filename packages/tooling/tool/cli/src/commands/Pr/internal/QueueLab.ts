@@ -34,9 +34,11 @@ export const labEntryFlag = Flag.String("queue-lab-entry").pipe(
 )
 
 const repository = "beep-effect/beep-effect"
+const workflow = ".github/workflows/queue-owner-hold.yml"
+const isBlobId = S.is(S.String.check(S.isPattern(/^[0-9a-f]{40}$/u)))
 
 /**
- * Checks the sole lab marker against the current remote tip and optionally a reviewed pull request.
+ * Checks the lab marker and main withdrawal workflow against the current remote tip and optionally a reviewed pull request.
  *
  * **Example** (Identify the marker reader)
  *
@@ -62,6 +64,10 @@ export const labSource = Effect.fn("Pr.labSource")(function* (
   ) {
     return yield* PrError.make({ message: "The pull request does not match the isolated queue-lab entry." })
   }
+  const blob = yield* gh(cwd, ["api", `repos/${repository}/contents/${workflow}?ref=main`, "--jq", ".sha"], "")
+  if (!isBlobId(blob)) return yield* PrError.make({ message: "Cannot identify the withdrawal workflow on main." })
+  const hold = S.Struct({ status: S.Literal("added"), filename: S.Literal(workflow), sha: S.Literal(blob) })
+  const file = S.Struct({ status: S.Literal("added"), filename: S.Literal(`.queue-lab/entries/${entry}.txt`) })
   const comparison = yield* gh(cwd, ["api", `repos/${repository}/compare/queue-lab...${branch}`], "")
   const marker = S.fromJsonString(
     S.Struct({
@@ -74,11 +80,13 @@ export const labSource = Effect.fn("Pr.labSource")(function* (
           parents: S.Tuple([S.Struct({ sha: pull !== undefined ? S.Literal(pull.baseSha) : S.NonEmptyString })])
         })
       ]),
-      files: S.Tuple([S.Struct({ status: S.Literal("added"), filename: S.Literal(`.queue-lab/entries/${entry}.txt`) })])
+      files: S.Union([S.Tuple([hold, file]), S.Tuple([file, hold])])
     })
   )
   if (O.isNone(S.decodeOption(marker)(comparison))) {
-    return yield* PrError.make({ message: `${branch} must add only its marker in one commit on queue-lab.` })
+    return yield* PrError.make({
+      message: `${branch} must add only its marker and the withdrawal workflow from main in one commit on queue-lab.`
+    })
   }
   return { branch, target: ["--repo", repository, "--base", "queue-lab"] }
 })

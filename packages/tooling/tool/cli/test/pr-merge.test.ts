@@ -355,12 +355,32 @@ it.layer(NodeTestLayer, { timeout: "60 seconds" })("beep pr merge", (it) => {
     [CHECKS]: [checks({ "queue-lab-gate": "success" })]
   }
   const compare = "gh api repos/beep-effect/beep-effect/compare/queue-lab...queue-lab-entry-proof"
-  const programs = (line: string) =>
-    line === compare
+  const workflow =
+    "gh api repos/beep-effect/beep-effect/contents/.github/workflows/queue-owner-hold.yml?ref=main --jq .sha"
+  const programs = (line: string) => {
+    if (line === workflow) return { stdout: MAIN }
+    return line === compare
       ? {
-          stdout: `{"status":"ahead","ahead_by":1,"behind_by":0,"commits":[{"sha":"${HEAD}","parents":[{"sha":"${MAIN}"}]}],"files":[{"status":"added","filename":".queue-lab/entries/proof.txt"}]}`
+          stdout: `{"status":"ahead","ahead_by":1,"behind_by":0,"commits":[{"sha":"${HEAD}","parents":[{"sha":"${MAIN}"}]}],"files":[{"status":"added","filename":".queue-lab/entries/proof.txt"},{"status":"added","filename":".github/workflows/queue-owner-hold.yml","sha":"${MAIN}"}]}`
         }
       : undefined
+  }
+
+  it.effect("refuses a different main workflow on the last lab read", () =>
+    Effect.gen(function* () {
+      let reads = 0
+      const run = yield* runPr(labArgs, {
+        answers: labAnswers,
+        programs: (line) => {
+          if (line === workflow && ++reads === 2) return { stdout: HEAD }
+          return programs(line)
+        }
+      })
+      expect(run.refusal).toContain("withdrawal workflow from main")
+      expect(run.mutations).toEqual([])
+      expect(run.merges).toEqual([])
+    })
+  )
 
   it.effect("validates the lab marker twice and only enqueues the reviewed head", () =>
     Effect.gen(function* () {

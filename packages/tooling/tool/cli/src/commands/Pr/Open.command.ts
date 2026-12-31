@@ -93,7 +93,8 @@ const openPullRequest = Effect.fn("Pr.openPullRequest")(function* (
  * and it must merge with `main` without a conflict. The body is the file and a
  * provenance footer. `--hold` adds the label `owner-merge-hold`, so that only the owner lets it
  * merge. With `--queue-lab-entry <id>`, the remote branch `queue-lab-entry-<id>` must add
- * only `.queue-lab/entries/<id>.txt` directly to `queue-lab`. The CLI stays in the trusted checkout.
+ * only `.queue-lab/entries/<id>.txt` and the withdrawal workflow from `main` to `queue-lab`.
+ * The CLI stays in the trusted checkout.
  *
  * **Gotchas**
  *

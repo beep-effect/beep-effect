@@ -27,6 +27,9 @@ const MERGE = `git merge-tree --write-tree -z --name-only --end-of-options origi
 const CREATE = "gh pr create --base main --head feat/x --title feat: add x --body-file -"
 
 const encodeComparison = S.encodeEffect(S.fromJsonString(S.Unknown))
+const WORKFLOW =
+  "gh api repos/beep-effect/beep-effect/contents/.github/workflows/queue-owner-hold.yml?ref=main --jq .sha"
+const HOLD_FILE = { status: "added", filename: ".github/workflows/queue-owner-hold.yml", sha: OLD }
 const COMPARE = "gh api repos/beep-effect/beep-effect/compare/queue-lab...queue-lab-entry-proof"
 const LAB_CREATE =
   "gh pr create --repo beep-effect/beep-effect --base queue-lab --head queue-lab-entry-proof --title feat: add x --body-file -"
@@ -37,7 +40,7 @@ const LAB = {
   ahead_by: 1,
   behind_by: 0,
   commits: [{ sha: HEAD, parents: [{ sha: OLD }] }],
-  files: [FILE]
+  files: [HOLD_FILE, FILE]
 }
 
 const HELD = `${CREATE} --label owner-merge-hold`
@@ -45,6 +48,7 @@ const HELD = `${CREATE} --label owner-merge-hold`
 type Answers = Readonly<Record<string, ScriptResult.Encoded>>
 
 const ACCEPTING: Answers = {
+  [WORKFLOW]: { stdout: OLD },
   [BRANCH]: { stdout: "feat/x\n" },
   "git rev-parse --show-toplevel": { stdout: "/work/repo\n" },
   [COMMITLINT]: {},
@@ -129,7 +133,7 @@ it.layer(NodeTestLayer, { timeout: "60 seconds" })("beep pr open", (it) => {
       const spawner = programsWith({ [COMPARE]: { stdout }, [LAB_CREATE]: { stdout: ADDRESS } })
       const lines = yield* open(spawner, "Adds x.", LAB_FLAGS)
       expect(lines).toEqual([ADDRESS])
-      expect(writesOf(spawner)).toEqual([COMPARE, LAB_CREATE])
+      expect(writesOf(spawner)).toEqual([WORKFLOW, COMPARE, LAB_CREATE])
       const create = A.findFirst(spawner.spawns, (spawn) => spawn.args[0] === "pr")
       const body = yield* stdinOf(O.getOrThrow(create))
       expect(body).toBe(`Adds x.\n\n${OPEN_FOOTER}`)
@@ -140,8 +144,11 @@ it.layer(NodeTestLayer, { timeout: "60 seconds" })("beep pr open", (it) => {
     { behind_by: 1 },
     { ahead_by: 2 },
     { commits: [{ sha: HEAD, parents: [{ sha: OLD }, { sha: HEAD }] }] },
-    { files: [{ ...FILE, status: "modified" }] },
-    { files: [{ ...FILE, filename: ".queue-lab/entries/other.txt" }] },
+    { files: [FILE] },
+    { files: [FILE, { ...HOLD_FILE, sha: HEAD }] },
+    { files: [FILE, HOLD_FILE, FILE] },
+    { files: [HOLD_FILE, { ...FILE, status: "modified" }] },
+    { files: [HOLD_FILE, { ...FILE, filename: ".queue-lab/entries/other.txt" }] },
     { files: [FILE, { ...FILE, filename: ".github/workflows/queue-lab.yml" }] }
   ])("rejects a lab comparison outside the marker contract %j", (change) =>
     Effect.gen(function* () {
@@ -149,7 +156,7 @@ it.layer(NodeTestLayer, { timeout: "60 seconds" })("beep pr open", (it) => {
       const spawner = programsWith({ [COMPARE]: { stdout } })
       const failure = yield* Effect.flip(open(spawner, "Adds x.", LAB_FLAGS))
       expect(failure.message).toContain("must add only its marker")
-      expect(writesOf(spawner)).toEqual([COMPARE])
+      expect(writesOf(spawner)).toEqual([WORKFLOW, COMPARE])
     })
   )
 
