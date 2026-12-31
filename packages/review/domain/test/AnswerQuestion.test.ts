@@ -21,6 +21,8 @@ it.effect("only a decided answer must name a choice offered by this question", (
     expect(validate(decision)).toEqual(R.succeed(decision))
     const unknown = validate(RecordAnswer.cases.decided.make({ itemId, optionId: "other" }))
     expect(unknown).toMatchObject({ failure: { _tag: "UnknownQuestionOption", itemId, optionId: "other" } })
+    const differentNotePolicy = validate({ ...decision, optionId: "other", note: O.some("") })
+    expect(differentNotePolicy).toMatchObject({ failure: { _tag: "UnknownQuestionOption", itemId, optionId: "other" } })
     for (const optionId of ["keep-date", "other"]) {
       const missing = validate(RecordAnswer.cases.decided.make({ itemId: "question:2", optionId }))
       expect(missing).toMatchObject({ failure: { _tag: "QuestionNotFound", itemId: "question:2" } })

@@ -392,7 +392,7 @@ const modelObligations = [
             modelProof: S.Struct({
               ...proofEngine,
               model: S.Literal("Question"),
-              commands: S.Tuple([proofCommand("AnswerQuestion", 94)]),
+              commands: S.Tuple([proofCommand("AnswerQuestion", 51)]),
               invariants: S.Tuple([S.Literal("LatestWithinMaximum")]),
               transitions: S.Tuple([S.Literal("MaximumNeverDecreases")])
             })
