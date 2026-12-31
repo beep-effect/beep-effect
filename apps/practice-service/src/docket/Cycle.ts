@@ -116,7 +116,7 @@ const withoutModelPrefix = Str.replace(/^model:\s*/u, "")
  */
 export const docketLoopLabel = (error: unknown): string =>
   Match.value(error).pipe(
-    Match.when(S.is(DocketIntakeError), ({ cause, stage }) => `${stage}: ${cause}`),
+    Match.when(S.is(DocketIntakeError), ({ cause: reason, stage }) => `${stage}: ${reason}`),
     Match.when(S.is(DocketModelAccessError), ({ cause }) => `model: ${withoutModelPrefix(cause)}`),
     Match.when(S.is(ReviewItemStoreError), ({ reason }) => `store: ${reason}`),
     Match.when(S.is(DocketCycleDefect), () => "defect"),
