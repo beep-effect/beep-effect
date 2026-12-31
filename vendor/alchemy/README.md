@@ -55,3 +55,33 @@ allows queries without a success schema and views without a state schema. It cha
 only three emitted type files. When repinning, try this check without the patch
 first. Drop the patch and its manifest and lockfile entries when the upstream
 declarations pass independently.
+
+## Reproduce the Review qualification offline
+
+On Linux x64 with user namespaces enabled, start from an empty directory
+containing the output of `git archive HEAD`. Use the pinned Bun version and
+a populated Bun package cache. The install starts without `node_modules`.
+The network namespace excludes even the Alchemy build registry.
+
+```sh
+unshare -Urn sh -ec '
+  test ! -e node_modules
+  bun install --frozen-lockfile --offline --ignore-scripts
+  bun run prepare
+  bun run beep vendor alchemy check
+  bun run tsrs -p vendor/alchemy/tsconfig.consumer.json
+  export SYMBOLIC_BINARY="$PWD/node_modules/@alchemy.run/symbolic-linux-x64/bin/symbolic"
+  sha256sum "$SYMBOLIC_BINARY" node_modules/z3-solver/build/z3-built.wasm
+  cd packages/review/domain
+  SYMBOLIC_CACHE="$PWD/merge-answers" BEEP_MODEL_NIGHTLY=false \
+    bun run beep:test test/Batch.prove.test.ts --reporter=json --outputFile=merge.json
+  SYMBOLIC_CACHE="$PWD/nightly-answers" BEEP_MODEL_NIGHTLY=true \
+    bun run beep:test test/Batch.prove.test.ts --reporter=json --outputFile=nightly.json
+'
+```
+
+Require four passing tests in each report. Check the assertion metadata for
+a complete search at depth three and five respectively, and the same
+`RecordVerdict`, `LockBatch`, `RecordVerdict` counterexample when the guard
+is removed. The native check runs at depth three in both modes. These results
+qualify the synthetic batch fixture only.
