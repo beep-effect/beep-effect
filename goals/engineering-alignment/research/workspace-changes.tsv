@@ -16,10 +16,8 @@ consumer	dependency	consumer_path	dependency_path
 @beep/lint-rules	@beep/identity	packages/tooling/policy-pack/lint-rules	packages/foundation/modeling/identity
 @beep/lint-rules	@beep/schema	packages/tooling/policy-pack/lint-rules	packages/foundation/modeling/schema
 @beep/lint-rules	@beep/utils	packages/tooling/policy-pack/lint-rules	packages/foundation/modeling/utils
-@beep/matters-contract	@beep/identity	packages/matters/contract	packages/foundation/modeling/identity
 @beep/matters-contract	@beep/schema	packages/matters/contract	packages/foundation/modeling/schema
 @beep/matters-contract	@beep/shared-domain	packages/matters/contract	packages/shared/domain
-@beep/matters-domain	@beep/identity	packages/matters/domain	packages/foundation/modeling/identity
 @beep/matters-domain	@beep/matters-contract	packages/matters/domain	packages/matters/contract
 @beep/matters-domain	@beep/schema	packages/matters/domain	packages/foundation/modeling/schema
 @beep/matters-domain	@beep/shared-domain	packages/matters/domain	packages/shared/domain
