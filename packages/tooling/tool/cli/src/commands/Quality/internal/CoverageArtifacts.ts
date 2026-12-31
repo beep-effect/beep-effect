@@ -209,6 +209,21 @@ const modelObligations = [
             })
           )
         }
+      },
+      {
+        title: "proves grant union and principal isolation for every two-matter grant triple",
+        decodeEvidence: strictEvidence(
+          S.Struct({
+            modelProof: S.Struct({
+              model: S.Literal("Authorize"),
+              engine: S.Literal("finite-table"),
+              rule: S.Literal("IsolatedGrantUnion"),
+              policies: S.Literal(64),
+              reads: S.Literal(256),
+              proved: S.Literal(true)
+            })
+          })
+        )
       }
     ]
   },

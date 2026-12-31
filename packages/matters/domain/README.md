@@ -37,6 +37,12 @@ staffing subsets, and nine combinations of missing or bound scope and family
 keys. It compares each answer and bulk selection with the original staffing
 rows. The policy is immutable, so there are no command transitions to explore.
 
+Merge and nightly checks also require a separate proof over 64 policies. Each
+policy interleaves two grants for Alice with one for Bob. Each grant ranges
+over all four subsets of two matters. The test compares both principals’ bulk
+access and 256 authorization decisions with the union of their own grants.
+This proof covers only that finite table.
+
 ## License
 
 MIT

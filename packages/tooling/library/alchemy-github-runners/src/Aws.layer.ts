@@ -131,6 +131,9 @@ const faultOf = (error: SdkFailure, status: O.Option<number>): AwsFault =>
  * (AWS throttles with HTTP 400, so this outranks the status), a 429 or 5xx, a
  * transient category, a 4xx, then a client category; otherwise `unknown`.
  *
+ * - `service` — The AWS service that failed.
+ * - Result — A function from the failed operation to a mapper from the SDK error to {@link AwsApiError}.
+ *
  * **Example** (A throttled write answered with 400)
  *
  * ```ts
@@ -145,10 +148,7 @@ const faultOf = (error: SdkFailure, status: O.Option<number>): AwsFault =>
  * console.log(error.fault) // "transient"
  * ```
  *
- * @param service - The AWS service that failed.
- * @returns A function from the failed operation to a mapper from the SDK error to {@link AwsApiError}.
  * @category utilities
- * @since 0.0.0
  */
 export const toAwsApiError =
   (service: string) =>
@@ -178,6 +178,9 @@ const tagList = (tags: Readonly<Record<string, string>>) => A.map(R.toEntries(ta
  * keeps no fleet to maintain. Tags go on the instance, its volumes and the
  * fleet record.
  *
+ * - `request` — The launch request.
+ * - Result — The distilled `CreateFleet` input.
+ *
  * **Example** (Inspect the wire request)
  *
  * ```ts
@@ -199,10 +202,7 @@ const tagList = (tags: Readonly<Record<string, string>>) => A.map(R.toEntries(ta
  * console.log(wire.Type) // "instant"
  * ```
  *
- * @param request - The launch request.
- * @returns The distilled `CreateFleet` input.
  * @category layers
- * @since 0.0.0
  */
 export const toCreateFleetRequest = (request: FleetLaunchRequest): ec2.CreateFleetRequest => {
   const tags = tagList(request.tags)
@@ -296,7 +296,6 @@ const awsCall =
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const ec2FleetLive: Layer.Layer<Ec2Fleet, never, AwsServices> = Layer.effect(
   Ec2Fleet,
@@ -378,7 +377,6 @@ export const ec2FleetLive: Layer.Layer<Ec2Fleet, never, AwsServices> = Layer.eff
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const ssmStoreLive: Layer.Layer<SsmStore, never, AwsServices> = Layer.effect(
   SsmStore,
@@ -456,7 +454,6 @@ export const ssmStoreLive: Layer.Layer<SsmStore, never, AwsServices> = Layer.eff
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const messageQueueLive: Layer.Layer<MessageQueue, never, AwsServices> = Layer.effect(
   MessageQueue,
@@ -559,7 +556,6 @@ interface UploadedParts {
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const runnerBinariesLive: Layer.Layer<RunnerBinaries, never, AwsServices> = Layer.effect(
   RunnerBinaries,

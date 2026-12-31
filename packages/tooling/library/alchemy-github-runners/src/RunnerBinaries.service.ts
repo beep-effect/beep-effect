@@ -31,7 +31,6 @@ const $I = $AlchemyGithubRunnersId.create("RunnerBinaries.service")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ReleaseAsset extends S.Opaque<ReleaseAsset, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -68,7 +67,6 @@ export class ReleaseAsset extends S.Opaque<ReleaseAsset, { readonly brand: uniqu
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export class RunnerBinaries extends Context.Service<
   RunnerBinaries,

@@ -54,7 +54,6 @@ const derivedBucketNames = (prefix: string): ReadonlyArray<string> => [
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const FleetNamePrefix = S.String.check(
   S.isPattern(/^[a-z][a-z0-9-]{0,27}$/u),
@@ -77,7 +76,6 @@ export const FleetNamePrefix = S.String.check(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PoolResourceNames extends S.Opaque<PoolResourceNames, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -105,7 +103,6 @@ export class PoolResourceNames extends S.Opaque<PoolResourceNames, { readonly br
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class FleetResourceNames extends S.Opaque<FleetResourceNames, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -126,6 +123,10 @@ export class FleetResourceNames extends S.Opaque<FleetResourceNames, { readonly 
 /**
  * The pinned names of one pool under a prefix.
  *
+ * - `prefix` — The fleet's name prefix.
+ * - `pool` — The pool's name (`RunnerPool.name`).
+ * - Result — Every pinned name of that pool.
+ *
  * **Example** (The overflow launch template)
  *
  * ```ts
@@ -134,11 +135,7 @@ export class FleetResourceNames extends S.Opaque<FleetResourceNames, { readonly 
  * console.log(poolResourceNames("beep-fleet-prod", "overflow").launchTemplate) // "beep-fleet-prod-overflow"
  * ```
  *
- * @param prefix - The fleet's name prefix.
- * @param pool - The pool's name (`RunnerPool.name`).
- * @returns Every pinned name of that pool.
  * @category constructors
- * @since 0.0.0
  */
 export const poolResourceNames: {
   (pool: string): (prefix: string) => PoolResourceNames
@@ -165,6 +162,9 @@ export const poolResourceNames: {
  * bucket name is `<binariesBucketPrefix>-<account id>`, since S3 names are
  * global.
  *
+ * - `prefix` — The fleet's name prefix.
+ * - Result — Every pinned fleet-wide name.
+ *
  * **Example** (The termination watcher)
  *
  * ```ts
@@ -173,10 +173,7 @@ export const poolResourceNames: {
  * console.log(fleetResourceNames("beep-fleet-prod").terminationWatcher) // "beep-fleet-prod-termination-watcher"
  * ```
  *
- * @param prefix - The fleet's name prefix.
- * @returns Every pinned fleet-wide name.
  * @category constructors
- * @since 0.0.0
  */
 export const fleetResourceNames = (prefix: string): FleetResourceNames =>
   FleetResourceNames.make({

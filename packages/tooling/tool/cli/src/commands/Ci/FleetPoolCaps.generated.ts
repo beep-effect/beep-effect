@@ -17,7 +17,6 @@
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const fleetPoolCapsProjection = {
   phase: "primary",

@@ -29,7 +29,6 @@ const $I = $AlchemyGithubRunnersId.create("Ec2Events.models")
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const spotInterruptionWarningDetailType = "EC2 Spot Instance Interruption Warning"
 
@@ -45,7 +44,6 @@ export const spotInterruptionWarningDetailType = "EC2 Spot Instance Interruption
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const instanceStateChangeDetailType = "EC2 Instance State-change Notification"
 
@@ -66,7 +64,6 @@ export const instanceStateChangeDetailType = "EC2 Instance State-change Notifica
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class SpotInterruptionWarning extends S.Opaque<SpotInterruptionWarning, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -105,7 +102,6 @@ export class SpotInterruptionWarning extends S.Opaque<SpotInterruptionWarning, {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class InstanceStateChange extends S.Opaque<InstanceStateChange, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -138,7 +134,6 @@ export class InstanceStateChange extends S.Opaque<InstanceStateChange, { readonl
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const TerminationEvent = S.Union([SpotInterruptionWarning, InstanceStateChange]).pipe(
   $I.annoteSchema("TerminationEvent", { description: "Either event the termination watcher handles." })
@@ -148,6 +143,5 @@ export const TerminationEvent = S.Union([SpotInterruptionWarning, InstanceStateC
  * Runtime type for {@link TerminationEvent}.
  *
  * @category type-level
- * @since 0.0.0
  */
 export type TerminationEvent = typeof TerminationEvent.Type

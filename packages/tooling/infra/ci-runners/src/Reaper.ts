@@ -46,7 +46,6 @@ const $I = $InfraCiRunnersId.create("Reaper")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ReaperRuntimeConfig extends S.Opaque<ReaperRuntimeConfig, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -70,7 +69,6 @@ const encodeReaperConfig = (config: ReaperRuntimeConfig) => encodeReaperJson(con
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ReaperReport extends S.Opaque<ReaperReport, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -92,13 +90,16 @@ export class ReaperReport extends S.Opaque<ReaperReport, { readonly brand: uniqu
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const reapableStates: ReadonlyArray<string> = ["pending", "running", "stopping", "stopped"]
 
 /**
  * Whether an instance launched before the cutoff. An instance without a
  * launch time is kept: the reaper never terminates what it cannot date.
+ *
+ * - `instance` — The runner instance.
+ * - `cutoffMillis` — Epoch milliseconds; instances launched earlier expire.
+ * - Result — `true` when the instance is older than the TTL.
  *
  * **Example** (An old runner)
  *
@@ -117,11 +118,7 @@ export const reapableStates: ReadonlyArray<string> = ["pending", "running", "sto
  * console.log(isExpired(runner, 1)) // true
  * ```
  *
- * @param instance - The runner instance.
- * @param cutoffMillis - Epoch milliseconds; instances launched earlier expire.
- * @returns `true` when the instance is older than the TTL.
  * @category use-cases
- * @since 0.0.0
  */
 export const isExpired: {
   (cutoffMillis: number): (instance: RunnerInstance) => boolean
@@ -141,6 +138,9 @@ export const isExpired: {
  * termination is logged and the pass continues, so one stuck instance does
  * not shield the rest.
  *
+ * - `config` — The reaper's runtime configuration.
+ * - Result — The pass report.
+ *
  * **Example** (Reference the program)
  *
  * ```ts
@@ -150,10 +150,7 @@ export const isExpired: {
  * console.log(typeof pass) // "object"
  * ```
  *
- * @param config - The reaper's runtime configuration.
- * @returns The pass report.
  * @category use-cases
- * @since 0.0.0
  */
 export const reapExpiredRunners = Effect.fn("CiRunners.reapExpiredRunners")(function* (config: ReaperRuntimeConfig) {
   const ec2 = yield* Ec2Fleet
@@ -189,6 +186,9 @@ export const reapExpiredRunners = Effect.fn("CiRunners.reapExpiredRunners")(func
  * with one of the fleet's pool environments. The function name is pinned;
  * the schedule's name is pinned when `scheduleName` is given (`prod`).
  *
+ * - `input` — The pinned function name, the stage's boundary ARN, the optional pinned schedule name and the runtime configuration.
+ * - Result — The reaper function.
+ *
  * **Example** (Declare a reaper)
  *
  * ```ts
@@ -204,10 +204,7 @@ export const reapExpiredRunners = Effect.fn("CiRunners.reapExpiredRunners")(func
  * console.log(typeof reaper) // "object"
  * ```
  *
- * @param input - The pinned function name, the stage's boundary ARN, the optional pinned schedule name and the runtime configuration.
- * @returns The reaper function.
  * @category resources
- * @since 0.0.0
  */
 export const declareReaper = Effect.fn("CiRunners.declareReaper")(function* (input: {
   readonly functionName: string

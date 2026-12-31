@@ -44,7 +44,6 @@ import { physicalNames } from "./Names.ts"
  * ```
  *
  * @category providers
- * @since 0.0.0
  */
 export const shippedResources = [
   AWS.EC2.Vpc,
@@ -119,7 +118,6 @@ const extrasCollection = Layer.effect(
  * ```
  *
  * @category providers
- * @since 0.0.0
  */
 export const sweepProvider = Layer.unwrap(
   Effect.gen(function* () {
@@ -156,7 +154,6 @@ export const sweepProvider = Layer.unwrap(
  * ```
  *
  * @category providers
- * @since 0.0.0
  */
 export const providers = Layer.mergeAll(awsCollection, extrasCollection, sweepProvider).pipe(
   Layer.provideMerge(DockerLive),

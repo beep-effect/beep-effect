@@ -43,7 +43,6 @@ const $I = $AlchemyGithubRunnersId.create("RunnerUserData")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class RunnerUserDataInput extends S.Opaque<RunnerUserDataInput, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -107,6 +106,9 @@ const imds = [
  * ephemeral instance terminates itself, and any instance terminates itself
  * when the runner exits non-zero.
  *
+ * - `input` — Tarball location, run-as user, install hooks and runner mode.
+ * - Result — The bash user data, not base64-encoded.
+ *
  * **Example** (Render the script)
  *
  * ```ts
@@ -116,10 +118,7 @@ const imds = [
  * console.log(script.startsWith("#!/bin/bash")) // true
  * ```
  *
- * @param input - Tarball location, run-as user, install hooks and runner mode.
- * @returns The bash user data, not base64-encoded.
  * @category constructors
- * @since 0.0.0
  */
 export const renderRunnerUserData = (input: RunnerUserDataInput): string => {
   const runCommand =
