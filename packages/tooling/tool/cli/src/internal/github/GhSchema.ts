@@ -2,7 +2,6 @@
  * Shared `gh` (GitHub CLI) response schemas for the repo CLI.
  *
  * These are the cross-command shapes decoded from `gh` JSON and GraphQL output.
- * @internal
  * @packageDocumentation
  * @since 0.0.0
  */
@@ -36,7 +35,6 @@ const $I = $RepoCliId.create("internal/github/GhSchema")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class GhActor extends S.Opaque<GhActor, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -61,7 +59,6 @@ export class GhActor extends S.Opaque<GhActor, { readonly brand: unique symbol }
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class GhPageInfo extends S.Opaque<GhPageInfo, { readonly brand: unique symbol }>()(
   S.Struct({

@@ -8,7 +8,6 @@
  * So does `gate run check`, every package's generated `check` script: it loads
  * the check gate and the four platform services it needs.
  *
- * @internal
  * @packageDocumentation
  * @since 0.0.0
  */

@@ -2,7 +2,6 @@
 /**
  * Entry point of the corpus restore CLI.
  *
- * @internal
  * @packageDocumentation
  * @since 0.0.0
  */

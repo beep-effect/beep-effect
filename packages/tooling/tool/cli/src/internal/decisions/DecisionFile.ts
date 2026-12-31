@@ -12,7 +12,6 @@
  * equal the date in the file name. Each caller keeps its own frontmatter
  * schema and result model.
  *
- * @internal
  * @packageDocumentation
  * @since 0.0.0
  */
@@ -47,7 +46,6 @@ const $I = $RepoCliId.create("internal/decisions/DecisionFile")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const DecisionDate = S.String.check(
   S.isPattern(
@@ -66,7 +64,6 @@ export const DecisionDate = S.String.check(
 
 /**
  * @category type-level
- * @since 0.0.0
  */
 export type DecisionDate = typeof DecisionDate.Type
 
@@ -85,7 +82,6 @@ export type DecisionDate = typeof DecisionDate.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const DecisionFileName = S.String.check(
   S.isPattern(
@@ -104,7 +100,6 @@ export const DecisionFileName = S.String.check(
 
 /**
  * @category type-level
- * @since 0.0.0
  */
 export type DecisionFileName = typeof DecisionFileName.Type
 
@@ -123,7 +118,6 @@ export type DecisionFileName = typeof DecisionFileName.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const DecisionSingleLine = S.String.check(
   S.isPattern(
@@ -151,7 +145,6 @@ export const DecisionSingleLine = S.String.check(
  * fails instead of being dropped.
  *
  * @category models
- * @since 0.0.0
  */
 export interface DecisionFrontmatterReader<F extends { readonly date: string }> {
   readonly allowedKeys: ReadonlyArray<string>
@@ -164,7 +157,6 @@ export interface DecisionFrontmatterReader<F extends { readonly date: string }> 
  * A decision file split into its decoded frontmatter and trimmed body.
  *
  * @category models
- * @since 0.0.0
  */
 export interface DecisionFileParts<F> {
   readonly body: string
@@ -201,6 +193,11 @@ const fileDate = (file: string): string => Str.slice(0, 10)(file)
  * Reads one decision file: name grammar, YAML frontmatter decoded by the
  * reader's schema, and the name/frontmatter date agreement.
  *
+ * - `reader` — The decision family's frontmatter schema and message labels.
+ * - `file` — File name under `decisions/`.
+ * - `raw` — Full file text.
+ * - Result — The decoded frontmatter and trimmed body, or the rejection message.
+ *
  * **Example** (Read a goal decision file)
  *
  * ```ts
@@ -219,12 +216,7 @@ const fileDate = (file: string): string => Str.slice(0, 10)(file)
  * console.log(Effect.isEffect(readDecisionFrontmatter(reader, "2026-11-05-forward-only.md", raw))) // true
  * ```
  *
- * @param reader - The decision family's frontmatter schema and message labels.
- * @param file - File name under `decisions/`.
- * @param raw - Full file text.
- * @returns The decoded frontmatter and trimmed body, or the rejection message.
  * @category parsing
- * @since 0.0.0
  */
 export const readDecisionFrontmatter = Effect.fn("DecisionFile.readDecisionFrontmatter")(function* <
   F extends { readonly date: string }

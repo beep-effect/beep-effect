@@ -81,6 +81,8 @@ const v2Path = (bytes: Uint8Array, view: DataView): Effect.Effect<string, Corpus
  * Supports format v1 (Windows Vista-8.1, fixed 520-byte path) and v2
  * (Windows 10+, length-prefixed path).
  *
+ * - Effects — Parses the supplied bytes in memory and fails with `CorpusCommandError` for invalid metadata. It does not read or write files.
+ *
  * **Example** (Parse recycle-bin metadata bytes)
  *
  * ```ts
@@ -98,9 +100,7 @@ const v2Path = (bytes: Uint8Array, view: DataView): Effect.Effect<string, Corpus
  * Effect.runPromise(parseRecycleBinMetadata(bytes)).then((original) => console.log(original.originalName)) // "spec.docx"
  * ```
  *
- * @effects Parses the supplied bytes in memory and fails with `CorpusCommandError` for invalid metadata; it does not read or write files.
  * @category parsing
- * @since 0.0.0
  */
 export const parseRecycleBinMetadata = Effect.fn("Corpus.parseRecycleBinMetadata")(function* (bytes: Uint8Array) {
   if (bytes.length < headerBytes) {
@@ -147,6 +147,9 @@ export const parseRecycleBinMetadata = Effect.fn("Corpus.parseRecycleBinMetadata
  * plus original extension), which is what Windows keeps identical across a
  * deleted file's metadata/content pair.
  *
+ * - `fileName` — Base file name to classify.
+ * - Result — The artifact kind and pair key, or none for non-recycle-bin names.
+ *
  * **Example** (Classify recycle-bin file names)
  *
  * ```ts
@@ -157,10 +160,7 @@ export const parseRecycleBinMetadata = Effect.fn("Corpus.parseRecycleBinMetadata
  * console.log(O.isNone(classifyRecycleBinName("README.md"))) // true
  * ```
  *
- * @param fileName - Base file name to classify.
- * @returns The artifact kind and pair key, or none for non-recycle-bin names.
  * @category parsing
- * @since 0.0.0
  */
 export const classifyRecycleBinName = (
   fileName: string

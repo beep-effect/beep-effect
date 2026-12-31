@@ -48,7 +48,6 @@ import { formatCommandLine } from "@beep/repo-cli-kit/process/StepExec"
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type GitCommandErrorAdapter<E> = {
   readonly onSpawnFailure: (commandLine: string) => (cause: unknown) => E
@@ -64,7 +63,6 @@ export type GitCommandErrorAdapter<E> = {
  * The errors a `@beep/git` member can fail with; {@link adaptGitKitError} folds every one of them.
  *
  * @category models
- * @since 0.0.0
  */
 export type GitKitError = GitCommandError | NotARepositoryError | UnknownRefError
 
@@ -99,6 +97,11 @@ const isUnparseableOutput = (failure: GitCommandError): boolean =>
  * `commandLine` is `git` plus the invocation's redacted argv, so the adapter sees the argv the kit ran
  * rather than the argv the pre-W1a reader used to run.
  *
+ * - `invocation` — The kit invocation the member ran, for the redacted command line.
+ * - `adapter` — Error adapter for the calling command group.
+ * - `onMalformed` — Where a reader parses output, the error for a kit parser refusal.
+ * - Result — The adapter's error for one kit failure.
+ *
  * **Example** (Fold an unknown ref onto a command group's error)
  *
  * ```ts
@@ -116,12 +119,7 @@ const isUnparseableOutput = (failure: GitCommandError): boolean =>
  * console.log(fold(UnknownRefError.make({ ref: "nope", cwd: "/repo" }))) // "exit 128: unknown ref 'nope' in /repo"
  * ```
  *
- * @param invocation - The kit invocation the member ran, for the redacted command line.
- * @param adapter - Error adapter for the calling command group.
- * @param onMalformed - Where a reader parses output, the error for a kit parser refusal.
- * @returns The adapter's error for one kit failure.
  * @category execution
- * @since 0.0.0
  */
 export const adaptGitKitError: {
   <E>(
@@ -181,7 +179,6 @@ export const adaptGitKitError: {
  * ```
  *
  * @category parsing
- * @since 0.0.0
  */
 export const sortedUniquePaths: (paths: ReadonlyArray<string>) => ReadonlyArray<string> = flow(
   A.filter(Str.isNonEmpty),
@@ -194,12 +191,26 @@ export const sortedUniquePaths: (paths: ReadonlyArray<string>) => ReadonlyArray<
  *
  * **Details**
  *
- * Runs `Git.revParse(cwd, ref, { peel: "commit" })` (`rev-parse --verify --end-of-options
- * <ref>^{commit}`); an unknown ref reaches the adapter as a 128 exit whose output is the kit's
+ * Runs `Git.revParse(cwd, ref, { peel: "commit" })`
+ * (`rev-parse --verify --end-of-options <ref>^{commit}`); an unknown ref reaches the adapter as a 128 exit whose output is the kit's
  * `unknown ref` message, and an option-like ref is refused before any spawn (`onSpawnFailure`).
  *
+ * **Example** (Prepare a commit lookup)
+ *
+ * ```ts
+ * import * as Effect from "effect/Effect"
+ * import * as O from "effect/Option"
+ * import { resolveGitCommit } from "@beep/repo-cli/test/RepoRun"
+ *
+ * const lookup = resolveGitCommit(".", "HEAD", {
+ *   onSpawnFailure: (command) => (cause) => new Error(command, { cause }),
+ *   onNonZeroExit: ({ output }) => new Error(output),
+ *   onTruncated: O.none()
+ * })
+ * console.log(Effect.isEffect(lookup)) // true
+ * ```
+ *
  * @category execution
- * @since 0.0.0
  */
 export const resolveGitCommit = Effect.fn("GitExec.resolveGitCommit")(function* <E>(
   cwd: string,
@@ -221,8 +232,22 @@ export const resolveGitCommit = Effect.fn("GitExec.resolveGitCommit")(function* 
  * on: two refs with no common ancestor fail through `onNonZeroExit` with git's silent exit 1, and an
  * option-like ref is refused before any spawn instead of being shielded by `--`.
  *
+ * **Example** (Prepare a common ancestor lookup)
+ *
+ * ```ts
+ * import * as Effect from "effect/Effect"
+ * import * as O from "effect/Option"
+ * import { resolveGitMergeBase } from "@beep/repo-cli/test/RepoRun"
+ *
+ * const lookup = resolveGitMergeBase(".", "main", "HEAD", {
+ *   onSpawnFailure: (command) => (cause) => new Error(command, { cause }),
+ *   onNonZeroExit: ({ output }) => new Error(output),
+ *   onTruncated: O.none()
+ * })
+ * console.log(Effect.isEffect(lookup)) // true
+ * ```
+ *
  * @category execution
- * @since 0.0.0
  */
 export const resolveGitMergeBase = Effect.fn("GitExec.resolveGitMergeBase")(function* <E>(
   cwd: string,
@@ -244,6 +269,10 @@ export const resolveGitMergeBase = Effect.fn("GitExec.resolveGitMergeBase")(func
  * `--exclude-standard` applies the repository's ignore rules, so ignored build output never enters
  * the dirty-path union.
  *
+ * - `cwd` — Working directory.
+ * - `adapter` — Error adapter for the calling command group.
+ * - Result — Sorted, unique untracked paths.
+ *
  * **Example** (Read the untracked path set)
  *
  * ```ts
@@ -260,11 +289,7 @@ export const resolveGitMergeBase = Effect.fn("GitExec.resolveGitMergeBase")(func
  * console.log(Effect.isEffect(untracked)) // true
  * ```
  *
- * @param cwd - Working directory.
- * @param adapter - Error adapter for the calling command group.
- * @returns Sorted, unique untracked paths.
  * @category changed-files
- * @since 0.0.0
  */
 export const collectUntrackedPaths = Effect.fn("GitExec.collectUntrackedPaths")(function* <E>(
   cwd: string,
@@ -281,7 +306,6 @@ export const collectUntrackedPaths = Effect.fn("GitExec.collectUntrackedPaths")(
  * How {@link currentBranch} reads the checked-out branch name.
  *
  * @category models
- * @since 0.0.0
  */
 export type CurrentBranchRef = "abbrev-ref" | "show-current"
 
@@ -295,6 +319,11 @@ export type CurrentBranchRef = "abbrev-ref" | "show-current"
  * `Git.currentBranch(cwd, { mode: "show-current" })` (`git branch --show-current`). Both forms are
  * kept because they differ on a detached HEAD: the former reports `HEAD`, the latter reports an
  * empty string.
+ *
+ * - `cwd` — Working directory.
+ * - `adapter` — Error adapter for the calling command group.
+ * - `ref` — Which git incantation to read the branch with.
+ * - Result — The current branch name on a zero exit.
  *
  * **Example** (Read the checked-out branch)
  *
@@ -312,12 +341,7 @@ export type CurrentBranchRef = "abbrev-ref" | "show-current"
  * console.log(Effect.isEffect(branch)) // true
  * ```
  *
- * @param cwd - Working directory.
- * @param adapter - Error adapter for the calling command group.
- * @param ref - Which git incantation to read the branch with.
- * @returns The current branch name on a zero exit.
  * @category execution
- * @since 0.0.0
  */
 export const currentBranch = Effect.fn("GitExec.currentBranch")(function* <E>(
   cwd: string,
@@ -346,10 +370,14 @@ const ORIGIN_MAIN_REFSPEC = "main:refs/remotes/origin/main"
  * **Details**
  *
  * Runs `Git.isShallow` (`git rev-parse --is-shallow-repository`), then a conditional
- * `Git.fetchUnshallow` (`git fetch --unshallow origin`), then `Git.fetch` (`git fetch origin
- * main:refs/remotes/origin/main`). The kit's fetch argv carries no `--quiet`, so fetch progress
+ * `Git.fetchUnshallow` (`git fetch --unshallow origin`), then `Git.fetch`
+ * (`git fetch origin main:refs/remotes/origin/main`). The kit's fetch argv carries no `--quiet`, so fetch progress
  * reaches stderr where the pre-W1a reader silenced it. The unshallow step is what makes merge-base
  * resolution reliable on a CI clone.
+ *
+ * - `cwd` — Working directory.
+ * - `adapter` — Error adapter for the calling command group.
+ * - Fetches from `origin` and updates the local `origin/main` remote-tracking ref.
  *
  * **Example** (Refresh the base ref before a range diff)
  *
@@ -367,11 +395,7 @@ const ORIGIN_MAIN_REFSPEC = "main:refs/remotes/origin/main"
  * console.log(Effect.isEffect(refreshed)) // true
  * ```
  *
- * @param cwd - Working directory.
- * @param adapter - Error adapter for the calling command group.
- * @effects Fetches from `origin` and updates the local `origin/main` remote-tracking ref.
  * @category execution
- * @since 0.0.0
  */
 export const ensureOriginMain = Effect.fn("GitExec.ensureOriginMain")(function* <E>(
   cwd: string,

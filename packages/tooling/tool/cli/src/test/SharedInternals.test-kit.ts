@@ -1,8 +1,5 @@
 /**
  * Source-only test kit for the wave-2 shared repo-cli internals.
- *
- * @internal
- * @since 0.0.0
  */
 
 export * from "@beep/repo-cli-kit/cli/EnvConfig"

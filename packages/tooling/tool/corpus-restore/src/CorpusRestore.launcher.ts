@@ -123,7 +123,6 @@ const LaunchEngines = S.Struct({
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class MailRecoveryRunManifest extends S.Opaque<MailRecoveryRunManifest, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -166,7 +165,6 @@ const membershipJson = JsonStringCodec(MailOccurrenceMembership)
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const CorpusRestoreLaunchRefusalReason = LiteralKit([
   "ordinal",
@@ -191,7 +189,6 @@ export const CorpusRestoreLaunchRefusalReason = LiteralKit([
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type CorpusRestoreLaunchRefusalReason = typeof CorpusRestoreLaunchRefusalReason.Type
 
@@ -232,7 +229,6 @@ const refusals: Readonly<
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class CorpusRestoreLaunchRefusal extends S.TaggedError<
   CorpusRestoreLaunchRefusal,
@@ -270,7 +266,6 @@ export class CorpusRestoreLaunchRefusal extends S.TaggedError<
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export class CorpusRestoreLaunchOptions extends S.Opaque<
   CorpusRestoreLaunchOptions,
@@ -549,6 +544,10 @@ const runAttempt = Effect.fn("CorpusRestoreLauncher.runAttempt")(function* (laun
  * relative location is read from the folder it is started in. The launcher
  * file is the one that is running.
  *
+ * - `options` — The ordinal, the corpus root and the files of the launch.
+ * - Result — An effect that succeeds when `restore-mail` exits with code 0.
+ * - Effects — Reads the frozen files, starts the probes and `restore-mail`, and writes the started, result and log files.
+ *
  * **Example** (Build a launch without running it)
  *
  * ```ts
@@ -566,11 +565,7 @@ const runAttempt = Effect.fn("CorpusRestoreLauncher.runAttempt")(function* (laun
  * console.log(Effect.isEffect(launch)) // true
  * ```
  *
- * @param options - The ordinal, the corpus root and the files of the launch.
- * @returns An effect that succeeds when `restore-mail` exits with code 0.
- * @effects Reads the frozen files, starts the probes and `restore-mail`, and writes the started, result and log files.
  * @category use-cases
- * @since 0.0.0
  */
 export const launchCorpusRestore = Effect.fn("CorpusRestoreLauncher.launch")(function* (
   options: CorpusRestoreLaunchOptions
@@ -615,7 +610,6 @@ export const launchCorpusRestore = Effect.fn("CorpusRestoreLauncher.launch")(fun
  * ```
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export const corpusRestoreLaunchCommand = Command.make(
   "restore-launch",

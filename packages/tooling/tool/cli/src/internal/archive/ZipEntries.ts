@@ -7,7 +7,6 @@
  * inflated to reach the next entry, so every inflated byte counts against
  * `maxTotalBytes`, and the read fails once the archive inflates past it.
  *
- * @internal
  * @packageDocumentation
  * @since 0.0.0
  */
@@ -37,9 +36,7 @@ const ByteCount = S.Int.check(S.isGreaterThanOrEqualTo(0))
  * console.log(ZipEntryRead.make({ path: "logs/1.log", size: 12, content: undefined }).size) // 12
  * ```
  *
- * @internal
  * @category models
- * @since 0.0.0
  */
 export class ZipEntryRead extends S.Opaque<ZipEntryRead, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -56,9 +53,15 @@ export class ZipEntryRead extends S.Opaque<ZipEntryRead, { readonly brand: uniqu
 /**
  * The archive inflated past the bytes the caller allows.
  *
- * @internal
+ * **Example** (Inspect the archive limit)
+ *
+ * ```ts
+ * import { ZipInflateLimit } from "@beep/repo-cli/test/SharedInternals"
+ *
+ * console.log(new ZipInflateLimit({ maxTotalBytes: 4096 }).maxTotalBytes) // 4096
+ * ```
+ *
  * @category errors
- * @since 0.0.0
  */
 export class ZipInflateLimit extends S.TaggedError<ZipInflateLimit, { readonly brand: unique symbol }>(
   $I`ZipInflateLimit`
@@ -97,9 +100,7 @@ type ZipReadOptions = {
  * console.log(Effect.isEffect(read)) // true
  * ```
  *
- * @internal
  * @category utilities
- * @since 0.0.0
  */
 export const readZipEntries = Effect.fnUntraced(function* (
   bytes: Uint8Array,
@@ -160,9 +161,7 @@ export const readZipEntries = Effect.fnUntraced(function* (
  * console.log(keptEntries(read).map(([path]) => path)) // ["a.json"]
  * ```
  *
- * @internal
  * @category utilities
- * @since 0.0.0
  */
 export const keptEntries = (entries: ReadonlyArray<ZipEntryRead>): ReadonlyArray<readonly [string, Uint8Array]> =>
   A.flatMap(entries, (entry) => (entry.content === undefined ? [] : [[entry.path, entry.content] as const]))

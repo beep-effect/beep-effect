@@ -1,15 +1,11 @@
 /**
  * Source-only test kit for the commands that work on JSDoc examples.
- *
- * @internal
- * @since 0.0.0
  */
 
 /**
  * Shared source marker and fence rendering helpers for documentation tests.
  *
  * @category testing
- * @since 0.0.0
  */
 export { doctestFenceInfo, doctestSourceMarker, isDoctestSourcePath } from "@beep/repo-utils/JSDoc/DoctestSource"
 export {
