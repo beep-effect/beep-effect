@@ -8,13 +8,57 @@
 import * as A from "effect/Array"
 import * as O from "effect/Option"
 
-import type { ESTree } from "@oxlint/plugins"
+import type { ESTree, Scope } from "@oxlint/plugins"
 import { defineRule } from "@oxlint/plugins"
 
 import type { MaybeNode } from "./utils.ts"
-import { getPropertyName, importedCallTarget, isIdentifier, toRepoPath, unwrapExpression } from "./utils.ts"
+import {
+  getPropertyName,
+  importedCallTarget,
+  isIdentifier,
+  toRepoPath,
+  unwrapExpression,
+  unwrapMemberExpression
+} from "./utils.ts"
 
 const peel = (node: MaybeNode) => O.getOrUndefined(unwrapExpression(node))
+
+const loggerImport = (node: MaybeNode) => {
+  const value = peel(node)
+  return value?.type === "ImportExpression" && value.source.type === "Literal" && value.source.value === "effect/Logger"
+}
+
+const lazyLogger = (node: ESTree.Node, name: string) => {
+  if (node.type !== "VariableDeclarator") return false
+  const init = peel(node.init)
+  if (init?.type !== "AwaitExpression") return false
+  const value = peel(init.argument)
+  if (node.id.type === "Identifier") return loggerImport(value)
+  if (node.id.type !== "ArrayPattern" || value?.type !== "CallExpression") return false
+  const callee = O.getOrUndefined(unwrapMemberExpression(value.callee))
+  const imports = peel(value.arguments[0])
+  if (
+    callee === undefined ||
+    !isIdentifier(callee.object, "Promise") ||
+    !O.contains(getPropertyName(callee.property), "all") ||
+    imports?.type !== "ArrayExpression"
+  )
+    return false
+  for (const [index, binding] of node.id.elements.entries()) {
+    const item = imports.elements[index]
+    if (item?.type === "SpreadElement") return false
+    if (binding?.type === "Identifier" && binding.name === name) return loggerImport(item)
+  }
+  return false
+}
+
+const boundLogger = (scope: Scope | null, name: string): boolean => {
+  if (scope === null) return false
+  const binding = scope.set.get(name)
+  return binding === undefined
+    ? boundLogger(scope.upper, name)
+    : A.some(binding.defs, ({ node }) => lazyLogger(node, name))
+}
 
 const literalTrue = (node: MaybeNode) => {
   const value = peel(node)
@@ -66,8 +110,25 @@ export default defineRule({
   meta: { type: "problem", docs: { description: "Keep Effect log events on their spans" } },
   create(context) {
     const target = importedCallTarget((node) => context.sourceCode.getScope(node))
-    const layer = target("effect/Logger", "layer", "static")
-    const tracer = target("effect/Logger", "tracerLogger", "static")
+    const loggerMember = (name: string) => {
+      const direct = target("effect/Logger", name, "static")
+      return (node: ESTree.Node) => {
+        if (direct(node)) return true
+        if (node.type !== "MemberExpression") return false
+        const access = O.getOrUndefined(unwrapMemberExpression(node))
+        return (
+          access !== undefined &&
+          O.contains(getPropertyName(access.property), name) &&
+          O.exists(
+            access.object,
+            (receiver) =>
+              receiver.type === "Identifier" && boundLogger(context.sourceCode.getScope(receiver), receiver.name)
+          )
+        )
+      }
+    }
+    const layer = loggerMember("layer")
+    const tracer = loggerMember("tracerLogger")
     const file = toRepoPath(context.filename, context.cwd)
     return {
       CallExpression(node) {

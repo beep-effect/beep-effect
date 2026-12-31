@@ -422,15 +422,30 @@ describe("oxlint rules in process", () => {
         const bindings = A.flatMap(ast.body, (parent) =>
           parent.type === "ImportDeclaration" ? A.map(parent.specifiers, (node) => ({ node, parent })) : []
         )
+        const variables = A.flatMap(ast.body, (parent) =>
+          parent.type === "VariableDeclaration" ? A.map(parent.declarations, (node) => ({ node, parent })) : []
+        )
         const parameters: Array<ReadonlyArray<string>> = []
         const scope = {
           upper: null,
           set: {
-            get: (name: string) => ({
-              defs: A.some(parameters, A.contains(name))
-                ? []
-                : A.filter(bindings, ({ node }) => node.local.name === name)
-            })
+            get: (name: string) => {
+              if (A.some(parameters, A.contains(name))) return { defs: [] }
+              const defs = [
+                ...A.filter(bindings, ({ node }) => node.local.name === name),
+                ...A.filter(variables, ({ node }) =>
+                  node.id.type === "Identifier"
+                    ? node.id.name === name
+                    : node.id.type === "ArrayPattern" &&
+                      A.some(node.id.elements, (item) =>
+                        item?.type === "RestElement"
+                          ? item.argument.type === "Identifier" && item.argument.name === name
+                          : item?.type === "Identifier" && item.name === name
+                      )
+                )
+              ]
+              return defs.length === 0 ? undefined : { defs }
+            }
           }
         }
         const rule = createRule(name, filename, reports, singleQuoted, scope, {
