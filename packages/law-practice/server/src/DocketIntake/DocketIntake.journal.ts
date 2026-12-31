@@ -21,7 +21,6 @@ import * as Ref from "effect/Ref"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $LawPracticeServerId } from "@beep/identity/packages"
 import { Line } from "@beep/jsonl/Line"
 import { DocketCategory } from "@beep/law-practice-domain/values/DocketDeadline"
 import type { DocketCalendarEntry, DocketWrittenEntry } from "@beep/law-practice-use-cases/DocketIntake"
@@ -34,6 +33,7 @@ import {
 } from "@beep/law-practice-use-cases/DocketIntake"
 import { LiteralKit } from "@beep/schema"
 
+import { $LawPracticeServerId } from "../internal/LawPracticeServerId.ts"
 import type { DocketFileStoreOptions } from "./DocketIntake.store.ts"
 
 const $I = $LawPracticeServerId.create("DocketIntake/DocketIntake.journal")

@@ -5,8 +5,9 @@
  * @since 0.0.0
  */
 
-import { $LawPracticeDomainId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
+
+import { $LawPracticeDomainId } from "../../internal/identity.ts"
 
 const $I = $LawPracticeDomainId.create("values/PracticeKgProvenanceKind")
 

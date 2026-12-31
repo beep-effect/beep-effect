@@ -4,6 +4,10 @@
   "include": ["./**/*.ts", "../madge.d.ts"],
   "exclude": ["./fixtures/**"],
   "compilerOptions": {
+    "paths": {
+      "@beep/repo-cli/commands/*": ["../src/commands/*.ts", "../src/commands/*/index.ts"],
+      "@beep/repo-cli/internal/RepoCliId": ["../src/internal/RepoCliId.ts"]
+    },
     "composite": false,
     "incremental": false,
     "noEmit": true,

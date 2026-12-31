@@ -11,7 +11,7 @@ import * as S from "effect/Schema"
 import { LiteralKit } from "@beep/schema"
 import { Str } from "@beep/utils"
 
-import { $OipWebId } from "../../internal/OipWebId.ts"
+import { $OipWebId } from "../../internal/identity.ts"
 
 const $I = $OipWebId.create("next/models/Shared.schema")
 

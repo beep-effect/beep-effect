@@ -25,9 +25,9 @@ import * as S from "effect/Schema"
 import * as SchemaTransformation from "effect/SchemaTransformation"
 import * as Str from "effect/String"
 
-import { $RepoWorkspacesId } from "@beep/identity/packages"
 import * as O from "@beep/utils/Option"
 
+import { $RepoWorkspacesId } from "./internal/RepoWorkspacesId.ts"
 import { badMaxDepthMessage, isValidMaxDepth } from "./internal/traverse.ts"
 
 const $I = $RepoWorkspacesId.create("WorkspaceRoot")

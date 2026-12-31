@@ -13,9 +13,9 @@ import { $BeepId } from "@beep/identity/Root"
  * **Example** (Identify AnthropicApproximatePrice)
  *
  * ```ts
- * import { $BeepId } from "@beep/identity/Root"
+ * import { $AnthropicId } from "./AnthropicId.ts"
  *
- * const id = $BeepId.create("anthropic").create("Anthropic.config")
+ * const id = $AnthropicId.create("Anthropic.config")
  * console.log(id.make("AnthropicApproximatePrice"))
  * // "@beep/anthropic/Anthropic.config/AnthropicApproximatePrice"
  * ```

@@ -22,7 +22,6 @@ import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
 import { DuckDb } from "@beep/duckdb"
-import { $LawPracticeServerId } from "@beep/identity/packages"
 import { PracticeKgEpistemicStatus } from "@beep/law-practice-domain/values"
 import type { PracticeKgCorrespondentLookupRequest } from "@beep/law-practice-use-cases/server"
 import {
@@ -45,6 +44,7 @@ import { GraphTextSourceSpec } from "./PracticeKg.fts.ts"
 import { PracticeKgBundle } from "./PracticeKg.host.ts"
 import type { PracticeKgReadScope } from "./PracticeKg.wall.ts"
 import { practiceKgClientFilter, practiceKgFamilyKeyFilter } from "./PracticeKg.wall.ts"
+import { $LawPracticeServerId } from "./internal/LawPracticeServerId.ts"
 import { sqlStringLiteral } from "./internal/Sql.ts"
 
 const $I = $LawPracticeServerId.create("PracticeKg.correspondents")

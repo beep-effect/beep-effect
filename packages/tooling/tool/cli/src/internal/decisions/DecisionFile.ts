@@ -28,9 +28,8 @@ import type * as SchemaIssue from "effect/SchemaIssue"
 import * as Str from "effect/String"
 import * as Yaml from "effect/encoding/Yaml"
 
-import { $RepoCliId } from "@beep/identity/packages"
-
 import { cutFrontmatter } from "../Frontmatter.ts"
+import { $RepoCliId } from "../RepoCliId.ts"
 
 const $I = $RepoCliId.create("internal/decisions/DecisionFile")
 

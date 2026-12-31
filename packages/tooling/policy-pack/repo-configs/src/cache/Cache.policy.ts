@@ -7,7 +7,7 @@
 
 import * as S from "effect/Schema"
 
-import { $RepoConfigsId } from "@beep/identity/packages"
+import { $RepoConfigsId } from "../internal/RepoConfigsId.ts"
 
 const $I = $RepoConfigsId.create("cache/Cache.policy")
 

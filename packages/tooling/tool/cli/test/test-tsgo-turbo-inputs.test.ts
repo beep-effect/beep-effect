@@ -9,7 +9,7 @@ import * as Path from "effect/Path"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $RepoCliId } from "@beep/identity/packages"
+import { $RepoCliId } from "@beep/repo-cli/internal/RepoCliId"
 import { findRepoRoot } from "@beep/repo-utils/Root"
 import { it } from "@beep/test-runner"
 import { fcRuns } from "@beep/test-runner/FastCheckRuns"

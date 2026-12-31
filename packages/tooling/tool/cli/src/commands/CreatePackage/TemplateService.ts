@@ -12,9 +12,10 @@ import * as S from "effect/Schema"
 
 import Handlebars from "handlebars"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import { DomainError } from "@beep/repo-utils"
 import { thunkEmptyRecord } from "@beep/utils"
+
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 
 const $I = $RepoCliId.create("commands/CreatePackage/TemplateService")
 

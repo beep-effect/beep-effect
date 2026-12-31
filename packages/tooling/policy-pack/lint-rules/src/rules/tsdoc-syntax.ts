@@ -16,7 +16,7 @@ import { TSDocConfiguration, TSDocParser, TextRange } from "@microsoft/tsdoc"
 import { TSDocConfigFile } from "@microsoft/tsdoc-config"
 import { defineRule } from "@oxlint/plugins"
 
-import { $LintRulesId } from "@beep/identity/packages"
+import { $LintRulesId } from "../internal/LintRulesId.ts"
 
 const $I = $LintRulesId.create("rules/tsdoc-syntax")
 class TSDocConfigurationError extends S.TaggedError<TSDocConfigurationError, { readonly brand: unique symbol }>()(

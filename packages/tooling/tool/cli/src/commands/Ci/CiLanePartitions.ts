@@ -12,9 +12,10 @@ import * as Order from "effect/Order"
 import * as P from "effect/Predicate"
 import * as S from "effect/Schema"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 import { A, Str } from "@beep/utils"
+
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 
 const $I = $RepoCliId.create("commands/Ci/CiLanePartitions")
 

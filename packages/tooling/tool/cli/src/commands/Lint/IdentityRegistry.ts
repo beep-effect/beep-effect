@@ -11,9 +11,10 @@
  * identity `make(...)` export.
  *
  * The registry-free root `$BeepId` (`@beep/identity/Root`) is confined to
- * package leaves: only a package's `src/internal/<Composer>.ts` (for example
- * `src/internal/SchemaId.ts` in `@beep/schema`) may use it, and that leaf
- * holds exactly one `$BeepId.create("<slug>")` over its own registry slug.
+ * one private module. Direct children of `apps/` and slice layers use
+ * `src/internal/identity.ts`. Other
+ * workspaces use the composer name, such as `src/internal/SchemaId.ts`.
+ * The module holds exactly one `$BeepId.create("<slug>")` over its own registry slug.
  * A package that has such a leaf is a leaf package: none of its scanned
  * modules may import `@beep/identity/packages` or the `@beep/identity`
  * barrel, which both load the registry, so the rule covers every module of
@@ -67,7 +68,6 @@ import type { CallExpression, ImportDeclaration, ImportSpecifier, SourceFile } f
 import { Node, Project } from "ts-morph"
 
 import { TermSnapshot } from "@beep/identity/Term"
-import { $RepoCliId } from "@beep/identity/packages"
 import {
   isCheckoutSubjectPruned,
   loadCheckoutInventory,
@@ -80,6 +80,7 @@ import { findRepoRoot } from "@beep/repo-utils"
 import { LiteralKit, normalizePath } from "@beep/schema"
 import { A, Str, thunkFalse } from "@beep/utils"
 
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import { registerMissingWorkspaceIdentityPackages } from "../CreatePackage/internal/IdentityBulkRegistration.ts"
 import { CreatePackageIdentityRegistration } from "../CreatePackage/internal/IdentityRegistration.ts"
 import type { RegistryLayout } from "../Identity/Registry.ts"
@@ -182,8 +183,6 @@ const isIdentityRootModuleSpecifier = (specifier: string): boolean =>
 
 const isRegistryLoadingModuleSpecifier = (specifier: string): boolean =>
   specifier === IDENTITY_PACKAGES_MODULE || specifier === IDENTITY_PACKAGE_NAME
-
-const leafModulePathFor = (slug: string): string => `src/internal/${Str.pascalCase(slug)}Id.ts`
 
 const importsRuntimeBinding = (declaration: ImportDeclaration): boolean =>
   !declaration.isTypeOnly() &&
@@ -490,7 +489,10 @@ const collectLocalRootViolations = Effect.fn("IdentityRegistry.collectLocalRootV
 
   for (const [slug, dir] of A.filter(slugsToDirs, ([slug]) => slug !== "identity")) {
     const files = yield* collectSourceFiles(dir)
-    const leafModule = normalizePath(path.resolve(dir, leafModulePathFor(slug)))
+    const workspace = normalizePath(path.relative(repoRoot, dir))
+    const leafModule = normalizePath(
+      path.resolve(dir, `src/internal/${CreatePackageIdentityRegistration.identityModuleName(slug, workspace)}.ts`)
+    )
     const inLeafPackage = A.some(files, Str.equivalence(leafModule))
     const leafModulePath = normalizePath(path.relative(repoRoot, leafModule))
 

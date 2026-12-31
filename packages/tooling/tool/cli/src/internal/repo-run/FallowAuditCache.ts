@@ -21,9 +21,9 @@ import * as N from "effect/Number"
 import * as Path from "effect/Path"
 import * as S from "effect/Schema"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import * as O from "@beep/utils/Option"
 
+import { $RepoCliId } from "../RepoCliId.ts"
 import { configuredPath, resolveBeepCacheRoot } from "./BeepCacheRoot.ts"
 
 const $I = $RepoCliId.create("internal/repo-run/FallowAuditCache")

@@ -23,8 +23,6 @@ import { dual } from "effect/Function"
 import * as O from "effect/Option"
 import * as S from "effect/Schema"
 
-import { $InfraGithubId } from "@beep/identity/packages"
-
 import type { MainRuleset } from "./Config.ts"
 import {
   BypassActor,
@@ -36,6 +34,7 @@ import {
   requiredChecks,
   reviewerContext
 } from "./Config.ts"
+import { $InfraGithubId } from "./internal/InfraGithubId.ts"
 
 const $I = $InfraGithubId.create("RulesetGuard")
 

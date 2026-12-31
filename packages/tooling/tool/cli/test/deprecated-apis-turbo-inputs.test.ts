@@ -8,7 +8,7 @@ import * as O from "effect/Option"
 import * as Path from "effect/Path"
 import * as S from "effect/Schema"
 
-import { $RepoCliId } from "@beep/identity/packages"
+import { $RepoCliId } from "@beep/repo-cli/internal/RepoCliId"
 import { StepExec } from "@beep/repo-cli/test/PackageScripts"
 import { FsUtilsLive, findRepoRoot, jsonStringifyPretty } from "@beep/repo-utils"
 

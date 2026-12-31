@@ -30,13 +30,13 @@ import { formatCounts } from "@beep/gate-report/Format"
 import type { Unit } from "@beep/gate-report/GateReport"
 import type { Item } from "@beep/gate-report/Item"
 import { verdictText } from "@beep/gate-report/PlainText"
-import { $RepoCliId } from "@beep/identity/packages"
 import { GateName, RunId } from "@beep/repo-gate-record/GatePaths"
 import { GateRecordStore } from "@beep/repo-gate-record/GateRecordStore"
 import { findRepoRoot, locatePackage } from "@beep/repo-gate-record/PackageLocation"
 import type { ItemView, RunView } from "@beep/repo-gate-run/GateQueries"
 import { GateQueries, ItemQuery, ItemSelector, RunQuery, RunScope, listedItems } from "@beep/repo-gate-run/GateQueries"
 
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import { GateNotAPackage } from "./GateRuntime.ts"
 
 const $I = $RepoCliId.create("commands/Gate/GateQuery")

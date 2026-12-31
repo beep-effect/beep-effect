@@ -14,7 +14,6 @@ import * as O from "effect/Option"
 import * as Path from "effect/Path"
 import * as S from "effect/Schema"
 
-import { $LawPracticeServerId } from "@beep/identity/packages"
 import type { ReviewItem } from "@beep/law-practice-domain"
 import { AnswerRow, VerdictRow } from "@beep/law-practice-domain"
 import { AnswerLog, AnswerLogError } from "@beep/law-practice-use-cases/QuestionQueue"
@@ -28,6 +27,7 @@ import {
 import { VerdictLog, VerdictLogError } from "@beep/law-practice-use-cases/ReviewQueue"
 
 import { makeJsonlLog } from "../internal/JsonlLog.ts"
+import { $LawPracticeServerId } from "../internal/LawPracticeServerId.ts"
 import { ReviewItemLine } from "../internal/ReviewItemLine.ts"
 
 const $I = $LawPracticeServerId.create("ReviewFiles/ReviewFiles.layer")

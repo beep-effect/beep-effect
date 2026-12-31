@@ -38,10 +38,10 @@ import { GitHubApp } from "@beep/github/GitHubApp"
 import type { GitHubClientOptions } from "@beep/github/GitHubClient"
 import { GitHubClient } from "@beep/github/GitHubClient"
 import { Repo, RepoRef } from "@beep/github/Repo"
-import { $RepoCliId } from "@beep/identity/packages"
 import { configStringOption } from "@beep/repo-cli-kit/cli/EnvConfig"
 import { LiteralKit } from "@beep/schema"
 
+import { $RepoCliId } from "../RepoCliId.ts"
 import { GithubAppId, GithubInstallationId, GithubPrivateKeyRef, GithubTokenRef } from "./GithubIdentity.fields.ts"
 
 const $I = $RepoCliId.create("internal/github/GithubIdentity")

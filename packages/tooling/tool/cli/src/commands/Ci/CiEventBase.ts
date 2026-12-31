@@ -36,10 +36,10 @@ import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
 import { Git } from "@beep/git/Git"
-import { $RepoCliId } from "@beep/identity/packages"
 import { configStringOption } from "@beep/repo-cli-kit/cli/EnvConfig"
 import { findRepoRoot } from "@beep/repo-utils"
 
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import { CiCommandError } from "./Ci.errors.ts"
 import { CommitSha } from "./DependencyReviewSchemas.ts"
 

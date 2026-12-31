@@ -8,6 +8,7 @@ import { pipe } from "effect/Function"
 import * as Layer from "effect/Layer"
 import * as MutableHashSet from "effect/MutableHashSet"
 import * as Path from "effect/Path"
+import * as PlatformError from "effect/PlatformError"
 import * as P from "effect/Predicate"
 import * as ChildProcess from "effect/process/ChildProcess"
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
@@ -179,6 +180,37 @@ it.layer(CodegenKitTestLayer, { timeout: "10 seconds" })("@beep/codegen-kit", (i
       const errorLines = yield* TestConsole.errorLines
       const printed = pipe(errorLines, A.filter(P.isString), A.join("\n"))
       expect(printed, "a clean module prints no diff").not.toContain(`--- ${clean}`)
+    })
+  )
+
+  it.effect("distinguishes denied target inspection from denied diff staging and preserves each cause", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem
+      const path = yield* Path.Path
+      const directory = yield* fs.makeTempDirectoryScoped()
+      const target = path.join(directory, "Missing.ts")
+      const module = GeneratedModule.make({ path: target, content: "export const value = 1\n" })
+      const check = Effect.fn(function* (fileSystem: FileSystem.FileSystem) {
+        const context = yield* Layer.build(CodegenKit.layer()).pipe(
+          Effect.provideService(FileSystem.FileSystem, fileSystem)
+        )
+        return yield* Context.get(context, CodegenKit).checkModules([module]).pipe(Effect.flip)
+      })
+      const denied = (method: string, pathOrDescriptor: string) =>
+        PlatformError.systemError({ _tag: "PermissionDenied", module: "FileSystem", method, pathOrDescriptor })
+      const inspection = denied("exists", target)
+      const read = yield* check({ ...fs, exists: () => Effect.fail(inspection) })
+      expect(read._tag).toBe("CodegenReadError")
+      expect(read.message).toContain(target)
+      if (read._tag === "CodegenReadError") expect(read.cause).toBe(inspection)
+
+      const staging = denied("makeTempFileScoped", directory)
+      const format = yield* check({ ...fs, makeTempFileScoped: () => Effect.fail(staging) })
+      expect(format._tag).toBe("CodegenFormatError")
+      expect(format.message).toContain(target)
+      if (format._tag === "CodegenFormatError") expect(format.cause).toBe(staging)
+      const present = yield* fs.exists(target)
+      expect(present).toBe(false)
     })
   )
 

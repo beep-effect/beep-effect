@@ -49,9 +49,9 @@ import * as Flag from "effect/cli/Flag"
 import * as ChildProcess from "effect/process/ChildProcess"
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import { CiCommandError } from "./Ci.errors.ts"
 
 const $I = $RepoCliId.create("commands/Ci/CiShardOverflow")

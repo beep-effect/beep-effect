@@ -20,12 +20,12 @@ import * as PathFilter from "effect/PathFilter"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $RepoUtilsId } from "@beep/identity/packages"
 import { A, thunkFalse } from "@beep/utils"
 import * as O from "@beep/utils/Option"
 
 import { jsonStringifyPretty } from "./JsonUtils.ts"
 import { DomainError, NoSuchFileError } from "./errors/index.ts"
+import { $RepoUtilsId } from "./internal/RepoUtilsId.ts"
 
 const $I = $RepoUtilsId.create("FsUtils")
 const decodeJsonString = S.decodeUnknownOption(S.fromJsonString(S.Json))

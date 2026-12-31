@@ -14,7 +14,7 @@ import type * as AST from "effect/SchemaAST"
 
 import { EmailString, LiteralKit, SchemaUtils } from "@beep/schema"
 
-import { $OipWebId } from "../internal/OipWebId.ts"
+import { $OipWebId } from "../internal/identity.ts"
 
 const $I = $OipWebId.create("content/OipContent.model")
 
