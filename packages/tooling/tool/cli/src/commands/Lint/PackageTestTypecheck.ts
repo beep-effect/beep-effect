@@ -229,7 +229,7 @@ const collectTestSources = Effect.fn("PackageTestTypecheck.collectTestSources")(
  * **Details**
  *
  * Text that is not a JSON object (JSONC included), or whose `name` or
- * `scripts` is malformed, is no package for this lint and reads as `None`.
+ * `scripts` is malformed, reads as `None`. The scan then treats its test sources as uncovered.
  *
  * - `content` — Package `package.json` text.
  * - Result — The manifest, or `None` when it does not read.
@@ -312,30 +312,29 @@ const packageBlindSpot = Effect.fn("PackageTestTypecheck.packageBlindSpot")(func
 
   const manifest = yield* readPackageManifest(packageDir)
 
+  const directory = normalizePath(path.relative(repoRoot, packageDir))
   const packageName = pipe(
     manifest,
     O.flatMapNullishOr((document) => document.name),
-    O.filter(Str.isNonEmpty)
+    O.filter(Str.isNonEmpty),
+    O.getOrElse(() => `${directory}/package.json`)
   )
-  if (O.isNone(packageName)) {
-    return O.none()
-  }
 
   const scripts = O.getOrElse(
     O.flatMapNullishOr(manifest, (document) => document.scripts),
     R.empty<string, string>
   )
 
-  const uncoveredByCheckScript3 = yield* uncoveredByCheckScript(packageDir, scripts, testSources)
-  if (A.isReadonlyArrayEmpty(uncoveredByCheckScript3)) {
+  const uncoveredSources = yield* uncoveredByCheckScript(packageDir, scripts, testSources)
+  if (A.isReadonlyArrayEmpty(uncoveredSources)) {
     return O.none()
   }
 
   const ownsTestProject = yield* packageOwnsTestProject(packageDir, testDir, testSources)
 
   return TestTypecheckBlindSpot.makeOption({
-    package: packageName.value,
-    directory: normalizePath(path.relative(repoRoot, packageDir)),
+    package: packageName,
+    directory,
     kind: ownsTestProject ? "unwired-test-tsconfig" : "missing-test-tsconfig"
   })
 })
@@ -346,8 +345,8 @@ const packageBlindSpot = Effect.fn("PackageTestTypecheck.packageBlindSpot")(func
  * **Details**
  *
  * The scan searches `apps` and `packages`, the roots of the repo-wide
- * `beep quality test-tsgo` lane. A package whose manifest is unreadable or
- * has no name is skipped. Its scope is every TypeScript source under the
+ * `beep quality test-tsgo` lane. Findings use the manifest path when a
+ * package name is unavailable. The scan covers every TypeScript source under the
  * package's `test/` tree, minus the shared pruned directories and `test/fixtures/`.
  * A package is reported when its own `check` script leaves one of those
  * sources untypechecked; the predicate is shared with `beep quality test-tsgo`,

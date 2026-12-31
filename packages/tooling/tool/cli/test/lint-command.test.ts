@@ -110,6 +110,34 @@ it.layer(testLayer, { concurrent: false, timeout: "5 seconds" })((it) => {
 
   describe("package test-typecheck lint command", { concurrent: false }, () => {
     it.effect(
+      "identifies uncovered tests by manifest path when package metadata is invalid or unnamed",
+      () =>
+        Effect.andThen(
+          temporaryWorkingDirectory,
+          Effect.gen(function* () {
+            const fs = yield* FileSystem.FileSystem
+            for (const [directory, manifest] of [
+              ["apps/malformed", "{"],
+              ["packages/unnamed", "{}"],
+              ["packages/scripts", '{"name":"@beep/scripts","scripts":{"check":42}}']
+            ] as const) {
+              yield* fs.makeDirectory(`${directory}/test`, { recursive: true })
+              yield* fs.writeFileString(`${directory}/package.json`, manifest)
+              yield* fs.writeFileString(`${directory}/test/example.ts`, "export {}")
+            }
+            const exit = yield* Effect.exit(runLintCommand(["package-test-typecheck"]))
+            expectReportedExit(exit)
+            const errorLines = yield* TestConsole.errorLines
+            const errors = A.join(A.map(errorLines, String), "\n")
+            expect(errors).toContain("apps/malformed/package.json")
+            expect(errors).toContain("packages/unnamed/package.json")
+            expect(errors).toContain("packages/scripts/package.json")
+          })
+        ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make)),
+      15_000
+    )
+
+    it.effect(
       "reports a package whose check script never typechecks its test sources",
       () =>
         Effect.andThen(
