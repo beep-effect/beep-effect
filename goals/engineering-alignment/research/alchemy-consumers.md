@@ -189,3 +189,66 @@ and `4a43540c2d24`). For each profile, sorting the Vitest assertions by
 the proof and bounded search metadata. Consumer names and statuses matched.
 No test failed or was pending. This exercise covers dependency reversal using
 retained archives. It did not contact the upstream build service or deploy.
+
+## Repin from upstream and restore the original tree
+
+On 2026-12-31, an isolated export of Beep `0430d555e8c` reproduced all 29
+archives from the retained Alchemy commit without changing a tracked file.
+The rehearsal then advanced to `693ec4bca5b4b038e70d35611fddb3d74d60316d`.
+The Vercel package came from its pinned Distilled submodule `f6d56fe6befb54507945bc454b39594a65ea67ee`.
+The exercise changed no deployed resources.
+
+Use a disposable repository initialized from that export with no remotes.
+Commit the clean export and save its tree and archive hashes. Use Bun 1.5.0.
+
+```sh
+original=$(git rev-parse HEAD)
+sha256sum vendor/alchemy/*.tgz > ../original-archives.sha256
+bun run beep vendor alchemy repin d9b514bbb9ab855dd50f9bb2e0d8725e37f15667
+git diff --exit-code
+bun run beep vendor alchemy repin 693ec4bca5b4b038e70d35611fddb3d74d60316d
+bun run beep vendor alchemy check --install
+```
+
+The cold install resolved 765 packages with the build registry blocked. It used
+the public npm registry for ordinary dependencies. In a separate
+fresh export of the candidate, removing the Domain patch from both the
+manifest and lockfile failed the standalone consumer check in Query, ReadRpcs
+and the view without a state schema. Keeping both patches passed that check.
+Run the consumer and model suites as above. All 616 consumer tests and
+214 assertions in each domain profile matched the retained results, including
+model metadata. The nightly verifier accepted 15 assertions across six files. Seven carried
+proof results, six carried bounded searches, one exercised native execution and
+one replayed a lock. One of the proofs also checked a counterexample. These
+counts describe this revision and the declared search bounds only.
+
+Commit the candidate in that disposable repository before reversing the pin.
+The repin command requires a clean input. Keep the original commit available
+even if the build registry still serves the old packages.
+
+```sh
+bun run beep vendor alchemy repin d9b514bbb9ab855dd50f9bb2e0d8725e37f15667
+sha256sum -c ../original-archives.sha256
+git add -A -- vendor/alchemy package.json bun.lock
+git diff --cached --stat "$original"
+```
+
+All archive hashes matched. The two pin dates changed and Bun resolved
+`@effect/sql-d1` to 4.2.3 instead of 4.2.0, among other lockfile changes.
+To reproduce the exact original tree, restore those three files in the
+disposable repository and verify the entire index and working tree.
+
+```sh
+git restore --source="$original" --staged --worktree -- \
+  bun.lock vendor/alchemy/README.md vendor/alchemy/sources.json
+test "$(git write-tree)" = "$(git rev-parse "$original^{tree}")"
+git diff --exit-code "$original"
+unshare --user --map-root-user --net bun install --offline --frozen-lockfile --ignore-scripts
+bun run beep vendor alchemy check
+git diff --exit-code "$original"
+```
+
+The tree matched `f75768382ff1305e3edc8e7e24897c1781683d86` and the frozen
+offline install and archive check passed. For an actual rollback, restore
+the saved complete pin and lockfile together. Regenerating the same archives
+alone does not reproduce the dependency graph.
