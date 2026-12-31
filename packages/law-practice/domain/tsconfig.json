@@ -18,9 +18,6 @@
       "path": "../../foundation/modeling/text/tsconfig.json"
     },
     {
-      "path": "../../intake/domain/tsconfig.json"
-    },
-    {
       "path": "../../shared/domain/tsconfig.json"
     },
     {

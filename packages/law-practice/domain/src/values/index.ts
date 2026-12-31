@@ -27,18 +27,6 @@ export * from "./AnswerRow/index.ts"
  */
 export { CalendarDate } from "@beep/shared-domain"
 /**
- * Docket deadline value-object and date-policy exports.
- *
- * **Example** (Import the docket deadline values)
- *
- * ```ts
- * import { DocketResponsePeriod } from "@beep/law-practice-domain/values";
- * ```
- *
- * @category value-objects
- */
-export * from "./DocketDeadline/index.ts"
-/**
  * Practice knowledge-graph attribution-source exports.
  *
  * @category value-objects

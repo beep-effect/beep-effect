@@ -850,7 +850,6 @@
       "version": "0.0.2",
       "dependencies": {
         "@beep/identity": "workspace:^",
-        "@beep/intake-domain": "workspace:^",
         "@beep/schema": "workspace:^",
         "@beep/shared-domain": "workspace:^",
         "@beep/text": "workspace:^",
