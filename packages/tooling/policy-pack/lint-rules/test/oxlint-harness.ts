@@ -33,6 +33,7 @@ import { DocsRuleId } from "@beep/lint-rules/oxlint-docs"
 import { encodeConfig, jsonReportParser, validateLinterProcess } from "./codec.ts"
 
 const PluginPaths = S.Array(S.String)
+const DocsConfig = S.fromJsonString(S.Record(S.String, S.Unknown))
 
 const pluginModuleResolutionRoot = NodeURL.fileURLToPath(new URL("../", import.meta.url))
 
@@ -278,7 +279,7 @@ export const fixOxlintFixtures = Effect.fn("oxlintHarness.fixFixtures")(function
 }, Effect.scoped)
 
 /**
- * Lint planted files with the repository's own `oxlint.config.ts`, overrides and severities included.
+ * Lint planted files with the repository's main or documentation configuration, overrides and severities included.
  *
  * **Details**
  *
@@ -288,7 +289,8 @@ export const fixOxlintFixtures = Effect.fn("oxlintHarness.fixFixtures")(function
  * @category utilities
  */
 export const lintWithRootConfig = Effect.fn("oxlintHarness.lintWithRootConfig")(function* (
-  files: ReadonlyArray<readonly [path: string, source: string]>
+  files: ReadonlyArray<readonly [path: string, source: string]>,
+  config: "main" | "docs" = "main"
 ) {
   const fs = yield* FileSystem.FileSystem
   const path = yield* Path.Path
@@ -296,10 +298,15 @@ export const lintWithRootConfig = Effect.fn("oxlintHarness.lintWithRootConfig")(
   yield* Effect.forEach(files, (file) => writeSupportingFile(tempDir, file), { concurrency: 1, discard: true })
   const sourcePaths = A.map(files, ([filename]) => path.join(tempDir, filename))
   const configPath = path.join(tempDir, "oxlintrc.json")
-  const source = yield* Effect.promise(() => import(rootConfigPath))
-  const plugins = yield* S.decodeUnknownEffect(PluginPaths)(source.default.jsPlugins)
+  const source =
+    config === "docs"
+      ? yield* fs
+          .readFileString(path.join(path.dirname(rootConfigPath), ".oxlintrc.docs.json"))
+          .pipe(Effect.flatMap(S.decodeUnknownEffect(DocsConfig)))
+      : (yield* Effect.promise(() => import(rootConfigPath))).default
+  const plugins = yield* S.decodeUnknownEffect(PluginPaths)(source.jsPlugins)
   const jsPlugins = A.map(plugins, (entry) => path.resolve(path.dirname(rootConfigPath), entry))
-  yield* fs.writeFileString(configPath, encodeConfig({ ...source.default, jsPlugins }))
+  yield* fs.writeFileString(configPath, encodeConfig({ ...source, jsPlugins }))
   const report = yield* spawnOxlint("--format=json", configPath, sourcePaths).pipe(Effect.flatMap(parseReport))
   if (report.number_of_files !== A.length(files))
     return yield* Effect.die(`oxlint did not lint exactly the ${A.length(files)} planted files`)
