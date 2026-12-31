@@ -1,7 +1,8 @@
 /**
  * Reaper Lambda entry (EventBridge schedule). Alchemy bundles this file.
  *
- * @internal
+ * @packageDocumentation
+ * @since 0.0.0
  */
 
 import * as Config from "effect/Config"
@@ -28,7 +29,7 @@ const runtimeConfig = Config.schema(S.fromJsonString(ReaperRuntimeConfig), runti
  * One reaper pass from the environment: read the runtime configuration, reap
  * and log the report. Exported for tests, which provide a fake `Ec2Fleet`.
  *
- * @internal
+ * @category use-cases
  */
 export const reaperPass = Effect.gen(function* () {
   const config = yield* runtimeConfig
@@ -42,7 +43,7 @@ export const reaperPass = Effect.gen(function* () {
  * configuration or list instances fails the invocation, so the failure shows
  * as a Lambda error metric instead of a silent success.
  *
- * @internal
+ * @category use-cases
  */
 export const handler = (): Promise<{ readonly inspected: number; readonly reaped: ReadonlyArray<string> }> =>
   runtime.runPromise(reaperPass)

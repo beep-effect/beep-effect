@@ -1,7 +1,8 @@
 /**
  * SSM housekeeper Lambda entry (EventBridge schedule).
  *
- * @internal
+ * @packageDocumentation
+ * @since 0.0.0
  */
 
 import * as Effect from "effect/Effect"
@@ -13,7 +14,7 @@ import { awsLive, defineLambda, lambdaHandler } from "./Runtime.ts"
 /**
  * Lambda handler: delete stale runner tokens.
  *
- * @internal
+ * @category configuration
  */
 export const definition = defineLambda({
   config: HousekeeperRuntimeConfig,
@@ -29,6 +30,6 @@ export const definition = defineLambda({
 /**
  * The Lambda entry point.
  *
- * @internal
+ * @category use-cases
  */
 export const handler = lambdaHandler(definition)

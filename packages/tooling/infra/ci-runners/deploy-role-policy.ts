@@ -19,7 +19,7 @@
  * boundary policy. The gate runs it from the operator workstation;
  * nothing here calls AWS.
  *
- * @internal
+ * @packageDocumentation
  * @since 0.0.0
  */
 import * as BunRuntime from "@effect/platform-bun/BunRuntime"

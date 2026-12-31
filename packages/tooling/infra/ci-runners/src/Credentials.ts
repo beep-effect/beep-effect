@@ -50,7 +50,6 @@ const $I = $InfraCiRunnersId.create("Credentials")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class AppCredentials extends S.Opaque<AppCredentials, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -78,7 +77,6 @@ export class AppCredentials extends S.Opaque<AppCredentials, { readonly brand: u
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const appCredentialVariables = {
   id: "CI_RUNNERS_GITHUB_APP_ID",
@@ -107,7 +105,6 @@ export const appCredentialVariables = {
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const placeholderCredentials = AppCredentials.make({
   id: Redacted.make("unset"),
@@ -133,7 +130,6 @@ export const placeholderCredentials = AppCredentials.make({
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const minimumWebhookSecretLength = 32
 
@@ -210,7 +206,6 @@ const AppId = S.String.check(
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const appCredentials = Config.all({
   id: Config.schema(S.Redacted(AppId), appCredentialVariables.id),
@@ -228,6 +223,9 @@ export const appCredentials = Config.all({
  * takes {@link placeholderCredentials}, so a stray variable on a workstation
  * can never put real credentials into a personal fleet.
  *
+ * - `stage` — The Alchemy stage.
+ * - Result — The credentials, or a `ConfigError` when real ones are missing.
+ *
  * **Example** (A personal stage without a rehearsal)
  *
  * ```ts
@@ -239,10 +237,7 @@ export const appCredentials = Config.all({
  * console.log(Redacted.value(credentials.webhookSecret)) // "unset"
  * ```
  *
- * @param stage - The Alchemy stage.
- * @returns The credentials, or a `ConfigError` when real ones are missing.
  * @category configuration
- * @since 0.0.0
  */
 export const stageCredentials = Effect.fn("CiRunners.stageCredentials")(function* (stage: string) {
   const rehearsal = stage === productionStage ? O.none() : yield* rehearsalRepository
@@ -262,6 +257,9 @@ export const stageCredentials = Effect.fn("CiRunners.stageCredentials")(function
  * credentials. The failure is a `ConfigError` that says only "App key cannot
  * sign a GitHub App JWT".
  *
+ * - `credentials` — The loaded App credentials.
+ * - Result — An effect that fails with a `ConfigError` when the key cannot sign.
+ *
  * **Example** (Reference the check)
  *
  * ```ts
@@ -270,10 +268,7 @@ export const stageCredentials = Effect.fn("CiRunners.stageCredentials")(function
  * console.log(typeof requireSigningAppKey) // "function"
  * ```
  *
- * @param credentials - The loaded App credentials.
- * @returns An effect that fails with a `ConfigError` when the key cannot sign.
  * @category configuration
- * @since 0.0.0
  */
 export const requireSigningAppKey = Effect.fn("CiRunners.requireSigningAppKey")(function* (
   credentials: AppCredentials

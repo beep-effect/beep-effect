@@ -64,7 +64,6 @@ const ownerOfRunner = (runner: RunnerInstance): O.Option<RunnerOwner> =>
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const ScaleDownAction = LiteralKit([
   "terminated",
@@ -79,7 +78,6 @@ export const ScaleDownAction = LiteralKit([
  * Runtime type for {@link ScaleDownAction}.
  *
  * @category type-level
- * @since 0.0.0
  */
 export type ScaleDownAction = typeof ScaleDownAction.Type
 
@@ -95,7 +93,6 @@ export type ScaleDownAction = typeof ScaleDownAction.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ScaleDownDecision extends S.Opaque<ScaleDownDecision, { readonly brand: unique symbol }>()(
   S.Struct({ instanceId: S.String, action: ScaleDownAction }).pipe(
@@ -218,6 +215,9 @@ const evaluateRunner = Effect.fn("ScaleDown.evaluateRunner")(function* (input: {
  * `ghr:orphan` for the next pass. Failures for one instance never stop the
  * pass.
  *
+ * - `config` — The pool runtime config.
+ * - Result — One decision per instance considered.
+ *
  * **Example** (Wire the program)
  *
  * ```ts
@@ -226,10 +226,7 @@ const evaluateRunner = Effect.fn("ScaleDown.evaluateRunner")(function* (input: {
  * console.log(typeof handleScaleDown)
  * ```
  *
- * @param config - The pool runtime config.
- * @returns One decision per instance considered.
  * @category use-cases
- * @since 0.0.0
  */
 export const handleScaleDown = Effect.fn("ScaleDown.handle")(function* (config: PoolRuntimeConfig) {
   const ec2 = yield* Ec2Fleet

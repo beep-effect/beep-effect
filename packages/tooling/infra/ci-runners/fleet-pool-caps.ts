@@ -11,7 +11,7 @@
  * package, or `bun packages/tooling/infra/ci-runners/fleet-pool-caps.ts --write`
  * from the repository root.
  *
- * @internal
+ * @packageDocumentation
  * @since 0.0.0
  */
 import * as BunRuntime from "@effect/platform-bun/BunRuntime"

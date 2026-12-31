@@ -36,7 +36,6 @@ import { RunnerLaunchTemplate, RunnerLaunchTemplateProvider } from "./RunnerLaun
  * ```
  *
  * @category providers
- * @since 0.0.0
  */
 export class Providers extends Provider.ProviderCollection<Providers>()("BeepAWS") {}
 
@@ -61,7 +60,6 @@ export class Providers extends Provider.ProviderCollection<Providers>()("BeepAWS
  * ```
  *
  * @category providers
- * @since 0.0.0
  */
 export const providers = Layer.effect(
   Providers,

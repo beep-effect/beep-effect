@@ -48,7 +48,6 @@ const $I = $AlchemyGithubRunnersId.create("GitHubApp.service")
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export class GitHubAppAuth extends Context.Service<
   GitHubAppAuth,
@@ -86,7 +85,6 @@ export class GitHubAppAuth extends Context.Service<
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export class GitHubRunners extends Context.Service<
   GitHubRunners,

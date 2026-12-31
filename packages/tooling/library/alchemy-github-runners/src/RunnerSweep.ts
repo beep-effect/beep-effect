@@ -62,7 +62,6 @@ const deregisterIdle = (input: Parameters<typeof deregisterRunner>[0]) =>
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const sweptInstanceStates: ReadonlyArray<string> = ["pending", "running", "stopping", "stopped"]
 
@@ -76,7 +75,6 @@ export const sweptInstanceStates: ReadonlyArray<string> = ["pending", "running",
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class SweepReport extends S.Opaque<SweepReport, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -100,6 +98,9 @@ export class SweepReport extends S.Opaque<SweepReport, { readonly brand: unique 
  * instead of leaving offline registrations behind. Idempotent: a second sweep
  * finds nothing.
  *
+ * - `input` — Pool `ghr:environment` values and token paths.
+ * - Result — The sweep report; fails with `RunnerSweepIncomplete` when a runner stays registered.
+ *
  * **Example** (Wire the sweep)
  *
  * ```ts
@@ -108,10 +109,7 @@ export class SweepReport extends S.Opaque<SweepReport, { readonly brand: unique 
  * console.log(typeof sweepRunners)
  * ```
  *
- * @param input - Pool `ghr:environment` values and token paths.
- * @returns The sweep report; fails with `RunnerSweepIncomplete` when a runner stays registered.
  * @category use-cases
- * @since 0.0.0
  */
 export const sweepRunners = Effect.fn("RunnerSweep.sweep")(function* (input: {
   readonly environments: ReadonlyArray<string>
@@ -184,7 +182,6 @@ export const sweepRunners = Effect.fn("RunnerSweep.sweep")(function* (input: {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class RunnerSweepProps extends S.Opaque<RunnerSweepProps, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -196,14 +193,12 @@ export class RunnerSweepProps extends S.Opaque<RunnerSweepProps, { readonly bran
 
 /**
  * @category models
- * @since 0.0.0
  */
 export declare namespace RunnerSweepProps {
   /**
    * The plain shape a stack passes as the resource props.
    *
    * @category models
-   * @since 0.0.0
    */
   export type Encoded = typeof RunnerSweepProps.Encoded
 }
@@ -219,7 +214,6 @@ export declare namespace RunnerSweepProps {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class RunnerSweepAttributes extends S.Opaque<RunnerSweepAttributes, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -232,14 +226,12 @@ export class RunnerSweepAttributes extends S.Opaque<RunnerSweepAttributes, { rea
 
 /**
  * @category models
- * @since 0.0.0
  */
 export declare namespace RunnerSweepAttributes {
   /**
    * The plain shape the provider reports.
    *
    * @category models
-   * @since 0.0.0
    */
   export type Encoded = typeof RunnerSweepAttributes.Encoded
 }
@@ -248,7 +240,6 @@ export declare namespace RunnerSweepAttributes {
  * The delete-only sweep resource type.
  *
  * @category resources
- * @since 0.0.0
  */
 export type RunnerSweep = Resource<
   "BeepGitHubRunners.RunnerSweep",
@@ -267,6 +258,10 @@ const RunnerSweepResource = Resource<RunnerSweep>("BeepGitHubRunners.RunnerSweep
  * {@link sweepRunners}. `list` is empty, so `alchemy nuke` never sweeps a
  * fleet it did not destroy.
  *
+ * - `id` — Logical id of the sweep.
+ * - `props` — Pool environments, token paths and the resources the sweep reads at delete time.
+ * - Result — The resource declaration effect.
+ *
  * **Example** (Declare the sweep)
  *
  * ```ts
@@ -280,11 +275,7 @@ const RunnerSweepResource = Resource<RunnerSweep>("BeepGitHubRunners.RunnerSweep
  * console.log(sweep)
  * ```
  *
- * @param id - Logical id of the sweep.
- * @param props - Pool environments, token paths and the resources the sweep reads at delete time.
- * @returns The resource declaration effect.
  * @category resources
- * @since 0.0.0
  */
 export const declareRunnerSweep: {
   (
@@ -308,7 +299,6 @@ export const declareRunnerSweep: {
  * ```
  *
  * @category providers
- * @since 0.0.0
  */
 export const RunnerSweepProvider = Provider.effect(
   RunnerSweepResource,

@@ -63,6 +63,9 @@ const statusByTag: Readonly<Record<string, number>> = {
  * `x-ratelimit-remaining: 0` or a rate-limit message) and for a `Forbidden`
  * whose message names a rate limit.
  *
+ * - `operation` — The GitHub operation that failed.
+ * - Result — A mapper from the client error to {@link GitHubApiError}.
+ *
  * **Example** (A secondary rate limit)
  *
  * ```ts
@@ -75,10 +78,7 @@ const statusByTag: Readonly<Record<string, number>> = {
  * console.log(error.rateLimited) // true
  * ```
  *
- * @param operation - The GitHub operation that failed.
- * @returns A mapper from the client error to {@link GitHubApiError}.
  * @category utilities
- * @since 0.0.0
  */
 export const toGitHubApiError =
   (operation: string) =>
@@ -111,7 +111,6 @@ export const toGitHubApiError =
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class GitHubLiveOptions extends S.Opaque<GitHubLiveOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -166,7 +165,6 @@ const toRunner = (runner: {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class AppSigningKey extends S.Opaque<AppSigningKey, { readonly brand: unique symbol }>()(
   S.Struct({ appId: S.String, privateKeyPem: S.Redacted(S.String) }).pipe(
@@ -179,6 +177,9 @@ export class AppSigningKey extends S.Opaque<AppSigningKey, { readonly brand: uni
  * the same signer the runtime uses (distilled GitHub `App.appJwt`); never
  * reveals the key.
  *
+ * - `key` — The App id, the JWT issuer, and the decoded PEM private key.
+ * - Result — `true` when a JWT can be signed with it.
+ *
  * **Example** (A non-key cannot sign)
  *
  * ```ts
@@ -190,10 +191,7 @@ export class AppSigningKey extends S.Opaque<AppSigningKey, { readonly brand: uni
  * console.log(Effect.runSync(appKeyCanSign(key))) // false
  * ```
  *
- * @param key - The App id, the JWT issuer, and the decoded PEM private key.
- * @returns `true` when a JWT can be signed with it.
  * @category validation
- * @since 0.0.0
  */
 export const appKeyCanSign = (key: AppSigningKey): Effect.Effect<boolean> =>
   GitHubApp.appJwt({ appId: key.appId, privateKey: key.privateKeyPem }).pipe(
@@ -207,6 +205,9 @@ export const appKeyCanSign = (key: AppSigningKey): Effect.Effect<boolean> =>
  * and exchanges it with distilled
  * GitHub's `apps` operations.
  *
+ * - `options` — App parameter names, API base URL and user agent.
+ * - Result — A layer requiring `SsmStore` and an `HttpClient`.
+ *
  * **Example** (Build the layer)
  *
  * ```ts
@@ -219,10 +220,7 @@ export const appKeyCanSign = (key: AppSigningKey): Effect.Effect<boolean> =>
  * console.log(layer)
  * ```
  *
- * @param options - App parameter names, API base URL and user agent.
- * @returns A layer requiring `SsmStore` and an `HttpClient`.
  * @category layers
- * @since 0.0.0
  */
 export const gitHubAppAuthLive = (
   options: GitHubLiveOptions
@@ -279,6 +277,9 @@ export const gitHubAppAuthLive = (
 /**
  * Live {@link GitHubRunners} over distilled GitHub's `actions` operations.
  *
+ * - `options` — API base URL and user agent.
+ * - Result — A layer requiring an `HttpClient`.
+ *
  * **Example** (Build the layer)
  *
  * ```ts
@@ -291,10 +292,7 @@ export const gitHubAppAuthLive = (
  * console.log(layer)
  * ```
  *
- * @param options - API base URL and user agent.
- * @returns A layer requiring an `HttpClient`.
  * @category layers
- * @since 0.0.0
  */
 export const gitHubRunnersLive = (
   options: GitHubLiveOptions

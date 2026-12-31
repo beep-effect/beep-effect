@@ -39,7 +39,6 @@ const $I = $AlchemyGithubRunnersId.create("Ec2Fleet.service")
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export class Ec2Fleet extends Context.Service<
   Ec2Fleet,

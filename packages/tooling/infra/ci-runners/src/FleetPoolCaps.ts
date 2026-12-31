@@ -43,7 +43,6 @@ const Cap = S.Int.check(S.isGreaterThanOrEqualTo(0)).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class FleetPoolCapProjection extends S.Opaque<FleetPoolCapProjection, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -65,7 +64,6 @@ export class FleetPoolCapProjection extends S.Opaque<FleetPoolCapProjection, { r
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class FleetPoolCapsProjection extends S.Opaque<FleetPoolCapsProjection, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -86,12 +84,14 @@ export class FleetPoolCapsProjection extends S.Opaque<FleetPoolCapsProjection, {
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const fleetPoolCapsGeneratedPath = "packages/tooling/tool/cli/src/commands/Ci/FleetPoolCaps.generated.ts"
 
 /**
  * Project a configuration's pools onto their labels and phase caps.
+ *
+ * - `config` — The encoded stack configuration.
+ * - Result — The phase and each pool's label and caps.
  *
  * **Example** (Read the production overflow cap)
  *
@@ -102,10 +102,7 @@ export const fleetPoolCapsGeneratedPath = "packages/tooling/tool/cli/src/command
  * console.log(projectFleetPoolCaps(productionConfig).pools[1]?.primary) // 48
  * ```
  *
- * @param config - The encoded stack configuration.
- * @returns The phase and each pool's label and caps.
  * @category configuration
- * @since 0.0.0
  */
 export const projectFleetPoolCaps = (config: CiRunnersConfig.Encoded): FleetPoolCapsProjection =>
   FleetPoolCapsProjection.make({
@@ -159,12 +156,14 @@ const moduleHeader = [
   " * ```",
   " *",
   " * @category configuration",
-  " * @since 0.0.0",
   " */"
 ]
 
 /**
  * Render the generated module for a projection.
+ *
+ * - `projection` — The caps to render.
+ * - Result — The module's full text, ending in a newline.
  *
  * **Example** (Render the production module)
  *
@@ -176,16 +175,15 @@ const moduleHeader = [
  * console.log(text.includes("export const fleetPoolCapsProjection")) // true
  * ```
  *
- * @param projection - The caps to render.
- * @returns The module's full text, ending in a newline.
  * @category configuration
- * @since 0.0.0
  */
 export const renderFleetPoolCapsModule = (projection: FleetPoolCapsProjection): string =>
   Str.concat(A.join(A.appendAll(moduleHeader, projectionLines(projection)), "\n"), "\n")
 
 /**
  * The module text the production configuration renders to.
+ *
+ * - Result — The rendered module of {@link productionConfig}.
  *
  * **Example** (Compare against a committed copy)
  *
@@ -195,9 +193,7 @@ export const renderFleetPoolCapsModule = (projection: FleetPoolCapsProjection): 
  * console.log(productionFleetPoolCapsModule().endsWith("\n")) // true
  * ```
  *
- * @returns The rendered module of {@link productionConfig}.
  * @category configuration
- * @since 0.0.0
  */
 export const productionFleetPoolCapsModule = (): string =>
   renderFleetPoolCapsModule(projectFleetPoolCaps(productionConfig))

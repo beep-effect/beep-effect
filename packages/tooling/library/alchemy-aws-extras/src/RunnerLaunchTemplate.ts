@@ -49,7 +49,6 @@ const $I = $AlchemyAwsExtrasId.create("RunnerLaunchTemplate")
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const RunnerLaunchTemplateType = "BeepAWS.EC2.RunnerLaunchTemplate" as const
 
@@ -65,7 +64,6 @@ export const RunnerLaunchTemplateType = "BeepAWS.EC2.RunnerLaunchTemplate" as co
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const EbsVolumeType = LiteralKit(["gp2", "gp3", "io1", "io2", "st1", "sc1", "standard"]).pipe(
   $I.annoteSchema("EbsVolumeType", { description: "EBS volume type of a launch-template block device." })
@@ -73,7 +71,6 @@ export const EbsVolumeType = LiteralKit(["gp2", "gp3", "io1", "io2", "st1", "sc1
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type EbsVolumeType = typeof EbsVolumeType.Type
 
@@ -93,7 +90,6 @@ const PositiveInt = S.Int.check(S.isGreaterThan(0)).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class LaunchTemplateEbs extends S.Opaque<LaunchTemplateEbs, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -110,14 +106,12 @@ export class LaunchTemplateEbs extends S.Opaque<LaunchTemplateEbs, { readonly br
 
 /**
  * @category models
- * @since 0.0.0
  */
 export declare namespace LaunchTemplateEbs {
   /**
    * The plain, unbranded shape callers pass and attributes report.
    *
    * @category models
-   * @since 0.0.0
    */
   export type Encoded = typeof LaunchTemplateEbs.Encoded
 }
@@ -137,7 +131,6 @@ export declare namespace LaunchTemplateEbs {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class LaunchTemplateBlockDevice extends S.Opaque<LaunchTemplateBlockDevice, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -148,14 +141,12 @@ export class LaunchTemplateBlockDevice extends S.Opaque<LaunchTemplateBlockDevic
 
 /**
  * @category models
- * @since 0.0.0
  */
 export declare namespace LaunchTemplateBlockDevice {
   /**
    * The plain, unbranded shape callers pass and attributes report.
    *
    * @category models
-   * @since 0.0.0
    */
   export type Encoded = typeof LaunchTemplateBlockDevice.Encoded
 }
@@ -172,7 +163,6 @@ export declare namespace LaunchTemplateBlockDevice {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const SpotInstanceType = LiteralKit(["one-time", "persistent"]).pipe(
   $I.annoteSchema("SpotInstanceType", { description: "Whether a Spot request is one-time or persistent." })
@@ -180,7 +170,6 @@ export const SpotInstanceType = LiteralKit(["one-time", "persistent"]).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type SpotInstanceType = typeof SpotInstanceType.Type
 
@@ -196,7 +185,6 @@ export type SpotInstanceType = typeof SpotInstanceType.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const SpotInterruptionBehavior = LiteralKit(["hibernate", "stop", "terminate"]).pipe(
   $I.annoteSchema("SpotInterruptionBehavior", { description: "Behaviour of a Spot instance on interruption." })
@@ -204,7 +192,6 @@ export const SpotInterruptionBehavior = LiteralKit(["hibernate", "stop", "termin
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type SpotInterruptionBehavior = typeof SpotInterruptionBehavior.Type
 
@@ -223,7 +210,6 @@ export type SpotInterruptionBehavior = typeof SpotInterruptionBehavior.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class LaunchTemplateMarketOptions extends S.Opaque<
   LaunchTemplateMarketOptions,
@@ -245,14 +231,12 @@ export class LaunchTemplateMarketOptions extends S.Opaque<
 
 /**
  * @category models
- * @since 0.0.0
  */
 export declare namespace LaunchTemplateMarketOptions {
   /**
    * The plain, unbranded shape callers pass and attributes report.
    *
    * @category models
-   * @since 0.0.0
    */
   export type Encoded = typeof LaunchTemplateMarketOptions.Encoded
 }
@@ -267,7 +251,6 @@ export declare namespace LaunchTemplateMarketOptions {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const EnabledState = LiteralKit(["enabled", "disabled"]).pipe(
   $I.annoteSchema("EnabledState", { description: "An instance-metadata enabled/disabled switch." })
@@ -275,7 +258,6 @@ export const EnabledState = LiteralKit(["enabled", "disabled"]).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type EnabledState = typeof EnabledState.Type
 
@@ -291,7 +273,6 @@ export type EnabledState = typeof EnabledState.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const ShutdownBehavior = LiteralKit(["stop", "terminate"]).pipe(
   $I.annoteSchema("ShutdownBehavior", { description: "Instance-initiated shutdown behavior of a launch template." })
@@ -299,7 +280,6 @@ export const ShutdownBehavior = LiteralKit(["stop", "terminate"]).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type ShutdownBehavior = typeof ShutdownBehavior.Type
 
@@ -315,7 +295,6 @@ export type ShutdownBehavior = typeof ShutdownBehavior.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const HttpTokensState = LiteralKit(["optional", "required"]).pipe(
   $I.annoteSchema("HttpTokensState", { description: "IMDS session-token requirement; required means IMDSv2." })
@@ -323,7 +302,6 @@ export const HttpTokensState = LiteralKit(["optional", "required"]).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type HttpTokensState = typeof HttpTokensState.Type
 
@@ -342,7 +320,6 @@ export type HttpTokensState = typeof HttpTokensState.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class LaunchTemplateMetadataOptions extends S.Opaque<
   LaunchTemplateMetadataOptions,
@@ -361,14 +338,12 @@ export class LaunchTemplateMetadataOptions extends S.Opaque<
 
 /**
  * @category models
- * @since 0.0.0
  */
 export declare namespace LaunchTemplateMetadataOptions {
   /**
    * The plain, unbranded shape callers pass and attributes report.
    *
    * @category models
-   * @since 0.0.0
    */
   export type Encoded = typeof LaunchTemplateMetadataOptions.Encoded
 }
@@ -383,7 +358,6 @@ export declare namespace LaunchTemplateMetadataOptions {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const LaunchTagResourceType = LiteralKit([
   "instance",
@@ -396,7 +370,6 @@ export const LaunchTagResourceType = LiteralKit([
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type LaunchTagResourceType = typeof LaunchTagResourceType.Type
 
@@ -421,7 +394,6 @@ const TagMap = S.Record(S.String, S.String).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class LaunchTagSpecification extends S.Opaque<LaunchTagSpecification, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -432,14 +404,12 @@ export class LaunchTagSpecification extends S.Opaque<LaunchTagSpecification, { r
 
 /**
  * @category models
- * @since 0.0.0
  */
 export declare namespace LaunchTagSpecification {
   /**
    * The plain, unbranded shape callers pass and attributes report.
    *
    * @category models
-   * @since 0.0.0
    */
   export type Encoded = typeof LaunchTagSpecification.Encoded
 }
@@ -467,7 +437,6 @@ export declare namespace LaunchTagSpecification {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class RunnerLaunchTemplateProps extends S.Opaque<RunnerLaunchTemplateProps, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -495,14 +464,12 @@ export class RunnerLaunchTemplateProps extends S.Opaque<RunnerLaunchTemplateProp
 
 /**
  * @category models
- * @since 0.0.0
  */
 export declare namespace RunnerLaunchTemplateProps {
   /**
    * The plain, unbranded shape callers pass and attributes report.
    *
    * @category models
-   * @since 0.0.0
    */
   export type Encoded = typeof RunnerLaunchTemplateProps.Encoded
 }
@@ -526,7 +493,6 @@ export declare namespace RunnerLaunchTemplateProps {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class RunnerLaunchTemplateAttributes extends S.Opaque<
   RunnerLaunchTemplateAttributes,
@@ -546,14 +512,12 @@ export class RunnerLaunchTemplateAttributes extends S.Opaque<
 
 /**
  * @category models
- * @since 0.0.0
  */
 export declare namespace RunnerLaunchTemplateAttributes {
   /**
    * The plain, unbranded shape callers pass and attributes report.
    *
    * @category models
-   * @since 0.0.0
    */
   export type Encoded = typeof RunnerLaunchTemplateAttributes.Encoded
 }
@@ -562,7 +526,6 @@ export declare namespace RunnerLaunchTemplateAttributes {
  * Alchemy resource contract for {@link RunnerLaunchTemplate}.
  *
  * @category resources
- * @since 0.0.0
  */
 export type RunnerLaunchTemplate = Resource<
   typeof RunnerLaunchTemplateType,
@@ -607,12 +570,14 @@ const RunnerLaunchTemplateResource = Resource<RunnerLaunchTemplate>(RunnerLaunch
  * ```
  *
  * @category resources
- * @since 0.0.0
  */
 export const RunnerLaunchTemplate: ExtrasResource<RunnerLaunchTemplate> = RunnerLaunchTemplateResource
 
 /**
  * Build the `resolve:ssm:` image reference EC2 resolves at each launch.
+ *
+ * - `parameterName` — SSM parameter name holding the AMI id.
+ * - Result — The EC2 `resolve:ssm:` image reference.
  *
  * **Example** (Reference an AMI parameter)
  *
@@ -622,11 +587,7 @@ export const RunnerLaunchTemplate: ExtrasResource<RunnerLaunchTemplate> = Runner
  * console.log(resolveSsmImageId("/beep-ci/runner-ami-id")) // "resolve:ssm:/beep-ci/runner-ami-id"
  * ```
  *
- * @param parameterName - SSM parameter name holding the AMI id.
- * @returns The EC2 `resolve:ssm:` image reference.
- *
  * @category utilities
- * @since 0.0.0
  */
 export const resolveSsmImageId = (parameterName: string): string => `resolve:ssm:${parameterName}`
 
@@ -728,6 +689,9 @@ const toTagSpecification = (spec: LaunchTagSpecification.Encoded): ec2.LaunchTem
 /**
  * Translate decoded props into the EC2 `LaunchTemplateData` request shape.
  *
+ * - `props` — The plain launch template props.
+ * - Result — The `LaunchTemplateData` request body EC2 receives.
+ *
  * **Example** (Inspect the gp3 mapping EC2 receives)
  *
  * ```ts
@@ -740,11 +704,7 @@ const toTagSpecification = (spec: LaunchTagSpecification.Encoded): ec2.LaunchTem
  * console.log(data.BlockDeviceMappings?.[0]?.Ebs?.VolumeType) // "gp3"
  * ```
  *
- * @param props - The plain launch template props.
- * @returns The `LaunchTemplateData` request body EC2 receives.
- *
  * @category utilities
- * @since 0.0.0
  */
 export const toLaunchTemplateData = (props: RunnerLaunchTemplateProps.Encoded): ec2.RequestLaunchTemplateData => ({
   ImageId: props.imageId,
@@ -775,7 +735,6 @@ export const toLaunchTemplateData = (props: RunnerLaunchTemplateProps.Encoded): 
  * ```
  *
  * @category providers
- * @since 0.0.0
  */
 export const RunnerLaunchTemplateProvider = Provider.effect(
   RunnerLaunchTemplateResource,

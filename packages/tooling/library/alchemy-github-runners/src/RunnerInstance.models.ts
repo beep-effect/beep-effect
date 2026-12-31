@@ -40,7 +40,6 @@ const $I = $AlchemyGithubRunnersId.create("RunnerInstance.models")
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const RunnerTag = {
   application: "ghr:Application",
@@ -67,7 +66,6 @@ export const RunnerTag = {
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const runnerApplicationTagValue = "github-action-runner"
 
@@ -96,7 +94,6 @@ export const runnerApplicationTagValue = "github-action-runner"
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class RunnerInstance extends S.Opaque<RunnerInstance, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -133,7 +130,6 @@ export class RunnerInstance extends S.Opaque<RunnerInstance, { readonly brand: u
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class RunnerFilter extends S.Opaque<RunnerFilter, { readonly brand: unique symbol }>()(
   S.Struct({
