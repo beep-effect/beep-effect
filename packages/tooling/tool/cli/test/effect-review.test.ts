@@ -38,6 +38,7 @@ import {
   withAdviceRecord,
   writeFixtureFile
 } from "./support/EffectReviewFixture.ts"
+import { fixtureDefect } from "./support/RepoCliFixture.ts"
 
 const TestLayer = Layer.provideMerge(EffectReview.layer, NodeTestLayer)
 
@@ -48,7 +49,7 @@ const BrokenDiskLayer = EffectReview.layer.pipe(
       Effect.map(Effect.service(FileSystem.FileSystem), (fs) =>
         FileSystem.FileSystem.of({
           ...fs,
-          makeTempDirectoryScoped: Effect.fn("BrokenDisk.makeTempDirectoryScoped")(() => Effect.die("disk gone")),
+          makeTempDirectoryScoped: Effect.fn("BrokenDisk.makeTempDirectoryScoped")(() => fixtureDefect("disk gone")),
           writeFileString: Effect.fn("BrokenDisk.writeFileString")((file, text, options) =>
             fs.writeFileString(Str.endsWith(ADVICE_FILE)(file) ? `${file}/unwritable` : file, text, options)
           )

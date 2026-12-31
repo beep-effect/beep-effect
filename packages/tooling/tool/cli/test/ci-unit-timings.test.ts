@@ -27,6 +27,8 @@ import {
   writeUnitTimings
 } from "@beep/repo-cli/commands/Ci"
 
+import { fixtureTerminal } from "./support/RepoCliFixture.ts"
+
 const encode = S.encodeUnknownEffect(S.fromJsonString(S.Unknown))
 const decodeProjection = S.decodeUnknownEffect(S.fromJsonString(UnitTimingProjection))
 
@@ -423,17 +425,7 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("ci unit-timings", (it) 
 const CommandLayer = Layer.mergeAll(
   NodeServices.layer,
   Stdio.layerTest({ stdinIsTerminal: Effect.succeed(false), stdoutIsTerminal: Effect.succeed(false) }),
-  Layer.succeed(
-    Terminal.Terminal,
-    Terminal.make({
-      columns: Effect.succeed(80),
-      rows: Effect.succeed(24),
-      size: Effect.die("unused"),
-      readInput: Effect.die("unused"),
-      readLine: Effect.die("unused"),
-      display: () => Effect.void
-    })
-  ),
+  Layer.succeed(Terminal.Terminal, fixtureTerminal("unused")),
   TestConsole.layer
 )
 const runUnitTimingsCommand = Command.runWith(ciUnitTimingsCommand, { version: "0.0.0" })

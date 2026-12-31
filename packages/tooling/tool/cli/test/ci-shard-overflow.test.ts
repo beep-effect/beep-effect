@@ -36,6 +36,7 @@ import {
 import { it } from "@beep/test-runner"
 import { A } from "@beep/utils"
 
+import { fixtureTerminal } from "./support/RepoCliFixture.ts"
 import { provideSpawner } from "./support/ScriptedProcess.ts"
 import { parseWorkflowYaml, yamlAt } from "./support/WorkflowYaml.ts"
 
@@ -253,17 +254,7 @@ const CommandLayer = Layer.mergeAll(
   FileSystem.layerNoop({}),
   Path.layer,
   Stdio.layerTest({ stdinIsTerminal: Effect.succeed(false), stdoutIsTerminal: Effect.succeed(false) }),
-  Layer.succeed(
-    Terminal.Terminal,
-    Terminal.make({
-      columns: Effect.succeed(80),
-      rows: Effect.succeed(24),
-      size: Effect.die("unused"),
-      readInput: Effect.die("unused"),
-      readLine: Effect.die("unused"),
-      display: () => Effect.void
-    })
-  )
+  Layer.succeed(Terminal.Terminal, fixtureTerminal("unused"))
 )
 
 it.layer(CommandLayer, { timeout: "30 seconds" })("ci shard-overflow", (it) => {
