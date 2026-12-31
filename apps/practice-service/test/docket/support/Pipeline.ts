@@ -16,7 +16,7 @@ import * as Path from "effect/Path"
 import * as Ref from "effect/Ref"
 import * as S from "effect/Schema"
 
-import { DocketResponsePeriod } from "@beep/intake-domain"
+import { DocketResponsePeriod } from "@beep/intake-domain/Docket/values/DocketResponsePeriod.value"
 import {
   DocketFileStoreOptions,
   DocketJournalingPortsLive,

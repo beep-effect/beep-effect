@@ -15,3 +15,9 @@ The Intake tests cover date arithmetic, candidate selection, encoding and
 reminder boundaries. The law-practice tests compare the eight schema
 objects and their metadata and encode a leap-day record through the original
 entry point after decoding it through Intake.
+
+Practice-service, server and use-case consumers also import the specific
+rules and value modules they need. In a fresh Bun process, importing the
+rules and category left no Alchemy modules in the module cache. Importing
+the Intake root then loaded the model and its dependencies. Keep the root
+available to model consumers and exercise its exports in compatibility tests.

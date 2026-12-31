@@ -22,7 +22,11 @@ import * as O from "effect/Option"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { DocketResponsePeriod, DocketResponsePeriodUnit, addDocketResponsePeriod } from "@beep/intake-domain"
+import { addDocketResponsePeriod } from "@beep/intake-domain/Docket/DocketDeadline.rules"
+import {
+  DocketResponsePeriod,
+  DocketResponsePeriodUnit
+} from "@beep/intake-domain/Docket/values/DocketResponsePeriod.value"
 import type { LocalDate } from "@beep/schema/LocalDate"
 import { isBefore, equals as sameDate } from "@beep/schema/LocalDate"
 import { UnitInterval } from "@beep/schema/UnitInterval"

@@ -32,15 +32,15 @@ import * as Str from "effect/String"
 import * as Digest from "effect/crypto/Digest"
 import * as Hex from "effect/encoding/Hex"
 
-import type { DocketReminderRung, DocketResponsePeriod } from "@beep/intake-domain"
 import {
   DOCKET_REMINDER_OFFSETS,
-  DocketDueDate,
-  DocketDueDateCandidates,
   docketDatesDiffer,
   docketReminderLadder,
   resolveDocketDueDate
-} from "@beep/intake-domain"
+} from "@beep/intake-domain/Docket/DocketDeadline.rules"
+import { DocketDueDate, DocketDueDateCandidates } from "@beep/intake-domain/Docket/values/DocketDueDate.value"
+import type { DocketReminderRung } from "@beep/intake-domain/Docket/values/DocketReminderLadder.value"
+import type { DocketResponsePeriod } from "@beep/intake-domain/Docket/values/DocketResponsePeriod.value"
 import { extractDocketReferences } from "@beep/matters-domain"
 import { LiteralKit } from "@beep/schema"
 import type { LocalDate } from "@beep/schema/LocalDate"

@@ -19,7 +19,7 @@ import * as R from "effect/Record"
 import * as Ref from "effect/Ref"
 import * as Str from "effect/String"
 
-import { DocketDueDate } from "@beep/intake-domain"
+import { DocketDueDate } from "@beep/intake-domain/Docket/values/DocketDueDate.value"
 import {
   DocketFileStoreOptions,
   DocketIntakeJournal,

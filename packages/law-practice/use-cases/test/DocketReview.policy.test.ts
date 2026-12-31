@@ -20,7 +20,7 @@ import * as S from "effect/Schema"
 import * as Str from "effect/String"
 import * as Digest from "effect/crypto/Digest"
 
-import { DocketResponsePeriod } from "@beep/intake-domain"
+import { DocketResponsePeriod } from "@beep/intake-domain/Docket/values/DocketResponsePeriod.value"
 import type { DeterministicCheckResult, ParalegalEntry, ReviewField } from "@beep/law-practice-use-cases/DocketIntake"
 import {
   DeterministicCheck,

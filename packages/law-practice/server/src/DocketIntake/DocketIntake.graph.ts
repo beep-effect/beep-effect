@@ -25,7 +25,7 @@ import * as O from "effect/Option"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { DocketCategory } from "@beep/intake-domain"
+import { DocketCategory } from "@beep/intake-domain/Docket/values/DocketCategory.value"
 import { docketDayInZone } from "@beep/law-practice-use-cases/DailyNotice"
 import type {
   DocketCalendarEntry,

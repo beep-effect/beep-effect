@@ -26,7 +26,7 @@ import * as HttpClientError from "effect/http/HttpClientError"
 import * as HttpClientRequest from "effect/http/HttpClientRequest"
 import * as HttpClientResponse from "effect/http/HttpClientResponse"
 
-import { DocketCategory } from "@beep/intake-domain"
+import { DocketCategory } from "@beep/intake-domain/Docket/values/DocketCategory.value"
 import {
   DocketGraphConfig,
   makeDocketGraphLayer,
