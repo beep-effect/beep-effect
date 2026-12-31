@@ -30,8 +30,7 @@ import * as O from "effect/Option"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $RepoCliId } from "@beep/identity/packages"
-
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import { stripGithubLogEscapes, stripYeetMonitorLogDecoration } from "./FlakeClass.ts"
 import { replaceTestRuns } from "./TestRunLog.ts"
 

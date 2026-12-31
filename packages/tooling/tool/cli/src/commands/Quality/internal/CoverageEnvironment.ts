@@ -11,8 +11,9 @@ import * as O from "effect/Option"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import { turboCachePullRequestPosture } from "@beep/repo-cli-kit/cli/TurboCache"
+
+import { $RepoCliId } from "../../../internal/RepoCliId.ts"
 
 const $I = $RepoCliId.create("commands/Quality/internal/CoverageEnvironment")
 

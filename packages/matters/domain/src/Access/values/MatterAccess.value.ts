@@ -1,10 +1,8 @@
 import * as S from "effect/Schema"
 
-import { $LawPracticeUseCasesId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 import * as LawPractice from "@beep/shared-domain/identity/LawPractice"
-
-const $I = $LawPracticeUseCasesId.create("MatterWall/MatterWall.values")
+import { StoredMatterIdentity } from "@beep/shared-domain/identity/StoredIdentity"
 
 /**
  * Why a walled path was denied: the scope key binds no matter, or the
@@ -20,9 +18,10 @@ const $I = $LawPracticeUseCasesId.create("MatterWall/MatterWall.values")
  *
  * @category models
  */
-export const MatterDenialReason = LiteralKit(["unbound-scope", "not-staffed"]).pipe(
-  $I.annoteSchema("MatterDenialReason", { description: "Why the matter wall denied a walled path." })
-)
+export const MatterDenialReason = LiteralKit(["unbound-scope", "not-staffed"]).annotate({
+  description: "Why the matter wall denied a walled path.",
+  ...StoredMatterIdentity.MatterDenialReason
+})
 
 /**
  * @category models
@@ -48,7 +47,10 @@ export type MatterDenialReason = typeof MatterDenialReason.Type
 export const MatterAccess = S.TaggedUnion({
   Granted: { matter: LawPractice.MatterId },
   Denied: { reason: MatterDenialReason }
-}).pipe($I.annoteSchema("MatterAccess", { description: "The matter a granted scope binds, or a denial reason." }))
+}).annotate({
+  description: "The matter a granted scope binds, or a denial reason.",
+  ...StoredMatterIdentity.MatterAccess
+})
 
 /**
  * @category models

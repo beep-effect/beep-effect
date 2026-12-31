@@ -25,8 +25,8 @@ import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
 import type { GitHubError } from "@beep/github/GitHubError"
-import { $RepoCliId } from "@beep/identity/packages"
 
+import { $RepoCliId } from "../../../internal/RepoCliId.ts"
 import type {
   GithubAsyncMergeOutcome as AsyncOutcome,
   GithubAsyncMergeRequest
@@ -35,21 +35,7 @@ import { GithubAsyncMergeOutcome, GithubRest } from "../../../internal/github/Gi
 
 const $I = $RepoCliId.create("commands/Pr/internal/AsyncMerge")
 
-/**
- * The name a log line or hold gives the endpoint every Yeet merge calls.
- *
- * **Example** (Read the endpoint name)
- *
- * ```ts
- * import { YEET_MERGE_ENDPOINT_NAME } from "@beep/repo-cli/commands/Pr/internal/AsyncMerge"
- *
- * console.log(YEET_MERGE_ENDPOINT_NAME) // "merge-async"
- * ```
- *
- * @category constants
- * @since 0.0.0
- */
-export const YEET_MERGE_ENDPOINT_NAME = "merge-async" as const
+const YEET_MERGE_ENDPOINT_NAME = "merge-async" as const
 
 /**
  * How long a Yeet merge waits for GitHub to settle an accepted request.
@@ -79,21 +65,7 @@ export class YeetAsyncMergePoll extends S.Opaque<YeetAsyncMergePoll, { readonly 
   )
 ) {}
 
-/**
- * The default poll: about two minutes, two seconds apart.
- *
- * **Example** (Read the default)
- *
- * ```ts
- * import { defaultYeetAsyncMergePoll } from "@beep/repo-cli/commands/Pr/internal/AsyncMerge"
- *
- * console.log(defaultYeetAsyncMergePoll.attempts) // 60
- * ```
- *
- * @category constants
- * @since 0.0.0
- */
-export const defaultYeetAsyncMergePoll = YeetAsyncMergePoll.make({ attempts: 60, interval: Duration.seconds(2) })
+const defaultYeetAsyncMergePoll = YeetAsyncMergePoll.make({ attempts: 60, interval: Duration.seconds(2) })
 
 /**
  * **Details**
@@ -204,7 +176,7 @@ const inFlightMismatch = (
  *
  * @param pullRequestNumber - The pull request to merge.
  * @param request - The pinned request, with the bypass it asks for.
- * @param poll - The settle budget; defaults to {@link defaultYeetAsyncMergePoll}.
+ * @param poll - The settle budget defaults to about two minutes with two seconds between checks.
  * @returns How the merge ended.
  * @category workflows
  * @since 0.0.0

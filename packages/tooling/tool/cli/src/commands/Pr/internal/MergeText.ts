@@ -15,8 +15,8 @@ import * as Str from "effect/String"
 import { GitHubClient } from "@beep/github/GitHubClient"
 import { GitHubError } from "@beep/github/GitHubError"
 import { Repo } from "@beep/github/Repo"
-import { $RepoCliId } from "@beep/identity/packages"
 
+import { $RepoCliId } from "../../../internal/RepoCliId.ts"
 import type { GithubPullRequestRecord } from "../../../internal/github/GithubRest.ts"
 import { SquashCommitMessage, pinnedSquashCommitTitle } from "./SquashCommitlint.ts"
 

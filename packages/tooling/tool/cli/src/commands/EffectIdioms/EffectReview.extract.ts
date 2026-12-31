@@ -20,8 +20,8 @@ import * as Str from "effect/String"
 import { ts } from "ts-morph"
 
 import { Git } from "@beep/git/Git"
-import { $RepoCliId } from "@beep/identity/packages"
 
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import { isIdiomHintPath } from "../IdiomHook/IdiomSource.ts"
 import { EffectIdiomsError } from "./EffectIdioms.errors.ts"
 import { EffectChangeSource } from "./EffectReview.model.ts"

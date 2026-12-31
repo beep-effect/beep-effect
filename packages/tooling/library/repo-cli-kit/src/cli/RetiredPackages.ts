@@ -15,8 +15,9 @@ import * as FileSystem from "effect/FileSystem"
 import * as HashSet from "effect/HashSet"
 import * as S from "effect/Schema"
 
-import { $RepoCliKitId } from "@beep/identity/packages"
 import { A, thunkFalse } from "@beep/utils"
+
+import { $RepoCliKitId } from "../internal/RepoCliKitId.ts"
 
 const $I = $RepoCliKitId.create("cli/RetiredPackages")
 

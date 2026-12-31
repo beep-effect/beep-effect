@@ -23,13 +23,14 @@ import * as S from "effect/Schema"
 import * as SchemaTransformation from "effect/SchemaTransformation"
 import * as Str from "effect/String"
 
-import { $LawPracticeDomainId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 import { CanonicalHashSet } from "@beep/schema/CanonicalHashSet"
 import { EntityIdValue } from "@beep/shared-domain/entity/EntityId"
 import * as LawPractice from "@beep/shared-domain/identity/LawPractice"
 import * as Shared from "@beep/shared-domain/identity/Shared"
 import { SourceTextIdentity } from "@beep/text/SourceTextIdentity"
+
+import { $LawPracticeDomainId } from "../../internal/identity.ts"
 
 const $I = $LawPracticeDomainId.create("values/MatterScope/MatterScope.model")
 

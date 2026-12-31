@@ -13,9 +13,9 @@ import { $BeepId } from "@beep/identity/Root"
  * **Example** (Identify CommandFailedError)
  *
  * ```ts
- * import { $BeepId } from "@beep/identity/Root"
+ * import { $CommandsId } from "./CommandsId.ts"
  *
- * const id = $BeepId.create("commands").create("Run")
+ * const id = $CommandsId.create("Run")
  * console.log(id.make("CommandFailedError"))
  * // "@beep/commands/Run/CommandFailedError"
  * ```

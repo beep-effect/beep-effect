@@ -21,16 +21,30 @@
   "sideEffects": [],
   "exports": {
     ".": "./src/index.ts",
-    "./*": "./src/*.ts",
-    "./internal/*": null,
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./Config": "./src/Config.ts",
+    "./ProdWriteGuard": "./src/ProdWriteGuard.ts",
+    "./Production": "./src/Production.ts",
+    "./ReadOnlyProviders": "./src/ReadOnlyProviders.ts",
+    "./RulesetGuard": "./src/RulesetGuard.ts",
+    "./RulesetWriteGuard": "./src/RulesetWriteGuard.ts",
+    "./Secrets": "./src/Secrets.ts",
+    "./Stack": "./src/Stack.ts",
+    "./index": "./src/index.ts"
   },
   "publishConfig": {
     "exports": {
-      ".": "./dist/index.js",
-      "./*": "./dist/*.js",
-      "./internal/*": null,
-      "./package.json": "./package.json"
+      ".": "./dist/src/index.js",
+      "./package.json": "./package.json",
+      "./Config": "./dist/src/Config.js",
+      "./ProdWriteGuard": "./dist/src/ProdWriteGuard.js",
+      "./Production": "./dist/src/Production.js",
+      "./ReadOnlyProviders": "./dist/src/ReadOnlyProviders.js",
+      "./RulesetGuard": "./dist/src/RulesetGuard.js",
+      "./RulesetWriteGuard": "./dist/src/RulesetWriteGuard.js",
+      "./Secrets": "./dist/src/Secrets.js",
+      "./Stack": "./dist/src/Stack.js",
+      "./index": "./dist/src/index.js"
     },
     "access": "public",
     "provenance": true

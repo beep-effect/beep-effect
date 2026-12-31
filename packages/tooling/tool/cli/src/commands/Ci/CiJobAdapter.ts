@@ -35,8 +35,8 @@ import { Item, ItemDetail } from "@beep/gate-report/Item"
 import { ItemKey } from "@beep/gate-report/ItemKey"
 import { Text } from "@beep/gate-report/Scalars"
 import type { FailureKind, ItemOutcome } from "@beep/gate-report/Vocabulary"
-import { $RepoCliId } from "@beep/identity/packages"
 
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import { GithubJobTime } from "./JobShape.ts"
 
 const $I = $RepoCliId.create("commands/Ci/CiJobAdapter")

@@ -5,8 +5,9 @@
  * @since 0.0.0
  */
 
-import { $RepoCliId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
+
+import { $RepoCliId } from "../RepoCliId.ts"
 
 const $I = $RepoCliId.create("internal/repo-run/RepoRun.proofs")
 

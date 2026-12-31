@@ -17,9 +17,10 @@ import * as Path from "effect/Path"
 import * as Ref from "effect/Ref"
 import * as S from "effect/Schema"
 
-import { $PracticeServiceId } from "@beep/identity/packages"
 import { DocketFileStoreOptions, makeDocketFileStoreLayer } from "@beep/law-practice-server/DocketIntake"
 import { LiteralKit } from "@beep/schema"
+
+import { $PracticeServiceId } from "../internal/identity.ts"
 
 const $I = $PracticeServiceId.create("docket/Status")
 

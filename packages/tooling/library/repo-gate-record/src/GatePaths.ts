@@ -10,7 +10,7 @@ import * as A from "effect/Array"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $RepoGateRecordId } from "@beep/identity/packages"
+import { $RepoGateRecordId } from "./internal/RepoGateRecordId.ts"
 
 const $I = $RepoGateRecordId.create("GatePaths")
 

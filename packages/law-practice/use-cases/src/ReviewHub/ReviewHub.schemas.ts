@@ -8,11 +8,11 @@
 
 import * as S from "effect/Schema"
 
-import { $LawPracticeUseCasesId } from "@beep/identity/packages"
 import { ReviewBatchId, ReviewItemId, StoredReviewItem } from "@beep/law-practice-domain"
 import { LocalDateFromString } from "@beep/schema/LocalDate"
 
 import { RecordAnswerInput } from "../QuestionQueue/QuestionQueue.schemas.ts"
+import { $LawPracticeUseCasesId } from "../internal/LawPracticeUseCasesId.ts"
 
 const $I = $LawPracticeUseCasesId.create("ReviewHub/ReviewHub.schemas")
 

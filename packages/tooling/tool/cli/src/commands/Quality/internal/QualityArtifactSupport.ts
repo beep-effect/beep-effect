@@ -11,7 +11,6 @@ import * as S from "effect/Schema"
 import { resolvePathWithinCanonicalRoot } from "@beep/file-processing/PathSafety"
 import { Git } from "@beep/git/Git"
 import { GitCommand } from "@beep/git/GitCommand"
-import { $RepoCliId } from "@beep/identity/packages"
 import type { ManifestField } from "@beep/repo-cli-kit/ManifestRead"
 import { RepoManifest, manifestDecoder, manifestParser } from "@beep/repo-cli-kit/ManifestRead"
 import { OpaqueDefect } from "@beep/repo-cli-kit/schema/OpaqueDefect"
@@ -22,6 +21,7 @@ import { WorkspaceRoot } from "@beep/repo-workspaces/WorkspaceRoot"
 import { A, Err, Str, thunkFalse } from "@beep/utils"
 import * as O from "@beep/utils/Option"
 
+import { $RepoCliId } from "../../../internal/RepoCliId.ts"
 import type { GitCommandErrorAdapter } from "../../../internal/repo-run/GitExec.ts"
 import { adaptGitKitError, sortedUniquePaths } from "../../../internal/repo-run/GitExec.ts"
 import { QualityScriptCommandError } from "../Quality.errors.ts"
@@ -124,15 +124,7 @@ const readText = Effect.fn("QualityArtifactSupport.readText")(function* (
     .pipe(QualityArtifactGeneratorError.mapError(`Failed to read ${filePath}.`, { filePath }))
 })
 
-/**
- * Convert Windows path separators to repo-standard slash separators.
- *
- * @param value - Path text that may contain backslash separators.
- * @returns Path text using slash separators.
- * @category paths
- * @since 0.0.0
- */
-export const normalizeSlashes = (value: string): string => Str.replaceAll("\\", "/")(value)
+const normalizeSlashes = (value: string): string => Str.replaceAll("\\", "/")(value)
 
 /**
  * Render an absolute path relative to the repository root.

@@ -46,7 +46,6 @@ import * as S from "effect/Schema"
 import * as Command from "effect/cli/Command"
 import * as Flag from "effect/cli/Flag"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import type { RepoManifest } from "@beep/repo-cli-kit/ManifestRead"
 import { manifestParser } from "@beep/repo-cli-kit/ManifestRead"
 import { formatJsonc, readArtifact, renderTruncatedLines, writeArtifact } from "@beep/repo-cli-kit/artifacts/index"
@@ -54,6 +53,7 @@ import { CliReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError"
 import { LiteralKit, normalizePath } from "@beep/schema"
 import { A, O, R, Str, pipe } from "@beep/utils"
 
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import {
   checkScriptTestTypecheckCoverage,
   expandWorkspaceFiles,

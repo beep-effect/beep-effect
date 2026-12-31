@@ -21,15 +21,15 @@
   "sideEffects": [],
   "exports": {
     ".": "./src/index.ts",
-    "./*": "./src/*.ts",
-    "./internal/*": null,
+    "./Docket/IntakeStatus.read": "./src/Docket/IntakeStatus.read.ts",
+    "./index": "./src/index.ts",
     "./package.json": "./package.json"
   },
   "publishConfig": {
     "exports": {
       ".": "./dist/index.js",
-      "./*": "./dist/*.js",
-      "./internal/*": null,
+      "./Docket/IntakeStatus.read": "./dist/Docket/IntakeStatus.read.js",
+      "./index": "./dist/index.js",
       "./package.json": "./package.json"
     },
     "access": "public",

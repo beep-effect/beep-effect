@@ -20,8 +20,7 @@ import { areDocsInformative } from "are-docs-informative"
 import type { Block, Spec } from "comment-parser"
 import { parse, tokenizers } from "comment-parser"
 
-import { $LintRulesId } from "@beep/identity/packages"
-
+import { $LintRulesId } from "../internal/LintRulesId.ts"
 import type { DocsRuleId } from "./docs.model.ts"
 
 const $I = $LintRulesId.create("rules/docs-content")

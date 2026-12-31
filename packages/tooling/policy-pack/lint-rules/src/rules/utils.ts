@@ -18,7 +18,7 @@ import * as Str from "effect/String"
 
 import type { ESTree } from "@oxlint/plugins"
 
-import { $LintRulesId } from "@beep/identity/packages"
+import { $LintRulesId } from "../internal/LintRulesId.ts"
 
 const $I = $LintRulesId.create("rules/utils")
 

@@ -22,10 +22,10 @@ import * as Match from "effect/Match"
 import * as P from "effect/Predicate"
 import * as S from "effect/Schema"
 
-import { $ChalkId } from "@beep/identity/packages"
 import * as ColorLevel from "@beep/runtime-env/ColorLevel"
 import { A, O, Str } from "@beep/utils"
 
+import { $ChalkId } from "./ChalkId.ts"
 import type { ColorInfo, ColorSupportLevel } from "./ChalkSchema.ts"
 import { ColorSupport } from "./ChalkSchema.ts"
 
@@ -210,7 +210,7 @@ const currentRuntimeProcessLike: RuntimeProcessLike = {
  * **Example** (Force color via env)
  *
  * ```ts
- * import { createSupportsColor } from "@beep/chalk/internal/SupportsColor"
+ * import { createSupportsColor } from "./SupportsColor.ts"
  *
  * const support = createSupportsColor({
  *   stream: { isTTY: true },
@@ -240,7 +240,7 @@ export const createSupportsColor = ({
  * **Example** (Log detected stdout support)
  *
  * ```ts
- * import { detectedSupportsColor } from "@beep/chalk/internal/SupportsColor"
+ * import { detectedSupportsColor } from "./SupportsColor.ts"
  *
  * console.log(detectedSupportsColor.stdout)
  * ```
