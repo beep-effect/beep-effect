@@ -104,6 +104,12 @@ const envsById = MutableHashMap.empty<string, EnvRecord>()
 const domainsByName = MutableHashMap.empty<string, DomainRecord>()
 const dnsFixed = MutableHashSet.empty<string>()
 const storedTypes = MutableHashMap.empty<string, string>()
+const droppedCreates = MutableHashSet.empty<string>()
+const persistCreate = (project: ProjectRecord) => {
+  if (!MutableHashSet.has(droppedCreates, project.name)) return true
+  MutableHashSet.remove(droppedCreates, project.name)
+  return false
+}
 const refusedEnvCreates = MutableHashSet.empty<string>()
 const projectTaggedRequests: Array<{ readonly projectId: string; readonly call: string }> = []
 const envPatchFieldNames = ["comment", "gitBranch", "key", "target", "type", "value"] as const
@@ -117,6 +123,9 @@ const nextId = (prefix: string): string => {
 
 /** Read-only views and seeding helpers for assertions. */
 export const FakeVercel = {
+  dropNextResourceCreate: (projectName: string): void => {
+    MutableHashSet.add(droppedCreates, projectName)
+  },
   project: (idOrName: string): O.Option<ProjectRecord> => findProject(idOrName),
   env: (id: string): O.Option<EnvRecord> => MutableHashMap.get(envsById, id),
   envsOf: (projectId: string): ReadonlyArray<EnvRecord> =>
@@ -367,7 +376,7 @@ const upsertEnv = (project: ProjectRecord, body: typeof EnvBody.Type, upsert: bo
     target,
     ...BO.getSomesStruct({ gitBranch: O.fromUndefinedOr(gitBranch), comment: O.fromUndefinedOr(body.comment) })
   }
-  MutableHashMap.set(envsById, record.id, record)
+  if (persistCreate(project)) MutableHashMap.set(envsById, record.id, record)
   return ok({ created: envResponse(record), failed: [] })
 }
 
@@ -470,7 +479,7 @@ const handle = (method: string, route: Route, query: URLSearchParams, body: unkn
           redirectStatusCode: domainBody.redirectStatusCode ?? null,
           gitBranch: domainBody.gitBranch ?? null
         }
-        MutableHashMap.set(domainsByName, record.name, record)
+        if (persistCreate(project)) MutableHashMap.set(domainsByName, record.name, record)
         return ok(domainResponse(record))
       })
     ),

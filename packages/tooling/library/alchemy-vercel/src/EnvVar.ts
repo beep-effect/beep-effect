@@ -34,6 +34,20 @@ import { teamScope } from "./internal/scope.ts"
 
 const $I = $AlchemyVercelId.create("EnvVar")
 
+class EnvVarMissingAfterReconcile extends S.TaggedError<EnvVarMissingAfterReconcile, { readonly brand: unique symbol }>(
+  $I`EnvVarMissingAfterReconcile`
+)(
+  "EnvVarMissingAfterReconcile",
+  { key: S.String },
+  $I.annoteError<EnvVarMissingAfterReconcile>("EnvVarMissingAfterReconcile", {
+    description: "Vercel acknowledged a write but the subsequent read did not return the environment variable."
+  })
+) {
+  override get message() {
+    return `Vercel env var ${this.key} is not listed after reconcile`
+  }
+}
+
 /**
  * **Example** (Guard a target)
  *
@@ -622,7 +636,7 @@ export const EnvVarProvider = Provider.succeed(EnvVarClass, {
       ...O.getSomesStruct({ gitBranch: O.fromUndefinedOr(news.gitBranch) })
     })
     if (reconciled === undefined) {
-      return yield* Effect.die(`Vercel env var ${news.key} is not listed after reconcile`)
+      return yield* Effect.die(EnvVarMissingAfterReconcile.make({ key: news.key }))
     }
     if (isWeaker(reconciled.type, body.type)) {
       return yield* EnvVarTypeNotApplied.make({ key: news.key, declared: body.type, stored: reconciled.type })

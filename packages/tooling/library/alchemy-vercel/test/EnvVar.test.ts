@@ -1,8 +1,10 @@
 import { describe, expect } from "@effect/vitest"
 import { assertSome } from "@effect/vitest/utils"
 import * as A from "effect/Array"
+import * as Cause from "effect/Cause"
 import * as ConfigProvider from "effect/ConfigProvider"
 import * as Effect from "effect/Effect"
+import * as Exit from "effect/Exit"
 import * as O from "effect/Option"
 import * as P from "effect/Predicate"
 import * as Redacted from "effect/Redacted"
@@ -32,6 +34,34 @@ const stackWith = Effect.fn("stackWith")(function* (
 })
 
 describe("Vercel.EnvVar", () => {
+  test.provider("dies with a tagged defect when an acknowledged create is missing on readback", (scratch) =>
+    Effect.gen(function* () {
+      const stack = typed(scratch)
+      yield* stack.destroy()
+      const project = "vt-envvar-missing"
+      FakeVercel.dropNextResourceCreate(project)
+      const result = yield* Effect.exit(
+        stack.deploy(
+          stackWith(project, {
+            key: "MISSING_VAR",
+            value: Redacted.make("not-in-error"),
+            targets: ["production"],
+            type: "sensitive"
+          })
+        )
+      )
+      expect(failureTag(result)).toEqual(O.some("EnvVarMissingAfterReconcile"))
+      if (Exit.isFailure(result)) {
+        expect(Cause.hasDies(result.cause)).toBe(true)
+        expect(Cause.pretty(result.cause)).not.toContain("not-in-error")
+        expect(Cause.squash(result.cause)).toMatchObject({
+          message: "Vercel env var MISSING_VAR is not listed after reconcile"
+        })
+      }
+      yield* stack.destroy()
+    })
+  )
+
   test.provider("creates, updates and deletes a sensitive variable without exposing its value", (scratch) =>
     Effect.gen(function* () {
       const stack = typed(scratch)
