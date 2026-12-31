@@ -1,4 +1,4 @@
-import { assert, describe, it } from "@effect/vitest"
+import { assert, describe, expect, it } from "@effect/vitest"
 import { assertNone, assertSome, assertSuccess } from "@effect/vitest/utils"
 import * as A from "effect/Array"
 import * as Cause from "effect/Cause"
@@ -411,10 +411,10 @@ describe("Git W7 members", () => {
         Effect.flatMap(Git, (git) => git.upstream(cwd, "main")),
         () => ({ exit: 128, stderr: "unknown revision" })
       ).pipe(Effect.sandbox, Effect.flip)
-      assertSuccess(
-        Result.map(Cause.findDie(cause), (reason) => reason.defect),
-        'Git.upstream: unexpected classification "unknownRef"'
-      )
+      expect(Result.getOrThrow(Cause.findDie(cause)).defect).toMatchObject({
+        _tag: "GitClassificationError",
+        message: 'Git.upstream: unexpected classification "unknownRef"'
+      })
     })
   )
 
@@ -478,10 +478,10 @@ describe("Git W7 members", () => {
         Effect.flatMap(Git, (git) => git.gitDir(cwd)),
         () => ({ exit: 128, stderr: "unknown revision" })
       ).pipe(Effect.sandbox, Effect.flip)
-      assertSuccess(
-        Result.map(Cause.findDie(cause), (reason) => reason.defect),
-        'Git.gitDir: unexpected classification "unknownRef"'
-      )
+      expect(Result.getOrThrow(Cause.findDie(cause)).defect).toMatchObject({
+        _tag: "GitClassificationError",
+        message: 'Git.gitDir: unexpected classification "unknownRef"'
+      })
     })
   )
 

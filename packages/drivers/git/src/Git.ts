@@ -118,6 +118,19 @@ export {
 
 const $I = $GitId.create("Git")
 
+class GitClassificationError extends S.TaggedError<GitClassificationError, { readonly brand: unique symbol }>(
+  $I`GitClassificationError`
+)(
+  "GitClassificationError",
+  { message: S.String },
+  $I.annoteError<GitClassificationError>("GitClassificationError", {
+    description: "A Git query returned an unexpected reference classification."
+  })
+) {}
+
+const unexpectedUnknownRef = (method: string) =>
+  Effect.die(GitClassificationError.make({ message: `${method}: unexpected classification "unknownRef"` }))
+
 const encodeJsonString = S.encodeEffect(S.fromJsonString(S.String))
 const NonNegativeInteger = S.Finite.check(S.isMultipleOf(1), S.isGreaterThanOrEqualTo(0)).pipe(
   $I.annoteSchema("NonNegativeInteger", {
@@ -1064,7 +1077,7 @@ const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
         }
         return answer
       }),
-      unknownRef: () => Effect.die(`${method}: unexpected classification "unknownRef"`),
+      unknownRef: () => unexpectedUnknownRef(method),
       ...repositoryFailureArms(cwd)
     })
   })
@@ -1744,7 +1757,7 @@ const makeShape = ({ runFor, runForNetwork }: Execution): GitShape => {
       return yield* Match.valueTags(classified, {
         success: (classified) =>
           failClosed(invocation, cwd, "upstream")(parseUpstream(classified.output, `refs/heads/${branch}`)),
-        unknownRef: () => Effect.die('Git.upstream: unexpected classification "unknownRef"'),
+        unknownRef: () => unexpectedUnknownRef("Git.upstream"),
         ...repositoryFailureArms(cwd)
       })
     })
