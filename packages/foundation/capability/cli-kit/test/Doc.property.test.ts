@@ -3,6 +3,7 @@ import { assertTrue } from "@effect/vitest/utils"
 import * as Arbitrary from "effect/Arbitrary"
 import * as A from "effect/Array"
 import * as Effect from "effect/Effect"
+import * as Match from "effect/Match"
 import * as S from "effect/Schema"
 
 import {
@@ -46,17 +47,12 @@ const nestedCallbackResults = (block: Block): ReadonlyArray<unknown> => {
   const results: Array<unknown> = []
   if ("overflow" in block && block.overflow !== undefined) results.push(block.overflow(3))
   if ("total" in block && block.total !== undefined) results.push(block.total(block.counters))
-  switch (block._tag) {
-    case "List":
-      return [...results, ...A.flatMap(block.items, nestedCallbackResults)]
-    case "Section":
-      return [...results, ...A.flatMap(block.children, nestedCallbackResults)]
-    case "Collapsible":
-    case "Callout":
-      return [...results, ...A.flatMap(block.body, nestedCallbackResults)]
-    default:
-      return results
-  }
+  return Match.value(block).pipe(
+    Match.tag("List", ({ items }) => [...results, ...A.flatMap(items, nestedCallbackResults)]),
+    Match.tag("Section", ({ children }) => [...results, ...A.flatMap(children, nestedCallbackResults)]),
+    Match.tag("Collapsible", "Callout", ({ body }) => [...results, ...A.flatMap(body, nestedCallbackResults)]),
+    Match.orElse(() => results)
+  )
 }
 
 describe("Doc schema round trips", () => {
