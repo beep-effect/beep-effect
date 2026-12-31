@@ -23,22 +23,33 @@ jobs:
           script: |
             const { owner, repo } = context.repo
             const number = context.payload.pull_request.number
-            const labels = await github.paginate(github.rest.issues.listLabelsOnIssue, {
-              owner, repo, issue_number: number, per_page: 100
-            })
-            if (!labels.some(label => label.name.toLowerCase() === "owner-merge-hold")) return
-            const read = async () => {
+            const read = async (after = null) => {
               const { repository } = await github.graphql(`
-                query ($owner: String!, $repo: String!, $number: Int!) {
+                query ($owner: String!, $repo: String!, $number: Int!, $after: String) {
                   repository(owner: $owner, name: $repo) {
-                    pullRequest(number: $number) { id baseRefName mergeQueueEntry { id } }
+                    pullRequest(number: $number) {
+                      id
+                      baseRefName
+                      mergeQueueEntry { id }
+                      labels(first: 100, after: $after) {
+                        nodes { name }
+                        pageInfo { hasNextPage endCursor }
+                      }
+                    }
                   }
-                }`, { owner, repo, number })
+                }`, { owner, repo, number, after })
               return repository.pullRequest
             }
-            const pull = await read()
-            if (!["main", "queue-lab"].includes(pull.baseRefName)) return
-            if (pull.baseRefName !== context.payload.pull_request.base.ref || !pull.mergeQueueEntry) return
+            let pull = await read()
+            while (true) {
+              if (!["main", "queue-lab"].includes(pull.baseRefName)) return
+              if (pull.baseRefName !== context.payload.pull_request.base.ref || !pull.mergeQueueEntry) return
+              if (pull.labels.nodes.some(label => label.name.toLowerCase() === "owner-merge-hold")) break
+              const { hasNextPage, endCursor } = pull.labels.pageInfo
+              if (!hasNextPage) return
+              if (!endCursor) throw new Error("Missing label cursor")
+              pull = await read(endCursor)
+            }
             await github.graphql(`
               mutation ($id: ID!) {
                 dequeuePullRequest(input: { id: $id }) { mergeQueueEntry { id } }
