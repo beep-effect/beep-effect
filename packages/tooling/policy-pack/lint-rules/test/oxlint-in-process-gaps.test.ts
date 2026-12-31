@@ -394,6 +394,31 @@ describe("oxlint rules in process", () => {
   })
 
   it("checks metric labels, imported logger layers, cause squashing, record counts and string defects", () => {
+    const fixtures = {
+      "no-dropped-tracer": [
+        {
+          filename: "apps/practice-kg-mcp/src/runtime/Stderr.ts",
+          source:
+            'import * as L from "effect/Logger"; L.layer([shapeOnlyStderrLogger]); L.layer([shapeOnlyStderrLogger, other]); L.layer([other])',
+          count: 2
+        },
+        {
+          filename: "packages/foundation/capability/cli-kit/src/internal/cliLoggerLayer.ts",
+          source:
+            'import * as L from "effect/Logger"; L.layer([spanLogger,...sinks]); L.layer([spanLogger,...other]); L.layer([spanLogger,other]); L.layer([spanLogger,...other.sinks])',
+          count: 3
+        }
+      ],
+      "metric-placement": [
+        {
+          filename: "packages/foundation/capability/observability/src/catalog/MetricLabels.ts",
+          source:
+            'import * as M from "effect/Metric"; M.withAttributes(metric, entries); M.CurrentMetricAttributes; M.counter("x")',
+          count: 2
+        }
+      ],
+      "no-cause-squash": []
+    }
     for (const name of [
       "metric-placement",
       "no-dropped-tracer",
@@ -402,36 +427,10 @@ describe("oxlint rules in process", () => {
       "no-string-defect"
     ] as const) {
       const cases = OXLINT_SOURCES[name]
-      const boundaries =
-        name === "no-dropped-tracer"
-          ? [
-              {
-                filename: "apps/practice-kg-mcp/src/runtime/Stderr.ts",
-                source:
-                  'import * as L from "effect/Logger"; L.layer([shapeOnlyStderrLogger]); L.layer([shapeOnlyStderrLogger, other]); L.layer([other])',
-                count: 2
-              },
-              {
-                filename: "packages/foundation/capability/cli-kit/src/internal/cliLoggerLayer.ts",
-                source:
-                  'import * as L from "effect/Logger"; L.layer([spanLogger,...sinks]); L.layer([spanLogger,...other]); L.layer([spanLogger,other]); L.layer([spanLogger,...other.sinks])',
-                count: 3
-              }
-            ]
-          : name === "metric-placement"
-            ? [
-                {
-                  filename: "packages/foundation/capability/observability/src/catalog/MetricLabels.ts",
-                  source:
-                    'import * as M from "effect/Metric"; M.withAttributes(metric, entries); M.CurrentMetricAttributes; M.counter("x")',
-                  count: 2
-                }
-              ]
-            : []
       for (const { source, count, filename = "fixture.ts" } of name === "metric-placement" ||
       name === "no-dropped-tracer" ||
       name === "no-cause-squash"
-        ? [...cases.invalid, ...cases.valid, ...boundaries]
+        ? [...cases.invalid, ...cases.valid, ...fixtures[name]]
         : cases.invalid) {
         const { program: ast, comments } = parseSync("fixture.ts", source)
         const reports: Array<unknown> = []
