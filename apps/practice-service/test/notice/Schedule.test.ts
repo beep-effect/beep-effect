@@ -27,7 +27,7 @@ const FAILED = "daily notice failed; the next attempt is tomorrow"
 
 const startAt = Effect.fnUntraced(function* (
   start: string,
-  outcome: (attempts: number) => Effect.Effect<void, NoticeMailboxError> = () => Effect.void
+  outcome: (attempts: number) => Effect.Effect<void, NoticeMailboxError | string> = () => Effect.void
 ) {
   const startMillis = DateTime.toEpochMillis(DateTime.makeUnsafe(start))
   yield* TestClock.setTime(startMillis)
@@ -49,6 +49,23 @@ const attemptsWithin = Effect.fnUntraced(function* (start: string, wait: Duratio
 })
 
 describe("@beep/practice-service daily notice schedule", () => {
+  for (const [failure, label] of [
+    [Effect.fail("private-sentinel"), "delivery"],
+    [Effect.interrupt, "interrupted"]
+  ] satisfies ReadonlyArray<[Effect.Effect<never, string>, string]>) {
+    it.layer(CapturedLogsLayer)((it) => {
+      it.effect(
+        `logs only the ${label} label for an unsuccessful notice`,
+        Effect.fnUntraced(function* () {
+          const logs = yield* CapturedLogs
+          yield* startAt("2030-01-09T14:29:00Z", () => failure)
+          yield* TestClock.adjust("1 minute")
+          const lines = yield* logs.named(FAILED)
+          expect(lines).toStrictEqual([{ level: "Error", parts: [FAILED, { label }] }])
+        })
+      )
+    })
+  }
   it.layer(CapturedLogsLayer, { timeout: "10 seconds" })((it) => {
     it.effect(
       "waits until 08:30 when it starts earlier in the day",

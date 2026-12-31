@@ -6,24 +6,16 @@
  * @since 0.0.0
  */
 
-import * as Cause from "effect/Cause"
-import * as Config from "effect/Config"
 import type * as DateTime from "effect/DateTime"
 import * as Duration from "effect/Duration"
 import * as Effect from "effect/Effect"
-import * as HashSet from "effect/HashSet"
 import * as Layer from "effect/Layer"
-import * as O from "effect/Option"
-import * as R from "effect/Record"
-import * as S from "effect/Schema"
-import * as SchemaIssue from "effect/SchemaIssue"
+import type * as O from "effect/Option"
 
 import { ReviewFilesConfig, makeReviewFilesLayer } from "@beep/law-practice-server/ReviewFiles"
-import { DocketIntakeError, DocketModelAccessError } from "@beep/law-practice-use-cases/DocketIntake"
-import { ReviewItemStoreError } from "@beep/law-practice-use-cases/ReviewItemStore"
-import { M365EnvError, m365AppOnlyEnvNames } from "@beep/m365"
 
 import { PracticeServiceCommandError } from "./Errors.ts"
+import { failureLabel } from "./FailureLabel.ts"
 import type { PracticeServiceSwitches } from "./Settings.ts"
 import { PracticeServiceSwitchesFromEnv, ReviewHubDataDirectoryFromEnv } from "./Settings.ts"
 import type { PracticeServiceWiring } from "./Wiring.ts"
@@ -33,56 +25,6 @@ import { prepareNotice } from "./notice/Notice.ts"
 import { attemptDaily } from "./notice/Schedule.ts"
 
 const HUB_RETRY_DELAY = Duration.seconds(30)
-const fieldSettings: Readonly<Record<string, string>> = {
-  allowedLogins: "PRACTICE_REVIEW_HUB_ALLOWED_LOGINS",
-  apiToken: "PRACTICE_REVIEW_HUB_API_TOKEN",
-  claudeFolder: "PRACTICE_REVIEW_NOTICE_CLAUDE_FOLDER",
-  dataDirectory: "PRACTICE_REVIEW_HUB_DATA_DIR",
-  port: "PORT",
-  timeZone: "PRACTICE_REVIEW_HUB_TIME_ZONE"
-}
-
-const settingNames = HashSet.fromIterable([
-  ...R.values(fieldSettings),
-  ...R.values(m365AppOnlyEnvNames("DOCKET_INTAKE")),
-  ...R.values(m365AppOnlyEnvNames("PRACTICE_REVIEW_NOTICE")),
-  "DOCKET_INTAKE_DOCKET_SHEET_CSV",
-  "DOCKET_INTAKE_KG_BUNDLE_DIR",
-  "DOCKET_INTAKE_REVIEW_ACCEPT_THRESHOLD",
-  "DOCKET_INTAKE_REVIEW_MAX_ROUNDS",
-  "DOCKET_INTAKE_REVIEW_NEGATIVES",
-  "DOCKET_INTAKE_START_AT",
-  "DOCKET_INTAKE_STATE_DIR",
-  "DOCKET_INTAKE_TIME_ZONE",
-  "HOME",
-  "XDG_STATE_HOME"
-])
-
-const settingLabel = (name: string) => (HashSet.has(settingNames, name) ? `settings: ${name}` : "settings")
-
-const formatIssue = SchemaIssue.makeFormatterStandardSchemaV1({ leafHook: () => "invalid" })
-
-const schemaLabel = (error: S.SchemaError) => {
-  const key = formatIssue(error.issue).issues[0]?.path?.[0]
-  return typeof key === "string" ? settingLabel(O.getOrElse(R.get(fieldSettings, key), () => key)) : "settings"
-}
-
-const failureLabel = (cause: Cause.Cause<unknown>, fallback: string) =>
-  O.match(Cause.findErrorOption(cause), {
-    onNone: () => (Cause.hasDies(cause) ? "defect" : "interrupted"),
-    onSome: (error) => {
-      if (error instanceof Config.ConfigError) {
-        return S.isSchemaError(error.cause) ? schemaLabel(error.cause) : "settings source"
-      }
-      if (S.isSchemaError(error)) return schemaLabel(error)
-      if (S.is(M365EnvError)(error)) return settingLabel(error.setting)
-      if (S.is(DocketModelAccessError)(error)) return `model: ${error.problem}`
-      if (S.is(DocketIntakeError)(error)) return error.stage
-      if (S.is(ReviewItemStoreError)(error)) return `store: ${error.operation}`
-      return fallback
-    }
-  })
-
 type ServeOptions<E1, R1, E2, R2, E3, R3, E4, R4> = {
   readonly intervalMinutes: number
   readonly since: O.Option<DateTime.Utc>
@@ -91,7 +33,7 @@ type ServeOptions<E1, R1, E2, R2, E3, R3, E4, R4> = {
 
 const supervised = <E, R>(loop: string, program: Effect.Effect<void, E, R>) =>
   Effect.catchCause(program, (cause) =>
-    Effect.logError("practice service loop stopped", { loop, label: failureLabel(cause, "startup") })
+    Effect.logError("practice service loop stopped", { loop, label: failureLabel("startup")(cause) })
   )
 
 const runLoops = Effect.fnUntraced(function* <E1, R1, E2, R2, E3, R3, E4, R4>(
@@ -116,7 +58,7 @@ const runLoops = Effect.fnUntraced(function* <E1, R1, E2, R2, E3, R3, E4, R4>(
       Effect.provide(stores),
       Effect.catchCause((cause) =>
         Effect.logError("review hub server ended; it starts again in 30 seconds", {
-          label: failureLabel(cause, "server")
+          label: failureLabel("server")(cause)
         })
       ),
       Effect.andThen(Effect.sleep(HUB_RETRY_DELAY)),
@@ -169,11 +111,7 @@ const runLoops = Effect.fnUntraced(function* <E1, R1, E2, R2, E3, R3, E4, R4>(
  *
  * ```ts
  * import * as Effect from "effect/Effect"
-import * as HashSet from "effect/HashSet"
  * import * as O from "effect/Option"
-import * as R from "effect/Record"
-import * as S from "effect/Schema"
-import * as SchemaIssue from "effect/SchemaIssue"
  * import { serve } from "@/Serve"
  * import { liveWiring } from "@/Wiring"
  *

@@ -5,15 +5,15 @@
  * @since 0.0.0
  */
 
-import * as Cause from "effect/Cause"
 import * as DateTime from "effect/DateTime"
 import * as Duration from "effect/Duration"
 import * as Effect from "effect/Effect"
 import * as O from "effect/Option"
 import * as Ref from "effect/Ref"
-import * as S from "effect/Schema"
 
-import { NoticeMailboxError, docketDayInZone } from "@beep/law-practice-use-cases/DailyNotice"
+import { docketDayInZone } from "@beep/law-practice-use-cases/DailyNotice"
+
+import { failureLabel } from "../FailureLabel.ts"
 
 const NOTICE_TIME = { hour: 8, minute: 30, second: 0, millisecond: 0 }
 const LOOK_INTERVAL = Duration.minutes(1)
@@ -36,7 +36,6 @@ const LOOK_INTERVAL = Duration.minutes(1)
  * **Example** (Reference the schedule)
  *
  * ```ts
-import * as Cause from "effect/Cause"
  * import * as DateTime from "effect/DateTime"
  * import * as Effect from "effect/Effect"
  * import { attemptDaily } from "@/notice/Schedule"
@@ -54,10 +53,7 @@ export const attemptDaily = Effect.fn("ReviewNotice.attemptDaily")(function* <E,
   const lastAttempt = yield* Ref.make(O.none<string>())
   const attempt = Effect.catchCause(options.attempt, (cause) =>
     Effect.logError("daily notice failed; the next attempt is tomorrow", {
-      label: O.match(Cause.findErrorOption(cause), {
-        onNone: () => (Cause.hasDies(cause) ? "defect" : "interrupted"),
-        onSome: (error) => (S.is(NoticeMailboxError)(error) ? error.operation : "delivery")
-      })
+      label: failureLabel("delivery")(cause)
     })
   )
 
