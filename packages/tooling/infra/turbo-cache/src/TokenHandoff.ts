@@ -228,7 +228,14 @@ const SourceFailure = S.Struct({
  * @category constructors
  */
 export const stateReadFailure = (cause: Cause.Cause<unknown>): TokenHandoffError => {
-  const source = cause.pipe(Cause.squash, S.decodeUnknownOption(SourceFailure))
+  const source = Cause.findErrorOption(cause).pipe(
+    O.orElse(() => O.getSuccess(Cause.findDefect(cause))),
+    O.orElseSome(() => ({
+      name: "Error",
+      message: Cause.hasInterruptsOnly(cause) ? "All fibers interrupted without error" : "Empty cause"
+    })),
+    O.flatMap(S.decodeUnknownOption(SourceFailure))
+  )
   const detail = O.match(source, {
     onNone: () => "UnknownFailure: No tagged source message is available.",
     onSome: (value) => `${value._tag ?? value.name ?? "UnknownFailure"}: ${value.message}`
