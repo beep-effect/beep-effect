@@ -33,6 +33,9 @@ an ambiguous error, check queue membership before trying again.
    `queue-owner-hold.yml` from main, including the `labeled` and `enqueued`
    triggers. The isolated branch has its own history. A copy on main alone
    cannot run this test. Leave the public repository's Actions policy intact.
+   The lab ruleset normally parks build concurrency at 0. Set
+   `max_entries_to_build` to 1 before admission and restore it to 0 after
+   the rehearsal, including on failure. Read back the ruleset each time.
    Apply the hold during a slow group check. Require a successful withdrawal
    job with the matching entry ID in its log, an absent queue entry and an
    open PR before removing the hold and readmitting the same head. Record
@@ -42,7 +45,8 @@ an ambiguous error, check queue membership before trying again.
    check timeout. Save its ID and disabled request body privately. Verify
    that the applied rules add only the queue.
 
-The withdrawal job requests only pull request write access and skips forks,
+Only the withdrawal job requests both `contents: write` and `pull-requests: write`
+for the dequeue mutation. It runs a pinned script without checkout and skips forks,
 whose token is read-only. For forks rely on the independent main merge-group
 Gate hold check. Do not assume automatic withdrawal for them.
 
