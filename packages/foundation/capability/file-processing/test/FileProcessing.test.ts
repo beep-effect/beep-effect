@@ -4,6 +4,7 @@ import * as Arbitrary from "effect/Arbitrary"
 import * as A from "effect/Array"
 import * as Effect from "effect/Effect"
 import * as S from "effect/Schema"
+import * as SchemaAST from "effect/SchemaAST"
 import * as Str from "effect/String"
 
 import {
@@ -14,8 +15,9 @@ import {
   deriveArtifactId
 } from "@beep/file-processing/Artifact"
 import { ArchiveExportResult } from "@beep/file-processing/Extraction"
-import { ExportArchiveOperation } from "@beep/file-processing/Operation"
-import { isPathWithinRoot } from "@beep/file-processing/PathSafety"
+import { ExportArchiveOperation, FileProcessingOperationError } from "@beep/file-processing/Operation"
+import { PathSafetyError, isPathWithinRoot } from "@beep/file-processing/PathSafety"
+import { StrategyPreference } from "@beep/file-processing/Strategy"
 import { Sha256PrefixedDigest } from "@beep/schema/Sha256"
 import { it } from "@beep/test-runner"
 import { fcRuns } from "@beep/test-runner/FastCheckRuns"
@@ -39,6 +41,23 @@ const ExportArchiveOperationArbitrary = Arbitrary.schema(ExportArchiveOperation)
 const pathSegmentArbitrary = Arbitrary.schema(S.String.check(S.isPattern(/^[a-z][a-z0-9-]{0,12}$/)))
 
 describe("@beep/file-processing", () => {
+  it("preserves public schema and error identifiers across package identity changes", () => {
+    expect(SchemaAST.resolveIdentifier(ArtifactId.ast)).toBe("@beep/file-processing/Artifact/ArtifactId")
+    expect(SchemaAST.resolveIdentifier(ArchiveExportResult.ast)).toBe(
+      "@beep/file-processing/Extraction/ArchiveExportResult"
+    )
+    expect(SchemaAST.resolveIdentifier(ExportArchiveOperation.ast)).toBe(
+      "@beep/file-processing/Operation/ExportArchiveOperation"
+    )
+    expect(SchemaAST.resolveIdentifier(FileProcessingOperationError.ast)).toBe(
+      "@beep/file-processing/Operation/FileProcessingOperationError"
+    )
+    expect(SchemaAST.resolveIdentifier(PathSafetyError.ast)).toBe("@beep/file-processing/PathSafety/PathSafetyError")
+    expect(SchemaAST.resolveIdentifier(StrategyPreference.ast)).toBe(
+      "@beep/file-processing/Strategy/StrategyPreference"
+    )
+  })
+
   it.layer(BunCrypto.layer)("derives child artifact ids distinct from their source artifact", (it) => {
     it.effect(
       "derives child artifact ids distinct from their source artifact",
