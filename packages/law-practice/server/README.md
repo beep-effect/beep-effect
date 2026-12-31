@@ -2,9 +2,10 @@
 
 Live adapters for docket intake, matter access, archive search and review files.
 
-## Recovering a verdict writer claim
+## Recovering a verdict or answer writer claim
 
-The file queue claims `verdicts.jsonl.lock` before checking its decision
+The verdict queue claims `verdicts.jsonl.lock` and the question queue claims
+`answers.jsonl.lock`. Each writer checks the snapshot used to assign a revision
 against the current log. It holds the claim through the synced append.
 A competing writer or a changed history causes a write failure. Read the
 log again before deciding whether the requested action is still needed.

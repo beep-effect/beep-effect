@@ -166,6 +166,14 @@ op run --env-file="$env_file" -- sh -c \
 
 The answer names `"supportedVersions":["2026-07-28"]` and the server `practice-review-hub`.
 
+If answers repeatedly fail with `store-unavailable` and
+`The review store failed to append (AnswerLogError).`, stop the service and
+all other writers to `PRACTICE_REVIEW_HUB_DATA_DIR`. Check whether
+`answers.jsonl.lock` remains in that directory. A crash can leave the
+claim behind. Never remove it based on age. Follow the
+[server recovery steps](../../packages/law-practice/server/README.md#recovering-a-verdict-or-answer-writer-claim)
+to preserve and reconcile the log before removing an abandoned claim or restarting.
+
 ## 6. The daily notice
 
 The notice sends one email from the attorney's mailbox to itself. It holds the count of waiting

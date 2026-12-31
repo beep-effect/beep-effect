@@ -549,3 +549,12 @@ read the queued entry for #4292 but failed at `dequeuePullRequest` with
 open and held. Start the lab with one build slot and test the job token
 against a real entry before relying on automatic withdrawal. Restore zero
 build slots on exit.
+
+## 2026-12-31 · Keep standalone Question search reproducible
+
+Running `Question.search.test.ts` directly with `BEEP_MODEL_NIGHTLY=true`
+completed all 368,928 histories but skipped the proof with
+`HookTimeoutError: Hook timed out in 10000ms`. The synchronous search
+occupied the worker while the proof layer was starting. The nightly
+workflow already serializes tests. Give the search that ordering in the
+file too so a focused replay needs no extra runner flags.
