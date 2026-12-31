@@ -29,7 +29,6 @@ import { formatDuration } from "@beep/gate-report/Format"
 import { GateEvent } from "@beep/gate-report/GateEvent"
 import { GateReport, Totals } from "@beep/gate-report/GateReport"
 import { DurationMs, Text } from "@beep/gate-report/Scalars"
-import { $RepoGateRunId } from "@beep/identity/packages"
 import { RecordTarget } from "@beep/repo-gate-record/GatePaths"
 
 import { WORKSPACE_SUBJECT } from "./ConsoleDefaults.ts"
@@ -39,6 +38,7 @@ import { DEFAULT_HISTORY_DEADLINE_MS, GateHistory, HistoryAnswer, applyLabels } 
 import type { GateRecorderShape } from "./GateRecorder.ts"
 import { GateRecorder, RecordRequest, Recorded, RunSource, settleSource } from "./GateRecorder.ts"
 import { Omission } from "./Omission.ts"
+import { $RepoGateRunId } from "./internal/RepoGateRunId.ts"
 
 const $I = $RepoGateRunId.create("GateRun")
 

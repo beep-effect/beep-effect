@@ -14,9 +14,10 @@
 
 import { dual } from "effect/Function"
 
-import { $RepoCliKitId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 import { A, O, P, pipe } from "@beep/utils"
+
+import { $RepoCliKitId } from "../internal/RepoCliKitId.ts"
 
 const $I = $RepoCliKitId.create("cli/RunMode")
 

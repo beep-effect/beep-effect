@@ -10,9 +10,8 @@ import * as O from "effect/Option"
 import type * as Path from "effect/Path"
 import * as S from "effect/Schema"
 
-import { $XdgId } from "@beep/identity/packages"
-
 import type { XdgPaths, XdgPlatform } from "./Xdg.ts"
+import { $XdgId } from "./internal/XdgId.ts"
 
 const $I = $XdgId.create("NativeDirs")
 

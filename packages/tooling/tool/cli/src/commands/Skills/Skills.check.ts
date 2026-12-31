@@ -13,10 +13,10 @@ import * as R from "effect/Record"
 import * as S from "effect/Schema"
 import type * as Digest from "effect/crypto/Digest"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import { formatJsonValue } from "@beep/repo-cli-kit/cli/Json"
 import { A, O, Str } from "@beep/utils"
 
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import { renewCodexConfig } from "./CodexSkillsConfig.ts"
 import { SkillFrontmatterError, SkillsCommandError, SkillsDriftError } from "./Skills.errors.ts"
 import type { SkillLockedTree } from "./SkillsLock.schemas.ts"

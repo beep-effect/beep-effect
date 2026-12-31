@@ -22,7 +22,7 @@ import { terminalKeys } from "./osc8/detect.ts"
  * **Example** (Check that detector keys are deduplicated)
  *
  * ```ts
- * import { allKeys } from "@beep/runtime-env/internal/keys";
+ * import { allKeys } from "./keys.ts";
  * import * as A from "effect/Array";
  *
  * console.log(A.length(allKeys) === A.length(A.dedupe(allKeys))) // true

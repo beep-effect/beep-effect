@@ -1,6 +1,7 @@
 import * as NodeServices from "@effect/platform-node/NodeServices"
 import { describe, expect } from "@effect/vitest"
 import * as A from "effect/Array"
+import * as Context from "effect/Context"
 import * as Effect from "effect/Effect"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
@@ -32,6 +33,23 @@ describe("HostProcess", () => {
       expect(HostProcessPlatform1).toBe(currentHostPlatform)
       const HostProcessArchitecture2 = yield* HostProcessArchitecture
       expect(HostProcessArchitecture2).toBe(currentHostArchitecture)
+    })
+  )
+
+  it.effect(
+    "reads overrides registered under the original repo-utils keys",
+    Effect.fnUntraced(function* () {
+      const platform = Context.Reference<string>("@beep/repo-utils/HostProcess/HostProcessPlatform", {
+        defaultValue: () => "missing-platform"
+      })
+      const architecture = Context.Reference<string>("@beep/repo-utils/HostProcess/HostProcessArchitecture", {
+        defaultValue: () => "missing-architecture"
+      })
+      const values = yield* Effect.all([HostProcessPlatform, HostProcessArchitecture], { concurrency: 1 }).pipe(
+        Effect.provideService(platform, "fixture-platform"),
+        Effect.provideService(architecture, "fixture-architecture")
+      )
+      expect(values).toEqual(["fixture-platform", "fixture-architecture"])
     })
   )
 

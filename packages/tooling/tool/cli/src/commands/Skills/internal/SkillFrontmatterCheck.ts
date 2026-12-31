@@ -16,9 +16,9 @@ import * as Str from "effect/String"
 import * as Yaml from "effect/encoding/Yaml"
 
 import { decodeAgentSkillFrontmatterStrict } from "@beep/ai-sync"
-import { $RepoCliId } from "@beep/identity/packages"
 
 import { cutFrontmatter } from "../../../internal/Frontmatter.ts"
+import { $RepoCliId } from "../../../internal/RepoCliId.ts"
 import { SkillFrontmatterIssue } from "../SkillFrontmatter.schemas.ts"
 import { SkillsCommandError } from "../Skills.errors.ts"
 

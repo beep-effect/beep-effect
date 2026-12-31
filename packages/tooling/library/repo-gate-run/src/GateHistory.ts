@@ -24,7 +24,8 @@ import { Item } from "@beep/gate-report/Item"
 import { fingerprint } from "@beep/gate-report/ItemKey"
 import { Count } from "@beep/gate-report/Scalars"
 import { HistoryLabel } from "@beep/gate-report/Vocabulary"
-import { $RepoGateRunId } from "@beep/identity/packages"
+
+import { $RepoGateRunId } from "./internal/RepoGateRunId.ts"
 
 const $I = $RepoGateRunId.create("GateHistory")
 

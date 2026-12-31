@@ -18,8 +18,9 @@
 
 import * as S from "effect/Schema"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
+
+import { $RepoCliId } from "../RepoCliId.ts"
 
 const $I = $RepoCliId.create("internal/dispatch/Dispatch.schemas")
 

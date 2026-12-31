@@ -8,10 +8,10 @@
 
 import * as S from "effect/Schema"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import { JsonStringCodec } from "@beep/repo-cli-kit/schema/JsonCodec"
 import { LiteralKit } from "@beep/schema/LiteralKit"
 
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import { PrProvenanceHarness } from "../../internal/state/WorkstationState.ts"
 
 const $I = $RepoCliId.create("commands/EffectIdioms/EffectReview.model")

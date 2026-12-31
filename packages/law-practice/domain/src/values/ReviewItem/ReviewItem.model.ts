@@ -9,10 +9,10 @@
 import * as Effect from "effect/Effect"
 import * as S from "effect/Schema"
 
-import { $LawPracticeDomainId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 import { CandidateClaimId } from "@beep/shared-domain/identity/Epistemic"
 
+import { $LawPracticeDomainId } from "../../internal/identity.ts"
 import { QuestionFact, QuestionOptions } from "../Question/index.ts"
 import { SourceRef } from "../SourceRef/index.ts"
 

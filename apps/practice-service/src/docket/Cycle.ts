@@ -21,7 +21,6 @@ import type * as Schedule from "effect/Schedule"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $PracticeServiceId } from "@beep/identity/packages"
 import {
   DocketIntakeJournal,
   DocketRunId,
@@ -43,6 +42,7 @@ import { ReviewItemStoreError } from "@beep/law-practice-use-cases/ReviewItemSto
 import type { LocalDate } from "@beep/schema/LocalDate"
 import { Order as LocalDateOrder } from "@beep/schema/LocalDate"
 
+import { $PracticeServiceId } from "../internal/identity.ts"
 import type { DocketIntakeAppConfig } from "./Config.ts"
 import { DigestProgress, digestDayDue } from "./Digest.ts"
 import { DocketQuestionPublisher } from "./Questions.ts"

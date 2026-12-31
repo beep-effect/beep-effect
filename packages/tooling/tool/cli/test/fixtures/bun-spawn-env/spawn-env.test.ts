@@ -1,4 +1,4 @@
-import { $RepoCliId } from "@beep/identity/packages";
+import { $RepoCliId } from "@beep/repo-cli/internal/RepoCliId";
 import { it } from "@beep/test-runner";
 import { assert } from "@effect/vitest";
 import { assertNone } from "@effect/vitest/utils";

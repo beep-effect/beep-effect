@@ -47,13 +47,13 @@ import { projectLines } from "@beep/gate-report/PlainText"
 import { Count, Text } from "@beep/gate-report/Scalars"
 import { RunOutcome } from "@beep/gate-report/Vocabulary"
 import { CommandNeutralizer } from "@beep/github-commands/CommandNeutralizer"
-import { $RepoCliId } from "@beep/identity/packages"
 import { RecordTarget, recordLocation } from "@beep/repo-gate-record/GatePaths"
 import { foldFixesFor } from "@beep/repo-gate-run/ConsoleDefaults"
 import { ConsoleRequest, ConsoleSettings, agentBudget, makeGateConsole } from "@beep/repo-gate-run/GateConsole"
 import { repoPointerTableFor } from "@beep/repo-gate-run/RepoPointers"
 import { findRepoRoot } from "@beep/repo-utils"
 
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import { CiCommandError, reportCiCommandError } from "./Ci.errors.ts"
 import {
   CI_ANNOTATIONS_USED_PATH,

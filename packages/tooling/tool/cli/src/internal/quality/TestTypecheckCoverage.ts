@@ -33,12 +33,12 @@ import * as Path from "effect/Path"
 import * as PathFilter from "effect/PathFilter"
 import * as S from "effect/Schema"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import { PACKAGE_CHECK_GATE_COMMAND, PACKAGE_CHECK_GATE_SCRIPT } from "@beep/repo-cli-kit/package-scripts/CheckGate"
 import { normalizePath } from "@beep/schema"
 import { A, O, R, Str, pipe, thunkFalse } from "@beep/utils"
 
 import { Tsconfig } from "../../commands/Gate/Tsconfig.ts"
+import { $RepoCliId } from "../RepoCliId.ts"
 
 const $I = $RepoCliId.create("internal/quality/TestTypecheckCoverage")
 

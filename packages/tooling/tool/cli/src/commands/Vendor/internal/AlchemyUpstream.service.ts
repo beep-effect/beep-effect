@@ -23,9 +23,9 @@ import * as FetchHttpClient from "effect/http/FetchHttpClient"
 import * as HttpClient from "effect/http/HttpClient"
 
 import { Git } from "@beep/git/Git"
-import { $RepoCliId } from "@beep/identity/packages"
 import { DomainError, findRepoRoot } from "@beep/repo-utils"
 
+import { $RepoCliId } from "../../../internal/RepoCliId.ts"
 import type { PullRequestNumber } from "../Vendor.schemas.ts"
 import { FullCommit } from "../Vendor.schemas.ts"
 import { alchemyRepository, registry } from "./AlchemyVendor.rules.ts"

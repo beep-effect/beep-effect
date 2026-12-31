@@ -3,9 +3,10 @@ import * as Effect from "effect/Effect"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import { DomainError } from "@beep/repo-utils"
 import { LiteralKit } from "@beep/schema"
+
+import { $RepoCliId } from "../internal/RepoCliId.ts"
 
 const $I = $RepoCliId.create("commands/ContextLayout")
 const Layer = LiteralKit(["contract", "domain", "host", "local", "web"])

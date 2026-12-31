@@ -15,7 +15,7 @@ import { Textarea } from "@beep/ui/components/Textarea"
 
 import { OipContactHttpApiClient } from "../contact/ContactSubmission.http.ts"
 import { ContactSubmissionStatus, contactSubmissionPayloadFromFormData } from "../contact/ContactSubmission.model.ts"
-import { $OipWebId } from "../internal/OipWebId.ts"
+import { $OipWebId } from "../internal/identity.ts"
 
 const $I = $OipWebId.create("components/ContactForm")
 const labelClass = "grid gap-2 text-xs font-medium uppercase tracking-oip-wide text-oip-on-burgundy-accent"

@@ -11,7 +11,18 @@
     "outDir": "dist-test",
     "rootDir": ".",
     "sourceMap": false,
-    "types": ["node", "bun-types"]
+    "types": ["node", "bun-types"],
+    "paths": {
+      "@beep/runtime-env/internal/agentCi": ["./src/internal/agentCi.ts"],
+      "@beep/runtime-env/internal/colorDepth": ["./src/internal/colorDepth.ts"],
+      "@beep/runtime-env/internal/envRecord": ["./src/internal/envRecord.ts"],
+      "@beep/runtime-env/internal/osc8/detect": ["./src/internal/osc8/detect.ts"],
+      "@beep/runtime-env/internal/osc8/env": ["./src/internal/osc8/env.ts"],
+      "@beep/runtime-env/internal/osc8/semver": ["./src/internal/osc8/semver.ts"],
+      "@beep/runtime-env/internal/osc8/terminals": ["./src/internal/osc8/terminals.ts"],
+      "@beep/runtime-env/internal/osc8/wrappers": ["./src/internal/osc8/wrappers.ts"],
+      "@beep/runtime-env/internal/types": ["./src/internal/types.ts"]
+    }
   },
   "references": [
     {

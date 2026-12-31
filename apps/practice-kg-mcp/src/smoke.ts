@@ -20,12 +20,12 @@ import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
 import { DuckDb, DuckDbConnectionOptions } from "@beep/duckdb"
-import { $PracticeKgMcpId } from "@beep/identity/packages"
 import { PracticeKgOptions, PracticeKgToolkit, buildPracticeKgBundle } from "@beep/law-practice-server"
 import { PracticeKgSelfCheckReport, loadPracticeKgBundleContext } from "@beep/law-practice-server/PracticeKgHost"
 import { runMcpbEntrypoint } from "@beep/mcpb-kit"
 
 import { SmokeFailure } from "./PracticeKgMcp.errors.ts"
+import { $PracticeKgMcpId } from "./internal/identity.ts"
 import { makePracticeKgBuildLayer } from "./runtime/Layer.ts"
 
 const $I = $PracticeKgMcpId.create("smoke")

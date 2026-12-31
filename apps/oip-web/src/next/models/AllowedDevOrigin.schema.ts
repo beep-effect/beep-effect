@@ -7,7 +7,7 @@
 
 import * as S from "effect/Schema"
 
-import { $OipWebId } from "../../internal/OipWebId.ts"
+import { $OipWebId } from "../../internal/identity.ts"
 
 const $I = $OipWebId.create("next/models/AllowedDevOrigin.schema")
 

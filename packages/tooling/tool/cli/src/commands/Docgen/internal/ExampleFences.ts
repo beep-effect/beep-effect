@@ -9,10 +9,10 @@ import { pipe } from "effect/Function"
 import * as Result from "effect/Result"
 import * as S from "effect/Schema"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 import { A, Str } from "@beep/utils"
 
+import { $RepoCliId } from "../../../internal/RepoCliId.ts"
 import type { MarkdownNode } from "../../../internal/markdown/MarkdownNodes.ts"
 import { flattenNodes, markdownBlocks } from "../../../internal/markdown/MarkdownNodes.ts"
 

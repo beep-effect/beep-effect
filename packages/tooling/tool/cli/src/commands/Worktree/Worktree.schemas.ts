@@ -10,7 +10,6 @@ import * as P from "effect/Predicate"
 import * as S from "effect/Schema"
 
 import type { WorktreeEntry } from "@beep/git/Git"
-import { $RepoCliId } from "@beep/identity/packages"
 import { PosInt } from "@beep/repo-cli-kit/schema/PosInt"
 import { LiteralKit, Sha256Hex } from "@beep/schema"
 import { GitObjectId } from "@beep/schema/Conformance"
@@ -19,6 +18,7 @@ import { IsoDateTimeString } from "@beep/skill-contract"
 import { A, Str } from "@beep/utils"
 import * as O from "@beep/utils/Option"
 
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import { ProcessPid } from "../../internal/repo-run/ProcessTable.ts"
 
 const $I = $RepoCliId.create("commands/Worktree/Worktree.schemas")

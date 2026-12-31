@@ -15,11 +15,11 @@ import * as S from "effect/Schema"
 import * as Str from "effect/String"
 import type * as Digest from "effect/crypto/Digest"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import { concatBytes } from "@beep/repo-cli-kit/cli/Bytes"
 import type { Sha256Hex } from "@beep/schema"
 import { Sha256HexFromBytes } from "@beep/schema"
 
+import { $RepoCliId } from "../../../internal/RepoCliId.ts"
 import { SkillsCommandError } from "../Skills.errors.ts"
 import type { SkillsLockDocument } from "../SkillsLock.schemas.ts"
 import { SkillLockedFile, SkillLockedTree, decodeSkillsLockDocumentJson } from "../SkillsLock.schemas.ts"
