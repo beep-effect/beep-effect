@@ -14,11 +14,11 @@ import { CurrentRuntimeEnv } from "@beep/runtime-env"
  *
  * **Example** (Detect a run without environment services)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Detect a run without environment services"
  * import { underGithubActions } from "./autoFormat.ts"
  * import * as Effect from "effect/Effect"
  *
- * console.log(Effect.runSync(underGithubActions)) // false
+ * Effect.runSync(underGithubActions) // => false
  * ```
  *
  * @category predicates
@@ -41,11 +41,11 @@ export const underGithubActions: Effect.Effect<boolean> = Effect.gen(function* (
  *
  * **Example** (Choose plain output for an agent)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Choose plain output for an agent"
  * import { autoFormat } from "./autoFormat.ts"
  * import * as Effect from "effect/Effect"
  *
- * console.log(Effect.runSync(autoFormat("agent"))) // plain
+ * Effect.runSync(autoFormat("agent")) // => "plain"
  * ```
  *
  * @category formatting

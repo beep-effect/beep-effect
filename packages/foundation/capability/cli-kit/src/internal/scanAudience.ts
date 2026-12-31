@@ -15,12 +15,13 @@ const $I = $CliKitId.create("internal/scanAudience")
  *
  * **Example** (Decode one explicit agent audience)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Decode one explicit agent audience"
  * import { AudienceFlagValues } from "./scanAudience.ts"
  * import * as S from "effect/Schema"
  *
  * const flags = S.decodeUnknownSync(AudienceFlagValues)({ audience: ["agent"], human: [], agent: [true], ci: [] })
- * console.log(flags.audience, flags.agent) // [ "agent" ] [ true ]
+ * flags.audience // => ["agent"]
+ * flags.agent // => [true]
  * ```
  *
  * @category type-level
@@ -49,11 +50,11 @@ export class AudienceFlagValues extends S.Opaque<AudienceFlagValues, { readonly 
 /**
  * **Example** (Refer to the plain input)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Refer to the plain input"
  * import type { AudienceFlagValues } from "./scanAudience.ts"
  *
  * const accepts = (_value: AudienceFlagValues.Encoded) => true
- * console.log(typeof accepts) // function
+ * typeof accepts // => "function"
  * ```
  *
  * @category type-level
@@ -70,11 +71,11 @@ export declare namespace AudienceFlagValues {
  *
  * **Example** (Validate a single audience tally)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Validate a single audience tally"
  * import { AudienceTally } from "./scanAudience.ts";
  * import * as S from "effect/Schema";
  *
- * console.log(S.is(AudienceTally)({ given: ["agent"], conflict: false })) // true
+ * S.is(AudienceTally)({ given: ["agent"], conflict: false }) // => true
  * ```
  *
  * @category type-level
@@ -93,11 +94,11 @@ export class AudienceTally extends S.Opaque<AudienceTally, { readonly brand: uni
 /**
  * **Example** (Refer to the plain input)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Refer to the plain input"
  * import type { AudienceTally } from "./scanAudience.ts"
  *
  * const accepts = (_value: AudienceTally.Encoded) => true
- * console.log(typeof accepts) // function
+ * typeof accepts // => "function"
  * ```
  *
  * @category type-level
@@ -115,11 +116,11 @@ export declare namespace AudienceTally {
  *
  * **Example** (Count only enabled boolean flags)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Count only enabled boolean flags"
  * import { tallyAudience } from "./scanAudience.ts"
  * const tally = tallyAudience({ audience: [], human: [false], agent: [true], ci: [] })
- * console.log(tally.given.join(",")) // agent
- * console.log(tally.conflict) // false
+ * tally.given.join(",") // => "agent"
+ * tally.conflict // => false
  * ```
  *
  * @category parsing
@@ -218,11 +219,11 @@ const scanFlag = (
  *
  * **Example** (Ignore disabled flags and stop at the delimiter)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Ignore disabled flags and stop at the delimiter"
  * import { scanAudience } from "./scanAudience.ts"
  * const tally = scanAudience(["--agent", "--human=false", "--", "--ci"])
- * console.log(tally.given.join(",")) // agent
- * console.log(tally.conflict) // false
+ * tally.given.join(",") // => "agent"
+ * tally.conflict // => false
  * ```
  *
  * @category parsing

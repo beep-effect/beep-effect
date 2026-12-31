@@ -9,6 +9,14 @@ fixture now uses a scoped temporary directory and absolute file paths. Both
 suites passed together. Show this pattern alongside the working-directory
 helper so new tests reserve process isolation for commands that need it.
 
+## 2026-12-30 · Numeric prefixes in doctest observations
+
+Running `docgen doctest mark --filter=@beep/cli-kit --include=src/Fmt.ts`
+failed upstream transform validation. The parser recovered a number from
+`2 tests` and `1m 3s`, and the planner emitted the whole phrase as code.
+Require a single complete expression without syntax errors before rewriting
+and quote expected display strings in executable examples.
+
 ## 2026-12-30 · Internal examples missing from the CLI type check
 
 Removing the internal path exclusions locally and running
