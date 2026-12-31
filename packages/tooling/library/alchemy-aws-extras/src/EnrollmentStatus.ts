@@ -6,8 +6,9 @@
  * @since 0.0.0
  */
 
-import { $AlchemyAwsExtrasId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
+
+import { $AlchemyAwsExtrasId } from "./internal/AlchemyAwsExtrasId.ts"
 
 const $I = $AlchemyAwsExtrasId.create("EnrollmentStatus")
 
