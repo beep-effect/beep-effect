@@ -26,7 +26,6 @@ import { CI_LANE_DESCRIPTORS, CiLaneId } from "./CiLane.ts"
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const HEAVY_CONTEXT_PREFIX = "Heavy / "
 
@@ -47,6 +46,9 @@ const DESCRIPTOR_BY_LANE: HashMap.HashMap<CiLaneId, CiLaneDescriptor> = HashMap.
  * Every lane id has exactly one descriptor (the conservation test in
  * `ci-lane-jobs.test.ts` holds it), so the lookup is total.
  *
+ * - `lane` — The lane to look up.
+ * - Result — Its workflow, reporting job and required flag.
+ *
  * **Example** (Read a lane's reporting job)
  *
  * ```ts import.meta.vitest name="Read a lane's reporting job"
@@ -56,9 +58,6 @@ const DESCRIPTOR_BY_LANE: HashMap.HashMap<CiLaneId, CiLaneDescriptor> = HashMap.
  * ciLaneDescriptor("check").workflow // => "heavy"
  * ```
  *
- * @param lane - The lane to look up.
- * @returns Its workflow, reporting job and required flag.
  * @category utilities
- * @since 0.0.0
  */
 export const ciLaneDescriptor = (lane: CiLaneId): CiLaneDescriptor => HashMap.getUnsafe(DESCRIPTOR_BY_LANE, lane)

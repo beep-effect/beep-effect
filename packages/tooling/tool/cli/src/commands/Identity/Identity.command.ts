@@ -22,7 +22,6 @@ import { identityDeprecateCommand, identityRebindCommand } from "./ShardEdit.ts"
  * ```
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export const identityCommand = Command.make("identity", {}, () =>
   Console.log(

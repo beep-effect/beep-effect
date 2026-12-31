@@ -42,7 +42,6 @@ const $I = $RepoCliId.create("commands/Pr/internal/SquashCommitlint")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class SquashCommitMessage extends S.Opaque<SquashCommitMessage, { readonly brand: unique symbol }>()(
   S.Struct({ header: S.NonEmptyString, body: S.String }).pipe(
@@ -55,6 +54,9 @@ export class SquashCommitMessage extends S.Opaque<SquashCommitMessage, { readonl
 /**
  * Render the message as the text commitlint reads: header, blank line, body.
  *
+ * - `message` — The predicted message.
+ * - Result — The full commit message text.
+ *
  * **Example** (Render a one-line squash)
  *
  * ```ts
@@ -64,10 +66,7 @@ export class SquashCommitMessage extends S.Opaque<SquashCommitMessage, { readonl
  * // "fix(x): y (#7)"
  * ```
  *
- * @param message - The predicted message.
- * @returns The full commit message text.
  * @category formatting
- * @since 0.0.0
  */
 export const renderSquashCommitMessage = (message: SquashCommitMessage): string =>
   Str.isEmpty(message.body) ? message.header : `${message.header}\n\n${message.body}`
@@ -85,7 +84,6 @@ export const renderSquashCommitMessage = (message: SquashCommitMessage): string 
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const COMMITLINT_MAX_LINE_LENGTH = 100
 
@@ -109,13 +107,15 @@ export const COMMITLINT_MAX_LINE_LENGTH = 100
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const SQUASH_COMMIT_SUBJECT_MAX_LENGTH = COMMITLINT_MAX_LINE_LENGTH - 2
 
 /**
  * The longest PR title whose pinned header `<title> (#n)` stays within
  * `header-max-length`: the line limit minus the ` (#n)` suffix.
+ *
+ * - `prNumber` — The pull request number the header suffix carries.
+ * - Result — The title budget in characters.
  *
  * **Example** (A four-digit PR leaves 92 characters)
  *
@@ -125,10 +125,7 @@ export const SQUASH_COMMIT_SUBJECT_MAX_LENGTH = COMMITLINT_MAX_LINE_LENGTH - 2
  * console.log(squashPullRequestTitleMaxLength(1915)) // 92
  * ```
  *
- * @param prNumber - The pull request number the header suffix carries.
- * @returns The title budget in characters.
  * @category constants
- * @since 0.0.0
  */
 export const squashPullRequestTitleMaxLength = (prNumber: number): number =>
   COMMITLINT_MAX_LINE_LENGTH - Str.length(` (#${prNumber})`)
@@ -143,6 +140,10 @@ export const squashPullRequestTitleMaxLength = (prNumber: number): number =>
  * commit's subject, not the PR title: a title edited after the commit never
  * reaches the squash (#3441, 2026-11-20, a 108-character header on `main`).
  *
+ * - `title` — The PR title, as GitHub reports it.
+ * - `prNumber` — The pull request number the header suffix carries.
+ * - Result — The header the merge request sends.
+ *
  * **Example** (Pin a header)
  *
  * ```ts
@@ -151,11 +152,7 @@ export const squashPullRequestTitleMaxLength = (prNumber: number): number =>
  * console.log(pinnedSquashCommitTitle("fix(x): y", 7)) // "fix(x): y (#7)"
  * ```
  *
- * @param title - The PR title, as GitHub reports it.
- * @param prNumber - The pull request number the header suffix carries.
- * @returns The header the merge request sends.
  * @category formatting
- * @since 0.0.0
  */
 export const pinnedSquashCommitTitle: {
   (title: string, prNumber: number): string
@@ -172,6 +169,11 @@ export const pinnedSquashCommitTitle: {
  * request would otherwise land unseen as the stale header. A drift refuses the
  * merge so the next run lints the new title.
  *
+ * - `linted` — The message whose commitlint verdict admitted the merge.
+ * - `prNumber` — The pull request about to merge.
+ * - `freshTitle` — The PR title read immediately before the merge request.
+ * - Result — The refusal detail, or None when the header still matches.
+ *
  * **Example** (A title edited after the lint)
  *
  * ```ts
@@ -183,12 +185,7 @@ export const pinnedSquashCommitTitle: {
  * console.log(O.isNone(squashTitleDrift(linted, 7, "fix: old"))) // true
  * ```
  *
- * @param linted - The message whose commitlint verdict admitted the merge.
- * @param prNumber - The pull request about to merge.
- * @param freshTitle - The PR title read immediately before the merge request.
- * @returns The refusal detail, or None when the header still matches.
  * @category workflows
- * @since 0.0.0
  */
 export const squashTitleDrift: {
   (linted: SquashCommitMessage, prNumber: number, freshTitle: string): O.Option<string>
@@ -213,7 +210,6 @@ export const squashTitleDrift: {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class SquashCommitlintOffendingLine extends S.Opaque<
   SquashCommitlintOffendingLine,
@@ -236,7 +232,6 @@ export class SquashCommitlintOffendingLine extends S.Opaque<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class SquashCommitlintPass extends S.Opaque<SquashCommitlintPass, { readonly brand: unique symbol }>()(
   S.TaggedStruct("pass", {}).pipe(
@@ -258,7 +253,6 @@ export class SquashCommitlintPass extends S.Opaque<SquashCommitlintPass, { reado
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class SquashCommitlintFail extends S.Opaque<SquashCommitlintFail, { readonly brand: unique symbol }>()(
   S.TaggedStruct("fail", {
@@ -284,7 +278,6 @@ export class SquashCommitlintFail extends S.Opaque<SquashCommitlintFail, { reado
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class SquashCommitlintUnavailable extends S.Opaque<
   SquashCommitlintUnavailable,
@@ -310,7 +303,6 @@ export class SquashCommitlintUnavailable extends S.Opaque<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const SquashCommitlintVerdict = S.Union([
   SquashCommitlintPass,
@@ -327,7 +319,6 @@ export const SquashCommitlintVerdict = S.Union([
  * What commitlint said about the predicted squash message.
  *
  * @category models
- * @since 0.0.0
  */
 export type SquashCommitlintVerdict = typeof SquashCommitlintVerdict.Type
 
@@ -345,7 +336,6 @@ export type SquashCommitlintVerdict = typeof SquashCommitlintVerdict.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class SquashCommitlintReport extends S.Opaque<SquashCommitlintReport, { readonly brand: unique symbol }>()(
   S.Struct({ message: SquashCommitMessage, verdict: SquashCommitlintVerdict }).pipe(
@@ -374,6 +364,9 @@ const COMMITLINT_URL_LINE = /\bhttps?:\/\/\S+/u
  * Body and footer lines carrying URLs are exempt under `@commitlint/ensure`.
  * The header has no URL exemption and is reported whenever it exceeds the limit.
  *
+ * - `message` — The predicted message.
+ * - Result — Every line over the limit, in order.
+ *
  * **Example** (Find the long bullet)
  *
  * ```ts
@@ -385,10 +378,7 @@ const COMMITLINT_URL_LINE = /\bhttps?:\/\/\S+/u
  * console.log(long.map((line) => [line.line, line.length])) // [[3, 102]]
  * ```
  *
- * @param message - The predicted message.
- * @returns Every line over the limit, in order.
  * @category utilities
- * @since 0.0.0
  */
 export const squashCommitlintOffendingLines = (
   message: SquashCommitMessage
@@ -417,7 +407,6 @@ export const squashCommitlintOffendingLines = (
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CommitlintRun extends S.Opaque<CommitlintRun, { readonly brand: unique symbol }>()(
   S.Struct({ exitCode: S.Finite, output: S.String, message: SquashCommitMessage }).pipe(
@@ -430,6 +419,9 @@ export class CommitlintRun extends S.Opaque<CommitlintRun, { readonly brand: uni
 /**
  * Classify one commitlint run: exit 0 passes; a non-zero exit that names at
  * least one rule fails on those rules; anything else is no verdict.
+ *
+ * - `run` — The exit status, the printed report and the message commitlint read.
+ * - Result — The verdict.
  *
  * **Example** (Classify the ep47 run)
  *
@@ -446,10 +438,7 @@ export class CommitlintRun extends S.Opaque<CommitlintRun, { readonly brand: uni
  * console.log(verdict._tag) // "fail"
  * ```
  *
- * @param run - The exit status, the printed report and the message commitlint read.
- * @returns The verdict.
  * @category utilities
- * @since 0.0.0
  */
 export const classifyCommitlintRun = ({ exitCode, output, message }: CommitlintRun): SquashCommitlintVerdict => {
   if (exitCode === 0) return SquashCommitlintPass.make({})
@@ -476,6 +465,10 @@ interface SquashLintCheckout {
  * predicted squash message. Never fails: a spawn failure is an `unavailable`
  * verdict, which the merge gate holds on.
  *
+ * - `context` — Its `repoRoot` is the cwd, so `commitlint.config.ts` is the config commitlint loads.
+ * - `message` — The predicted squash message fed to commitlint over stdin.
+ * - Result — The report.
+ *
  * **Example** (Build the lint effect)
  *
  * ```ts
@@ -484,11 +477,7 @@ interface SquashLintCheckout {
  * console.log(typeof lintSquashCommitMessage) // "function"
  * ```
  *
- * @param context - Its `repoRoot` is the cwd, so `commitlint.config.ts` is the config commitlint loads.
- * @param message - The predicted squash message fed to commitlint over stdin.
- * @returns The report.
  * @category workflows
- * @since 0.0.0
  */
 export const lintSquashCommitMessage = Effect.fn("Yeet.lintSquashCommitMessage")(function* (
   context: SquashLintCheckout,
@@ -550,6 +539,9 @@ const remedies = (
  * reworded subject or body clears. A rule outside both families with no line
  * over the limit gets both remedies.
  *
+ * - `verdict` — The verdict to render.
+ * - Result — One line, starting with the rule names for a failure.
+ *
  * **Example** (Render a pass)
  *
  * ```ts
@@ -558,10 +550,7 @@ const remedies = (
  * console.log(renderSquashCommitlintVerdict(SquashCommitlintPass.make({}))) // "pass"
  * ```
  *
- * @param verdict - The verdict to render.
- * @returns One line, starting with the rule names for a failure.
  * @category formatting
- * @since 0.0.0
  */
 export const renderSquashCommitlintVerdict = (verdict: SquashCommitlintVerdict): string =>
   SquashCommitlintVerdict.match(verdict, {

@@ -13,6 +13,10 @@ const escapeCell = flow(Str.replaceAll(/\r\n?|\n/g, "<br>"), Str.replaceAll(/(?<
 /**
  * Render a fixed-width GitHub table from Markdown cells.
  *
+ * - `headers` — Column names that determine the row width.
+ * - `rows` — Markdown cells for each data row.
+ * - Result — A table with one line per row.
+ *
  * **Example** (Render a job)
  *
  * ```ts
@@ -21,11 +25,7 @@ const escapeCell = flow(Str.replaceAll(/\r\n?|\n/g, "<br>"), Str.replaceAll(/(?<
  * console.log(summaryTable(["Job"], [["build"]]))
  * ```
  *
- * @param headers - Column names that determine the row width.
- * @param rows - Markdown cells for each data row.
- * @returns A table with one line per row.
  * @category formatting
- * @since 0.0.0
  */
 export const summaryTable: {
   (headers: ReadonlyArray<string>, rows: ReadonlyArray<ReadonlyArray<string>>): string

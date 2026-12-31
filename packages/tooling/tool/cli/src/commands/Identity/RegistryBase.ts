@@ -91,7 +91,6 @@ const locateBaseSnapshot = Effect.fn("IdentityRegistryBase.locate")(function* (
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const baseFlag = Flag.String("base").pipe(
   Flag.withDescription(
@@ -134,7 +133,6 @@ export const baseFlag = Flag.String("base").pipe(
  * ```
  *
  * @category workflows
- * @since 0.0.0
  */
 export const readBaseSnapshot = Effect.fn("IdentityRegistryBase.read")(function* (
   label: string,

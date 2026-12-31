@@ -19,7 +19,6 @@ import * as R from "effect/Record"
  * One weighted item for {@link lptAssign}.
  *
  * @category models
- * @since 0.0.0
  */
 export interface LptItem<A> {
   /** Stable tie-break key; items of equal weight are placed in ascending key order. */
@@ -33,7 +32,6 @@ export interface LptItem<A> {
  * One bin produced by {@link lptAssign}.
  *
  * @category models
- * @since 0.0.0
  */
 export interface LptBin<A> {
   readonly items: ReadonlyArray<A>
@@ -49,6 +47,10 @@ export interface LptBin<A> {
  * currently lightest bin, ties broken by the lowest bin index. With unique keys the result depends
  * on the items and not on their order, so jobs that pack the same items separately agree on every
  * bin.
+ *
+ * - `items` — The weighted items.
+ * - `binCount` — How many bins to fill (at least one).
+ * - Result — `binCount` bins with their loads and items in assignment order.
  *
  * **Example** (Pack four files into two bins)
  *
@@ -67,11 +69,7 @@ export interface LptBin<A> {
  * bins.map((bin) => bin.load) // => [5, 5]
  * ```
  *
- * @param items - The weighted items.
- * @param binCount - How many bins to fill (at least one).
- * @returns `binCount` bins with their loads and items in assignment order.
  * @category utilities
- * @since 0.0.0
  */
 export const lptAssign: {
   <A>(items: ReadonlyArray<LptItem<A>>, binCount: number): ReadonlyArray<LptBin<A>>
@@ -97,7 +95,6 @@ export const lptAssign: {
  * One collected test file for {@link divideTestFiles}.
  *
  * @category models
- * @since 0.0.0
  */
 export interface TestFileToDivide<A> {
   /** Package-relative path, the key of its saved timing. */
@@ -117,6 +114,9 @@ export interface TestFileToDivide<A> {
  * weighs the same. Every file weighs at least a millisecond, so files saved as 0 ms still spread
  * out. Timings of files that are not given are ignored.
  *
+ * - `options` — The files, the saved milliseconds by file and how many shards to fill.
+ * - Result — `shardCount` shards with their estimated milliseconds and their files.
+ *
  * **Example** (Divide a new file along with two timed ones)
  *
  * ```ts import.meta.vitest name="Divide a new file along with two timed ones"
@@ -134,10 +134,7 @@ export interface TestFileToDivide<A> {
  * shards.map((shard) => shard.items) // => [["a"], ["new", "b"]]
  * ```
  *
- * @param options - The files, the saved milliseconds by file and how many shards to fill.
- * @returns `shardCount` shards with their estimated milliseconds and their files.
  * @category utilities
- * @since 0.0.0
  */
 export const divideTestFiles = <A>(options: {
   readonly fileMilliseconds: Readonly<Record<string, number>>

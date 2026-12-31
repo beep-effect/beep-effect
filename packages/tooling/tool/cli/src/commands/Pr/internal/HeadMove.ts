@@ -570,7 +570,6 @@ const unknownMove = (request: YeetHeadMoveRequest) =>
  * console.log(Effect.isEffect(verdict)) // true
  * ```
  * @category services
- * @since 0.0.0
  */
 export class YeetHeadMoveClassifier extends Context.Service<
   YeetHeadMoveClassifier,
@@ -584,16 +583,16 @@ export class YeetHeadMoveClassifier extends Context.Service<
   /**
    * Capture checkout and Git/platform dependencies once, leaving classify requirement-free.
    *
+   * - `repoRoot` — Checkout whose objects and identity supply the evidence.
+   * - Result — A live classifier layer.
+   *
    * **Example** (Build a checkout classifier)
    *
    * ```ts
    * import { YeetHeadMoveClassifier } from "./HeadMove.ts"
    * console.log(YeetHeadMoveClassifier.layer("/repo"))
    * ```
-   * @param repoRoot - Checkout whose objects and identity supply the evidence.
-   * @returns A live classifier layer.
    * @category layers
-   * @since 0.0.0
    */
   static readonly layer = (repoRoot: string) =>
     Layer.effect(
@@ -670,6 +669,9 @@ const fixtureMissing =
  * No commit is a local merge commit and every base merge is `unknown`, so a
  * rewrite fixture never carries a base merge.
  *
+ * - `lookup` — Deterministic request-to-verdict function.
+ * - Result — A requirement-free test classifier layer.
+ *
  * **Example** (Return unreadable evidence)
  *
  * ```ts
@@ -677,10 +679,7 @@ const fixtureMissing =
  * import { YeetHeadMoveUnknown } from "./HeadMove.schemas.ts"
  * console.log(layerYeetHeadMoveClassifierTest((request) => YeetHeadMoveUnknown.make({ ...request, reason: "fixture" })))
  * ```
- * @param lookup - Deterministic request-to-verdict function.
- * @returns A requirement-free test classifier layer.
  * @category testing
- * @since 0.0.0
  */
 export const layerYeetHeadMoveClassifierTest = (lookup: (request: YeetHeadMoveRequest) => YeetHeadMove) =>
   testClassifier(lookup, fixtureMissing("base-merge"), constFalse)
@@ -693,6 +692,9 @@ export const layerYeetHeadMoveClassifierTest = (lookup: (request: YeetHeadMoveRe
  * Every commit reads as a local merge commit, so the timeline and the lookup
  * decide which push rows carry; every rewrite is `unknown`.
  *
+ * - `lookup` — Deterministic request-to-verdict function for base merges.
+ * - Result — A requirement-free test classifier layer.
+ *
  * **Example** (Refuse every base merge)
  *
  * ```ts
@@ -703,10 +705,7 @@ export const layerYeetHeadMoveClassifierTest = (lookup: (request: YeetHeadMoveRe
  * )
  * console.log(layer)
  * ```
- * @param lookup - Deterministic request-to-verdict function for base merges.
- * @returns A requirement-free test classifier layer.
  * @category testing
- * @since 0.0.0
  */
 export const layerYeetBaseMergeClassifierTest = (lookup: (request: YeetHeadMoveRequest) => YeetBaseMerge) =>
   testClassifier(fixtureMissing("rewrite"), lookup, constTrue)
@@ -714,15 +713,15 @@ export const layerYeetBaseMergeClassifierTest = (lookup: (request: YeetHeadMoveR
 /**
  * Supply a checkout classifier at a window or ready-gate boundary.
  *
+ * - `repoRoot` — Checkout used when no classifier is already provided.
+ * - Result — A function providing a classifier to the program.
+ *
  * **Example** (Build a provision function)
  * ```ts
  * import { provideYeetHeadMoveClassifier } from "./HeadMove.ts"
  * console.log(typeof provideYeetHeadMoveClassifier("/repo")) // "function"
  * ```
- * @param repoRoot - Checkout used when no classifier is already provided.
- * @returns A function providing a classifier to the program.
  * @category layers
- * @since 0.0.0
  */
 export const provideYeetHeadMoveClassifier =
   (repoRoot: string) =>

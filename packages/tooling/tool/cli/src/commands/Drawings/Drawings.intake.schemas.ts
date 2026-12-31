@@ -38,7 +38,6 @@ const PositiveInt = S.Int.check(S.isGreaterThan(0)).pipe(
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const DEFAULT_INTAKE_MAX_BYTES = 150 * 1024 * 1024
 
@@ -60,7 +59,6 @@ export const DEFAULT_INTAKE_MAX_BYTES = 150 * 1024 * 1024
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const IntakeAttachmentOutcome = LiteralKit([
   "saved",
@@ -86,7 +84,6 @@ export const IntakeAttachmentOutcome = LiteralKit([
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type IntakeAttachmentOutcome = typeof IntakeAttachmentOutcome.Type
 
@@ -104,7 +101,6 @@ export type IntakeAttachmentOutcome = typeof IntakeAttachmentOutcome.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const IntakePick = S.Union([S.Literal("latest"), PositiveInt]).pipe(
   $I.annoteSchema("IntakePick", {
@@ -123,7 +119,6 @@ export const IntakePick = S.Union([S.Literal("latest"), PositiveInt]).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type IntakePick = typeof IntakePick.Type
 
@@ -147,7 +142,6 @@ const decodePick = (text: string): Effect.Effect<IntakePick, SchemaIssue.Issue> 
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const IntakePickFromString = S.String.pipe(
   S.decodeTo(IntakePick, {
@@ -168,7 +162,6 @@ export const IntakePickFromString = S.String.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type IntakePickFromString = typeof IntakePickFromString.Type
 
@@ -189,7 +182,6 @@ export type IntakePickFromString = typeof IntakePickFromString.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class IntakeRequest extends S.Opaque<IntakeRequest, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -234,7 +226,6 @@ export class IntakeRequest extends S.Opaque<IntakeRequest, { readonly brand: uni
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class IntakeAttachment extends S.Opaque<IntakeAttachment, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -287,7 +278,6 @@ export class IntakeAttachment extends S.Opaque<IntakeAttachment, { readonly bran
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class MessageFacts extends S.Opaque<MessageFacts, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -337,7 +327,6 @@ export class MessageFacts extends S.Opaque<MessageFacts, { readonly brand: uniqu
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class IntakeRecord extends S.Opaque<IntakeRecord, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -388,7 +377,6 @@ export class IntakeRecord extends S.Opaque<IntakeRecord, { readonly brand: uniqu
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class IntakeResult extends S.Opaque<IntakeResult, { readonly brand: unique symbol }>()(
   S.Struct({

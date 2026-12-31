@@ -1,7 +1,6 @@
 /**
  * The squash commit message a merge writes: the pull request's title and the co-authors of its commits.
  *
- * @internal
  * @packageDocumentation
  * @since 0.0.0
  */
@@ -59,6 +58,9 @@ const peopleOf = ({ commit }: PullCommit): ReadonlyArray<string> => [
  * each other person who wrote a commit or is named in one, and nothing else. The
  * author of the pull request is left out, with every address used on their commits.
  *
+ * - `pull` — The pull request to merge.
+ * - Result — The header and the body of the squash commit.
+ *
  * **Example** (Reference the reader)
  *
  * ```ts import.meta.vitest name="Reference the reader"
@@ -67,10 +69,7 @@ const peopleOf = ({ commit }: PullCommit): ReadonlyArray<string> => [
  * typeof readMergeText // => "function"
  * ```
  *
- * @param pull - The pull request to merge.
- * @returns The header and the body of the squash commit.
  * @category services
- * @since 0.0.0
  */
 export const readMergeText = Effect.fn("Pr.readMergeText")(function* (pull: GithubPullRequestRecord) {
   const client = yield* GitHubClient

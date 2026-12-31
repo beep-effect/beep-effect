@@ -32,7 +32,6 @@ const $I = $RepoCliId.create("commands/Quality/internal/LintPolicyTargets")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class LintPolicyAffectedTargets extends S.Opaque<LintPolicyAffectedTargets, { readonly brand: unique symbol }>()(
   S.Struct({ deprecatedApis: S.Array(S.String) }).pipe(
@@ -46,7 +45,6 @@ export class LintPolicyAffectedTargets extends S.Opaque<LintPolicyAffectedTarget
  * The package tasks whose Turbo selection becomes one root invocation's targets.
  *
  * @category configuration
- * @since 0.0.0
  */
 export const LINT_POLICY_TARGET_TASKS = ["lint:deprecated-apis"] as const
 
@@ -81,6 +79,9 @@ const directoriesFor = (dryRun: LintPolicyDryRun, task: string): ReadonlyArray<s
 /**
  * Read the selected package directories out of a `turbo run --dry=json` plan.
  *
+ * - `json` — Turbo's dry-run JSON document.
+ * - Result — Sorted, de-duplicated package directories per target task.
+ *
  * **Example** (Parse an empty plan)
  *
  * ```ts
@@ -90,10 +91,7 @@ const directoriesFor = (dryRun: LintPolicyDryRun, task: string): ReadonlyArray<s
  * console.log(Effect.isEffect(lintPolicyAffectedTargetsFromDryRun('{"tasks":[]}')))
  * ```
  *
- * @param json - Turbo's dry-run JSON document.
- * @returns Sorted, de-duplicated package directories per target task.
  * @category utilities
- * @since 0.0.0
  */
 export const lintPolicyAffectedTargetsFromDryRun = Effect.fn("LintPolicyTargets.fromDryRun")(function* (json: string) {
   const dryRun = yield* decodeDryRun(json).pipe(

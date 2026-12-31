@@ -133,7 +133,6 @@ class AwsBlockDeviceMapping extends S.Opaque<AwsBlockDeviceMapping, { readonly b
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class AwsResourcePending extends S.TaggedError<AwsResourcePending, { readonly brand: unique symbol }>(
   $I`AwsResourcePending`
@@ -178,7 +177,6 @@ const encodeBlockDeviceMappings = S.encodeEffect(S.fromJsonString(S.Array(AwsBlo
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class BakeLocalInputs extends S.Opaque<BakeLocalInputs, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -207,7 +205,6 @@ export class BakeLocalInputs extends S.Opaque<BakeLocalInputs, { readonly brand:
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export interface RunnersServiceShape {
   readonly bake: (config: BakeConfig, reportPath: O.Option<string>) => Effect.Effect<BakeReport, RunnersCommandError>
@@ -228,7 +225,6 @@ export interface RunnersServiceShape {
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export class RunnersService extends Context.Service<RunnersService, RunnersServiceShape>()($I`RunnersService`) {}
 
@@ -914,7 +910,6 @@ const makeRunnersService = Effect.fn("RunnersService.make")(function* () {
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const RunnersServiceLive = Layer.effect(RunnersService, makeRunnersService())
 
@@ -930,7 +925,6 @@ export const RunnersServiceLive = Layer.effect(RunnersService, makeRunnersServic
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 export const writeBakeReportForTesting = writeBakeReport
 
@@ -946,12 +940,14 @@ export const writeBakeReportForTesting = writeBakeReport
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 export const makeBakeScriptForTesting = makeBakeScript
 
 /**
  * Test-only NotFound-to-pending mapper used to prove propagation tolerance.
+ *
+ * - `options` — Effect to guard plus the resource and NotFound code to match.
+ * - Result — The guarded effect with the propagation window surfaced as pending.
  *
  * **Example** (Inspect the test mapper)
  *
@@ -961,10 +957,7 @@ export const makeBakeScriptForTesting = makeBakeScript
  * console.log(typeof pendingWhileNotFoundForTesting)
  * ```
  *
- * @param options - Effect to guard plus the resource and NotFound code to match.
- * @returns The guarded effect with the propagation window surfaced as pending.
  * @category testing
- * @since 0.0.0
  */
 export const pendingWhileNotFoundForTesting = <A, R>(options: {
   readonly self: Effect.Effect<A, RunnersCommandError, R>
@@ -985,7 +978,6 @@ export const pendingWhileNotFoundForTesting = <A, R>(options: {
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 export const readPostedConsoleForTesting = readPostedConsole
 
@@ -1001,6 +993,5 @@ export const readPostedConsoleForTesting = readPostedConsole
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 export const runAwsForTesting = runAws

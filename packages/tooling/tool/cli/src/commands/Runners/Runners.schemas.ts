@@ -28,7 +28,6 @@ const $I = $RepoCliId.create("commands/Runners/Runners.schemas")
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const DEFAULT_RUNNER_BASE_AMI_PARAMETER = "/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64"
 
@@ -49,7 +48,6 @@ export const DEFAULT_RUNNER_BASE_AMI_PARAMETER = "/aws/service/ami-amazon-linux-
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const RUNNER_IMAGE_PIN_FILE = "packages/tooling/infra/ci-runners/src/Config.ts"
 
@@ -65,7 +63,6 @@ export const RUNNER_IMAGE_PIN_FILE = "packages/tooling/infra/ci-runners/src/Conf
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const RUNNER_IMAGE_MANIFEST_FILE = "packages/tooling/infra/ci-runners/runner-image.json"
 
@@ -81,7 +78,6 @@ export const RUNNER_IMAGE_MANIFEST_FILE = "packages/tooling/infra/ci-runners/run
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const BakeMode = LiteralKit(["bake", "check", "plan"]).pipe(
   $I.annoteSchema("BakeMode", { description: "Planning, freshness-check, or image-creation runner bake mode." })
@@ -98,7 +94,6 @@ export const BakeMode = LiteralKit(["bake", "check", "plan"]).pipe(
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export type BakeMode = typeof BakeMode.Type
 
@@ -135,7 +130,6 @@ const defaultTags = S.Record(S.String, S.String).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class BakeConfig extends S.Opaque<BakeConfig, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -179,7 +173,6 @@ export class BakeConfig extends S.Opaque<BakeConfig, { readonly brand: unique sy
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class BakeReport extends S.Opaque<BakeReport, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -211,7 +204,6 @@ export class BakeReport extends S.Opaque<BakeReport, { readonly brand: unique sy
  * ```
  *
  * @category codecs
- * @since 0.0.0
  */
 export const BakeReportJson = JsonStringCodec(BakeReport)
 
@@ -240,7 +232,6 @@ const BakeManifest = S.Struct(
  * ```
  *
  * @category codecs
- * @since 0.0.0
  */
 export const BakeManifestJson = JsonStringCodec(BakeManifest)
 
@@ -257,7 +248,6 @@ export const BakeManifestJson = JsonStringCodec(BakeManifest)
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class BakePlanStep extends S.Opaque<BakePlanStep, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -288,7 +278,6 @@ export class BakePlanStep extends S.Opaque<BakePlanStep, { readonly brand: uniqu
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class BakePlan extends S.Opaque<BakePlan, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -314,7 +303,6 @@ export class BakePlan extends S.Opaque<BakePlan, { readonly brand: unique symbol
  * ```
  *
  * @category codecs
- * @since 0.0.0
  */
 export const BakePlanJson = JsonStringCodec(BakePlan)
 
@@ -346,7 +334,6 @@ export const BakePlanJson = JsonStringCodec(BakePlan)
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class BakeCheckReport extends S.Opaque<BakeCheckReport, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -380,7 +367,6 @@ export class BakeCheckReport extends S.Opaque<BakeCheckReport, { readonly brand:
  * ```
  *
  * @category codecs
- * @since 0.0.0
  */
 export const BakeCheckReportJson = JsonStringCodec(BakeCheckReport)
 
@@ -397,7 +383,6 @@ export const BakeCheckReportJson = JsonStringCodec(BakeCheckReport)
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class AwsGetParameterResponse extends S.Opaque<AwsGetParameterResponse, { readonly brand: unique symbol }>()(
   S.Struct({ Parameter: S.Struct({ Value: S.NonEmptyString }) }).pipe(
@@ -418,7 +403,6 @@ export class AwsGetParameterResponse extends S.Opaque<AwsGetParameterResponse, {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class AwsRunInstancesResponse extends S.Opaque<AwsRunInstancesResponse, { readonly brand: unique symbol }>()(
   S.Struct({ Instances: S.Array(S.Struct({ InstanceId: S.NonEmptyString })) }).pipe(
@@ -439,7 +423,6 @@ export class AwsRunInstancesResponse extends S.Opaque<AwsRunInstancesResponse, {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class AwsCreateImageResponse extends S.Opaque<AwsCreateImageResponse, { readonly brand: unique symbol }>()(
   S.Struct({ ImageId: S.NonEmptyString }).pipe(
@@ -460,7 +443,6 @@ export class AwsCreateImageResponse extends S.Opaque<AwsCreateImageResponse, { r
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class AwsTag extends S.Opaque<AwsTag, { readonly brand: unique symbol }>()(
   S.Struct({ Key: S.NonEmptyString, Value: S.String }).pipe(
@@ -483,7 +465,6 @@ export class AwsTag extends S.Opaque<AwsTag, { readonly brand: unique symbol }>(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class AwsDescribeImagesResponse extends S.Opaque<AwsDescribeImagesResponse, { readonly brand: unique symbol }>()(
   S.Struct({ Images: S.Array(S.Struct({ Tags: S.optionalKey(AwsTag.pipe(S.Array)) })) }).pipe(
@@ -505,7 +486,6 @@ export class AwsDescribeImagesResponse extends S.Opaque<AwsDescribeImagesRespons
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class AwsConsoleOutputResponse extends S.Opaque<AwsConsoleOutputResponse, { readonly brand: unique symbol }>()(
   S.Struct({ Output: S.OptionFromNullishOr(S.String) }).pipe(

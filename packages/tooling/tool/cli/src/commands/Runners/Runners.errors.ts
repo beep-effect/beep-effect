@@ -29,7 +29,6 @@ const $I = $RepoCliId.create("commands/Runners/Runners.errors")
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class RunnersCommandError extends S.TaggedError<RunnersCommandError, { readonly brand: unique symbol }>(
   $I`RunnersCommandError`
@@ -44,7 +43,6 @@ export class RunnersCommandError extends S.TaggedError<RunnersCommandError, { re
    * Exit status returned when the error reaches the CLI runtime.
    *
    * @category errors
-   * @since 0.0.0
    */
   override readonly [Runtime.errorExitCode] = this.exitCode ?? 1
 
@@ -61,7 +59,6 @@ export class RunnersCommandError extends S.TaggedError<RunnersCommandError, { re
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly new: {
     (cause: unknown, message: string): RunnersCommandError
@@ -83,7 +80,6 @@ export class RunnersCommandError extends S.TaggedError<RunnersCommandError, { re
    * ```
    *
    * @category errors
-   * @since 0.0.0
    */
   static readonly mapError = Err.mapToError(this.new)
 }

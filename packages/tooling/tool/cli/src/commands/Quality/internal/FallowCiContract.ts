@@ -194,7 +194,6 @@ type FallowCiContractDiagnosticOptions = {
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 export const fallowCiUploadDiagnosticsForTesting: {
   (
@@ -215,6 +214,10 @@ export const fallowCiUploadDiagnosticsForTesting: {
 /**
  * Validate the parsed Fallow CI workflow contract.
  *
+ * - `workflow` — Parsed workflow document.
+ * - `options` — CI lane and artifact expectations.
+ * - Result — Diagnostics for every violated Fallow CI invariant.
+ *
  * **Example** (Diagnose an empty CI contract)
  *
  * ```ts
@@ -230,11 +233,7 @@ export const fallowCiUploadDiagnosticsForTesting: {
  * }))
  * ```
  *
- * @param workflow - Parsed workflow document.
- * @param options - CI lane and artifact expectations.
- * @returns Diagnostics for every violated Fallow CI invariant.
  * @category validation
- * @since 0.0.0
  */
 export const fallowCiContractDiagnostics: {
   (workflow: unknown, options: FallowCiContractDiagnosticOptions): ReadonlyArray<string>

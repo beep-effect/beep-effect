@@ -84,7 +84,6 @@ const $I = $RepoCliId.create("commands/Ci/CiShardOverflowPreflight")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const ShardOverflowPreflightProblem = LiteralKit([
   "missing-group",
@@ -102,7 +101,6 @@ export const ShardOverflowPreflightProblem = LiteralKit([
 
 /**
  * @category type-level
- * @since 0.0.0
  */
 export type ShardOverflowPreflightProblem = typeof ShardOverflowPreflightProblem.Type
 
@@ -126,7 +124,6 @@ export type ShardOverflowPreflightProblem = typeof ShardOverflowPreflightProblem
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ShardOverflowRunnerGroup extends S.Opaque<ShardOverflowRunnerGroup, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -160,7 +157,6 @@ export class ShardOverflowRunnerGroup extends S.Opaque<ShardOverflowRunnerGroup,
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ShardOverflowRepositoryHook extends S.Opaque<
   ShardOverflowRepositoryHook,
@@ -210,7 +206,6 @@ export class ShardOverflowRepositoryHook extends S.Opaque<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ShardOverflowPreflightFacts extends S.Opaque<
   ShardOverflowPreflightFacts,
@@ -232,6 +227,9 @@ export class ShardOverflowPreflightFacts extends S.Opaque<
 /**
  * This repository's own workflow in the overflow runner group's named set.
  *
+ * - `repository` — This repository's `owner/name`.
+ * - Result — The selected-workflow entry the group must list for this repository.
+ *
  * **Example** (The allowed workflow of this repository)
  *
  * ```ts
@@ -241,10 +239,7 @@ export class ShardOverflowPreflightFacts extends S.Opaque<
  * // beep-effect/beep-effect/.github/workflows/shard-overflow.yml@refs/heads/main
  * ```
  *
- * @param repository - This repository's `owner/name`.
- * @returns The selected-workflow entry the group must list for this repository.
  * @category constants
- * @since 0.0.0
  */
 export const shardOverflowAllowedWorkflow = (repository: string): string =>
   `${repository}/.github/workflows/shard-overflow.yml@refs/heads/main`
@@ -268,7 +263,6 @@ export const shardOverflowAllowedWorkflow = (repository: string): string =>
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const shardOverflowPartner: {
   readonly repository: string
@@ -289,6 +283,9 @@ export const shardOverflowPartner: {
 /**
  * Every workflow the overflow runner group must admit, and nothing else.
  *
+ * - `repository` — This repository's `owner/name`.
+ * - Result — The local entry from {@link shardOverflowAllowedWorkflow}, followed by the partner's workflows.
+ *
  * **Example** (This repository's file first, then the partner's)
  *
  * ```ts
@@ -299,16 +296,16 @@ export const shardOverflowPartner: {
  * console.log(workflows[0]) // beep-effect/beep-effect/.github/workflows/shard-overflow.yml@refs/heads/main
  * ```
  *
- * @param repository - This repository's `owner/name`.
- * @returns The local entry from {@link shardOverflowAllowedWorkflow}, followed by the partner's workflows.
  * @category constants
- * @since 0.0.0
  */
 export const shardOverflowAllowedWorkflows = (repository: string): ReadonlyArray<string> =>
   A.prepend(shardOverflowPartner.workflows, shardOverflowAllowedWorkflow(repository))
 
 /**
  * Every repository the overflow runner group must admit, and nothing else.
+ *
+ * - `repository` — This repository's `owner/name`.
+ * - Result — This repository followed by the repository in {@link shardOverflowPartner}.
  *
  * **Example** (This repository and the partner)
  *
@@ -319,10 +316,7 @@ export const shardOverflowAllowedWorkflows = (repository: string): ReadonlyArray
  * // ["beep-effect/beep-effect", "beep-effect/inventory-import"]
  * ```
  *
- * @param repository - This repository's `owner/name`.
- * @returns This repository followed by the repository in {@link shardOverflowPartner}.
  * @category constants
- * @since 0.0.0
  */
 export const shardOverflowAllowedRepositories = (repository: string): ReadonlyArray<string> => [
   repository,
@@ -382,6 +376,9 @@ const preflightGates: ReadonlyArray<
 /**
  * Every reason the overflow pool may not be switched on; empty when it may.
  *
+ * - `facts` — What the preflight read.
+ * - Result — The problems, in {@link ShardOverflowPreflightProblem} order.
+ *
  * **Example** (A group created with GitHub's defaults)
  *
  * ```ts
@@ -414,10 +411,7 @@ const preflightGates: ReadonlyArray<
  * // ["workflows-unrestricted", "visibility-not-selected", "public-repositories-refused", "missing-webhook"]
  * ```
  *
- * @param facts - What the preflight read.
- * @returns The problems, in {@link ShardOverflowPreflightProblem} order.
  * @category use-cases
- * @since 0.0.0
  */
 export const decideShardOverflowPreflight = (
   facts: ShardOverflowPreflightFacts
@@ -458,6 +452,9 @@ const readGroupRepositories = (group: O.Option<ShardOverflowRunnerGroup>) =>
  * are decoded, never its secret. A listing that does not decode fails the
  * command rather than passing it.
  *
+ * - `webhookUrl` — The runner fleet's webhook function URL.
+ * - Result — The facts the decision reads.
+ *
  * **Example** (Build the read)
  *
  * ```ts
@@ -467,10 +464,7 @@ const readGroupRepositories = (group: O.Option<ShardOverflowRunnerGroup>) =>
  * console.log(Effect.isEffect(readShardOverflowPreflightFacts("https://example.invalid/webhook"))) // true
  * ```
  *
- * @param webhookUrl - The runner fleet's webhook function URL.
- * @returns The facts the decision reads.
  * @category use-cases
- * @since 0.0.0
  */
 export const readShardOverflowPreflightFacts = Effect.fn("Ci.readShardOverflowPreflightFacts")(function* (
   webhookUrl: string
@@ -527,6 +521,9 @@ const reportProblem = (repository: string) => (problem: ShardOverflowPreflightPr
 /**
  * Read, decide and report: fails unless every check passes.
  *
+ * - `webhookUrl` — The runner fleet's webhook function URL.
+ * - Result — Nothing; fails with {@link CiCommandError} when any problem is found.
+ *
  * **Example** (Build the preflight program)
  *
  * ```ts
@@ -536,10 +533,7 @@ const reportProblem = (repository: string) => (problem: ShardOverflowPreflightPr
  * console.log(Effect.isEffect(runShardOverflowPreflight("https://example.invalid/webhook"))) // true
  * ```
  *
- * @param webhookUrl - The runner fleet's webhook function URL.
- * @returns Nothing; fails with {@link CiCommandError} when any problem is found.
  * @category use-cases
- * @since 0.0.0
  */
 export const runShardOverflowPreflight = Effect.fn("Ci.runShardOverflowPreflight")(function* (webhookUrl: string) {
   const facts = yield* readShardOverflowPreflightFacts(webhookUrl)
@@ -567,7 +561,6 @@ export const runShardOverflowPreflight = Effect.fn("Ci.runShardOverflowPreflight
  * ```
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export const ciShardOverflowPreflightCommand = Command.make(
   "shard-overflow-preflight",

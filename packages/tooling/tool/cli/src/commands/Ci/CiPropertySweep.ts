@@ -46,7 +46,6 @@ const INTEGRATION_EXCLUDE = "--exclude=test/integration/**"
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const PROPERTY_SWEEP_RECEIPTS = ".beep/property-sweep"
 
@@ -65,7 +64,6 @@ export const PROPERTY_SWEEP_RECEIPTS = ".beep/property-sweep"
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PropertySweepPackage extends S.Opaque<PropertySweepPackage, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -93,7 +91,6 @@ export class PropertySweepPackage extends S.Opaque<PropertySweepPackage, { reado
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PropertySweepReceipt extends S.Opaque<PropertySweepReceipt, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -196,6 +193,9 @@ const packagesWithTheirPropertyFiles = Effect.fnUntraced(function* (
  * The packages with property test files and no `test:property` script, read
  * from the tree with the selector the shared Vitest configuration uses.
  *
+ * - `repoRoot` — the repository root
+ * - Result — the packages the second step sweeps, by name
+ *
  * **Example** (Read the census)
  *
  * ```ts
@@ -205,10 +205,7 @@ const packagesWithTheirPropertyFiles = Effect.fnUntraced(function* (
  * console.log(Effect.isEffect(propertySweepPackages("/repo"))) // true
  * ```
  *
- * @param repoRoot - the repository root
- * @returns the packages the second step sweeps, by name
  * @category use-cases
- * @since 0.0.0
  */
 export const propertySweepPackages = Effect.fn("CiPropertySweep.packages")(
   function* (repoRoot: string) {
@@ -229,6 +226,9 @@ export const propertySweepPackages = Effect.fn("CiPropertySweep.packages")(
  * runs, with their property files. A package whose script finds no property
  * file is listed too, because the first step still runs it.
  *
+ * - `repoRoot` — the repository root
+ * - Result — the packages the first step runs, by name
+ *
  * **Example** (Read the census)
  *
  * ```ts import.meta.vitest name="Read the census"
@@ -238,10 +238,7 @@ export const propertySweepPackages = Effect.fn("CiPropertySweep.packages")(
  * Effect.isEffect(propertyScriptPackages("/repo")) // => true
  * ```
  *
- * @param repoRoot - the repository root
- * @returns the packages the first step runs, by name
  * @category use-cases
- * @since 0.0.0
  */
 export const propertyScriptPackages = Effect.fn("CiPropertySweep.scriptPackages")(
   function* (repoRoot: string) {
@@ -265,6 +262,9 @@ const receiptsOf = Effect.fnUntraced(function* (repoRoot: string, entry: Propert
 /**
  * Remove the packages' receipts, so only this run's are read.
  *
+ * - `repoRoot` — the repository root
+ * - `packages` — the packages about to be swept
+ *
  * **Example** (Clear before a run)
  *
  * ```ts
@@ -274,10 +274,7 @@ const receiptsOf = Effect.fnUntraced(function* (repoRoot: string, entry: Propert
  * console.log(Effect.isEffect(clearPropertySweepReceipts("/repo", []))) // true
  * ```
  *
- * @param repoRoot - the repository root
- * @param packages - the packages about to be swept
  * @category use-cases
- * @since 0.0.0
  */
 export const clearPropertySweepReceipts = Effect.fn("CiPropertySweep.clear")(
   function* (repoRoot: string, packages: ReadonlyArray<PropertySweepPackage>) {
@@ -305,7 +302,6 @@ export const clearPropertySweepReceipts = Effect.fn("CiPropertySweep.clear")(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PropertySweepVerdict extends S.Opaque<PropertySweepVerdict, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -323,6 +319,10 @@ export class PropertySweepVerdict extends S.Opaque<PropertySweepVerdict, { reado
  * Compare the receipts of this run with the expected files: a file with no
  * executed test is missing.
  *
+ * - `repoRoot` — the repository root
+ * - `packages` — the packages that were swept
+ * - Result — a verdict per package
+ *
  * **Example** (Judge a run)
  *
  * ```ts
@@ -332,11 +332,7 @@ export class PropertySweepVerdict extends S.Opaque<PropertySweepVerdict, { reado
  * console.log(Effect.isEffect(judgePropertySweep("/repo", []))) // true
  * ```
  *
- * @param repoRoot - the repository root
- * @param packages - the packages that were swept
- * @returns a verdict per package
  * @category use-cases
- * @since 0.0.0
  */
 export const judgePropertySweep = Effect.fn("CiPropertySweep.judge")(
   function* (repoRoot: string, packages: ReadonlyArray<PropertySweepPackage>) {
@@ -377,6 +373,10 @@ const countOf = (
  * and each expected file that did not run with the command that replays its
  * package.
  *
+ * - `verdicts` — a verdict per swept package
+ * - `replay` — the seed and run floor of this run
+ * - Result — the lines to print
+ *
  * **Example** (Nothing to sweep)
  *
  * ```ts
@@ -385,11 +385,7 @@ const countOf = (
  * console.log(propertySweepLines([], { seed: "1", runs: "400" })[0]) // [property-sweep] 0 package(s): 0 of 0 expected file(s) executed, 0 left to the integration lane
  * ```
  *
- * @param verdicts - a verdict per swept package
- * @param replay - the seed and run floor of this run
- * @returns the lines to print
  * @category projections
- * @since 0.0.0
  */
 export const propertySweepLines: {
   (verdicts: ReadonlyArray<PropertySweepVerdict>, replay: SweepReplay): ReadonlyArray<string>
@@ -424,6 +420,10 @@ export const propertySweepLines: {
 /**
  * The command that replays one package of a sweep.
  *
+ * - `name` — the package to replay
+ * - `replay` — the seed and run floor of the sweep
+ * - Result — a shell command
+ *
  * **Example** (Replay a package)
  *
  * ```ts
@@ -433,11 +433,7 @@ export const propertySweepLines: {
  * // BEEP_FC_SEED=7 BEEP_FC_NUM_RUNS=1000 bunx turbo run test --filter=@beep/jsonl --cache=local:,remote:
  * ```
  *
- * @param name - the package to replay
- * @param replay - the seed and run floor of the sweep
- * @returns a shell command
  * @category projections
- * @since 0.0.0
  */
 export const propertySweepReplay: {
   (name: string, replay: SweepReplay): string
@@ -460,13 +456,15 @@ export const propertySweepReplay: {
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const PROPERTY_SWEEP_NO_CACHE = "--cache=local:,remote:"
 
 /**
  * Whether a failed sweep is red: some expected file executed no test, or a
  * package was selected with none.
+ *
+ * - `verdicts` — a verdict per swept package
+ * - Result — whether every expected file executed
  *
  * **Example** (An empty sweep passes)
  *
@@ -476,10 +474,7 @@ export const PROPERTY_SWEEP_NO_CACHE = "--cache=local:,remote:"
  * console.log(propertySweepIsComplete([])) // true
  * ```
  *
- * @param verdicts - a verdict per swept package
- * @returns whether every expected file executed
  * @category predicates
- * @since 0.0.0
  */
 export const propertySweepIsComplete = (verdicts: ReadonlyArray<PropertySweepVerdict>): boolean =>
   A.every(verdicts, (verdict) => A.isReadonlyArrayEmpty(verdict.missing))

@@ -71,7 +71,6 @@ const decisionsForCommand = Command.make(
  * ```
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export const decisionsCommand = Command.make("decisions", {}, () =>
   printLines([

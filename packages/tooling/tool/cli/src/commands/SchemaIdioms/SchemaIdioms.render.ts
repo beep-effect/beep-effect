@@ -32,7 +32,6 @@ import { SchemaIdiomsLookupTopic, SchemaIndexEntry, SchemaIndexSlice } from "./S
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const SCHEMA_INDEX_DIRECTORY = ".claude/skills/schema-first-development/references/schema-index"
 
@@ -48,7 +47,6 @@ export const SCHEMA_INDEX_DIRECTORY = ".claude/skills/schema-first-development/r
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const SCHEMA_IDIOM_HINT_LIMIT = 8
 
@@ -107,6 +105,9 @@ const byKindThenName: Order.Order<SchemaIndexEntry> = Order.combine(
  * Shorten type text for one index line: a single-member object type reads as
  * `has .member`, and text over 60 characters is cut with an ellipsis.
  *
+ * - `text` — Normalized checker type text.
+ * - Result — At most 60 characters of text for one index line.
+ *
  * **Example** (Shorten type text)
  *
  * ```ts import.meta.vitest name="Shorten type text"
@@ -116,10 +117,7 @@ const byKindThenName: Order.Order<SchemaIndexEntry> = Order.combine(
  * shortTypeText("Duration.Duration") // => "Duration.Duration"
  * ```
  *
- * @param text - Normalized checker type text.
- * @returns At most 60 characters of text for one index line.
  * @category formatting
- * @since 0.0.0
  */
 export const shortTypeText = (text: string): string => {
   const member = pipe(
@@ -135,6 +133,9 @@ const wireSlice = (encoded: string): O.Option<SchemaIndexSlice> => R.get(WIRE_SL
 /**
  * The slice an index entry renders into, or none for a combinator outside the
  * schema-taking categories.
+ *
+ * - `entry` — One index entry.
+ * - Result — The slice that lists it.
  *
  * **Example** (Place a codec)
  *
@@ -153,10 +154,7 @@ const wireSlice = (encoded: string): O.Option<SchemaIndexSlice> => R.get(WIRE_SL
  * O.getOrThrow(sliceOfEntry(entry)) // => "wire-number"
  * ```
  *
- * @param entry - One index entry.
- * @returns The slice that lists it.
  * @category formatting
- * @since 0.0.0
  */
 export const sliceOfEntry = (entry: SchemaIndexEntry): O.Option<SchemaIndexSlice> =>
   SchemaIndexEntry.match(entry, {
@@ -234,6 +232,9 @@ const readmeFile = (index: SchemaIndex, slices: ReadonlyArray<IdiomIndexFile>): 
  * Render the index into its slice files and a README, in a fixed order with
  * no timestamps or paths.
  *
+ * - `index` — The extracted index.
+ * - Result — The eight slices, then `README.md`.
+ *
  * **Example** (Render an empty index)
  *
  * ```ts import.meta.vitest name="Render an empty index"
@@ -246,10 +247,7 @@ const readmeFile = (index: SchemaIndex, slices: ReadonlyArray<IdiomIndexFile>): 
  * A.length(files) // => 9
  * ```
  *
- * @param index - The extracted index.
- * @returns The eight slices, then `README.md`.
  * @category formatting
- * @since 0.0.0
  */
 export const renderSchemaIndexFiles = (index: SchemaIndex): ReadonlyArray<IdiomIndexFile> => {
   const sorted = A.sort(index.entries, byKindThenName)
@@ -271,6 +269,9 @@ export const renderSchemaIndexFiles = (index: SchemaIndex): ReadonlyArray<IdiomI
 /**
  * The slice file a `beep schema-idioms lookup` topic prints.
  *
+ * - `topic` — A wire type or a role topic.
+ * - Result — The slice file name inside {@link SCHEMA_INDEX_DIRECTORY}.
+ *
  * **Example** (Map topics to files)
  *
  * ```ts import.meta.vitest name="Map topics to files"
@@ -280,10 +281,7 @@ export const renderSchemaIndexFiles = (index: SchemaIndex): ReadonlyArray<IdiomI
  * lookupSliceFile("constructors") // => "takes-a-schema.md"
  * ```
  *
- * @param topic - A wire type or a role topic.
- * @returns The slice file name inside {@link SCHEMA_INDEX_DIRECTORY}.
  * @category formatting
- * @since 0.0.0
  */
 export const lookupSliceFile = (topic: SchemaIdiomsLookupTopic): string =>
   `${SchemaIdiomsLookupTopic.match(topic, {
@@ -311,6 +309,9 @@ const hintLine = (hint: SchemaIdiomHint): string => {
  * {@link SCHEMA_IDIOM_HINT_LIMIT} hint lines, an "and N more" line when
  * capped, and the lookup command for each wire type involved.
  *
+ * - `hints` — Hints in line order; only the first {@link SCHEMA_IDIOM_HINT_LIMIT} are listed.
+ * - Result — Newline-joined text: the advisory header, the hint lines and one lookup command per wire type.
+ *
  * **Example** (Render one hint)
  *
  * ```ts import.meta.vitest name="Render one hint"
@@ -331,10 +332,7 @@ const hintLine = (hint: SchemaIdiomHint): string => {
  * lines[1] // => "L3 port: the name reads as a port but the schema decodes to a primitive. Shipped: S.Port"
  * ```
  *
- * @param hints - Hints in line order; only the first {@link SCHEMA_IDIOM_HINT_LIMIT} are listed.
- * @returns Newline-joined text: the advisory header, the hint lines and one lookup command per wire type.
  * @category formatting
- * @since 0.0.0
  */
 export const renderSchemaIdiomHintMessage = (hints: A.NonEmptyReadonlyArray<SchemaIdiomHint>): string => {
   const shown = A.take(hints, SCHEMA_IDIOM_HINT_LIMIT)
@@ -357,6 +355,9 @@ export const renderSchemaIdiomHintMessage = (hints: A.NonEmptyReadonlyArray<Sche
 /**
  * Render hints as the advisory message, or none when there are no hints.
  *
+ * - `hints` — Hints in line order.
+ * - Result — The message of {@link renderSchemaIdiomHintMessage}, or none.
+ *
  * **Example** (Render no hints)
  *
  * ```ts import.meta.vitest name="Render no hints"
@@ -366,10 +367,7 @@ export const renderSchemaIdiomHintMessage = (hints: A.NonEmptyReadonlyArray<Sche
  * O.isNone(renderSchemaIdiomHints([])) // => true
  * ```
  *
- * @param hints - Hints in line order.
- * @returns The message of {@link renderSchemaIdiomHintMessage}, or none.
  * @category formatting
- * @since 0.0.0
  */
 export const renderSchemaIdiomHints = (hints: ReadonlyArray<SchemaIdiomHint>): O.Option<string> =>
   A.match(hints, { onEmpty: O.none, onNonEmpty: flow(renderSchemaIdiomHintMessage, O.some) })

@@ -101,7 +101,6 @@ const githubHeaders = { accept: "application/vnd.github+json", "user-agent": "be
  * The upstream reads of a repin.
  *
  * @category services
- * @since 0.0.0
  */
 export interface AlchemyUpstreamShape {
   readonly buildAddress: (build: {
@@ -137,7 +136,6 @@ export interface AlchemyUpstreamShape {
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export class AlchemyUpstream extends Context.Service<AlchemyUpstream, AlchemyUpstreamShape>()($I`AlchemyUpstream`) {
   static readonly layer = Layer.effect(

@@ -80,7 +80,6 @@ const renderedViolationLimit = 40
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const TsconfigOverlayDocumentKey = LiteralKit([
   "$schema",
@@ -106,7 +105,6 @@ export const TsconfigOverlayDocumentKey = LiteralKit([
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export type TsconfigOverlayDocumentKey = typeof TsconfigOverlayDocumentKey.Type
 
@@ -129,7 +127,6 @@ export type TsconfigOverlayDocumentKey = typeof TsconfigOverlayDocumentKey.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const TsconfigOverlayCompilerOptionKey = LiteralKit([
   "composite",
@@ -157,7 +154,6 @@ export const TsconfigOverlayCompilerOptionKey = LiteralKit([
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export type TsconfigOverlayCompilerOptionKey = typeof TsconfigOverlayCompilerOptionKey.Type
 
@@ -178,7 +174,6 @@ export type TsconfigOverlayCompilerOptionKey = typeof TsconfigOverlayCompilerOpt
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const TsconfigOverlayViolationScope = LiteralKit(["document", "compilerOptions", "references"]).pipe(
   $I.annoteSchema("TsconfigOverlayViolationScope", {
@@ -199,7 +194,6 @@ export const TsconfigOverlayViolationScope = LiteralKit(["document", "compilerOp
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export type TsconfigOverlayViolationScope = typeof TsconfigOverlayViolationScope.Type
 
@@ -223,7 +217,6 @@ export type TsconfigOverlayViolationScope = typeof TsconfigOverlayViolationScope
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class TsconfigOverlayViolation extends S.Opaque<TsconfigOverlayViolation, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -356,6 +349,9 @@ const canonicalReferencePaths = Effect.fn("TsconfigOverlay.canonicalReferencePat
  * a package with neither expects none. Findings are sorted by file, scope, and key so output is
  * stable across runs.
  *
+ * - `repoRoot` — Absolute repository root; search roots are resolved beneath it.
+ * - Result — Sorted violations, empty when every overlay stays inside the allowlist.
+ *
  * **Example** (Collect overlay violations)
  *
  * ```ts
@@ -366,10 +362,7 @@ const canonicalReferencePaths = Effect.fn("TsconfigOverlay.canonicalReferencePat
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
- * @param repoRoot - Absolute repository root; search roots are resolved beneath it.
- * @returns Sorted violations, empty when every overlay stays inside the allowlist.
  * @category use-cases
- * @since 0.0.0
  */
 export const collectTsconfigOverlayViolations = Effect.fn("TsconfigOverlay.collectTsconfigOverlayViolations")(
   function* (
@@ -440,6 +433,8 @@ const isReferencesViolation = (violation: TsconfigOverlayViolation): boolean =>
  * with the overlay count on success and lists every violation on standard
  * error, with the matching remediation hint, before exiting non-zero.
  *
+ * - Result — Effect that fails with a reported exit when at least one overlay violates the allowlist or drifts.
+ *
  * **Example** (Run the overlay lint)
  *
  * ```ts
@@ -450,9 +445,7 @@ const isReferencesViolation = (violation: TsconfigOverlayViolation): boolean =>
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
- * @returns Effect that fails with a reported exit when at least one overlay violates the allowlist or drifts.
  * @category use-cases
- * @since 0.0.0
  */
 export const runTsconfigOverlayLint = Effect.fn("TsconfigOverlay.runTsconfigOverlayLint")(
   function* (): Effect.fn.Return<void, TsconfigOverlayReadError | CliReportedExit, FileSystem.FileSystem | Path.Path> {
@@ -512,7 +505,6 @@ export const runTsconfigOverlayLint = Effect.fn("TsconfigOverlay.runTsconfigOver
  * ```
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export const lintTsconfigOverlayCommand = Command.make("tsconfig-overlay", {}, () => runTsconfigOverlayLint()).pipe(
   Command.withDescription(

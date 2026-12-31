@@ -58,7 +58,6 @@ const SPLIT_PACKAGES = [FILE_SHARDED_PACKAGE]
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 // decision: property-sweep-runs-as-slices
 export const PropertySweepSlice = LiteralKit([...FileShardSlice.literals, ...PackageBinSlice.literals]).pipe(
@@ -78,7 +77,6 @@ export const PropertySweepSlice = LiteralKit([...FileShardSlice.literals, ...Pac
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type PropertySweepSlice = typeof PropertySweepSlice.Type
 
@@ -104,7 +102,6 @@ const Int32Seed = S.FiniteFromString.check(S.isInt32())
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PropertySweepSliceRequest extends S.Opaque<PropertySweepSliceRequest, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -133,7 +130,6 @@ export class PropertySweepSliceRequest extends S.Opaque<PropertySweepSliceReques
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PropertySweepSlicePlan extends S.Opaque<PropertySweepSlicePlan, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -205,6 +201,9 @@ const shareOf = (request: PropertySweepSliceRequest): SliceShare =>
  * Planning fails when a package split by
  * name has left the sweep, or when the slice would run nothing.
  *
+ * - `request` — the slice, the packages of both steps, and the sweep's runs and seed
+ * - Result — the packages, run floor, seed and shard of the slice
+ *
  * **Example** (Plan a slice)
  *
  * ```ts import.meta.vitest name="Plan a slice"
@@ -215,10 +214,7 @@ const shareOf = (request: PropertySweepSliceRequest): SliceShare =>
  * Effect.isEffect(planPropertySweepSlice(request)) // => true
  * ```
  *
- * @param request - the slice, the packages of both steps, and the sweep's runs and seed
- * @returns the packages, run floor, seed and shard of the slice
  * @category use-cases
- * @since 0.0.0
  */
 export const planPropertySweepSlice = Effect.fn("CiPropertySweepPlan.plan")(function* (
   request: PropertySweepSliceRequest

@@ -68,9 +68,7 @@ const spanFences = (
  * Fails with a {@link DoctestAnalysisError} when a comment's Markdown cannot be read, because its
  * fences would otherwise be left out without a word.
  *
- * @internal
  * @category parsing
- * @since 0.0.0
  */
 export const jsDocFences: {
   (source: string): (file: string) => Result.Result<ReadonlyArray<JsDocFences>, DoctestAnalysisError>

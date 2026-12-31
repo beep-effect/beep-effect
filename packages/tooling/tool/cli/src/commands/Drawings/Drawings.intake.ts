@@ -219,7 +219,6 @@ type Resolved = {
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export interface DrawingIntakeShape {
   readonly pull: (request: IntakeRequest) => Effect.Effect<IntakeResult, DrawingIntakeError>
@@ -541,7 +540,6 @@ const makeService = Effect.fn("DrawingIntake.makeService")(function* () {
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export class DrawingIntake extends Context.Service<DrawingIntake, DrawingIntakeShape>()($I`DrawingIntake`) {
   /**
@@ -556,7 +554,6 @@ export class DrawingIntake extends Context.Service<DrawingIntake, DrawingIntakeS
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layer: Layer.Layer<DrawingIntake, never, M365 | FileSystem.FileSystem | Path.Path | Digest.Digest> =
     Layer.effect(DrawingIntake, Effect.map(makeService(), DrawingIntake.of))
@@ -588,6 +585,9 @@ const attachmentLine = (row: IntakeAttachment): string => {
  * The subject, sender and body of the message are never printed; they stay in
  * the record under the corpus root. Attachment display names replace terminal
  * controls while the record retains their original values.
+ *
+ * - `result` — The completed intake whose attachment metadata and record location are displayed.
+ * - Result — Summary lines containing attachment metadata without message subject, sender or body.
  *
  * **Example** (Summarise an empty intake)
  *
@@ -621,10 +621,7 @@ const attachmentLine = (row: IntakeAttachment): string => {
  * console.log(lines[0]) // "intake: 0 attachment(s) -> /corpus/in"
  * ```
  *
- * @param result - The completed intake whose attachment metadata and record location are displayed.
- * @returns Summary lines containing attachment metadata without message subject, sender or body.
  * @category formatting
- * @since 0.0.0
  */
 export const renderIntakeSummary = (result: IntakeResult): ReadonlyArray<string> => [
   `intake: ${A.length(result.record.attachments)} attachment(s) -> ${result.record.outDir}`,
@@ -650,7 +647,6 @@ export const renderIntakeSummary = (result: IntakeResult): ReadonlyArray<string>
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export class DrawingIntakeLane extends Context.Service<DrawingIntakeLane, M365AppOnlyEnvSettings>()(
   $I`DrawingIntakeLane`
@@ -665,6 +661,9 @@ export class DrawingIntakeLane extends Context.Service<DrawingIntakeLane, M365Ap
  * values, then builds the mail layer from them. The command passes
  * `M365.makeAppOnlyLiveLayer`; tests pass a fake.
  *
+ * - `options` — `envPrefix` names the app-only variables (such as `CLOUD_M365_DOCKET`, the read-only docket-intake registration); `mailLayer` builds the M365 layer from the loaded settings.
+ * - Result — The intake service and lane settings, needing the file-system, path and crypto services.
+ *
  * **Example** (Bind the live lane)
  *
  * ```ts
@@ -674,10 +673,7 @@ export class DrawingIntakeLane extends Context.Service<DrawingIntakeLane, M365Ap
  * console.log(drawingIntakeLaneLayer({ envPrefix: "CLOUD_M365_DOCKET", mailLayer: M365.makeAppOnlyLiveLayer }))
  * ```
  *
- * @param options - `envPrefix` names the app-only variables (such as `CLOUD_M365_DOCKET`, the read-only docket-intake registration); `mailLayer` builds the M365 layer from the loaded settings.
- * @returns The intake service and lane settings, needing the file-system, path and crypto services.
  * @category layers
- * @since 0.0.0
  */
 export const drawingIntakeLaneLayer = <E>(options: {
   readonly envPrefix: string
@@ -718,7 +714,6 @@ export const drawingIntakeLaneLayer = <E>(options: {
  * ```
  *
  * @category use-cases
- * @since 0.0.0
  */
 export const runDrawingIntake = Effect.fn("DrawingsCommand.intake")(function* (options: {
   readonly message: string

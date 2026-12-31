@@ -37,7 +37,6 @@ import { QualityTaskConfigurationError } from "../Quality.errors.ts"
  * The documentation oxlint config, which loads the plugin from its TypeScript source.
  *
  * @category configuration
- * @since 0.0.0
  */
 export const DOCS_OXLINT_CONFIG = ".oxlintrc.docs.json"
 
@@ -46,7 +45,6 @@ export const DOCS_OXLINT_CONFIG = ".oxlintrc.docs.json"
  * config because oxlint resolves `ignorePatterns` and override globs against the config's directory.
  *
  * @category configuration
- * @since 0.0.0
  */
 export const PREBUILT_DOCS_OXLINT_CONFIG = ".oxlintrc.docs.prebuilt.json"
 
@@ -63,6 +61,9 @@ const isSourcePluginList = S.is(S.Tuple([S.Literal(DOCS_PLUGIN_SOURCE)]))
 /**
  * The `bun build` argv that bundles the documentation plugin into `outfile`.
  *
+ * - `outfile` — Absolute path the bundle is written to.
+ * - Result — The `bun` arguments.
+ *
  * **Example** (Inspect the bundle command)
  *
  * ```ts
@@ -71,10 +72,7 @@ const isSourcePluginList = S.is(S.Tuple([S.Literal(DOCS_PLUGIN_SOURCE)]))
  * console.log(docsPluginBundleArgs("/tmp/docs.index.js")[0]) // "build"
  * ```
  *
- * @param outfile - Absolute path the bundle is written to.
- * @returns The `bun` arguments.
  * @category utilities
- * @since 0.0.0
  */
 export const docsPluginBundleArgs = (outfile: string): ReadonlyArray<string> => [
   "build",
@@ -145,6 +143,9 @@ const buildPrebuiltDocsOxlintConfig = Effect.fn("DocsOxlintPlugin.build")(functi
  * renames it into place, so identical sources give identical bundles and a
  * reader never sees a half-written file.
  *
+ * - `repoRoot` — Repository root holding the documentation config.
+ * - Result — The repo-relative config path to pass to oxlint `--config`.
+ *
  * **Example** (Prepare the documentation config)
  *
  * ```ts
@@ -154,10 +155,7 @@ const buildPrebuiltDocsOxlintConfig = Effect.fn("DocsOxlintPlugin.build")(functi
  * console.log(Effect.isEffect(prepareDocsOxlintConfig("/repo")))
  * ```
  *
- * @param repoRoot - Repository root holding the documentation config.
- * @returns The repo-relative config path to pass to oxlint `--config`.
  * @category utilities
- * @since 0.0.0
  */
 export const prepareDocsOxlintConfig = Effect.fn("DocsOxlintPlugin.prepare")(function* (repoRoot: string) {
   return yield* buildPrebuiltDocsOxlintConfig(repoRoot).pipe(

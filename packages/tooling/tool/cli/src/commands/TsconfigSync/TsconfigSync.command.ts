@@ -31,7 +31,6 @@ import { syncTsconfigAtRoot } from "./TsconfigSync.service.ts"
  * ```
  *
  * @category use-cases
- * @since 0.0.0
  */
 export const tsconfigSyncCommand = Command.make(
   "tsconfig-sync",

@@ -136,7 +136,7 @@
         "packages/tooling/test-kit/repo-gate-vitest/src/**/*.{ts,tsx}",
         "packages/tooling/infra/ci-runners/src/**/*.{ts,tsx}",
         "packages/tooling/infra/ci-runners/{deploy-role-policy,fleet-pool-caps,plan-check}.ts",
-        "packages/tooling/tool/cli/src/commands/Ci/FleetPoolCaps.generated.ts",
+        "packages/tooling/tool/cli/src/commands/**/*.{ts,tsx}",
         "packages/tooling/library/alchemy-aws-extras/src/**/*.{ts,tsx}",
         "packages/tooling/library/alchemy-github-runners/src/**/*.{ts,tsx}",
         "packages/tooling/library/codegen-kit/src/**/*.{ts,tsx}",

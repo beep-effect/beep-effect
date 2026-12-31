@@ -42,7 +42,6 @@ const $I = $RepoCliId.create("commands/Quality/internal/CoverageScopeReaders")
  * One workspace source file and its text, as the reader scan consumes it.
  *
  * @category models
- * @since 0.0.0
  */
 export class CoverageReaderSource extends S.Opaque<CoverageReaderSource, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -62,6 +61,9 @@ const pathSegments = (value: string): ReadonlyArray<string> => Str.split(PATH_SE
 /**
  * The last path segment of a repository path, which the reader scan looks for.
  *
+ * - `repositoryPath` — Repository-relative file or directory path.
+ * - Result — The final non-empty segment.
+ *
  * **Example** (Read a generated inventory's basename)
  *
  * ```ts
@@ -70,10 +72,7 @@ const pathSegments = (value: string): ReadonlyArray<string> => Str.split(PATH_SE
  * console.log(coverageReaderBasename("ledgers/fallow.boundaries.generated.jsonc")) // "fallow.boundaries.generated.jsonc"
  * ```
  *
- * @param repositoryPath - Repository-relative file or directory path.
- * @returns The final non-empty segment.
  * @category utilities
- * @since 0.0.0
  */
 export const coverageReaderBasename = (repositoryPath: string): string =>
   pipe(
@@ -106,6 +105,9 @@ const templatePartValue = (node: ts.Node): O.Option<string> =>
  * Every string token in a TypeScript source: string literals, template text
  * parts and folded `+` chains of literals. Comments are not tokens.
  *
+ * - `source` — Module to tokenise; a `.tsx` or `.jsx` path selects the TSX parser.
+ * - Result — String token values in source order.
+ *
  * **Example** (Skip a comment, keep a joined path argument)
  *
  * ```ts
@@ -115,10 +117,7 @@ const templatePartValue = (node: ts.Node): O.Option<string> =>
  * console.log(coverageReaderStringTokens(CoverageReaderSource.make({ filePath: "a.ts", text }))) // ["standards", "a.json"]
  * ```
  *
- * @param source - Module to tokenise; a `.tsx` or `.jsx` path selects the TSX parser.
- * @returns String token values in source order.
  * @category utilities
- * @since 0.0.0
  */
 export const coverageReaderStringTokens = ({ filePath, text }: CoverageReaderSource): ReadonlyArray<string> => {
   const sourceFile = ts.createSourceFile(filePath, text, ts.ScriptTarget.Latest, false, scriptKindFor(filePath))
@@ -148,6 +147,10 @@ export const coverageReaderStringTokens = ({ filePath, text }: CoverageReaderSou
  * A basename assembled at runtime from non-literal parts, or split inside its
  * first stem by `+`, is not seen. Reads must spell the basename in one token.
  *
+ * - `source` — Module whose string tokens are scanned.
+ * - `repositoryPath` — Repository-relative file or directory path.
+ * - Result — `true` when a string token names the basename as a segment.
+ *
  * **Example** (Recognise a `path.join` read)
  *
  * ```ts
@@ -158,11 +161,7 @@ export const coverageReaderStringTokens = ({ filePath, text }: CoverageReaderSou
  * console.log(coverageSourceReadsPath(source, "ledgers/root-package.projection.generated.json")) // true
  * ```
  *
- * @param source - Module whose string tokens are scanned.
- * @param repositoryPath - Repository-relative file or directory path.
- * @returns `true` when a string token names the basename as a segment.
  * @category predicates
- * @since 0.0.0
  */
 export const coverageSourceReadsPath: {
   (repositoryPath: string): (source: CoverageReaderSource) => boolean
@@ -203,6 +202,11 @@ const isOwnerTestSource = (owner: CoverageScopeOwner, filePath: string): boolean
  * package that depends on it can execute the read too, so its transitive
  * dependents are owners as well.
  *
+ * - `owners` — Workspace packages with their workspace-internal dependencies.
+ * - `sources` — Workspace sources to scan.
+ * - `repositoryPath` — Repository-relative file or directory path.
+ * - Result — Sorted unique coverage-bearing owners.
+ *
  * **Example** (Derive one test-side reader)
  *
  * ```ts
@@ -213,12 +217,7 @@ const isOwnerTestSource = (owner: CoverageScopeOwner, filePath: string): boolean
  * console.log(coverageReaderOwners(owners, sources, "standards/x.json")) // ["@beep/a"]
  * ```
  *
- * @param owners - Workspace packages with their workspace-internal dependencies.
- * @param sources - Workspace sources to scan.
- * @param repositoryPath - Repository-relative file or directory path.
- * @returns Sorted unique coverage-bearing owners.
  * @category utilities
- * @since 0.0.0
  */
 export const coverageReaderOwners: {
   (
@@ -274,7 +273,6 @@ export const coverageReaderOwners: {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CoverageOwnerDrift extends S.Opaque<CoverageOwnerDrift, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -300,7 +298,6 @@ export class CoverageOwnerDrift extends S.Opaque<CoverageOwnerDrift, { readonly 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CoverageOwnerDriftReport extends S.Opaque<CoverageOwnerDriftReport, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -331,6 +328,10 @@ const rowOwnersFor = (readerPath: string): ReadonlyArray<string> =>
  * with no reader are both drift. An empty result means the rows equal the
  * scan.
  *
+ * - `owners` — Workspace packages with their workspace-internal dependencies.
+ * - `sources` — Workspace sources to scan.
+ * - Result — One drift row per reader path whose rows and scan differ.
+ *
  * **Example** (Find a reader the rows miss)
  *
  * ```ts
@@ -341,11 +342,7 @@ const rowOwnersFor = (readerPath: string): ReadonlyArray<string> =>
  * console.log(coverageOwnerDriftRows(owners, sources).length > 0) // true
  * ```
  *
- * @param owners - Workspace packages with their workspace-internal dependencies.
- * @param sources - Workspace sources to scan.
- * @returns One drift row per reader path whose rows and scan differ.
  * @category utilities
- * @since 0.0.0
  */
 export const coverageOwnerDriftRows: {
   (
@@ -388,6 +385,9 @@ const COVERAGE_READER_SOURCE_IGNORES = [
 /**
  * Read every workspace TypeScript source the reader scan covers.
  *
+ * - `repoRoot` — Absolute repository root.
+ * - Result — Repository-relative sources under `packages/**` and `apps/**`.
+ *
  * **Example** (Check the loader is an Effect function)
  *
  * ```ts
@@ -396,10 +396,7 @@ const COVERAGE_READER_SOURCE_IGNORES = [
  * console.log(typeof workspaceCoverageReaderSources) // "function"
  * ```
  *
- * @param repoRoot - Absolute repository root.
- * @returns Repository-relative sources under `packages/**` and `apps/**`.
  * @category utilities
- * @since 0.0.0
  */
 export const workspaceCoverageReaderSources = Effect.fn("CoverageScopeReaders.workspaceCoverageReaderSources")(
   function* (repoRoot: string) {
@@ -424,6 +421,9 @@ export const workspaceCoverageReaderSources = Effect.fn("CoverageScopeReaders.wo
 /**
  * Scan the live workspace and compare it with the scanned owner rows.
  *
+ * - `repoRoot` — Absolute repository root.
+ * - Result — The scanned source count and every drift row.
+ *
  * **Example** (Check the drift scan is an Effect function)
  *
  * ```ts
@@ -432,10 +432,7 @@ export const workspaceCoverageReaderSources = Effect.fn("CoverageScopeReaders.wo
  * console.log(typeof workspaceCoverageOwnerDrift) // "function"
  * ```
  *
- * @param repoRoot - Absolute repository root.
- * @returns The scanned source count and every drift row.
  * @category utilities
- * @since 0.0.0
  */
 export const workspaceCoverageOwnerDrift = Effect.fn("CoverageScopeReaders.workspaceCoverageOwnerDrift")(function* (
   repoRoot: string

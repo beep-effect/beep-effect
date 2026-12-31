@@ -42,7 +42,6 @@ const holdsLintCommand = Command.make(
  * ```
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export const holdsCommand = Command.make("holds", {}, () =>
   printLines(["Hold commands:", "- bun run beep holds lint", "- bun run beep decisions for <file>#<name>"])

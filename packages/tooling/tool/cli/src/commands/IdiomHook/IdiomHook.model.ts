@@ -28,7 +28,6 @@ const $I = $RepoCliId.create("commands/IdiomHook/IdiomHook.model")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class IdiomEditHookInput extends S.Opaque<IdiomEditHookInput, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -58,7 +57,6 @@ export class IdiomEditHookInput extends S.Opaque<IdiomEditHookInput, { readonly 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class IdiomWriteHookInput extends S.Opaque<IdiomWriteHookInput, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -85,7 +83,6 @@ export class IdiomWriteHookInput extends S.Opaque<IdiomWriteHookInput, { readonl
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const IdiomHookInput = S.Union([IdiomEditHookInput, IdiomWriteHookInput]).pipe(
   S.toTaggedUnion("tool_name"),
@@ -96,7 +93,6 @@ export const IdiomHookInput = S.Union([IdiomEditHookInput, IdiomWriteHookInput])
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type IdiomHookInput = typeof IdiomHookInput.Type
 
@@ -113,7 +109,6 @@ export type IdiomHookInput = typeof IdiomHookInput.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class IdiomHookOutput extends S.Opaque<IdiomHookOutput, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -144,7 +139,6 @@ export class IdiomHookOutput extends S.Opaque<IdiomHookOutput, { readonly brand:
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class IdiomScanSource extends S.Opaque<IdiomScanSource, { readonly brand: unique symbol }>()(
   S.Struct({

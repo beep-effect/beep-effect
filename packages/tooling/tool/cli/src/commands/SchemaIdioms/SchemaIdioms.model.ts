@@ -26,7 +26,6 @@ const $I = $RepoCliId.create("commands/SchemaIdioms/SchemaIdioms.model")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const SchemaWireType = LiteralKit(["string", "number", "bigint", "date", "other"]).pipe(
   $I.annoteSchema("SchemaWireType", {
@@ -37,7 +36,6 @@ export const SchemaWireType = LiteralKit(["string", "number", "bigint", "date", 
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type SchemaWireType = typeof SchemaWireType.Type
 
@@ -61,7 +59,6 @@ export type SchemaWireType = typeof SchemaWireType.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class SchemaIndexCodec extends S.Opaque<SchemaIndexCodec, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -98,7 +95,6 @@ export class SchemaIndexCodec extends S.Opaque<SchemaIndexCodec, { readonly bran
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class SchemaIndexCheck extends S.Opaque<SchemaIndexCheck, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -133,7 +129,6 @@ export class SchemaIndexCheck extends S.Opaque<SchemaIndexCheck, { readonly bran
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class SchemaIndexCombinator extends S.Opaque<SchemaIndexCombinator, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -167,7 +162,6 @@ export class SchemaIndexCombinator extends S.Opaque<SchemaIndexCombinator, { rea
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const SchemaIndexEntry = S.Union([SchemaIndexCodec, SchemaIndexCheck, SchemaIndexCombinator]).pipe(
   S.toTaggedUnion("kind"),
@@ -178,7 +172,6 @@ export const SchemaIndexEntry = S.Union([SchemaIndexCodec, SchemaIndexCheck, Sch
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type SchemaIndexEntry = typeof SchemaIndexEntry.Type
 
@@ -192,7 +185,6 @@ export type SchemaIndexEntry = typeof SchemaIndexEntry.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const SchemaGetterModule = LiteralKit(["SchemaGetter", "SchemaTransformation"]).pipe(
   $I.annoteSchema("SchemaGetterModule", {
@@ -202,7 +194,6 @@ export const SchemaGetterModule = LiteralKit(["SchemaGetter", "SchemaTransformat
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type SchemaGetterModule = typeof SchemaGetterModule.Type
 
@@ -224,7 +215,6 @@ export type SchemaGetterModule = typeof SchemaGetterModule.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class SchemaGetterEntry extends S.Opaque<SchemaGetterEntry, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -252,7 +242,6 @@ export class SchemaGetterEntry extends S.Opaque<SchemaGetterEntry, { readonly br
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class SchemaIndex extends S.Opaque<SchemaIndex, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -277,7 +266,6 @@ export class SchemaIndex extends S.Opaque<SchemaIndex, { readonly brand: unique 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const SchemaIndexSlice = LiteralKit([
   "wire-string",
@@ -297,7 +285,6 @@ export const SchemaIndexSlice = LiteralKit([
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type SchemaIndexSlice = typeof SchemaIndexSlice.Type
 
@@ -311,7 +298,6 @@ export type SchemaIndexSlice = typeof SchemaIndexSlice.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const SchemaIdiomsLookupTopic = LiteralKit([
   "string",
@@ -331,6 +317,5 @@ export const SchemaIdiomsLookupTopic = LiteralKit([
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type SchemaIdiomsLookupTopic = typeof SchemaIdiomsLookupTopic.Type
