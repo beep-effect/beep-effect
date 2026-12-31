@@ -401,6 +401,59 @@ describe("@beep/practice-service serve", () => {
       })
     )
 
+    it.effect("rolls back an interrupted lock receipt and requires a fresh hub writer before retry", () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem
+        const path = yield* Path.Path
+        const dir = yield* fs.makeTempDirectoryScoped()
+        const file = path.join(dir, "verdicts.jsonl")
+        const history = '{"itemId":"kg-answer:1","batchId":"A","verdict":"right","revision":7,"recordedAt":200}\n'
+        yield* fs.writeFileString(file, history)
+        const input = yield* snapshot(new TextEncoder().encode(history))
+        const clock = yield* Layer.build(TestClock.layer())
+        const env = ConfigProvider.fromUnknown({ ...hubEnv, PRACTICE_REVIEW_HUB_DATA_DIR: dir })
+        yield* Effect.gen(function* () {
+          yield* resumeVerdictImport({ ...input, limit: 1 })
+          const sql = yield* SqlClient.SqlClient
+          const start = Effect.fnUntraced(function* () {
+            const server = yield* Layer.build(Layer.fresh(testServer))
+            const verdictLog = yield* hubJournal(input)
+            const service = yield* serve({ ...serveOptions, wiring: { ...wiring, verdictLog } }).pipe(
+              Effect.provideService(ConfigProvider.ConfigProvider, env),
+              Effect.provide(server),
+              Effect.forkChild
+            )
+            const { rpc } = yield* Effect.provide(connectHub, server)
+            return { service, lock: rpc["tools/call"]({ name: "review_lock_batch", arguments: { batchId: "A" } }) }
+          })
+          yield* TestClock.setTime(400)
+          const first = yield* start()
+          yield* sql`CREATE TRIGGER interrupt_lock AFTER INSERT ON review_actions BEGIN SELECT RAISE(ABORT,'stop'); END`
+          yield* Effect.flatMap(first.lock, expectVerdictStoreUnavailable)
+          yield* sql`DROP TRIGGER interrupt_lock`
+          yield* Effect.flatMap(first.lock, expectVerdictStoreUnavailable)
+          yield* Fiber.interrupt(first.service)
+          const state = sql`SELECT attempts, position, (SELECT count(*) FROM review_actions) AS receipts FROM review_writer`
+          const interrupted = yield* state
+          expect(interrupted).toEqual([{ attempts: 0, position: 1, receipts: 0 }])
+          const restarted = yield* start()
+          const accepted = yield* restarted.lock
+          expect(accepted.isError).toBe(false)
+          const locked = yield* Effect.flatMap(restarted.lock, hubError)
+          expect(locked).toStrictEqual({ code: "locked", message: "Review batch A is locked." })
+          yield* Fiber.interrupt(restarted.service)
+          const recovered = yield* state
+          expect(recovered).toEqual([{ attempts: 1, position: 2, receipts: 1 }])
+          const sealed = yield* sealVerdictJournal(input)
+          expect(new TextDecoder().decode(sealed)).toBe(
+            `${history}{"itemId":"kg-answer:1","batchId":"A","verdict":"right","recordedAt":200,"revision":8,"lockedAt":400}\n`
+          )
+          const original = yield* fs.readFileString(file)
+          expect(original).toBe(history)
+        }).pipe(journal(path.join(dir, "candidate.sqlite")), Effect.scoped, Effect.provide(clock))
+      })
+    )
+
     it.effect("honors a claim across bind retry and service restart before locking the restored revision", () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem
