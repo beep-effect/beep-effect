@@ -276,6 +276,12 @@ start writable transactions with `BEGIN IMMEDIATE`. Open the file again with
 `readonly: true` to test inspection in a deferred transaction and prove the
 seal survives a new connection.
 
+### Cost controls declaration paths
+
+While checking provider exports, the cost controls manifest pointed at
+`dist/index.js` while its TypeScript root includes stack entry points and
+puts declarations under `dist/src`. Resolve the publish map against emitted
+declarations in a separate consumer before accepting an export change.
 ## Verify public paths against emitted declarations
 
 A consumer of `@beep/infra-github/Config` reported TS2307 after a successful

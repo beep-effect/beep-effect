@@ -18,7 +18,7 @@ const stored = <const N extends string, const T extends string>(namespace: N, ti
  * **Example** (Read the stored matter identifier)
  *
  * ```ts
- * import { StoredIdentity } from "./StoredIdentity.id.ts"
+ * import { StoredIdentity } from "@beep/shared-domain/identity/StoredIdentity"
  *
  * console.log(StoredIdentity.MatterId.identifier)
  * // "@beep/law-practice-domain/identity/LawPractice/LawPracticeMatterId"

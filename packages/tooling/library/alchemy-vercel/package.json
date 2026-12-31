@@ -21,15 +21,21 @@
   "sideEffects": [],
   "exports": {
     ".": "./src/index.ts",
-    "./*": "./src/*.ts",
-    "./internal/*": null,
+    "./Domain": "./src/Domain.ts",
+    "./EnvVar": "./src/EnvVar.ts",
+    "./Project": "./src/Project.ts",
+    "./Providers": "./src/Providers.ts",
+    "./index": "./src/index.ts",
     "./package.json": "./package.json"
   },
   "publishConfig": {
     "exports": {
       ".": "./dist/index.js",
-      "./*": "./dist/*.js",
-      "./internal/*": null,
+      "./Domain": "./dist/Domain.js",
+      "./EnvVar": "./dist/EnvVar.js",
+      "./Project": "./dist/Project.js",
+      "./Providers": "./dist/Providers.js",
+      "./index": "./dist/index.js",
       "./package.json": "./package.json"
     },
     "access": "public",
