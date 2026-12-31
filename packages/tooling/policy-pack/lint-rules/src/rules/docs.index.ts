@@ -21,7 +21,6 @@ export { docsRule } from "./docs.ts"
  * console.log(plugin.rules["require-jsdoc"]?.meta?.type)
  * ```
  * @category tools
- * @since 0.0.0
  */
 export default definePlugin({
   meta: { name: "beep" },

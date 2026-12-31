@@ -644,15 +644,15 @@ const ruleVisitors: Readonly<Record<Exclude<DocsRuleId, "tsdoc-syntax">, (contex
  * only when a value follows on the same line: a bare `return` before a newline
  * returns undefined. `tsdoc-syntax` is the separate parser-backed rule.
  *
+ * - `id` — Documentation rule identifier.
+ * - Result — The oxlint rule implementation.
+ *
  * **Example** (Inspect a documentation rule)
  * ```ts
  * import { docsRule } from "@beep/lint-rules/oxlint-docs"
  * console.log(docsRule("require-jsdoc").meta?.type)
  * ```
- * @param id - Documentation rule identifier.
- * @returns The oxlint rule implementation.
  * @category tools
- * @since 0.0.0
  */
 export const docsRule = (id: Exclude<DocsRuleId, "tsdoc-syntax">) =>
   defineRule({

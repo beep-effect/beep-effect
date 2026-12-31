@@ -67,7 +67,6 @@ const soleNamespaceImport = (node: ESTree.ImportDeclaration): O.Option<ESTree.Im
  * ```
  *
  * @category tools
- * @since 0.0.0
  */
 export default defineRule({
   meta: {

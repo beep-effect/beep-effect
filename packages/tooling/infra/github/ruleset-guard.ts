@@ -10,7 +10,7 @@
  * the read-only evidence an operator shows before arming. A capture the strict
  * decoder cannot read is refused in every mode.
  *
- * @internal
+ * @packageDocumentation
  * @since 0.0.0
  */
 import * as BunRuntime from "@effect/platform-bun/BunRuntime"
