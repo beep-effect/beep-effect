@@ -5,8 +5,9 @@ import { LiteralKit } from "@beep/schema/LiteralKit"
 import { LocalDateFromString } from "@beep/schema/LocalDate"
 import { StoredMailboxIdentity } from "@beep/shared-domain/identity/StoredIdentity"
 
-const opt = <Sch extends S.Top>(schema: Sch, description: string) =>
-  schema.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone), S.annotateKey({ description }))
+const optionalText = S.OptionFromOptionalKey(S.String).pipe(S.withConstructorDefault(Effect.succeedNone))
+const optionalMessageId = S.OptionFromOptionalKey(S.NonEmptyString).pipe(S.withConstructorDefault(Effect.succeedNone))
+const optionalSize = S.OptionFromOptionalKey(S.Natural).pipe(S.withConstructorDefault(Effect.succeedNone))
 
 /**
  * Reference to one attachment of a mailbox message (metadata only).
@@ -24,9 +25,9 @@ const opt = <Sch extends S.Top>(schema: Sch, description: string) =>
 export class DocketAttachmentRef extends S.Opaque<DocketAttachmentRef, { readonly brand: unique symbol }>()(
   S.Struct({
     attachmentId: S.NonEmptyString.annotateKey({ description: "Provider id of the attachment." }),
-    contentType: opt(S.String, "MIME type reported by the mailbox."),
-    name: opt(S.String, "File name reported by the mailbox."),
-    sizeBytes: opt(S.Natural, "Size in bytes reported by the mailbox.")
+    contentType: optionalText.annotateKey({ description: "MIME type reported by the mailbox." }),
+    name: optionalText.annotateKey({ description: "File name reported by the mailbox." }),
+    sizeBytes: optionalSize.annotateKey({ description: "Size in bytes reported by the mailbox." })
   }).annotate({
     description: "Metadata reference to one message attachment.",
     ...StoredMailboxIdentity.DocketAttachmentRef
@@ -98,21 +99,23 @@ export class DocketMessage extends S.Opaque<DocketMessage, { readonly brand: uni
       S.withDecodingDefaultTypeKey(Effect.succeed([]))
     ),
     bodyText: S.String.annotateKey({ description: "Plain-text body (never logged)." }),
-    conversationId: opt(S.NonEmptyString, "Provider thread id; dated entries share one identity per thread and date."),
-    internetMessageId: opt(S.NonEmptyString, "RFC 5322 message id; stable across folders."),
+    conversationId: optionalMessageId.annotateKey({
+      description: "Provider thread id; dated entries share one identity per thread and date."
+    }),
+    internetMessageId: optionalMessageId.annotateKey({ description: "RFC 5322 message id; stable across folders." }),
     messageId: S.NonEmptyString.annotateKey({ description: "Provider id of the message." }),
     receivedAt: S.NonEmptyString.annotateKey({ description: "UTC receipt timestamp in ISO-8601 form." }),
     receivedDate: LocalDateFromString.annotateKey({
       description: "Calendar day of receipt in the practice time zone."
     }),
-    sender: opt(S.String, "Sender address (never logged)."),
+    sender: optionalText.annotateKey({ description: "Sender address (never logged)." }),
     sourceFolder: DocketSourceFolder.pipe(
       S.withConstructorDefault(Effect.succeed(docketMessageSourceFolderDefault)),
       S.annotateKey({ description: "Where in the mailbox the message was found; `mailbox` unless stated." }),
       S.withDecodingDefaultTypeKey(Effect.succeed(docketMessageSourceFolderDefault))
     ),
-    subject: opt(S.String, "Subject line (never logged)."),
-    webLink: opt(S.String, "Link that opens the message in Outlook.")
+    subject: optionalText.annotateKey({ description: "Subject line (never logged)." }),
+    webLink: optionalText.annotateKey({ description: "Link that opens the message in Outlook." })
   }).annotate({
     description: "A mailbox message as the docket intake pipeline sees it.",
     ...StoredMailboxIdentity.DocketMessage
@@ -137,8 +140,10 @@ export class DocketSourceDocument extends S.Opaque<DocketSourceDocument, { reado
   S.Struct({
     bytes: S.Uint8Array.annotateKey({ description: "Document bytes (never logged)." }),
     contentType: S.String.annotateKey({ description: "MIME type of the document." }),
-    name: opt(S.String, "File name (never logged)."),
-    text: opt(S.String, "Text of the document, when the adapter can supply it (never logged).")
+    name: optionalText.annotateKey({ description: "File name (never logged)." }),
+    text: optionalText.annotateKey({
+      description: "Text of the document, when the adapter can supply it (never logged)."
+    })
   }).annotate({
     description: "A source document attached to a message.",
     ...StoredMailboxIdentity.DocketSourceDocument
