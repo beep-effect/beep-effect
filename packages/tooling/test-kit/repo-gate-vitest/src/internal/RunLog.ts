@@ -23,12 +23,7 @@ import type { VitestConsoleLog } from "./VitestShapes.ts"
 const consoleLine = (log: VitestConsoleLog): string =>
   `[${log.type}] ${Str.endsWith("\n")(log.content) ? log.content : `${log.content}\n`}`
 
-/**
- * How many characters of console lines one run's log keeps: 1 MiB of text.
- *
- * @since 0.0.0
- */
-export const MAX_CONSOLE_CHARS = 1_048_576
+const MAX_CONSOLE_CHARS = 1_048_576
 
 /**
  * The console lines of the current run, held in bounded memory.
