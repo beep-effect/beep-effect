@@ -17,11 +17,11 @@ const $I = $CliKitId.create("CliAudience")
  *
  * **Example** (Validate shared audience flags)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Validate shared audience flags"
  * import { AudienceFlagInput } from "@beep/cli-kit/CliAudience";
  * import * as S from "effect/Schema";
  *
- * console.log(S.is(AudienceFlagInput)({ audience: [], human: [], agent: [true], ci: [] })) // true
+ * S.is(AudienceFlagInput)({ audience: [], human: [], agent: [true], ci: [] }) // => true
  * ```
  *
  * @category models

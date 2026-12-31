@@ -17,7 +17,7 @@ import type { MemoryFileSystemErrnoError } from "../MemoryFileSystem.ts"
  * **Example** (Validate a missing-file errno)
  *
  * ```ts
- * import { ErrnoCode } from "@beep/test-runner/internal/errno";
+ * import { ErrnoCode } from "./errno.ts";
  * import * as S from "effect/Schema";
  *
  * console.log(S.is(ErrnoCode)("ENOENT")); // true
@@ -51,21 +51,7 @@ export const ErrnoCode = S.Literals([
  */
 export type ErrnoCode = typeof ErrnoCode.Type
 
-/**
- * Supplies the Node-compatible description for each supported errno code.
- *
- * **Example** (Look up the missing-file description)
- *
- * ```ts
- * import { errnoMessages } from "@beep/test-runner/internal/errno";
- *
- * console.log(errnoMessages.ENOENT); // no such file or directory
- * ```
- *
- * @category constants
- * @since 0.0.0
- */
-export const errnoMessages: { readonly [Code in ErrnoCode]: string } = {
+const errnoMessages: { readonly [Code in ErrnoCode]: string } = {
   EACCES: "permission denied",
   EBADF: "bad file descriptor",
   EBUSY: "resource busy or locked",
@@ -95,7 +81,7 @@ export const errnoMessages: { readonly [Code in ErrnoCode]: string } = {
  * **Example** (Classify missing and unmapped codes)
  *
  * ```ts
- * import { errnoTag } from "@beep/test-runner/internal/errno";
+ * import { errnoTag } from "./errno.ts";
  *
  * console.log(errnoTag("ENOENT")); // NotFound
  * console.log(errnoTag("EPERM")); // PermissionDenied
@@ -128,7 +114,7 @@ export const errnoTag = Match.type<string | undefined>().pipe(
  * **Example** (Choose fallback errno codes)
  *
  * ```ts
- * import { fallbackErrnoForTag } from "@beep/test-runner/internal/errno";
+ * import { fallbackErrnoForTag } from "./errno.ts";
  *
  * console.log(fallbackErrnoForTag("NotFound")); // ENOENT
  * console.log(fallbackErrnoForTag("BadResource")); // EIO
@@ -151,7 +137,7 @@ export const fallbackErrnoForTag = Match.type<string>().pipe(
  * **Example** (Construct a path-based errno cause)
  *
  * ```ts
- * import { ErrnoException } from "@beep/test-runner/internal/errno";
+ * import { ErrnoException } from "./errno.ts";
  *
  * const error = ErrnoException.from("ENOENT", "/missing");
  * console.log(error.message); // ENOENT: no such file or directory, '/missing'
@@ -179,7 +165,7 @@ export class ErrnoException extends S.TaggedError<ErrnoException, { readonly bra
    * **Example** (Inspect the ErrnoException error name)
    *
    * ```ts
-   * import { ErrnoException } from "@beep/test-runner/internal/errno";
+   * import { ErrnoException } from "./errno.ts";
    *
    * const error = ErrnoException.from("ENOENT", "/missing");
    * console.log(error.name); // Error
@@ -196,7 +182,7 @@ export class ErrnoException extends S.TaggedError<ErrnoException, { readonly bra
    * **Example** (Construct a descriptor-based errno cause)
    *
    * ```ts
-   * import { ErrnoException } from "@beep/test-runner/internal/errno";
+   * import { ErrnoException } from "./errno.ts";
    *
    * const error = ErrnoException.from("EBADF", 3);
    * console.log(error.message); // EBADF: bad file descriptor
@@ -232,7 +218,7 @@ export class ErrnoException extends S.TaggedError<ErrnoException, { readonly bra
  * **Example** (Inspect a missing-file platform failure)
  *
  * ```ts
- * import { errnoError } from "@beep/test-runner/internal/errno";
+ * import { errnoError } from "./errno.ts";
  *
  * const error = errnoError("readFile", "/missing", "ENOENT", undefined);
  * console.log(error.reason._tag); // NotFound
@@ -292,7 +278,7 @@ const nodeErrnos: Readonly<Record<ErrnoCode | "EIO", number | undefined>> = {
  * **Example** (Inspect a descriptor syscall failure)
  *
  * ```ts
- * import { NodeErrno } from "@beep/test-runner/internal/errno";
+ * import { NodeErrno } from "./errno.ts";
  *
  * const error = NodeErrno.make({
  *   message: "EBADF: bad file descriptor, read",
@@ -329,7 +315,7 @@ export class NodeErrno extends S.TaggedError<NodeErrno, { readonly brand: unique
    * **Example** (Inspect the NodeErrno error name)
    *
    * ```ts
-   * import { nodeErrno } from "@beep/test-runner/internal/errno";
+   * import { nodeErrno } from "./errno.ts";
    *
    * const error = nodeErrno("EBADF", "read", undefined);
    * console.log(error.name); // Error
@@ -354,7 +340,7 @@ export class NodeErrno extends S.TaggedError<NodeErrno, { readonly brand: unique
  * **Example** (Format a missing-file syscall error)
  *
  * ```ts
- * import { nodeErrno } from "@beep/test-runner/internal/errno";
+ * import { nodeErrno } from "./errno.ts";
  *
  * const error = nodeErrno("ENOENT", "open", "/missing");
  * console.log(error.message); // ENOENT: no such file or directory, open '/missing'

@@ -17,8 +17,9 @@ import * as HashSet from "effect/HashSet"
 import * as R from "effect/Record"
 import * as S from "effect/Schema"
 
-import { $InfraTurboCacheId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
+
+import { $InfraTurboCacheId } from "./internal/InfraTurboCacheId.ts"
 
 const $I = $InfraTurboCacheId.create("CachePolicy")
 
@@ -41,7 +42,6 @@ const distinct = (names: ReadonlyArray<string>): boolean => HashSet.size(HashSet
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const TeamSlug = S.String.check(S.isPattern(segmentPattern)).pipe(
   $I.annoteSchema("TeamSlug", { description: "A Turborepo team slug: letters, digits, `_` and `-` only." })
@@ -49,7 +49,6 @@ export const TeamSlug = S.String.check(S.isPattern(segmentPattern)).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type TeamSlug = typeof TeamSlug.Type
 
@@ -67,7 +66,6 @@ export type TeamSlug = typeof TeamSlug.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const ArtifactHash = S.String.check(S.isPattern(segmentPattern)).pipe(
   $I.annoteSchema("ArtifactHash", { description: "A Turborepo artifact hash: letters, digits, `_` and `-` only." })
@@ -75,7 +73,6 @@ export const ArtifactHash = S.String.check(S.isPattern(segmentPattern)).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type ArtifactHash = typeof ArtifactHash.Type
 
@@ -95,7 +92,6 @@ export type ArtifactHash = typeof ArtifactHash.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const PrincipalName = S.String.check(S.isPattern(/^[a-z0-9][a-z0-9-]*$/u)).pipe(
   $I.annoteSchema("PrincipalName", { description: "A token holder's name inside a team, lowercase kebab case." })
@@ -103,7 +99,6 @@ export const PrincipalName = S.String.check(S.isPattern(/^[a-z0-9][a-z0-9-]*$/u)
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type PrincipalName = typeof PrincipalName.Type
 
@@ -117,7 +112,6 @@ export type PrincipalName = typeof PrincipalName.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const Access = LiteralKit(["read", "write"]).pipe(
   $I.annoteSchema("Access", { description: "A token's access class: read restores artifacts, write also uploads." })
@@ -125,7 +119,6 @@ export const Access = LiteralKit(["read", "write"]).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type Access = typeof Access.Type
 
@@ -141,7 +134,6 @@ export type Access = typeof Access.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const ArtifactOperation = LiteralKit(["status", "events", "query", "download", "upload"]).pipe(
   $I.annoteSchema("ArtifactOperation", {
@@ -151,7 +143,6 @@ export const ArtifactOperation = LiteralKit(["status", "events", "query", "downl
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type ArtifactOperation = typeof ArtifactOperation.Type
 
@@ -172,7 +163,6 @@ export type ArtifactOperation = typeof ArtifactOperation.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class Principal extends S.Opaque<Principal, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -204,7 +194,6 @@ export class Principal extends S.Opaque<Principal, { readonly brand: unique symb
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class Team extends S.Opaque<Team, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -252,7 +241,6 @@ const tokenKeyCollisions = (teams: ReadonlyArray<Team>): true | string => {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CachePolicy extends S.Opaque<CachePolicy, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -286,7 +274,6 @@ export class CachePolicy extends S.Opaque<CachePolicy, { readonly brand: unique 
  * ```
  *
  * @category predicates
- * @since 0.0.0
  */
 export const permits: {
   (operation: ArtifactOperation): (access: Access) => boolean
@@ -298,8 +285,7 @@ export const permits: {
 )
 
 /**
- * A team principal flattened with its team slug, the unit one token is
- * generated for.
+ * List one token holder per principal in the policy, paired with its team slug.
  *
  * **Example** (List every token holder)
  *
@@ -313,11 +299,7 @@ export const permits: {
  * console.log(tokenHolders(policy).map(({ team, principal }) => `${team}/${principal.name}`)) // ["beep/ci-pr"]
  * ```
  *
- * @param policy - The policy whose token holders to list.
- * @returns One entry per principal, with its team slug.
- *
  * @category utilities
- * @since 0.0.0
  */
 export const tokenHolders = (
   policy: CachePolicy

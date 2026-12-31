@@ -20,11 +20,11 @@ const $I = $CliKitId.create("internal/declared")
  *
  * **Example** (Accept an unbounded width)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Accept an unbounded width"
  * import { AnyNumber } from "./declared.ts"
  * import * as S from "effect/Schema"
  *
- * console.log(S.is(AnyNumber)(Number.POSITIVE_INFINITY)) // true
+ * S.is(AnyNumber)(Number.POSITIVE_INFINITY) // => true
  * ```
  *
  * @category schemas
@@ -38,11 +38,11 @@ export const AnyNumber = S.declare<number>(P.isNumber).pipe(
  *
  * **Example** (Accept a path display callback)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Accept a path display callback"
  * import { DisplayPath } from "./declared.ts"
  * import * as S from "effect/Schema"
  *
- * console.log(S.is(DisplayPath)((absolute: string) => absolute)) // true
+ * S.is(DisplayPath)((absolute: string) => absolute) // => true
  * ```
  *
  * @category schemas
@@ -54,11 +54,11 @@ export const DisplayPath = S.declare<(absolute: string) => string>((value): valu
 /**
  * **Example** (Reject a record without a target function)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Reject a record without a target function"
  * import { LinksService } from "./declared.ts"
  * import * as S from "effect/Schema"
  *
- * console.log(S.is(LinksService)({ mode: "off" })) // false
+ * S.is(LinksService)({ mode: "off" }) // => false
  * ```
  *
  * @category schemas

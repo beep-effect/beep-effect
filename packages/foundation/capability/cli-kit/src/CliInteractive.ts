@@ -38,11 +38,11 @@ const $I = $CliKitId.create("CliInteractive")
  *
  * **Example** (Read the safe interactivity default)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Read the safe interactivity default"
  * import { CliInteractive } from "@beep/cli-kit/CliInteractive";
  * import * as Effect from "effect/Effect";
  *
- * console.log(Effect.runSync(CliInteractive)); // false
+ * Effect.runSync(CliInteractive) // => false
  * ```
  *
  * @category services
@@ -65,11 +65,11 @@ export class CliInteractive extends Context.Reference<boolean>($I`CliInteractive
    *
    * **Example** (Inspect the audience and terminal decision layer)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Inspect the audience and terminal decision layer"
    * import { CliInteractive } from "@beep/cli-kit/CliInteractive";
    * import * as Layer from "effect/Layer";
    *
-   * console.log(Layer.isLayer(CliInteractive.layer)); // true
+   * Layer.isLayer(CliInteractive.layer) // => true
    * ```
    *
    * @category layers
@@ -90,12 +90,12 @@ export class CliInteractive extends Context.Reference<boolean>($I`CliInteractive
    *
    * **Example** (Enable prompting within a test scope)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Enable prompting within a test scope"
    * import { CliInteractive } from "@beep/cli-kit/CliInteractive";
    * import * as Effect from "effect/Effect";
    *
    * const program = CliInteractive.pipe(Effect.provide(CliInteractive.layerTest(true)));
-   * console.log(Effect.runSync(program)); // true
+   * Effect.runSync(program) // => true
    * ```
    *
    * @category layers
@@ -115,7 +115,7 @@ export class CliInteractive extends Context.Reference<boolean>($I`CliInteractive
    *
    * **Example** (Disable prompting for one subtree)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Disable prompting for one subtree"
    * import { CliInteractive } from "@beep/cli-kit/CliInteractive";
    * import * as Effect from "effect/Effect";
    *
@@ -123,7 +123,7 @@ export class CliInteractive extends Context.Reference<boolean>($I`CliInteractive
    *   CliInteractive.unless(true),
    *   Effect.provide(CliInteractive.layerTest(true)),
    * );
-   * console.log(Effect.runSync(program)); // false
+   * Effect.runSync(program) // => false
    * ```
    *
    * @category combinators

@@ -14,11 +14,11 @@ const $I = $CliKitId.create("Glyphs")
 /**
  * **Example** (Validate a built-in glyph set)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Validate a built-in glyph set"
  * import { GlyphSet, Glyphs } from "@beep/cli-kit/Glyphs"
  * import * as S from "effect/Schema"
  *
- * console.log(S.is(GlyphSet)(Glyphs.ascii)) // true
+ * S.is(GlyphSet)(Glyphs.ascii) // => true
  * ```
  *
  * @category schemas
@@ -67,11 +67,11 @@ export class GlyphSet extends S.Opaque<GlyphSet, { readonly brand: unique symbol
 /**
  * **Example** (Refer to the plain input)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Refer to the plain input"
  * import type { GlyphSet } from "@beep/cli-kit/Glyphs"
  *
  * const accepts = (_value: GlyphSet.Encoded) => true
- * console.log(typeof accepts) // function
+ * typeof accepts // => "function"
  * ```
  *
  * @category type-level
@@ -86,11 +86,11 @@ export declare namespace GlyphSet {
 /**
  * **Example** (Validate plain options)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Validate plain options"
  * import { GlyphSelectOptions } from "@beep/cli-kit/Glyphs"
  * import * as S from "effect/Schema"
  *
- * console.log(S.is(GlyphSelectOptions)({ ascii: "auto", term: "xterm-256color" })) // true
+ * S.is(GlyphSelectOptions)({ ascii: "auto", term: "xterm-256color" }) // => true
  * ```
  *
  * @category type-level
@@ -116,12 +116,12 @@ export class GlyphSelectOptions extends S.Opaque<GlyphSelectOptions, { readonly 
 /**
  * **Example** (Refer to the plain input)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Refer to the plain input"
  * import { GlyphSelectOptions } from "@beep/cli-kit/Glyphs"
  * import * as S from "effect/Schema"
  *
  * const plain: GlyphSelectOptions.Encoded = { ascii: "auto", term: "xterm-256color" }
- * console.log(S.is(GlyphSelectOptions)(plain)) // true
+ * S.is(GlyphSelectOptions)(plain) // => true
  * ```
  *
  * @category type-level
@@ -142,10 +142,10 @@ export declare namespace GlyphSelectOptions {
  *
  * **Example** (Select the terminal fallback)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Select the terminal fallback"
  * import { Glyphs } from "@beep/cli-kit/Glyphs"
  *
- * console.log(Glyphs.select({ term: "dumb" }).kind) // ascii
+ * Glyphs.select({ term: "dumb" }).kind // => "ascii"
  * ```
  *
  * @category constants
@@ -156,10 +156,10 @@ export abstract class Glyphs {
    *
    * **Example** (Inspect the Unicode arrow)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Inspect the Unicode arrow"
    * import { Glyphs } from "@beep/cli-kit/Glyphs"
    *
-   * console.log(Glyphs.unicode.arrow) // →
+   * Glyphs.unicode.arrow // => "→"
    * ```
    *
    * @category constants
@@ -188,10 +188,10 @@ export abstract class Glyphs {
    *
    * **Example** (Force Unicode on a dumb terminal)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Force Unicode on a dumb terminal"
    * import { Glyphs } from "@beep/cli-kit/Glyphs"
    *
-   * console.log(Glyphs.select({ ascii: false, term: "dumb" }).kind) // unicode
+   * Glyphs.select({ ascii: false, term: "dumb" }).kind // => "unicode"
    * ```
    *
    * @category utilities
@@ -206,10 +206,10 @@ export abstract class Glyphs {
    *
    * **Example** (Inspect the ASCII arrow)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Inspect the ASCII arrow"
    * import { Glyphs } from "@beep/cli-kit/Glyphs"
    *
-   * console.log(Glyphs.ascii.arrow) // ->
+   * Glyphs.ascii.arrow // => "->"
    * ```
    *
    * @category constants

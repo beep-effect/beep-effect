@@ -1,18 +1,13 @@
-import * as NodeURL from "node:url"
-
 import { defineConfig, mergeConfig } from "vitest/config"
 
-import shared from "../../../../vitest.shared.ts"
+import shared, { vitestAliases } from "../../../../vitest.shared.ts"
+import tests from "./tsconfig.test.json" with { type: "json" }
 
 export default mergeConfig(
   shared,
   defineConfig({
     resolve: {
-      alias: {
-        "@beep/repo-gate-run/internal/RepoGateRunId": NodeURL.fileURLToPath(
-          new URL("./src/internal/RepoGateRunId.ts", import.meta.url)
-        )
-      }
+      alias: vitestAliases(new URL(import.meta.url))(tests.compilerOptions.paths)
     }
   })
 )

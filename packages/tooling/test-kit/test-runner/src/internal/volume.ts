@@ -2943,7 +2943,7 @@ const makeTempFileScoped = (volume: Volume) => (options?: TempFileOptions) =>
  * **Example** (Decode a case-folding policy)
  *
  * ```ts
- * import { EngineOptions } from "@beep/test-runner/internal/volume"
+ * import { EngineOptions } from "./volume.ts"
  * import * as S from "effect/Schema"
  *
  * const options = EngineOptions.make({ caseSensitive: false })
@@ -3137,7 +3137,7 @@ const makeReadyVolume: (options: EngineOptions) => Effect.Effect<Volume> = Effec
  *
  * ```ts
  * import * as Effect from "effect/Effect"
- * import { make } from "@beep/test-runner/internal/volume"
+ * import { make } from "./volume.ts"
  *
  * const fileSystem = Effect.runSync(make)
  * Effect.runSync(fileSystem.writeFileString("/note.txt", "memory"))
@@ -3175,7 +3175,7 @@ const SnapshotEntryType = S.Literals(["File", "Directory", "SymbolicLink"]).pipe
  * **Example** (Decode a directory entry)
  *
  * ```ts
- * import { VolumeEntrySnapshot } from "@beep/test-runner/internal/volume"
+ * import { VolumeEntrySnapshot } from "./volume.ts"
  * import * as S from "effect/Schema"
  *
  * const entry = S.decodeUnknownSync(VolumeEntrySnapshot)({
@@ -3292,7 +3292,7 @@ const declareFunction = <F>() => S.declare((u: unknown): u is F => P.isFunction(
  *
  * ```ts
  * import * as Effect from "effect/Effect"
- * import { EngineOptions, makeInspectableWith } from "@beep/test-runner/internal/volume"
+ * import { EngineOptions, makeInspectableWith } from "./volume.ts"
  *
  * const engine = Effect.runSync(makeInspectableWith(EngineOptions.make({ caseSensitive: true })))
  * Effect.runSync(engine.fileSystem.writeFileString("/a.txt", "a"))
@@ -3361,7 +3361,7 @@ export class InspectableFileSystem extends S.Opaque<InspectableFileSystem, { rea
  *
  * ```ts
  * import * as Effect from "effect/Effect"
- * import { EngineOptions, makeInspectableWith } from "@beep/test-runner/internal/volume"
+ * import { EngineOptions, makeInspectableWith } from "./volume.ts"
  *
  * const engine = Effect.runSync(makeInspectableWith(EngineOptions.make({ caseSensitive: false })))
  * Effect.runSync(engine.fileSystem.writeFileString("/Note.txt", "hello"))
@@ -3401,7 +3401,7 @@ export const makeInspectableWith = (options: EngineOptions): Effect.Effect<Inspe
  * ```ts
  * import * as Effect from "effect/Effect"
  * import * as FileSystem from "effect/FileSystem"
- * import { layer } from "@beep/test-runner/internal/volume"
+ * import { layer } from "./volume.ts"
  *
  * const program = Effect.gen(function* () {
  *   const fileSystem = yield* FileSystem.FileSystem

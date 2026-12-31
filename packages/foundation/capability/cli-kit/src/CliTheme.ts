@@ -74,10 +74,10 @@ export type CliThemeShape = (typeof CliTheme)["Service"]
  *
  * **Example** (Inspect the schema)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Inspect the schema"
  * import { StreamTheme } from "@beep/cli-kit/CliTheme"
  *
- * console.log(typeof StreamTheme.make) // function
+ * typeof StreamTheme.make // => "function"
  * ```
  *
  * @category type-level
@@ -113,11 +113,11 @@ export class StreamTheme extends S.Opaque<StreamTheme, { readonly brand: unique 
 /**
  * **Example** (Refer to the plain input)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Refer to the plain input"
  * import type { StreamTheme } from "@beep/cli-kit/CliTheme"
  *
  * const accepts = (_value: StreamTheme.Encoded) => true
- * console.log(typeof accepts) // function
+ * typeof accepts // => "function"
  * ```
  *
  * @category type-level
@@ -132,11 +132,11 @@ export declare namespace StreamTheme {
 /**
  * **Example** (Choose ASCII glyphs)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Choose ASCII glyphs"
  * import { CliThemeOptions } from "@beep/cli-kit/CliTheme";
  * import * as S from "effect/Schema";
  *
- * console.log(S.is(CliThemeOptions)({ glyphs: "ascii" })) // true
+ * S.is(CliThemeOptions)({ glyphs: "ascii" }) // => true
  * ```
  *
  * @category type-level
@@ -159,12 +159,12 @@ export class CliThemeOptions extends S.Opaque<CliThemeOptions, { readonly brand:
 /**
  * **Example** (Refer to the plain input)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Refer to the plain input"
  * import { CliThemeOptions } from "@beep/cli-kit/CliTheme"
  * import * as S from "effect/Schema"
  *
  * const plain: CliThemeOptions.Encoded = { glyphs: "ascii" }
- * console.log(S.is(CliThemeOptions)(plain)) // true
+ * S.is(CliThemeOptions)(plain) // => true
  * ```
  *
  * @category type-level
@@ -179,11 +179,11 @@ export declare namespace CliThemeOptions {
 /**
  * **Example** (Fix test colour support)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Fix test colour support"
  * import { CliThemeTestOptions } from "@beep/cli-kit/CliTheme";
  * import * as S from "effect/Schema";
  *
- * console.log(S.is(CliThemeTestOptions)({ color: "none", stderrColor: "none" })) // true
+ * S.is(CliThemeTestOptions)({ color: "none", stderrColor: "none" }) // => true
  * ```
  *
  * @category type-level
@@ -212,12 +212,12 @@ export class CliThemeTestOptions extends S.Opaque<CliThemeTestOptions, { readonl
 /**
  * **Example** (Refer to the plain input)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Refer to the plain input"
  * import { CliThemeTestOptions } from "@beep/cli-kit/CliTheme"
  * import * as S from "effect/Schema"
  *
  * const plain: CliThemeTestOptions.Encoded = { color: "basic" }
- * console.log(S.is(CliThemeTestOptions)(plain)) // true
+ * S.is(CliThemeTestOptions)(plain) // => true
  * ```
  *
  * @category type-level
@@ -234,13 +234,13 @@ export declare namespace CliThemeTestOptions {
  *
  * **Example** (Build a colourless ASCII stream)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Build a colourless ASCII stream"
  * import { streamThemeAt } from "@/CliTheme";
  * import { Glyphs } from "@beep/cli-kit/Glyphs";
  * import { Token } from "@beep/cli-kit/Token";
  *
  * const theme = streamThemeAt(Token.resolve, Glyphs.ascii, "none");
- * console.log(theme.paint("success", "Done")) // Done
+ * theme.paint("success", "Done") // => "Done"
  * ```
  *
  * @category constructors
@@ -325,7 +325,7 @@ const ASCII_PROMPT_GLYPHS = {
  *
  * **Example** (Paint with a provided fixed theme)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Paint with a provided fixed theme"
  * import { CliTheme } from "@beep/cli-kit/CliTheme";
  * import * as Effect from "effect/Effect";
  *
@@ -333,7 +333,7 @@ const ASCII_PROMPT_GLYPHS = {
  *   const theme = yield* CliTheme;
  *   return theme.paint("accent", "Ready");
  * });
- * console.log(Effect.runSync(Effect.provide(program, CliTheme.layerTest()))) // Ready
+ * Effect.runSync(Effect.provide(program, CliTheme.layerTest())) // => "Ready"
  * ```
  *
  * @category services
@@ -393,12 +393,12 @@ export class CliTheme extends Context.Service<
    *
    * **Example** (Construct a terminal-dependent theme layer)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Construct a terminal-dependent theme layer"
    * import { CliTheme } from "@beep/cli-kit/CliTheme";
    * import * as Layer from "effect/Layer";
    *
    * const themeLayer = CliTheme.layer({ glyphs: "ascii" });
-   * console.log(Layer.isLayer(themeLayer)) // true
+   * Layer.isLayer(themeLayer) // => true
    * ```
    *
    * @category layers
@@ -443,7 +443,7 @@ export class CliTheme extends Context.Service<
    *
    * **Example** (Construct a line for the current audience)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Construct a line for the current audience"
    * import { CliTheme } from "@beep/cli-kit/CliTheme";
    * import { Status } from "@beep/cli-kit/Status";
    * import { Fmt } from "@beep/cli-kit/Fmt";
@@ -455,7 +455,7 @@ export class CliTheme extends Context.Service<
    *   const theme = CliTheme.forAudience((yield* CliTheme).forStream("stdout"), (yield* Audience).kind);
    *   return theme.status(Status.core, "success", Fmt.sanitize(name));
    * });
-   * console.log(Effect.isEffect(line)) // true
+   * Effect.isEffect(line) // => true
    * ```
    *
    * @category formatting
@@ -472,7 +472,7 @@ export class CliTheme extends Context.Service<
    *
    * **Example** (Keep stderr colour independent from stdout)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Keep stderr colour independent from stdout"
    * import { CliTheme } from "@beep/cli-kit/CliTheme";
    * import * as Effect from "effect/Effect";
    *
@@ -481,7 +481,7 @@ export class CliTheme extends Context.Service<
    *   return theme.forStream("stderr").color;
    * });
    * const themeLayer = CliTheme.layerTest({ color: "none", stderrColor: "basic" });
-   * console.log(Effect.runSync(Effect.provide(program, themeLayer))) // basic
+   * Effect.runSync(Effect.provide(program, themeLayer)) // => "basic"
    * ```
    *
    * @category layers
@@ -507,12 +507,12 @@ export class CliTheme extends Context.Service<
    *
    * **Example** (Provide prompt styling from a fixed theme)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Provide prompt styling from a fixed theme"
    * import { CliTheme } from "@beep/cli-kit/CliTheme";
    * import * as Layer from "effect/Layer";
    *
    * const promptLayer = Layer.provide(CliTheme.promptTheme, CliTheme.layerTest({ glyphs: "ascii" }));
-   * console.log(Layer.isLayer(promptLayer)) // true
+   * Layer.isLayer(promptLayer) // => true
    * ```
    *
    * @category layers

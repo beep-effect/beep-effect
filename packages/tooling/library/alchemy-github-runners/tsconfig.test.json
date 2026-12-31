@@ -4,6 +4,21 @@
   "include": ["src", "test"],
   "compilerOptions": {
     "composite": false,
+    "paths": {
+      "@beep/alchemy-github-runners/internal/AlchemyGithubRunnersId": ["./src/internal/AlchemyGithubRunnersId.ts"],
+      "@beep/alchemy-github-runners/internal/lambda/Runtime": ["./src/internal/lambda/Runtime.ts"],
+      "@beep/alchemy-github-runners/internal/lambda/job-retry": ["./src/internal/lambda/job-retry.ts"],
+      "@beep/alchemy-github-runners/internal/lambda/runner-binaries-syncer": [
+        "./src/internal/lambda/runner-binaries-syncer.ts"
+      ],
+      "@beep/alchemy-github-runners/internal/lambda/scale-down": ["./src/internal/lambda/scale-down.ts"],
+      "@beep/alchemy-github-runners/internal/lambda/scale-up": ["./src/internal/lambda/scale-up.ts"],
+      "@beep/alchemy-github-runners/internal/lambda/ssm-housekeeper": ["./src/internal/lambda/ssm-housekeeper.ts"],
+      "@beep/alchemy-github-runners/internal/lambda/termination-watcher": [
+        "./src/internal/lambda/termination-watcher.ts"
+      ],
+      "@beep/alchemy-github-runners/internal/lambda/webhook": ["./src/internal/lambda/webhook.ts"]
+    },
     "declaration": false,
     "declarationMap": false,
     "incremental": false,

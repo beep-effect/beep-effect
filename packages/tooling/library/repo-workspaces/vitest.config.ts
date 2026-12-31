@@ -1,8 +1,7 @@
-import * as NodeURL from "node:url"
-
 import { defineConfig, mergeConfig } from "vitest/config"
 
-import shared from "../../../../vitest.shared.ts"
+import shared, { vitestAliases } from "../../../../vitest.shared.ts"
+import tests from "./tsconfig.test.json" with { type: "json" }
 
 // decision: sequential-isolated-test-files
 const sequentialIsolatedTestFiles = {
@@ -16,9 +15,7 @@ export default mergeConfig(
   shared,
   defineConfig({
     resolve: {
-      alias: {
-        "@beep/repo-workspaces/internal": NodeURL.fileURLToPath(new URL("./src/internal", import.meta.url))
-      }
+      alias: vitestAliases(new URL(import.meta.url))(tests.compilerOptions.paths)
     },
     test: sequentialIsolatedTestFiles
   })
