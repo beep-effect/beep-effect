@@ -15,7 +15,7 @@ import * as Reactivity from "effect/reactivity/Reactivity"
 import * as SqlClient from "effect/sql/SqlClient"
 import * as TestClock from "effect/testing/TestClock"
 
-import { Judgment, LockBatch, RecordVerdict, ReviewMemory } from "@beep/review-domain"
+import { BatchLocked, Judgment, LockBatch, RecordVerdict, ReviewMemory } from "@beep/review-domain"
 import {
   openVerdictWriter,
   readSealedVerdictExport,
@@ -195,6 +195,32 @@ journal("SQLite journal integrity", (it) => {
 journal("SQLite writer recovery", (it) => {
   const lock = LockBatch.make({ batchId: "A", lockedAt: 400 })
   const empty = LockBatch.make({ batchId: "C", lockedAt: 500 })
+  it.effect("rolls back a mismatched event and verifies the original event on retries", () =>
+    Effect.gen(function* () {
+      const { resume, open, sql } = yield* setup()
+      yield* resume(3)
+      const writer = yield* open
+      const judgment = Judgment.make({ batchId: "A", itemId: "x", verdict: "right", recordedAt: 200, note: O.none() })
+      const expected = BatchLocked.make({ judgment, revision: 8, lockedAt: 400 })
+      const stale = BatchLocked.make({ judgment, revision: 9, lockedAt: 400 })
+      const mismatch = yield* Effect.flip(writer.send("close", lock, stale))
+      expect(mismatch).toMatchObject({ reason: "EventMismatch" })
+      const head = yield* sql`SELECT attempts,position FROM review_writer`
+      expect(head).toEqual([{ attempts: 0, position: 3 }])
+      const closed = yield* Effect.flip(writer.send("close", lock, expected))
+      expect(closed).toMatchObject({ reason: "Fenced" })
+      const recovered = yield* open
+      const saved = yield* recovered.send("close", lock, expected)
+      expect(saved).toMatchObject({ _tag: "Accepted", event: expected })
+      const retry = yield* Effect.flip(recovered.send("close", lock, stale))
+      expect(retry).toMatchObject({ reason: "EventMismatch" })
+      const reopened = yield* open
+      const original = yield* reopened.send("close", lock, expected)
+      expect(original).toEqual(saved)
+      const final = yield* sql`SELECT attempts,position FROM review_writer`
+      expect(final).toEqual([{ attempts: 1, position: 4 }])
+    })
+  )
   it.effect("replays accepted and rejected attempts and fences the previous writer", () =>
     Effect.gen(function* () {
       const { resume, open, sql } = yield* setup()
