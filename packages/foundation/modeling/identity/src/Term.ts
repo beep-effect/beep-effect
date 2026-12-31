@@ -37,7 +37,7 @@ import * as Str from "effect/String"
 
 import { IRI } from "./Iri.ts"
 import { SafePnPrefix, isSafeLocal } from "./PnLocal.ts"
-import { $IdentityId } from "./packages.ts"
+import { $IdentityId } from "./internal/IdentityId.ts"
 
 const $I = $IdentityId.create("Term")
 

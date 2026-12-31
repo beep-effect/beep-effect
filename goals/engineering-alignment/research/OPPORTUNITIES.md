@@ -369,6 +369,20 @@ the four summary percentages with the committed ledger before opening a
 migration PR. Exercising grayscale hex conversion and both public call forms
 of `ColorLevel.fromEnv` brought those metrics above their floors.
 
+### Missing and escaped registry inputs
+
+Two new command fixtures failed. The literal prefilter missed an escaped
+package name and the source reader reported success when a file disappeared.
+Parse sources that contain escapes and propagate directory and file errors.
+Keep escaped names in a separate file so plain imports cannot mask the gap.
+
+### Wrapped registry imports
+
+The registry fixture missed three literal loads when parentheses or erased
+assertions separated a literal from its call. Test both the callee and the
+specifier with wrappers, alongside a literal type and a second argument
+that must remain unreported.
+
 ## Checking identity placement in slice layers
 
 The domain naming rule rejected `LawPracticeDomainId.ts`, while
