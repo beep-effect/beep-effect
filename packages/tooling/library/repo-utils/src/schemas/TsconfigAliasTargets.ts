@@ -123,30 +123,29 @@ const isReadonlyUnknownRecord = (value: unknown): value is Readonly<Record<strin
 
 const isSubpathExportKey = (key: string): boolean => key === "." || Str.startsWith("./")(key)
 
-const firstRelativeDotPath = (value: unknown): O.Option<string> => {
-  if (isRelativeDotPath(value)) {
+const resolveExportCandidate = (value: unknown): O.Option<string | null> => {
+  if (value === null || isRelativeDotPath(value)) {
     return O.some(value)
   }
 
   if (A.isArray(value)) {
-    return pipe(value, A.map(firstRelativeDotPath), O.firstSomeOf)
+    return O.some(pipe(value, A.map(firstRelativeDotPath), O.firstSomeOf, O.getOrNull))
   }
 
   if (isReadonlyUnknownRecord(value)) {
-    const prioritizedCandidate = pipe(
-      EXPORT_CONDITION_PRIORITY,
-      A.map((key) => pipe(value, R.get(key), O.flatMap(firstRelativeDotPath))),
-      O.firstSomeOf
-    )
-
+    const keys = A.dedupe([...EXPORT_CONDITION_PRIORITY, ...R.keys(value)])
     return pipe(
-      prioritizedCandidate,
-      O.orElse(() => pipe(value, R.values, A.map(firstRelativeDotPath), O.firstSomeOf))
+      keys,
+      A.map((key) => pipe(value, R.get(key), O.flatMap(resolveExportCandidate))),
+      O.firstSomeOf
     )
   }
 
   return O.none()
 }
+
+const firstRelativeDotPath = (value: unknown): O.Option<string> =>
+  O.flatMap(resolveExportCandidate(value), O.fromNullishOr)
 
 /**
  * Resolve the canonical root export target from a package `exports` field.
@@ -155,6 +154,8 @@ const firstRelativeDotPath = (value: unknown): O.Option<string> => {
  *
  * Conditional export objects are searched in repo-preferred order:
  * `types`, `import`, `default`, `require`, `node`, `bun`, then `browser`.
+ * An explicit null stops condition selection. Fallback arrays can still
+ * select a later path after a denied alternative.
  * If an export map only contains subpaths and no `"."` key, this returns
  * `Option.none`.
  *
