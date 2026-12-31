@@ -1,0 +1,59 @@
+import { describe, expect } from "@effect/vitest"
+import * as Console from "effect/Console"
+import * as Effect from "effect/Effect"
+import * as Exit from "effect/Exit"
+import * as Command from "effect/cli/Command"
+import * as TestConsole from "effect/testing/TestConsole"
+
+import { lawsCommand } from "@beep/repo-cli/test/Laws"
+import { it } from "@beep/test-runner"
+
+import { NodeTestLayer, gitFixture, temporaryWorkingDirectory, writeProjectFile } from "./support/CommandTest.ts"
+
+const run = Command.runWith(lawsCommand, { version: "0.0.0" })
+const check = run(["conflict-markers", "--check"])
+const block = "<<<<<<< HEAD\r\nours\r\n||||||| base\r\n=======\r\ntheirs\r\n>>>>>>> main"
+const example = `Title\n=======\n  ~~~~diff\n~~~\n\`\`\`\n${block}\n  ~~~~~  \n`
+
+it.layer(NodeTestLayer, { timeout: "60 seconds" })((it) => {
+  describe("tracked conflict markers", { concurrent: false }, () => {
+    it.effect(
+      "allows headings and quoted markers in Markdown and MDX",
+      Effect.fnUntraced(function* () {
+        const root = yield* temporaryWorkingDirectory
+        yield* writeProjectFile("guide.md", example)
+        yield* writeProjectFile("guide.mdx", `\`\`\`diff\n${block}\n\`\`\``)
+        yield* gitFixture(root)
+        yield* check
+      })
+    )
+    it.effect(
+      "reports each tracked marker with its line and fails only in check mode",
+      Effect.fnUntraced(
+        function* () {
+          const root = yield* temporaryWorkingDirectory
+          yield* writeProjectFile("guide.md", `${example + block}\nTitle\n=======\n`)
+          yield* writeProjectFile("source.ts", "/**\n=======\n>>>>>>> main\n*/")
+          yield* gitFixture(root)
+          yield* writeProjectFile("untracked.txt", block)
+          yield* run(["conflict-markers"])
+          const lines = yield* TestConsole.logLines
+          expect(lines).toContain("[conflict-markers] findings=6")
+          for (const location of [
+            "guide.md:13",
+            "guide.md:15",
+            "guide.md:16",
+            "guide.md:18",
+            "source.ts:2",
+            "source.ts:3"
+          ]) {
+            expect(lines).toContain(`${location}: resolve the merge conflict and remove its markers`)
+          }
+          const exit = yield* Effect.exit(check)
+          expect(Exit.isFailure(exit)).toBe(true)
+        },
+        Effect.provideServiceEffect(Console.Console, TestConsole.make)
+      )
+    )
+  })
+})

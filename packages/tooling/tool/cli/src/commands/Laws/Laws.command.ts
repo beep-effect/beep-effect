@@ -8,6 +8,8 @@
 import * as A from "effect/Array"
 import * as Console from "effect/Console"
 import * as Effect from "effect/Effect"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
 import * as Command from "effect/cli/Command"
 import * as Flag from "effect/cli/Flag"
 
@@ -15,8 +17,10 @@ import { failWithReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError"
 import { printCommandJson } from "@beep/repo-cli-kit/cli/Json"
 import { printLines } from "@beep/repo-cli-kit/cli/Printer"
 
+import { ConflictMarkersExecutionError } from "./Laws.errors.ts"
 import { PrivateHomePathsOptions } from "./PrivateHomePaths.model.ts"
 import { formatPrivateHomePathFinding, runPrivateHomePaths } from "./PrivateHomePaths.ts"
+import { messageGitErrorAdapter, scanTrackedTextFiles } from "./internal/TrackedTextFiles.ts"
 
 const lawCheckFlags = (checkDescription: string) => ({
   check: Flag.Boolean("check").pipe(Flag.withDefault(false), Flag.withDescription(checkDescription)),
@@ -45,6 +49,64 @@ const reportLawSummary = Effect.fn("reportLawSummary")(function* (options: {
   yield* Console.log(`[${options.prefix}] findings=${options.findings.length}`)
   yield* Effect.forEach(options.findings, (line) => Console.log(line), { concurrency: 1, discard: true })
 })
+
+const marker = /^(?:<{7} |[|]{7} |={7}$|>{7} )/mu
+const fenceLine = /^ {0,3}(`{3,}|~{3,})(.*)$/u
+const MarkerFinding = S.Struct({ file: S.String, line: S.Int })
+const scanMarkers = (file: string, content: string): ReadonlyArray<typeof MarkerFinding.Type> => {
+  if (!marker.test(content)) return []
+  const markdown = /\.mdx?$/iu.test(file)
+  const findings: Array<typeof MarkerFinding.Type> = []
+  let fence = ""
+  let open = false
+  let line = 0
+  for (const text of Str.split(/\r?\n/u)(content)) {
+    line += 1
+    if (markdown) {
+      const [, delimiter = "", info = ""] = fenceLine.exec(text) ?? []
+      if (fence !== "") {
+        if (Str.startsWith(fence)(delimiter) && Str.trim(info) === "") fence = ""
+        continue
+      }
+      if (delimiter !== "" && !(Str.startsWith("`")(delimiter) && Str.includes("`")(info))) {
+        fence = delimiter
+        continue
+      }
+      if (text === "=======" && !open) continue
+    }
+    if (!marker.test(text)) continue
+    if (Str.startsWith("<")(text)) open = true
+    if (Str.startsWith(">")(text)) open = false
+    findings.push(MarkerFinding.make({ file, line }))
+  }
+  return findings
+}
+
+const lawsConflictMarkersCommand = Command.make(
+  "conflict-markers",
+  lawCheckFlags("Fail on unresolved merge markers in tracked text outside Markdown code fences"),
+  Effect.fn(function* ({ check, json }) {
+    const result = yield* scanTrackedTextFiles({
+      cwd: process.cwd(),
+      gitErrors: messageGitErrorAdapter(ConflictMarkersExecutionError.new),
+      mapError: ConflictMarkersExecutionError.mapError,
+      scan: scanMarkers
+    })
+    const strictFailure = check && A.length(result.findings) > 0
+    yield* reportLawSummary({
+      prefix: "conflict-markers",
+      check,
+      json,
+      summary: { ...result, strictFailure },
+      counters: [["scanned_files", result.scannedFiles]],
+      findings: A.map(
+        result.findings,
+        ({ file, line }) => `${file}:${line}: resolve the merge conflict and remove its markers`
+      )
+    })
+    if (strictFailure) return yield* failWithReportedExit("conflict-markers: check failed.")
+  })
+).pipe(Command.withDescription("Locate unresolved merge markers in tracked text"))
 
 const lawsPrivateHomePathsCommand = Command.make(
   "private-home-paths",
@@ -93,8 +155,12 @@ const lawsPrivateHomePathsCommand = Command.make(
  * @category utilities
  */
 export const lawsCommand = Command.make("laws", {}, () =>
-  printLines(["Effect governance commands:", "- bun run beep laws private-home-paths --check"])
+  printLines([
+    "Effect governance commands:",
+    "- bun run beep laws conflict-markers --check",
+    "- bun run beep laws private-home-paths --check"
+  ])
 ).pipe(
   Command.withDescription("Effect governance validation and migration commands"),
-  Command.withSubcommands([lawsPrivateHomePathsCommand])
+  Command.withSubcommands([lawsConflictMarkersCommand, lawsPrivateHomePathsCommand])
 ) as Command.Command<"laws", {}, {}, never, never>
