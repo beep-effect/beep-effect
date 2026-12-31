@@ -65,6 +65,10 @@ const onDemandStrategies: ReadonlyArray<AllocationStrategy> = ["lowest-price", "
  * The allocation strategy `CreateFleet` accepts for a capacity type; an
  * incompatible choice falls back to `lowest-price`.
  *
+ * - `strategy` — The configured strategy.
+ * - `capacityType` — The capacity type being launched.
+ * - Result — A strategy valid for that capacity type.
+ *
  * **Example** (Spot strategy reused for on-demand failover)
  *
  * ```ts
@@ -73,11 +77,7 @@ const onDemandStrategies: ReadonlyArray<AllocationStrategy> = ["lowest-price", "
  * console.log(sanitizeAllocationStrategy("capacity-optimized", "on-demand")) // "lowest-price"
  * ```
  *
- * @param strategy - The configured strategy.
- * @param capacityType - The capacity type being launched.
- * @returns A strategy valid for that capacity type.
  * @category use-cases
- * @since 0.0.0
  */
 export const sanitizeAllocationStrategy: {
   (capacityType: CapacityType): (strategy: AllocationStrategy) => AllocationStrategy
@@ -98,7 +98,6 @@ export const sanitizeAllocationStrategy: {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class FleetLaunchInput extends S.Opaque<FleetLaunchInput, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -121,6 +120,9 @@ export class FleetLaunchInput extends S.Opaque<FleetLaunchInput, { readonly bran
  * application marker, the pool environment, the registration scope, and the
  * token path and name prefix the runner's user data reads.
  *
+ * - `input` — Pool config, owner, runner count, capacity type and optional AMI override.
+ * - Result — An instant, tagged request for `count` instances across every type and subnet.
+ *
  * **Example** (One Spot runner)
  *
  * ```ts
@@ -129,10 +131,7 @@ export class FleetLaunchInput extends S.Opaque<FleetLaunchInput, { readonly bran
  * console.log(typeof fleetLaunchRequest)
  * ```
  *
- * @param input - Pool config, owner, runner count, capacity type and optional AMI override.
- * @returns An instant, tagged request for `count` instances across every type and subnet.
  * @category use-cases
- * @since 0.0.0
  */
 export const fleetLaunchRequest = (input: FleetLaunchInput): FleetLaunchRequest => {
   const { config } = input
@@ -188,7 +187,6 @@ export const fleetLaunchRequest = (input: FleetLaunchInput): FleetLaunchRequest 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class LaunchOutcome extends S.Opaque<LaunchOutcome, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -215,6 +213,9 @@ const failedLaunch = (count: number, retryable: boolean): LaunchOutcome =>
  * build queue as batch item failures and are never also published to the
  * job-retry queue.
  *
+ * - `input` — Pool config, owner, count, capacity type and AMI override.
+ * - Result — Launched instance ids and the retryable and non-retryable shortfall.
+ *
  * **Example** (Wire the launcher)
  *
  * ```ts
@@ -223,10 +224,7 @@ const failedLaunch = (count: number, retryable: boolean): LaunchOutcome =>
  * console.log(typeof launchRunners)
  * ```
  *
- * @param input - Pool config, owner, count, capacity type and AMI override.
- * @returns Launched instance ids and the retryable and non-retryable shortfall.
  * @category use-cases
- * @since 0.0.0
  */
 export const launchRunners: (input: FleetLaunchInput) => Effect.Effect<LaunchOutcome, never, Ec2Fleet> = Effect.fn(
   "ScaleUp.launchRunners"
@@ -300,7 +298,6 @@ const resolveRunnerGroupId = Effect.fn("ScaleUp.resolveRunnerGroupId")(function*
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const ConfigureOperation = LiteralKit([
   "resolveRunnerGroup",
@@ -317,7 +314,6 @@ export const ConfigureOperation = LiteralKit([
  * Runtime type for {@link ConfigureOperation}.
  *
  * @category type-level
- * @since 0.0.0
  */
 export type ConfigureOperation = typeof ConfigureOperation.Type
 
@@ -340,7 +336,6 @@ export type ConfigureOperation = typeof ConfigureOperation.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const FailureClass = LiteralKit(["deterministic", "transient"]).pipe(
   $I.annoteSchema("FailureClass", { description: "Whether sending a failed request again can succeed." })
@@ -350,7 +345,6 @@ export const FailureClass = LiteralKit(["deterministic", "transient"]).pipe(
  * Runtime type for {@link FailureClass}.
  *
  * @category type-level
- * @since 0.0.0
  */
 export type FailureClass = typeof FailureClass.Type
 
@@ -384,6 +378,9 @@ const statusClass = (status: number): O.Option<FailureClass> =>
  * delete that registration. What is left is an offline JIT registration on
  * GitHub, not a running machine.
  *
+ * - `operation` — The step that failed.
+ * - Result — A classifier of that step's typed error: `deterministic` or `transient`.
+ *
  * **Example** (An SSM value over the tier limit)
  *
  * ```ts
@@ -397,10 +394,7 @@ const statusClass = (status: number): O.Option<FailureClass> =>
  * console.log(classifyFailure("putToken")(error)) // "deterministic"
  * ```
  *
- * @param operation - The step that failed.
- * @returns A classifier of that step's typed error: `deterministic` or `transient`.
  * @category use-cases
- * @since 0.0.0
  */
 export const classifyFailure =
   (operation: ConfigureOperation) =>
@@ -466,7 +460,6 @@ const classifyGitHub = (error: GitHubApiError): FailureClass =>
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ConfigureFailure extends S.Opaque<ConfigureFailure, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -574,6 +567,9 @@ const failEvery = (
  * behind; removing them and terminating the instance is
  * {@link cleanUpFailedRunner}'s job.
  *
+ * - `input` — Pool config, installation token, owner and launched instance ids.
+ * - Result — One classified failure per instance that could not be configured.
+ *
  * **Example** (Wire the configurer)
  *
  * ```ts
@@ -582,10 +578,7 @@ const failEvery = (
  * console.log(typeof configureRunners)
  * ```
  *
- * @param input - Pool config, installation token, owner and launched instance ids.
- * @returns One classified failure per instance that could not be configured.
  * @category use-cases
- * @since 0.0.0
  */
 export const configureRunners = Effect.fn("ScaleUp.configureRunners")(function* (input: {
   readonly config: PoolRuntimeConfig
@@ -683,6 +676,9 @@ export const configureRunners = Effect.fn("ScaleUp.configureRunners")(function* 
  * behind is an offline registration. Each step that fails is logged as a
  * warning naming the step, and the next step still runs.
  *
+ * - `input` — Installation token, owner and the configure failure.
+ * - Result — Nothing; every failed step is logged.
+ *
  * **Example** (Wire the cleanup)
  *
  * ```ts
@@ -691,10 +687,7 @@ export const configureRunners = Effect.fn("ScaleUp.configureRunners")(function* 
  * console.log(typeof cleanUpFailedRunner)
  * ```
  *
- * @param input - Installation token, owner and the configure failure.
- * @returns Nothing; every failed step is logged.
  * @category use-cases
- * @since 0.0.0
  */
 export const cleanUpFailedRunner = Effect.fn("ScaleUp.cleanUpFailedRunner")(function* (input: {
   readonly token: InstallationToken
@@ -737,7 +730,6 @@ export const cleanUpFailedRunner = Effect.fn("ScaleUp.cleanUpFailedRunner")(func
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const JobRetryOutcome = LiteralKit(["published", "no-retry-policy", "retries-exhausted"]).pipe(
   $I.annoteSchema("JobRetryOutcome", { description: "What one job-retry publish did." })
@@ -747,7 +739,6 @@ export const JobRetryOutcome = LiteralKit(["published", "no-retry-policy", "retr
  * Runtime type for {@link JobRetryOutcome}.
  *
  * @category type-level
- * @since 0.0.0
  */
 export type JobRetryOutcome = typeof JobRetryOutcome.Type
 
@@ -762,6 +753,9 @@ export type JobRetryOutcome = typeof JobRetryOutcome.Type
  * `delaySeconds * delayBackoff ^ counter`, capped at SQS's 900 seconds. The
  * live policy (120 s, backoff 2) waits 120 s, then 240 s.
  *
+ * - `input` — Pool config and the message to re-check later.
+ * - Result — `published`, or why nothing was: no retry policy or queue, or the attempts are used up.
+ *
  * **Example** (Wire the publisher)
  *
  * ```ts
@@ -770,10 +764,7 @@ export type JobRetryOutcome = typeof JobRetryOutcome.Type
  * console.log(typeof publishJobRetry)
  * ```
  *
- * @param input - Pool config and the message to re-check later.
- * @returns `published`, or why nothing was: no retry policy or queue, or the attempts are used up.
  * @category use-cases
- * @since 0.0.0
  */
 export const publishJobRetry = Effect.fn("ScaleUp.publishJobRetry")(function* (input: {
   readonly config: PoolRuntimeConfig
@@ -821,7 +812,6 @@ export const publishJobRetry = Effect.fn("ScaleUp.publishJobRetry")(function* (i
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const DeadLetterOutcome = LiteralKit(["sent", "no-dlq", "send-failed"]).pipe(
   $I.annoteSchema("DeadLetterOutcome", {
@@ -833,7 +823,6 @@ export const DeadLetterOutcome = LiteralKit(["sent", "no-dlq", "send-failed"]).p
  * Runtime type for {@link DeadLetterOutcome}.
  *
  * @category type-level
- * @since 0.0.0
  */
 export type DeadLetterOutcome = typeof DeadLetterOutcome.Type
 
@@ -857,7 +846,6 @@ export type DeadLetterOutcome = typeof DeadLetterOutcome.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const DeadLetterReason = LiteralKit([
   "deterministic",
@@ -870,7 +858,6 @@ export const DeadLetterReason = LiteralKit([
  * Runtime type for {@link DeadLetterReason}.
  *
  * @category type-level
- * @since 0.0.0
  */
 export type DeadLetterReason = typeof DeadLetterReason.Type
 
@@ -1129,6 +1116,9 @@ const countRunners = Effect.fnUntraced(function* (config: PoolRuntimeConfig, fil
  * registers org runners is dropped. A group whose GitHub auth fails returns
  * all its messages.
  *
+ * - `input` — Pool runtime config and the decoded batch.
+ * - Result — Message ids to retry.
+ *
  * **Example** (Wire the program)
  *
  * ```ts
@@ -1137,10 +1127,7 @@ const countRunners = Effect.fnUntraced(function* (config: PoolRuntimeConfig, fil
  * console.log(typeof handleScaleUp)
  * ```
  *
- * @param input - Pool runtime config and the decoded batch.
- * @returns Message ids to retry.
  * @category use-cases
- * @since 0.0.0
  */
 export const handleScaleUp = Effect.fn("ScaleUp.handle")(function* (input: {
   readonly config: PoolRuntimeConfig

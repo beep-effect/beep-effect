@@ -35,7 +35,6 @@ const $I = $AlchemyGithubRunnersId.create("RunnerRuntime.models")
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const runtimeConfigEnvName = "BEEP_RUNNER_CONFIG"
 
@@ -53,7 +52,6 @@ export const runtimeConfigEnvName = "BEEP_RUNNER_CONFIG"
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const defaultScaleErrors: ReadonlyArray<string> = [
   "UnfulfillableCapacity",
@@ -80,7 +78,6 @@ export const defaultScaleErrors: ReadonlyArray<string> = [
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class LaunchTemplateRef extends S.Opaque<LaunchTemplateRef, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -111,7 +108,6 @@ export class LaunchTemplateRef extends S.Opaque<LaunchTemplateRef, { readonly br
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PoolMatcher extends S.Opaque<PoolMatcher, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -148,7 +144,6 @@ export class PoolMatcher extends S.Opaque<PoolMatcher, { readonly brand: unique 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class WebhookRuntimeConfig extends S.Opaque<WebhookRuntimeConfig, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -194,7 +189,6 @@ export class WebhookRuntimeConfig extends S.Opaque<WebhookRuntimeConfig, { reado
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PoolRuntimeConfig extends S.Opaque<PoolRuntimeConfig, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -237,7 +231,6 @@ export class PoolRuntimeConfig extends S.Opaque<PoolRuntimeConfig, { readonly br
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class HousekeeperRuntimeConfig extends S.Opaque<HousekeeperRuntimeConfig, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -279,7 +272,6 @@ export class HousekeeperRuntimeConfig extends S.Opaque<HousekeeperRuntimeConfig,
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class TerminationWatcherRuntimeConfig extends S.Opaque<
   TerminationWatcherRuntimeConfig,
@@ -317,7 +309,6 @@ export class TerminationWatcherRuntimeConfig extends S.Opaque<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const RunnerOs = LiteralKit(["linux"]).pipe(
   $I.annoteSchema("RunnerOs", { description: "Runner OS; the fleet runs Linux runners only." })
@@ -327,7 +318,6 @@ export const RunnerOs = LiteralKit(["linux"]).pipe(
  * Runtime type for {@link RunnerOs}.
  *
  * @category type-level
- * @since 0.0.0
  */
 export type RunnerOs = typeof RunnerOs.Type
 
@@ -349,7 +339,6 @@ export type RunnerOs = typeof RunnerOs.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class SyncerRuntimeConfig extends S.Opaque<SyncerRuntimeConfig, { readonly brand: unique symbol }>()(
   S.Struct({

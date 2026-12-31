@@ -28,6 +28,9 @@ import { liveFleetOverlaps, stageSlug } from "./Names.ts"
  * its concurrency group; the S3 state lease is the second guard. Every other
  * stage passes.
  *
+ * - `stage` — The Alchemy stage being planned or deployed.
+ * - Result — An effect that fails with a `ConfigError` when `prod` runs outside CI.
+ *
  * **Example** (A personal stage passes)
  *
  * ```ts
@@ -37,10 +40,7 @@ import { liveFleetOverlaps, stageSlug } from "./Names.ts"
  * Effect.runSync(requireCiForProduction("dev-alice"))
  * ```
  *
- * @param stage - The Alchemy stage being planned or deployed.
- * @returns An effect that fails with a `ConfigError` when `prod` runs outside CI.
  * @category guards
- * @since 0.0.0
  */
 export const requireCiForProduction = Effect.fn("CiRunners.requireCiForProduction")(function* (stage: string) {
   if (stage === productionStage) {
@@ -51,6 +51,9 @@ export const requireCiForProduction = Effect.fn("CiRunners.requireCiForProductio
 /**
  * Fail unless the deploying identity is in the configured account and
  * region (the shared `requireDeployTarget` of `@beep/alchemy-aws-extras`).
+ *
+ * - `config` — The stage configuration naming the account and region.
+ * - Result — The verified account id, or a `ConfigError`.
  *
  * **Example** (Guard a stage)
  *
@@ -63,10 +66,7 @@ export const requireCiForProduction = Effect.fn("CiRunners.requireCiForProductio
  * console.log(typeof guard) // "object"
  * ```
  *
- * @param config - The stage configuration naming the account and region.
- * @returns The verified account id, or a `ConfigError`.
  * @category guards
- * @since 0.0.0
  */
 export const requireConfiguredTarget = (config: CiRunnersConfig) =>
   requireDeployTarget(
@@ -76,6 +76,9 @@ export const requireConfiguredTarget = (config: CiRunnersConfig) =>
 /**
  * Fail when any pinned name of the stage overlaps a live Pulumi fleet name,
  * so no stage can address, filter on or adopt a live object.
+ *
+ * - `names` — The stage's physical names.
+ * - Result — An effect that fails with a `ConfigError` naming the overlaps.
  *
  * **Example** (Production is fenced)
  *
@@ -87,10 +90,7 @@ export const requireConfiguredTarget = (config: CiRunnersConfig) =>
  * Effect.runSync(requireFencedNames(physicalNames("prod")))
  * ```
  *
- * @param names - The stage's physical names.
- * @returns An effect that fails with a `ConfigError` naming the overlaps.
  * @category guards
- * @since 0.0.0
  */
 export const requireFencedNames = Effect.fn("CiRunners.requireFencedNames")(function* (names: PhysicalNames) {
   const overlaps = liveFleetOverlaps(names)
@@ -127,7 +127,6 @@ export const requireFencedNames = Effect.fn("CiRunners.requireFencedNames")(func
  * ```
  *
  * @category guards
- * @since 0.0.0
  */
 export const maxStageSlugLength = 16
 
@@ -183,6 +182,9 @@ const stageRefusal = (stage: string, slug: string): ReadonlyArray<string> =>
  * is refused too: the prod boundary's `CiRunners-*-prod-*` patterns would
  * match the names Alchemy generates for it.
  *
+ * - `stage` — The Alchemy stage being planned or deployed.
+ * - Result — An effect that fails with a `ConfigError` naming each reason.
+ *
  * **Example** (A personal stage passes)
  *
  * ```ts
@@ -192,10 +194,7 @@ const stageRefusal = (stage: string, slug: string): ReadonlyArray<string> =>
  * Effect.runSync(requireDistinctStage("dev-alice"))
  * ```
  *
- * @param stage - The Alchemy stage being planned or deployed.
- * @returns An effect that fails with a `ConfigError` naming each reason.
  * @category guards
- * @since 0.0.0
  */
 export const requireDistinctStage = Effect.fn("CiRunners.requireDistinctStage")(function* (stage: string) {
   const reasons = stageRefusal(stage, stageSlug(stage))

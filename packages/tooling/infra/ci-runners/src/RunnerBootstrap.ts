@@ -454,7 +454,6 @@ BEEP_RUNNER_SHIM
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const runnerPostInstall: string =
   runnerToolbeltPostInstall + imdsJobHookPostInstall + imdsWorkloadBoundaryPostInstall
@@ -473,7 +472,6 @@ export const runnerPostInstall: string =
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const imdsDisablePolicyDocument: IAM.PolicyDocument = {
   Version: "2012-10-17",
@@ -503,7 +501,6 @@ export const imdsDisablePolicyDocument: IAM.PolicyDocument = {
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const userDataLimitBytes = 16_384
 
@@ -531,6 +528,9 @@ const gzip = (text: string) =>
  * itself. Each loader command stands alone under the user data's `bash -e`,
  * so a corrupt payload stops the boot before the runner starts.
  *
+ * - `script` — The post-install to pack.
+ * - Result — The loader that unpacks and sources it.
+ *
  * **Example** (Pack a script)
  *
  * ```ts
@@ -541,10 +541,7 @@ const gzip = (text: string) =>
  * console.log(loader.includes("gunzip")) // true
  * ```
  *
- * @param script - The post-install to pack.
- * @returns The loader that unpacks and sources it.
  * @category constructors
- * @since 0.0.0
  */
 export const packPostInstall = Effect.fn("CiRunners.packPostInstall")(function* (script: string) {
   const packed = yield* gzip(script)

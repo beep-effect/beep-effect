@@ -32,7 +32,6 @@ const $I = $AlchemyGithubRunnersId.create("MessageQueue.service")
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export class MessageQueue extends Context.Service<
   MessageQueue,

@@ -50,7 +50,6 @@ const byWorkspacePathLengthDescending: Order.Order<readonly [string, string]> = 
  * ```
  *
  * @category factories
- * @since 0.0.0
  */
 export const createWorkspaceOwnerResolver = Effect.fn("TSMorph.createWorkspaceOwnerResolver")(function* (
   input: WorkspaceOwnerResolverInput

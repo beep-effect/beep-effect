@@ -35,7 +35,6 @@ const $I = $InfraCiRunnersId.create("Config")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const FleetRegion = LiteralKit(["us-east-1"]).pipe(
   $I.annoteSchema("FleetRegion", { description: "The region the runner fleet runs in." })
@@ -43,7 +42,6 @@ export const FleetRegion = LiteralKit(["us-east-1"]).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type FleetRegion = typeof FleetRegion.Type
 
@@ -67,7 +65,6 @@ export type FleetRegion = typeof FleetRegion.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const RunnerInstanceType = LiteralKit([
   "r7i.2xlarge",
@@ -79,12 +76,14 @@ export const RunnerInstanceType = LiteralKit([
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type RunnerInstanceType = typeof RunnerInstanceType.Type
 
 /**
  * vCPUs of one instance of a type, as the Spot vCPU quota counts them.
+ *
+ * - `type` — One of the five 64 GiB x86_64 types.
+ * - Result — Its vCPU count.
  *
  * **Example** (Count an overflow runner)
  *
@@ -94,10 +93,7 @@ export type RunnerInstanceType = typeof RunnerInstanceType.Type
  * console.log(instanceVcpus("r7i.2xlarge")) // 8
  * ```
  *
- * @param type - One of the five 64 GiB x86_64 types.
- * @returns Its vCPU count.
  * @category models
- * @since 0.0.0
  */
 export const instanceVcpus = (type: RunnerInstanceType): number =>
   RunnerInstanceType.match(type, {
@@ -129,7 +125,6 @@ export const instanceVcpus = (type: RunnerInstanceType): number =>
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const FleetPhase = LiteralKit(["overlap", "primary"]).pipe(
   $I.annoteSchema("FleetPhase", { description: "Whether the fleet runs beside the live fleet or replaces it." })
@@ -137,7 +132,6 @@ export const FleetPhase = LiteralKit(["overlap", "primary"]).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type FleetPhase = typeof FleetPhase.Type
 
@@ -151,7 +145,6 @@ export type FleetPhase = typeof FleetPhase.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const PoolName = LiteralKit(["heavy", "overflow"]).pipe(
   $I.annoteSchema("PoolName", { description: "A pool of the runner fleet." })
@@ -159,7 +152,6 @@ export const PoolName = LiteralKit(["heavy", "overflow"]).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type PoolName = typeof PoolName.Type
 
@@ -235,7 +227,6 @@ const NonNegativeInt = S.Int.check(S.isGreaterThanOrEqualTo(0)).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class SubnetSlot extends S.Opaque<SubnetSlot, { readonly brand: unique symbol }>()(
   S.Struct({ availabilityZone: AvailabilityZone, cidrBlock: Ipv4Cidr }).pipe(
@@ -270,7 +261,6 @@ export class SubnetSlot extends S.Opaque<SubnetSlot, { readonly brand: unique sy
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class NetworkSettings extends S.Opaque<NetworkSettings, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -324,7 +314,6 @@ export class NetworkSettings extends S.Opaque<NetworkSettings, { readonly brand:
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ImageSettings extends S.Opaque<ImageSettings, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -370,7 +359,6 @@ export class ImageSettings extends S.Opaque<ImageSettings, { readonly brand: uni
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PoolSettings extends S.Opaque<PoolSettings, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -389,6 +377,10 @@ export class PoolSettings extends S.Opaque<PoolSettings, { readonly brand: uniqu
 /**
  * The cap a pool runs at in a phase.
  *
+ * - `pool` — Settings carrying both the live and the overlap cap.
+ * - `phase` — `overlap` beside the live fleet, `primary` after the move.
+ * - Result — Its VM cap in that phase.
+ *
  * **Example** (Overlap cap)
  *
  * ```ts
@@ -398,11 +390,7 @@ export class PoolSettings extends S.Opaque<PoolSettings, { readonly brand: uniqu
  * console.log(effectiveCap(PoolSettings.make(productionConfig.overflow), "overlap")) // 2
  * ```
  *
- * @param pool - Settings carrying both the live and the overlap cap.
- * @param phase - `overlap` beside the live fleet, `primary` after the move.
- * @returns Its VM cap in that phase.
  * @category configuration
- * @since 0.0.0
  */
 export const effectiveCap: {
   (phase: FleetPhase): (pool: PoolSettings) => number
@@ -414,6 +402,10 @@ export const effectiveCap: {
 /**
  * The most vCPU a pool can hold in a phase: every VM of its largest type.
  *
+ * - `pool` — Settings whose largest instance type sets the per-VM vCPU.
+ * - `phase` — `overlap` beside the live fleet, `primary` after the move.
+ * - Result — Its worst-case vCPU.
+ *
  * **Example** (Worst case of the live overflow cap)
  *
  * ```ts
@@ -422,11 +414,7 @@ export const effectiveCap: {
  * console.log(poolWorstCaseVcpu(PoolSettings.make(productionConfig.overflow), "primary")) // 384
  * ```
  *
- * @param pool - Settings whose largest instance type sets the per-VM vCPU.
- * @param phase - `overlap` beside the live fleet, `primary` after the move.
- * @returns Its worst-case vCPU.
  * @category configuration
- * @since 0.0.0
  */
 export const poolWorstCaseVcpu: {
   (phase: FleetPhase): (pool: PoolSettings) => number
@@ -458,6 +446,9 @@ const ownerCount = (runnerType: RunnerType, allowList: ReadonlyArray<string>): n
  * owner the allow list admits, plus, in the `overlap` phase, the live
  * fleet's reserve.
  *
+ * - `config` — The stage's phase, quota, reserve, pools and allow list.
+ * - Result — The committed vCPU.
+ *
  * **Example** (Production overlap budget)
  *
  * ```ts
@@ -468,10 +459,7 @@ const ownerCount = (runnerType: RunnerType, allowList: ReadonlyArray<string>): n
  * console.log(spotVcpuCommitted(config)) // 512
  * ```
  *
- * @param config - The stage's phase, quota, reserve, pools and allow list.
- * @returns The committed vCPU.
  * @category configuration
- * @since 0.0.0
  */
 export const spotVcpuCommitted = (config: typeof SpotBudgetFields.Type): number =>
   (poolWorstCaseVcpu(config.heavy, config.phase) + poolWorstCaseVcpu(config.overflow, config.phase)) *
@@ -498,7 +486,6 @@ export const spotVcpuCommitted = (config: typeof SpotBudgetFields.Type): number 
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export class CiRunnersConfig extends S.Opaque<CiRunnersConfig, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -532,14 +519,12 @@ export class CiRunnersConfig extends S.Opaque<CiRunnersConfig, { readonly brand:
 
 /**
  * @category configuration
- * @since 0.0.0
  */
 export declare namespace CiRunnersConfig {
   /**
    * The plain shape a stage configuration is written in.
    *
    * @category configuration
-   * @since 0.0.0
    */
   export type Encoded = typeof CiRunnersConfig.Encoded
 }
@@ -556,7 +541,6 @@ export declare namespace CiRunnersConfig {
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const productionStage = "prod"
 
@@ -572,7 +556,6 @@ export const productionStage = "prod"
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const productionRepository = "beep-effect/beep-effect"
 
@@ -602,7 +585,6 @@ export const productionRepository = "beep-effect/beep-effect"
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const productionConfig: CiRunnersConfig.Encoded = {
   expectedAccountId: "832907639880",
@@ -668,7 +650,6 @@ export const productionConfig: CiRunnersConfig.Encoded = {
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const RehearsalRepository = S.String.check(
   S.isPattern(/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/u),
@@ -689,7 +670,6 @@ export const RehearsalRepository = S.String.check(
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const rehearsalRepositoryVariable = "CI_RUNNERS_REHEARSAL_REPOSITORY"
 
@@ -707,6 +687,9 @@ export const rehearsalRepositoryVariable = "CI_RUNNERS_REHEARSAL_REPOSITORY"
  * while the overlap lasts; a launching rehearsal needs `primary` or a
  * drained live fleet.
  *
+ * - `rehearsal` — The rehearsal repository, if any.
+ * - Result — The stage's configuration input.
+ *
  * **Example** (A personal stage launches nothing by default)
  *
  * ```ts
@@ -716,10 +699,7 @@ export const rehearsalRepositoryVariable = "CI_RUNNERS_REHEARSAL_REPOSITORY"
  * console.log(personalConfig(O.none()).heavy.overlapMaximumCount) // 0
  * ```
  *
- * @param rehearsal - The rehearsal repository, if any.
- * @returns The stage's configuration input.
  * @category configuration
- * @since 0.0.0
  */
 export const personalConfig = (rehearsal: O.Option<string>): CiRunnersConfig.Encoded => {
   const cap = O.isSome(rehearsal) ? 1 : 0
@@ -738,6 +718,9 @@ export const personalConfig = (rehearsal: O.Option<string>): CiRunnersConfig.Enc
  * Decode a stage configuration from unknown input, failing with a
  * `SchemaError`.
  *
+ * - `input` — Untrusted stage configuration.
+ * - Result — The decoded configuration, or a `SchemaError`.
+ *
  * **Example** (Reject a cap past the Spot quota)
  *
  * ```ts
@@ -748,10 +731,7 @@ export const personalConfig = (rehearsal: O.Option<string>): CiRunnersConfig.Enc
  * console.log(Effect.runSyncExit(decodeCiRunnersConfig(tooBig))._tag) // "Failure"
  * ```
  *
- * @param input - Untrusted stage configuration.
- * @returns The decoded configuration, or a `SchemaError`.
  * @category configuration
- * @since 0.0.0
  */
 export const decodeCiRunnersConfig = (input: unknown): Effect.Effect<CiRunnersConfig, S.SchemaError> =>
   S.decodeUnknownEffect(CiRunnersConfig)(input)
@@ -769,7 +749,6 @@ export const decodeCiRunnersConfig = (input: unknown): Effect.Effect<CiRunnersCo
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const rehearsalRepository = Config.schema(RehearsalRepository, rehearsalRepositoryVariable).pipe(Config.option)
 
@@ -779,6 +758,9 @@ export const rehearsalRepository = Config.schema(RehearsalRepository, rehearsalR
  * untrusted input. Both a bad rehearsal repository and a configuration that
  * fails its schema (a rehearsal during the overlap exceeds the Spot budget)
  * fail with a `ConfigError` before any resource is read.
+ *
+ * - `stage` — The Alchemy stage being planned or deployed.
+ * - Result — The stage's validated configuration, or a `ConfigError` for a bad rehearsal repository or a budget past the Spot quota.
  *
  * **Example** (Resolve a personal stage)
  *
@@ -790,10 +772,7 @@ export const rehearsalRepository = Config.schema(RehearsalRepository, rehearsalR
  * console.log(config.runnerType) // "Repo"
  * ```
  *
- * @param stage - The Alchemy stage being planned or deployed.
- * @returns The stage's validated configuration, or a `ConfigError` for a bad rehearsal repository or a budget past the Spot quota.
  * @category configuration
- * @since 0.0.0
  */
 export const resolveStageConfig = Effect.fn("CiRunners.resolveStageConfig")(function* (stage: string) {
   const input = stage === productionStage ? productionConfig : yield* Config.map(rehearsalRepository, personalConfig)

@@ -32,7 +32,6 @@ const $I = $AlchemyGithubRunnersId.create("SsmParameters.models")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const SsmParameterName = S.String.check(S.isPattern(/^\/[A-Za-z0-9_./-]+$/u)).pipe(
   $I.annoteSchema("SsmParameterName", { description: "An absolute SSM parameter name or path." })
@@ -56,7 +55,6 @@ export const SsmParameterName = S.String.check(S.isPattern(/^\/[A-Za-z0-9_./-]+$
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class AppParameterNames extends S.Opaque<AppParameterNames, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -73,6 +71,9 @@ export class AppParameterNames extends S.Opaque<AppParameterNames, { readonly br
 /**
  * The App parameter names under a fleet's SSM root.
  *
+ * - `root` — The fleet's SSM root, without a trailing slash.
+ * - Result — The App id, key and webhook-secret parameter names.
+ *
  * **Example** (The key parameter)
  *
  * ```ts
@@ -81,10 +82,7 @@ export class AppParameterNames extends S.Opaque<AppParameterNames, { readonly br
  * console.log(appParameterNames("/beep-ci").keyBase64)
  * ```
  *
- * @param root - The fleet's SSM root, without a trailing slash.
- * @returns The App id, key and webhook-secret parameter names.
  * @category constructors
- * @since 0.0.0
  */
 export const appParameterNames = (root: string): AppParameterNames =>
   AppParameterNames.make({
@@ -96,6 +94,10 @@ export const appParameterNames = (root: string): AppParameterNames =>
 /**
  * Where a pool's one-use runner tokens live.
  *
+ * - `root` — The fleet's SSM root.
+ * - `pool` — The pool name.
+ * - Result — The token path; each token is `<path>/<instance-id>`.
+ *
  * **Example** (The heavy pool's token path)
  *
  * ```ts
@@ -104,11 +106,7 @@ export const appParameterNames = (root: string): AppParameterNames =>
  * console.log(poolTokenPath("/beep-ci", "heavy")) // "/beep-ci/heavy/tokens"
  * ```
  *
- * @param root - The fleet's SSM root.
- * @param pool - The pool name.
- * @returns The token path; each token is `<path>/<instance-id>`.
  * @category constructors
- * @since 0.0.0
  */
 export const poolTokenPath: {
   (pool: string): (root: string) => string
@@ -118,6 +116,10 @@ export const poolTokenPath: {
 /**
  * Where a pool caches configuration it resolves at runtime (the runner-group id).
  *
+ * - `root` — The fleet's SSM root.
+ * - `pool` — The pool name.
+ * - Result — `<root>/<pool>/config`.
+ *
  * **Example** (The heavy pool's config path)
  *
  * ```ts
@@ -126,11 +128,7 @@ export const poolTokenPath: {
  * console.log(poolConfigPath("/beep-ci", "heavy")) // "/beep-ci/heavy/config"
  * ```
  *
- * @param root - The fleet's SSM root.
- * @param pool - The pool name.
- * @returns `<root>/<pool>/config`.
  * @category constructors
- * @since 0.0.0
  */
 export const poolConfigPath: {
   (pool: string): (root: string) => string
@@ -140,6 +138,10 @@ export const poolConfigPath: {
 /**
  * The cached runner-group id parameter for a group name.
  *
+ * - `configPath` — Where the pool caches runtime-resolved settings.
+ * - `group` — The org runner group whose numeric id is cached.
+ * - Result — `<configPath>/runner-group/<group>`.
+ *
  * **Example** (Cache key)
  *
  * ```ts
@@ -148,11 +150,7 @@ export const poolConfigPath: {
  * console.log(runnerGroupCacheName("/beep-ci/heavy/config", "beep-ec2-heavy"))
  * ```
  *
- * @param configPath - Where the pool caches runtime-resolved settings.
- * @param group - The org runner group whose numeric id is cached.
- * @returns `<configPath>/runner-group/<group>`.
  * @category constructors
- * @since 0.0.0
  */
 export const runnerGroupCacheName: {
   (group: string): (configPath: string) => string

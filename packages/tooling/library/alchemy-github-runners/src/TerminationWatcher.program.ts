@@ -51,7 +51,6 @@ const isRunnerType = S.is(RunnerType)
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const DeregisterOutcome = LiteralKit(["deregistered", "not-found", "retry-queued", "ignored"]).pipe(
   $I.annoteSchema("DeregisterOutcome", { description: "Outcome of one deregistration attempt." })
@@ -61,13 +60,15 @@ export const DeregisterOutcome = LiteralKit(["deregistered", "not-found", "retry
  * Runtime type for {@link DeregisterOutcome}.
  *
  * @category type-level
- * @since 0.0.0
  */
 export type DeregisterOutcome = typeof DeregisterOutcome.Type
 
 /**
  * Whether an instance belongs to this watcher: its `ghr:environment` tag
  * equals one of the fleet's pool environments.
+ *
+ * - `input` — The instance and the fleet's pool environments.
+ * - Result — Whether the watcher should act on it.
  *
  * **Example** (A heavy-pool instance)
  *
@@ -80,10 +81,7 @@ export type DeregisterOutcome = typeof DeregisterOutcome.Type
  * console.log(matchesEnvironment({ instance, environments: ["beep-ci"] })) // false
  * ```
  *
- * @param input - The instance and the fleet's pool environments.
- * @returns Whether the watcher should act on it.
  * @category use-cases
- * @since 0.0.0
  */
 export const matchesEnvironment = (input: {
   readonly instance: TaggedInstance
@@ -102,6 +100,9 @@ export const matchesEnvironment = (input: {
  * 422 while the runner runs a job; that outcome is reported as `busy` so the
  * caller can schedule a retry. Any other failure propagates.
  *
+ * - `input` — The instance id and the runner's owner.
+ * - Result — `deregistered`, `not-found` or `busy`.
+ *
  * **Example** (Wire the deregistration)
  *
  * ```ts
@@ -110,10 +111,7 @@ export const matchesEnvironment = (input: {
  * console.log(typeof deregisterRunner)
  * ```
  *
- * @param input - The instance id and the runner's owner.
- * @returns `deregistered`, `not-found` or `busy`.
  * @category use-cases
- * @since 0.0.0
  */
 export const deregisterRunner = Effect.fn("TerminationWatcher.deregisterRunner")(function* (input: {
   readonly instanceId: string
@@ -156,6 +154,9 @@ const queueRetry = Effect.fn("TerminationWatcher.queueRetry")(function* (
  * Instances outside the watcher's environment prefix, or without a
  * `ghr:Owner` tag, are ignored. A busy runner is queued for a delayed retry.
  *
+ * - `input` — Watcher config and the event.
+ * - Result — The outcome per described instance.
+ *
  * **Example** (Wire the program)
  *
  * ```ts
@@ -164,10 +165,7 @@ const queueRetry = Effect.fn("TerminationWatcher.queueRetry")(function* (
  * console.log(typeof handleTerminationEvent)
  * ```
  *
- * @param input - Watcher config and the event.
- * @returns The outcome per described instance.
  * @category use-cases
- * @since 0.0.0
  */
 export const handleTerminationEvent = Effect.fn("TerminationWatcher.handleEvent")(function* (input: {
   readonly config: TerminationWatcherRuntimeConfig
@@ -222,6 +220,9 @@ export const handleTerminationEvent = Effect.fn("TerminationWatcher.handleEvent"
  * failure, SQS redelivers it up to the queue's `maxReceiveCount` and the DLQ
  * takes it.
  *
+ * - `input` — Watcher config and the retry message.
+ * - Result — The outcome.
+ *
  * **Example** (Wire the program)
  *
  * ```ts
@@ -230,10 +231,7 @@ export const handleTerminationEvent = Effect.fn("TerminationWatcher.handleEvent"
  * console.log(typeof handleDeregisterRetry)
  * ```
  *
- * @param input - Watcher config and the retry message.
- * @returns The outcome.
  * @category use-cases
- * @since 0.0.0
  */
 export const handleDeregisterRetry = Effect.fn("TerminationWatcher.handleRetry")(function* (input: {
   readonly config: TerminationWatcherRuntimeConfig

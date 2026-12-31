@@ -65,7 +65,6 @@ const causeMessage = (cause: unknown): string => {
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const commandErrorFields = {
   message: S.String,
@@ -92,7 +91,6 @@ export const commandErrorFields = {
  * ```
  *
  * @category formatting
- * @since 0.0.0
  */
 export const messageWithCause: {
   (cause: unknown): (message: string) => string
@@ -101,6 +99,9 @@ export const messageWithCause: {
 
 /**
  * Resolve the process exit code for a command error, defaulting to `1`.
+ *
+ * - `exitCode` — The error's optional `exitCode` field.
+ * - Result — The provided exit code, or `1` when absent.
  *
  * **Example** (Resolve provided and missing codes)
  *
@@ -111,10 +112,7 @@ export const messageWithCause: {
  * console.log(resolveCommandExitCode(undefined))
  * ```
  *
- * @param exitCode - The error's optional `exitCode` field.
- * @returns The provided exit code, or `1` when absent.
  * @category error-handling
- * @since 0.0.0
  */
 export const resolveCommandExitCode = (exitCode: number | undefined): number => exitCode ?? 1
 
@@ -128,6 +126,9 @@ export const resolveCommandExitCode = (exitCode: number | undefined): number => 
  * {@link failWithReportedExit} pattern each command runs per tag inside
  * `Effect.catchTags`.
  *
+ * - `prefix` — The command label prepended to the error message.
+ * - Result — A handler consuming an error with a `message` field.
+ *
  * **Example** (Build prefixed catch handler)
  *
  * ```ts
@@ -138,10 +139,7 @@ export const resolveCommandExitCode = (exitCode: number | undefined): number => 
  * console.log(Effect.isEffect(handler({ message: "drift detected" })))
  * ```
  *
- * @param prefix - The command label prepended to the error message.
- * @returns A handler consuming an error with a `message` field.
  * @category error-handling
- * @since 0.0.0
  */
 export const reportCommandError = (prefix: string) =>
   Effect.fnUntraced(function* (error: { readonly message: string }) {

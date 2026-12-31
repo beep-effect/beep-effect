@@ -2,7 +2,8 @@
  * Termination watcher Lambda entry: EventBridge events, plus SQS batches from
  * the deregister-retry queue.
  *
- * @internal
+ * @packageDocumentation
+ * @since 0.0.0
  */
 
 import * as Effect from "effect/Effect"
@@ -32,7 +33,7 @@ const decodeRetry = S.decodeEffect(S.fromJsonString(DeregisterRetryMessage))
  * failure, so SQS redelivers it and the retry queue's DLQ takes it after
  * `maxReceiveCount`; if the whole invocation fails, every record is reported.
  *
- * @internal
+ * @category configuration
  */
 export const definition = defineLambda({
   config: TerminationWatcherRuntimeConfig,
@@ -55,6 +56,6 @@ export const definition = defineLambda({
 /**
  * The Lambda entry point.
  *
- * @internal
+ * @category use-cases
  */
 export const handler = lambdaHandler(definition)

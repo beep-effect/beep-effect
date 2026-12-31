@@ -3151,6 +3151,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
         "lint:policy:medium",
         "lint:jsdoc",
         "lint:deprecated-apis",
+        "lint:schema-topology",
         "quality:test-tsgo"
       ]
       const labelsOf = (steps: ReadonlyArray<QualityTaskStep>) => A.map(steps, (step) => step.label)
@@ -3188,6 +3189,12 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
       expect(labelsOf(A.filter(changed, (step) => A.contains(step.args, "--affected")))).toEqual([
         "lint:deprecated-apis"
       ])
+      for (const steps of [full, changed]) {
+        expect(labelled(steps, "lint:schema-topology")).toMatchObject({
+          args: repoCliEntryArgs("lint", "schema-topology"),
+          cwd: "/repo"
+        })
+      }
       expect(labelled(changed, "quality:test-tsgo")).toMatchObject({ args: repoCliEntryArgs("quality", "test-tsgo") })
       const localFull = rootLintPolicyStepsForTesting("/repo", undefined, undefined, false)
       expect(A.map(localFull, (step) => step.label)).toEqual(A.map(full, (step) => step.label))
@@ -3266,6 +3273,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
           "lint:no-tracked-python",
           "lint:decisions",
           "lint:holds",
+          "lint:schema-topology",
           "quality:test-tsgo",
           "docs:links"
         ]

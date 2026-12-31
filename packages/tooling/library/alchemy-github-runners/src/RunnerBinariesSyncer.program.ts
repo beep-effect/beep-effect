@@ -23,6 +23,9 @@ import type { SyncerRuntimeConfig } from "./RunnerRuntime.models.ts"
  * Mirrors the latest release asset when the cached object is missing or
  * tagged with a different asset name; returns whether it uploaded.
  *
+ * - `config` — Bucket, key, OS and architecture.
+ * - Result — `true` when a new asset was uploaded.
+ *
  * **Example** (Wire the program)
  *
  * ```ts
@@ -31,10 +34,7 @@ import type { SyncerRuntimeConfig } from "./RunnerRuntime.models.ts"
  * console.log(typeof handleRunnerBinariesSync)
  * ```
  *
- * @param config - Bucket, key, OS and architecture.
- * @returns `true` when a new asset was uploaded.
  * @category use-cases
- * @since 0.0.0
  */
 export const handleRunnerBinariesSync = Effect.fn("RunnerBinariesSyncer.handle")(function* (
   config: SyncerRuntimeConfig

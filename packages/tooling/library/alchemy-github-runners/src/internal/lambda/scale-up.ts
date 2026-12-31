@@ -1,7 +1,8 @@
 /**
  * Scale-up Lambda entry (SQS build queue, partial batch responses).
  *
- * @internal
+ * @packageDocumentation
+ * @since 0.0.0
  */
 
 import * as A from "effect/Array"
@@ -35,7 +36,7 @@ const decodeRecord = (record: SqsEvent["Records"][number]) =>
  * Lambda handler: launch runners for a build-queue batch; messages that must
  * come back are reported as batch item failures.
  *
- * @internal
+ * @category configuration
  */
 export const definition = defineLambda({
   config: PoolRuntimeConfig,
@@ -65,6 +66,6 @@ export const definition = defineLambda({
 /**
  * The Lambda entry point.
  *
- * @internal
+ * @category use-cases
  */
 export const handler = lambdaHandler(definition)

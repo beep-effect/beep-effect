@@ -24,7 +24,6 @@ const $I = $AlchemyAwsExtrasId.create("EnrollmentStatus")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const EnrollmentStatus = LiteralKit(["Active", "Inactive"]).pipe(
   $I.annoteSchema("EnrollmentStatus", {
@@ -34,6 +33,5 @@ export const EnrollmentStatus = LiteralKit(["Active", "Inactive"]).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type EnrollmentStatus = typeof EnrollmentStatus.Type

@@ -35,7 +35,6 @@ const $I = $AlchemyGithubRunnersId.create("Ec2Fleet.models")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class FleetOverride extends S.Opaque<FleetOverride, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -77,7 +76,6 @@ export class FleetOverride extends S.Opaque<FleetOverride, { readonly brand: uni
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class FleetLaunchRequest extends S.Opaque<FleetLaunchRequest, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -107,7 +105,6 @@ export class FleetLaunchRequest extends S.Opaque<FleetLaunchRequest, { readonly 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class FleetLaunchResult extends S.Opaque<FleetLaunchResult, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -133,7 +130,6 @@ export class FleetLaunchResult extends S.Opaque<FleetLaunchResult, { readonly br
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class TaggedInstance extends S.Opaque<TaggedInstance, { readonly brand: unique symbol }>()(
   S.Struct({

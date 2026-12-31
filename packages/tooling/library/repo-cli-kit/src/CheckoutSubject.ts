@@ -53,7 +53,6 @@ const $I = $RepoCliKitId.create("CheckoutSubject")
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const PacketParent = LiteralKit(["goals", "explorations"]).pipe(
   $I.annoteSchema("PacketParent", {
@@ -63,7 +62,6 @@ export const PacketParent = LiteralKit(["goals", "explorations"]).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type PacketParent = typeof PacketParent.Type
 
@@ -80,7 +78,6 @@ export type PacketParent = typeof PacketParent.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const PacketRoot = S.String.check(S.isPattern(/^(?:goals|explorations)\/[A-Za-z0-9_][A-Za-z0-9._-]*$/u)).pipe(
   S.brand("PacketRoot"),
@@ -91,7 +88,6 @@ export const PacketRoot = S.String.check(S.isPattern(/^(?:goals|explorations)\/[
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type PacketRoot = typeof PacketRoot.Type
 
@@ -117,7 +113,6 @@ export type PacketRoot = typeof PacketRoot.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const CheckoutSubject = S.TaggedUnion({
   PacketSubject: { root: PacketRoot },
@@ -132,7 +127,6 @@ export const CheckoutSubject = S.TaggedUnion({
  * What a check that reads repository files depends on.
  *
  * @category models
- * @since 0.0.0
  */
 export type CheckoutSubject = typeof CheckoutSubject.Type
 
@@ -152,7 +146,6 @@ export type CheckoutSubject = typeof CheckoutSubject.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PrunableWorkspace extends S.Opaque<PrunableWorkspace, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -181,7 +174,6 @@ export class PrunableWorkspace extends S.Opaque<PrunableWorkspace, { readonly br
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PrunableLeaves extends S.Opaque<PrunableLeaves, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -218,7 +210,6 @@ export class PrunableLeaves extends S.Opaque<PrunableLeaves, { readonly brand: u
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CheckoutInventory extends S.Opaque<CheckoutInventory, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -257,7 +248,6 @@ export class CheckoutInventory extends S.Opaque<CheckoutInventory, { readonly br
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CheckoutFacts extends S.Opaque<CheckoutFacts, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -276,6 +266,9 @@ const decodePacketRoot = S.decodeUnknownOption(PacketRoot)
 /**
  * The packet a repository path lives in, if it lives in one.
  *
+ * - `repoPath` — A repository-relative POSIX path.
+ * - Result — The `goals/<slug>` or `explorations/<slug>` root that contains the path.
+ *
  * **Example** (Find a path's packet)
  *
  * ```ts
@@ -285,16 +278,16 @@ const decodePacketRoot = S.decodeUnknownOption(PacketRoot)
  * console.log(packetRootOf("packages/tooling/tool/cli/turbo.json")) // None
  * ```
  *
- * @param repoPath - A repository-relative POSIX path.
- * @returns The `goals/<slug>` or `explorations/<slug>` root that contains the path.
  * @category utilities
- * @since 0.0.0
  */
 export const packetRootOf = (repoPath: string): O.Option<PacketRoot> =>
   decodePacketRoot(A.join(A.take(Str.split(repoPath, "/"), 2), "/"))
 
 /**
  * The packet roots a set of repository paths reaches.
+ *
+ * - `repoPaths` — Repository-relative POSIX paths, such as a checkout's tracked files.
+ * - Result — Every packet root one of the paths lives in.
  *
  * **Example** (Collect packet roots from tracked paths)
  *
@@ -306,16 +299,16 @@ export const packetRootOf = (repoPath: string): O.Option<PacketRoot> =>
  * console.log(HashSet.size(roots)) // 2
  * ```
  *
- * @param repoPaths - Repository-relative POSIX paths, such as a checkout's tracked files.
- * @returns Every packet root one of the paths lives in.
  * @category utilities
- * @since 0.0.0
  */
 export const packetRootsOf = (repoPaths: Iterable<string>): HashSet.HashSet<PacketRoot> =>
   HashSet.fromIterable(A.getSomes(A.map(A.fromIterable(repoPaths), packetRootOf)))
 
 /**
  * The packet subject of a repository path, if the path lives in a packet.
+ *
+ * - `repoPath` — A repository-relative POSIX path.
+ * - Result — A `PacketSubject` for the packet that contains the path.
  *
  * **Example** (Name the subject of a packet fixture)
  *
@@ -326,16 +319,16 @@ export const packetRootsOf = (repoPaths: Iterable<string>): HashSet.HashSet<Pack
  * console.log(O.isSome(packetSubjectOf("explorations/demo/assets/manifest.jsonl"))) // true
  * ```
  *
- * @param repoPath - A repository-relative POSIX path.
- * @returns A `PacketSubject` for the packet that contains the path.
  * @category utilities
- * @since 0.0.0
  */
 export const packetSubjectOf = (repoPath: string): O.Option<CheckoutSubject> =>
   O.map(packetRootOf(repoPath), (root) => CheckoutSubject.cases.PacketSubject.make({ root }))
 
 /**
  * The subject naming one workspace package.
+ *
+ * - `packageName` — The `@beep/<name>` a check depends on, as its manifest declares it.
+ * - Result — A `WorkspaceSubject` for the package.
  *
  * **Example** (Name a workspace subject)
  *
@@ -345,16 +338,17 @@ export const packetSubjectOf = (repoPath: string): O.Option<CheckoutSubject> =>
  * console.log(workspaceSubject("@beep/repo-cli")._tag) // "WorkspaceSubject"
  * ```
  *
- * @param packageName - The `@beep/<name>` a check depends on, as its manifest declares it.
- * @returns A `WorkspaceSubject` for the package.
  * @category constructors
- * @since 0.0.0
  */
 export const workspaceSubject = (packageName: string): CheckoutSubject =>
   CheckoutSubject.cases.WorkspaceSubject.make({ packageName })
 
 /**
  * Whether a checkout holds a subject.
+ *
+ * - `inventory` — The checkout's packets and workspaces.
+ * - `subject` — The subject to look up.
+ * - Result — `true` when the checkout holds the subject.
  *
  * **Example** (Check a packet and a workspace)
  *
@@ -378,11 +372,7 @@ export const workspaceSubject = (packageName: string): CheckoutSubject =>
  * console.log(isCheckoutSubjectPresent(inventory, workspaceSubject("@beep/gone"))) // false
  * ```
  *
- * @param inventory - The checkout's packets and workspaces.
- * @param subject - The subject to look up.
- * @returns `true` when the checkout holds the subject.
  * @category predicates
- * @since 0.0.0
  */
 export const isCheckoutSubjectPresent: {
   (subject: CheckoutSubject): (inventory: CheckoutInventory) => boolean
@@ -396,6 +386,10 @@ export const isCheckoutSubjectPresent: {
 
 /**
  * Whether a product leaf is missing from this checkout.
+ *
+ * - `inventory` — The checkout's packets, workspaces and pruned subjects.
+ * - `subject` — The subject to look up.
+ * - Result — `true` when the checkout removed the subject as a declared product leaf.
  *
  * **Example** (Tell a pruned leaf from a missing name)
  *
@@ -414,11 +408,7 @@ export const isCheckoutSubjectPresent: {
  * console.log(isCheckoutSubjectPruned(inventory, workspaceSubject("@beep/typo"))) // false
  * ```
  *
- * @param inventory - The checkout's packets, workspaces and pruned subjects.
- * @param subject - The subject to look up.
- * @returns `true` when the checkout removed the subject as a declared product leaf.
  * @category predicates
- * @since 0.0.0
  */
 export const isCheckoutSubjectPruned: {
   (subject: CheckoutSubject): (inventory: CheckoutInventory) => boolean
@@ -432,6 +422,10 @@ export const isCheckoutSubjectPruned: {
 
 /**
  * The subjects a checkout pruned, in their given order.
+ *
+ * - `inventory` — The checkout's packets, workspaces and pruned subjects.
+ * - `subjects` — The subjects one check depends on.
+ * - Result — The subjects the checkout removed as declared product leaves.
  *
  * **Example** (List the pruned subjects of one check)
  *
@@ -450,11 +444,7 @@ export const isCheckoutSubjectPruned: {
  * console.log(pruned.length) // 1
  * ```
  *
- * @param inventory - The checkout's packets, workspaces and pruned subjects.
- * @param subjects - The subjects one check depends on.
- * @returns The subjects the checkout removed as declared product leaves.
  * @category utilities
- * @since 0.0.0
  */
 export const prunedCheckoutSubjects: {
   (subjects: ReadonlyArray<CheckoutSubject>): (inventory: CheckoutInventory) => ReadonlyArray<CheckoutSubject>
@@ -476,6 +466,10 @@ const byDirectoryLengthDescending: Order.Order<readonly [string, string]> = Orde
  * The deepest containing workspace wins, so a package nested under another
  * owns its own files. A path no present workspace contains returns `None`.
  *
+ * - `inventory` — The checkout's packets and workspaces.
+ * - `repoPath` — A repository-relative POSIX path.
+ * - Result — The owning workspace package name.
+ *
  * **Example** (Find the owner of a test file)
  *
  * ```ts
@@ -493,11 +487,7 @@ const byDirectoryLengthDescending: Order.Order<readonly [string, string]> = Orde
  * console.log(checkoutWorkspaceOf(inventory, "packages/gone/test/Gone.test.ts")) // None
  * ```
  *
- * @param inventory - The checkout's packets and workspaces.
- * @param repoPath - A repository-relative POSIX path.
- * @returns The owning workspace package name.
  * @category utilities
- * @since 0.0.0
  */
 export const checkoutWorkspaceOf: {
   (repoPath: string): (inventory: CheckoutInventory) => O.Option<string>
@@ -522,6 +512,10 @@ const declaredWorkspaceOf = (inventory: CheckoutInventory, repoPath: string): O.
  *
  * A packet takes precedence over a containing workspace.
  *
+ * - `inventory` — The checkout's packets and workspaces.
+ * - `repoPath` — A repository-relative POSIX path.
+ * - Result — The packet or workspace the path belongs to.
+ *
  * **Example** (Find the subject of three paths)
  *
  * ```ts
@@ -542,11 +536,7 @@ const declaredWorkspaceOf = (inventory: CheckoutInventory, repoPath: string): O.
  * console.log(describe("docs/README.md")) // None
  * ```
  *
- * @param inventory - The checkout's packets and workspaces.
- * @param repoPath - A repository-relative POSIX path.
- * @returns The packet or workspace the path belongs to.
  * @category utilities
- * @since 0.0.0
  */
 export const checkoutSubjectOfPath: {
   (repoPath: string): (inventory: CheckoutInventory) => O.Option<CheckoutSubject>
@@ -566,6 +556,10 @@ export const checkoutSubjectOfPath: {
 /**
  * Whether the path belongs to a pruned packet or workspace.
  *
+ * - `inventory` — The checkout's packets and workspaces.
+ * - `repoPath` — A repository-relative POSIX path.
+ * - Result — `true` when the checkout pruned the path's subject.
+ *
  * **Example** (Skip a link into a pruned workspace only)
  *
  * ```ts
@@ -584,11 +578,7 @@ export const checkoutSubjectOfPath: {
  * console.log(isCheckoutPathPruned(inventory, "docs/gone.md")) // false
  * ```
  *
- * @param inventory - The checkout's packets and workspaces.
- * @param repoPath - A repository-relative POSIX path.
- * @returns `true` when the checkout pruned the path's subject.
  * @category predicates
- * @since 0.0.0
  */
 export const isCheckoutPathPruned: {
   (repoPath: string): (inventory: CheckoutInventory) => boolean
@@ -600,6 +590,9 @@ export const isCheckoutPathPruned: {
 /**
  * Render a subject for a skip note or a report line.
  *
+ * - `subject` — The subject to render.
+ * - Result — `packet <root>`, `workspace <package name>` or `path <path>`.
+ *
  * **Example** (Describe a subject)
  *
  * ```ts
@@ -608,10 +601,7 @@ export const isCheckoutPathPruned: {
  * console.log(describeCheckoutSubject(workspaceSubject("@beep/demo"))) // "workspace @beep/demo"
  * ```
  *
- * @param subject - The subject to render.
- * @returns `packet <root>`, `workspace <package name>` or `path <path>`.
  * @category utilities
- * @since 0.0.0
  */
 export const describeCheckoutSubject = (subject: CheckoutSubject): string =>
   CheckoutSubject.match(subject, {
@@ -622,6 +612,9 @@ export const describeCheckoutSubject = (subject: CheckoutSubject): string =>
 /**
  * The note a skipped check reports for the subjects the checkout pruned.
  *
+ * - `subjects` — What the checkout removed, in the order the check declared it.
+ * - Result — One line naming each pruned subject.
+ *
  * **Example** (Explain a skip)
  *
  * ```ts
@@ -631,10 +624,7 @@ export const describeCheckoutSubject = (subject: CheckoutSubject): string =>
  * // "pruned from this checkout: workspace @beep/leaf"
  * ```
  *
- * @param subjects - What the checkout removed, in the order the check declared it.
- * @returns One line naming each pruned subject.
  * @category utilities
- * @since 0.0.0
  */
 export const prunedCheckoutSubjectsNote = (subjects: ReadonlyArray<CheckoutSubject>): string =>
   `pruned from this checkout: ${A.join(A.map(subjects, describeCheckoutSubject), ", ")}`
@@ -646,6 +636,10 @@ export const prunedCheckoutSubjectsNote = (subjects: ReadonlyArray<CheckoutSubje
  * **Details**
  *
  * A workspace is pruned only when both its name and directory are absent.
+ *
+ * - `facts` — What the checkout holds.
+ * - `leaves` — The product leaves the checkout may remove.
+ * - Result — Present subjects and the missing product leaves that checks can skip.
  *
  * **Example** (Resolve a checkout that pruned one leaf)
  *
@@ -672,11 +666,7 @@ export const prunedCheckoutSubjectsNote = (subjects: ReadonlyArray<CheckoutSubje
  * console.log(HashMap.has(inventory.prunedWorkspaces, "@beep/leaf")) // true
  * ```
  *
- * @param facts - What the checkout holds.
- * @param leaves - The product leaves the checkout may remove.
- * @returns Present subjects and the missing product leaves that checks can skip.
  * @category utilities
- * @since 0.0.0
  */
 export const checkoutInventoryOf: {
   (leaves: PrunableLeaves): (facts: CheckoutFacts) => CheckoutInventory
@@ -711,6 +701,10 @@ export const checkoutInventoryOf: {
  * counts as pruned only when its name is not discovered and its directory
  * does not exist.
  *
+ * - `repoRoot` — Absolute repository root.
+ * - `leaves` — The subjects the checkout may remove.
+ * - Result — The checkout's packet roots, workspace packages and pruned subjects.
+ *
  * **Example** (Compose the inventory read)
  *
  * ```ts
@@ -721,11 +715,7 @@ export const checkoutInventoryOf: {
  * console.log(Effect.isEffect(read)) // true
  * ```
  *
- * @param repoRoot - Absolute repository root.
- * @param leaves - The subjects the checkout may remove.
- * @returns The checkout's packet roots, workspace packages and pruned subjects.
  * @category utilities
- * @since 0.0.0
  */
 export const loadCheckoutInventory = Effect.fn("CheckoutSubject.loadCheckoutInventory")(function* (
   repoRoot: string,
@@ -758,6 +748,11 @@ export const loadCheckoutInventory = Effect.fn("CheckoutSubject.loadCheckoutInve
  * excluded), for a surface that reads the workspace manifests itself. Packets,
  * and product leaf directories are read exactly as there.
  *
+ * - `repoRoot` — Absolute repository root.
+ * - `leaves` — The subjects the checkout may remove.
+ * - `workspaces` — The checkout's workspace packages by name, with their directories.
+ * - Result — The checkout's packet roots, workspace packages and pruned subjects.
+ *
  * **Example** (Compose the read with a known workspace map)
  *
  * ```ts
@@ -773,12 +768,7 @@ export const loadCheckoutInventory = Effect.fn("CheckoutSubject.loadCheckoutInve
  * console.log(Effect.isEffect(read)) // true
  * ```
  *
- * @param repoRoot - Absolute repository root.
- * @param leaves - The subjects the checkout may remove.
- * @param workspaces - The checkout's workspace packages by name, with their directories.
- * @returns The checkout's packet roots, workspace packages and pruned subjects.
  * @category utilities
- * @since 0.0.0
  */
 export const loadCheckoutInventoryWith = Effect.fn("CheckoutSubject.loadCheckoutInventoryWith")(function* (
   repoRoot: string,

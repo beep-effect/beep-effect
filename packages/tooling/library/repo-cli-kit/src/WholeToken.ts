@@ -7,7 +7,6 @@
  * search lets `@beep/schema` match `@beep/schema-extras` and `$SchemaId` match
  * `$SchemaIdentityId`, so this module owns the token rule once.
  *
- * @internal
  * @packageDocumentation
  * @since 0.0.0
  */
@@ -28,6 +27,9 @@ import { Str } from "@beep/utils"
  * while `$SchemaIdentityId` and `@beep/schema-extras` do not. The pattern is built
  * once per needle.
  *
+ * - `needle` — Literal package name, path or accessor to find.
+ * - Result — A predicate over the searched text.
+ *
  * **Example** (Reject a prefix-sharing sibling)
  *
  * ```ts
@@ -38,11 +40,7 @@ import { Str } from "@beep/utils"
  * console.log(mentionsSchema('"@beep/schema-extras": patch')) // false
  * ```
  *
- * @internal
- * @param needle - Literal package name, path or accessor to find.
- * @returns A predicate over the searched text.
  * @category predicates
- * @since 0.0.0
  */
 export const mentionsToken = (needle: string): ((text: string) => boolean) => {
   const pattern = new RegExp(`(?<![\\w$-])${Regex.escape(needle)}(?![\\w$-])`)

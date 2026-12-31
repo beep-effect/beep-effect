@@ -2069,6 +2069,15 @@ it.layer(Layer.provideMerge(CoverageRepositoryTemplateLive, CoverageDiscoveryRep
   }
 )
 
+const grantTitle = "proves grant union and principal isolation for every two-matter grant triple"
+const grantProof = {
+  model: "Authorize",
+  engine: "finite-table",
+  rule: "IsolatedGrantUnion",
+  policies: 64,
+  reads: 256,
+  proved: true
+}
 it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeout: "30 seconds" })(
   "verifyCoverageInvocationRun",
   (it) => {
@@ -2110,6 +2119,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
       judgment: { itemId: "x", batchId: "A", verdict: "right", note: "x", recordedAt }
     })
     const proofReports: Readonly<Record<string, unknown>> = {
+      [grantTitle]: { modelProof: grantProof },
       "proves the revision bounds across all allowed option counts": {
         modelProof: {
           model: "Question",
@@ -2214,7 +2224,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
               index: 0,
               evidence: { model: "Authorize", engine: "enumeration", staffingPairs: 16, reads: 576 }
             },
-            titles: ["checks both namespaces for every pair of two-matter staffing subsets"]
+            titles: ["checks both namespaces for every pair of two-matter staffing subsets", grantTitle]
           }
         ]
       },
@@ -2474,7 +2484,26 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
         }
         yield* write("intake", [docket])
         const accepted = yield* verify
-        expect(accepted).toHaveLength(12)
+        expect(accepted).toHaveLength(13)
+        const deepAccess = {
+          title: O.getOrThrow(R.get(searches, "Authorize")).title,
+          status: "passed",
+          meta: { modelSearch: { model: "Authorize", engine: "enumeration", staffingPairs: 64, reads: 4096 } }
+        }
+        for (const extra of [
+          [],
+          [{ title: grantTitle, status: "passed", meta: { modelProof: { ...grantProof, proved: false } } }]
+        ]) {
+          yield* write("matters", [
+            {
+              name: "packages/matters/domain/test/Authorize.search.test.ts",
+              status: "passed",
+              assertionResults: [deepAccess, ...extra]
+            }
+          ])
+          const failure = yield* Effect.flip(verify)
+          expect(failure.message).toContain(grantTitle)
+        }
       })
     )
     for (const { owner, files } of modelReports) {
@@ -2755,6 +2784,12 @@ it.layer(Layer.provideMerge(CoverageRepositoryTemplateLive, CoverageDiscoveryRep
     )
 
     const file = "packages/matters/domain/test/Authorize.search.test.ts"
+    const grantRecord = {
+      file,
+      title: grantTitle,
+      status: "passed",
+      meta: { modelProof: grantProof }
+    } satisfies CoverageUnsealedRun["modelResults"][number]
     const record = {
       file,
       title: "checks both namespaces for every pair of two-matter staffing subsets",
@@ -2787,6 +2822,7 @@ it.layer(Layer.provideMerge(CoverageRepositoryTemplateLive, CoverageDiscoveryRep
               status: "passed",
               assertionResults: [
                 { title: record.title, status: record.status, meta: { ...record.meta, debugPath: f.root } },
+                grantRecord,
                 { title: "unrelated story", status: "passed" }
               ]
             }
@@ -2806,7 +2842,7 @@ it.layer(Layer.provideMerge(CoverageRepositoryTemplateLive, CoverageDiscoveryRep
         const manifestPath = f.path.join(f.root, artifactRoot, "model/manifest.json")
         const text = yield* f.fs.readFileString(manifestPath)
         const manifest = yield* decodeManifest(text)
-        expect(manifest.packages[0]?.modelResults).toEqual([record])
+        expect(manifest.packages[0]?.modelResults).toEqual([record, grantRecord])
         const options = CoverageProducerCompareOptions.make({
           ...f.options,
           identity,
@@ -2853,15 +2889,25 @@ it.layer(Layer.provideMerge(CoverageRepositoryTemplateLive, CoverageDiscoveryRep
       Effect.gen(function* () {
         const collect = (records: CoverageUnsealedRun["modelResults"]) =>
           collectWithUnsealed([[file]], "unsharded", [[file]], "@beep/matters-domain", records)
-        const valid = yield* collect([record])
+        const valid = yield* collect([record, grantRecord])
         expect(valid).toBe("complete")
-        const missing = yield* collect([])
-        expect(missing).toContain("Expected one passing model check")
+        for (const incomplete of [[], [record], [grantRecord]]) {
+          const missing = yield* collect(incomplete)
+          expect(missing).toContain("Expected one passing model check")
+        }
+        for (const update of [{ policies: 63 }, { reads: 255 }, { proved: false }, { rule: "Other" }]) {
+          const invalid = yield* collect([
+            record,
+            { ...grantRecord, meta: { modelProof: { ...grantProof, ...update } } }
+          ])
+          expect(invalid).toContain("unexpected model evidence")
+        }
         const changed = yield* collect([
-          { ...record, meta: { modelSearch: { ...record.meta.modelSearch, reads: 575 } } }
+          { ...record, meta: { modelSearch: { ...record.meta.modelSearch, reads: 575 } } },
+          grantRecord
         ])
         expect(changed).toContain("unexpected model evidence")
-        const extra = yield* collect([record, { ...record, title: "unplanned" }])
+        const extra = yield* collect([record, grantRecord, { ...record, title: "unplanned" }])
         expect(extra).toContain("Unexpected model evidence")
       })
     )

@@ -16,8 +16,8 @@ runs:
     - name: Fetch and verify the pinned beep CI binary
       shell: bash
       env:
-        BEEP_CI_RELEASE_TAG: beep-ci-2a12b4f7f9df
-        BEEP_CI_SHA256: 16482d55e5c431b8f4b4a1b4eafc2ae95b5629ba301675f325413fc2850946ea
+        BEEP_CI_RELEASE_TAG: beep-ci-c251ed4b4bc0
+        BEEP_CI_SHA256: 4dbbc845e62738ac481829a36cf80556aae9eaa7e3a698e318dae0e2118ee837
         BEEP_CI_REPOSITORY: ${{ github.repository }}
         BEEP_CI_API_URL: ${{ github.api_url }}
         BEEP_CI_TOKEN: ${{ github.token }}

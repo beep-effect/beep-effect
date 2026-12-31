@@ -80,7 +80,6 @@ const $I = $InfraCiRunnersId.create("CheckedDeploy")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const ResumeKind = LiteralKit(["none", "create", "empty-replace"]).pipe(
   $I.annoteSchema("ResumeKind", { description: "How a planned row continues a deploy that stopped part-way." })
@@ -88,7 +87,6 @@ export const ResumeKind = LiteralKit(["none", "create", "empty-replace"]).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type ResumeKind = typeof ResumeKind.Type
 
@@ -142,7 +140,6 @@ export type ResumeKind = typeof ResumeKind.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CheckedResource extends S.Opaque<CheckedResource, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -177,7 +174,6 @@ export class CheckedResource extends S.Opaque<CheckedResource, { readonly brand:
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CheckedAction extends S.Opaque<CheckedAction, { readonly brand: unique symbol }>()(
   S.Struct({ fqn: S.String, action: S.Literals(["run", "delete", "noop"]) }).pipe(
@@ -201,7 +197,6 @@ export class CheckedAction extends S.Opaque<CheckedAction, { readonly brand: uni
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const PlanExpectation = LiteralKit(["routine", "bootstrap", "default-security-group"]).pipe(
   $I.annoteSchema("PlanExpectation", { description: "The change set a deploy is expected to apply." })
@@ -209,7 +204,6 @@ export const PlanExpectation = LiteralKit(["routine", "bootstrap", "default-secu
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type PlanExpectation = typeof PlanExpectation.Type
 
@@ -225,7 +219,6 @@ export type PlanExpectation = typeof PlanExpectation.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CheckedPlan extends S.Opaque<CheckedPlan, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -255,7 +248,6 @@ export class CheckedPlan extends S.Opaque<CheckedPlan, { readonly brand: unique 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const CheckedPlanJson = S.fromJsonString(CheckedPlan)
 
@@ -278,7 +270,6 @@ type PlanDifferences = typeof PlanDifferences.Type
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class PlanDrift extends S.TaggedError<PlanDrift, { readonly brand: unique symbol }>($I`PlanDrift`)(
   "PlanDrift",
@@ -302,7 +293,6 @@ export class PlanDrift extends S.TaggedError<PlanDrift, { readonly brand: unique
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class UnboundSource extends S.TaggedError<UnboundSource, { readonly brand: unique symbol }>($I`UnboundSource`)(
   "UnboundSource",
@@ -344,7 +334,6 @@ const gitOutput = (args: ReadonlyArray<string>) =>
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const readSourceTree = Effect.gen(function* () {
   const status = yield* gitOutput(["status", "--porcelain", "--untracked-files=all"])
@@ -482,7 +471,6 @@ const lambdaFunction = "AWS.Lambda.Function"
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const inferredCodeChange = "code (bundle hash, inferred)"
 
@@ -563,7 +551,6 @@ const changedPropertiesOf = (node: CRUD, resourceType: string, resume: ResumeKin
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const newSecretSalt = Effect.map(
   SecureRandom.SecureRandom.use((random) => random.randomBytes(32)),
@@ -584,6 +571,9 @@ export const newSecretSalt = Effect.map(
  * secret are long random values, so the fingerprint cannot be reversed by
  * guessing.
  *
+ * - `input` — The planned stage, the engine plan `Alchemist.plan` returned, the secrets-fingerprint key (`newSecretSalt` for a new plan, the saved one to compare) and the cutover expectation.
+ * - Result — The plan's resources and stack actions, sorted by FQN.
+ *
  * **Example** (Read a plan)
  *
  * ```ts
@@ -592,10 +582,7 @@ export const newSecretSalt = Effect.map(
  * console.log(typeof readEnginePlan) // "function"
  * ```
  *
- * @param input - The planned stage, the engine plan `Alchemist.plan` returned, the secrets-fingerprint key (`newSecretSalt` for a new plan, the saved one to compare) and the cutover expectation.
- * @returns The plan's resources and stack actions, sorted by FQN.
  * @category validation
- * @since 0.0.0
  */
 export const readEnginePlan = Effect.fn("CiRunners.readEnginePlan")(function* (input: {
   readonly stage: string
@@ -658,6 +645,9 @@ export const readEnginePlan = Effect.fn("CiRunners.readEnginePlan")(function* (i
  * bindings, and an `ActionTask` violation for every stack action that would
  * run or be dropped.
  *
+ * - `plan` — The checked plan.
+ * - Result — The reading {@link checkPlan} takes.
+ *
  * **Example** (A no-op plan reads clean)
  *
  * ```ts
@@ -666,10 +656,7 @@ export const readEnginePlan = Effect.fn("CiRunners.readEnginePlan")(function* (i
  * console.log(toReading(CheckedPlan.make({ stage: "prod", expectation: "routine", secretSalt: "", sourceTree: "", resources: [], actions: [] })).violations) // []
  * ```
  *
- * @param plan - The checked plan.
- * @returns The reading {@link checkPlan} takes.
  * @category validation
- * @since 0.0.0
  */
 export const toReading = (plan: CheckedPlan): PlanReading =>
   PlanReading.make({
@@ -751,6 +738,9 @@ const missingDefaultGroup = (plan: CheckedPlan): ReadonlyArray<PlanViolation> =>
  * Every change a checked plan makes that its {@link PlanExpectation} does not
  * allow; for `routine`, only an adoption.
  *
+ * - `plan` — The checked plan, carrying its expectation.
+ * - Result — The violations, as `UnexpectedChange`.
+ *
  * **Example** (A routine plan has no expectation violations)
  *
  * ```ts
@@ -760,10 +750,7 @@ const missingDefaultGroup = (plan: CheckedPlan): ReadonlyArray<PlanViolation> =>
  * console.log(expectationViolations(plan)) // []
  * ```
  *
- * @param plan - The checked plan, carrying its expectation.
- * @returns The violations, as `UnexpectedChange`.
  * @category validation
- * @since 0.0.0
  */
 export const expectationViolations = (plan: CheckedPlan): ReadonlyArray<PlanViolation> =>
   PlanExpectation.match(plan.expectation, {
@@ -779,6 +766,9 @@ export const expectationViolations = (plan: CheckedPlan): ReadonlyArray<PlanViol
 /**
  * Run the plan-check rules on a checked plan.
  *
+ * - `plan` — The checked plan.
+ * - Result — The plan's resources, or a `PlanRefused`.
+ *
  * **Example** (A create passes)
  *
  * ```ts
@@ -790,10 +780,7 @@ export const expectationViolations = (plan: CheckedPlan): ReadonlyArray<PlanViol
  * console.log(Effect.runSync(checkEnginePlan(plan)).length) // 1
  * ```
  *
- * @param plan - The checked plan.
- * @returns The plan's resources, or a `PlanRefused`.
  * @category validation
- * @since 0.0.0
  */
 export const checkEnginePlan = (plan: CheckedPlan) =>
   checkPlan(
@@ -855,6 +842,10 @@ const differencesOf = (checked: CheckedPlan, current: CheckedPlan): PlanDifferen
  * Every difference between the checked plan and the deploy's plan, by FQN;
  * all three lists are empty when they are the same change set.
  *
+ * - `checked` — The plan the gate approved.
+ * - `current` — The plan the deploy computed.
+ * - Result — The FQNs only in `current`, only in `checked`, and in both but different.
+ *
  * **Example** (A resource the check never saw)
  *
  * ```ts
@@ -866,11 +857,7 @@ const differencesOf = (checked: CheckedPlan, current: CheckedPlan): PlanDifferen
  * console.log(planDifferences(checked, current).added) // ["Vpc"]
  * ```
  *
- * @param checked - The plan the gate approved.
- * @param current - The plan the deploy computed.
- * @returns The FQNs only in `current`, only in `checked`, and in both but different.
  * @category validation
- * @since 0.0.0
  */
 export const planDifferences: {
   (current: CheckedPlan): (checked: CheckedPlan) => PlanDifferences
@@ -880,6 +867,11 @@ export const planDifferences: {
 /**
  * Run `write` only when the deploy's plan is the checked plan and still
  * passes the plan check; otherwise fail before `write` starts.
+ *
+ * - `checked` — The plan the gate approved.
+ * - `current` — The plan the deploy computed, from the same plan object `write` applies.
+ * - `write` — The effect that applies the plan; it never starts on a refusal.
+ * - Result — What `write` returns, or `PlanRefused` / `PlanDrift` with nothing written.
  *
  * **Example** (Drift never writes)
  *
@@ -894,12 +886,7 @@ export const planDifferences: {
  * console.log(exit._tag) // "Failure"
  * ```
  *
- * @param checked - The plan the gate approved.
- * @param current - The plan the deploy computed, from the same plan object `write` applies.
- * @param write - The effect that applies the plan; it never starts on a refusal.
- * @returns What `write` returns, or `PlanRefused` / `PlanDrift` with nothing written.
  * @category validation
- * @since 0.0.0
  */
 export const applyIfUnchanged = Effect.fn("CiRunners.applyIfUnchanged")(function* <A, E, R>(
   checked: CheckedPlan,
@@ -928,6 +915,9 @@ const rowLabel = (resource: CheckedResource): string =>
  * place of its action ({@link ResumeKind}); a row that changes no property
  * prints no `changes` segment.
  *
+ * - `resource` — One resource of a checked plan.
+ * - Result — Its plan row.
+ *
  * **Example** (A created VPC)
  *
  * ```ts
@@ -937,10 +927,7 @@ const rowLabel = (resource: CheckedResource): string =>
  * console.log(planRowLine(vpc)) // "[Vpc] create"
  * ```
  *
- * @param resource - One resource of a checked plan.
- * @returns Its plan row.
  * @category validation
- * @since 0.0.0
  */
 export const planRowLine = (resource: CheckedResource): string =>
   A.join(
@@ -964,6 +951,9 @@ export const planRowLine = (resource: CheckedResource): string =>
  * no trailing one. Each group is sorted by UTF-16 code unit, which for these
  * ASCII lines is bytewise order.
  *
+ * - `plan` — A checked plan.
+ * - Result — The hashed lines, in hashed order.
+ *
  * **Example** (A plan with one stack action)
  *
  * ```ts
@@ -973,10 +963,7 @@ export const planRowLine = (resource: CheckedResource): string =>
  * console.log(planDigestLines(plan)) // ["[Seed] action run"]
  * ```
  *
- * @param plan - A checked plan.
- * @returns The hashed lines, in hashed order.
  * @category validation
- * @since 0.0.0
  */
 export const planDigestLines = (plan: CheckedPlan): ReadonlyArray<string> => [
   ...A.sort(A.map(plan.resources, planRowLine), Order.String),
@@ -996,6 +983,9 @@ export const planDigestLines = (plan: CheckedPlan): ReadonlyArray<string> => [
  * therefore print the same digest, so the gate can read a plan-only run's
  * rows and then hold the deploy to them with `--expect-digest`.
  *
+ * - `plan` — A checked plan.
+ * - Result — The digest in lowercase hex.
+ *
  * **Example** (An empty plan)
  *
  * ```ts
@@ -1008,10 +998,7 @@ export const planDigestLines = (plan: CheckedPlan): ReadonlyArray<string> => [
  * console.log(digest.length) // 64
  * ```
  *
- * @param plan - A checked plan.
- * @returns The digest in lowercase hex.
  * @category validation
- * @since 0.0.0
  */
 export const planRowsDigest = Effect.fn("CiRunners.planRowsDigest")(function* (plan: CheckedPlan) {
   const digest = yield* Digest.Digest
@@ -1030,7 +1017,6 @@ export const planRowsDigest = Effect.fn("CiRunners.planRowsDigest")(function* (p
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class PlanDigestMismatch extends S.TaggedError<PlanDigestMismatch, { readonly brand: unique symbol }>(
   $I`PlanDigestMismatch`
@@ -1046,6 +1032,10 @@ export class PlanDigestMismatch extends S.TaggedError<PlanDigestMismatch, { read
 /**
  * Pass when no digest is expected or the plan's rows digest equals it.
  *
+ * - `plan` — The plan the deploy computed.
+ * - `expected` — The digest the dispatch named, if any; surrounding space and a `sha256:` prefix are ignored.
+ * - Result — The plan's digest, or `PlanDigestMismatch`.
+ *
  * **Example** (No expectation passes)
  *
  * ```ts
@@ -1058,11 +1048,7 @@ export class PlanDigestMismatch extends S.TaggedError<PlanDigestMismatch, { read
  * await Effect.runPromise(requirePlanDigest(plan, O.none()).pipe(Effect.provide(Digest.layerWebCrypto)))
  * ```
  *
- * @param plan - The plan the deploy computed.
- * @param expected - The digest the dispatch named, if any; surrounding space and a `sha256:` prefix are ignored.
- * @returns The plan's digest, or `PlanDigestMismatch`.
  * @category validation
- * @since 0.0.0
  */
 export const requirePlanDigest = Effect.fn("CiRunners.requirePlanDigest")(function* (
   plan: CheckedPlan,
