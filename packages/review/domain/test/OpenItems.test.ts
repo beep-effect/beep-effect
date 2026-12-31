@@ -1,5 +1,6 @@
 import { expect, it } from "@effect/vitest"
 import * as A from "effect/Array"
+import * as Deferred from "effect/Deferred"
 import * as Effect from "effect/Effect"
 import * as Fiber from "effect/Fiber"
 import * as HashMap from "effect/HashMap"
@@ -239,13 +240,23 @@ it.effect("reports a missed view predicate and satisfies it after a strong verdi
     const failure = yield* Fiber.join(missed)
     expect(failure).toMatchObject({ _tag: "WaitTimeout", view: "BatchActivity", key })
     yield* memory.control.drain
-    const pending = yield* Effect.forkChild(api.RecordVerdict(input, { commandId: "activity" }), {
+    const release = yield* Deferred.make<void>()
+    const command = Deferred.await(release).pipe(Effect.andThen(api.RecordVerdict(input, { commandId: "activity" })))
+    const pending = yield* Effect.forkChild(command, {
       startImmediately: true
     })
-    yield* TestClock.adjust("1 second")
     expect(pending.pollUnsafe()).toBeUndefined()
     yield* memory.control.drain
-    yield* TestClock.adjust("1 second")
+    yield* Deferred.succeed(release, undefined)
+    while (memory.control.commits.length === 0 && pending.pollUnsafe() === undefined) yield* Effect.yieldNow
+    expect(memory.control.commits).toEqual([{ aggregate: "ReviewBatch", id: "A", index: 0 }])
+    expect(pending.pollUnsafe()).toBeUndefined()
+    while (pending.pollUnsafe() === undefined) {
+      const delivered = yield* memory.control.step
+      if (delivered) break
+      yield* Effect.yieldNow
+    }
+    yield* memory.control.drain
     const receipt = yield* Fiber.join(pending)
     expect(receipt).toMatchObject({ stream: "ReviewBatch/A", version: 1 })
     const visible = yield* wait
