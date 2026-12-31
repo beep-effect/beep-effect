@@ -31,6 +31,7 @@ import { DuckDbError } from "./DuckDb.errors.ts"
 import type { DuckDbConnectionOptions } from "./DuckDb.models.ts"
 import { DuckDbRows } from "./DuckDb.models.ts"
 import { $DuckdbId } from "./internal/DuckdbId.ts"
+import { nativeMessage } from "./internal/classify.ts"
 import { NativeGate } from "./internal/gate.ts"
 import { ignoreNativeClose, openInstance, releaseNativeConnection } from "./internal/native.ts"
 import { ABORT_PROBE_SQL, isAbortedTransactionError } from "./internal/transaction.ts"
@@ -173,9 +174,8 @@ const ABORTED_TRANSACTION_MESSAGE =
 const nativeFailureMessage = (cause: unknown): O.Option<string> =>
   O.liftPredicate(cause, isSqlError).pipe(
     O.map((error) => error.reason.cause),
-    O.filter(P.hasProperty("message")),
-    O.map((native) => native.message),
-    O.filter(P.isString)
+    O.filter(P.isObject),
+    O.flatMap(nativeMessage)
   )
 
 const connectionFailure =

@@ -1378,7 +1378,8 @@
           "@beep/repo-gate-run",
           "@beep/runtime-env",
           "@beep/schema",
-          "@beep/sqlite"
+          "@beep/sqlite",
+          "@beep/utils"
         ],
         "allowTypeOnly": [
           "@beep/cli-kit",
@@ -1389,7 +1390,8 @@
           "@beep/repo-gate-run",
           "@beep/runtime-env",
           "@beep/schema",
-          "@beep/sqlite"
+          "@beep/sqlite",
+          "@beep/utils"
         ]
       },
       {

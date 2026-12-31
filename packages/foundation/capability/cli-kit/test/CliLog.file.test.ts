@@ -1,6 +1,7 @@
 import { assert, describe, it } from "@effect/vitest"
 import { assertExitSuccess } from "@effect/vitest/utils"
 import * as A from "effect/Array"
+import * as Cause from "effect/Cause"
 import * as ConfigProvider from "effect/ConfigProvider"
 import * as Console from "effect/Console"
 import * as Effect from "effect/Effect"
@@ -341,6 +342,30 @@ describe("CliLog.layer file option", () => {
   })
 
   describe("a failing filesystem", () => {
+    it.effect("describes failed file writes without losing stderr logging", () =>
+      Effect.gen(function* () {
+        for (const [cause, message] of [
+          [Cause.die(404), "404"],
+          [Cause.die({ toString: 1 }), "unprintable filesystem error"],
+          [Cause.interrupt(), "All fibers interrupted without error"],
+          [Cause.empty, "Empty cause"]
+        ] as const) {
+          const h = yield* harness({
+            file: { path: PATH },
+            env: { [LEVEL_ENV]: "debug" },
+            faults: { writeFileString: () => Effect.failCause(cause) }
+          })
+          yield* h.log(Effect.logError("first"))
+          yield* settle
+          yield* h.close
+          assert.deepStrictEqual(sinkErrorLines(h.err), [
+            `diagnostics log file ${PATH} failed: ${message}; further file logging disabled`
+          ])
+          assert.strictEqual(ndjson(h.err).length, 1)
+        }
+      })
+    )
+
     it.effect("a write that never completes cannot hang scope close: it returns within the bound", () =>
       Effect.gen(function* () {
         const h = yield* harness({
