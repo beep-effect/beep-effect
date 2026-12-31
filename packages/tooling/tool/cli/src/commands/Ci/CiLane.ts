@@ -1634,6 +1634,7 @@ export const ciLaneStepsForTesting: {
         rootTaskStep(repoRoot, "lint:decisions", "lint:decisions"),
         bunRunStep(repoRoot, "lint:coverage-owners", ["beep", "lint", "coverage-owners"]),
         vendorAlchemy,
+        bunRunStep(repoRoot, "check:alchemy-domain", ["tsrs", "-p", "vendor/alchemy/tsconfig.consumer.json"]),
         rootTaskStep(repoRoot, "ci:repo-sanity:shadcn", "lint:shadcn"),
         ...skillsLock
       ]

@@ -78,6 +78,7 @@
   },
   "packageManager": "bun@1.5.0",
   "patchedDependencies": {
+    "@alchemy.run/domain@vendor/alchemy/alchemy.run-domain-d9b514b.tgz": "patches/alchemy-domain-rpc-declarations.patch",
     "@alchemy.run/aws@vendor/alchemy/alchemy.run-aws-d9b514b.tgz": "patches/alchemy-aws-role-delete-keeps-boundary.patch"
   },
   "private": true,
