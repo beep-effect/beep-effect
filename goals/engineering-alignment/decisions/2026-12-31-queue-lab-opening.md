@@ -13,6 +13,13 @@ new marker at `.queue-lab/entries/<id>.txt`. The only other addition must be
 The isolated base lacks that file and pull request events use the merge commit.
 Keep title validation and the provenance footer.
 
+Use one pull request for the entire rehearsal. Enqueue it, apply the hold during the
+slow merge group, verify withdrawal, then remove the hold and enqueue the same head
+again to land. Withdrawal leaves the lab base unchanged, so both admissions verify
+the same two additions. After landing, the lab already contains the workflow. The
+command intentionally refuses subsequent markers because they cannot add it again.
+Retire the option after recording the landing evidence.
+
 This comparison describes the branch at opening time. Admission must independently verify
 the candidate and its exact head before enqueueing. The flag grants no merge authority.
 
