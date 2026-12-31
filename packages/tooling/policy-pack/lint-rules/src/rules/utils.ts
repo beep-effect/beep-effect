@@ -75,7 +75,6 @@ export const makeIdentifierShadowTracker = (names: ReadonlyArray<string>) => {
     const parent = ancestorsOutermostFirst.pop()
     if (parent !== undefined) innermost = parent
   }
-  const recordDeclarator = (node: { readonly id: ShadowBinding }) => recordBinding(node.id)
   const isShadowed = (name: string): boolean =>
     MutableHashSet.has(innermost, name) || A.some(ancestorsOutermostFirst, (scope) => MutableHashSet.has(scope, name))
   const visitors = {
@@ -89,7 +88,7 @@ export const makeIdentifierShadowTracker = (names: ReadonlyArray<string>) => {
       if (node.id.type === "Identifier") recordName(node.id.name)
     }
   }
-  return { reset, recordDeclarator, pushScope, popScope, isShadowed, visitors }
+  return { reset, pushScope, popScope, isShadowed, visitors }
 }
 
 /**

@@ -1553,6 +1553,7 @@ export const OXLINT_SOURCES: {
           ' * { var Effect = other } Effect.die("top-level local")',
           ' * function later() { const call = () => E.die("local"); const E = custom; return call() }',
           ' * { const call = () => E.die("local"); let { E } = custom; call() }',
+          ' * switch (E.die("bad")) { case 1: const E = other; case 2: E.die("local") }',
           ' * function hoist() { E.die("early"); { var E = custom } E.die("local") }',
           ' * const scoped = () => { for (var { E } of handlers) {} E.die("local") }',
           ' * const fnVar = function () { if (ready) { var E = other } E.die("local") }',
@@ -1574,7 +1575,7 @@ export const OXLINT_SOURCES: {
           " */",
           "export const x = 1"
         ),
-        count: 2
+        count: 3
       }
     ],
     valid: [

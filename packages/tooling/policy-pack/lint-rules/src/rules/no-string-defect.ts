@@ -5,6 +5,7 @@
  * @since 0.0.0
  */
 import * as A from "effect/Array"
+import * as MutableHashMap from "effect/MutableHashMap"
 import * as MutableHashSet from "effect/MutableHashSet"
 import * as O from "effect/Option"
 import * as P from "effect/Predicate"
@@ -15,8 +16,9 @@ import type {
   Expression,
   ImportDeclaration,
   MemberExpression,
-  Program,
-  VariableDeclarator
+  Node,
+  ParamPattern,
+  Program
 } from "oxc-parser"
 import { Visitor } from "oxc-parser"
 
@@ -71,32 +73,40 @@ const bindings = (program: Program) => {
   return { namespaces, functions }
 }
 
+const scopeKey = (node: Node) => `${node.type}:${node.start}`
+
 const scopeVariables = (program: Program) => {
-  const declarations = new WeakMap<object, Array<VariableDeclarator>>()
-  const scopes: A.NonEmptyArray<Array<VariableDeclarator>> = [[]]
-  const blocks: A.NonEmptyArray<Array<VariableDeclarator>> = [scopes[0]]
-  declarations.set(program, scopes[0])
-  const enter = (body: object) => {
-    const locals: Array<VariableDeclarator> = []
-    declarations.set(body, locals)
+  const declarations = MutableHashMap.empty<string, Array<ParamPattern>>()
+  const scopes: A.NonEmptyArray<Array<ParamPattern>> = [[]]
+  const blocks: A.NonEmptyArray<Array<ParamPattern>> = [scopes[0]]
+  MutableHashMap.set(declarations, scopeKey(program), scopes[0])
+  const enter = (body: Node) => {
+    const locals: Array<ParamPattern> = []
+    MutableHashMap.set(declarations, scopeKey(body), locals)
     scopes.push(locals)
   }
-  const enterBlock = (node: object) => {
-    const locals = declarations.get(node) ?? []
-    declarations.set(node, locals)
+  const enterBlock = (node: Node) => {
+    const locals = O.getOrElse(MutableHashMap.get(declarations, scopeKey(node)), A.empty<ParamPattern>)
+    MutableHashMap.set(declarations, scopeKey(node), locals)
     blocks.push(locals)
   }
   const leaveBlock = () => {
     blocks.pop()
   }
-  const enterFunction = (node: { readonly body: object | null }) => enter(node.body ?? node)
+  const enterFunction = (node: Node & { readonly body: Node | null }) => enter(node.body ?? node)
   const leave = () => {
     scopes.pop()
   }
   new Visitor({
     TSDeclareFunction: enterFunction,
     "TSDeclareFunction:exit": leave,
-    FunctionDeclaration: enterFunction,
+    FunctionDeclaration(node) {
+      A.lastNonEmpty(blocks).push(...A.fromNullishOr(node.id))
+      enterFunction(node)
+    },
+    ClassDeclaration(node) {
+      A.lastNonEmpty(blocks).push(...A.fromNullishOr(node.id))
+    },
     "FunctionDeclaration:exit": leave,
     FunctionExpression: enterFunction,
     "FunctionExpression:exit": leave,
@@ -112,6 +122,11 @@ const scopeVariables = (program: Program) => {
     },
     BlockStatement: enterBlock,
     "BlockStatement:exit": leaveBlock,
+    SwitchStatement(node) {
+      enterBlock(node)
+      for (const branch of node.cases) MutableHashMap.set(declarations, scopeKey(branch), A.lastNonEmpty(blocks))
+    },
+    "SwitchStatement:exit": leaveBlock,
     ForStatement: enterBlock,
     "ForStatement:exit": leaveBlock,
     ForInStatement: enterBlock,
@@ -119,7 +134,9 @@ const scopeVariables = (program: Program) => {
     ForOfStatement: enterBlock,
     "ForOfStatement:exit": leaveBlock,
     VariableDeclaration(node) {
-      A.lastNonEmpty(node.kind === "var" ? scopes : blocks).push(...node.declarations)
+      A.lastNonEmpty(node.kind === "var" ? scopes : blocks).push(
+        ...A.map(node.declarations, (declaration) => declaration.id)
+      )
     }
   }).visit(program)
   return declarations
@@ -166,12 +183,9 @@ export default defineRule({
             const matches = (names: MutableHashSet.MutableHashSet<string>, name: string) =>
               !shadow.isShadowed(name) && MutableHashSet.has(names, name)
             const starts: Array<number> = []
-            const enterBlock = () => shadow.pushScope([])
-            const hoisted = scopeVariables(program)
-            const enterBody = (node: object) => {
-              enterBlock()
-              for (const declaration of hoisted.get(node) ?? []) shadow.recordDeclarator(declaration)
-            }
+            const variables = scopeVariables(program)
+            const enterBody = (node: Node) =>
+              shadow.pushScope(O.getOrThrow(MutableHashMap.get(variables, scopeKey(node))))
             new Visitor({
               Program: enterBody,
               "Program:exit": shadow.popScope,
@@ -194,14 +208,9 @@ export default defineRule({
               "ForOfStatement:exit": shadow.popScope,
               CatchClause: (node) => shadow.pushScope(node.param === null ? [] : [node.param]),
               "CatchClause:exit": shadow.popScope,
-              BlockStatement(node) {
-                enterBody(node)
-                for (const statement of node.body) {
-                  if (statement.type === "FunctionDeclaration" || statement.type === "ClassDeclaration") {
-                    for (const id of A.fromNullishOr(statement.id)) shadow.recordDeclarator({ id })
-                  }
-                }
-              },
+              SwitchCase: enterBody,
+              "SwitchCase:exit": shadow.popScope,
+              BlockStatement: enterBody,
               "BlockStatement:exit": shadow.popScope,
               CallExpression(node) {
                 const arg = node.arguments[0]
