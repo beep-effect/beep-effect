@@ -37,11 +37,13 @@ import {
   ObservabilityInstruments,
   PackageName,
   ProtocolSpanName,
+  SchemaFailureTagKey,
   Server,
   Serverless,
   SpanInstrument,
   SpanName,
   StrictDesktop,
+  TelemetryRefused,
   TelemetryTier,
   UcumUnit,
   VcsRevision,
@@ -525,6 +527,18 @@ describe("emitter context tiers", () => {
 })
 
 describe("kernel declarations", () => {
+  it("registers the public refusal counter exactly once with its bounded label", () => {
+    const counters = A.filter(ObservabilityInstruments.instruments, (entry) => entry.name === TelemetryRefused.name)
+    strictEqual(counters.length, 1)
+    deepStrictEqual(counters[0], TelemetryRefused)
+    strictEqual(TelemetryRefused.name, "beep.telemetry.refused")
+    strictEqual(TelemetryRefused.owner, "@beep/observability")
+    strictEqual(TelemetryRefused.kind, "counter")
+    strictEqual(TelemetryRefused.unit, "{attribute}")
+    strictEqual(TelemetryRefused.minTier, "shape-only")
+    deepStrictEqual(TelemetryRefused.attributes, [SchemaFailureTagKey])
+  })
+
   it("declares the generic keys as shape-only, metric-safe keys", () => {
     deepStrictEqual(
       A.map(ObservabilityInstruments.attributes, ({ key, cardinality, minTier }) => ({ key, cardinality, minTier })),
