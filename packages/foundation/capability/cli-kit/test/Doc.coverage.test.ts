@@ -11,8 +11,7 @@ import type { Counter } from "@beep/cli-kit/Doc"
 import { Block, Doc, Inline } from "@beep/cli-kit/Doc"
 import { Status } from "@beep/cli-kit/Status"
 import { fcRuns } from "@beep/test-runner/FastCheckRuns"
-
-import { fixtureDefect } from "./helpers/cliFixture.ts"
+import { fixtureDefect } from "@beep/test-runner/Fixture"
 
 const blockAst = SchemaAST.isSuspend(Block.ast) ? Block.ast.thunk() : Block.ast
 const overflowField = O.getOrUndefined(

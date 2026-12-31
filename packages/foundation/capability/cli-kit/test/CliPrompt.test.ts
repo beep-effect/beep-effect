@@ -26,10 +26,10 @@ import { provideBuilt } from "@beep/cli-kit/internal/provideBuilt"
 import type { TestTerminalHandle } from "@beep/cli-kit/testing"
 import { TestTerminal } from "@beep/cli-kit/testing"
 import { Audience, TerminalEnv } from "@beep/runtime-env"
+import { fixtureDefect, fixtureTerminal } from "@beep/test-runner/Fixture"
 import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem"
 
 import { deliberatelyInvalid } from "./deliberatelyInvalid.ts"
-import { fixtureDefect, fixtureTerminal } from "./helpers/cliFixture.ts"
 
 const platformServices = Layer.mergeAll(
   Layer.mock(ChildProcessSpawner.ChildProcessSpawner, {}),

@@ -21,9 +21,8 @@ import * as Flag from "effect/cli/Flag"
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
 
 import { CliRuntime } from "@beep/cli-kit"
+import { fixtureTerminal } from "@beep/test-runner/Fixture"
 import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem"
-
-import { fixtureTerminal } from "./helpers/cliFixture.ts"
 
 const UnknownJson = S.fromJsonString(S.Unknown)
 

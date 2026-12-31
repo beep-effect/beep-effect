@@ -46,8 +46,7 @@ import { ArtifactId, ArtifactReference, ContentDigest, OperationId } from "@beep
 import { ArchiveExportResult } from "@beep/file-processing/Extraction"
 import { FileProcessingOperationError } from "@beep/file-processing/Operation"
 import { PosixPath, Sha256Hex } from "@beep/schema"
-
-import { fixtureDefect } from "./fixtureDefect.ts"
+import { fixtureDefect } from "@beep/test-runner/Fixture"
 
 const PosInt = S.Int.check(S.isGreaterThan(0, { message: "Expected a positive integer" }))
 

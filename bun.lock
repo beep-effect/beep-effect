@@ -1008,6 +1008,7 @@
       },
       "devDependencies": {
         "@beep/sqlite": "workspace:^",
+        "@beep/test-runner": "workspace:^",
         "@effect/platform-node": "catalog:",
         "@effect/sql-sqlite-node": "catalog:",
         "@effect/vitest": "catalog:",

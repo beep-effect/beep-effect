@@ -7,9 +7,8 @@ import * as Path from "effect/Path"
 import * as Str from "effect/String"
 
 import { StepExec } from "@beep/repo-cli/test/PackageScripts"
+import { fixtureDefect } from "@beep/test-runner/Fixture"
 import { currentHostPlatform } from "@beep/utils"
-
-import { fixtureDefect } from "../support/RepoCliFixture.ts"
 
 const nativeNodeCandidate = Effect.fnUntraced(function* (candidate: string) {
   const fs = yield* FileSystem.FileSystem

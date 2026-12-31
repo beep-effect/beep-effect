@@ -28,9 +28,8 @@ import { CliEnv, CliInteractive, CliLinks, CliRuntime, CliTheme } from "@beep/cl
 import { TestTerminal } from "@beep/cli-kit/testing"
 import { Audience, CurrentRuntimeEnv, TerminalEnv } from "@beep/runtime-env"
 import { AudienceShape } from "@beep/runtime-env/Audience"
+import { fixtureDefect, fixtureTerminal } from "@beep/test-runner/Fixture"
 import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem"
-
-import { fixtureDefect, fixtureTerminal } from "./helpers/cliFixture.ts"
 
 class TestError extends S.TaggedError<TestError, { readonly brand: unique symbol }>()("TestError", {
   message: S.String

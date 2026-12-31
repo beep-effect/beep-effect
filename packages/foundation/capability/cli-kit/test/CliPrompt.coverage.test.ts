@@ -7,8 +7,7 @@ import * as GlobalFlag from "effect/cli/GlobalFlag"
 
 import { CliInteractive } from "@beep/cli-kit/CliInteractive"
 import { CliPrompt } from "@beep/cli-kit/CliPrompt"
-
-import { fixtureTerminal } from "./helpers/cliFixture.ts"
+import { fixtureTerminal } from "@beep/test-runner/Fixture"
 
 it.effect("the wizard gate leaves a consumer config without Wizard untouched", () =>
   Effect.gen(function* () {

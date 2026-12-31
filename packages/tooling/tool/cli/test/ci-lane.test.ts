@@ -78,9 +78,9 @@ import {
 } from "@beep/repo-cli/test/SharedInternals"
 import { FsUtilsLive, findRepoRoot } from "@beep/repo-utils"
 import { it } from "@beep/test-runner"
+import { fixtureDefect } from "@beep/test-runner/Fixture"
 import { A } from "@beep/utils"
 
-import { fixtureDefect } from "./support/RepoCliFixture.ts"
 import { parseWorkflowYaml, yamlAt } from "./support/WorkflowYaml.ts"
 import { commandArgs } from "./support/commandArgs.ts"
 
