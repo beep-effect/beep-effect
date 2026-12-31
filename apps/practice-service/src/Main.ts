@@ -29,6 +29,7 @@ import { liveWiring } from "./Wiring.ts"
  * import * as Effect from "effect/Effect"
  *
  * const command = Effect.fail("missing settings").pipe(Effect.tapCause(reportCommandFailure))
+ * console.log(Effect.runSyncExit(command)._tag) // => "Failure"
  * ```
  *
  * @category utilities
