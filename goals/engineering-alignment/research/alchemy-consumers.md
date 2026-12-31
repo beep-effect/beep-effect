@@ -32,6 +32,37 @@ The remaining two were `@alchemy.run/aws` files `src/IAM/Role.ts` and
 reverse the [role patch](../../../patches/alchemy-aws-role-delete-keeps-boundary.patch)
 there with `git apply --reverse`, and compare again. Both matched.
 
+## Recheck after the pin changed
+
+The [tracked export at 0a0907c738f](packaged-practice-access.md#repeat-from-tracked-inputs)
+used Alchemy `d9b514bbb9ab855dd50f9bb2e0d8725e37f15667` and the same
+Distilled commit as above. With external networking disabled,
+`bun run beep vendor alchemy check` verified 29 archives and lockfile
+resolutions. The older counts above apply only to the earlier pin.
+
+Repeat the regular-file comparison above with both patches from the root
+manifest. Check each installed name and version. For each tar member,
+compare the installed bytes and the bytes from a scratch copy with its
+patch reversed. Only five installed files differed.
+
+- The AWS role patch changed the same two files as before.
+- The [domain patch](../../../patches/alchemy-domain-rpc-declarations.patch)
+  changed `lib/Query.d.ts`, `lib/ReadRpcs.d.ts` and `lib/View.d.ts`.
+
+After reversal all 51,020 regular members matched. Extra installed files
+were confined to nested dependencies and Bun tag files. This verifies
+the retained archives and installation. Upstream builds were not rerun.
+
+In `packages/tooling/tool/cli` run the following on Linux.
+
+```sh
+unshare -Urn sh -ec 'ip link set lo up; bun run beep:test test/vendor-alchemy*.test.ts'
+```
+
+All 129 tests in six files passed. With loopback down, nine proxy tests
+failed opening local sockets. Enabling only loopback fixed those failures.
+The consumer suite counts below remain historical.
+
 ## Consumer tests
 
 The following package suites ran on `b28611c0ed1`. Their sources and

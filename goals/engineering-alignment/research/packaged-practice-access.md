@@ -122,3 +122,39 @@ all 104 matched. The grant checks above also passed before normalization.
 The packager warned that `duckdb.node` is unsigned. Wine exercised the
 Windows binaries and native binding. Native Windows security policy,
 Claude Desktop installation and a clean dependency install remain unverified.
+
+## Repeat from tracked inputs
+
+At main revision `0a0907c738fc7889dec7760df92ae6db398d21f7`, populate
+an empty directory outside the workspace with all tracked files using
+a temporary Git index, `git read-tree` and `git checkout-index -a`.
+Start without dependencies or build outputs. On Linux with Bun 1.5.0,
+keep the existing download caches and disable networking for each step.
+
+```sh
+sha256sum bun.lock > ../lock
+unshare -Urn bun install --frozen-lockfile --ignore-scripts --backend copyfile
+unshare -Urn bun run prepare
+sha256sum -c ../lock
+```
+
+Bun installed 768 packages. Preparation patched TypeScript and tsrs.
+The lockfile stayed unchanged through both builds. Repeat the Linux and
+Windows packaging commands and compare each extracted archive with staging.
+Both comparisons passed.
+
+| Target | Archive SHA-256 |
+| --- | --- |
+| Linux x64 | `93e9b9e3eac25bb46479d796c41359dc9d7e01cf2d2e4515a4526b2e1872460e` |
+| Windows x64 | `e02d7810818e83d2e78379c1bb451a8fb8b28610c9c1cb4e1a77437ed10ad1f7` |
+
+Rebuild the richer synthetic fixture in the clean installation. Run the
+same seven grant cases and shared reference case against each extracted
+host. The 104 replies matched between targets and with the earlier Linux
+run after the same four path replacements. Linux stderr was empty. On
+the first Windows invocation Wine created its prefix and emitted two
+`XDG_RUNTIME_DIR` diagnostics. The unsigned binding warning remained.
+
+This verifies response parity with fresh installed dependencies. Archive
+hashes differed between builds. Cold caches, Git hooks, native Windows
+and a full repository acceptance run remain outside this check.
