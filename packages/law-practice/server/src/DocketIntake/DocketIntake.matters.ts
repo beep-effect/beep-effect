@@ -14,7 +14,6 @@ import * as O from "effect/Option"
 import * as Order from "effect/Order"
 import * as S from "effect/Schema"
 
-import { KgAttributionSource, PracticeKgEpistemicStatus } from "@beep/law-practice-domain/values"
 import type { MatterLookupResult } from "@beep/law-practice-use-cases/DocketIntake"
 import {
   DocketIntakeError,
@@ -31,6 +30,7 @@ import {
   PracticeKgMatterMatchedOn
 } from "@beep/matters-contract"
 import { matterLookupForms } from "@beep/matters-domain"
+import { KgAttributionSource, PracticeKgEpistemicStatus } from "@beep/shared-domain"
 
 /**
  * Matter lookup that always reports the lookup as unavailable.

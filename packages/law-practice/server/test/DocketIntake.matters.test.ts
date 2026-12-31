@@ -19,7 +19,6 @@ import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
 import { DuckDb, DuckDbConnectionOptions } from "@beep/duckdb"
-import type { KgAttributionSource, PracticeKgEpistemicStatus } from "@beep/law-practice-domain/values"
 import {
   DocketKgBundleError,
   DocketKgBundleOptions,
@@ -48,6 +47,7 @@ import {
   PracticeKgMatterLookupResult,
   extractPracticeKgReferences
 } from "@beep/law-practice-use-cases/server"
+import type { KgAttributionSource, PracticeKgEpistemicStatus } from "@beep/shared-domain"
 import { it } from "@beep/test-runner"
 
 import { Platform } from "./ServerAdapters.fixture.ts"
