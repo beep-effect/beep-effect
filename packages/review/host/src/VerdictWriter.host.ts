@@ -26,6 +26,7 @@ import { VerdictSegment } from "./VerdictImport.host.ts"
 import { awaitJudgment, replayVerdictImport } from "./VerdictJournal.host.ts"
 
 const Command = S.Union([LockBatch, RecordVerdict])
+const sameEvent = S.toEquivalence(ReviewBatchEvent)
 const Action = S.NonEmptyString.check(S.isTrimmed())
 const CommandJson = S.fromJsonString(S.Struct({ action: Action, command: Command }))
 const encodeCommand = S.encodeEffect(CommandJson)
@@ -43,7 +44,7 @@ const Head = S.Struct({ owner: S.NonEmptyString, attempts: Count, position: Coun
 const isHead = S.is(Head)
 const isAction = S.is(Action)
 
-/** A writer cannot continue when its database or ownership has changed.
+/** The writer could not validate a request, recover the journal or complete a write.
  *
  * **Example** (Identify an expired writer)
  *
@@ -57,7 +58,7 @@ const isAction = S.is(Action)
  */
 export class VerdictWriterError extends S.TaggedError<VerdictWriterError, { readonly brand: unique symbol }>()(
   "VerdictWriterError",
-  { reason: S.Literals(["Fenced", "Damaged", "ActionChanged", "NestedTransaction", "InvalidAction"]) }
+  { reason: S.Literals(["Fenced", "Damaged", "ActionChanged", "EventMismatch", "NestedTransaction", "InvalidAction"]) }
 ) {}
 const damaged = () => VerdictWriterError.make({ reason: "Damaged" })
 const fenced = () => VerdictWriterError.make({ reason: "Fenced" })
@@ -216,7 +217,10 @@ const submit = Effect.fn("ReviewHost.submit")(function* (
  *
  * Opening a successor fences the previous writer. The returned send operation
  * commits one action and its outcome together. Reuse the same ID after a lost
- * reply. Close the scope and reopen after a storage fault.
+ * reply. Pass the expected event as the third argument to send when a caller
+ * has already selected the exact row to append. A different accepted event
+ * fails with EventMismatch before commit, including on retry. Reopen after a
+ * mismatch or storage fault to rebuild the in-memory model from the journal.
  *
  * **Example** (Open a synthetic journal)
  *
@@ -240,7 +244,11 @@ export const openVerdictWriter = Effect.fn("ReviewHost.openVerdictWriter")(funct
   const permit = yield* Semaphore.make(1)
   const close = Ref.set(active, false)
   yield* Effect.addFinalizer(() => permit.withPermits(1)(close))
-  const send = Effect.fn("ReviewHost.send")(function* (action: string, command: typeof Command.Type) {
+  const send = Effect.fn("ReviewHost.send")(function* (
+    action: string,
+    command: typeof Command.Type,
+    expected?: typeof ReviewBatchEvent.Type
+  ) {
     if (!isAction(action)) return yield* VerdictWriterError.make({ reason: "InvalidAction" })
     yield* outside(sql)
     const request = yield* encodeCommand({ action, command })
@@ -249,7 +257,18 @@ export const openVerdictWriter = Effect.fn("ReviewHost.openVerdictWriter")(funct
         const ready = yield* Ref.get(active)
         if (!ready) return yield* fenced()
         const outcome = yield* sql
-          .withTransaction(Effect.provide(submit(sql, head.owner, action, request), model))
+          .withTransaction(
+            Effect.provide(submit(sql, head.owner, action, request), model).pipe(
+              Effect.tap((result) =>
+                expected !== undefined &&
+                O.isSome(result) &&
+                result.value._tag === "Accepted" &&
+                !sameEvent(result.value.event, expected)
+                  ? Effect.fail(VerdictWriterError.make({ reason: "EventMismatch" }))
+                  : Effect.void
+              )
+            )
+          )
           .pipe(Effect.onError(() => close))
         if (O.isNone(outcome)) return yield* VerdictWriterError.make({ reason: "ActionChanged" })
         return outcome.value

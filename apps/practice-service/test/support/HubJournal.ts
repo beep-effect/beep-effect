@@ -7,11 +7,10 @@ import * as SqlClient from "effect/sql/SqlClient"
 
 import { VerdictRow } from "@beep/law-practice-domain"
 import { VerdictLog, VerdictLogError } from "@beep/law-practice-use-cases/ReviewQueue"
-import { Judgment, LockBatch, RecordVerdict } from "@beep/review-domain"
+import { BatchLocked, Judgment, LockBatch, RecordVerdict, VerdictRecorded } from "@beep/review-domain"
 import { encodeLegacyVerdict, openVerdictWriter, readVerdictSnapshot } from "@beep/review-host"
 
 const actionId = S.encodeEffect(S.fromJsonString(S.Tuple([S.String, S.String, S.Int])))
-const sameRow = S.toEquivalence(VerdictRow)
 const decodeRow = S.decodeEffect(S.fromJsonString(VerdictRow))
 const unavailable = (operation: "read" | "append") => () =>
   VerdictLogError.make({ operation, reason: "Synthetic journal unavailable" })
@@ -39,19 +38,18 @@ export const hubJournal = Effect.fn("test.hubJournal")(function* (input: {
   )
   const append = Effect.fn("test.append")(
     function* (row: VerdictRow) {
-      const { itemId, batchId, verdict, note, recordedAt, lockedAt } = row
-      const command = O.match(lockedAt, {
+      const { itemId, batchId, verdict, note, recordedAt, lockedAt, revision } = row
+      const judgment = Judgment.make({ itemId, batchId, verdict, note, recordedAt: DateTime.toEpochMillis(recordedAt) })
+      const action = yield* actionId([batchId, itemId, revision])
+      const outcome = yield* O.match(lockedAt, {
         onNone: () =>
-          RecordVerdict.make({
-            judgment: Judgment.make({ itemId, batchId, verdict, note, recordedAt: DateTime.toEpochMillis(recordedAt) })
-          }),
-        onSome: (time) => LockBatch.make({ batchId, lockedAt: DateTime.toEpochMillis(time) })
+          writer.send(action, RecordVerdict.make({ judgment }), VerdictRecorded.make({ judgment, revision })),
+        onSome: (time) => {
+          const lock = LockBatch.make({ batchId, lockedAt: DateTime.toEpochMillis(time) })
+          return writer.send(action, lock, BatchLocked.make({ judgment, revision, lockedAt: lock.lockedAt }))
+        }
       })
-      const action = yield* actionId([batchId, itemId, row.revision])
-      const outcome = yield* writer.send(action, command)
       if (outcome._tag !== "Accepted") return yield* unavailable("append")()
-      const saved = yield* Effect.flatMap(encodeLegacyVerdict(outcome.event), decodeRow)
-      if (!sameRow(row, saved)) return yield* unavailable("append")()
     },
     Effect.mapError(unavailable("append"))
   )

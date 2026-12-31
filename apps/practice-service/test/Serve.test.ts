@@ -324,6 +324,37 @@ describe("@beep/practice-service serve", () => {
   )
 
   it.layer(journalHubLayer, { timeout: "20 seconds" })((it) => {
+    it.effect("refuses a stale closing judgment without committing a different lock", () =>
+      Effect.gen(function* () {
+        const dir = yield* (yield* FileSystem.FileSystem).makeTempDirectoryScoped()
+        const path = yield* Path.Path
+        const history = '{"itemId":"kg-answer:1","batchId":"A","verdict":"right","revision":7,"recordedAt":200}\n'
+        const input = yield* snapshot(new TextEncoder().encode(history))
+        const clock = yield* Layer.build(TestClock.layer())
+        yield* Effect.gen(function* () {
+          yield* resumeVerdictImport({ ...input, limit: 1 })
+          const log = yield* hubJournal(input)
+          const newer = yield* decodeVerdict(
+            '{"itemId":"kg-answer:2","batchId":"A","verdict":"wrong","revision":1,"recordedAt":300}'
+          )
+          yield* log.append(newer)
+          const before = yield* log.rows
+          const stale = yield* decodeVerdict(
+            '{"itemId":"kg-answer:1","batchId":"A","verdict":"right","revision":8,"recordedAt":200,"lockedAt":400}'
+          )
+          const refused = yield* Effect.flip(log.append(stale))
+          expect(refused).toMatchObject({ operation: "append" })
+          const recovered = yield* hubJournal(input)
+          const after = yield* recovered.rows
+          expect(after).toEqual(before)
+          yield* recovered.append(VerdictRow.make({ ...newer, revision: 2, lockedAt: stale.lockedAt }))
+          yield* sealVerdictJournal(input)
+          const sealed = yield* Effect.flatMap(readSealedVerdictExport(input), Effect.fromOption)
+          expect(sealed.position).toBe(3)
+        }).pipe(journal(path.join(dir, "candidate.sqlite")), Effect.scoped, Effect.provide(clock))
+      })
+    )
+
     it.effect("keeps the selected verdict writer across hub retry and refuses fallback after sealing", () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem
