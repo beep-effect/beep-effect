@@ -37,7 +37,6 @@ const $I = $LawPracticeUseCasesId.create("QuestionQueue/QuestionQueue.ports")
  * ```
  *
  * @category ports
- * @since 0.0.0
  */
 export interface AnswerLogShape {
   /** Append one row to the end of the log. A failure may or may not have stored it. */
@@ -63,7 +62,6 @@ export interface AnswerLogShape {
  * ```
  *
  * @category ports
- * @since 0.0.0
  */
 export class AnswerLog extends Context.Service<AnswerLog, AnswerLogShape>()($I`AnswerLog`) {}
 
@@ -98,7 +96,6 @@ export class AnswerLog extends Context.Service<AnswerLog, AnswerLogShape>()($I`A
  * ```
  *
  * @category ports
- * @since 0.0.0
  */
 export interface QuestionQueueShape {
   /**
@@ -142,6 +139,5 @@ export interface QuestionQueueShape {
  * ```
  *
  * @category ports
- * @since 0.0.0
  */
 export class QuestionQueue extends Context.Service<QuestionQueue, QuestionQueueShape>()($I`QuestionQueue`) {}

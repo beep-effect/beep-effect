@@ -29,7 +29,6 @@ import { DailyNoticeOutcome, NoticeMessage } from "./DailyNotice.schemas.ts"
  * ```
  *
  * @category mapping
- * @since 0.0.0
  */
 export const noticeMessage = (count: number): NoticeMessage => {
   const questions = count === 1 ? "1 question" : `${count} questions`
@@ -82,7 +81,6 @@ const makeDailyNotice = (mailbox: NoticeMailboxShape) =>
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const DailyNoticeLive: Layer.Layer<DailyNotice, never, NoticeMailbox> = Layer.effect(
   DailyNotice,

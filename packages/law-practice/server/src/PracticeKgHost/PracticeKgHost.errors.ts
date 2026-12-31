@@ -35,7 +35,6 @@ const $I = $LawPracticeServerId.create("PracticeKgHost/PracticeKgHost.errors")
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class PracticeKgHostError extends S.TaggedError<PracticeKgHostError, { readonly brand: unique symbol }>(
   $I`PracticeKgHostError`

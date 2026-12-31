@@ -82,6 +82,7 @@
         "packages/drivers/anthropic/src/**/*.{ts,tsx}",
         "packages/drivers/libpff/src/**/*.{ts,tsx}",
         "packages/drivers/uspto/src/**/*.{ts,tsx}",
+        "packages/law-practice/*/src/**/*.{ts,tsx}",
         "packages/shared/domain/src/**/*.{ts,tsx}",
         "{apps,packages}/**/{test,tests}/**/*.{ts,tsx}",
         "{apps,packages}/**/*.{test,spec}.{ts,tsx}"

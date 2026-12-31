@@ -28,7 +28,6 @@ const $I = $LawPracticeUseCasesId.create("ReviewHub/ReviewHub.schemas")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class OpenItemsRequest extends S.Opaque<OpenItemsRequest, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -59,7 +58,6 @@ export class OpenItemsRequest extends S.Opaque<OpenItemsRequest, { readonly bran
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class OpenItems extends S.Opaque<OpenItems, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -84,7 +82,6 @@ export class OpenItems extends S.Opaque<OpenItems, { readonly brand: unique symb
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class LockBatchRequest extends S.Opaque<LockBatchRequest, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -118,7 +115,6 @@ export class LockBatchRequest extends S.Opaque<LockBatchRequest, { readonly bran
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class RecordAnswerRequest extends S.Opaque<RecordAnswerRequest, { readonly brand: unique symbol }>()(
   S.Struct({

@@ -60,7 +60,6 @@ const $I = $LawPracticeServerId.create("PracticeKg.correspondents")
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const PracticeKgEmailParticipantRole = LiteralKit(["from", "to", "cc"]).pipe(
   $I.annoteSchema("PracticeKgEmailParticipantRole", { description: "Email header an address appeared in." })
@@ -77,7 +76,6 @@ export const PracticeKgEmailParticipantRole = LiteralKit(["from", "to", "cc"]).p
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type PracticeKgEmailParticipantRole = typeof PracticeKgEmailParticipantRole.Type
 
@@ -94,7 +92,6 @@ export type PracticeKgEmailParticipantRole = typeof PracticeKgEmailParticipantRo
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class PracticeKgEmailParticipant extends S.Opaque<
   PracticeKgEmailParticipant,
@@ -129,7 +126,6 @@ export class PracticeKgEmailParticipant extends S.Opaque<
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class PracticeKgEmailMessage extends S.Opaque<PracticeKgEmailMessage, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -155,6 +151,9 @@ const messageIdBracketsPattern = /^<|>$/gu
  * as written, because the left part of a `Message-ID` is case-sensitive. A
  * value that is then empty is none.
  *
+ * - `raw` — The header value as a source wrote it.
+ * - Result — The normalised id, when the value holds one.
+ *
  * **Example** (Normalise a bracketed id)
  *
  * ```ts
@@ -163,10 +162,7 @@ const messageIdBracketsPattern = /^<|>$/gu
  * console.log(normalizePracticeKgMessageId(" <1@example.com> ")) // Option.some("1@example.com")
  * ```
  *
- * @param raw - The header value as a source wrote it.
- * @returns The normalised id, when the value holds one.
  * @category parsers
- * @since 0.0.0
  */
 export const normalizePracticeKgMessageId = (raw: string): O.Option<string> =>
   pipe(Str.trim(raw), Str.replace(messageIdBracketsPattern, ""), Str.trim, O.liftPredicate(Str.isNonEmpty))
@@ -205,7 +201,6 @@ const messageIdElseCopyDigestIdentity = (message: PracticeKgEmailMessage): strin
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PracticeKgCorrespondentRow extends S.Opaque<
   PracticeKgCorrespondentRow,
@@ -251,7 +246,6 @@ export class PracticeKgCorrespondentRow extends S.Opaque<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PracticeKgContactClientLinkRow extends S.Opaque<
   PracticeKgContactClientLinkRow,
@@ -290,7 +284,6 @@ export class PracticeKgContactClientLinkRow extends S.Opaque<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PracticeKgContactAddressRow extends S.Opaque<
   PracticeKgContactAddressRow,
@@ -323,7 +316,6 @@ export class PracticeKgContactAddressRow extends S.Opaque<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PracticeKgCorrespondentTables extends S.Opaque<
   PracticeKgCorrespondentTables,
@@ -356,7 +348,6 @@ export class PracticeKgCorrespondentTables extends S.Opaque<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PracticeKgCorrespondentTablesInput extends S.Opaque<
   PracticeKgCorrespondentTablesInput,
@@ -385,7 +376,6 @@ export class PracticeKgCorrespondentTablesInput extends S.Opaque<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PracticeKgEmailMessagesInput extends S.Opaque<
   PracticeKgEmailMessagesInput,
@@ -407,6 +397,11 @@ const domainOf = (address: string): string => pipe(Str.split(address, "@"), A.la
 /**
  * Whether an address is on one of the practice's own domains (or a subdomain).
  *
+ * **Details**
+ *
+ * - `practiceDomains` — The practice's own mail domains.
+ * - Result — A predicate over email addresses.
+ *
  * **Example** (Check a practice address)
  *
  * ```ts
@@ -416,10 +411,7 @@ const domainOf = (address: string): string => pipe(Str.split(address, "@"), A.la
  * console.log(isPracticeKgPracticeAddress(["example-law.test"])("pat@example.com")) // false
  * ```
  *
- * @param practiceDomains - The practice's own mail domains.
- * @returns A predicate over email addresses.
  * @category predicates
- * @since 0.0.0
  */
 export const isPracticeKgPracticeAddress =
   (practiceDomains: ReadonlyArray<string>) =>
@@ -488,6 +480,9 @@ const participantsOf = (
  * come back lower-cased and trimmed, a surrounding single quote stripped, and
  * every participant carries the given role.
  *
+ * - `role` — The role every participant gets.
+ * - Result — A parser from one header value, possibly listing several entries, to its participants in order.
+ *
  * **Example** (Read a To header)
  *
  * ```ts
@@ -497,10 +492,7 @@ const participantsOf = (
  * console.log(participants.map((participant) => participant.address)) // ["pat@example.com", "sam@other.test"]
  * ```
  *
- * @param role - The role every participant gets.
- * @returns A parser from one header value, possibly listing several entries, to its participants in order.
  * @category parsers
- * @since 0.0.0
  */
 export const parsePracticeKgHeaderParticipants =
   (role: PracticeKgEmailParticipantRole) =>
@@ -643,6 +635,10 @@ const readMessage = Effect.fn("PracticeKg.readEmailMessage")(function* (source: 
  * metadata is missing or unreadable is skipped and counted in a warning.
  * Messages come back ordered by digest.
  *
+ * - `input` — Extraction sources; documents are read through the caller's DuckDb service.
+ * - Result — Email headers, one message per email document with readable metadata.
+ * - Effects — Reads through the injected read-write DuckDb service and reads metadata files.
+ *
  * **Example** (Read email headers)
  *
  * ```ts
@@ -655,11 +651,7 @@ const readMessage = Effect.fn("PracticeKg.readEmailMessage")(function* (source: 
  * console.log(Effect.isEffect(messages)) // true
  * ```
  *
- * @param input - Extraction sources; documents are read through the caller's DuckDb service.
- * @returns Email headers, one message per email document with readable metadata.
- * @effects Reads through the injected read-write DuckDb service and reads metadata files.
  * @category use-cases
- * @since 0.0.0
  */
 export const readPracticeKgEmailMessages = Effect.fn("PracticeKg.readEmailMessages")(function* (
   input: PracticeKgEmailMessagesInput
@@ -832,6 +824,9 @@ const soleContactOf = (contacts: ReadonlyArray<AddressContact>): O.Option<Addres
  * links and `contact_addresses` the contacts' addresses. Rows are ordered by
  * key so a rebuild is stable.
  *
+ * - `input` — Attributions, email headers, contacts, and practice domains.
+ * - Result — Ordered rows for the three tables.
+ *
  * **Example** (Derive from nothing)
  *
  * ```ts
@@ -843,10 +838,7 @@ const soleContactOf = (contacts: ReadonlyArray<AddressContact>): O.Option<Addres
  * console.log(tables.links.length) // 0
  * ```
  *
- * @param input - Attributions, email headers, contacts, and practice domains.
- * @returns Ordered rows for the three tables.
  * @category use-cases
- * @since 0.0.0
  */
 export const buildPracticeKgCorrespondentTables = (
   input: PracticeKgCorrespondentTablesInput
@@ -961,6 +953,10 @@ const insertAddress = "INSERT INTO contact_addresses VALUES ($1, $2, $3, $4, $5,
  * The tables are always created, empty when there were no email documents
  * and no contacts, so every store format 4 bundle has the same shape.
  *
+ * - `tables` — Correspondent rows to write through the caller's DuckDb service.
+ * - Result — The write effect.
+ * - Effects — Uses the injected read-write DuckDb service to create and fill three tables in the bundle DuckDB.
+ *
  * **Example** (Write empty tables)
  *
  * ```ts
@@ -973,11 +969,7 @@ const insertAddress = "INSERT INTO contact_addresses VALUES ($1, $2, $3, $4, $5,
  * console.log(Effect.isEffect(write)) // true
  * ```
  *
- * @param tables - Correspondent rows to write through the caller's DuckDb service.
- * @returns The write effect.
- * @effects Uses the injected read-write DuckDb service to create and fill three tables in the bundle DuckDB.
  * @category use-cases
- * @since 0.0.0
  */
 export const writePracticeKgCorrespondentTables = Effect.fn("PracticeKg.writeCorrespondentTables")(function* (
   tables: PracticeKgCorrespondentTables
@@ -1086,6 +1078,9 @@ const decodePracticeAddress = S.decodeUnknownEffect(S.NonEmptyArray(S.Struct({ p
  * holding no address, or several (a whole header), fails with
  * `PracticeKgCorrespondentAddressError`.
  *
+ * - `input` — A bare address or one header entry.
+ * - Result — The lower-cased address.
+ *
  * **Example** (Read a header entry)
  *
  * ```ts
@@ -1096,10 +1091,7 @@ const decodePracticeAddress = S.decodeUnknownEffect(S.NonEmptyArray(S.Struct({ p
  * // "pat@example.com"
  * ```
  *
- * @param input - A bare address or one header entry.
- * @returns The lower-cased address.
  * @category parsers
- * @since 0.0.0
  */
 export const parsePracticeKgCorrespondentAddress = (
   input: string
@@ -1132,6 +1124,10 @@ export const parsePracticeKgCorrespondentAddress = (
  * decided by `resolvePracticeKgCorrespondent`: `unique` only from the
  * attorney's own links, never from message counts.
  *
+ * - `request` — The address to resolve.
+ * - `scope` — The family keys whose links and matters the lookup may return, or a system read.
+ * - Result — Contacts, links, candidate matters, and the resolution.
+ *
  * **Example** (Look up an address)
  *
  * ```ts
@@ -1146,11 +1142,7 @@ export const parsePracticeKgCorrespondentAddress = (
  * console.log(Effect.isEffect(lookup)) // true
  * ```
  *
- * @param request - The address to resolve.
- * @param scope - The family keys whose links and matters the lookup may return, or a system read.
- * @returns Contacts, links, candidate matters, and the resolution.
  * @category use-cases
- * @since 0.0.0
  */
 export const lookupPracticeKgCorrespondents = Effect.fn("PracticeKg.lookupCorrespondents")(function* (
   request: PracticeKgCorrespondentLookupRequest,

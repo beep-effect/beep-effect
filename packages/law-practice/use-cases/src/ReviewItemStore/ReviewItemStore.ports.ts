@@ -51,7 +51,6 @@ const $I = $LawPracticeUseCasesId.create("ReviewItemStore/ReviewItemStore.ports"
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export interface ReviewItemStoreShape {
   /** The latest version of every stored item, in the order the ids were first stored. */
@@ -81,7 +80,6 @@ export interface ReviewItemStoreShape {
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export class ReviewItemStore extends Context.Service<ReviewItemStore, ReviewItemStoreShape>()($I`ReviewItemStore`) {}
 
@@ -100,6 +98,9 @@ const upsertOne = <Item extends StoredReviewItem>(items: ReadonlyArray<Item>, it
  * stored versions in write order, so all adapters agree on order and on which
  * version wins.
  *
+ * - `versions` — Every stored version, in write order.
+ * - Result — The latest version of each id, in first-stored order.
+ *
  * **Example** (Keep the latest version of each item)
  *
  * ```ts
@@ -113,10 +114,7 @@ const upsertOne = <Item extends StoredReviewItem>(items: ReadonlyArray<Item>, it
  * console.log(A.map(items, ({ itemId, text }) => `${itemId}:${text}`)) // ["a:Second", "b:Other"]
  * ```
  *
- * @param versions - Every stored version, in write order.
- * @returns The latest version of each id, in first-stored order.
  * @category utilities
- * @since 0.0.0
  */
 export const latestItems = <Item extends StoredReviewItem>(versions: ReadonlyArray<Item>): ReadonlyArray<Item> =>
   A.reduce(versions, A.empty<Item>(), upsertOne)
@@ -131,7 +129,6 @@ export const latestItems = <Item extends StoredReviewItem>(versions: ReadonlyArr
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ReviewItemWritePlan extends S.Opaque<ReviewItemWritePlan, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -160,7 +157,6 @@ const sameItem = S.toEquivalence(ReviewItem)
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ReviewItemWriteRequest extends S.Opaque<ReviewItemWriteRequest, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -185,6 +181,9 @@ export class ReviewItemWriteRequest extends S.Opaque<ReviewItemWriteRequest, { r
  * false, an item whose id's latest version is an unresolved import is held,
  * never written over it; with `repair` true it is written as an explicit
  * revision. Every other item is written.
+ *
+ * - `input` — The latest stored version of each id, the items to store, and whether the write is an explicit repair.
+ * - Result — The items to append and the ids held for repair.
  *
  * **Example** (Hold an item over an unresolved import)
  *
@@ -217,10 +216,7 @@ export class ReviewItemWriteRequest extends S.Opaque<ReviewItemWriteRequest, { r
  * console.log(repair.write.length) // 1
  * ```
  *
- * @param input - The latest stored version of each id, the items to store, and whether the write is an explicit repair.
- * @returns The items to append and the ids held for repair.
  * @category utilities
- * @since 0.0.0
  */
 export const planReviewItemWrite = ({ items, repair, stored }: ReviewItemWriteRequest): ReviewItemWritePlan => {
   const latestOf = (item: ReviewItem) => A.findFirst(stored, ({ itemId }) => itemId === item.itemId)

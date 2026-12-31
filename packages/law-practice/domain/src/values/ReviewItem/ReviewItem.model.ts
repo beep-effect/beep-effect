@@ -36,7 +36,6 @@ const $I = $LawPracticeDomainId.create("values/ReviewItem/ReviewItem.model")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const ReviewItemId = S.NonEmptyString.pipe(
   $I.annoteSchema("ReviewItemId", {
@@ -47,7 +46,6 @@ export const ReviewItemId = S.NonEmptyString.pipe(
 /**
  * @see {@link ReviewItemId} for the identifier conventions.
  * @category models
- * @since 0.0.0
  */
 export type ReviewItemId = typeof ReviewItemId.Type
 
@@ -61,7 +59,6 @@ export type ReviewItemId = typeof ReviewItemId.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const ReviewItemKind = LiteralKit([
   "kg-answer",
@@ -80,7 +77,6 @@ export const ReviewItemKind = LiteralKit([
 /**
  * @see {@link ReviewItemKind} for the literal domain.
  * @category models
- * @since 0.0.0
  */
 export type ReviewItemKind = typeof ReviewItemKind.Type
 
@@ -172,7 +168,6 @@ const ReviewItemDefinition = ReviewItemKind.toTaggedUnion("kind")({
  * ```
  *
  * @category value-objects
- * @since 0.0.0
  */
 export const ReviewItem = ReviewItemDefinition.pipe(
   $I.annoteSchema("ReviewItem", {
@@ -184,7 +179,6 @@ export const ReviewItem = ReviewItemDefinition.pipe(
 /**
  * @see {@link ReviewItem} for the tagged-union schema and its members.
  * @category value-objects
- * @since 0.0.0
  */
 export type ReviewItem = typeof ReviewItem.Type
 
@@ -199,7 +193,6 @@ export type ReviewItem = typeof ReviewItem.Type
  * ```
  *
  * @category value-objects
- * @since 0.0.0
  */
 export declare namespace ReviewItem {
   /**
@@ -214,7 +207,6 @@ export declare namespace ReviewItem {
    * ```
    *
    * @category value-objects
-   * @since 0.0.0
    */
   export type Encoded = typeof ReviewItem.Encoded
 }

@@ -42,7 +42,6 @@ const localStoreAppendHints = FourHintAnnotations.make({
  * ```
  *
  * @category tools
- * @since 0.0.0
  */
 export const OpenItemsTool = annotateFourHints(
   Tool.make("review_open_items", {
@@ -68,7 +67,6 @@ export const OpenItemsTool = annotateFourHints(
  * ```
  *
  * @category tools
- * @since 0.0.0
  */
 export const RecordVerdictTool = annotateFourHints(
   Tool.make("review_record_verdict", {
@@ -94,7 +92,6 @@ export const RecordVerdictTool = annotateFourHints(
  * ```
  *
  * @category tools
- * @since 0.0.0
  */
 export const LockBatchTool = annotateFourHints(
   Tool.make("review_lock_batch", {
@@ -120,7 +117,6 @@ export const LockBatchTool = annotateFourHints(
  * ```
  *
  * @category tools
- * @since 0.0.0
  */
 export const RecordAnswerTool = annotateFourHints(
   Tool.make("review_record_answer", {
@@ -152,6 +148,5 @@ export const RecordAnswerTool = annotateFourHints(
  * ```
  *
  * @category tools
- * @since 0.0.0
  */
 export const ReviewHubToolkit = Toolkit.make(OpenItemsTool, RecordVerdictTool, LockBatchTool, RecordAnswerTool)
