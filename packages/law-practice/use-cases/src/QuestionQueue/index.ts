@@ -9,6 +9,10 @@
 /**
  * @category errors
  */
+export { ReviewRevisionExhaustedError } from "../internal/ReviewRevisionExhausted.errors.ts"
+/**
+ * @category errors
+ */
 export * from "./QuestionQueue.errors.ts"
 /**
  * Question queue and answer-log service contracts.

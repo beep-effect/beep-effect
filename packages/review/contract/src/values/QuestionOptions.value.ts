@@ -2,9 +2,7 @@ import * as A from "effect/Array"
 import * as Effect from "effect/Effect"
 import * as S from "effect/Schema"
 
-import { CalendarDate } from "@beep/shared-domain"
-
-import { QuestionOptionId } from "../Question/RecordAnswer.payload.ts"
+import { CalendarDate, QuestionOptionId } from "@beep/shared-domain"
 
 const ids = S.Array(QuestionOptionId)
 
