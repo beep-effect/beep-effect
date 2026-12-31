@@ -39,7 +39,6 @@ const $I = $RepoCliId.create("internal/state/WorkstationState")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const GitHost = S.NonEmptyString.check(
   S.isPattern(
@@ -65,7 +64,6 @@ export const GitHost = S.NonEmptyString.check(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type GitHost = typeof GitHost.Type
 
@@ -84,7 +82,6 @@ export type GitHost = typeof GitHost.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const RepositorySegment = S.NonEmptyString.check(
   S.isPattern(
@@ -110,7 +107,6 @@ export const RepositorySegment = S.NonEmptyString.check(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type RepositorySegment = typeof RepositorySegment.Type
 
@@ -134,7 +130,6 @@ export type RepositorySegment = typeof RepositorySegment.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CheckoutRepository extends S.Opaque<CheckoutRepository, { readonly brand: unique symbol }>()(
   S.Struct({ host: GitHost, owner: RepositorySegment, name: RepositorySegment }).pipe(
@@ -158,7 +153,6 @@ export class CheckoutRepository extends S.Opaque<CheckoutRepository, { readonly 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type CheckoutRepositoryKey = typeof CheckoutRepository.Encoded
 
@@ -192,6 +186,9 @@ const fromRemoteMatch = (match: RegExpMatchArray): O.Option<CheckoutRepository> 
  * Host, owner and name are lower-cased. A local path, a nested group path
  * (`group/subgroup/name`) or any other spelling yields `O.none()`.
  *
+ * - `url` — A configured remote URL.
+ * - Result — The lower-cased identity, or `O.none()` when the URL names none.
+ *
  * **Example** (Three spellings)
  *
  * ```ts
@@ -205,10 +202,7 @@ const fromRemoteMatch = (match: RegExpMatchArray): O.Option<CheckoutRepository> 
  * console.log(O.isNone(checkoutRepositoryFromRemoteUrl("/srv/git/app.git"))) // true
  * ```
  *
- * @param url - A configured remote URL.
- * @returns The lower-cased identity, or `O.none()` when the URL names none.
  * @category parsing
- * @since 0.0.0
  */
 export const checkoutRepositoryFromRemoteUrl = (url: string): O.Option<CheckoutRepository> => {
   const trimmed = Str.trim(url)
@@ -229,6 +223,9 @@ export const checkoutRepositoryFromRemoteUrl = (url: string): O.Option<CheckoutR
  * `$XDG_STATE_HOME` and `$HOME` count only when they hold an absolute path,
  * and without either the effect fails with a `ConfigError` naming `HOME`.
  *
+ * - `options` — The override environment variable and the store name under the beep root.
+ * - Result — The absolute directory the store lives in.
+ *
  * **Example** (Build the resolver effect)
  *
  * ```ts
@@ -238,10 +235,7 @@ export const checkoutRepositoryFromRemoteUrl = (url: string): O.Option<CheckoutR
  * console.log(Effect.isEffect(resolveWorkstationStateDir({ override: "BEEP_EFFECT_ADVICE_STATE_ROOT", store: "effect-advice" }))) // true
  * ```
  *
- * @param options - The override environment variable and the store name under the beep root.
- * @returns The absolute directory the store lives in.
  * @category utilities
- * @since 0.0.0
  */
 export const resolveWorkstationStateDir = Effect.fn("WorkstationState.resolveDir")(function* (options: {
   readonly override: string
@@ -287,6 +281,9 @@ const stateKeySegment = (segment: string): string =>
  * key never equals a plain one, and every other repository, GitHub's
  * included, keeps its plain `host__owner__name` key.
  *
+ * - `repository` — The repository the state belongs to.
+ * - Result — The state key, with no local data in it.
+ *
  * **Example** (Key a plain and an ambiguous repository)
  *
  * ```ts
@@ -300,10 +297,7 @@ const stateKeySegment = (segment: string): string =>
  * // "gitlab.example.com__team__repo%2Epresence"
  * ```
  *
- * @param repository - The repository the state belongs to.
- * @returns The state key, with no local data in it.
  * @category formatting
- * @since 0.0.0
  */
 export const checkoutRepositoryStateKey = (repository: CheckoutRepositoryKey): string =>
   A.join(A.map([repository.host, repository.owner, repository.name], stateKeySegment), "__")
@@ -311,6 +305,8 @@ export const checkoutRepositoryStateKey = (repository: CheckoutRepositoryKey): s
 /**
  * The JSON Lines file name for a repository: `host__owner__name.jsonl` (the
  * {@link checkoutRepositoryStateKey}), with no local data in it.
+ *
+ * - `repository` — The repository the file is partitioned by.
  *
  * **Example** (Name a file)
  *
@@ -321,10 +317,7 @@ export const checkoutRepositoryStateKey = (repository: CheckoutRepositoryKey): s
  * // "github.com__beep-effect__beep-effect.jsonl"
  * ```
  *
- * @param repository - The repository the file is partitioned by.
- * @returns The file name.
  * @category formatting
- * @since 0.0.0
  */
 export const repositoryJsonLinesFileName = (repository: CheckoutRepositoryKey): string =>
   `${checkoutRepositoryStateKey(repository)}.jsonl`
@@ -332,6 +325,9 @@ export const repositoryJsonLinesFileName = (repository: CheckoutRepositoryKey): 
 /**
  * Treat a missing state file as empty history and map every other platform
  * failure through the store's own error.
+ *
+ * - `onError` — Maps a platform error other than NotFound to the store's error.
+ * - Result — A pipeable that recovers NotFound with an empty array.
  *
  * **Example** (A missing file reads as no rows)
  *
@@ -342,10 +338,7 @@ export const repositoryJsonLinesFileName = (repository: CheckoutRepositoryKey): 
  * console.log(typeof emptyWhenNotFound) // "function"
  * ```
  *
- * @param onError - Maps a platform error other than NotFound to the store's error.
- * @returns A pipeable that recovers NotFound with an empty array.
  * @category utilities
- * @since 0.0.0
  */
 export const emptyWhenNotFound =
   <E>(onError: (error: PlatformError.PlatformError) => E) =>
@@ -368,7 +361,6 @@ export const emptyWhenNotFound =
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const PrProvenanceHarness = LiteralKit(["claude-code", "codex", "cursor", "grok", "junie", "unknown"]).pipe(
   $I.annoteSchema("PrProvenanceHarness", { description: "Harness owning a recorded agent session." })
@@ -387,6 +379,5 @@ export const PrProvenanceHarness = LiteralKit(["claude-code", "codex", "cursor",
  *
  * @see {@link PrProvenanceHarness} for the supported runtime values.
  * @category type-level
- * @since 0.0.0
  */
 export type PrProvenanceHarness = typeof PrProvenanceHarness.Type

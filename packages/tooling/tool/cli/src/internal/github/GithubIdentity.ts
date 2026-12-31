@@ -12,7 +12,6 @@
  * client borrows the `gh` CLI login (`gh auth token`). Every token stays a
  * `Redacted` value inside this process; it is never printed or written.
  *
- * @internal
  * @packageDocumentation
  * @since 0.0.0
  */
@@ -64,7 +63,6 @@ const GITHUB_APP_ENV = {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const GithubIdentityKind = LiteralKit(["gh-cli", "op-ref", "github-app"]).pipe(
   $I.annoteSchema("GithubIdentityKind", { description: "Which GitHub identity the in-process client uses." })
@@ -72,7 +70,6 @@ export const GithubIdentityKind = LiteralKit(["gh-cli", "op-ref", "github-app"])
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type GithubIdentityKind = typeof GithubIdentityKind.Type
 
@@ -102,7 +99,6 @@ export type GithubIdentityKind = typeof GithubIdentityKind.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class GithubIdentity extends S.Opaque<GithubIdentity, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -126,7 +122,6 @@ export class GithubIdentity extends S.Opaque<GithubIdentity, { readonly brand: u
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const GH_LOGIN_IDENTITY = GithubIdentity.make({
   kind: "gh-cli",
@@ -139,8 +134,16 @@ export const GH_LOGIN_IDENTITY = GithubIdentity.make({
 /**
  * Why a GitHub identity, token, or repository could not be resolved.
  *
+ * **Example** (Recognize a missing token)
+ *
+ * ```ts
+ * import * as S from "effect/Schema"
+ * import { GithubIdentityErrorReason } from "@beep/repo-cli/test/SharedInternals"
+ *
+ * console.log(S.is(GithubIdentityErrorReason)("token-unavailable")) // true
+ * ```
+ *
  * @category errors
- * @since 0.0.0
  */
 export const GithubIdentityErrorReason = LiteralKit([
   "token-unavailable",
@@ -164,7 +167,6 @@ export const GithubIdentityErrorReason = LiteralKit([
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class GithubIdentityError extends S.TaggedError<GithubIdentityError, { readonly brand: unique symbol }>(
   $I`GithubIdentityError`
@@ -188,6 +190,9 @@ const identityError = (reason: typeof GithubIdentityErrorReason.Type, message: s
  * CLI login. A partial App triple is a configuration error, never a silent
  * fallback.
  *
+ * - `explicitTokenRef` — The `--token-ref` flag value, if given.
+ * - Result — The selected identity.
+ *
  * **Example** (Select from an explicit reference)
  *
  * ```ts
@@ -198,10 +203,7 @@ const identityError = (reason: typeof GithubIdentityErrorReason.Type, message: s
  * console.log(Effect.isEffect(selectGithubIdentity(O.some("op://vault/item/token")))) // true
  * ```
  *
- * @param explicitTokenRef - The `--token-ref` flag value, if given.
- * @returns The selected identity.
  * @category constructors
- * @since 0.0.0
  */
 export const selectGithubIdentity = Effect.fn("GithubIdentity.select")(function* (explicitTokenRef: O.Option<string>) {
   const envTokenRef = yield* configStringOption(GITHUB_TOKEN_REF_ENV)
@@ -293,7 +295,6 @@ const readOpReference = (reference: string, cwd: string, what: string) =>
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export const GithubTransportFetch: Context.Reference<O.Option<typeof globalThis.fetch>> = Context.Reference(
   $I`GithubTransportFetch`,
@@ -303,8 +304,20 @@ export const GithubTransportFetch: Context.Reference<O.Option<typeof globalThis.
 /**
  * The identity to speak as and the working directory for its `gh`/`op` child processes.
  *
+ * **Example** (Choose a working directory)
+ *
+ * ```ts
+ * import * as O from "effect/Option"
+ * import { GithubClientRequest, GithubIdentity } from "@beep/repo-cli/test/SharedInternals"
+ *
+ * const identity = GithubIdentity.make({
+ *   kind: "gh-cli", tokenRef: O.none(), appId: O.none(),
+ *   installationId: O.none(), privateKeyRef: O.none()
+ * })
+ * console.log(GithubClientRequest.make({ identity, cwd: "." }).cwd) // "."
+ * ```
+ *
  * @category models
- * @since 0.0.0
  */
 export class GithubClientRequest extends S.Opaque<GithubClientRequest, { readonly brand: unique symbol }>()(
   S.Struct({ identity: GithubIdentity, cwd: S.String }).pipe(
@@ -326,6 +339,10 @@ export class GithubClientRequest extends S.Opaque<GithubClientRequest, { readonl
  * `@beep/commands` `Run.text`; a failure names the command and its exit code,
  * never the captured output.
  *
+ * - `request` — The selected identity and the working directory for the `gh`/`op` child processes.
+ * - `options` — Transport settings for the client (retry policy, base URL, `fetch`); the token comes from the identity.
+ * - Result — A layer providing `GitHubClient`.
+ *
  * **Example** (Build the default client layer)
  *
  * ```ts
@@ -342,11 +359,7 @@ export class GithubClientRequest extends S.Opaque<GithubClientRequest, { readonl
  * console.log(typeof layerGithubClientFor(GithubClientRequest.make({ identity, cwd: process.cwd() }))) // "object"
  * ```
  *
- * @param request - The selected identity and the working directory for the `gh`/`op` child processes.
- * @param options - Transport settings for the client (retry policy, base URL, `fetch`); the token comes from the identity.
- * @returns A layer providing `GitHubClient`.
  * @category layers
- * @since 0.0.0
  */
 export const layerGithubClientFor: {
   (
@@ -410,6 +423,9 @@ const remotePattern =
 /**
  * Parse an `owner/repo` slug from a git remote URL.
  *
+ * - `remote` — The remote URL.
+ * - Result — The slug, or none for an unrecognised URL.
+ *
  * **Example** (Parse SSH and HTTPS remotes)
  *
  * ```ts
@@ -419,10 +435,7 @@ const remotePattern =
  * console.log(O.getOrElse(repoSlugFromRemote("https://github.com/beep-effect/beep-effect.git"), () => "")) // "beep-effect/beep-effect"
  * ```
  *
- * @param remote - The remote URL.
- * @returns The slug, or none for an unrecognised URL.
  * @category parsing
- * @since 0.0.0
  */
 export const repoSlugFromRemote = (remote: string): O.Option<string> =>
   pipe(
@@ -436,6 +449,9 @@ export const repoSlugFromRemote = (remote: string): O.Option<string> =>
  * Resolve the repository the client acts on: `GH_REPO` when set, else the
  * `origin` remote of the checkout.
  *
+ * - `cwd` — The checkout to read the remote from.
+ * - Result — A layer providing `@beep/github`'s `Repo`.
+ *
  * **Example** (Build the repository layer)
  *
  * ```ts
@@ -444,10 +460,7 @@ export const repoSlugFromRemote = (remote: string): O.Option<string> =>
  * console.log(typeof layerGithubRepoFor(process.cwd())) // "object"
  * ```
  *
- * @param cwd - The checkout to read the remote from.
- * @returns A layer providing `@beep/github`'s `Repo`.
  * @category layers
- * @since 0.0.0
  */
 export const layerGithubRepoFor = (
   cwd: string

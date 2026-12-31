@@ -11,7 +11,6 @@
  * Each method decodes the REST payload through a wire schema and returns a
  * repo-owned record, so callers never see octokit types.
  *
- * @internal
  * @packageDocumentation
  * @since 0.0.0
  */
@@ -56,7 +55,6 @@ const $I = $RepoCliId.create("internal/github/GithubRest")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class GithubPullRequestStackRef extends S.Opaque<GithubPullRequestStackRef, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -112,7 +110,6 @@ export class GithubPullRequestStackRef extends S.Opaque<GithubPullRequestStackRe
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class GithubPullRequestRecord extends S.Opaque<GithubPullRequestRecord, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -220,7 +217,6 @@ const toPullRequestRecord = (wire: typeof PullWire.Type): GithubPullRequestRecor
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class GithubCheckRunRecord extends S.Opaque<GithubCheckRunRecord, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -277,7 +273,6 @@ const CheckRunWire = S.Struct({
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class GithubWorkflowRunRecord extends S.Opaque<GithubWorkflowRunRecord, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -327,7 +322,6 @@ const WorkflowRunWire = S.Struct({
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const GithubAsyncMergeAction = LiteralKit(["default", "direct_merge", "merge_queue"]).pipe(
   $I.annoteSchema("GithubAsyncMergeAction", { description: "What an async merge request asks GitHub to do." })
@@ -335,7 +329,6 @@ export const GithubAsyncMergeAction = LiteralKit(["default", "direct_merge", "me
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type GithubAsyncMergeAction = typeof GithubAsyncMergeAction.Type
 
@@ -349,7 +342,6 @@ export type GithubAsyncMergeAction = typeof GithubAsyncMergeAction.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const GithubMergeMethod = LiteralKit(["merge", "squash", "rebase"]).pipe(
   $I.annoteSchema("GithubMergeMethod", { description: "How GitHub folds a pull request into its base." })
@@ -357,7 +349,6 @@ export const GithubMergeMethod = LiteralKit(["merge", "squash", "rebase"]).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type GithubMergeMethod = typeof GithubMergeMethod.Type
 
@@ -383,7 +374,6 @@ export type GithubMergeMethod = typeof GithubMergeMethod.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class GithubAsyncMergeRequest extends S.Opaque<GithubAsyncMergeRequest, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -425,7 +415,6 @@ export class GithubAsyncMergeRequest extends S.Opaque<GithubAsyncMergeRequest, {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const GithubAsyncMergeOutcome = S.TaggedUnion({
   Pending: {
@@ -447,7 +436,6 @@ export const GithubAsyncMergeOutcome = S.TaggedUnion({
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type GithubAsyncMergeOutcome = typeof GithubAsyncMergeOutcome.Type
 
@@ -462,7 +450,6 @@ export type GithubAsyncMergeOutcome = typeof GithubAsyncMergeOutcome.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const GithubRefActivityType = LiteralKit([
   "push",
@@ -472,7 +459,7 @@ export const GithubRefActivityType = LiteralKit([
   "pr_merge",
   "merge_queue_merge"
 ]).pipe($I.annoteSchema("GithubRefActivityType", { description: "GitHub repository ref activity kinds." }))
-/** A GitHub ref activity kind. @category type-level @since 0.0.0 */
+/** A GitHub ref activity kind. @category type-level */
 export type GithubRefActivityType = typeof GithubRefActivityType.Type
 
 /**
@@ -484,7 +471,6 @@ export type GithubRefActivityType = typeof GithubRefActivityType.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class GithubRefActivityRecord extends S.Opaque<GithubRefActivityRecord, { readonly brand: unique symbol }>()(
   S.Struct({ activityType: GithubRefActivityType, before: S.String, after: S.String, timestamp: S.DateTimeUtc }).pipe(
@@ -503,7 +489,6 @@ export class GithubRefActivityRecord extends S.Opaque<GithubRefActivityRecord, {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class GithubForcePushRecord extends S.Opaque<GithubForcePushRecord, { readonly brand: unique symbol }>()(
   S.Struct({ at: S.DateTimeUtc, commitId: S.Option(S.String) }).pipe(
@@ -526,7 +511,6 @@ export class GithubForcePushRecord extends S.Opaque<GithubForcePushRecord, { rea
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class GithubTimelineCommit extends S.Opaque<GithubTimelineCommit, { readonly brand: unique symbol }>()(
   S.Struct({ sha: S.String, parents: S.Array(S.String) }).pipe(
@@ -601,7 +585,6 @@ const decodeAsyncMergeRejection = S.decodeUnknownOption(AsyncMergeRejection)
  * The REST-first pull-request surface.
  *
  * @category models
- * @since 0.0.0
  */
 export interface GithubRestShape {
   /**
@@ -679,7 +662,6 @@ export interface GithubRestShape {
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export class GithubRest extends Context.Service<GithubRest, GithubRestShape>()($I`GithubRest`) {}
 
@@ -991,7 +973,6 @@ const makeGithubRest = Effect.gen(function* () {
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const layerGithubRest: Layer.Layer<GithubRest, never, GitHubClient | Repo> = Layer.effect(
   GithubRest,

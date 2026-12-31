@@ -446,7 +446,6 @@ const restoreLegacyWordCommand = Command.make(
  * ```
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export const corpusRestoreCommand = Command.make("corpus-restore").pipe(
   Command.withDescription("Preserve, verify and restore a salvaged corpus from its sealed ledgers"),
