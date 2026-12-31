@@ -62,7 +62,6 @@ export {
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class InvalidFaultCountError extends S.TaggedError<InvalidFaultCountError, { readonly brand: unique symbol }>(
   "@beep/test-runner/MemoryFileSystem/InvalidFaultCountError"
@@ -108,9 +107,7 @@ export class InvalidFaultCountError extends S.TaggedError<InvalidFaultCountError
  * it even on an unseeded volume; `snapshot`/`paths` are unaffected (it is a
  * directory).
  *
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export interface MemoryFileSystemVolume {
   /**
@@ -219,9 +216,7 @@ const isVolume = (u: unknown): u is MemoryFileSystemVolume => P.hasProperty(u, "
  * on node's own error (reading a directory as a file is
  * `"EISDIR: illegal operation on a directory, read"`, no path).
  *
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export type MemoryFileSystemErrnoError = NodeErrno
 
@@ -237,7 +232,6 @@ export type MemoryFileSystemErrnoError = NodeErrno
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class MemoryFileSystemHandle extends S.Opaque<MemoryFileSystemHandle, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -291,9 +285,7 @@ const FaultsOption = S.declare(
  * console.log(options.root); // /ws
  * ```
  *
- * @public
  * @category schemas
- * @since 0.0.0
  */
 export class MemoryFileSystemOptions extends S.Opaque<MemoryFileSystemOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -359,9 +351,7 @@ export class MemoryFileSystemOptions extends S.Opaque<MemoryFileSystemOptions, {
  * The plain options object every seeded constructor accepts: the encoded side
  * of {@link MemoryFileSystemOptions}.
  *
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export type MemoryFileSystemOptionsInput = typeof MemoryFileSystemOptions.Encoded
 
@@ -375,9 +365,7 @@ const engineOptions = (options: MemoryFileSystemOptionsInput | undefined): inter
  * narrower — a transient fault substitutes a failing `Effect`, so it slots
  * into the `Effect`-returning methods alone.
  *
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export type MemoryFileSystemFaultMethod = {
   [Method in keyof FileSystem.FileSystem]: FileSystem.FileSystem[Method] extends (...args: never) => unknown
@@ -397,9 +385,7 @@ export type MemoryFileSystemFaultMethod = {
  * does not typecheck. This delegate-by-default posture is the whole
  * difference from `FileSystem.layerNoop`, which denies unlisted methods.
  *
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export type MemoryFileSystemFaultHandler<Method extends MemoryFileSystemFaultMethod> = (
   ...args: Parameters<FileSystem.FileSystem[Method]>
@@ -429,9 +415,7 @@ export type MemoryFileSystemFaultHandler<Method extends MemoryFileSystemFaultMet
  * console.log(fault.times); // 1
  * ```
  *
- * @public
  * @category schemas
- * @since 0.0.0
  */
 export class MemoryFileSystemTransientFault extends S.Opaque<
   MemoryFileSystemTransientFault,
@@ -464,9 +448,7 @@ export class MemoryFileSystemTransientFault extends S.Opaque<
  * — a {@link MemoryFileSystemTransientFault}. Methods absent from the map are
  * never intercepted.
  *
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export type MemoryFileSystemFaults = {
   readonly [Method in MemoryFileSystemFaultMethod]?:
@@ -489,9 +471,7 @@ export type MemoryFileSystemFaults = {
  * the same `base`. The factory runs once per volume build, so any
  * {@link MemoryFileSystem.failTimes} it creates is armed per build too.
  *
- * @public
  * @category type-level
- * @since 0.0.0
  */
 export type MemoryFileSystemFaultsFactory = (base: FileSystem.FileSystem) => MemoryFileSystemFaults
 
@@ -610,9 +590,7 @@ const buildHandle: {
  * console.log(Effect.runSync(program.pipe(Effect.provide(SeededFs)))); // { "name": "fixture" }
  * ```
  *
- * @public
  * @category services
- * @since 0.0.0
  */
 export class MemoryFileSystem {
   /**
@@ -628,7 +606,6 @@ export class MemoryFileSystem {
    * console.log(Effect.runSync(fs.exists("/missing.txt"))); // false
    * ```
    * @category constructors
-   * @since 0.0.0
    */
   static readonly make: Effect.Effect<FileSystem.FileSystem> = internal.make
 
@@ -647,6 +624,9 @@ export class MemoryFileSystem {
    * seed is written beneath the faults, never through them. Each call arms its
    * own transient-fault counters.
    *
+   * - `seed` — Absolute POSIX paths mapped to seed entries (relative keys when `options.root` is given). Defaults to an empty seed.
+   * - `options` — See {@link MemoryFileSystemOptions}.
+   *
    * **Example** (Read seeded file contents)
    *
    * ```ts
@@ -657,11 +637,7 @@ export class MemoryFileSystem {
    * console.log(Effect.runSync(program)); // hello
    * ```
    *
-   * @param seed - Absolute POSIX paths mapped to seed entries (relative keys
-   *   when `options.root` is given). Defaults to an empty seed.
-   * @param options - See {@link MemoryFileSystemOptions}.
    * @category constructors
-   * @since 0.0.0
    */
   static readonly makeWith = (
     seed: MemoryFileSystemSeed = {},
@@ -689,6 +665,9 @@ export class MemoryFileSystem {
    * methods live on its prototype is rejected, so wrap such a value in
    * `FileSystem.make({ ... })` first.
    *
+   * - `base` — The filesystem to wrap; any implementation works.
+   * - `faults` — The fault registration map, or a {@link MemoryFileSystemFaultsFactory} that builds it from the wrapped filesystem.
+   *
    * **Example** (Observe a delegated read)
    *
    * ```ts
@@ -704,12 +683,7 @@ export class MemoryFileSystem {
    * console.log(reads.join(", ")); // /hello.txt
    * ```
    *
-   * @param base - The filesystem to wrap; any implementation works.
-   * @param faults - The fault registration map, or a
-   *   {@link MemoryFileSystemFaultsFactory} that builds it from the wrapped
-   *   filesystem.
    * @category utilities
-   * @since 0.0.0
    */
   static readonly makeFaulty: {
     (base: FileSystem.FileSystem, faults: MemoryFileSystemFaults | MemoryFileSystemFaultsFactory): FileSystem.FileSystem
@@ -771,6 +745,8 @@ export class MemoryFileSystem {
    * build — consumers within one provided layer graph share them, and a
    * separate `Effect.provide` re-arms them.
    *
+   * - `faults` — The fault registration map, or a {@link MemoryFileSystemFaultsFactory} that builds it from the wrapped filesystem.
+   *
    * **Example** (Fail chmod calls when relocking files and directories)
    *
    * ```ts
@@ -799,11 +775,7 @@ export class MemoryFileSystem {
    * console.log(Layer.isLayer(Faulty)); // true
    * ```
    *
-   * @param faults - The fault registration map, or a
-   *   {@link MemoryFileSystemFaultsFactory} that builds it from the wrapped
-   *   filesystem.
    * @category layers
-   * @since 0.0.0
    */
   static readonly layerFaulty = (
     faults: MemoryFileSystemFaults | MemoryFileSystemFaultsFactory
@@ -843,6 +815,9 @@ export class MemoryFileSystem {
    * integer — misuse is a wiring bug, matching `layerWith`'s posture on
    * contradictory seeds, never runtime input.
    *
+   * - `times` — How many calls fail before delegation begins.
+   * - `error` — The typed failure each of those calls fails with.
+   *
    * **Example** (Fail the first two configuration reads)
    *
    * ```ts
@@ -869,10 +844,7 @@ export class MemoryFileSystem {
    * console.log(Layer.isLayer(flaky)); // true
    * ```
    *
-   * @param times - How many calls fail before delegation begins.
-   * @param error - The typed failure each of those calls fails with.
    * @category utilities
-   * @since 0.0.0
    */
   static readonly failTimes: {
     (times: number, error: PlatformError.PlatformError): MemoryFileSystemTransientFault
@@ -907,6 +879,8 @@ export class MemoryFileSystem {
    * members, whose handlers return their own type: `Stream.die` for `stream`
    * and `watch`, `Sink.die` for `sink`.
    *
+   * - `defect` — The defect every intercepted call dies with.
+   *
    * **Example** (Inject a defect into directory creation)
    *
    * ```ts
@@ -919,9 +893,7 @@ export class MemoryFileSystem {
    * console.log(Layer.isLayer(layer)); // true
    * ```
    *
-   * @param defect - The defect every intercepted call dies with.
    * @category utilities
-   * @since 0.0.0
    */
   static readonly die =
     (defect: unknown): (() => Effect.Effect<never>) =>
@@ -943,6 +915,9 @@ export class MemoryFileSystem {
    * time reaches the volume and fails there, typed, as the same entry spelled
    * by hand does.
    *
+   * - `content` — File contents; strings are UTF-8 encoded.
+   * - `options` — `mode`: initial permission bits (default `0o644`).
+   *
    * **Example** (Inspect an explicit file mode)
    *
    * ```ts
@@ -952,10 +927,7 @@ export class MemoryFileSystem {
    * console.log(entry.mode); // 493
    * ```
    *
-   * @param content - File contents; strings are UTF-8 encoded.
-   * @param options - `mode`: initial permission bits (default `0o644`).
    * @category constructors
-   * @since 0.0.0
    */
   static readonly file: {
     (
@@ -992,6 +964,8 @@ export class MemoryFileSystem {
    * (for example, created implicitly as an earlier entry's parent). Modes are
    * recorded and readable via `stat`, never enforced (see the class notes).
    *
+   * - `options` — `mode`: initial permission bits (default `0o755`).
+   *
    * **Example** (Seed an empty directory)
    *
    * ```ts
@@ -1001,9 +975,7 @@ export class MemoryFileSystem {
    * console.log(handle.volume.isDirectory("/empty")); // true
    * ```
    *
-   * @param options - `mode`: initial permission bits (default `0o755`).
    * @category constructors
-   * @since 0.0.0
    */
   static readonly directory = (options?: { readonly mode?: number | undefined }): MemoryFileSystemSeedDirectory =>
     MemoryFileSystemSeedDirectory.make(options?.mode === undefined ? {} : { mode: options.mode }, {
@@ -1018,6 +990,8 @@ export class MemoryFileSystem {
    * The target is stored verbatim and resolved lazily on traversal, exactly
    * like `fs.symlink` — it may point at a path seeded later, or dangle.
    *
+   * - `target` — The link target path.
+   *
    * **Example** (Inspect a stored link target)
    *
    * ```ts
@@ -1027,9 +1001,7 @@ export class MemoryFileSystem {
    * console.log(handle.volume.readLink("/link")); // /missing
    * ```
    *
-   * @param target - The link target path.
    * @category constructors
-   * @since 0.0.0
    */
   static readonly symlink = (target: string): MemoryFileSystemSeedSymlink =>
     MemoryFileSystemSeedSymlink.make({ target })
@@ -1058,7 +1030,6 @@ export class MemoryFileSystem {
    * console.log(Effect.runSync(program)); // true
    * ```
    * @category layers
-   * @since 0.0.0
    */
   static readonly layer: Layer.Layer<FileSystem.FileSystem | MemoryFileSystemVolume> = Layer.effectContext(
     buildHandle({}, undefined).pipe(Effect.orDie, Effect.map(handleContext))
@@ -1087,6 +1058,9 @@ export class MemoryFileSystem {
    * {@link MemoryFileSystem.makeWith} to handle seeding failures in the error
    * channel instead.
    *
+   * - `seed` — Absolute POSIX paths mapped to seed entries (relative keys when `options.root` is given).
+   * - `options` — See {@link MemoryFileSystemOptions}.
+   *
    * **Example** (Compare shared writes with separately reseeded volumes)
    *
    * ```ts
@@ -1114,11 +1088,7 @@ export class MemoryFileSystem {
    * console.log(Effect.runSync(reseeded)); // seed
    * ```
    *
-   * @param seed - Absolute POSIX paths mapped to seed entries (relative keys
-   *   when `options.root` is given).
-   * @param options - See {@link MemoryFileSystemOptions}.
    * @category layers
-   * @since 0.0.0
    */
   static readonly layerWith = (
     seed: MemoryFileSystemSeed = {},
@@ -1152,7 +1122,6 @@ export class MemoryFileSystem {
    * console.log(Effect.runSync(program)); // hello
    * ```
    * @category services
-   * @since 0.0.0
    */
   static readonly Volume: Context.Service<MemoryFileSystemVolume, MemoryFileSystemVolume> = Context.Service(
     "@beep/test-runner/MemoryFileSystem/MemoryFileSystemVolume"
@@ -1176,6 +1145,9 @@ export class MemoryFileSystem {
    *
    * The handle reads the real clock, so writes do not follow `TestClock`.
    *
+   * - `seed` — Seed entries; relative keys when `options.root` is given.
+   * - `options` — See {@link MemoryFileSystemOptions}.
+   *
    * **Example** (Write and inspect one synchronous handle)
    *
    * ```ts
@@ -1186,10 +1158,7 @@ export class MemoryFileSystem {
    * console.log(handle.volume.text("/repo/hello.txt")); // hello
    * ```
    *
-   * @param seed - Seed entries; relative keys when `options.root` is given.
-   * @param options - See {@link MemoryFileSystemOptions}.
    * @category constructors
-   * @since 0.0.0
    */
   static readonly makeSync = (
     seed: MemoryFileSystemSeed = {},
@@ -1218,6 +1187,9 @@ export class MemoryFileSystem {
    *
    * The inspection view remains available when a fault is injected.
    *
+   * - `seed` — Seed entries; relative keys when `options.root` is given. Defaults to an empty seed.
+   * - `options` — See {@link MemoryFileSystemOptions}.
+   *
    * **Example** (Inspect writes after providing the handle layer)
    *
    * ```ts
@@ -1237,11 +1209,7 @@ export class MemoryFileSystem {
    * console.log(Effect.runSync(program)); // hello
    * ```
    *
-   * @param seed - Seed entries; relative keys when `options.root` is given.
-   *   Defaults to an empty seed.
-   * @param options - See {@link MemoryFileSystemOptions}.
    * @category constructors
-   * @since 0.0.0
    */
   static readonly makeHandle = (
     seed: MemoryFileSystemSeed = {},

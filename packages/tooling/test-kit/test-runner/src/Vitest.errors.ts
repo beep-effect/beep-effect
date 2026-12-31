@@ -42,7 +42,6 @@ const PositiveTimeoutMillis = S.Finite.check(
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class TestContextUnavailable extends S.TaggedError<TestContextUnavailable, { readonly brand: unique symbol }>(
   RegistryTerms["@beep/test-runner/Vitest/TestContextUnavailable"].identifier
@@ -68,7 +67,7 @@ export class TestContextUnavailable extends S.TaggedError<TestContextUnavailable
   /**
    * Describe the instrumented method whose public Vitest execution context is missing.
    *
-   * @returns The context failure message for reporters and callers.
+   * - Result — The context failure message for reporters and callers.
    */
   override get message(): string {
     return `Instrumented ${this.method} callback ran without its Vitest execution context`
@@ -101,7 +100,6 @@ export class TestContextUnavailable extends S.TaggedError<TestContextUnavailable
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class TestHang extends S.TaggedError<TestHang, { readonly brand: unique symbol }>(
   RegistryTerms["@beep/test-runner/Vitest/TestHang"].identifier
@@ -142,7 +140,7 @@ export class TestHang extends S.TaggedError<TestHang, { readonly brand: unique s
   /**
    * Describe the expired watchdog with its test name, budget and last captured log.
    *
-   * @returns The watchdog failure message, including a marker when no log was captured.
+   * - Result — The watchdog failure message, including a marker when no log was captured.
    */
   override get message(): string {
     const lastLog = O.getOrElse(this.lastLogLine, () => "<none>")

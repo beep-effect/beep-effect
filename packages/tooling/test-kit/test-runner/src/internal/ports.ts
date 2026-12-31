@@ -1,3 +1,10 @@
+/**
+ * Adapt filesystem operations and metadata to Node conventions.
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
 import * as Cause from "effect/Cause"
 import * as Effect from "effect/Effect"
 import * as Exit from "effect/Exit"
@@ -20,7 +27,6 @@ import { fallbackErrnoForTag, nodeErrno } from "./errno.ts"
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const StatKind = S.Literals(["file", "directory", "symlink"]).pipe(
   S.annotate({ description: "The literal volume entry kinds." })
@@ -38,9 +44,7 @@ export const StatKind = S.Literals(["file", "directory", "symlink"]).pipe(
  * console.log(stat.size); // 3
  * ```
  *
- * @public
  * @category schemas
- * @since 0.0.0
  */
 export class MemoryFileSystemVolumeStat extends S.Opaque<
   MemoryFileSystemVolumeStat,
@@ -88,7 +92,6 @@ const methodSyscall: { readonly [method: string]: string | undefined } = {
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const syscallForMethod = (method: string): string => methodSyscall[method] ?? method
 
@@ -114,7 +117,6 @@ export const syscallForMethod = (method: string): string => methodSyscall[method
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const runNode: {
   (

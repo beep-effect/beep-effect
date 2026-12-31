@@ -1,3 +1,10 @@
+/**
+ * Capture test lifecycle events and enforce watchdog deadlines for Vitest callbacks.
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
 import type { TestContext, Vitest } from "@effect/vitest"
 import { TestRunner, aroundEach } from "@effect/vitest"
 import * as Arr from "effect/Array"
@@ -457,7 +464,11 @@ const instrumentMethodsNonLive = <R>(methods: Vitest.MethodsNonLive<R>, clock: C
     get: (target, property, receiver) => instrumentMethod(target, property, receiver, clock)
   })
 
-/** @internal */
+/**
+ * Wrap Vitest methods with the test watchdog and lifecycle timing.
+ *
+ * @category constructors
+ */
 export const instrumentMethods: {
   (clock: Clock.Clock | undefined): <R>(methods: Vitest.Methods<R>) => Vitest.Methods<R>
   <R>(methods: Vitest.Methods<R>, clock: Clock.Clock | undefined): Vitest.Methods<R>

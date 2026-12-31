@@ -7,6 +7,7 @@
  * unhandled error is its own item, and Vitest's reason is the tool's
  * reason. The model's reducer applies the honest-count rules.
  *
+ * @packageDocumentation
  * @since 0.0.0
  */
 
@@ -36,7 +37,7 @@ type VitestParent = VitestTestCase["parent"]
 /**
  * The item name of a module that failed before any test was collected.
  *
- * @since 0.0.0
+ * @category constants
  */
 export const SUITE_LOAD_FAILURE_LABEL = "test suite failed to load"
 
@@ -44,7 +45,7 @@ export const SUITE_LOAD_FAILURE_LABEL = "test suite failed to load"
  * The item name of a module that loaded and collected tests but whose hook
  * threw.
  *
- * @since 0.0.0
+ * @category constants
  */
 export const SUITE_FAILURE_LABEL = "test suite failed"
 
@@ -70,7 +71,7 @@ const TIMEOUT_NAME = /timeout/iu
  * True when an error looks like a Vitest test or hook timeout: its message
  * says "timed out in Nms" or its name contains "timeout".
  *
- * @since 0.0.0
+ * @category events
  */
 export const isTimeoutError = (error: VitestError): boolean =>
   TIMEOUT_MESSAGE.test(messageOf(error)) ||
@@ -84,7 +85,7 @@ export const isTimeoutError = (error: VitestError): boolean =>
  * their name; `pending`, `todo`, `queued` and anything unknown are
  * `skipped`.
  *
- * @since 0.0.0
+ * @category events
  */
 export const normalizeState = (state: string | undefined): ItemOutcome =>
   pipe(
@@ -98,7 +99,7 @@ export const normalizeState = (state: string | undefined): ItemOutcome =>
  * Vitest's run end reason as a run reason: `interrupted` is `cancelled`,
  * and anything Vitest may add later is `failed`.
  *
- * @since 0.0.0
+ * @category events
  */
 export const runReasonOf = (reason: string): RunReason =>
   reason === "interrupted"
@@ -166,7 +167,7 @@ const freeName = (taken: HashSet.HashSet<string>, fullName: string, ordinal = 1)
  * on in collection order, and every test stays its own item. The first keeps
  * the plain name, so its key and history stay as they were.
  *
- * @since 0.0.0
+ * @category events
  */
 export const keyedNames = (fullNames: ReadonlyArray<string>): ReadonlyArray<string> =>
   A.mapAccum(fullNames, HashSet.empty<string>(), (taken, fullName) => {
@@ -178,7 +179,7 @@ export const keyedNames = (fullNames: ReadonlyArray<string>): ReadonlyArray<stri
  * The most unit faults one module records. Errors past it are counted in
  * the last recorded fault's message.
  *
- * @since 0.0.0
+ * @category constants
  */
 export const MAX_UNIT_FAULTS = 10
 
@@ -298,7 +299,7 @@ const unhandledEvent =
  * Vitest may leave a module green when only a suite entity failed, so suite
  * states are read as well as the module's own.
  *
- * @since 0.0.0
+ * @category events
  */
 export const synthesizeEvents = (input: SynthesisInput): ReadonlyArray<GateEvent> => [
   GateEvent.cases.RunStarted.make({

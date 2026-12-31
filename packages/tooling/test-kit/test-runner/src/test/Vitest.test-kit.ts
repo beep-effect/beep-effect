@@ -20,6 +20,9 @@ import { makeVitestRuntime } from "../internal/VitestRuntime.ts"
  * wildcard also blocks filename-derived test imports; source access uses this
  * exact named entry. These guards restrict import reachability, not artifact files.
  *
+ * - `clock` — Clock used exclusively by the watchdog and lifecycle timing.
+ * - Result — The instrumented registration API bound to that clock.
+ *
  * **Example** (Bind a watchdog without replacing the body clock)
  *
  * ```ts
@@ -37,9 +40,6 @@ import { makeVitestRuntime } from "../internal/VitestRuntime.ts"
  * );
  * ```
  *
- * @param clock - Clock used exclusively by the watchdog and lifecycle timing.
- * @returns The instrumented registration API bound to that clock.
  * @category testing
- * @since 0.0.0
  */
 export const makeIt = (clock: Clock.Clock) => makeVitestRuntime(clock).it

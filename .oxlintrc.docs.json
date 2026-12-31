@@ -27,11 +27,14 @@
     "**/*.stories.tsx",
     "**/test/**/*",
     "!packages/foundation/*/*/src/test/**/*.test-kit.ts",
+    "!packages/tooling/test-kit/test-runner/src/test/**/*.test-kit.ts",
     "**/tests/**",
     "packages/tooling/*/*/scripts/**",
     "packages/tooling/*/*/src/internal/**",
     "!packages/tooling/*/*/src/internal/*Id.ts",
     "!packages/tooling/infra/turbo-cache/src/internal/**",
+    "!packages/tooling/test-kit/test-runner/src/internal/**",
+    "!packages/tooling/test-kit/repo-gate-vitest/src/internal/**",
     "!packages/tooling/infra/ci-runners/src/internal/**",
     "!packages/tooling/library/alchemy-aws-extras/src/internal/**",
     "!packages/tooling/library/alchemy-github-runners/src/internal/**",
@@ -115,6 +118,8 @@
     },
     {
       "files": [
+        "packages/tooling/test-kit/test-runner/src/**/*.{ts,tsx}",
+        "packages/tooling/test-kit/repo-gate-vitest/src/**/*.{ts,tsx}",
         "packages/tooling/infra/ci-runners/src/**/*.{ts,tsx}",
         "packages/tooling/infra/ci-runners/{deploy-role-policy,fleet-pool-caps,plan-check}.ts",
         "packages/tooling/tool/cli/src/commands/Ci/FleetPoolCaps.generated.ts",

@@ -26,6 +26,9 @@ import * as Effect from "effect/Effect"
  * {@link atRegistrationAsync} for a probe that has to wait, such as a process
  * spawn.
  *
+ * - `effect` — The requirement-free, synchronous effect to run.
+ * - Result — The value the effect produced.
+ *
  * **Example** (Gate a suite on an opt-in flag)
  *
  * ```ts
@@ -36,10 +39,7 @@ import * as Effect from "effect/Effect"
  * console.log(typeof enabled) // "boolean"
  * ```
  *
- * @param effect - The requirement-free, synchronous effect to run.
- * @returns The value the effect produced.
  * @category testing
- * @since 0.0.0
  */
 export const atRegistration = <A, E>(effect: Effect.Effect<A, E>): A => Effect.runSync(effect)
 
@@ -53,6 +53,9 @@ export const atRegistration = <A, E>(effect: Effect.Effect<A, E>): A => Effect.r
  * probe that has to wait, such as checking that a binary is on `PATH`. Await
  * it at the module's top level.
  *
+ * - `effect` — The requirement-free effect to run.
+ * - Result — A promise of the value the effect produced.
+ *
  * **Example** (Probe for an optional tool)
  *
  * ```ts
@@ -63,9 +66,6 @@ export const atRegistration = <A, E>(effect: Effect.Effect<A, E>): A => Effect.r
  * console.log(available) // true
  * ```
  *
- * @param effect - The requirement-free effect to run.
- * @returns A promise of the value the effect produced.
  * @category testing
- * @since 0.0.0
  */
 export const atRegistrationAsync = <A, E>(effect: Effect.Effect<A, E>): Promise<A> => Effect.runPromise(effect)

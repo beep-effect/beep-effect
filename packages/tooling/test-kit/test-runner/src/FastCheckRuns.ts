@@ -30,7 +30,6 @@ import * as Str from "effect/String"
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 export const DEFAULT_FC_NUM_RUNS = 100
 
@@ -42,6 +41,9 @@ export const DEFAULT_FC_NUM_RUNS = 100
  * Non-integers, non-positives, and absent values collapse to 0 so the
  * result can feed the environment side of a `max()` directly.
  *
+ * - `raw` — Raw environment value, if any.
+ * - Result — The parsed positive-integer floor, or 0.
+ *
  * **Example** (Parse floor from raw values)
  *
  * ```ts
@@ -52,10 +54,7 @@ export const DEFAULT_FC_NUM_RUNS = 100
  * console.log(parseFcNumRunsFloor(undefined)) // 0
  * ```
  *
- * @param raw - Raw environment value, if any.
- * @returns The parsed positive-integer floor, or 0.
  * @category testing
- * @since 0.0.0
  */
 export const parseFcNumRunsFloor = (raw: string | undefined): number =>
   O.match(O.flatMap(O.fromNullishOr(raw), parsePositiveInteger), {
@@ -85,6 +84,9 @@ const fcSeedConfig = Config.option(Config.String("BEEP_FC_SEED"))
  * its setup and {@link envFcSeed} all parse the seed with this, so a seed one
  * accepts is never dropped by another.
  *
+ * - `raw` — Raw environment value, if any.
+ * - Result — The seed, or none when absent or not a 32-bit signed integer.
+ *
  * **Example** (Parse seeds)
  *
  * ```ts
@@ -96,10 +98,7 @@ const fcSeedConfig = Config.option(Config.String("BEEP_FC_SEED"))
  * console.log(O.getOrNull(parseFcSeed(" "))) // null
  * ```
  *
- * @param raw - Raw environment value, if any.
- * @returns The seed, or none when absent or not a 32-bit signed integer.
  * @category testing
- * @since 0.0.0
  */
 export const parseFcSeed = (raw: string | undefined): O.Option<number> =>
   pipe(O.fromNullishOr(raw), O.map(Str.trim), O.filter(Str.isNonEmpty), O.map(Number), O.filter(isInt32))
@@ -121,6 +120,8 @@ function isInt32(seed: number): boolean {
  * unset and rotate seeds for breadth. Non-integer values collapse to
  * `O.none()`.
  *
+ * - Result — The pinned integer seed, or none when absent or invalid.
+ *
  * **Example** (Read environment seed pin)
  *
  * ```ts
@@ -131,9 +132,7 @@ function isInt32(seed: number): boolean {
  * console.log(O.isOption(seed)) // true
  * ```
  *
- * @returns The pinned integer seed, or none when absent or invalid.
  * @category testing
- * @since 0.0.0
  */
 export const envFcSeed = (): O.Option<number> => pipe(Effect.runSync(fcSeedConfig), O.getOrUndefined, parseFcSeed)
 
@@ -151,6 +150,8 @@ export const envFcSeed = (): O.Option<number> => pipe(Effect.runSync(fcSeedConfi
  * environment once; a later change to `BEEP_FC_NUM_RUNS` in the same process is
  * not observed. The lanes export the floor before vitest starts.
  *
+ * - Result — The configured floor, or 0 when absent or invalid.
+ *
  * **Example** (Read environment floor value)
  *
  * ```ts
@@ -160,9 +161,7 @@ export const envFcSeed = (): O.Option<number> => pipe(Effect.runSync(fcSeedConfi
  * console.log(floor >= 0) // true
  * ```
  *
- * @returns The configured floor, or 0 when absent or invalid.
  * @category testing
- * @since 0.0.0
  */
 export const envFcNumRunsFloor = (): number =>
   pipe(Effect.runSync(fcNumRunsConfig), O.getOrUndefined, parseFcNumRunsFloor)
@@ -180,6 +179,9 @@ export const envFcNumRunsFloor = (): number =>
  * integer seed, the options carry it so reruns test identical inputs;
  * an explicit inline `seed` spread over these options still wins.
  *
+ * - `inline` — The site's own run count; defaults to 100.
+ * - Result — Check options for `Arbitrary.checkEffect`; pass `{ arbitrary: fcRuns(n) }` to `it.prop`.
+ *
  * **Example** (Build maxed runs options)
  *
  * ```ts
@@ -189,10 +191,7 @@ export const envFcNumRunsFloor = (): number =>
  * console.log(options.runs >= 40) // true; higher when BEEP_FC_NUM_RUNS is set
  * ```
  *
- * @param inline - The site's own run count; defaults to 100.
- * @returns Check options for `Arbitrary.checkEffect`; pass `{ arbitrary: fcRuns(n) }` to `it.prop`.
  * @category testing
- * @since 0.0.0
  */
 export const fcRuns = (inline?: number): Arbitrary.CheckOptions & { readonly runs: number } => ({
   runs: Math.max(inline ?? DEFAULT_FC_NUM_RUNS, envFcNumRunsFloor()),
@@ -219,6 +218,9 @@ const envSeedOption = (): { readonly seed: number } | undefined =>
  * a nightly failure tests identical inputs; an explicit inline `seed`
  * spread over these options still wins.
  *
+ * - `runs` — The fixed run count for the property.
+ * - Result — Check options for `Arbitrary.checkEffect`; pass `{ arbitrary: fcRunsCapped(n) }` to `it.prop`.
+ *
  * **Example** (Build capped runs options)
  *
  * ```ts
@@ -228,10 +230,7 @@ const envSeedOption = (): { readonly seed: number } | undefined =>
  * console.log(options.runs) // 10, even when BEEP_FC_NUM_RUNS=1000
  * ```
  *
- * @param runs - The fixed run count for the property.
- * @returns Check options for `Arbitrary.checkEffect`; pass `{ arbitrary: fcRunsCapped(n) }` to `it.prop`.
  * @category testing
- * @since 0.0.0
  */
 export const fcRunsCapped = (runs: number): Arbitrary.CheckOptions & { readonly runs: number } => ({
   runs,

@@ -1,3 +1,10 @@
+/**
+ * Implement the in-memory filesystem engine and its inspection interface.
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
 // Ported from Effect-TS/effect PR #6573 "feat: add MemoryFileSystem module"
 // (https://github.com/Effect-TS/effect/pull/6573), pinned head
 // c0528bd5cf12154aa95a7ceec243fd2045876853, by lloydrichards, built on fubhy's
@@ -48,7 +55,6 @@ import * as Effect from "effect/Effect"
 import * as FileSystem from "effect/FileSystem"
 import { constant, dual, identity, pipe } from "effect/Function"
 import * as HashMap from "effect/HashMap"
-import * as Layer from "effect/Layer"
 import * as MutableHashMap from "effect/MutableHashMap"
 import * as O from "effect/Option"
 import * as Order from "effect/Order"
@@ -2950,9 +2956,7 @@ const makeTempFileScoped = (volume: Volume) => (options?: TempFileOptions) =>
  * console.log(S.is(EngineOptions)(options), options.caseSensitive) // true false
  * ```
  *
- * @internal
  * @category configuration
- * @since 0.0.0
  */
 export class EngineOptions extends S.Opaque<EngineOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -3144,9 +3148,7 @@ const makeReadyVolume: (options: EngineOptions) => Effect.Effect<Volume> = Effec
  * console.log(Effect.runSync(fileSystem.readFileString("/note.txt"))) // memory
  * ```
  *
- * @internal
  * @category constructors
- * @since 0.0.0
  */
 export const make: Effect.Effect<FileSystem.FileSystem> = Effect.map(
   makeReadyVolume(defaultEngineOptions),
@@ -3189,9 +3191,7 @@ const SnapshotEntryType = S.Literals(["File", "Directory", "SymbolicLink"]).pipe
  * console.log(entry.type) // "Directory"
  * ```
  *
- * @internal
  * @category models
- * @since 0.0.0
  */
 export class VolumeEntrySnapshot extends S.Opaque<VolumeEntrySnapshot, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -3299,9 +3299,7 @@ const declareFunction = <F>() => S.declare((u: unknown): u is F => P.isFunction(
  * console.log(engine.lookup("/a.txt")?.type) // File
  * ```
  *
- * @internal
  * @category models
- * @since 0.0.0
  */
 export class InspectableFileSystem extends S.Opaque<InspectableFileSystem, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -3368,9 +3366,7 @@ export class InspectableFileSystem extends S.Opaque<InspectableFileSystem, { rea
  * console.log(engine.lookup("/note.txt")?.size) // 5
  * ```
  *
- * @internal
  * @category constructors
- * @since 0.0.0
  */
 export const makeInspectableWith = (options: EngineOptions): Effect.Effect<InspectableFileSystem> =>
   Effect.map(makeReadyVolume(options), (volume) =>
@@ -3387,32 +3383,3 @@ export const makeInspectableWith = (options: EngineOptions): Effect.Effect<Inspe
       }
     })
   )
-
-/**
- * Provides a fresh case-sensitive in-memory file system through the FileSystem service.
- *
- * **Details**
- *
- * The provided volume starts with the root directory and `/tmp`; operations in
- * the same layer build share its state.
- *
- * **Example** (Provide the file system to a text-writing program)
- *
- * ```ts
- * import * as Effect from "effect/Effect"
- * import * as FileSystem from "effect/FileSystem"
- * import { layer } from "./volume.ts"
- *
- * const program = Effect.gen(function* () {
- *   const fileSystem = yield* FileSystem.FileSystem
- *   yield* fileSystem.writeFileString("/message.txt", "provided")
- *   return yield* fileSystem.readFileString("/message.txt")
- * })
- * console.log(await Effect.runPromise(Effect.provide(program, layer))) // provided
- * ```
- *
- * @internal
- * @category layers
- * @since 0.0.0
- */
-export const layer = Layer.effect(FileSystem.FileSystem, make)

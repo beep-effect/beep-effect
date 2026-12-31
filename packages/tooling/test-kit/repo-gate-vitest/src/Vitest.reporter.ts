@@ -66,7 +66,6 @@ const startRun =
  * ```
  *
  * @category adapters
- * @since 0.0.0
  */
 export default class GateVitestReporter implements Reporter {
   #started: Promise<Started | undefined> = Promise.resolve(undefined)
@@ -80,6 +79,9 @@ export default class GateVitestReporter implements Reporter {
    * published. It reads them only once the implementation has loaded, so a getter that throws
    * switches the reporter off like a failed import.
    *
+   * - `vitest` — The Vitest instance whose root is the package directory.
+   * - Loading continues in the background. Later hooks wait for it to finish.
+   *
    * **Example** (Construct the reporter)
    *
    * ```ts
@@ -88,10 +90,7 @@ export default class GateVitestReporter implements Reporter {
    * console.log(typeof new GateVitestReporter().onInit) // function
    * ```
    *
-   * @param vitest - The Vitest instance whose root is the package directory.
-   * @returns Nothing: the implementation loads in the background, and the later hooks wait for it.
    * @category adapters
-   * @since 0.0.0
    */
   onInit(vitest: VitestInstance): void {
     this.#started = import("./internal/GateVitestRun.ts").then(startRun(vitest, process.argv)).catch(switchedOff)
@@ -99,6 +98,8 @@ export default class GateVitestReporter implements Reporter {
 
   /**
    * Start a run: reset the start time and the console lines.
+   *
+   * The promise resolves once the run is reset.
    *
    * **Example** (Start before init)
    *
@@ -109,9 +110,7 @@ export default class GateVitestReporter implements Reporter {
    * console.log(started instanceof Promise) // true
    * ```
    *
-   * @returns Settles once the run is reset.
    * @category adapters
-   * @since 0.0.0
    */
   onTestRunStart(): Promise<void> {
     return this.#started.then((started) => started?.run.start())
@@ -119,6 +118,9 @@ export default class GateVitestReporter implements Reporter {
 
   /**
    * Keep a line a test printed through `console` for the raw log.
+   *
+   * - `log` — The console line and its stream.
+   * - The promise resolves when the reporter stores the line.
    *
    * **Example** (Keep a console line)
    *
@@ -129,10 +131,7 @@ export default class GateVitestReporter implements Reporter {
    * console.log(kept instanceof Promise) // true
    * ```
    *
-   * @param log - The console line and its stream.
-   * @returns Settles once the line is kept.
    * @category adapters
-   * @since 0.0.0
    */
   onUserConsoleLog(log: VitestConsoleLog): Promise<void> {
     return this.#started.then((started) => started?.run.console(log))
@@ -140,6 +139,11 @@ export default class GateVitestReporter implements Reporter {
 
   /**
    * Write the run's record and raw log.
+   *
+   * - `modules` — Every test module of the run.
+   * - `unhandledErrors` — Errors thrown outside any test.
+   * - `reason` — Vitest's own end reason.
+   * - The promise resolves after the write succeeds or the reporter logs a failure.
    *
    * **Example** (Finish before init)
    *
@@ -150,12 +154,7 @@ export default class GateVitestReporter implements Reporter {
    * console.log(finished instanceof Promise) // true
    * ```
    *
-   * @param modules - Every test module of the run.
-   * @param unhandledErrors - Errors thrown outside any test.
-   * @param reason - Vitest's own end reason.
-   * @returns Settles once the record is written or reported as not written; never rejects.
    * @category adapters
-   * @since 0.0.0
    */
   onTestRunEnd(
     modules: ReadonlyArray<VitestModule>,

@@ -20,6 +20,9 @@ import { fcRuns } from "./FastCheckRuns.ts"
  *
  * Decoded values are compared with schema-derived equivalence so object and class schemas can use the helper.
  *
+ * - `schema` — Schema whose generated values must decode back to themselves.
+ * - `options` — Optional Effect Arbitrary tuning for the assertion.
+ *
  * **Example** (Assert arbitrary decodes to self)
  *
  * ```ts
@@ -32,10 +35,7 @@ import { fcRuns } from "./FastCheckRuns.ts"
  * pipe(Status, assertSchemaArbitraryDecodesToSelf({ runs: 4 }))
  * ```
  *
- * @param schema - Schema whose generated values must decode back to themselves.
- * @param options - Optional Effect Arbitrary tuning for the assertion.
  * @category testing
- * @since 0.0.0
  */
 export const assertSchemaArbitraryDecodesToSelf: {
   (options?: Arbitrary.CheckOptions): <Schema extends S.Codec<unknown>>(schema: Schema) => void
