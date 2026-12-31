@@ -1,7 +1,6 @@
 /**
  * The coverage comparator's own recount of configured tests and sources, taken by a few warm processes.
  *
- * @internal
  * @packageDocumentation
  * @since 0.0.0
  */
@@ -83,6 +82,9 @@ const launchKey = ({ testEnvironment, testRuntime }: CoverageCensusInvocation) =
  * Whether sources were asked for is not part of the key: an answer that has
  * them also answers a request for the test files alone.
  *
+ * - `invocation` — The package, launch and canonical command to identify.
+ * - Result — A key shared by every request for the same command under the same launch.
+ *
  * **Example** (The same command under another runtime is another invocation)
  *
  * ```ts import.meta.vitest name="The same command under another runtime is another invocation"
@@ -100,11 +102,7 @@ const launchKey = ({ testEnvironment, testRuntime }: CoverageCensusInvocation) =
  * key("bun") === key("node") // => false
  * ```
  *
- * @param invocation - The package, launch and canonical command to identify.
- * @returns A key shared by every request for the same command under the same launch.
- * @internal
  * @category utilities
- * @since 0.0.0
  */
 export const coverageCensusKey = (invocation: CoverageCensusInvocation): string =>
   A.join([invocation.packageName, launchKey(invocation), ...invocation.request.argv], KEY_SEPARATOR)
@@ -122,6 +120,9 @@ const CENSUS_PROCESS_MEMORY_GIB = 2
  * hosted 4-vCPU, 16 GB runner gets four. A cgroup limit counts before installed
  * memory, and one process runs when neither can be read.
  *
+ * - `host` — `os.availableParallelism()` and the memory readings of the host.
+ * - Result — The number of census processes to run side by side, at least one.
+ *
  * **Example** (A hosted runner and a worker limited to 7 GiB)
  *
  * ```ts import.meta.vitest name="A hosted runner and a worker limited to 7 GiB"
@@ -136,11 +137,7 @@ const CENSUS_PROCESS_MEMORY_GIB = 2
  * CoverageCensus.coverageCensusWidth({ cores: 8, memory: memory(7 * GIB) }) // => 3
  * ```
  *
- * @param host - `os.availableParallelism()` and the memory readings of the host.
- * @returns The number of census processes to run side by side, at least one.
- * @internal
  * @category utilities
- * @since 0.0.0
  */
 // decision: coverage-census-warm-processes
 export const coverageCensusWidth = (host: { readonly cores: number; readonly memory: CensusMemorySource }): number =>
@@ -212,6 +209,10 @@ const censusProcess = Effect.fn("CoverageCensus.process")(function* (
  * so each command sees the launch it would have had alone. One unreadable
  * command, a missing entry or a failed process fails the whole census.
  *
+ * - `repoRoot` — The checkout the census processes start in.
+ * - `invocations` — The canonical commands to resolve.
+ * - Result — One answer per invocation; answers of one launch keep their request order.
+ *
  * **Example** (Inspect an empty census)
  *
  * ```ts import.meta.vitest name="Inspect an empty census"
@@ -221,12 +222,7 @@ const censusProcess = Effect.fn("CoverageCensus.process")(function* (
  * Effect.isEffect(CoverageCensus.runCoverageCensus("/repo", [])) // => true
  * ```
  *
- * @param repoRoot - The checkout the census processes start in.
- * @param invocations - The canonical commands to resolve.
- * @returns One answer per invocation; answers of one launch keep their request order.
- * @internal
  * @category use-cases
- * @since 0.0.0
  */
 export const runCoverageCensus = Effect.fn("CoverageCensus.run")(function* (
   repoRoot: string,

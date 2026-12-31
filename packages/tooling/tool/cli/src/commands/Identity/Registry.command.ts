@@ -108,7 +108,6 @@ const runIdentityRegistry = Effect.fn("IdentityRegistry.run")(function* (options
  * ```
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export const identityRegistryCommand = Command.make(
   "registry",

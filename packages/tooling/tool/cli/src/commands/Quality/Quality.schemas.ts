@@ -29,7 +29,6 @@ const $I = $RepoCliId.create("commands/Quality/Quality.schemas")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const QualityPositiveWidth = S.Int.check(S.isGreaterThan(0)).pipe(
   $I.annoteSchema("QualityPositiveWidth", { description: "A positive integer worker or task width." })
@@ -37,7 +36,6 @@ export const QualityPositiveWidth = S.Int.check(S.isGreaterThan(0)).pipe(
 
 /**
  * @category type-level
- * @since 0.0.0
  */
 export type QualityPositiveWidth = typeof QualityPositiveWidth.Type
 
@@ -62,7 +60,6 @@ export type QualityPositiveWidth = typeof QualityPositiveWidth.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class QualityHostBudgetFile extends S.Opaque<QualityHostBudgetFile, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -90,7 +87,6 @@ export class QualityHostBudgetFile extends S.Opaque<QualityHostBudgetFile, { rea
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const QualityCheckConcurrency = LiteralKit(["2", "3"]).pipe(
   $I.annoteSchema("QualityCheckConcurrency", { description: "Bounded hosted Check worker counts." })
@@ -98,7 +94,6 @@ export const QualityCheckConcurrency = LiteralKit(["2", "3"]).pipe(
 
 /**
  * @category type-level
- * @since 0.0.0
  */
 export type QualityCheckConcurrency = typeof QualityCheckConcurrency.Type
 
@@ -121,7 +116,6 @@ export type QualityCheckConcurrency = typeof QualityCheckConcurrency.Type
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const QualityLocalConcurrencyOverride = LiteralKit([
   "1",
@@ -148,7 +142,6 @@ export const QualityLocalConcurrencyOverride = LiteralKit([
 
 /**
  * @category type-level
- * @since 0.0.0
  */
 export type QualityLocalConcurrencyOverride = typeof QualityLocalConcurrencyOverride.Type
 
@@ -165,7 +158,6 @@ export type QualityLocalConcurrencyOverride = typeof QualityLocalConcurrencyOver
  * ```
  *
  * @category protocols
- * @since 0.0.0
  */
 export const GITHUB_CHECK_RUN_REPORT_PREFIX = "[beep-github-check-run] "
 
@@ -189,7 +181,6 @@ export const GITHUB_CHECK_RUN_REPORT_PREFIX = "[beep-github-check-run] "
  * ```
  *
  * @category protocols
- * @since 0.0.0
  */
 export const GITHUB_CHECK_RUN_REPORT_FILE_NAME = "github-check-runs.ndjson"
 
@@ -206,7 +197,6 @@ export const GITHUB_CHECK_RUN_REPORT_FILE_NAME = "github-check-runs.ndjson"
  * ```
  *
  * @category protocols
- * @since 0.0.0
  */
 export const QUALITY_TASK_LANE_RUN_REPORT_PREFIX = "[beep-quality-task-lane-run] "
 
@@ -222,7 +212,6 @@ export const QUALITY_TASK_LANE_RUN_REPORT_PREFIX = "[beep-quality-task-lane-run]
  * ```
  *
  * @category protocols
- * @since 0.0.0
  */
 export const QUALITY_TASK_LANE_RUN_ARTIFACT_PATH_ENV = "BEEP_YEET_INNER_LANE_REPORT_PATH"
 
@@ -238,7 +227,6 @@ export const QUALITY_TASK_LANE_RUN_ARTIFACT_PATH_ENV = "BEEP_YEET_INNER_LANE_REP
  * ```
  *
  * @category protocols
- * @since 0.0.0
  */
 export const QUALITY_TASK_LANE_RUN_PARENT_ID_ENV = "BEEP_YEET_INNER_LANE_PARENT_ID"
 
@@ -252,7 +240,6 @@ export const QUALITY_TASK_LANE_RUN_PARENT_ID_ENV = "BEEP_YEET_INNER_LANE_PARENT_
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const QualityTaskName = LiteralKit(["build", "check", "test", "lint", "audit", "coverage"]).pipe(
   $I.annoteSchema("QualityTaskName", {
@@ -271,7 +258,6 @@ export const QualityTaskName = LiteralKit(["build", "check", "test", "lint", "au
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export type QualityTaskName = typeof QualityTaskName.Type
 
@@ -285,7 +271,6 @@ export type QualityTaskName = typeof QualityTaskName.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const QualityTaskBypassArgName = LiteralKit([
   "--completions",
@@ -311,7 +296,6 @@ export const QualityTaskBypassArgName = LiteralKit([
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export type QualityTaskBypassArgName = typeof QualityTaskBypassArgName.Type
 
@@ -325,7 +309,6 @@ export type QualityTaskBypassArgName = typeof QualityTaskBypassArgName.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const LintPolicySubcommand = LiteralKit(LINT_POLICY_SUBCOMMANDS).pipe(
   $I.annoteSchema("LintPolicySubcommand", {
@@ -344,7 +327,6 @@ export const LintPolicySubcommand = LiteralKit(LINT_POLICY_SUBCOMMANDS).pipe(
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export type LintPolicySubcommand = typeof LintPolicySubcommand.Type
 
@@ -358,7 +340,6 @@ export type LintPolicySubcommand = typeof LintPolicySubcommand.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const RootAuditMode = LiteralKit(["packages", "github"]).pipe(
   $I.annoteSchema("RootAuditMode", {
@@ -377,7 +358,6 @@ export const RootAuditMode = LiteralKit(["packages", "github"]).pipe(
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export type RootAuditMode = typeof RootAuditMode.Type
 
@@ -396,7 +376,6 @@ export type RootAuditMode = typeof RootAuditMode.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PackageTaskProfile extends S.Opaque<PackageTaskProfile, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -425,7 +404,6 @@ export class PackageTaskProfile extends S.Opaque<PackageTaskProfile, { readonly 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class QualityTaskInvocation extends S.Opaque<QualityTaskInvocation, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -451,7 +429,6 @@ export class QualityTaskInvocation extends S.Opaque<QualityTaskInvocation, { rea
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const QualityHardwareProfile = LiteralKit(["current", "workstation", "ci"]).pipe(
   $I.annoteSchema("QualityHardwareProfile", {
@@ -472,7 +449,6 @@ export const QualityHardwareProfile = LiteralKit(["current", "workstation", "ci"
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export type QualityHardwareProfile = typeof QualityHardwareProfile.Type
 
@@ -504,7 +480,6 @@ export type QualityHardwareProfile = typeof QualityHardwareProfile.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class QualityProfileConfig extends S.Opaque<QualityProfileConfig, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -534,7 +509,6 @@ export class QualityProfileConfig extends S.Opaque<QualityProfileConfig, { reado
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const QualityHostBudgetSource = LiteralKit(["host-file", "derived"]).pipe(
   $I.annoteSchema("QualityHostBudgetSource", {
@@ -544,7 +518,6 @@ export const QualityHostBudgetSource = LiteralKit(["host-file", "derived"]).pipe
 
 /**
  * @category type-level
- * @since 0.0.0
  */
 export type QualityHostBudgetSource = typeof QualityHostBudgetSource.Type
 
@@ -565,7 +538,6 @@ export type QualityHostBudgetSource = typeof QualityHostBudgetSource.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class QualityHostBudget extends S.Opaque<QualityHostBudget, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -604,7 +576,6 @@ export class QualityHostBudget extends S.Opaque<QualityHostBudget, { readonly br
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class QualityProfileDetection extends S.Opaque<QualityProfileDetection, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -637,7 +608,6 @@ export class QualityProfileDetection extends S.Opaque<QualityProfileDetection, {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class QualityProfileDetectionInput extends S.Opaque<
   QualityProfileDetectionInput,
@@ -684,7 +654,6 @@ export class QualityProfileDetectionInput extends S.Opaque<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class QualityConcurrencyPlan extends S.Opaque<QualityConcurrencyPlan, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -718,7 +687,6 @@ export class QualityConcurrencyPlan extends S.Opaque<QualityConcurrencyPlan, { r
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const GithubCheckMode = GithubCheckModeSchema
 
@@ -735,7 +703,6 @@ export const GithubCheckMode = GithubCheckModeSchema
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export type GithubCheckMode = GithubCheckModeType
 
@@ -749,7 +716,6 @@ export type GithubCheckMode = GithubCheckModeType
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const GithubCheckLaneStage = LiteralKit(["repo-quality", "repo-sanity", "diff-security"]).pipe(
   $I.annoteSchema("GithubCheckLaneStage", {
@@ -768,7 +734,6 @@ export const GithubCheckLaneStage = LiteralKit(["repo-quality", "repo-sanity", "
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export type GithubCheckLaneStage = typeof GithubCheckLaneStage.Type
 
@@ -784,7 +749,6 @@ export type GithubCheckLaneStage = typeof GithubCheckLaneStage.Type
  * ```
  *
  * @category policies
- * @since 0.0.0
  */
 export const GithubCheckFailurePolicy = LiteralKit(["fail-fast", "collect-all"]).pipe(
   $I.annoteSchema("GithubCheckFailurePolicy", {
@@ -797,7 +761,6 @@ export const GithubCheckFailurePolicy = LiteralKit(["fail-fast", "collect-all"])
  *
  * @see {@link GithubCheckFailurePolicy} for the runtime schema and literal helpers.
  * @category policies
- * @since 0.0.0
  */
 export type GithubCheckFailurePolicy = typeof GithubCheckFailurePolicy.Type
 
@@ -811,7 +774,6 @@ export type GithubCheckFailurePolicy = typeof GithubCheckFailurePolicy.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const GithubCheckLaneWave = LiteralKit(["preflight", "heavy", "test"]).pipe(
   $I.annoteSchema("GithubCheckLaneWave", {
@@ -822,7 +784,6 @@ export const GithubCheckLaneWave = LiteralKit(["preflight", "heavy", "test"]).pi
 /**
  * @see {@link GithubCheckLaneWave} for the runtime schema and literal helpers.
  * @category models
- * @since 0.0.0
  */
 export type GithubCheckLaneWave = typeof GithubCheckLaneWave.Type
 
@@ -842,7 +803,6 @@ export type GithubCheckLaneWave = typeof GithubCheckLaneWave.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const GithubCheckLaneTier = LiteralKit(["cheap-gates", "pre-push"]).pipe(
   $I.annoteSchema("GithubCheckLaneTier", {
@@ -853,7 +813,6 @@ export const GithubCheckLaneTier = LiteralKit(["cheap-gates", "pre-push"]).pipe(
 /**
  * @see {@link GithubCheckLaneTier} for the runtime schema and literal helpers.
  * @category models
- * @since 0.0.0
  */
 export type GithubCheckLaneTier = typeof GithubCheckLaneTier.Type
 
@@ -875,7 +834,6 @@ export type GithubCheckLaneTier = typeof GithubCheckLaneTier.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const GithubCheckLaneIsolation = LiteralKit(["shared", "exclusive"]).pipe(
   $I.annoteSchema("GithubCheckLaneIsolation", {
@@ -888,7 +846,6 @@ export const GithubCheckLaneIsolation = LiteralKit(["shared", "exclusive"]).pipe
  *
  * @see {@link GithubCheckLaneIsolation} for the runtime schema and literal helpers.
  * @category models
- * @since 0.0.0
  */
 export type GithubCheckLaneIsolation = typeof GithubCheckLaneIsolation.Type
 
@@ -911,7 +868,6 @@ export type GithubCheckLaneIsolation = typeof GithubCheckLaneIsolation.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class GithubCheckLaneSpec extends S.Opaque<GithubCheckLaneSpec, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -943,7 +899,6 @@ export class GithubCheckLaneSpec extends S.Opaque<GithubCheckLaneSpec, { readonl
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class GithubCheckLaneWaveSpec extends S.Opaque<GithubCheckLaneWaveSpec, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -966,7 +921,6 @@ export class GithubCheckLaneWaveSpec extends S.Opaque<GithubCheckLaneWaveSpec, {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const GithubCheckLaneRunStatus = LiteralKit(["passed", "failed", "skipped", "not-run-early-stop"]).pipe(
   $I.annoteSchema("GithubCheckLaneRunStatus", {
@@ -977,7 +931,6 @@ export const GithubCheckLaneRunStatus = LiteralKit(["passed", "failed", "skipped
 /**
  * @see {@link GithubCheckLaneRunStatus} for the runtime schema and literal helpers.
  * @category models
- * @since 0.0.0
  */
 export type GithubCheckLaneRunStatus = typeof GithubCheckLaneRunStatus.Type
 
@@ -1026,7 +979,6 @@ const NullableLaneInputDigest = S.OptionFromNullOr(S.String).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class QualityTaskLaneRun extends S.Opaque<QualityTaskLaneRun, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -1061,7 +1013,6 @@ export class QualityTaskLaneRun extends S.Opaque<QualityTaskLaneRun, { readonly 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class QualityTaskLaneRunReport extends S.Opaque<QualityTaskLaneRunReport, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -1091,7 +1042,6 @@ export class QualityTaskLaneRunReport extends S.Opaque<QualityTaskLaneRunReport,
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class GithubCheckLaneRun extends S.Opaque<GithubCheckLaneRun, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -1122,7 +1072,6 @@ export class GithubCheckLaneRun extends S.Opaque<GithubCheckLaneRun, { readonly 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class GithubCheckRunReport extends S.Opaque<GithubCheckRunReport, { readonly brand: unique symbol }>()(
   S.Struct({

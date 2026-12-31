@@ -55,7 +55,6 @@ const printThreads = Effect.fn("Pr.printThreads")(function* (cwd: string, number
  * ```
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export const threadsCommand = Command.make("threads", { number: numberArgument }, ({ number }) =>
   printThreads(process.cwd(), number)

@@ -39,6 +39,9 @@ const INVALID_SHAS = "dependency-review: --base and --head must be full 40-chara
  * `::error::` annotation. The program needs a {@link DependencyReview}, so
  * tests run it over a recorded GitHub client.
  *
+ * - `refs` — The pull request's base and head SHAs as given on the command line.
+ * - Result — An effect that succeeds only on a `pass` verdict.
+ *
  * **Example** (Build the program for one range)
  *
  * ```ts
@@ -49,10 +52,7 @@ const INVALID_SHAS = "dependency-review: --base and --head must be full 40-chara
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
- * @param refs - The pull request's base and head SHAs as given on the command line.
- * @returns An effect that succeeds only on a `pass` verdict.
  * @category use-cases
- * @since 0.0.0
  */
 export const runDependencyReview = Effect.fn("Ci.dependencyReview")(function* (
   refs: typeof DependencyReviewRequest.Encoded
@@ -93,7 +93,6 @@ export const runDependencyReview = Effect.fn("Ci.dependencyReview")(function* (
  * ```
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export const ciDependencyReviewCommand = Command.make(
   "dependency-review",

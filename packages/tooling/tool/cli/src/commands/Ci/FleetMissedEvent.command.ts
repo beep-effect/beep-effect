@@ -29,8 +29,6 @@
  * to `$GITHUB_OUTPUT` when that run's check started less than eight minutes
  * ago, `run=true` otherwise. A `workflow_dispatch` always runs, and a read
  * failure fails open.
- *
- * @since 0.0.0
  */
 
 import * as A from "effect/Array"
@@ -602,6 +600,9 @@ const settleFirstRead = Effect.fnUntraced(function* (context: FleetReadContext, 
  * The read keeps only the runners of the given pools: the check judges no
  * other runner, and a step's environment is printed in a public log.
  *
+ * - `input` — The pools to keep, and whether to write the read to `$GITHUB_OUTPUT`.
+ * - Result — The runners of those pools, with when the read started and ended.
+ *
  * **Example** (Build a first read)
  *
  * ```ts import.meta.vitest name="Build a first read"
@@ -612,10 +613,7 @@ const settleFirstRead = Effect.fnUntraced(function* (context: FleetReadContext, 
  * Effect.isEffect(read) // => true
  * ```
  *
- * @param input - The pools to keep, and whether to write the read to `$GITHUB_OUTPUT`.
- * @returns The runners of those pools, with when the read started and ended.
  * @category use-cases
- * @since 0.0.0
  */
 export const runFleetFirstRead = Effect.fn("Ci.runFleetFirstRead")(function* (input: {
   readonly githubOutput: boolean
@@ -646,6 +644,9 @@ export const runFleetFirstRead = Effect.fn("Ci.runFleetFirstRead")(function* (in
  * `$GITHUB_OUTPUT` when asked, before it waits, so its job can record the
  * reuse for later runs even when the check then fails.
  *
+ * - `input` — The resolved inputs.
+ * - Result — The run's report.
+ *
  * **Example** (Build a run)
  *
  * ```ts
@@ -664,10 +665,7 @@ export const runFleetFirstRead = Effect.fn("Ci.runFleetFirstRead")(function* (in
  * console.log(Effect.isEffect(runFleetMissedEventCheck(input))) // true
  * ```
  *
- * @param input - The resolved inputs.
- * @returns The run's report.
  * @category use-cases
- * @since 0.0.0
  */
 export const runFleetMissedEventCheck = Effect.fn("Ci.runFleetMissedEventCheck")(function* (
   input: FleetMissedEventInput
@@ -739,6 +737,9 @@ export const runFleetMissedEventCheck = Effect.fn("Ci.runFleetMissedEventCheck")
  * previous checking run the check itself names, and any read failure, the
  * token included, fails open to `run=true`.
  *
+ * - `input` — The resolved guard inputs.
+ * - Result — The guard's decision.
+ *
  * **Example** (Build a guard run)
  *
  * ```ts
@@ -756,10 +757,7 @@ export const runFleetMissedEventCheck = Effect.fn("Ci.runFleetMissedEventCheck")
  * console.log(Effect.isEffect(runFleetMissedEventGuard(input))) // true
  * ```
  *
- * @param input - The resolved guard inputs.
- * @returns The guard's decision.
  * @category use-cases
- * @since 0.0.0
  */
 export const runFleetMissedEventGuard = Effect.fn("Ci.runFleetMissedEventGuard")(function* (
   input: FleetGuardInput
@@ -789,6 +787,9 @@ export const runFleetMissedEventGuard = Effect.fn("Ci.runFleetMissedEventGuard")
 /**
  * Fail when a report holds any alert, so the run exits non-zero.
  *
+ * - `report` — The run's report.
+ * - Result — Success when no finding alerts.
+ *
  * **Example** (A green report passes)
  *
  * ```ts
@@ -805,10 +806,7 @@ export const runFleetMissedEventGuard = Effect.fn("Ci.runFleetMissedEventGuard")
  * console.log(Effect.isEffect(failOnFleetAlerts(report))) // true
  * ```
  *
- * @param report - The run's report.
- * @returns Success when no finding alerts.
  * @category use-cases
- * @since 0.0.0
  */
 export const failOnFleetAlerts = (report: FleetCheckReport): Effect.Effect<void, CiCommandError> =>
   A.match(fleetAlerts(report), {
@@ -872,6 +870,9 @@ const resolveGuardInput = Effect.fn("Ci.resolveFleetGuardInput")(function* (inpu
  * The live services of one run: the GitHub reads over the minted token in
  * `GH_TOKEN`, and the real sleep.
  *
+ * - `repository` — The `owner/name` repository.
+ * - Result — A layer of the reads and the sleep seam.
+ *
  * **Example** (Build the live layer)
  *
  * ```ts
@@ -881,10 +882,7 @@ const resolveGuardInput = Effect.fn("Ci.resolveFleetGuardInput")(function* (inpu
  * console.log(Layer.isLayer(layerFleetMissedEventLive("beep-effect/beep-effect"))) // true
  * ```
  *
- * @param repository - The `owner/name` repository.
- * @returns A layer of the reads and the sleep seam.
  * @category layers
- * @since 0.0.0
  */
 export const layerFleetMissedEventLive = (
   repository: string
@@ -908,7 +906,6 @@ export const layerFleetMissedEventLive = (
  * ```
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export const ciFleetMissedEventCheckCommand = Command.make(
   "fleet-missed-event-check",

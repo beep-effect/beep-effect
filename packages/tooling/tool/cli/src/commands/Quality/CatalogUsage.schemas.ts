@@ -32,7 +32,6 @@ const DefaultedStringRecord = StringRecord.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const CatalogUsageSubject = LiteralKit(["catalog-entry", "root-override"]).pipe(
   $I.annoteSchema("CatalogUsageSubject", {
@@ -42,7 +41,6 @@ export const CatalogUsageSubject = LiteralKit(["catalog-entry", "root-override"]
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type CatalogUsageSubject = typeof CatalogUsageSubject.Type
 
@@ -63,7 +61,6 @@ export type CatalogUsageSubject = typeof CatalogUsageSubject.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CatalogUsageRootManifest extends S.Opaque<CatalogUsageRootManifest, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -101,7 +98,6 @@ const manifestDependencyFields = {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CatalogUsageManifest extends S.Opaque<CatalogUsageManifest, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -131,7 +127,6 @@ export class CatalogUsageManifest extends S.Opaque<CatalogUsageManifest, { reado
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CatalogUsageTemplateReference extends S.Opaque<
   CatalogUsageTemplateReference,
@@ -174,7 +169,6 @@ export class CatalogUsageTemplateReference extends S.Opaque<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CatalogUsageSnapshot extends S.Opaque<CatalogUsageSnapshot, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -207,7 +201,6 @@ export class CatalogUsageSnapshot extends S.Opaque<CatalogUsageSnapshot, { reado
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CatalogUsageFinding extends S.Opaque<CatalogUsageFinding, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -245,7 +238,6 @@ export class CatalogUsageFinding extends S.Opaque<CatalogUsageFinding, { readonl
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CatalogUsageReport extends S.Opaque<CatalogUsageReport, { readonly brand: unique symbol }>()(
   S.Struct({

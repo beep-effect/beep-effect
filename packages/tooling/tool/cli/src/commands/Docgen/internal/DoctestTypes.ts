@@ -60,9 +60,7 @@ type ExampleFile = {
  * The path is relative to the package and keeps the source folder, so an example of an internal
  * module can import it as `./Module.ts`.
  *
- * @internal
  * @category testing
- * @since 0.0.0
  */
 export const exampleFilesOfSource: {
   (
@@ -105,9 +103,7 @@ const decodeCompilerFault = S.decodeUnknownOption(
  * An example can import a source file that has a fault of its own. `locate` turns the path the
  * compiler prints for such a file into the path to report.
  *
- * @internal
  * @category testing
- * @since 0.0.0
  */
 export const exampleTypeFaults: {
   (
@@ -238,9 +234,7 @@ const selectPackages = Effect.fn("Doctest.selectPackages")(function* (repoRoot: 
  * example. Only fences marked `skip-type-checking` opt out. Internal modules can use relative
  * imports without adding public entry points.
  *
- * @internal
  * @category testing
- * @since 0.0.0
  */
 export const checkExampleTypes = Effect.fn("Doctest.checkExampleTypes")(
   function* (repoRoot: string, filter: O.Option<string>) {

@@ -91,7 +91,6 @@ const lawsPrivateHomePathsCommand = Command.make(
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const lawsCommand = Command.make("laws", {}, () =>
   printLines(["Effect governance commands:", "- bun run beep laws private-home-paths --check"])

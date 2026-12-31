@@ -58,7 +58,6 @@ const bareLintLines: ReadonlyArray<string> = [
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const lintCommand = Command.make(
   "lint",

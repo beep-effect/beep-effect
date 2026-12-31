@@ -144,7 +144,6 @@ const markReady = Effect.fn("Pr.markReady")(function* (cwd: string, number: numb
  * ```
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export const readyCommand = Command.make(
   "ready",

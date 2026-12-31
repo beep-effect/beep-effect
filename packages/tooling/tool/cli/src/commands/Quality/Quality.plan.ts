@@ -48,7 +48,6 @@ const $I = $RepoCliId.create("commands/Quality/Quality.plan")
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const QUALITY_HOST_BUDGET_FILE = ".config/beep/host-budget.json"
 
@@ -67,6 +66,9 @@ const decodeHostBudgetFileJson = S.decodeUnknownOption(S.fromJsonString(QualityH
  * regular file, a file larger than 64 KiB, or a read that takes longer than
  * two seconds.
  *
+ * - `homeDirectory` — The home directory holding `.config/beep/host-budget.json`.
+ * - Result — The decoded file, or `None`.
+ *
  * **Example** (Build the reader effect)
  *
  * ```ts
@@ -76,10 +78,7 @@ const decodeHostBudgetFileJson = S.decodeUnknownOption(S.fromJsonString(QualityH
  * console.log(Effect.isEffect(readQualityHostBudgetFile("/home/user"))) // true
  * ```
  *
- * @param homeDirectory - The home directory holding `.config/beep/host-budget.json`.
- * @returns The decoded file, or `None`.
  * @category configuration
- * @since 0.0.0
  */
 export const readQualityHostBudgetFile = Effect.fn("QualityPlan.readQualityHostBudgetFile")(function* (
   homeDirectory: string
@@ -119,6 +118,9 @@ const gibibytes = (bytes: number): number => Math.round((bytes / 1024 / 1024 / 1
  * 8 threads: the deprecated-API sweep keeps only 4-5 cores busy, so more
  * threads add CPU time and peak memory without shortening the sweep.
  *
+ * - `profile` — Quality hardware profile to map to scheduling settings.
+ * - Result — Static quality scheduling configuration for the profile.
+ *
  * **Example** (Workstation scheduling settings)
  *
  * ```ts
@@ -127,10 +129,7 @@ const gibibytes = (bytes: number): number => Math.round((bytes / 1024 / 1024 / 1
  * console.log(qualityProfileConfigForTesting("workstation").turboConcurrency)
  * ```
  *
- * @param profile - Quality hardware profile to map to scheduling settings.
- * @returns Static quality scheduling configuration for the profile.
  * @category configuration
- * @since 0.0.0
  */
 export const qualityProfileConfigForTesting = (profile: QualityHardwareProfile): QualityProfileConfig =>
   QualityHardwareProfile.match(profile, {
@@ -184,6 +183,10 @@ const HOST_BUDGET_RUN_CPU_CEILING = 16
  * `run = min(pool, byMemory, 16)`, `turbo = max(2, round(sqrt(run)))` with
  * half-up rounding and `vitest = max(1, floor(run / turbo))`.
  *
+ * - `effectiveCpus` — `os.availableParallelism()` of the running process.
+ * - `totalMemoryBytes` — `os.totalmem()` of the host.
+ * - Result — The derived budget.
+ *
  * **Example** (A 12-CPU, 48 GiB host)
  *
  * ```ts
@@ -193,11 +196,7 @@ const HOST_BUDGET_RUN_CPU_CEILING = 16
  * console.log([budget.turboConcurrency, budget.vitestMaxWorkers]) // [3, 3]
  * ```
  *
- * @param effectiveCpus - `os.availableParallelism()` of the running process.
- * @param totalMemoryBytes - `os.totalmem()` of the host.
- * @returns The derived budget.
  * @category configuration
- * @since 0.0.0
  */
 export const deriveQualityHostBudget: {
   (effectiveCpus: number, totalMemoryBytes: number): QualityHostBudget
@@ -240,6 +239,9 @@ const hostBudgetOfFile = (file: QualityHostBudgetFile): QualityHostBudget => {
  * when one was read, otherwise the derivation from `cpuCount` and memory. A
  * `ci` detection carries none, so hosted widths stay the profile constants.
  *
+ * - `input` — Host and CI facts used for profile detection.
+ * - Result — Detected quality profile with derived scheduling configuration.
+ *
  * **Example** (Detect from host facts)
  *
  * ```ts
@@ -256,10 +258,7 @@ const hostBudgetOfFile = (file: QualityHostBudgetFile): QualityHostBudget => {
  * console.log(profile.profile)
  * ```
  *
- * @param input - Host and CI facts used for profile detection.
- * @returns Detected quality profile with derived scheduling configuration.
  * @category configuration
- * @since 0.0.0
  */
 export const detectQualityProfileForTesting = (input: QualityProfileDetectionInput): QualityProfileDetection => {
   const profile: QualityHardwareProfile = input.ci
@@ -293,6 +292,9 @@ export const detectQualityProfileForTesting = (input: QualityProfileDetectionInp
  * which honours a CPU quota on an ancestor slice and the cpuset, not the
  * installed core count.
  *
+ * - `hostBudgetFile` — The decoded fleet host-budget file, when one was read.
+ * - Result — Detected quality profile with derived scheduling configuration.
+ *
  * **Example** (Detect from environment)
  *
  * ```ts
@@ -301,10 +303,7 @@ export const detectQualityProfileForTesting = (input: QualityProfileDetectionInp
  * console.log(detectQualityProfile().profile)
  * ```
  *
- * @param hostBudgetFile - The decoded fleet host-budget file, when one was read.
- * @returns Detected quality profile with derived scheduling configuration.
  * @category configuration
- * @since 0.0.0
  */
 export const detectQualityProfile = (
   hostBudgetFile: O.Option<QualityHostBudgetFile> = O.none()
@@ -330,7 +329,6 @@ export const detectQualityProfile = (
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const TURBO_CONCURRENCY_ENV = "TURBO_CONCURRENCY"
 
@@ -346,7 +344,6 @@ export const TURBO_CONCURRENCY_ENV = "TURBO_CONCURRENCY"
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const VITEST_MAX_WORKERS_ENV = "VITEST_MAX_WORKERS"
 
@@ -362,7 +359,6 @@ export const VITEST_MAX_WORKERS_ENV = "VITEST_MAX_WORKERS"
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const QUALITY_CHECK_CONCURRENCY_ENV = "BEEP_QUALITY_CHECK_CONCURRENCY"
 /**
@@ -377,7 +373,6 @@ export const QUALITY_CHECK_CONCURRENCY_ENV = "BEEP_QUALITY_CHECK_CONCURRENCY"
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const QUALITY_CHEAP_GATE_CONCURRENCY_ENV = "BEEP_QUALITY_CHEAP_GATE_CONCURRENCY"
 
@@ -463,6 +458,10 @@ const overrideOutcome = (
  * not clamped to `runCpus`. A `ci` plan ignores all of these and has no Vitest
  * worker count.
  *
+ * - `detection` — Detected hardware profile.
+ * - `env` — Environment record holding the overrides.
+ * - Result — The resolved plan.
+ *
  * **Example** (Workstation plan)
  *
  * ```ts
@@ -475,11 +474,7 @@ const overrideOutcome = (
  * console.log(resolveQualityConcurrencyPlan(detection, {}).rootTurbo) // 4
  * ```
  *
- * @param detection - Detected hardware profile.
- * @param env - Environment record holding the overrides.
- * @returns The resolved plan.
  * @category configuration
- * @since 0.0.0
  */
 export const resolveQualityConcurrencyPlan: {
   (detection: QualityProfileDetection, env: Readonly<Record<string, string | undefined>>): QualityConcurrencyPlan
@@ -576,6 +571,8 @@ const resolveQualityConcurrencyPlanInternal = (
  * synchronous plan does not read the host-budget file: the environment, then
  * the derived budget, supply its Turbo and Vitest widths.
  *
+ * - Result — The plan the live environment resolves to.
+ *
  * **Example** (Read the live local plan)
  *
  * ```ts
@@ -584,9 +581,7 @@ const resolveQualityConcurrencyPlanInternal = (
  * console.log(localQualityConcurrencyPlan().rootTurbo > 0) // true
  * ```
  *
- * @returns The plan the live environment resolves to.
  * @category configuration
- * @since 0.0.0
  */
 export const localQualityConcurrencyPlan = (): QualityConcurrencyPlan => {
   const plan = resolveQualityConcurrencyPlan(detectQualityProfile(), Bun.env)
@@ -603,6 +598,9 @@ export const localQualityConcurrencyPlan = (): QualityConcurrencyPlan => {
  *
  * Local runs use the derived limits when the host budget file is missing or invalid.
  *
+ * - `homeDirectory` — Home directory for the local budget.
+ * - Result — The plan, with every note already printed.
+ *
  * **Example** (Build the resolver effect)
  *
  * ```ts
@@ -612,10 +610,7 @@ export const localQualityConcurrencyPlan = (): QualityConcurrencyPlan => {
  * console.log(Effect.isEffect(resolveLiveQualityConcurrencyPlan())) // true
  * ```
  *
- * @param homeDirectory - Home directory for the local budget.
- * @returns The plan, with every note already printed.
  * @category configuration
- * @since 0.0.0
  */
 export const resolveLiveQualityConcurrencyPlan = Effect.fn("QualityPlan.resolveLiveQualityConcurrencyPlan")(function* (
   homeDirectory = NodeOS.homedir()
@@ -649,7 +644,6 @@ export const resolveLiveQualityConcurrencyPlan = Effect.fn("QualityPlan.resolveL
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export class QualityConcurrency extends Context.Service<
   QualityConcurrency,
@@ -672,7 +666,6 @@ export class QualityConcurrency extends Context.Service<
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export const liveQualityConcurrency: Effect.Effect<
   { readonly plan: QualityConcurrencyPlan },
@@ -683,6 +676,9 @@ export const liveQualityConcurrency: Effect.Effect<
 /**
  * Run an effect under the live {@link QualityConcurrency} service.
  *
+ * - `self` — The program that reads {@link qualityConcurrencyPlan}.
+ * - Result — The program with the service resolved from the live host.
+ *
  * **Example** (Provide the live plan to a program)
  *
  * ```ts
@@ -692,10 +688,7 @@ export const liveQualityConcurrency: Effect.Effect<
  * console.log(Effect.isEffect(provideQualityConcurrency(qualityConcurrencyPlan))) // true
  * ```
  *
- * @param self - The program that reads {@link qualityConcurrencyPlan}.
- * @returns The program with the service resolved from the live host.
  * @category services
- * @since 0.0.0
  */
 export const provideQualityConcurrency = <A, E, R>(
   self: Effect.Effect<A, E, R>
@@ -716,7 +709,6 @@ export const provideQualityConcurrency = <A, E, R>(
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const qualityConcurrencyPlan: Effect.Effect<QualityConcurrencyPlan> = Effect.map(
   Effect.serviceOption(QualityConcurrency),

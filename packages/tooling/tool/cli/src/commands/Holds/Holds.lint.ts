@@ -30,6 +30,9 @@ const HOLD_FILES = [
  * or advisory that `osv-scanner.toml` accepts. `beep decisions check` refuses the other direction: a decision file
  * whose hold is gone.
  *
+ * - `cwd` — Any directory inside the repository.
+ * - Result — Every hold as `<file>#<name>`, and those no decision governs.
+ *
  * **Example** (Check the repository)
  *
  * ```ts import.meta.vitest name="Check the repository's holds"
@@ -39,10 +42,7 @@ const HOLD_FILES = [
  * Effect.isEffect(checkHolds(".")) // => true
  * ```
  *
- * @param cwd - Any directory inside the repository.
- * @returns Every hold as `<file>#<name>`, and those no decision governs.
  * @category use-cases
- * @since 0.0.0
  */
 export const checkHolds = Effect.fn("Holds.checkHolds")(function* (cwd: string) {
   const fs = yield* FileSystem.FileSystem

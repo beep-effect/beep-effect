@@ -216,7 +216,6 @@ const writeConfig = Effect.fn("TestTsgoPrograms.writeConfig")(function* (
  * console.log(Effect.isEffect(testTsgoPrograms.discover("."))) // true
  * ```
  * @category utilities
- * @since 0.0.0
  */
 export const testTsgoPrograms = {
   taskName: testTsgoPackageTaskName,

@@ -27,7 +27,6 @@ import { threadsCommand } from "./Threads.command.ts"
  * ```
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export const prCommand = Command.make("pr").pipe(
   Command.withDescription("Open a pull request, answer its review and merge it."),

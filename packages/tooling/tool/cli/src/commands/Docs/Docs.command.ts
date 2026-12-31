@@ -40,7 +40,6 @@ const $I = $RepoCliId.create("commands/Docs/Docs.command")
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export class CommandTree extends Context.Service<CommandTree, Command.Command.Any>()($I`CommandTree`) {}
 
@@ -74,7 +73,6 @@ const docsLinksCommand = Command.make(
  * ```
  *
  * @category commands
- * @since 0.0.0
  */
 export const docsCommand = Command.make("docs").pipe(
   Command.withDescription("Check the repository's live documents"),

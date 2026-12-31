@@ -23,7 +23,6 @@ const $I = $RepoCliId.create("commands/Ci/CiLane")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const CI_LANE_ID_VALUES = [
   "build",
@@ -55,7 +54,6 @@ export const CI_LANE_ID_VALUES = [
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const CiLaneId = LiteralKit(CI_LANE_ID_VALUES).pipe(
   $I.annoteSchema("CiLaneId", {
@@ -74,6 +72,5 @@ export const CiLaneId = LiteralKit(CI_LANE_ID_VALUES).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type CiLaneId = typeof CiLaneId.Type

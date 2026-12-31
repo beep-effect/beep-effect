@@ -32,7 +32,6 @@ import { lintBaseFlag, lintFullFlag } from "./internal/LintPackage.ts"
  * ```
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export const lintPolicyCommand = Command.make(
   "policy",

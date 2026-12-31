@@ -97,7 +97,6 @@ const schemaIdiomsHintCommand = Command.make(
  * ```
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export const schemaIdiomsCommand = Command.make("schema-idioms", {}, () =>
   printLines([

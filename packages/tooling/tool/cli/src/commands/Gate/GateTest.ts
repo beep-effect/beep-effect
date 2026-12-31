@@ -93,6 +93,12 @@ const recordCapturedRun = Effect.fnUntraced(function* (input: {
  * Only a record the adapter generated at or after the run started counts; an older record
  * belongs to an earlier run.
  *
+ * - `dir` — The absolute package directory.
+ * - `script` — The package script that runs the tests (`beep:test` on the task path).
+ * - `args` — Arguments for that script.
+ * - `flags` — The audience flags given, if any.
+ * - Result — Succeeds when the test script exited 0.
+ *
  * **Example** (Test a package)
  *
  * ```ts
@@ -103,13 +109,7 @@ const recordCapturedRun = Effect.fnUntraced(function* (input: {
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
- * @param dir - The absolute package directory.
- * @param script - The package script that runs the tests (`beep:test` on the task path).
- * @param args - Arguments for that script.
- * @param flags - The audience flags given, if any.
- * @returns Succeeds when the test script exited 0.
  * @category use-cases
- * @since 0.0.0
  */
 export const runTestGate = Effect.fn("Gate.runTestGate")(function* (
   dir: string,
@@ -137,7 +137,6 @@ export const runTestGate = Effect.fn("Gate.runTestGate")(function* (
  * non-zero exit, and what can stop a gate before it prints.
  *
  * @category errors
- * @since 0.0.0
  */
 export type PackageGateError =
   | Effect.Error<ReturnType<typeof runTestGate>>

@@ -101,7 +101,6 @@ const $I = $RepoCliId.create("commands/Ci/CiFailures")
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const FAILED_JOB_ARTIFACT_DOWNLOADS_MAX = 8
 
@@ -123,7 +122,6 @@ export const FAILED_JOB_ARTIFACT_DOWNLOADS_MAX = 8
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const CiRunLogCharsMax: Context.Reference<number> = Context.Reference<number>($I`CiRunLogCharsMax`, {
   defaultValue: () => GITHUB_JOB_LOG_MAX_CHARS
@@ -139,7 +137,6 @@ export const CiRunLogCharsMax: Context.Reference<number> = Context.Reference<num
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const CiFailuresTarget = S.TaggedUnion({
   RunTarget: { runId: S.Int },
@@ -152,7 +149,6 @@ export const CiFailuresTarget = S.TaggedUnion({
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type CiFailuresTarget = typeof CiFailuresTarget.Type
 
@@ -258,7 +254,6 @@ const recordJoins = (feed: FeedArtifact, job: CiRunJob): boolean =>
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class FeedArtifactRanking extends S.Opaque<FeedArtifactRanking, { readonly brand: unique symbol }>()(
   S.Struct({ prefix: S.String, artifacts: S.Array(FeedArtifactRef), jobs: S.Array(CiRunJob) }).pipe(
@@ -279,6 +274,9 @@ export class FeedArtifactRanking extends S.Opaque<FeedArtifactRanking, { readonl
  * name GitHub lists, so the key only orders the downloads: a job is joined to
  * an artifact by the job its record names.
  *
+ * - `input` — The run attempt's artifact prefix, its artifacts and its failed jobs.
+ * - Result — The artifacts to download, in order.
+ *
  * **Example** (Rank one artifact)
  *
  * ```ts
@@ -290,10 +288,7 @@ export class FeedArtifactRanking extends S.Opaque<FeedArtifactRanking, { readonl
  * console.log(rankFeedArtifacts(FeedArtifactRanking.make({ prefix: "task-outcomes-9-1-", artifacts: [artifact], jobs: [job] })).length) // 1
  * ```
  *
- * @param input - The run attempt's artifact prefix, its artifacts and its failed jobs.
- * @returns The artifacts to download, in order.
  * @category utilities
- * @since 0.0.0
  */
 export const rankFeedArtifacts = ({ prefix, artifacts, jobs }: FeedArtifactRanking): ReadonlyArray<FeedArtifactRef> => {
   const jobTokens = A.map(jobs, (job) => tokens(job.name))
@@ -354,7 +349,6 @@ const feedsForJobs = Effect.fn("CiFailures.feedsForJobs")(function* (run: CiRunV
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const CiJobReading = S.TaggedUnion({
   Reported: { job: CiRunJob, feed: FeedArtifact },
@@ -373,7 +367,6 @@ export const CiJobReading = S.TaggedUnion({
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type CiJobReading = typeof CiJobReading.Type
 
@@ -446,6 +439,10 @@ const cutLine = (line: string): string =>
  * rest. When even the count does not fit beside the frame, no line is returned,
  * so the frame and region together never pass `agentBudget.maxChars`.
  *
+ * - `region` — The failing lines isolated from a job log, oldest first.
+ * - `frameChars` — Characters the surrounding lines take.
+ * - Result — The region's lines that fit.
+ *
  * **Example** (A region that fits)
  *
  * ```ts
@@ -455,11 +452,7 @@ const cutLine = (line: string): string =>
  * console.log(boundFailingRegion(100)("boom")) // ["boom"]
  * ```
  *
- * @param region - The failing lines isolated from a job log, oldest first.
- * @param frameChars - Characters the surrounding lines take.
- * @returns The region's lines that fit.
  * @category utilities
- * @since 0.0.0
  */
 export const boundFailingRegion: {
   (frameChars: number): (region: string) => ReadonlyArray<string>
@@ -909,6 +902,10 @@ const failuresOfRun = Effect.fn("CiFailures.failuresOfRun")(function* (repoRoot:
  * whatever their steps say. The same holds for a run that has not finished,
  * because it may be in the middle of being cancelled.
  *
+ * - `repoRoot` — The checkout the run's record and logs are saved in.
+ * - `target` — The run, or the pull request.
+ * - Result — The printed lines.
+ *
  * **Example** (Build the use case)
  *
  * ```ts
@@ -918,11 +915,7 @@ const failuresOfRun = Effect.fn("CiFailures.failuresOfRun")(function* (repoRoot:
  * console.log(Effect.isEffect(printCiFailures(".", CiFailuresTarget.cases.RunTarget.make({ runId: 9 })))) // true
  * ```
  *
- * @param repoRoot - The checkout the run's record and logs are saved in.
- * @param target - The run, or the pull request.
- * @returns The printed lines.
  * @category use-cases
- * @since 0.0.0
  */
 export const printCiFailures = Effect.fn("CiFailures.print")(function* (
   repoRoot: string,
@@ -958,6 +951,9 @@ const targetOf = (run: O.Option<number>, pr: O.Option<number>): Effect.Effect<Ci
  * Run `beep ci failures` for parsed flags: exactly one of `run` and `pr`, and
  * the repository root where the run's record and log are saved.
  *
+ * - `flags` — The parsed `--run` and `--pr` flags and the repository root.
+ * - Result — An effect that prints the failures, reporting a refusal as a `[ci]` error line and a failed exit.
+ *
  * **Example** (Print a run's failures)
  *
  * ```ts
@@ -969,10 +965,7 @@ const targetOf = (run: O.Option<number>, pr: O.Option<number>): Effect.Effect<Ci
  * console.log(typeof program) // "object"
  * ```
  *
- * @param flags - The parsed `--run` and `--pr` flags and the repository root.
- * @returns An effect that prints the failures, reporting a refusal as a `[ci]` error line and a failed exit.
  * @category cli-commands
- * @since 0.0.0
  */
 export const runCiFailures = <RR>({
   run,
@@ -1006,7 +999,6 @@ export const runCiFailures = <RR>({
  * ```
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export const ciFailuresCommand = Command.make(
   "failures",

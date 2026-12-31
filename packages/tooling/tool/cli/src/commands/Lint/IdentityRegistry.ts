@@ -701,7 +701,6 @@ const runIdentityRegistryLint = Effect.fn("IdentityRegistry.runIdentityRegistryL
  * ```
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export const lintIdentityRegistryCommand = Command.make(
   "identity-registry",

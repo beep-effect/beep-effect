@@ -38,7 +38,6 @@ const $I = $RepoCliId.create("commands/Worktree/internal/FleetRoots.schemas")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class FleetRootEntry extends S.Opaque<FleetRootEntry, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -72,7 +71,6 @@ export class FleetRootEntry extends S.Opaque<FleetRootEntry, { readonly brand: u
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class FleetRootsDocument extends S.Opaque<FleetRootsDocument, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -97,7 +95,6 @@ export class FleetRootsDocument extends S.Opaque<FleetRootsDocument, { readonly 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const FleetRootsSource = LiteralKit(["env", "file"]).pipe(
   $I.annoteSchema("FleetRootsSource", {
@@ -107,7 +104,6 @@ export const FleetRootsSource = LiteralKit(["env", "file"]).pipe(
 
 /**
  * @category type-level
- * @since 0.0.0
  */
 export type FleetRootsSource = typeof FleetRootsSource.Type
 
@@ -125,7 +121,6 @@ export type FleetRootsSource = typeof FleetRootsSource.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ConfiguredFleetRoots extends S.Opaque<ConfiguredFleetRoots, { readonly brand: unique symbol }>()(
   S.Struct({
