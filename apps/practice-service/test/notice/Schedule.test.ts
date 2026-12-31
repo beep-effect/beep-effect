@@ -12,6 +12,7 @@ import * as Effect from "effect/Effect"
 import * as Ref from "effect/Ref"
 import * as TestClock from "effect/testing/TestClock"
 
+import { NoticeMailboxError } from "@beep/law-practice-use-cases/DailyNotice"
 import { it } from "@beep/test-runner"
 import { fixtureDefect } from "@beep/test-runner/Fixture"
 
@@ -26,7 +27,7 @@ const FAILED = "daily notice failed; the next attempt is tomorrow"
 
 const startAt = Effect.fnUntraced(function* (
   start: string,
-  outcome: (attempts: number) => Effect.Effect<void, string> = () => Effect.void
+  outcome: (attempts: number) => Effect.Effect<void, NoticeMailboxError | string> = () => Effect.void
 ) {
   const startMillis = DateTime.toEpochMillis(DateTime.makeUnsafe(start))
   yield* TestClock.setTime(startMillis)
@@ -48,6 +49,23 @@ const attemptsWithin = Effect.fnUntraced(function* (start: string, wait: Duratio
 })
 
 describe("@beep/practice-service daily notice schedule", () => {
+  for (const [failure, label] of [
+    [Effect.fail("private-sentinel"), "delivery"],
+    [Effect.interrupt, "interrupted"]
+  ] satisfies ReadonlyArray<[Effect.Effect<never, string>, string]>) {
+    it.layer(CapturedLogsLayer)((it) => {
+      it.effect(
+        `logs only the ${label} label for an unsuccessful notice`,
+        Effect.fnUntraced(function* () {
+          const logs = yield* CapturedLogs
+          yield* startAt("2030-01-09T14:29:00Z", () => failure)
+          yield* TestClock.adjust("1 minute")
+          const lines = yield* logs.named(FAILED)
+          expect(lines).toStrictEqual([{ level: "Error", parts: [FAILED, { label }] }])
+        })
+      )
+    })
+  }
   it.layer(CapturedLogsLayer, { timeout: "10 seconds" })((it) => {
     it.effect(
       "waits until 08:30 when it starts earlier in the day",
@@ -116,7 +134,7 @@ describe("@beep/practice-service daily notice schedule", () => {
       Effect.fnUntraced(function* () {
         const logs = yield* CapturedLogs
         const attempts = yield* startAt("2030-01-09T14:00:00Z", (made) =>
-          made === 1 ? Effect.fail("fixture failure") : fixtureDefect("fixture defect")
+          made === 1 ? Effect.fail(NoticeMailboxError.make({ operation: "send" })) : fixtureDefect("fixture defect")
         )
         yield* TestClock.adjust("12 hours")
         const firstDay = yield* Ref.get(attempts)
@@ -126,9 +144,12 @@ describe("@beep/practice-service daily notice schedule", () => {
         const lines = yield* logs.named(FAILED)
 
         expect(firstDay).toStrictEqual(["2030-01-09T14:30:00.000Z"])
-        expect(linesFirstDay).toStrictEqual([{ level: "Error", parts: [FAILED] }])
+        expect(linesFirstDay).toStrictEqual([{ level: "Error", parts: [FAILED, { label: "send" }] }])
         expect(secondDay).toStrictEqual(["2030-01-09T14:30:00.000Z", "2030-01-10T14:30:00.000Z"])
-        expect(lines).toHaveLength(2)
+        expect(lines).toStrictEqual([
+          { level: "Error", parts: [FAILED, { label: "send" }] },
+          { level: "Error", parts: [FAILED, { label: "defect" }] }
+        ])
       })
     )
   })

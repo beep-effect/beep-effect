@@ -15,6 +15,7 @@ import type * as O from "effect/Option"
 import { ReviewFilesConfig, makeReviewFilesLayer } from "@beep/law-practice-server/ReviewFiles"
 
 import { PracticeServiceCommandError } from "./Errors.ts"
+import { failureLabel } from "./FailureLabel.ts"
 import type { PracticeServiceSwitches } from "./Settings.ts"
 import { PracticeServiceSwitchesFromEnv, ReviewHubDataDirectoryFromEnv } from "./Settings.ts"
 import type { PracticeServiceWiring } from "./Wiring.ts"
@@ -24,7 +25,6 @@ import { prepareNotice } from "./notice/Notice.ts"
 import { attemptDaily } from "./notice/Schedule.ts"
 
 const HUB_RETRY_DELAY = Duration.seconds(30)
-
 type ServeOptions<E1, R1, E2, R2, E3, R3, E4, R4> = {
   readonly intervalMinutes: number
   readonly since: O.Option<DateTime.Utc>
@@ -32,7 +32,9 @@ type ServeOptions<E1, R1, E2, R2, E3, R3, E4, R4> = {
 }
 
 const supervised = <E, R>(loop: string, program: Effect.Effect<void, E, R>) =>
-  Effect.catchCause(program, (cause) => Effect.logError("practice service loop stopped", { loop }, cause))
+  Effect.catchCause(program, (cause) =>
+    Effect.logError("practice service loop stopped", { loop, label: failureLabel("startup")(cause) })
+  )
 
 const runLoops = Effect.fnUntraced(function* <E1, R1, E2, R2, E3, R3, E4, R4>(
   { intervalMinutes, since, wiring }: ServeOptions<E1, R1, E2, R2, E3, R3, E4, R4>,
@@ -54,7 +56,11 @@ const runLoops = Effect.fnUntraced(function* <E1, R1, E2, R2, E3, R3, E4, R4>(
     const stores = yield* reviewStores
     return yield* Layer.launch(wiring.hub(config)).pipe(
       Effect.provide(stores),
-      Effect.catchCause((cause) => Effect.logError("review hub server ended; it starts again in 30 seconds", cause)),
+      Effect.catchCause((cause) =>
+        Effect.logError("review hub server ended; it starts again in 30 seconds", {
+          label: failureLabel("server")(cause)
+        })
+      ),
       Effect.andThen(Effect.sleep(HUB_RETRY_DELAY)),
       Effect.forever
     )

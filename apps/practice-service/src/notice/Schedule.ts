@@ -13,6 +13,8 @@ import * as Ref from "effect/Ref"
 
 import { docketDayInZone } from "@beep/law-practice-use-cases/DailyNotice"
 
+import { failureLabel } from "../FailureLabel.ts"
+
 const NOTICE_TIME = { hour: 8, minute: 30, second: 0, millisecond: 0 }
 const LOOK_INTERVAL = Duration.minutes(1)
 
@@ -50,7 +52,9 @@ export const attemptDaily = Effect.fn("ReviewNotice.attemptDaily")(function* <E,
 }) {
   const lastAttempt = yield* Ref.make(O.none<string>())
   const attempt = Effect.catchCause(options.attempt, (cause) =>
-    Effect.logError("daily notice failed; the next attempt is tomorrow", cause)
+    Effect.logError("daily notice failed; the next attempt is tomorrow", {
+      label: failureLabel("delivery")(cause)
+    })
   )
 
   const look = Effect.gen(function* () {
