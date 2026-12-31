@@ -196,12 +196,14 @@ const isRequiredClaudeRepoDenyPermission = S.is(RequiredClaudeRepoDenyPermission
 
 const unapprovedClaudePermission = (permission: string): boolean => !isApprovedClaudeRepoBashPermission(permission)
 
-const renderValidationCause = (cause: unknown): string => Str.replaceAll(/, got [^\n)]+/g, "")(String(cause))
+const formatIssue = SchemaIssue.makeFormatterDefault()
+const renderValidationCause = (issue: SchemaIssue.Issue): string =>
+  Str.replaceAll(/, got [^\n)]+/g, "")(formatIssue(issue))
 
 const validationError =
-  (relativePath: AiSyncValidatedConfigPath, schemaId: AiSyncValidationSchemaId) => (cause: unknown) =>
+  (relativePath: AiSyncValidatedConfigPath, schemaId: AiSyncValidationSchemaId) => (cause: S.SchemaError) =>
     AiSyncError.make({
-      message: `Agent config validation failed for ${relativePath} using ${schemaId}: ${renderValidationCause(cause)}`,
+      message: `Agent config validation failed for ${relativePath} using ${schemaId}: ${cause.name}(${renderValidationCause(cause.issue)})`,
       relativePath: O.some(relativePath),
       schemaId: O.some(schemaId),
       cause: O.some(cause)

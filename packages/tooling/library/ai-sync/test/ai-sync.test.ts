@@ -404,9 +404,9 @@ it.layer(Layer.merge(MemoryFileSystem.layer, Path.layer), { timeout: "30 seconds
           path.join(tmpDir, ".codex/config.toml"),
           'model = "gpt-5"\n\n[skills]\ninclude_instructions = "definitely"\n'
         )
-        const invalid = yield* Effect.exit(validateRepoConfig({ repoRoot: tmpDir, config: ".codex/config.toml" }))
-        invalid.pipe(Exit.isFailure, assertTrue)
-        expect(String(invalid)).toContain('["skills"]["include_instructions"]')
+        const invalid = yield* Effect.flip(validateRepoConfig({ repoRoot: tmpDir, config: ".codex/config.toml" }))
+        expect(invalid.message).not.toContain("definitely")
+        expect(invalid.message).toContain('["skills"]["include_instructions"]')
 
         yield* writeText(path.join(tmpDir, ".codex/config.toml"), 'model = "gpt-5\n[skills\n')
         const malformed = yield* Effect.flip(validateRepoConfig({ repoRoot: tmpDir, config: ".codex/config.toml" }))

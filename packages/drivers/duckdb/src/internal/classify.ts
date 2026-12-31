@@ -45,9 +45,27 @@ const EXECUTE_MESSAGE = "Failed to execute statement"
 
 const WRAPPER_PREFIX = /^(?:Failed to extract statements|Failed to bind value): /
 
+/**
+ * Read the native error text without coercing arbitrary thrown objects.
+ *
+ * **Example** (Read a native message)
+ *
+ * ```ts
+ * import * as O from "effect/Option"
+ * import { nativeMessage } from "./classify.ts"
+ *
+ * console.log(O.contains(nativeMessage(new Error("disconnected")), "disconnected")) // true
+ * ```
+ *
+ * @category utilities
+ */
+export const nativeMessage = (cause: unknown): O.Option<string> =>
+  O.liftThrowable(() => (P.hasProperty(cause, "message") ? cause.message : cause))().pipe(O.filter(P.isString))
+
 const nativeText = (cause: unknown): string =>
   pipe(
-    P.hasProperty(cause, "message") && P.isString(cause.message) ? cause.message : String(cause),
+    nativeMessage(cause),
+    O.getOrElse(() => ""),
     Str.replace(WRAPPER_PREFIX, "")
   )
 

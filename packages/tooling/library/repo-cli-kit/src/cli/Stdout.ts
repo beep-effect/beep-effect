@@ -2,6 +2,7 @@
  * Console adapter that routes repo-cli output through the process streams.
  */
 
+import * as Cause from "effect/Cause"
 import type * as Console from "effect/Console"
 import { dual } from "effect/Function"
 import { toStringUnknown } from "effect/Inspectable"
@@ -84,7 +85,16 @@ const formatArgs = (args: ReadonlyArray<unknown>): string =>
     " "
   )
 
-const causeMessage = (cause: unknown): string => (P.isError(cause) ? cause.message : String(cause))
+const readWriteFailure = O.liftThrowable((cause: unknown) => {
+  if (P.isError(cause)) return cause.message
+  return Cause.isCause(cause) ? Cause.pretty(cause) : cause
+})
+
+const causeMessage = (cause: unknown): string =>
+  readWriteFailure(cause).pipe(
+    O.filter(P.isString),
+    O.getOrElse(() => "Unknown stream write failure")
+  )
 
 /**
  * Writes one chunk and reports its completion exactly once, as an optional error message.
