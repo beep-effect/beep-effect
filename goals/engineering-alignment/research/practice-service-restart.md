@@ -44,3 +44,43 @@ the batch lock succeeds in step 5. The child reported SIGKILL. The same
 access checks, revision sequence, lock refusal and byte comparison passed.
 This covers process loss after acknowledgement. SQLite cutover,
 power loss and the installed service manager remain separate checks.
+
+## Supervised restart and terminal exits
+
+On Linux with systemd 263 and Bun 1.5.0, repeat steps 1–5 with a
+transient user unit. Use a unique name, the repository root as working
+directory and the template's Type, UMask, restart and memory settings.
+Use `systemd-run --user --collect` with a two-minute runtime limit.
+Start with an empty process environment as above. A temporary Bun
+launcher read a random token from a private file, set the service
+arguments to `serve` and imported the entry point. This avoids passing
+the token on the command line. The template's credential wrapper and
+boot-time installation were outside this check.
+
+With the service tree at `a22267c207f`, kill the unit's main process
+with SIGKILL after the acknowledged lock. The user manager reported
+`ActiveState=active`, a different main PID and `NRestarts=1`. Repeat
+the access checks and the withdrawal. A remained locked. Record a
+right verdict for the same item in B. Restart the unit explicitly,
+repeat the access checks and withdrawal, then lock B. The file retained
+each previous byte prefix and ended with A7, A8, A9, B1 and B2 in order.
+The file mode was 0600. Stop the temporary unit, verify it is inactive
+and unloaded, then remove the synthetic home.
+
+For the exit checks use the service tree from #4303
+(`git rev-parse HEAD:apps/practice-service` starts with `c8fb4afb620`).
+Use separate transient units with the same restart settings and
+`--wait --pipe --quiet`. Set a synthetic token and leave the login
+allowlist unset. Keep intake and notice disabled.
+
+| Command | Exit | Observed outcome |
+| --- | --- | --- |
+| Serve with the hub off | 2 | The diagnostic said every loop was off. |
+| Serve with the hub on | 4 | The diagnostic said every enabled loop stopped. |
+| Stand-in process exiting 78 | 78 | The manager honored the credential failure status. |
+
+All three units exited within 12 seconds, before the first 30-second
+restart delay, and were unloaded. The service diagnostics appeared on
+stderr with empty stdout. Neither stream contained the synthetic token.
+The stand-in checks the manager policy only. It does not exercise a
+credential provider.
