@@ -603,6 +603,19 @@ describe("catalog metric labels", () => {
     }).pipe(Effect.provideService(Metric.MetricRegistry, new Map()))
   )
 
+  it.effect("cannot reject attributes hidden by a prior Metric.withAttributes transformation", () =>
+    Effect.gen(function* () {
+      const tagged = Metric.withAttributes(counter, { private: "canary" })
+      const checked = withMetricLabels(tagged, catalog, "shape-only", { [label]: reason })
+      yield* Metric.update(O.getOrThrow(checked), 1)
+      const snapshots = yield* Metric.snapshot
+      deepStrictEqual(
+        A.map(snapshots, (point) => point.attributes),
+        [{ private: "canary", [label]: reason }]
+      )
+    }).pipe(Effect.provideService(Metric.MetricRegistry, new Map()))
+  )
+
   it("rejects other instruments, preset attributes, foreign keys and undeclared values", () => {
     const check = withMetricLabels(catalog, "standard", { [label]: reason })
     assertNone(check(Metric.gauge(counter.id)))

@@ -25,11 +25,14 @@ import { Instrument } from "./Catalog.models.ts"
  * The catalog checks cardinality and tier compatibility when it admits an
  * instrument. Each label must also belong to that instrument and satisfy
  * its declared value set. A rejected label refuses the whole operation.
- * Start with a bare metric so constructor attributes cannot bypass the check.
+ * Start with a bare metric. This helper rejects constructor attributes, but
+ * it cannot see or reject attributes added earlier by `Metric.withAttributes`
+ * or supplied by the ambient Effect context. Those attributes can still
+ * appear on the emitted metric.
  *
  * **Example** (Refuse a label for an unregistered metric)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Refuse a label for an unregistered metric"
  * import * as Metric from "effect/Metric"
  * import * as O from "effect/Option"
  * import { InstrumentCatalog, withMetricLabels } from "@beep/observability/catalog"
