@@ -501,16 +501,45 @@ it.layer(testLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
                 'export type { IdentityComposer } from "@beep/identity";',
                 'type Composer = typeof import("@beep/identity/packages");',
                 'console.log("@beep/identity");'
-              ]
+              ],
+              widgetRootFileLines: ['import "\\x40beep/identity";', "void import(`@beep/iden\\u0074ity/packages`);"]
             })
             const exit = yield* Effect.exit(runLintCommand(["identity-registry"]))
             expectReportedExit(exit)
             const errors = yield* TestConsole.errorLines
-            expect(errors).toContain("[lint:identity-registry] found 10 violation(s).")
+            expect(errors).toContain("[lint:identity-registry] found 12 violation(s).")
+            for (const line of [1, 2]) {
+              const prefix = `packages/widget/Tool.ts:${line} [leaf-package-registry-import]`
+              expect(A.some(errors, (error) => P.isString(error) && Str.startsWith(prefix)(error))).toBe(true)
+            }
             for (const line of A.range(1, 10)) {
               const prefix = `packages/widget/src/Widget.ts:${line} [leaf-package-registry-import]`
               expect(A.some(errors, (error) => P.isString(error) && Str.startsWith(prefix)(error))).toBe(true)
             }
+          })
+        ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make)),
+      LINT_TIMEOUT
+    )
+
+    it.effect(
+      "fails the registry scan when a discovered source disappears",
+      () =>
+        Effect.andThen(
+          temporaryWorkingDirectory,
+          Effect.gen(function* () {
+            yield* writeWorkspaceFixture({ registrySlugs: ["identity", "widget"], widgetSourceLines: ["export {}"] })
+            const fs = yield* FileSystem.FileSystem
+            const missing = FileSystem.FileSystem.of({
+              ...fs,
+              readFileString: Effect.fn("LintIdentityRegistryTest.missingSource")((path, encoding) =>
+                fs.readFileString(Str.endsWith("Widget.ts")(path) ? `${path}.missing` : path, encoding)
+              )
+            })
+            const failed = yield* runLintCommand(["identity-registry"]).pipe(
+              Effect.provideService(FileSystem.FileSystem, missing),
+              Effect.isFailure
+            )
+            expect(failed).toBe(true)
           })
         ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make)),
       LINT_TIMEOUT

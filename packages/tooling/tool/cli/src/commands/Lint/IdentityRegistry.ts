@@ -76,7 +76,7 @@ import { productLeaves } from "@beep/repo-cli-kit/ProductLeaves"
 import { failWithReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError"
 import { findRepoRoot } from "@beep/repo-utils"
 import { LiteralKit, normalizePath } from "@beep/schema"
-import { A, Str, thunkFalse } from "@beep/utils"
+import { A, Str } from "@beep/utils"
 
 import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import { registerMissingWorkspaceIdentityPackages } from "../CreatePackage/internal/IdentityBulkRegistration.ts"
@@ -155,11 +155,6 @@ class IdentityRegistryViolation extends S.Opaque<IdentityRegistryViolation, { re
 const collectSourceFiles = Effect.fn("IdentityRegistry.collectSourceFiles")(function* (sourceRoot: string) {
   const fs = yield* FileSystem.FileSystem
   const path = yield* Path.Path
-  const rootExists = yield* fs.exists(sourceRoot).pipe(Effect.orElseSucceed(thunkFalse))
-
-  if (!rootExists) {
-    return A.empty<string>()
-  }
 
   const excluded = A.map(A.fromIterable(EXCLUDED_SCAN_DIRECTORIES), (dir) => `!**/${dir}/**`)
   return yield* fs
@@ -170,8 +165,7 @@ const collectSourceFiles = Effect.fn("IdentityRegistry.collectSourceFiles")(func
           A.map(files, (file) => normalizePath(path.resolve(sourceRoot, file))),
           Order.String
         )
-      ),
-      Effect.orElseSucceed(A.empty<string>)
+      )
     )
 })
 
@@ -523,10 +517,10 @@ const collectLocalRootViolations = Effect.fn("IdentityRegistry.collectLocalRootV
     const leafModulePath = normalizePath(path.relative(repoRoot, leafModule))
 
     for (const file of files) {
-      const content = yield* fs.readFileString(file).pipe(Effect.orElseSucceed(() => Str.empty))
+      const content = yield* fs.readFileString(file)
       const isLeafModule = file === leafModule
 
-      if (!isLeafModule && !Str.includes(IDENTITY_PACKAGE_NAME)(content)) {
+      if (!isLeafModule && !Str.includes(IDENTITY_PACKAGE_NAME)(content) && !Str.includes("\\")(content)) {
         continue
       }
 

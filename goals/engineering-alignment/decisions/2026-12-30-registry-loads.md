@@ -18,3 +18,7 @@ computed module names.
 Parentheses, assertions and other erased wrappers retain the same runtime
 expression. Follow only their expression operand and the first argument of
 a loader call. This keeps literal types and extra arguments out of the report.
+
+The parser decodes escaped module names. The text prefilter therefore passes
+any file containing a backslash to the parser. Directory enumeration and
+file reads must succeed before the command can report a clean scan.
