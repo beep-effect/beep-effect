@@ -7,12 +7,13 @@
 
 import * as S from "effect/Schema"
 
-import { $FileProcessingId } from "@beep/identity"
 import { LiteralKit, Sha256Hex, Sha256PrefixedDigest } from "@beep/schema"
 import { FileExtension } from "@beep/schema/FileExtension"
 import { FileName } from "@beep/schema/FileName"
 import { MimeType } from "@beep/schema/MimeType"
 import { PosixPath } from "@beep/schema/PosixPath"
+
+import { $FileProcessingId } from "../internal/FileProcessingId.ts"
 
 const $I = $FileProcessingId.create("Artifact")
 const artifactExtensionPattern = /^[^./\\\u0000][^/\\\u0000]*$/u
