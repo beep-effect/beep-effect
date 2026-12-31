@@ -5,6 +5,7 @@
   // files, Vite main.tsx) so app code is reachable instead
   // of invisible.
   "entry": [
+    "packages/review/domain/test/Alchemy.types.ts",
     "packages/**/src/*.ts",
     "packages/**/src/*/index.ts",
     // Alchemy stacks of the tooling `infra` kind: the CLI loads alchemy.run.ts;

@@ -26,7 +26,9 @@ const EXPECTED_COVERAGE_INPUTS: ReadonlyArray<string> = [
   "vitest.coverage.config.ts",
   "$TURBO_ROOT$/vitest.aliases.generated.json",
   "$TURBO_ROOT$/vitest.shared.ts",
-  "$TURBO_ROOT$/vitest.setup.ts"
+  "$TURBO_ROOT$/vitest.setup.ts",
+  "$TURBO_ROOT$/vitest.solver.setup.ts",
+  "$TURBO_ROOT$/patches/**"
 ]
 
 class TurboTaskSummary extends S.Opaque<TurboTaskSummary, { readonly brand: unique symbol }>()(
@@ -52,6 +54,7 @@ class TurboRunSummary extends S.Opaque<TurboRunSummary, { readonly brand: unique
 
 const TurboConfiguration = S.Struct({
   tasks: S.Struct({
+    test: S.Struct({ inputs: S.Array(S.String) }),
     coverage: S.Struct({
       cache: S.Boolean,
       inputs: S.Array(S.String)
@@ -87,9 +90,10 @@ const writeFixtureJson = Effect.fn("CoverageTurboInputsTest.writeFixtureJson")(f
   yield* writeFixtureFile(root, relativePath, `${yield* encodeUnknownJsonEffect(document)}\n`)
 })
 
-const coverageHashFromSummary = Effect.fn("CoverageTurboInputsTest.coverageHashFromSummary")(function* (
+const taskHashFromSummary = Effect.fn("CoverageTurboInputsTest.taskHashFromSummary")(function* (
   root: string,
-  turboBinary: string
+  turboBinary: string,
+  taskName: "coverage" | "test" = "coverage"
 ) {
   const fs = yield* FileSystem.FileSystem
   const path = yield* Path.Path
@@ -97,7 +101,7 @@ const coverageHashFromSummary = Effect.fn("CoverageTurboInputsTest.coverageHashF
 
   yield* fs.remove(runsDirectory, { recursive: true, force: true })
   const run = Bun.spawnSync(
-    [turboBinary, "run", "coverage", "--filter=@fixture/coverage", "--cache=local:rw", "--summarize"],
+    [turboBinary, "run", taskName, "--filter=@fixture/coverage", "--cache=local:rw", "--summarize"],
     {
       cwd: root,
       env: { ...process.env, TURBO_TELEMETRY_DISABLED: "1", TURBO_UI: "stream" },
@@ -113,19 +117,19 @@ const coverageHashFromSummary = Effect.fn("CoverageTurboInputsTest.coverageHashF
 
   const readFileString2 = yield* fs.readFileString(path.join(runsDirectory, summaryFiles[0] ?? "missing-summary.json"))
   const summary = yield* decodeTurboRunSummary(readFileString2)
-  const coverageTask = A.findFirst(summary.tasks, (task) => task.taskId === "@fixture/coverage#coverage")
+  const selectedTask = A.findFirst(summary.tasks, (task) => task.taskId === `@fixture/coverage#${taskName}`)
 
-  expect(O.isSome(coverageTask)).toBe(true)
+  expect(O.isSome(selectedTask)).toBe(true)
   return pipe(
-    coverageTask,
+    selectedTask,
     O.map((task) => task.hash),
-    O.getOrElse(() => "missing-coverage-hash")
+    O.getOrElse(() => "missing-task-hash")
   )
 })
 
 it.layer(NodeServices.layer, { timeout: "30 seconds" })("coverage Turbo inputs", (it) => {
   it.effect(
-    "keeps docs outside the package hash and invalidates source or test edits",
+    "invalidates test and coverage hashes on verifier edits and keeps docs outside coverage",
     Effect.fnUntraced(function* () {
       const fs = yield* FileSystem.FileSystem
       const path = yield* Path.Path
@@ -148,16 +152,18 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("coverage Turbo inputs",
       yield* writeFixtureJson(root, "packages/coverage/package.json", {
         name: "@fixture/coverage",
         private: true,
-        scripts: { coverage: "echo coverage" }
+        scripts: { coverage: "echo coverage", test: "echo test" }
       })
       yield* writeFixtureJson(root, "turbo.json", {
         tasks: {
+          test: { inputs: turboConfiguration.tasks.test.inputs },
           coverage: {
             cache: coverageTask.cache,
             inputs: coverageTask.inputs
           }
         }
       })
+      yield* writeFixtureFile(root, ".gitignore", ".turbo/\n")
       yield* writeFixtureJson(root, "vitest.aliases.generated.json", {})
       yield* writeFixtureFile(root, "vitest.shared.ts", "export const shared = true;\n")
       yield* writeFixtureFile(root, "vitest.setup.ts", "export const setup = true;\n")
@@ -169,45 +175,58 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("coverage Turbo inputs",
       yield* writeFixtureFile(root, "packages/coverage/vitest.coverage.config.ts", "export default {};\n")
       yield* writeFixtureFile(root, "packages/coverage/README.md", "# Initial docs\n")
 
-      const baselineHash = yield* coverageHashFromSummary(root, turboBinary)
+      for (const input of ["vitest.solver.setup.ts", "patches/domain.patch"]) {
+        yield* writeFixtureFile(root, input, "before")
+        for (const task of ["test", "coverage"] as const) {
+          const original = yield* taskHashFromSummary(root, turboBinary, task)
+          yield* writeFixtureFile(root, input, "after")
+          const changed = yield* taskHashFromSummary(root, turboBinary, task)
+          expect(changed, `${input} should invalidate ${task}`).not.toBe(original)
+          yield* writeFixtureFile(root, input, "before")
+          const restored = yield* taskHashFromSummary(root, turboBinary, task)
+          expect(restored).toBe(original)
+        }
+      }
+
+      const baselineHash = yield* taskHashFromSummary(root, turboBinary)
 
       yield* writeFixtureFile(root, "vitest.shared.ts", "export const shared = false;\n")
-      const coverageHashFromSummary4 = yield* coverageHashFromSummary(root, turboBinary)
+      const coverageHashFromSummary4 = yield* taskHashFromSummary(root, turboBinary)
       expect(coverageHashFromSummary4).not.toBe(baselineHash)
       yield* writeFixtureFile(root, "vitest.shared.ts", "export const shared = true;\n")
-      const coverageHashFromSummary5 = yield* coverageHashFromSummary(root, turboBinary)
+      const coverageHashFromSummary5 = yield* taskHashFromSummary(root, turboBinary)
       expect(coverageHashFromSummary5).toBe(baselineHash)
 
       yield* writeFixtureFile(root, "packages/coverage/README.md", "# Docs-only edit\n")
-      const coverageHashFromSummary6 = yield* coverageHashFromSummary(root, turboBinary)
+      const coverageHashFromSummary6 = yield* taskHashFromSummary(root, turboBinary)
       expect(coverageHashFromSummary6).toBe(baselineHash)
 
       yield* writeFixtureFile(root, "packages/coverage/src/index.ts", "export const value = 2;\n")
-      const coverageHashFromSummary8 = yield* coverageHashFromSummary(root, turboBinary)
+      const coverageHashFromSummary8 = yield* taskHashFromSummary(root, turboBinary)
       expect(coverageHashFromSummary8).not.toBe(baselineHash)
 
       yield* writeFixtureFile(root, "packages/coverage/src/index.ts", "export const value = 1;\n")
-      const coverageHashFromSummary9 = yield* coverageHashFromSummary(root, turboBinary)
+      const coverageHashFromSummary9 = yield* taskHashFromSummary(root, turboBinary)
       expect(coverageHashFromSummary9).toBe(baselineHash)
 
       yield* writeFixtureFile(root, "packages/coverage/test/index.test.ts", "export const expected = 2;\n")
-      const coverageHashFromSummary10 = yield* coverageHashFromSummary(root, turboBinary)
+      const coverageHashFromSummary10 = yield* taskHashFromSummary(root, turboBinary)
       expect(coverageHashFromSummary10).not.toBe(baselineHash)
 
       yield* writeFixtureFile(root, "packages/coverage/test/index.test.ts", "export const expected = 1;\n")
-      const coverageHashFromSummary11 = yield* coverageHashFromSummary(root, turboBinary)
+      const coverageHashFromSummary11 = yield* taskHashFromSummary(root, turboBinary)
       expect(coverageHashFromSummary11).toBe(baselineHash)
 
       yield* writeFixtureFile(root, "packages/coverage/vitest.coverage.config.ts", "export default { test: {} };\n")
-      const coverageHashFromSummary12 = yield* coverageHashFromSummary(root, turboBinary)
+      const coverageHashFromSummary12 = yield* taskHashFromSummary(root, turboBinary)
       expect(coverageHashFromSummary12).not.toBe(baselineHash)
 
       yield* writeFixtureFile(root, "packages/coverage/vitest.coverage.config.ts", "export default {};\n")
-      const coverageHashFromSummary13 = yield* coverageHashFromSummary(root, turboBinary)
+      const coverageHashFromSummary13 = yield* taskHashFromSummary(root, turboBinary)
       expect(coverageHashFromSummary13).toBe(baselineHash)
 
       yield* writeFixtureFile(root, "packages/coverage/server/index.ts", "export const serverValue = 2;\n")
-      const coverageHashFromSummary14 = yield* coverageHashFromSummary(root, turboBinary)
+      const coverageHashFromSummary14 = yield* taskHashFromSummary(root, turboBinary)
       expect(coverageHashFromSummary14).not.toBe(baselineHash)
     })
   )

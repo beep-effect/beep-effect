@@ -1,0 +1,276 @@
+diff --git a/lib/Query.d.ts b/lib/Query.d.ts
+index 3b4767e..4bcdb54 100644
+--- a/lib/Query.d.ts
++++ b/lib/Query.d.ts
+@@ -81,7 +81,7 @@ export interface LayerOptions {
+  * a paged query, the page) as the payload; its result, or a page of it, as
+  * the answer; its rejections, and `ConsistencyTimeout` when it waits.
+  */
+-declare const queryRpc: <const Name extends string, F extends Fields, const P extends boolean, S extends Schema.Top | undefined, const From extends ReadonlyArray<unknown>, const Ms extends Middleware.List, const Rejects extends ReadonlyArray<Schema.Top>>(name: Name, input: F | undefined, paged: P, success: S, waitsFor: From, middleware: Ms, rejects: Rejects) => Middleware.Apply<Rpc.Rpc<Name, {
++declare const queryRpc: <const Name extends string, F extends Fields, const P extends boolean, S extends Schema.Top | undefined, const From extends ReadonlyArray<unknown>, const Ms extends Middleware.List, const Rejects extends ReadonlyArray<Schema.Top>>(name: Name, input: F | undefined, paged: P, success: S, waitsFor: From, middleware: Ms, rejects: Rejects) => Middleware.Apply<Rpc.Rpc<Name, Schema.Struct<{
+     input: Schema.Struct<F>;
+     atLeast: Schema.optional<Schema.Union<readonly [Schema.Struct<{
+         readonly stream: Schema.String;
+@@ -95,21 +95,7 @@ declare const queryRpc: <const Name extends string, F extends Fields, const P ex
+ } & (P extends true ? {
+     after: Schema.optional<Schema.String>;
+     take: Schema.optional<Schema.Number>;
+-} : {}) extends infer T ? T extends {
+-    input: Schema.Struct<F>;
+-    atLeast: Schema.optional<Schema.Union<readonly [Schema.Struct<{
+-        readonly stream: Schema.String;
+-        readonly version: Schema.Number;
+-        readonly sig: Schema.optional<Schema.String>;
+-    }>, Schema.$Array<Schema.Struct<{
+-        readonly stream: Schema.String;
+-        readonly version: Schema.Number;
+-        readonly sig: Schema.optional<Schema.String>;
+-    }>>]>>;
+-} & (P extends true ? {
+-    after: Schema.optional<Schema.String>;
+-    take: Schema.optional<Schema.Number>;
+-} : {}) ? T extends Schema.Struct.Fields ? Schema.Struct<T> : T : never : never, P extends true ? Schema.Struct<{
++} : {})>, P extends true ? Schema.Struct<{
+     readonly entries: Schema.$Array<S extends Schema.Top ? S : Schema.Void>;
+     readonly cursor: Schema.NullOr<typeof Schema.String>;
+ }> : S extends Schema.Top ? S : Schema.Void, Schema.Union<From extends readonly [] ? Rejects : [...Rejects, typeof View.ConsistencyTimeout]>, never, never>, Ms>;
+@@ -123,7 +109,7 @@ export interface Implementation {
+ /** A query's declaration, widened. @internal */
+ export interface AnyDefinition {
+     readonly input?: Fields;
+-    readonly success?: Schema.Top;
++    readonly success?: Schema.Top | undefined;
+     readonly paged?: boolean;
+     readonly waitsFor?: ReadonlyArray<Waitable>;
+     readonly middleware?: Middleware.List;
+diff --git a/lib/ReadRpcs.d.ts b/lib/ReadRpcs.d.ts
+index 2331622..c23116b 100644
+--- a/lib/ReadRpcs.d.ts
++++ b/lib/ReadRpcs.d.ts
+@@ -32,7 +32,7 @@ export interface ReadRpcs {
+ export declare const contractOf: (entry: Readable) => Read.AnyContract;
+ /** The RPCs of a stream: `key` is its key's Schema, `entry` its entries' events. */
+ declare const streamRpcs: <const Name extends string, K extends Schema.Top, E extends Schema.Top, const Ms extends Middleware.List, const Rejects extends ReadonlyArray<Schema.Top>>(name: Name, key: K, entry: E, middleware: Ms, rejects: Rejects) => {
+-    get: Middleware.Apply<Rpc.Rpc<`${Name}.peek`, {
++    get: Middleware.Apply<Rpc.Rpc<`${Name}.peek`, Schema.Struct<{
+         key: K;
+         atLeast: Schema.optional<Schema.Union<readonly [Schema.Struct<{
+             readonly stream: Schema.String;
+@@ -43,18 +43,7 @@ declare const streamRpcs: <const Name extends string, K extends Schema.Top, E ex
+             readonly version: Schema.Number;
+             readonly sig: Schema.optional<Schema.String>;
+         }>>]>>;
+-    } extends infer T ? T extends {
+-        key: K;
+-        atLeast: Schema.optional<Schema.Union<readonly [Schema.Struct<{
+-            readonly stream: Schema.String;
+-            readonly version: Schema.Number;
+-            readonly sig: Schema.optional<Schema.String>;
+-        }>, Schema.$Array<Schema.Struct<{
+-            readonly stream: Schema.String;
+-            readonly version: Schema.Number;
+-            readonly sig: Schema.optional<Schema.String>;
+-        }>>]>>;
+-    } ? T extends Schema.Struct.Fields ? Schema.Struct<T> : T : never : never, Schema.NullOr<Schema.Struct<{
++    }>, Schema.NullOr<Schema.Struct<{
+         readonly event: E;
+         readonly envelope: Schema.Struct<{
+             readonly id: Schema.String;
+@@ -65,11 +54,9 @@ declare const streamRpcs: <const Name extends string, K extends Schema.Top, E ex
+             readonly correlationId: Schema.String;
+         }>;
+     }>>, Schema.Union<readonly [...Rejects, typeof View.ConsistencyTimeout]>, never, never>, Ms>;
+-    watch: Middleware.Apply<Rpc.Rpc<`${Name}.watch`, {
+-        key: K;
+-    } extends infer T_1 ? T_1 extends {
++    watch: Middleware.Apply<Rpc.Rpc<`${Name}.watch`, Schema.Struct<{
+         key: K;
+-    } ? T_1 extends Schema.Struct.Fields ? Schema.Struct<T_1> : T_1 : never : never, RpcSchema.Stream<Schema.Struct<{
++    }>, RpcSchema.Stream<Schema.Struct<{
+         readonly state: Schema.NullOr<Schema.Struct<{
+             readonly event: E;
+             readonly envelope: Schema.Struct<{
+@@ -83,15 +70,11 @@ declare const streamRpcs: <const Name extends string, K extends Schema.Top, E ex
+         }>>;
+         readonly cursor: Schema.Number;
+     }>, Schema.Union<Rejects>>, Schema.Never, never, never>, Ms>;
+-    events: Middleware.Apply<Rpc.Rpc<`${Name}.events`, {
+-        key: K;
+-        after: Schema.optional<Schema.Number>;
+-        where: Schema.optional<Schema.Codec<unknown, unknown, never, never>>;
+-    } extends infer T_2 ? T_2 extends {
++    events: Middleware.Apply<Rpc.Rpc<`${Name}.events`, Schema.Struct<{
+         key: K;
+         after: Schema.optional<Schema.Number>;
+         where: Schema.optional<Schema.Codec<unknown, unknown, never, never>>;
+-    } ? T_2 extends Schema.Struct.Fields ? Schema.Struct<T_2> : T_2 : never : never, RpcSchema.Stream<Schema.Union<readonly [Schema.TaggedStruct<"CaughtUp", {
++    }>, RpcSchema.Stream<Schema.Union<readonly [Schema.TaggedStruct<"CaughtUp", {
+         readonly cursor: Schema.Number;
+     }>, Schema.Struct<{
+         readonly event: E;
+@@ -104,22 +87,7 @@ declare const streamRpcs: <const Name extends string, K extends Schema.Top, E ex
+             readonly correlationId: Schema.String;
+         }>;
+     }>]>, Schema.Union<Rejects>>, Schema.Never, never, never>, Ms>;
+-    list: Middleware.Apply<Rpc.Rpc<`${Name}.list`, {
+-        order: Schema.optional<Schema.Literals<readonly ["asc", "desc"]>>;
+-        take: Schema.optional<Schema.Number>;
+-        after: Schema.optional<Schema.Number>;
+-        key: K;
+-        atLeast: Schema.optional<Schema.Union<readonly [Schema.Struct<{
+-            readonly stream: Schema.String;
+-            readonly version: Schema.Number;
+-            readonly sig: Schema.optional<Schema.String>;
+-        }>, Schema.$Array<Schema.Struct<{
+-            readonly stream: Schema.String;
+-            readonly version: Schema.Number;
+-            readonly sig: Schema.optional<Schema.String>;
+-        }>>]>>;
+-        where: Schema.optional<Schema.Codec<unknown, unknown, never, never>>;
+-    } extends infer T_3 ? T_3 extends {
++    list: Middleware.Apply<Rpc.Rpc<`${Name}.list`, Schema.Struct<{
+         order: Schema.optional<Schema.Literals<readonly ["asc", "desc"]>>;
+         take: Schema.optional<Schema.Number>;
+         after: Schema.optional<Schema.Number>;
+@@ -134,7 +102,7 @@ declare const streamRpcs: <const Name extends string, K extends Schema.Top, E ex
+             readonly sig: Schema.optional<Schema.String>;
+         }>>]>>;
+         where: Schema.optional<Schema.Codec<unknown, unknown, never, never>>;
+-    } ? T_3 extends Schema.Struct.Fields ? Schema.Struct<T_3> : T_3 : never : never, Schema.Struct<{
++    }>, Schema.Struct<{
+         readonly entries: Schema.$Array<Schema.Struct<{
+             readonly event: E;
+             readonly envelope: Schema.Struct<{
+@@ -151,19 +119,7 @@ declare const streamRpcs: <const Name extends string, K extends Schema.Top, E ex
+ };
+ /** The RPCs of a view: `key` is its key's Schema, `state` its state's, `event` its emitted events'. */
+ declare const viewRpcs: <const Name extends string, K extends Schema.Top, S extends Schema.Top, E extends Schema.Top, const Ms extends Middleware.List, const Rejects extends ReadonlyArray<Schema.Top>>(name: Name, key: K, stateOf: S, event: E, middleware: Ms, rejects: Rejects) => {
+-    get: Middleware.Apply<Rpc.Rpc<`${Name}.get`, {
+-        key: K;
+-        atLeast: Schema.optional<Schema.Union<readonly [Schema.Struct<{
+-            readonly stream: Schema.String;
+-            readonly version: Schema.Number;
+-            readonly sig: Schema.optional<Schema.String>;
+-        }>, Schema.$Array<Schema.Struct<{
+-            readonly stream: Schema.String;
+-            readonly version: Schema.Number;
+-            readonly sig: Schema.optional<Schema.String>;
+-        }>>]>>;
+-        where: Schema.optional<Schema.Codec<unknown, unknown, never, never>>;
+-    } extends infer T ? T extends {
++    get: Middleware.Apply<Rpc.Rpc<`${Name}.get`, Schema.Struct<{
+         key: K;
+         atLeast: Schema.optional<Schema.Union<readonly [Schema.Struct<{
+             readonly stream: Schema.String;
+@@ -175,14 +131,11 @@ declare const viewRpcs: <const Name extends string, K extends Schema.Top, S exte
+             readonly sig: Schema.optional<Schema.String>;
+         }>>]>>;
+         where: Schema.optional<Schema.Codec<unknown, unknown, never, never>>;
+-    } ? T extends Schema.Struct.Fields ? Schema.Struct<T> : T : never : never, Schema.NullOr<S>, Schema.Union<readonly [...Rejects, typeof View.ConsistencyTimeout]>, never, never>, Ms>;
+-    watch: Middleware.Apply<Rpc.Rpc<`${Name}.watch`, {
++    }>, Schema.NullOr<S>, Schema.Union<readonly [...Rejects, typeof View.ConsistencyTimeout]>, never, never>, Ms>;
++    watch: Middleware.Apply<Rpc.Rpc<`${Name}.watch`, Schema.Struct<{
+         key: K;
+         where: Schema.optional<Schema.Codec<unknown, unknown, never, never>>;
+-    } extends infer T_1 ? T_1 extends {
+-        key: K;
+-        where: Schema.optional<Schema.Codec<unknown, unknown, never, never>>;
+-    } ? T_1 extends Schema.Struct.Fields ? Schema.Struct<T_1> : T_1 : never : never, RpcSchema.Stream<Schema.Struct<{
++    }>, RpcSchema.Stream<Schema.Struct<{
+         readonly state: Schema.NullOr<S>;
+         readonly cursor: Schema.Number;
+         readonly position: Schema.NullOr<Schema.Struct<{
+@@ -190,15 +143,11 @@ declare const viewRpcs: <const Name extends string, K extends Schema.Top, S exte
+             readonly seq: Schema.Number;
+         }>>;
+     }>, Schema.Union<Rejects>>, Schema.Never, never, never>, Ms>;
+-    events: Middleware.Apply<Rpc.Rpc<`${Name}.events`, {
+-        key: K;
+-        after: Schema.optional<Schema.Number>;
+-        where: Schema.optional<Schema.Codec<unknown, unknown, never, never>>;
+-    } extends infer T_2 ? T_2 extends {
++    events: Middleware.Apply<Rpc.Rpc<`${Name}.events`, Schema.Struct<{
+         key: K;
+         after: Schema.optional<Schema.Number>;
+         where: Schema.optional<Schema.Codec<unknown, unknown, never, never>>;
+-    } ? T_2 extends Schema.Struct.Fields ? Schema.Struct<T_2> : T_2 : never : never, RpcSchema.Stream<Schema.Union<readonly [Schema.TaggedStruct<"CaughtUp", {
++    }>, RpcSchema.Stream<Schema.Union<readonly [Schema.TaggedStruct<"CaughtUp", {
+         readonly cursor: Schema.Number;
+     }>, Schema.Struct<{
+         readonly event: E;
+@@ -212,22 +161,7 @@ declare const viewRpcs: <const Name extends string, K extends Schema.Top, S exte
+             readonly correlationId: Schema.String;
+         }>;
+     }>]>, Schema.Union<Rejects>>, Schema.Never, never, never>, Ms>;
+-    list: Middleware.Apply<Rpc.Rpc<`${Name}.list`, {
+-        order: Schema.optional<Schema.Literals<readonly ["asc", "desc"]>>;
+-        take: Schema.optional<Schema.Number>;
+-        after: Schema.optional<Schema.Number>;
+-        key: K;
+-        atLeast: Schema.optional<Schema.Union<readonly [Schema.Struct<{
+-            readonly stream: Schema.String;
+-            readonly version: Schema.Number;
+-            readonly sig: Schema.optional<Schema.String>;
+-        }>, Schema.$Array<Schema.Struct<{
+-            readonly stream: Schema.String;
+-            readonly version: Schema.Number;
+-            readonly sig: Schema.optional<Schema.String>;
+-        }>>]>>;
+-        where: Schema.optional<Schema.Codec<unknown, unknown, never, never>>;
+-    } extends infer T_3 ? T_3 extends {
++    list: Middleware.Apply<Rpc.Rpc<`${Name}.list`, Schema.Struct<{
+         order: Schema.optional<Schema.Literals<readonly ["asc", "desc"]>>;
+         take: Schema.optional<Schema.Number>;
+         after: Schema.optional<Schema.Number>;
+@@ -242,7 +176,7 @@ declare const viewRpcs: <const Name extends string, K extends Schema.Top, S exte
+             readonly sig: Schema.optional<Schema.String>;
+         }>>]>>;
+         where: Schema.optional<Schema.Codec<unknown, unknown, never, never>>;
+-    } ? T_3 extends Schema.Struct.Fields ? Schema.Struct<T_3> : T_3 : never : never, Schema.Struct<{
++    }>, Schema.Struct<{
+         readonly entries: Schema.$Array<Schema.Struct<{
+             readonly event: E;
+             readonly state: Schema.NullOr<S>;
+@@ -257,19 +191,7 @@ declare const viewRpcs: <const Name extends string, K extends Schema.Top, S exte
+         }>>;
+         readonly cursor: Schema.NullOr<Schema.Number>;
+     }>, Schema.Union<readonly [...Rejects, typeof View.ConsistencyTimeout]>, never, never>, Ms>;
+-    snapshot: Middleware.Apply<Rpc.Rpc<`${Name}.snapshot`, {
+-        key: K;
+-        atLeast: Schema.optional<Schema.Union<readonly [Schema.Struct<{
+-            readonly stream: Schema.String;
+-            readonly version: Schema.Number;
+-            readonly sig: Schema.optional<Schema.String>;
+-        }>, Schema.$Array<Schema.Struct<{
+-            readonly stream: Schema.String;
+-            readonly version: Schema.Number;
+-            readonly sig: Schema.optional<Schema.String>;
+-        }>>]>>;
+-        where: Schema.optional<Schema.Codec<unknown, unknown, never, never>>;
+-    } extends infer T_4 ? T_4 extends {
++    snapshot: Middleware.Apply<Rpc.Rpc<`${Name}.snapshot`, Schema.Struct<{
+         key: K;
+         atLeast: Schema.optional<Schema.Union<readonly [Schema.Struct<{
+             readonly stream: Schema.String;
+@@ -281,7 +203,7 @@ declare const viewRpcs: <const Name extends string, K extends Schema.Top, S exte
+             readonly sig: Schema.optional<Schema.String>;
+         }>>]>>;
+         where: Schema.optional<Schema.Codec<unknown, unknown, never, never>>;
+-    } ? T_4 extends Schema.Struct.Fields ? Schema.Struct<T_4> : T_4 : never : never, Schema.Struct<{
++    }>, Schema.Struct<{
+         readonly state: Schema.NullOr<S>;
+         readonly cursor: Schema.Number;
+         readonly position: Schema.NullOr<Schema.Struct<{
+diff --git a/lib/View.d.ts b/lib/View.d.ts
+index f86d8f9..aeb2cdb 100644
+--- a/lib/View.d.ts
++++ b/lib/View.d.ts
+@@ -60,7 +60,7 @@ export interface Any extends Context.Key<unknown, unknown> {
+     readonly definition: {
+         readonly from: ReadonlyArray<Aggregate.Any | Any>;
+         readonly key: Key.Any;
+-        readonly state?: Schema.Top;
++        readonly state?: Schema.Top | undefined;
+         readonly initial?: unknown;
+         readonly keyOf?: Handlers;
+         readonly evolve?: Handlers;
