@@ -31,6 +31,7 @@
     "packages/tooling/*/*/scripts/**",
     "packages/tooling/*/*/src/internal/**",
     "!packages/tooling/*/*/src/internal/*Id.ts",
+    "!packages/tooling/infra/turbo-cache/src/internal/**",
     "!packages/tooling/library/codegen-kit/src/internal/**",
     "!packages/tooling/library/mcpb-kit/src/internal/**",
     "!packages/tooling/library/repo-gate-record/src/internal/**",
@@ -110,6 +111,7 @@
     },
     {
       "files": [
+        "packages/tooling/infra/turbo-cache/src/**/*.{ts,tsx}",
         "packages/tooling/library/codegen-kit/src/**/*.{ts,tsx}",
         "packages/tooling/library/mcpb-kit/src/**/*.{ts,tsx}",
         "packages/tooling/library/repo-gate-record/src/**/*.{ts,tsx}",

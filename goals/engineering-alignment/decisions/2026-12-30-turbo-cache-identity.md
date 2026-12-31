@@ -21,3 +21,7 @@ imports in each build. All seven public declaration files retained the
 same declarations after removing comments. The runtime comparison matched
 60 export records. These checks cover the package boundary. Local cache
 integration tests do not establish trace delivery.
+
+Include the private state reader in documentation lint. Apply the same
+four-tag rule to the entire source tree so the earlier parameter and
+return tag requirements cannot conflict with the migrated descriptions.

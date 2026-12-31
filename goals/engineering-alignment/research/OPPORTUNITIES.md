@@ -285,6 +285,15 @@ start writable transactions with `BEGIN IMMEDIATE`. Open the file again with
 `readonly: true` to test inspection in a deferred transaction and prove the
 seal survives a new connection.
 
+### Documentation checks across migrations
+
+Running `bun run lint:jsdoc` on the combined CLI and Turbo cache changes
+reported three version tags in a newly shared helper and eleven requests
+for tags the cache migration had removed. Include private modules in each
+migrated package and run the declaration policy on the combined tree. A
+temporary copy of the private state reader with two declaration version
+tags produced both expected errors. The clean package passed afterward.
+
 ### Turbo cache integration output
 
 Both local Worker suites passed all four tests under `bun run test:integration`
