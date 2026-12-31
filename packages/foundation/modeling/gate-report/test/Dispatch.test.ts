@@ -419,7 +419,7 @@ describe("pointers come only from the supplied table (AC-L9)", () => {
 
   it("no source module names an upstream MCP tool", () => {
     const sources = import.meta.glob<string>("../src/**/*.ts", { eager: true, import: "default", query: "?raw" })
-    assert.isAbove(R.keys(sources).length, 10)
+    assert.isAbove(R.size(sources), 10)
     for (const [file, text] of R.toEntries(sources)) {
       assert.notMatch(
         text,
