@@ -73,6 +73,14 @@ Running `bun run beep:check` in the lint rules package exposed three TS2345
 diagnostics. Include the failed task name and its first compiler diagnostic
 in the gate summary when the report parser collects no units.
 
+## Tooling identity headers escaped documentation checks
+
+Oxlint reported "No files found to lint" for the AI Sync identity module.
+Running the same documentation configuration with `--no-ignore` exposed
+`tsdoc-characters-after-block-tag` on its package name. Include tooling
+identity modules when checking documentation so new composers get the
+same syntax checks as application identities.
+
 ## Generated Alchemy checksums
 
 The pre-commit spelling check read part of the Domain archive digest as
