@@ -16,7 +16,7 @@ import type { NextConfig } from "next"
 
 import { A } from "@beep/utils"
 
-import { $OipWebId } from "../../internal/OipWebId.ts"
+import { $OipWebId } from "../../internal/identity.ts"
 
 const $I = $OipWebId.create("next/security/index")
 

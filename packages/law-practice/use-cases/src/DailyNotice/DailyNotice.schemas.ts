@@ -8,9 +8,10 @@
 
 import * as S from "effect/Schema"
 
-import { $LawPracticeUseCasesId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 import { LocalDateFromString } from "@beep/schema/LocalDate"
+
+import { $LawPracticeUseCasesId } from "../internal/LawPracticeUseCasesId.ts"
 
 const $I = $LawPracticeUseCasesId.create("DailyNotice/DailyNotice.schemas")
 

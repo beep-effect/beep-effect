@@ -9,7 +9,7 @@
 import * as Config from "effect/Config"
 import * as S from "effect/Schema"
 
-import { $PracticeServiceId } from "@beep/identity/packages"
+import { $PracticeServiceId } from "./internal/identity.ts"
 
 const $I = $PracticeServiceId.create("Settings")
 

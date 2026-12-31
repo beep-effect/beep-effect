@@ -7,10 +7,10 @@
 
 import * as S from "effect/Schema"
 
-import { $LawPracticeUseCasesId } from "@beep/identity/packages"
 import { LiteralKit, SchemaUtils } from "@beep/schema"
 
 import { DefectCause } from "../internal/DefectCause.ts"
+import { $LawPracticeUseCasesId } from "../internal/LawPracticeUseCasesId.ts"
 
 const $I = $LawPracticeUseCasesId.create("DailyNotice/DailyNotice.errors")
 

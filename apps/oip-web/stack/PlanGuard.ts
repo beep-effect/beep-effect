@@ -19,7 +19,7 @@ import * as Str from "effect/String"
 import { LiteralKit } from "@beep/schema"
 import * as O from "@beep/utils/Option"
 
-import { $OipWebId } from "../src/internal/OipWebId.ts"
+import { $OipWebId } from "../src/internal/identity.ts"
 import { LiveStage } from "./OipWebConfig.ts"
 
 const $I = $OipWebId.create("stack/PlanGuard")

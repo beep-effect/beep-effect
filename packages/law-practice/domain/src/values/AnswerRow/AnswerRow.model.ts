@@ -9,10 +9,10 @@
 import * as Effect from "effect/Effect"
 import * as S from "effect/Schema"
 
-import { $LawPracticeDomainId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 import { CalendarDate } from "@beep/shared-domain"
 
+import { $LawPracticeDomainId } from "../../internal/identity.ts"
 import { QuestionOptionId } from "../Question/index.ts"
 import { ReviewItemId } from "../ReviewItem/index.ts"
 
