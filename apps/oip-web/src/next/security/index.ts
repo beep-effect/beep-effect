@@ -252,12 +252,13 @@ export const makeSecureHeaders = (config?: SecureHeadersConfigInput): ReadonlyAr
  *
  * **Details**
  *
- * Existing app `headers()` are called only when Next.js calls the composed
- * `headers()` function. The shared secure-header route is prepended so app
- * routes remain visible and can add more specific behavior after the baseline.
+ * When `secureHeadersConfig` is `false` or resolves to an empty header list,
+ * the wrapper returns the original config unchanged. Otherwise, the composed
+ * `headers()` calls the app's existing handler only when Next.js requests
+ * headers and places the shared route before the app's routes.
  *
  * - `secureHeadersConfig` — Secure header override or extension settings.
- * - Result — A Next.js configuration with the shared secure-header route prepended.
+ * - Result — The original config if there are no secure headers, or a config with the shared route first.
  *
  * **Example** (Wrap Next.js config)
  *
