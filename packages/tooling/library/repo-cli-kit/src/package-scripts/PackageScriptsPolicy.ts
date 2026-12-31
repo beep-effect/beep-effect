@@ -208,6 +208,17 @@ const expectedBlock: PackageScriptsPolicyShape["expected"] = (kind, actual, evid
     tasks = HashMap.set(tasks, rule.name, value)
     impls = seedImplementation(kind, actual, impls, rule, value)
   }
+  if (HashSet.size(evidence.doctestOwners) === 0 && HashMap.has(impls, "beep:doctest")) {
+    const command = HashMap.get(impls, "beep:doctest")
+    if (
+      A.some(
+        implScriptDefaults,
+        (row) => row.kind === kind && row.name === "beep:doctest" && O.contains(command, row.value)
+      )
+    ) {
+      impls = HashMap.remove(impls, "beep:doctest")
+    }
+  }
   impls = retireSeededImplementations(kind, impls, HashSet.size(evidence.javaScriptBuilds) > 0)
   impls = serveCheckAfterRetire(impls, HashSet.size(evidence.ownSourceChecks) > 0)
   const extras = HashMap.filter(actual.extras, (_, name) => !isRetiredScriptName(name))
@@ -268,13 +279,19 @@ const ownBuildEdgeConflicts = (expected: ScriptsBlock, turboText: string): Reado
     ? [{ _tag: "derivation-conflict", name: "check", reason: OWN_BUILD_EDGE_REASON }]
     : []
 
-const derivationConflicts = (evidence: DerivationEvidence, manifestPath: string) => {
+const derivationConflicts = (evidence: DerivationEvidence, manifestPath: string, expected: ScriptsBlock) => {
   const conflicts: Array<PackageScriptsDrift> = []
   if (HashSet.has(evidence.bypassingConfigs, manifestPath))
     conflicts.push({
       _tag: "derivation-conflict",
       name: "doctest",
       reason: "Marked sources use a vitest config that bypasses vitest.shared.ts"
+    })
+  if (!HashSet.has(evidence.doctestOwners, manifestPath) && HashMap.has(expected.impls, "beep:doctest"))
+    conflicts.push({
+      _tag: "derivation-conflict",
+      name: "doctest",
+      reason: "No marked source remains. Review the custom beep:doctest command."
     })
   return conflicts
 }
@@ -302,6 +319,13 @@ const diffBlock: PackageScriptsPolicyShape["diff"] = (actual, expected) => {
   }
   for (const [name] of expected.impls) {
     if (!HashMap.has(actual.impls, name)) drift.push({ _tag: "missing-impl", name })
+  }
+  if (HashMap.has(actual.impls, "beep:doctest") && !HashMap.has(expected.impls, "beep:doctest")) {
+    drift.push({
+      _tag: "derivation-conflict",
+      name: "doctest",
+      reason: "No marked source remains for the generated beep:doctest command"
+    })
   }
   drift.push(...retiredDrift(actual, expected))
   for (const rule of rulesFor(actual.kind)) {
@@ -398,6 +422,9 @@ const implementationDrift = (actual: ScriptsBlock, keepsOwnSourceCheck: boolean)
  * and later segments are kept either way, and `check` reports the old opening
  * as retired-implementation drift until `write` runs. A check that opens with
  * any other command is left alone.
+ *
+ * When the last marked example leaves a package, `write` removes the generated
+ * `beep:doctest` command. A custom implementation stays in place for review.
  *
  * `check` also reports a no-emit `beep:build` (`tsrs -p tsconfig.check.json`)
  * whose `turbo.json` does not set `tasks.build.outputs` to `[]`, since Turbo
@@ -530,7 +557,7 @@ export class PackageScriptsPolicy extends Context.Service<PackageScriptsPolicy, 
         const turboFile = path.join(dir, "turbo.json")
         const turboText = (yield* fs.exists(turboFile)) ? yield* fs.readFileString(turboFile) : ""
         const conflicts = [
-          ...derivationConflicts(evidence, manifestPath),
+          ...derivationConflicts(evidence, manifestPath, expected),
           ...noEmitBuildConflicts(actual, turboText),
           ...ownBuildEdgeConflicts(expected, turboText),
           ...checkerEngineDrift(exemptions, manifestPath, actual)
