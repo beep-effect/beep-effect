@@ -1,4 +1,5 @@
 import * as A from "effect/Array"
+import * as Match from "effect/Match"
 import * as O from "effect/Option"
 import * as Str from "effect/String"
 
@@ -102,24 +103,24 @@ const exportsLocal = (body: ESTree.Program["body"], statement: Statement, local:
       )
   )
 
-const bindsHandler = (pattern: ESTree.BindingPattern, exported: (local: string) => boolean): boolean => {
-  switch (pattern.type) {
-    case "Identifier":
-      return exported(pattern.name)
-    case "AssignmentPattern":
-      return bindsHandler(pattern.left, exported)
-    case "ObjectPattern":
-      return A.some(pattern.properties, (property) =>
+const bindsHandler = (pattern: ESTree.BindingPattern, exported: (local: string) => boolean): boolean =>
+  Match.value(pattern).pipe(
+    Match.discriminator("type")("Identifier", (pattern) => exported(pattern.name)),
+    Match.discriminator("type")("AssignmentPattern", (pattern) => bindsHandler(pattern.left, exported)),
+    Match.discriminator("type")("ObjectPattern", (pattern) =>
+      A.some(pattern.properties, (property) =>
         bindsHandler(property.type === "RestElement" ? property.argument : property.value, exported)
       )
-    case "ArrayPattern":
-      return A.some(
+    ),
+    Match.discriminator("type")("ArrayPattern", (pattern) =>
+      A.some(
         pattern.elements,
         (element) =>
           element !== null && bindsHandler(element.type === "RestElement" ? element.argument : element, exported)
       )
-  }
-}
+    ),
+    Match.exhaustive
+  )
 
 const hasHandler = (body: ESTree.Program["body"], name: string) =>
   A.some(body, (statement) => {
@@ -260,18 +261,15 @@ export default defineRule({
       if (kind === suffix && layer === "domain") return undefined
       return `Move the ${maker} to a domain .${suffix}.${extension} file.`
     }
-    const misplacedBlock = (maker: string, tag: string, hostsEvents: boolean) => {
-      switch (maker) {
-        case "Command":
-          return `Move the command to commands/${tag}.command.${extension}.`
-        case "Event":
-          return hostsEvents ? undefined : `Move the event to events/${tag}.event.${extension}.`
-        case "ExternalSystem":
-          return kind === "external" ? undefined : `Move the ExternalSystem to an .external.${extension} file.`
-        default:
-          return domainPlacement(maker)
-      }
-    }
+    const misplacedBlock = (maker: string, tag: string, hostsEvents: boolean) =>
+      Match.value(maker).pipe(
+        Match.when("Command", () => `Move the command to commands/${tag}.command.${extension}.`),
+        Match.when("Event", () => (hostsEvents ? undefined : `Move the event to events/${tag}.event.${extension}.`)),
+        Match.when("ExternalSystem", () =>
+          kind === "external" ? undefined : `Move the ExternalSystem to an .external.${extension} file.`
+        ),
+        Match.orElse(domainPlacement)
+      )
 
     if (kind !== "command" && kind !== "event") {
       return {
