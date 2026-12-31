@@ -36,6 +36,7 @@ const exampleExpression = (node: Expression): Expression => {
     node.type === "TSSatisfiesExpression" ||
     node.type === "TSNonNullExpression" ||
     node.type === "TSTypeAssertion" ||
+    node.type === "ChainExpression" ||
     node.type === "ParenthesizedExpression"
   )
     return exampleExpression(node.expression)
@@ -97,6 +98,14 @@ const scopeVariables = (program: Program) => {
   const leave = () => {
     scopes.pop()
   }
+  const enterIsolatedBlock = (node: Node) => {
+    enter(node)
+    enterBlock(node)
+  }
+  const leaveIsolatedBlock = () => {
+    leaveBlock()
+    leave()
+  }
   new Visitor({
     TSDeclareFunction: enterFunction,
     "TSDeclareFunction:exit": leave,
@@ -112,14 +121,10 @@ const scopeVariables = (program: Program) => {
     "FunctionExpression:exit": leave,
     ArrowFunctionExpression: enterFunction,
     "ArrowFunctionExpression:exit": leave,
-    StaticBlock(node) {
-      enter(node)
-      enterBlock(node)
-    },
-    "StaticBlock:exit"() {
-      leaveBlock()
-      leave()
-    },
+    StaticBlock: enterIsolatedBlock,
+    "StaticBlock:exit": leaveIsolatedBlock,
+    TSModuleBlock: enterIsolatedBlock,
+    "TSModuleBlock:exit": leaveIsolatedBlock,
     BlockStatement: enterBlock,
     "BlockStatement:exit": leaveBlock,
     SwitchStatement(node) {
@@ -189,6 +194,8 @@ export default defineRule({
             new Visitor({
               Program: enterBody,
               "Program:exit": shadow.popScope,
+              TSModuleBlock: enterBody,
+              "TSModuleBlock:exit": shadow.popScope,
               StaticBlock: enterBody,
               "StaticBlock:exit": shadow.popScope,
               FunctionDeclaration: (node) => shadow.pushScope(node.params),
