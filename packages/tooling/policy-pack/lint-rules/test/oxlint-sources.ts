@@ -990,6 +990,16 @@ export const OXLINT_SOURCES: {
       { count: 1, source: 'import * as S from "effect/Schema"; S.encode({decode: () => ({disableChecks:true})})' }
     ],
     valid: [
+      {
+        count: 0,
+        source:
+          'import * as S from "effect/Schema"; S.decodeTo(Item, {decode: getter(v => Item.make(v, {disableChecks:true}))} as const)'
+      },
+      {
+        count: 0,
+        source:
+          'import * as S from "effect/Schema"; S.decodeTo(Item, {decode: getter(v => Item.make(v, {disableChecks:true}))} satisfies Options)'
+      },
       { count: 0, source: "Item.make(value); const {disableChecks} = options" },
       {
         count: 0,

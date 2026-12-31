@@ -325,8 +325,9 @@ describe("oxlint rules in process", () => {
       const scope = scopeWhere(undefined, outer)
       const rule = createRule("no-unchecked-construction", "fixture.ts", reports, singleQuoted, scope)
       const invocation = { type: "CallExpression", callee, parent: program }
-      const options = { type: "ObjectExpression", parent: invocation }
-      Object.assign(invocation, { arguments: { [position]: options } })
+      const argument = { type: "TSSatisfiesExpression", parent: invocation }
+      const options = { type: "ObjectExpression", parent: { type: "TSAsExpression", parent: argument } }
+      Object.assign(invocation, { arguments: { [position]: argument } })
       const option = property(direction, options)
       const value = { type: "ObjectExpression", parent: option }
       Object.assign(option, { value })

@@ -34,6 +34,19 @@ const named = (node: Extract<ESTree.Node, { type: "Property" }>, name: string) =
 
 const transformations = ["makeTransformation", "transform", "transformEffect", "transformOptional"]
 
+const outerArgument = (node: ESTree.Node): ESTree.Node => {
+  const parent = node.parent
+  if (
+    parent?.type === "TSAsExpression" ||
+    parent?.type === "TSSatisfiesExpression" ||
+    parent?.type === "TSTypeAssertion" ||
+    parent?.type === "TSNonNullExpression" ||
+    parent?.type === "ParenthesizedExpression"
+  )
+    return outerArgument(parent)
+  return node
+}
+
 const decoding = (call: ESTree.CallExpression, options: ESTree.Node, scope: Scope) => {
   const { callee } = call
   if (callee.type !== "MemberExpression" || callee.computed || callee.object.type !== "Identifier") return false
@@ -69,9 +82,9 @@ export default defineRule({
       if (node.type === "Program") return false
       const parent = node.parent
       if (parent.type === "Property" && parent.value === node && named(parent, "decode")) {
-        const call = parent.parent.parent
-        if (call?.type === "CallExpression" && decoding(call, parent.parent, context.sourceCode.getScope(call)))
-          return true
+        const options = outerArgument(parent.parent)
+        const call = options.parent
+        if (call?.type === "CallExpression" && decoding(call, options, context.sourceCode.getScope(call))) return true
       }
       return inDecode(parent)
     }
