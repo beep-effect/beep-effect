@@ -31,7 +31,6 @@ const $I = $RepoCliKitId.create("systemd/SystemdUnit.schemas")
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const SystemdBunCandidate = LiteralKit([".local/share/mise/shims/bun", ".bun/bin/bun"]).pipe(
   $I.annoteSchema("SystemdBunCandidate", {
@@ -43,6 +42,5 @@ export const SystemdBunCandidate = LiteralKit([".local/share/mise/shims/bun", ".
  * A home-relative Bun executable a unit installer may choose.
  *
  * @category type-level
- * @since 0.0.0
  */
 export type SystemdBunCandidate = typeof SystemdBunCandidate.Type

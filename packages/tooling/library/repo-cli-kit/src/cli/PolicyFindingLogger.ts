@@ -17,6 +17,9 @@ const stringifyJsonLine = SchemaGetter.stringifyJson({ space: 0 })
 /**
  * Builds the shared human-readable and machine-readable logger used by policy lints.
  *
+ * - `options` — The issue-line prefix, the finding encoder and the summary renderer.
+ * - Result — The finding renderer and logger built from `options`.
+ *
  * **Example** (Construct finding logger)
  *
  * ```ts
@@ -31,10 +34,7 @@ const stringifyJsonLine = SchemaGetter.stringifyJson({ space: 0 })
  * console.log(Effect.isEffect(logger.render({ message: "example" })))
  * ```
  *
- * @param options - The issue-line prefix, the finding encoder and the summary renderer.
- * @returns The finding renderer and logger built from `options`.
  * @category utilities
- * @since 0.0.0
  */
 export const makePolicyFindingLogger = <Finding, EncodeError, EncodeRequirements>(options: {
   readonly issuePrefix: string

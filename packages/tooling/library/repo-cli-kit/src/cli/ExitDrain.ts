@@ -18,6 +18,9 @@ import { ProcessStreamName, drainProcessStreams, writeBestEffortLine } from "./S
 /**
  * Drain the process streams, report any dropped lines, then call `onDrained`.
  *
+ * - `options` — The entry point `label` and the teardown's exit `code`, both printed in the dropped-line report, and `onDrained`, called once the streams have drained.
+ * - Result — Nothing; `onDrained` runs after the streams have drained or have failed.
+ *
  * **Example** (Exit after the stream console drains)
  *
  * ```ts
@@ -26,10 +29,7 @@ import { ProcessStreamName, drainProcessStreams, writeBestEffortLine } from "./S
  * drainThenExit({ label: "beep-ci", code: 0, onDrained: () => console.log("drained") })
  * ```
  *
- * @param options - The entry point `label` and the teardown's exit `code`, both printed in the dropped-line report, and `onDrained`, called once the streams have drained.
- * @returns Nothing; `onDrained` runs after the streams have drained or have failed.
  * @category services
- * @since 0.0.0
  */
 export const drainThenExit = ({
   label,

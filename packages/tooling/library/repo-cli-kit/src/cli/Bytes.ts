@@ -21,6 +21,9 @@ import * as A from "effect/Array"
  * The bytes are copied, so mutating the result never writes through to the
  * input buffer.
  *
+ * - `bytes` — The bytes to copy.
+ * - Result — A copy of `bytes` backed by a plain `ArrayBuffer`.
+ *
  * **Example** (Prepare bytes for a digest call)
  *
  * ```ts
@@ -31,10 +34,7 @@ import * as A from "effect/Array"
  * console.log(view.byteLength) // 3
  * ```
  *
- * @param bytes - The bytes to copy.
- * @returns A copy of `bytes` backed by a plain `ArrayBuffer`.
  * @category constructors
- * @since 0.0.0
  */
 export const asArrayBufferView = (bytes: Uint8Array): Uint8Array<ArrayBuffer> => Uint8Array.from(bytes)
 
@@ -46,6 +46,9 @@ export const asArrayBufferView = (bytes: Uint8Array): Uint8Array<ArrayBuffer> =>
  * Use to assemble the framed byte stream a content digest is taken over, where
  * chunk order is part of the hashed contract.
  *
+ * - `chunks` — The chunks to join, in order.
+ * - Result — One buffer holding every chunk back to back.
+ *
  * **Example** (Frame two chunks into one buffer)
  *
  * ```ts
@@ -56,10 +59,7 @@ export const asArrayBufferView = (bytes: Uint8Array): Uint8Array<ArrayBuffer> =>
  * console.log(joined.byteLength) // 3
  * ```
  *
- * @param chunks - The chunks to join, in order.
- * @returns One buffer holding every chunk back to back.
  * @category combinators
- * @since 0.0.0
  */
 export const concatBytes = (chunks: ReadonlyArray<Uint8Array>): Uint8Array => {
   const output = new Uint8Array(A.reduce(chunks, 0, (size, chunk) => size + chunk.byteLength))

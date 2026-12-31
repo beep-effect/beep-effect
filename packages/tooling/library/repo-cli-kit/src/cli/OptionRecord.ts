@@ -23,7 +23,6 @@ type OptionalPropRecord<Key extends string, Value> = { readonly [K in Key]?: Val
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const optionalProp: {
   <Key extends string, Value>(key: Key, value: O.Option<Value>): OptionalPropRecord<Key, Value>

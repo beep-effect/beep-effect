@@ -35,7 +35,6 @@ const workspace = ([packageName, directory]: readonly [string, string]): Prunabl
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const productLeaves: PrunableLeaves = PrunableLeaves.make({
   workspaces: A.map(
