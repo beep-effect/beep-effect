@@ -473,6 +473,12 @@ raised cognitive complexity to 10. Fallow health and audit caught this
 even though the fixture passed. Keep the mapping assertion independent of
 filesystem setup and run both checks on the changed test.
 
+### Declaration lint file discovery
+
+On the combined declaration migration, Oxlint's directory scan saw 2,811 of
+2,827 tracked TypeScript and JavaScript files. A checkout-local Git exclusion
+hid 16 tracked skill scripts. Compare `oxlint --debug=files` with the Git
+inventory and lint explicit paths before reporting complete coverage.
 ### Strict Alchemy consumers after a branch switch
 
 A frozen offline install retained patched Domain declarations after switching
