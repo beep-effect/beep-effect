@@ -17,10 +17,13 @@ import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
 import type { ESTree, Scope } from "@oxlint/plugins"
+import type { ParamPattern } from "oxc-parser"
 
 import { $LintRulesId } from "../internal/LintRulesId.ts"
 
 const $I = $LintRulesId.create("rules/utils")
+
+type ShadowBinding = ESTree.ParamPattern | ParamPattern
 
 /**
  * Track function-local identifier bindings for rules that inspect globals.
@@ -50,21 +53,27 @@ export const makeIdentifierShadowTracker = (names: ReadonlyArray<string>) => {
     ancestorsOutermostFirst.length = 0
     innermost = MutableHashSet.empty<string>()
   }
-  const pushScope = (params: ReadonlyArray<ESTree.ParamPattern>) => {
+  const recordName = (name: string) => {
+    if (HashSet.has(tracked, name)) MutableHashSet.add(innermost, name)
+  }
+  const recordBinding = (binding: ShadowBinding): void => {
+    if (binding.type === "Identifier") return recordName(binding.name)
+    if (binding.type === "AssignmentPattern") return recordBinding(binding.left)
+    if (binding.type === "RestElement") return recordBinding(binding.argument)
+    if (binding.type === "TSParameterProperty") return recordBinding(binding.parameter)
+    if (binding.type === "ArrayPattern") return A.forEach(A.filter([...binding.elements], P.isNotNull), recordBinding)
+    for (const property of binding.properties) {
+      recordBinding(property.type === "RestElement" ? property.argument : property.value)
+    }
+  }
+  const pushScope = (params: ReadonlyArray<ShadowBinding>) => {
     ancestorsOutermostFirst.push(innermost)
     innermost = MutableHashSet.empty<string>()
-    for (const param of params) {
-      if (param.type === "Identifier" && HashSet.has(tracked, param.name)) MutableHashSet.add(innermost, param.name)
-    }
+    for (const param of params) recordBinding(param)
   }
   const popScope = () => {
     const parent = ancestorsOutermostFirst.pop()
     if (parent !== undefined) innermost = parent
-  }
-  const recordDeclarator = (node: ESTree.VariableDeclarator) => {
-    if (node.id.type === "Identifier" && HashSet.has(tracked, node.id.name)) {
-      MutableHashSet.add(innermost, node.id.name)
-    }
   }
   const isShadowed = (name: string): boolean =>
     MutableHashSet.has(innermost, name) || A.some(ancestorsOutermostFirst, (scope) => MutableHashSet.has(scope, name))
@@ -75,7 +84,9 @@ export const makeIdentifierShadowTracker = (names: ReadonlyArray<string>) => {
     "FunctionExpression:exit": popScope,
     ArrowFunctionExpression: (node: ESTree.ArrowFunctionExpression) => pushScope(node.params),
     "ArrowFunctionExpression:exit": popScope,
-    VariableDeclarator: recordDeclarator
+    VariableDeclarator: (node: ESTree.VariableDeclarator) => {
+      if (node.id.type === "Identifier") recordName(node.id.name)
+    }
   }
   return { reset, pushScope, popScope, isShadowed, visitors }
 }
@@ -130,6 +141,7 @@ type ExpressionWrapper =
   | ESTree.ParenthesizedExpression
   | ESTree.TSNonNullExpression
   | ESTree.TSAsExpression
+  | ESTree.TSSatisfiesExpression
   | ESTree.TSTypeAssertion
 
 const asAstNode = (node: MaybeNode): O.Option<AstNode> => (P.isNotNullish(node) ? O.some(node) : O.none())
@@ -139,6 +151,7 @@ const EXPRESSION_WRAPPER_TYPES = HashSet.fromIterable([
   "ParenthesizedExpression",
   "TSNonNullExpression",
   "TSAsExpression",
+  "TSSatisfiesExpression",
   "TSTypeAssertion"
 ])
 
@@ -521,6 +534,8 @@ const imported = (scope: Scope | null, name: string, source: string, member: O.O
   })
 }
 
+const directMember = (node: ESTree.MemberExpression) => !node.optional && !node.computed
+
 /**
  * Match named and namespace imports using the binding visible at each call.
  *
@@ -538,15 +553,11 @@ const imported = (scope: Scope | null, name: string, source: string, member: O.O
  */
 export const importedCallTarget =
   (getScope: (node: ESTree.Node) => Scope) =>
-  (source: string, member: string) =>
+  (source: string, member: string, access: "direct" | "static" = "direct") =>
   (node: ESTree.Node): boolean => {
     if (node.type === "Identifier") return imported(getScope(node), node.name, source, O.some(member))
-    return (
-      node.type === "MemberExpression" &&
-      !node.optional &&
-      !node.computed &&
-      node.object.type === "Identifier" &&
-      O.contains(getPropertyName(node.property), member) &&
-      imported(getScope(node.object), node.object.name, source, O.none())
-    )
+    if (node.type !== "MemberExpression" || (access === "direct" && !directMember(node))) return false
+    if (!O.contains(getPropertyName(staticProperty(node)), member)) return false
+    const receiver = access === "direct" ? node.object : O.getOrUndefined(unwrapExpression(node.object))
+    return receiver?.type === "Identifier" && imported(getScope(receiver), receiver.name, source, O.none())
   }

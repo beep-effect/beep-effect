@@ -595,6 +595,25 @@ describe("root oxlint config", () => {
       })
     )
 
+    it.effect("rejects string defects in source, tests and JSDoc at the call site", () =>
+      Effect.gen(function* () {
+        const planted = 'import * as Effect from "effect/Effect"\nexport const fail = Effect.die("lost")'
+        const rows = yield* lintWithRootConfig([
+          ["packages/x/src/a.ts", planted],
+          ["apps/x/test/b.test.ts", planted],
+          ["packages/x/src/generated/c.ts", planted],
+          [
+            "packages/x/src/d.ts",
+            '/**\n * > ~~~ts\n * > import { die as stop } from "effect/Effect"\n * > stop(`bad`)\n * > ~~~\n */\nexport const x = 1'
+          ]
+        ])
+        expect(rows).toEqual([
+          "apps/x/test/b.test.ts:2 beep(no-string-defect) error",
+          "packages/x/src/a.ts:2 beep(no-string-defect) error",
+          "packages/x/src/d.ts:4 beep(no-string-defect) error"
+        ])
+      })
+    )
     it.effect("rejects switches in source, tests and examples at their actual line", () =>
       Effect.gen(function* () {
         const rows = yield* lintWithRootConfig([

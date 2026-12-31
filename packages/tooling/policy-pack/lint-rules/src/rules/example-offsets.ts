@@ -7,7 +7,7 @@
 import * as A from "effect/Array"
 import * as Str from "effect/String"
 
-import type { SourceCode } from "@oxlint/plugins"
+import type { Context } from "@oxlint/plugins"
 import { fromMarkdown } from "mdast-util-from-markdown"
 import { parseSync } from "oxc-parser"
 
@@ -76,24 +76,37 @@ const offsets = function* (value: string, keyword: string, inspect: Inspect) {
 }
 
 /**
- * Translate ordered AST offsets in fenced JSDoc examples into file offsets.
+ * Report ordered findings from fenced JSDoc examples at their original source positions.
  *
  * **Example** (Skip examples without findings)
  *
  * ```ts
- * import { exampleOffsets } from "../../src/rules/example-offsets"
- * import type { SourceCode } from "@oxlint/plugins"
+ * import { reportExamples } from "../../src/rules/example-offsets"
+ * import type { Context } from "@oxlint/plugins"
  *
- * const empty = (source: SourceCode) => exampleOffsets({keyword:"switch", inspect: () => []})(source)
+ * const empty = (context: Context) => reportExamples({ context, message: "Unexpected switch", keyword: "switch", inspect: () => [] })
  * ```
  *
  * @category utilities
  */
-export const exampleOffsets = ({ keyword, inspect }: { readonly keyword: string; readonly inspect: Inspect }) =>
-  function* (source: SourceCode) {
-    for (const comment of source.getAllComments()) {
-      if (comment.type !== "Block" || !Str.startsWith(comment.value, "*") || !Str.includes(comment.value, keyword))
-        continue
-      for (const offset of offsets(comment.value, keyword, inspect)) yield comment.range[0] + 2 + offset
+export const reportExamples = ({
+  context,
+  message,
+  keyword,
+  inspect
+}: {
+  readonly context: Context
+  readonly message: string
+  readonly keyword: string
+  readonly inspect: Inspect
+}) => {
+  const source = context.sourceCode
+  for (const comment of source.getAllComments()) {
+    if (comment.type !== "Block" || !Str.startsWith(comment.value, "*") || !Str.includes(comment.value, keyword))
+      continue
+    for (const offset of offsets(comment.value, keyword, inspect)) {
+      const start = source.getLocFromIndex(comment.range[0] + 2 + offset)
+      context.report({ loc: { start, end: start }, message })
     }
   }
+}

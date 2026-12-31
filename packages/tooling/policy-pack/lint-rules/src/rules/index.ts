@@ -26,6 +26,7 @@ import noJsExtensionImports from "./no-js-extension-imports.ts"
 import noManualEffectRuntimeInTests from "./no-manual-effect-runtime-in-tests.ts"
 import noOpaqueInstanceFields from "./no-opaque-instance-fields.ts"
 import noRecordKeyCount from "./no-record-key-count.ts"
+import noStringDefect from "./no-string-defect.ts"
 import noSwitch from "./no-switch.ts"
 import noUncheckedConstruction from "./no-unchecked-construction.ts"
 import noUnguardedScope from "./no-unguarded-scope.ts"
@@ -99,6 +100,7 @@ export default definePlugin({
     "no-exported-data-type-in-domain": noExportedDataTypeInDomain,
     "no-global-process-runtime": noGlobalProcessRuntime,
     "no-inline-schema-compile": noInlineSchemaCompile,
+    "no-string-defect": noStringDefect,
     "no-switch": noSwitch,
     "no-inline-suppression": noInlineSuppression,
     "no-record-key-count": noRecordKeyCount,

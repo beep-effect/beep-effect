@@ -1481,6 +1481,134 @@ export const OXLINT_SOURCES: {
     ]
   },
 
+  "no-string-defect": {
+    invalid: [
+      {
+        source: lines(
+          "/**",
+          " * ~~~ts",
+          ' * import { die } from "effect/Effect"',
+          ' * { die("local"); function die() {} }',
+          ' * { class die {} die("local") }',
+          ' * const f = function die() { die("local") }',
+          ' * const cls = class die { fn() { die("local") } }',
+          " * const anon = class {}",
+          ' * function loop() { for (var die of handlers) {} die("local") }',
+          ' * for (const die of handlers) { die("local") } die("bad")',
+          ' * for (const die in handlers) { die("local") } die("bad")',
+          ' * for (let die = fn; active; ) die("local"); die("bad")',
+          ' * try {} catch ({ die }) { die("local") } try {} catch {} die("bad")',
+          " * ~~~",
+          " */",
+          "export const x = 1"
+        ),
+        count: 4
+      },
+      {
+        source: lines(
+          "/**",
+          " * ~~~ts",
+          ' * import * as Effect from "elsewhere"',
+          ' * import * as E from "effect/Effect"',
+          ' * E["die"]("bad"); E[die]("ok"); Effect.die("local")',
+          " * ~~~",
+          " */",
+          "export const x = 1"
+        ),
+        count: 1
+      },
+      {
+        source: 'import * as E from "effect/Effect"; E["die"]("bad"); E?.die("bad"); (E.die as typeof E.die)("bad")',
+        count: 3
+      },
+      { source: 'import * as E from "effect/Effect"; E.log("ok"); E.die(reason); E.die("bad")', count: 1 },
+      {
+        source: 'import { die as stop } from "effect/Effect"; stop((`bad ${name}` as string) satisfies string)',
+        count: 1
+      },
+      {
+        source: lines("/**", " * > ~~~ts", ' * > Effect.die("bad")', " * > ~~~", " */", "export const x = 1"),
+        count: 1
+      },
+      {
+        source: lines(
+          "/**",
+          " * ~~~typescript jsx",
+          ' * import { die as stop } from "effect/Effect"',
+          " * const view = <A/>",
+          ' * const local = (stop) => stop("local")',
+          " * stop(`bad` as string)",
+          " * ~~~",
+          " */",
+          "export const x = 1"
+        ),
+        count: 1
+      },
+      {
+        source: lines(
+          "/**",
+          " * ~~~ts",
+          ' * import * as E from "effect/Effect"',
+          " * declare function customHandler(): void;",
+          ' * { var Effect = other } Effect.die("top-level local")',
+          ' * function later() { const call = () => E.die("local"); const E = custom; return call() }',
+          ' * { const call = () => E.die("local"); let { E } = custom; call() }',
+          ' * switch (E.die("bad")) { case 1: const E = other; case 2: E.die("local") }',
+          ' * function hoist() { E.die("early"); { var E = custom } E.die("local") }',
+          ' * const scoped = () => { for (var { E } of handlers) {} E.die("local") }',
+          ' * const fnVar = function () { if (ready) { var E = other } E.die("local") }',
+          ' * class Holder { static { { var E = other } E.die("local") } }',
+          ' * function nested(E) { E.die("local") }',
+          ' * import { die as fail } from "effect/Effect"',
+          ' * function renamed({ die: fail }) { fail("local") }',
+          ' * function object({ E }) { E.die("local") }',
+          ' * function key({ E: local }) { E.die("bad") }',
+          ' * const array = ([, { nested: E = other }]) => E.die("local")',
+          ' * const defaulted = (E = other) => E.die("local")',
+          ' * function rest(...E) { E.die("local") }',
+          ' * { const { x, ...E } = other; E.die("local") }',
+          ' * class Example { constructor(public E = other) { E.die("local") } }',
+          ' * const fn = function(E) { E.die("local") }',
+          ' * { const E = other; E.die("local") }',
+          ' * ((E as typeof E).die as typeof E.die)("bad"); E.die(reason); E.log("ok")',
+          " * ~~~",
+          " */",
+          "export const x = 1"
+        ),
+        count: 3
+      }
+    ],
+    valid: [
+      {
+        source: lines(
+          "/**",
+          " * ~~~ts",
+          ' * import { die } from "effect/Effect"',
+          ' * function run({ die }: { die: (message: string) => void }) { die("local") }',
+          " * ~~~",
+          " */",
+          "export const x = 1"
+        ),
+        count: 0
+      },
+      { source: 'import * as Effect from "effect/Effect"; Effect.die(Failure.make({ message: "bad" }))', count: 0 },
+      { source: 'import * as E from "effect/Effect"; E[die]("local")', count: 0 },
+      { source: 'import * as Cause from "effect/Cause"; Cause.die("bad")', count: 0 },
+      { source: 'import * as E from "effect/Effect"; function f(E) { E.die("local") }', count: 0 },
+      {
+        source: lines(
+          "/**",
+          " * ~~~ts",
+          ' * import * as Effect from "other"',
+          ' * Effect.die("local")',
+          " * ~~~",
+          " */",
+          "export const x = 1"
+        ),
+        count: 0
+      }
+    ]
+  },
   "no-switch": {
     invalid: [
       { source: "/**\n * ~~~\n * switch (x) {}\n * ~~~\n */\nexport const x = 1", count: 1 },
@@ -1569,6 +1697,7 @@ export const OXLINT_SOURCES: {
   },
   "no-global-process-runtime": {
     invalid: [
+      { count: 1, source: "const { process } = globalThis; export const platform = process.platform" },
       { scenario: "Bare global process.platform.", count: 1, source: `export const p = process.platform;` },
       { scenario: "globalThis.process.arch.", count: 1, source: `export const a = globalThis.process.arch;` },
       {
@@ -1604,6 +1733,7 @@ export const OXLINT_SOURCES: {
 
   "no-direct-process-io": {
     invalid: [
+      { count: 1, source: "const { process } = globalThis; process.exit(1)" },
       {
         count: 7,
         source: lines(
