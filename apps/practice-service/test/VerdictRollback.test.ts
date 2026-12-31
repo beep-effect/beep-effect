@@ -150,6 +150,7 @@ const prefixBytes = (lines: ReadonlyArray<string>, length: number) =>
 
 const compareNextWrite = Effect.fn("test.compareNextWrite")(function* (
   bytes: Uint8Array,
+  length: number,
   batchId: string,
   revision: number | "locked"
 ) {
@@ -158,14 +159,26 @@ const compareNextWrite = Effect.fn("test.compareNextWrite")(function* (
   const dir = yield* fs.makeTempDirectoryScoped()
   const input = yield* snapshot(bytes)
   const verdict = "right"
+  const filename = path.join(dir, "probe.sqlite")
+  const first = yield* resumeVerdictImport({ ...input, limit: 1 }).pipe(journal(filename), Effect.scoped)
+  expect(first).toEqual({ committed: length === 0 ? 0 : 1, total: length })
+  const resume = resumeVerdictImport({ ...input, limit: length + 1 }).pipe(journal(filename), Effect.scoped)
+  const complete = yield* resume
+  expect(complete).toEqual({ committed: length, total: length })
+  const retry = yield* resume
+  expect(retry).toEqual(complete)
   const { receipt, exported } = yield* Effect.gen(function* () {
-    yield* resumeVerdictImport({ ...input, limit: 10 })
     const writer = yield* openVerdictWriter(input)
     const judgment = Judgment.make({ itemId, batchId, verdict, recordedAt: 500, note: O.none() })
     const receipt = yield* writer.send("probe", RecordVerdict.make({ judgment }))
     const exported = yield* sealVerdictJournal(input)
     return { receipt, exported }
-  }).pipe(journal(path.join(dir, "probe.sqlite")), Effect.scoped)
+  }).pipe(journal(filename), Effect.scoped)
+  const sealed = yield* readSealedVerdictExport(input).pipe(inspectJournal(filename), Effect.scoped)
+  const recovered = O.getOrThrow(sealed)
+  expect(recovered.bytes).toEqual(exported)
+  expect(recovered.bytes.slice(0, bytes.length)).toEqual(bytes)
+  expect(recovered.position).toBe(revision === "locked" ? length : length + 1)
   yield* fs.writeFile(path.join(dir, "verdicts.jsonl"), bytes)
   const queue = yield* legacy(dir)
   const write = queue.recordVerdict(RecordVerdictInput.make({ itemId, batchId, verdict }))
@@ -181,7 +194,7 @@ const compareNextWrite = Effect.fn("test.compareNextWrite")(function* (
   }
   const expected = yield* queue.readLog
   const restored = yield* fs.makeTempDirectoryScoped()
-  yield* fs.writeFile(path.join(restored, "verdicts.jsonl"), exported)
+  yield* fs.writeFile(path.join(restored, "verdicts.jsonl"), recovered.bytes)
   const reopened = yield* legacy(restored)
   const actual = yield* reopened.readLog
   expect(actual).toStrictEqual(expected)
@@ -189,14 +202,16 @@ const compareNextWrite = Effect.fn("test.compareNextWrite")(function* (
 
 it.layer(Layer.mergeAll(NodeServices.layer, Reactivity.layer, Digest.layerWebCrypto))("Review rollback", (it) => {
   it.effect(
-    "matches both writers and the reopened export at each prefix, including a lower revision",
+    "matches both writers and the reopened export at each prefix, including delayed and repeated judgments",
     () =>
       Effect.gen(function* () {
         yield* TestClock.setTime(500)
         const lines = [
           ...interleaved,
           '{"itemId":"kg-answer:1","batchId":"B","verdict":"right","revision":4,"recordedAt":150}',
-          '{"itemId":"kg-answer:1","batchId":"B","verdict":"wrong","revision":1,"recordedAt":100}'
+          '{"itemId":"kg-answer:1","batchId":"B","verdict":"wrong","revision":1,"recordedAt":100}',
+          A.getUnsafe(interleaved, 2),
+          A.getUnsafe(interleaved, 2)
         ]
         const expected = [
           [1, 1],
@@ -208,13 +223,15 @@ it.layer(Layer.mergeAll(NodeServices.layer, Reactivity.layer, Digest.layerWebCry
           ["locked", 2],
           ["locked", 2],
           ["locked", 5],
+          ["locked", 5],
+          ["locked", 5],
           ["locked", 5]
         ] as const
         expect(expected).toHaveLength(lines.length + 1)
         for (const [length, [a, b]] of expected.entries()) {
           const bytes = prefixBytes(lines, length)
-          yield* compareNextWrite(bytes, "A", a)
-          yield* compareNextWrite(bytes, "B", b)
+          yield* compareNextWrite(bytes, length, "A", a)
+          yield* compareNextWrite(bytes, length, "B", b)
         }
       }),
     30000
