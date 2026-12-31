@@ -10,7 +10,6 @@
  * success, and a request still pending when the poll budget runs out settles as
  * `Unsettled`, never as merged.
  *
- * @internal
  * @packageDocumentation
  * @since 0.0.0
  */
@@ -57,7 +56,6 @@ const YEET_MERGE_ENDPOINT_NAME = "merge-async" as const
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class YeetAsyncMergePoll extends S.Opaque<YeetAsyncMergePoll, { readonly brand: unique symbol }>()(
   S.Struct({ attempts: S.Natural, interval: S.Duration }).pipe(
@@ -93,7 +91,6 @@ const defaultYeetAsyncMergePoll = YeetAsyncMergePoll.make({ attempts: 60, interv
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const YeetMergeSettlement = S.TaggedUnion({
   Merged: {
@@ -112,7 +109,6 @@ export const YeetMergeSettlement = S.TaggedUnion({
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type YeetMergeSettlement = typeof YeetMergeSettlement.Type
 
@@ -163,6 +159,11 @@ const inFlightMismatch = (
  * unexpected status); the caller decides whether that is a hold or an
  * uncertain merge.
  *
+ * - `pullRequestNumber` — The pull request to merge.
+ * - `request` — The pinned request, with the bypass it asks for.
+ * - `poll` — The settle budget defaults to about two minutes with two seconds between checks.
+ * - Result — How the merge ended.
+ *
  * **Example** (Build the merge effect)
  *
  * ```ts
@@ -174,12 +175,7 @@ const inFlightMismatch = (
  * console.log(Effect.isEffect(settleYeetMerge(7, request))) // true
  * ```
  *
- * @param pullRequestNumber - The pull request to merge.
- * @param request - The pinned request, with the bypass it asks for.
- * @param poll - The settle budget defaults to about two minutes with two seconds between checks.
- * @returns How the merge ended.
  * @category workflows
- * @since 0.0.0
  */
 export const settleYeetMerge = Effect.fn("Yeet.settleMerge")(function* (
   pullRequestNumber: number,
@@ -224,6 +220,9 @@ const oneLine = flow(Str.replace(/\s+/gu, " "), Str.trim)
  * One line naming how a settled merge ended, for logs and hold details. GitHub's
  * multi-line sentences are folded onto one line.
  *
+ * - `settlement` — How the merge ended.
+ * - Result — The rendered line.
+ *
  * **Example** (Render a refusal)
  *
  * ```ts
@@ -236,10 +235,7 @@ const oneLine = flow(Str.replace(/\s+/gu, " "), Str.trim)
  * console.log(line) // "merge-async unsettled: still pending"
  * ```
  *
- * @param settlement - How the merge ended.
- * @returns The rendered line.
  * @category formatting
- * @since 0.0.0
  */
 export const renderYeetMergeSettlement = (settlement: YeetMergeSettlement): string =>
   YeetMergeSettlement.match(settlement, {

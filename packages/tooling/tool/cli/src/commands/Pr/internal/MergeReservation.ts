@@ -1,7 +1,6 @@
 /**
  * The workstation's merge reservations, asked before a merge call.
  *
- * @internal
  * @packageDocumentation
  * @since 0.0.0
  */
@@ -52,6 +51,10 @@ const mayMerge = Effect.fnUntraced(function* (prNumber: number, sha: string) {
  * merge goes on. On a host that has it, the helper script must answer 0 for the pull
  * request and the commit. A helper that is missing, fails or hangs refuses the merge.
  *
+ * - `prNumber` — The number of the pull request.
+ * - `sha` — The commit to merge.
+ * - Result — Nothing when the merge may go on.
+ *
  * **Example** (Reference the check)
  *
  * ```ts import.meta.vitest name="Reference the check"
@@ -60,11 +63,7 @@ const mayMerge = Effect.fnUntraced(function* (prNumber: number, sha: string) {
  * typeof requireMergeReservation // => "function"
  * ```
  *
- * @param prNumber - The number of the pull request.
- * @param sha - The commit to merge.
- * @returns Nothing when the merge may go on.
  * @category services
- * @since 0.0.0
  */
 export const requireMergeReservation = Effect.fn("Pr.requireMergeReservation")(function* (
   prNumber: number,

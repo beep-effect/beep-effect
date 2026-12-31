@@ -67,7 +67,6 @@ const promptLensTokens = (prompt: string): HashSet.HashSet<string> =>
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class JudgeRubricDrift extends S.Opaque<JudgeRubricDrift, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -94,7 +93,6 @@ export class JudgeRubricDrift extends S.Opaque<JudgeRubricDrift, { readonly bran
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class JudgeRubricFamilyInput extends S.Opaque<JudgeRubricFamilyInput, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -128,6 +126,9 @@ const DiffJudgeRubricFamily = Fn({ input: JudgeRubricFamilyInput, output: JudgeR
  * backticks any other non-lens token in its Lenses section reports it as
  * unknown.
  *
+ * - `input` — The prompt text and the lens family it must name exactly.
+ * - Result — The drift between the prompt's lens list and the family.
+ *
  * **Example** (Detect a drifted lens)
  *
  * ```ts
@@ -140,10 +141,7 @@ const DiffJudgeRubricFamily = Fn({ input: JudgeRubricFamilyInput, output: JudgeR
  * console.log(drift.unknownInPrompt) // [ "drag-ghost" ]
  * ```
  *
- * @param input - The prompt text and the lens family it must name exactly.
- * @returns The drift between the prompt's lens list and the family.
  * @category utilities
- * @since 0.0.0
  */
 export const diffJudgeRubricFamily: (input: JudgeRubricFamilyInput) => JudgeRubricDrift =
   DiffJudgeRubricFamily.implementSync((input) => {
@@ -203,7 +201,6 @@ const runLintJudgeRubric = Effect.fn("runLintJudgeRubric")(function* () {
  * ```
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export const lintJudgeRubricCommand = Command.make("judge-rubric", {}, runLintJudgeRubric).pipe(
   Command.withDescription("Check the drawing judge prompt's lens list against the drawing QaLens family")

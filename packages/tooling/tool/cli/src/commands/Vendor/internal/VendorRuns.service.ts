@@ -23,7 +23,6 @@ const $I = $RepoCliId.create("commands/Vendor/internal/VendorRuns.service")
  * One command to run, in a folder, with extra environment variables.
  *
  * @category models
- * @since 0.0.0
  */
 export interface VendorRun {
   readonly command: string
@@ -36,7 +35,6 @@ export interface VendorRun {
  * Runs a command and returns its exit code.
  *
  * @category services
- * @since 0.0.0
  */
 export interface VendorRunsShape {
   readonly run: (run: VendorRun) => Effect.Effect<number, DomainError>
@@ -56,7 +54,6 @@ export interface VendorRunsShape {
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export class VendorRuns extends Context.Service<VendorRuns, VendorRunsShape>()($I`VendorRuns`) {
   static readonly layer = Layer.effect(

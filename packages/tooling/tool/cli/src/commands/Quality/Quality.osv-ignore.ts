@@ -111,6 +111,11 @@ const packageOverrideAuditId = (
  * so the nested resolutions of the package must match the reviewed version
  * too.
  *
+ * - `configText` — Raw OSV Scanner configuration.
+ * - `lockfileText` — Raw Bun JSONC lockfile.
+ * - `now` — Current instant for override expiry.
+ * - Result — Advisory ids safe to ignore for the exact locked artifacts.
+ *
  * **Example** (No package overrides)
  *
  * ```ts
@@ -120,12 +125,7 @@ const packageOverrideAuditId = (
  * console.log(ids) // []
  * ```
  *
- * @param configText - Raw OSV Scanner configuration.
- * @param lockfileText - Raw Bun JSONC lockfile.
- * @param now - Current instant for override expiry.
- * @returns Advisory ids safe to ignore for the exact locked artifacts.
  * @category parsing
- * @since 0.0.0
  */
 export const selectOsvPackageOverrideIdsForAudit: {
   (configText: string, lockfileText: string, now: DateTime.DateTime): ReadonlyArray<string>
@@ -164,6 +164,10 @@ const osvIgnoreEntryIsActive = (now: DateTime.DateTime): ((entry: OsvIgnoreEntry
  * expiry is still at or after `now`. An expired or unparseable `ignoreUntil`
  * drops the ignore, so the audit fails closed and flags the advisory again.
  *
+ * - `configText` — Raw `osv-scanner.toml` contents.
+ * - `now` — Current instant used to compare against each `ignoreUntil`.
+ * - Result — Active ids to pass to Bun audit and ids dropped because they expired or malformed.
+ *
  * **Example** (Select from empty config)
  *
  * ```ts
@@ -174,11 +178,7 @@ const osvIgnoreEntryIsActive = (now: DateTime.DateTime): ((entry: OsvIgnoreEntry
  * console.log(selection.activeIds)
  * ```
  *
- * @param configText - Raw `osv-scanner.toml` contents.
- * @param now - Current instant used to compare against each `ignoreUntil`.
- * @returns Active ids to pass to Bun audit and ids dropped because they expired or malformed.
  * @category parsing
- * @since 0.0.0
  */
 export const selectOsvIgnoreIdsForAudit: {
   (configText: string, now: DateTime.DateTime): OsvIgnoreAuditSelection
@@ -210,6 +210,10 @@ export const selectOsvIgnoreIdsForAudit: {
  * unparseable, are dropped so the Bun audit lane stops mirroring expired
  * ignores and fails closed once the configured expiry elapses.
  *
+ * - `configText` — Raw `osv-scanner.toml` contents.
+ * - `now` — Current instant used to compare against each `ignoreUntil`.
+ * - Result — Active advisory ids in config order.
+ *
  * **Example** (Future expiry stays active)
  *
  * ```ts
@@ -223,11 +227,7 @@ export const selectOsvIgnoreIdsForAudit: {
  * console.log(ids) // example value
  * ```
  *
- * @param configText - Raw `osv-scanner.toml` contents.
- * @param now - Current instant used to compare against each `ignoreUntil`.
- * @returns Active advisory ids in config order.
  * @category testing
- * @since 0.0.0
  */
 export const activeOsvIgnoreIdsForTesting: {
   (configText: string, now: DateTime.DateTime): ReadonlyArray<string>

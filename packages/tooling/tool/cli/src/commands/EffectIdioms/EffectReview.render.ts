@@ -28,7 +28,6 @@ import { EffectOutcome } from "./EffectReview.model.ts"
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const EFFECT_READER_PAGE = ".claude/skills/effect-first-development/references/effect-reader.md"
 
@@ -98,6 +97,10 @@ const codeOf = (files: EffectChange["files"]): string =>
  * file. Files go in from the largest patch to the smallest while the change
  * stays within 100,000 characters, and every file left out is named.
  *
+ * - `change` — The change to read.
+ * - `references` — The text of the page and of the list of recent changes.
+ * - Result — The text to print, with the number of files and added code lines it shows.
+ *
  * **Example** (Render a change that is too small)
  *
  * ```ts import.meta.vitest name="Render a change that is too small"
@@ -107,11 +110,7 @@ const codeOf = (files: EffectChange["files"]): string =>
  * renderEffectReview(change, { page: "", changes: "" }).files // => 0
  * ```
  *
- * @param change - The change to read.
- * @param references - The text of the page and of the list of recent changes.
- * @returns The text to print, with the number of files and added code lines it shows.
  * @category formatting
- * @since 0.0.0
  */
 export const renderEffectReview: {
   (references: References): (change: EffectChange) => ReviewText
@@ -164,6 +163,9 @@ export const renderEffectReview: {
 /**
  * Render what became of one suggestion, with its id.
  *
+ * - `line` — The recorded suggestion.
+ * - Result — The outcome and id, then one line per new problem.
+ *
  * **Example** (Render a kept suggestion)
  *
  * ```ts import.meta.vitest name="Render a kept suggestion"
@@ -172,10 +174,7 @@ export const renderEffectReview: {
  * renderEffectOutcome({ id: "3f9a1c2e", outcome: { _tag: "kept" } }) // => "kept 3f9a1c2e"
  * ```
  *
- * @param line - The recorded suggestion.
- * @returns The outcome and id, then one line per new problem.
  * @category formatting
- * @since 0.0.0
  */
 export const renderEffectOutcome = ({
   id,

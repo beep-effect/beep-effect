@@ -32,7 +32,6 @@ const CoverageProvider = LiteralKit(["istanbul", "v8"])
  * console.log(isIdentity({})) // false
  * ```
  * @category models
- * @since 0.0.0
  */
 export class CoverageProducerIdentity extends S.Opaque<CoverageProducerIdentity, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -59,7 +58,6 @@ export class CoverageProducerIdentity extends S.Opaque<CoverageProducerIdentity,
  * console.log(entry.packageName)
  * ```
  * @category models
- * @since 0.0.0
  */
 export class CoverageProducerPackage extends S.Opaque<CoverageProducerPackage, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -138,7 +136,6 @@ const ModelResults = S.Array(ModelResult).pipe(
  * console.log(S.is(CoverageUnsealedRun)({})) // false
  * ```
  * @category models
- * @since 0.0.0
  */
 export class CoverageUnsealedRun extends S.Opaque<CoverageUnsealedRun, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -162,7 +159,6 @@ export class CoverageUnsealedRun extends S.Opaque<CoverageUnsealedRun, { readonl
  * console.log(CoverageProducerPartition.make({ partitionId: "unit-a", packages: [] }).packages)
  * ```
  * @category models
- * @since 0.0.0
  */
 export class CoverageProducerPartition extends S.Opaque<CoverageProducerPartition, { readonly brand: unique symbol }>()(
   S.Struct({ partitionId: S.NonEmptyString, packages: S.Array(CoverageProducerPackage) }).pipe(
@@ -182,7 +178,6 @@ export class CoverageProducerPartition extends S.Opaque<CoverageProducerPartitio
  * console.log(S.is(CoverageProducerWriteOptions)({})) // false
  * ```
  * @category models
- * @since 0.0.0
  */
 export class CoverageProducerWriteOptions extends S.Opaque<
   CoverageProducerWriteOptions,
@@ -222,7 +217,6 @@ export class CoverageProducerWriteOptions extends S.Opaque<
  * console.log(S.is(CoverageProducerCompareOptions)({})) // false
  * ```
  * @category models
- * @since 0.0.0
  */
 export class CoverageProducerCompareOptions extends S.Opaque<
   CoverageProducerCompareOptions,
@@ -257,7 +251,6 @@ const BranchRange = S.Union([Range, S.Struct({ start: EmptyPoint, end: EmptyPoin
  * console.log(S.is(CoverageRawFile)({ path: "src/example.ts" })) // false
  * ```
  * @category models
- * @since 0.0.0
  */
 export class CoverageRawFile extends S.Opaque<CoverageRawFile, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -292,7 +285,6 @@ export class CoverageRawFile extends S.Opaque<CoverageRawFile, { readonly brand:
  * console.log(CoverageSourceIdentity.make({ path: "packages/example/src/index.ts", sha256: "a".repeat(64), structuralZero: true }).structuralZero)
  * ```
  * @category models
- * @since 0.0.0
  */
 export class CoverageSourceIdentity extends S.Opaque<CoverageSourceIdentity, { readonly brand: unique symbol }>()(
   S.Struct({ path: RelativePath, sha256: Digest, structuralZero: S.Boolean }).pipe(
@@ -313,7 +305,6 @@ const UnreportedSource = S.Struct({ path: RelativePath, sha256: Digest })
  * console.log(CoverageRuntimeReceipt.make({ schemaVersion: "coverage-runtime/v1", invocationId: "0", provider: "istanbul", testRuntime: "node", runtimeVersion: "22.20.0", success: true }).testRuntime)
  * ```
  * @category models
- * @since 0.0.0
  */
 export class CoverageRuntimeReceipt extends S.Opaque<CoverageRuntimeReceipt, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -346,7 +337,6 @@ export class CoverageRuntimeReceipt extends S.Opaque<CoverageRuntimeReceipt, { r
  * console.log(S.is(CoveragePackageArtifact)({})) // false
  * ```
  * @category models
- * @since 0.0.0
  */
 export class CoveragePackageArtifact extends S.Opaque<CoveragePackageArtifact, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -379,7 +369,6 @@ export class CoveragePackageArtifact extends S.Opaque<CoveragePackageArtifact, {
  * console.log(S.is(CoverageProducerManifest)({})) // false
  * ```
  * @category models
- * @since 0.0.0
  */
 export class CoverageProducerManifest extends S.Opaque<CoverageProducerManifest, { readonly brand: unique symbol }>()(
   S.Struct({

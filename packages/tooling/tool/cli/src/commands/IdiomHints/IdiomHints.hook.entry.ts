@@ -3,7 +3,6 @@
  * Dedicated Bun entrypoint for the combined idiom hints `PostToolUse` hook; avoids
  * loading the command tree so the hook stays cheap on every edit.
  *
- * @internal
  * @packageDocumentation
  * @since 0.0.0
  */

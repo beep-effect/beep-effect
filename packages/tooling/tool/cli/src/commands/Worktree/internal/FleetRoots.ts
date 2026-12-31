@@ -51,6 +51,9 @@ const parseRootEntry = (entry: string): typeof FleetRootEntry.Encoded =>
  * whose last segment ends in `*` names a prefix-matched root: `/p/beep-effect*`
  * is the root `/p` admitting only children named `beep-effect…`.
  *
+ * - `value` — Raw `BEEP_FLEET_ROOTS` value.
+ * - Result — The parsed, not yet validated roots, or `O.none()` when the list holds no entry.
+ *
  * **Example** (The workstation's three roots)
  *
  * ```ts
@@ -63,10 +66,7 @@ const parseRootEntry = (entry: string): typeof FleetRootEntry.Encoded =>
  * console.log(O.getOrElse(prefixes, A.empty)) // ["beep-effect", "*", "*"]
  * ```
  *
- * @param value - Raw `BEEP_FLEET_ROOTS` value.
- * @returns The parsed, not yet validated roots, or `O.none()` when the list holds no entry.
  * @category parsing
- * @since 0.0.0
  */
 export const parseFleetRootsPathList = (
   value: string
@@ -78,6 +78,9 @@ export const parseFleetRootsPathList = (
 /**
  * The shared repository key is `host__owner__name`.
  *
+ * - `repository` — The repository the fleet belongs to.
+ * - Result — The state-directory key.
+ *
  * **Example** (Key the main repository)
  *
  * ```ts
@@ -87,10 +90,7 @@ export const parseFleetRootsPathList = (
  * // "github.com__beep-effect__beep-effect"
  * ```
  *
- * @param repository - The repository the fleet belongs to.
- * @returns The state-directory key.
  * @category formatting
- * @since 0.0.0
  */
 export const fleetRepositoryKey: (repository: CheckoutRepositoryKey) => string = checkoutRepositoryStateKey
 
@@ -140,6 +140,9 @@ const readRootsFile = Effect.fn("FleetRoots.readFile")(function* (repository: Ch
  * silently shrinking the fleet. Without a repository identity (a local-path
  * origin) only the environment is consulted.
  *
+ * - `repository` — The repository whose `roots.json` is consulted, when known.
+ * - Result — The configured roots and their source, or `O.none()`.
+ *
  * **Example** (Build the read)
  *
  * ```ts
@@ -150,10 +153,7 @@ const readRootsFile = Effect.fn("FleetRoots.readFile")(function* (repository: Ch
  * console.log(Effect.isEffect(readConfiguredFleetRoots(O.none()))) // true
  * ```
  *
- * @param repository - The repository whose `roots.json` is consulted, when known.
- * @returns The configured roots and their source, or `O.none()`.
  * @category utilities
- * @since 0.0.0
  */
 export const readConfiguredFleetRoots = Effect.fn("FleetRoots.readConfigured")(function* (
   repository: O.Option<CheckoutRepository>
@@ -177,6 +177,9 @@ const URL_ENTRY = /^\s*url\s*=\s*(.+?)\s*$/mu
 /**
  * Read the `origin` URL from git config text without spawning git.
  *
+ * - `config` — The text of a `.git/config` file.
+ * - Result — The first `url` of the `[remote "origin"]` section, or `O.none()`.
+ *
  * **Example** (A clone's `.git/config`)
  *
  * ```ts
@@ -187,10 +190,7 @@ const URL_ENTRY = /^\s*url\s*=\s*(.+?)\s*$/mu
  * console.log(O.getOrNull(originUrlFromGitConfig(config))) // "git@github.com:beep-effect/beep-effect.git"
  * ```
  *
- * @param config - The text of a `.git/config` file.
- * @returns The first `url` of the `[remote "origin"]` section, or `O.none()`.
  * @category parsing
- * @since 0.0.0
  */
 export const originUrlFromGitConfig = (config: string): O.Option<string> =>
   pipe(
@@ -203,6 +203,9 @@ export const originUrlFromGitConfig = (config: string): O.Option<string> =>
 /**
  * Read the fetch URL when the clone metadata is available.
  *
+ * - `clone` — Clone root.
+ * - Result — The origin when readable.
+ *
  * **Example** (Reference the reader)
  *
  * ```ts
@@ -211,10 +214,7 @@ export const originUrlFromGitConfig = (config: string): O.Option<string> =>
  * console.log(typeof readCloneOriginUrl) // "function"
  * ```
  *
- * @param clone - Clone root.
- * @returns The origin when readable.
  * @category utilities
- * @since 0.0.0
  */
 export const readCloneOriginUrl = Effect.fnUntraced(function* (clone: string) {
   const fs = yield* FileSystem.FileSystem
@@ -234,6 +234,9 @@ export const readCloneOriginUrl = Effect.fnUntraced(function* (clone: string) {
  * An unreadable config or a non-github origin is `O.none()`, which leaves only
  * `BEEP_FLEET_ROOTS` able to configure the roots.
  *
+ * - `clone` — The clone root (the directory holding `.git/`).
+ * - Result — The repository identity, when the origin names one.
+ *
  * **Example** (Build the read)
  *
  * ```ts
@@ -243,10 +246,7 @@ export const readCloneOriginUrl = Effect.fnUntraced(function* (clone: string) {
  * console.log(Effect.isEffect(readCloneFleetRepository("/p/beep-effect"))) // true
  * ```
  *
- * @param clone - The clone root (the directory holding `.git/`).
- * @returns The repository identity, when the origin names one.
  * @category utilities
- * @since 0.0.0
  */
 export const readCloneFleetRepository = Effect.fn("FleetRoots.readCloneRepository")(function* (clone: string) {
   const url = yield* readCloneOriginUrl(clone)

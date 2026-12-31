@@ -32,7 +32,6 @@ import { EffectModuleTables } from "./EffectIdioms.model.ts"
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const EFFECT_MODULE_NEEDS: Readonly<Record<string, A.NonEmptyReadonlyArray<EffectNeed>>> = {
   "@effect/ai-anthropic": ["ai"],
@@ -620,7 +619,6 @@ export const EFFECT_MODULE_NEEDS: Readonly<Record<string, A.NonEmptyReadonlyArra
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const EFFECT_MODULE_EXCLUSIONS: Readonly<Record<string, string>> = {
   "@effect/tsgo": "The Effect language service binary and its lint presets: editor and CI tooling, no runtime module.",
@@ -652,7 +650,6 @@ export const EFFECT_MODULE_EXCLUSIONS: Readonly<Record<string, string>> = {
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const BEEP_MODULE_OVERLAY: Readonly<Record<string, string>> = {
   "@effect/ai-anthropic": "@beep/anthropic",
@@ -683,7 +680,6 @@ export const BEEP_MODULE_OVERLAY: Readonly<Record<string, string>> = {
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const EFFECT_MODULE_TABLES: EffectModuleTables = EffectModuleTables.make({
   needs: EFFECT_MODULE_NEEDS,

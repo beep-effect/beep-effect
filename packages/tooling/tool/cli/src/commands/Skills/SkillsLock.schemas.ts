@@ -27,7 +27,6 @@ const $I = $RepoCliId.create("commands/Skills/SkillsLock.schemas")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const LockedSkill = LiteralKit([
   "adhd",
@@ -49,7 +48,6 @@ export const LockedSkill = LiteralKit([
 
 /**
  * @category type-level
- * @since 0.0.0
  */
 export type LockedSkill = typeof LockedSkill.Type
 
@@ -73,7 +71,6 @@ const SkillFileMode = LiteralKit(["100644", "100755", "120000"]).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const SkillGitRevision = S.String.check(
   S.isPattern(
@@ -92,7 +89,6 @@ export const SkillGitRevision = S.String.check(
 
 /**
  * @category type-level
- * @since 0.0.0
  */
 export type SkillGitRevision = typeof SkillGitRevision.Type
 
@@ -107,7 +103,6 @@ export type SkillGitRevision = typeof SkillGitRevision.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class SkillLockedFile extends S.Opaque<SkillLockedFile, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -132,7 +127,6 @@ export class SkillLockedFile extends S.Opaque<SkillLockedFile, { readonly brand:
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class SkillLockedTree extends S.Opaque<SkillLockedTree, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -156,7 +150,6 @@ export class SkillLockedTree extends S.Opaque<SkillLockedTree, { readonly brand:
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class SkillLicense extends S.Opaque<SkillLicense, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -181,7 +174,6 @@ export class SkillLicense extends S.Opaque<SkillLicense, { readonly brand: uniqu
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class VendoredSkillLockEntry extends S.Opaque<VendoredSkillLockEntry, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -208,7 +200,6 @@ export class VendoredSkillLockEntry extends S.Opaque<VendoredSkillLockEntry, { r
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class LocalSkillLockEntry extends S.Opaque<LocalSkillLockEntry, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -231,7 +222,6 @@ export class LocalSkillLockEntry extends S.Opaque<LocalSkillLockEntry, { readonl
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const SkillsLockEntry = S.Union([VendoredSkillLockEntry, LocalSkillLockEntry]).pipe(
   S.toTaggedUnion("_tag"),
@@ -242,7 +232,6 @@ export const SkillsLockEntry = S.Union([VendoredSkillLockEntry, LocalSkillLockEn
 
 /**
  * @category type-level
- * @since 0.0.0
  */
 export type SkillsLockEntry = typeof SkillsLockEntry.Type
 
@@ -256,7 +245,6 @@ export type SkillsLockEntry = typeof SkillsLockEntry.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class SkillsLockDocument extends S.Opaque<SkillsLockDocument, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -282,7 +270,6 @@ export class SkillsLockDocument extends S.Opaque<SkillsLockDocument, { readonly 
  * ```
  *
  * @category decoding
- * @since 0.0.0
  */
 export const decodeSkillsLockDocumentJson = S.decodeUnknownEffect(S.fromJsonString(SkillsLockDocument), {
   onExcessProperty: "error"

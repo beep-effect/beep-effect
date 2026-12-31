@@ -1,7 +1,6 @@
 /**
  * Known flaky failure classes, read from the text of a hosted job log.
  *
- * @internal
  * @packageDocumentation
  * @since 0.0.0
  */
@@ -66,7 +65,6 @@ const $I = $RepoCliId.create("internal/github/FlakeClass")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const YeetMonitorFlakeClass = LiteralKit([
   "ts2589-no-location",
@@ -83,7 +81,6 @@ export const YeetMonitorFlakeClass = LiteralKit([
 
 /**
  * @category type-level
- * @since 0.0.0
  */
 export type YeetMonitorFlakeClass = typeof YeetMonitorFlakeClass.Type
 
@@ -116,6 +113,9 @@ const stripGithubLogPrefix: (line: string) => string = flow(
  * detector relies on, which downgrades a quarantinable flake into an
  * unrecognised diagnostic.
  *
+ * - `log` — Raw job log text as returned by `gh run view --log-failed`.
+ * - Result — The same log with per-line GitHub decoration removed.
+ *
  * **Example** (Normalize one decorated line)
  *
  * ```ts import.meta.vitest name="Normalize one decorated line"
@@ -124,10 +124,7 @@ const stripGithubLogPrefix: (line: string) => string = flow(
  * console.log(stripYeetMonitorLogDecoration("2026-08-04T12:00:00.1234567Z ##[error]boom"))
  * ```
  *
- * @param log - Raw job log text as returned by `gh run view --log-failed`.
- * @returns The same log with per-line GitHub decoration removed.
  * @category formatting
- * @since 0.0.0
  */
 export const stripYeetMonitorLogDecoration = (log: string): string =>
   pipe(Str.split(/\r?\n/u)(log), A.map(stripGithubLogPrefix), A.join("\n"))
@@ -145,6 +142,9 @@ const CI_RUNTIME_FAILURE_PATTERN = /\b(?:AssertionError|TypeError|ReferenceError
  * A class must also hold without what the tests of a finished Vitest run
  * printed: a passing test's TS2589 or timeout fixture is no flake.
  *
+ * - `normalized` — Failed-step log text without per-line GitHub decoration.
+ * - Result — The flake class the whole region supports, or none.
+ *
  * **Example** (Refuse a mixed normalized diagnostic)
  *
  * ```ts import.meta.vitest name="Refuse a mixed normalized diagnostic"
@@ -152,10 +152,7 @@ const CI_RUNTIME_FAILURE_PATTERN = /\b(?:AssertionError|TypeError|ReferenceError
  * console.log(classifyNormalizedLog("error TS2322: bad\tx\ty\nTest timed out in 5000ms"))
  * ```
  *
- * @param normalized - Failed-step log text without per-line GitHub decoration.
- * @returns The flake class the whole region supports, or none.
  * @category predicates
- * @since 0.0.0
  */
 export const classifyNormalizedLog = (normalized: string): O.Option<YeetMonitorFlakeClass> =>
   O.filter(flakeClassIn(normalized), (flake) =>
@@ -202,6 +199,9 @@ const flakeClassIn = (normalized: string): O.Option<YeetMonitorFlakeClass> => {
  * include "no other diagnostic *anywhere* in the output", which a truncated
  * capture cannot establish.
  *
+ * - `log` — Failing-step log for one job.
+ * - Result — The matched flake class, or `None` when the failure is not one.
+ *
  * **Example** (Recognize a timed-out suite)
  *
  * ```ts import.meta.vitest name="Recognize a timed-out suite"
@@ -210,10 +210,7 @@ const flakeClassIn = (normalized: string): O.Option<YeetMonitorFlakeClass> => {
  * console.log(detectYeetMonitorFlakeClass("Test timed out in 5000ms"))
  * ```
  *
- * @param log - Failing-step log for one job.
- * @returns The matched flake class, or `None` when the failure is not one.
  * @category predicates
- * @since 0.0.0
  */
 export const detectYeetMonitorFlakeClass = (log: string): O.Option<YeetMonitorFlakeClass> =>
   classifyNormalizedLog(stripYeetMonitorLogDecoration(log))
@@ -234,6 +231,9 @@ const GITHUB_SET_UP_STEP = "Set up job"
 /**
  * Remove the colour sequences and hyperlinks a hosted job log carries.
  *
+ * - `text` — Job log text, one line or many.
+ * - Result — The text without terminal escapes.
+ *
  * **Example** (Read a coloured line)
  *
  * ```ts import.meta.vitest name="Read a coloured line"
@@ -242,10 +242,7 @@ const GITHUB_SET_UP_STEP = "Set up job"
  * stripGithubLogEscapes("\u001B[31merror\u001B[0m: boom") // => "error: boom"
  * ```
  *
- * @param text - Job log text, one line or many.
- * @returns The text without terminal escapes.
  * @category formatting
- * @since 0.0.0
  */
 export const stripGithubLogEscapes: (text: string) => string = Str.replace(GITHUB_LOG_ANSI_ESCAPE_PATTERN, "")
 
@@ -284,6 +281,9 @@ const isJobLogStepStart = (line: string): boolean =>
  * an unbounded region could carry an earlier step's retry timeouts into the
  * `ci-timeout` fingerprint.
  *
+ * - `log` — Raw job log text as returned by the per-job logs endpoint.
+ * - Result — The failing step's lines without timestamps, escapes, or command markers, or `None` when no failing step can be bounded.
+ *
  * **Example** (Isolate the failing step)
  *
  * ```ts import.meta.vitest name="Isolate the failing step"
@@ -299,10 +299,7 @@ const isJobLogStepStart = (line: string): boolean =>
  * console.log(isolateYeetMonitorJobLogFailure(log)) // Some("Run bun run check\nboom\nProcess completed with exit code 1.")
  * ```
  *
- * @param log - Raw job log text as returned by the per-job logs endpoint.
- * @returns The failing step's lines without timestamps, escapes, or command markers, or `None` when no failing step can be bounded.
  * @category formatting
- * @since 0.0.0
  */
 export const isolateYeetMonitorJobLogFailure = (log: string): O.Option<string> => {
   const lines = A.map(Str.split(/\r?\n/u)(log), normalizeJobEndpointLine)
@@ -338,7 +335,6 @@ export const isolateYeetMonitorJobLogFailure = (log: string): O.Option<string> =
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const MonitorRerunWorkflow = LiteralKit([
   "Check",
@@ -354,7 +350,6 @@ export const MonitorRerunWorkflow = LiteralKit([
 
 /**
  * @category type-level
- * @since 0.0.0
  */
 export type MonitorRerunWorkflow = typeof MonitorRerunWorkflow.Type
 
@@ -368,7 +363,6 @@ export type MonitorRerunWorkflow = typeof MonitorRerunWorkflow.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const KnownFailedJobStepConclusion = LiteralKit(["success", "skipped", "failure", "timed_out"]).pipe(
   $I.annoteSchema("KnownFailedJobStepConclusion", {
@@ -378,7 +372,6 @@ export const KnownFailedJobStepConclusion = LiteralKit(["success", "skipped", "f
 
 /**
  * @category type-level
- * @since 0.0.0
  */
 export type KnownFailedJobStepConclusion = typeof KnownFailedJobStepConclusion.Type
 
@@ -393,7 +386,6 @@ export type KnownFailedJobStepConclusion = typeof KnownFailedJobStepConclusion.T
  * ```
  *
  * @category predicates
- * @since 0.0.0
  */
 export const monitorRerunWorkflowSupported: {
   (event: string): (name: string) => boolean
@@ -414,7 +406,6 @@ export const monitorRerunWorkflowSupported: {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class FailedJobLogStep extends S.Opaque<FailedJobLogStep, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -617,7 +608,6 @@ const failedStepLogEvidence = (
  * ```
  *
  * @category formatting
- * @since 0.0.0
  */
 export const isolateFailedJobLogSteps: {
   (steps: ReadonlyArray<FailedJobLogStep>): (log: string) => O.Option<ReadonlyArray<string>>
@@ -674,6 +664,10 @@ const holdsFlakeText = (normalized: string): boolean =>
  * conclusion, a job that failed while it was set up, whatever failed after it,
  * and such flake text in any step, failed or not.
  *
+ * - `log` — Raw job log text as returned by the per-job logs endpoint.
+ * - `steps` — The job's steps as the Actions API reports them.
+ * - Result — Whether the log is complete and free of flake text.
+ *
  * **Example** (Rule out a flake without step times)
  *
  * ```ts import.meta.vitest name="Rule out a flake without step times"
@@ -683,11 +677,7 @@ const holdsFlakeText = (normalized: string): boolean =>
  * jobLogRulesOutFlake("##[group]Run lint\nunused import\nCleaning up orphan processes", [step]) // => true
  * ```
  *
- * @param log - Raw job log text as returned by the per-job logs endpoint.
- * @param steps - The job's steps as the Actions API reports them.
- * @returns Whether the log is complete and free of flake text.
  * @category predicates
- * @since 0.0.0
  */
 export const jobLogRulesOutFlake: {
   (steps: ReadonlyArray<FailedJobLogStep>): (log: string) => boolean

@@ -42,7 +42,6 @@ const STATUS_RULE = "SPEC.md must start with a `---` block that holds `status: a
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const HELD_GOALS: ReadonlyArray<string> = ["law-docketing-patent-spine", "law-docketing-reliability"]
 
@@ -56,7 +55,6 @@ export const HELD_GOALS: ReadonlyArray<string> = ["law-docketing-patent-spine", 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const GoalStatus = LiteralKit(["active", "done", "dropped"]).pipe(
   $I.annoteSchema("GoalStatus", { description: "The state of a goal, as the first lines of its SPEC.md give it." })
@@ -64,7 +62,6 @@ export const GoalStatus = LiteralKit(["active", "done", "dropped"]).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type GoalStatus = typeof GoalStatus.Type
 
@@ -72,6 +69,9 @@ const decodeHeader = S.decodeUnknownResult(S.Struct({ status: GoalStatus }))
 
 /**
  * Reads the status line of a `SPEC.md`.
+ *
+ * - `spec` — The text of the goal's `SPEC.md`.
+ * - Result — The status, or the rule that the file breaks.
  *
  * **Example** (Read a finished goal)
  *
@@ -83,10 +83,7 @@ const decodeHeader = S.decodeUnknownResult(S.Struct({ status: GoalStatus }))
  * Result.isFailure(goalStatusOf("# A goal")) // => true
  * ```
  *
- * @param spec - The text of the goal's `SPEC.md`.
- * @returns The status, or the rule that the file breaks.
  * @category utilities
- * @since 0.0.0
  */
 export const goalStatusOf = (spec: string): Result.Result<GoalStatus, string> =>
   pipe(
@@ -163,6 +160,9 @@ const openSteps = (plan: string): ReadonlyArray<string> => {
  * heading of `SPEC.md`, all of them ticked, and a step table in `PLAN.md` with `complete`, `done` or `dropped` in each
  * Status cell. A note may follow that word after a bracket or a punctuation mark.
  *
+ * - `files` — The text of the goal's `SPEC.md`, and of its `PLAN.md` if it has one.
+ * - Result — One line for each thing left, none when the files are finished.
+ *
  * **Example** (Find an open step)
  *
  * ```ts import.meta.vitest name="Find an open step"
@@ -175,10 +175,7 @@ const openSteps = (plan: string): ReadonlyArray<string> => {
  * goalFilesLeft({ spec, plan: O.some(plan) }) // => ['PLAN.md:3 step "Ship" is pending']
  * ```
  *
- * @param files - The text of the goal's `SPEC.md`, and of its `PLAN.md` if it has one.
- * @returns One line for each thing left, none when the files are finished.
  * @category utilities
- * @since 0.0.0
  */
 export const goalFilesLeft = (files: {
   readonly spec: string

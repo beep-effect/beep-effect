@@ -66,7 +66,6 @@ const $I = $RepoCliId.create("commands/Pr/internal/ReviewThreadState")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const YeetReviewCommentAuthorKind = LiteralKit(["user", "bot"]).pipe(
   $I.annoteSchema("YeetReviewCommentAuthorKind", {
@@ -77,7 +76,6 @@ export const YeetReviewCommentAuthorKind = LiteralKit(["user", "bot"]).pipe(
 
 /**
  * @category type-level
- * @since 0.0.0
  */
 export type YeetReviewCommentAuthorKind = typeof YeetReviewCommentAuthorKind.Type
 
@@ -92,6 +90,9 @@ export type YeetReviewCommentAuthorKind = typeof YeetReviewCommentAuthorKind.Typ
  * query that did not ask for it — is treated as a person, which is the
  * conservative reading: a misread bot merely keeps a thread gating.
  *
+ * - `typename` — The GraphQL `__typename` of the comment's author, when the query asked for it.
+ * - Result — `"bot"` for a GitHub App actor, `"user"` for every other or unknown actor.
+ *
  * **Example** (Classify a bot typename)
  *
  * ```ts
@@ -102,10 +103,7 @@ export type YeetReviewCommentAuthorKind = typeof YeetReviewCommentAuthorKind.Typ
  * console.log(yeetReviewCommentAuthorKind(O.none())) // "user"
  * ```
  *
- * @param typename - The GraphQL `__typename` of the comment's author, when the query asked for it.
- * @returns `"bot"` for a GitHub App actor, `"user"` for every other or unknown actor.
  * @category utilities
- * @since 0.0.0
  */
 export const yeetReviewCommentAuthorKind = (typename: O.Option<string>): YeetReviewCommentAuthorKind =>
   O.exists(typename, (value) => Str.Equivalence(value, "Bot"))
@@ -131,7 +129,6 @@ export const yeetReviewCommentAuthorKind = (typename: O.Option<string>): YeetRev
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class YeetReviewThreadNewestComment extends S.Opaque<
   YeetReviewThreadNewestComment,
@@ -172,7 +169,6 @@ export class YeetReviewThreadNewestComment extends S.Opaque<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class YeetReviewThreadStateInput extends S.Opaque<
   YeetReviewThreadStateInput,
@@ -220,7 +216,6 @@ export class YeetReviewThreadStateInput extends S.Opaque<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class YeetReviewThreadStateSource extends S.Opaque<
   YeetReviewThreadStateSource,
@@ -249,6 +244,11 @@ export class YeetReviewThreadStateSource extends S.Opaque<
  * only the newest comment differs, because each GraphQL selection names it
  * differently, so the caller passes the newest comment it derived.
  *
+ * - `thread` — The decoded thread of any yeet surface.
+ * - `pullRequestAuthor` — The pull request author's login when known.
+ * - `newestComment` — The newest comment's structural facts when knowable.
+ * - Result — The input the thread-state rule classifies.
+ *
  * **Example** (An unresolved thread with no newest comment)
  *
  * ```ts
@@ -265,12 +265,7 @@ export class YeetReviewThreadStateSource extends S.Opaque<
  * strictEqual(O.isNone(input.resolvedBy), true)
  * ```
  *
- * @param thread - The decoded thread of any yeet surface.
- * @param pullRequestAuthor - The pull request author's login when known.
- * @param newestComment - The newest comment's structural facts when knowable.
- * @returns The input the thread-state rule classifies.
  * @category utilities
- * @since 0.0.0
  */
 export const yeetReviewThreadStateInput: {
   (
@@ -322,7 +317,6 @@ const followUpFields = {
  * A review thread nobody has resolved.
  *
  * @category models
- * @since 0.0.0
  */
 export class ThreadUnresolved extends S.Opaque<ThreadUnresolved, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -347,7 +341,6 @@ export class ThreadUnresolved extends S.Opaque<ThreadUnresolved, { readonly bran
  * objection, so it must not block a merge.
  *
  * @category models
- * @since 0.0.0
  */
 export class ThreadResolvedAnswered extends S.Opaque<ThreadResolvedAnswered, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -369,7 +362,6 @@ export class ThreadResolvedAnswered extends S.Opaque<ThreadResolvedAnswered, { r
  * posting without re-resolving.
  *
  * @category models
- * @since 0.0.0
  */
 export class ThreadResolvedFollowUp extends S.Opaque<ThreadResolvedFollowUp, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -390,7 +382,6 @@ export class ThreadResolvedFollowUp extends S.Opaque<ThreadResolvedFollowUp, { r
  * operator can see it, never gating and never owed a reply.
  *
  * @category models
- * @since 0.0.0
  */
 export class ThreadResolvedAcknowledged extends S.Opaque<
   ThreadResolvedAcknowledged,
@@ -422,7 +413,6 @@ export class ThreadResolvedAcknowledged extends S.Opaque<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const YeetReviewThreadState = S.Union([
   ThreadUnresolved,
@@ -438,7 +428,6 @@ export const YeetReviewThreadState = S.Union([
 
 /**
  * @category type-level
- * @since 0.0.0
  */
 export type YeetReviewThreadState = typeof YeetReviewThreadState.Type
 
@@ -462,7 +451,6 @@ export type YeetReviewThreadState = typeof YeetReviewThreadState.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const YeetReviewThreadStateTag = LiteralKit([
   "unresolved",
@@ -478,7 +466,6 @@ export const YeetReviewThreadStateTag = LiteralKit([
 
 /**
  * @category type-level
- * @since 0.0.0
  */
 export type YeetReviewThreadStateTag = typeof YeetReviewThreadStateTag.Type
 
@@ -499,7 +486,6 @@ const isThreadResolvedAcknowledged = S.is(ThreadResolvedAcknowledged)
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class YeetReviewThreadStateCounts extends S.Opaque<
   YeetReviewThreadStateCounts,
@@ -541,6 +527,9 @@ export class YeetReviewThreadStateCounts extends S.Opaque<
  * that a person spoke last and the author has not replied; the author clears
  * it by replying, not by the bot guessing at sentiment.
  *
+ * - `input` — The structural metadata of one review thread.
+ * - Result — The thread state the merge gate, the reply engine and closeout all read.
+ *
  * **Example** (A reviewer's last word on a thread the author resolved)
  *
  * ```ts
@@ -562,10 +551,7 @@ export class YeetReviewThreadStateCounts extends S.Opaque<
  * console.log(state.state) // "resolved-follow-up"
  * ```
  *
- * @param input - The structural metadata of one review thread.
- * @returns The thread state the merge gate, the reply engine and closeout all read.
  * @category utilities
- * @since 0.0.0
  */
 export const deriveYeetReviewThreadState = (input: YeetReviewThreadStateInput): YeetReviewThreadState => {
   const located = { threadId: input.threadId, path: input.path, line: input.line, isOutdated: input.isOutdated }
@@ -614,6 +600,9 @@ export const deriveYeetReviewThreadState = (input: YeetReviewThreadStateInput): 
  * acknowledgement is reported but never outstanding, which is what keeps a
  * review bot's confirmation from holding a green pull request open.
  *
+ * - `state` — One classified review thread state.
+ * - Result — `true` when the thread blocks merge readiness.
+ *
  * **Example** (An acknowledgement owes nothing)
  *
  * ```ts
@@ -623,16 +612,16 @@ export const deriveYeetReviewThreadState = (input: YeetReviewThreadStateInput): 
  * console.log(yeetReviewThreadStateOutstanding(unresolved)) // true
  * ```
  *
- * @param state - One classified review thread state.
- * @returns `true` when the thread blocks merge readiness.
  * @category utilities
- * @since 0.0.0
  */
 export const yeetReviewThreadStateOutstanding = (state: YeetReviewThreadState): boolean =>
   isThreadUnresolved(state) || isThreadResolvedFollowUp(state)
 
 /**
  * Tally classified review threads by state.
+ *
+ * - `states` — Every classified review thread of one pull request.
+ * - Result — Per-state tallies for the status render block and the closeout report.
  *
  * **Example** (Tally a single unresolved thread)
  *
@@ -645,10 +634,7 @@ export const yeetReviewThreadStateOutstanding = (state: YeetReviewThreadState): 
  * console.log(counts.unresolved) // 1
  * ```
  *
- * @param states - Every classified review thread of one pull request.
- * @returns Per-state tallies for the status render block and the closeout report.
  * @category utilities
- * @since 0.0.0
  */
 export const summarizeYeetReviewThreadStates = (
   states: ReadonlyArray<YeetReviewThreadState>

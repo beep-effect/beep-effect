@@ -52,7 +52,6 @@ const $I = $RepoCliId.create("commands/Gate/GateQuery")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class QueryWhere extends S.Opaque<QueryWhere, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -80,7 +79,6 @@ export class QueryWhere extends S.Opaque<QueryWhere, { readonly brand: unique sy
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ResolvedRunQuery extends S.Opaque<ResolvedRunQuery, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -129,6 +127,10 @@ const rootQuery = Effect.fnUntraced(function* (gate: GateName, cwd: string, run:
  *
  * A relative `--dir` is repository-relative, as the console's pointer prints it.
  *
+ * - `gate` — Which gate's record to read: `test` or `check`.
+ * - `where` — The `--dir` and `--run` values given.
+ * - Result — The repository root and the run query.
+ *
  * **Example** (Resolve the working directory's record)
  *
  * ```ts
@@ -139,11 +141,7 @@ const rootQuery = Effect.fnUntraced(function* (gate: GateName, cwd: string, run:
  * console.log(Effect.isEffect(resolveRunQuery("test", QueryWhere.make({ dir: O.none(), run: O.none() })))) // true
  * ```
  *
- * @param gate - Which gate's record to read: `test` or `check`.
- * @param where - The `--dir` and `--run` values given.
- * @returns The repository root and the run query.
  * @category use-cases
- * @since 0.0.0
  */
 export const resolveRunQuery = Effect.fn("Gate.resolveRunQuery")(function* (gate: string, where: QueryWhere) {
   const path = yield* Path.Path
@@ -171,6 +169,9 @@ export const resolveRunQuery = Effect.fn("Gate.resolveRunQuery")(function* (gate
  * Parse an item selector: a whole number is a position among the listed
  * items, anything else is text to match.
  *
+ * - `text` — What the user typed after the gate name.
+ * - Result — `ByPosition` for a whole number from 1, `ByText` otherwise.
+ *
  * **Example** (Select by position and by text)
  *
  * ```ts
@@ -179,10 +180,7 @@ export const resolveRunQuery = Effect.fn("Gate.resolveRunQuery")(function* (gate
  * console.log(itemSelectorOf("2")._tag, itemSelectorOf("adds")._tag) // ByPosition ByText
  * ```
  *
- * @param text - What the user typed after the gate name.
- * @returns `ByPosition` for a whole number from 1, `ByText` otherwise.
  * @category utilities
- * @since 0.0.0
  */
 export const itemSelectorOf = (text: string): ItemSelector =>
   pipe(
@@ -195,6 +193,9 @@ export const itemSelectorOf = (text: string): ItemSelector =>
 /**
  * Run a query against the record store at a repository root.
  *
+ * - `repoRoot` — The repository root the records live under.
+ * - Result — A function that provides the query service to a program.
+ *
  * **Example** (Provide the queries)
  *
  * ```ts
@@ -204,10 +205,7 @@ export const itemSelectorOf = (text: string): ItemSelector =>
  * console.log(Effect.isEffect(withQueries("/repo")(Effect.void))) // true
  * ```
  *
- * @param repoRoot - The repository root the records live under.
- * @returns A function that provides the query service to a program.
  * @category use-cases
- * @since 0.0.0
  */
 export const withQueries =
   (repoRoot: string) =>
@@ -240,6 +238,9 @@ const unitLine =
  * top-level units with their file counts, the listed items numbered as
  * `beep gate item` selects them, and the record and log paths.
  *
+ * - `view` — The shown run.
+ * - Result — The lines, without newlines.
+ *
  * **Example** (Read the paths of a shown run)
  *
  * ```ts
@@ -248,10 +249,7 @@ const unitLine =
  * console.log(typeof runViewLines) // function
  * ```
  *
- * @param view - The shown run.
- * @returns The lines, without newlines.
  * @category utilities
- * @since 0.0.0
  */
 export const runViewLines = (view: RunView): ReadonlyArray<string> => {
   const report = view.record.report
@@ -281,6 +279,9 @@ export const runViewLines = (view: RunView): ReadonlyArray<string> => {
  * The lines `beep gate item` prints: the run and record the item came from,
  * then the item in full (location, attempts, message, diff and stack).
  *
+ * - `view` — The shown item.
+ * - Result — The lines, without newlines.
+ *
  * **Example** (Read an item view's printer)
  *
  * ```ts
@@ -289,10 +290,7 @@ export const runViewLines = (view: RunView): ReadonlyArray<string> => {
  * console.log(typeof itemViewLines) // function
  * ```
  *
- * @param view - The shown item.
- * @returns The lines, without newlines.
  * @category utilities
- * @since 0.0.0
  */
 export const itemViewLines = (view: ItemView): ReadonlyArray<string> => [
   `run: ${view.runId} (record: ${view.location.record})`,
@@ -301,6 +299,10 @@ export const itemViewLines = (view: ItemView): ReadonlyArray<string> => [
 
 /**
  * Show one run's record.
+ *
+ * - `gate` — Which gate's record to read: `test` or `check`.
+ * - `where` — The `--dir` and `--run` values given.
+ * - Result — The lines `beep gate show` prints.
  *
  * **Example** (Show the newest root test run)
  *
@@ -312,11 +314,7 @@ export const itemViewLines = (view: ItemView): ReadonlyArray<string> => [
  * console.log(Effect.isEffect(showRunLines("test", QueryWhere.make({ dir: O.none(), run: O.none() })))) // true
  * ```
  *
- * @param gate - Which gate's record to read: `test` or `check`.
- * @param where - The `--dir` and `--run` values given.
- * @returns The lines `beep gate show` prints.
  * @category use-cases
- * @since 0.0.0
  */
 export const showRunLines = Effect.fn("Gate.showRunLines")(function* (gate: string, where: QueryWhere) {
   const resolved = yield* resolveRunQuery(gate, where)
@@ -326,6 +324,11 @@ export const showRunLines = Effect.fn("Gate.showRunLines")(function* (gate: stri
 
 /**
  * Show one item of a run in full.
+ *
+ * - `gate` — Which gate's record to read: `test` or `check`.
+ * - `selector` — A position among the listed items, or text to match.
+ * - `where` — The `--dir` and `--run` values given.
+ * - Result — The lines `beep gate item` prints.
  *
  * **Example** (Show the first listed check item)
  *
@@ -337,12 +340,7 @@ export const showRunLines = Effect.fn("Gate.showRunLines")(function* (gate: stri
  * console.log(Effect.isEffect(showItemLines("check", "1", QueryWhere.make({ dir: O.none(), run: O.none() })))) // true
  * ```
  *
- * @param gate - Which gate's record to read: `test` or `check`.
- * @param selector - A position among the listed items, or text to match.
- * @param where - The `--dir` and `--run` values given.
- * @returns The lines `beep gate item` prints.
  * @category use-cases
- * @since 0.0.0
  */
 export const showItemLines = Effect.fn("Gate.showItemLines")(function* (
   gate: string,

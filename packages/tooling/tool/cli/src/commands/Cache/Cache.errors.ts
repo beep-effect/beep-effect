@@ -30,7 +30,6 @@ const $I = $RepoCliId.create("commands/Cache/Cache.errors")
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class CacheCommandError extends S.TaggedError<CacheCommandError, { readonly brand: unique symbol }>(
   $I`CacheCommandError`
@@ -44,9 +43,9 @@ export class CacheCommandError extends S.TaggedError<CacheCommandError, { readon
   /**
    * Map an unknown failure into a cache command error.
    *
-   * @param message - Human-readable failure context.
-   * @param cause - Optional underlying failure.
-   * @returns A typed cache command error.
+   * - `message` — Human-readable failure context.
+   * - `cause` — Optional underlying failure.
+   * - Result — A typed cache command error.
    */
   static readonly new = (message: string, cause?: unknown): CacheCommandError =>
     cause === undefined ? CacheCommandError.make({ message }) : CacheCommandError.make({ message, cause })
@@ -54,8 +53,8 @@ export class CacheCommandError extends S.TaggedError<CacheCommandError, { readon
   /**
    * Map an Effect error into a cache command error with context.
    *
-   * @param message - Human-readable failure context.
-   * @returns A transform mapping an Effect error into a cache command error.
+   * - `message` — Human-readable failure context.
+   * - Result — A transform mapping an Effect error into a cache command error.
    */
   static readonly mapError =
     (message: string) =>

@@ -92,6 +92,10 @@ const lengthThroughFinished = (runs: ReadonlyArray<Pick<CiJobBudgetRun, "conclus
  * with its newest run alone, so one slow branch cannot decide a median.
  * Branches of the same name in two forks count apart.
  *
+ * - `runs` — Completed runs, newest first.
+ * - `population` — The population to choose from.
+ * - Result — The 36 newest finished runs and the cancelled ones between them, newest first.
+ *
  * **Example** (Leave out a run that was cancelled early)
  *
  * ```ts import.meta.vitest name="Leave out a run that was cancelled early"
@@ -110,11 +114,7 @@ const lengthThroughFinished = (runs: ReadonlyArray<Pick<CiJobBudgetRun, "conclus
  * ciJobBudgetRuns([run], "main").length // => 0
  * ```
  *
- * @param runs - Completed runs, newest first.
- * @param population - The population to choose from.
- * @returns The 36 newest finished runs and the cancelled ones between them, newest first.
  * @category use-cases
- * @since 0.0.0
  */
 export const ciJobBudgetRuns: {
   (population: CiJobBudgetPopulation): (runs: ReadonlyArray<CiJobBudgetRun>) => ReadonlyArray<CiJobBudgetRun>
@@ -130,6 +130,9 @@ export const ciJobBudgetRuns: {
 /**
  * Whether a listing already holds every run the check may measure.
  *
+ * - `measured` — The runs {@link ciJobBudgetRuns} chose.
+ * - Result — Whether another page of the listing could not change the choice.
+ *
  * **Example** (Ask for more runs)
  *
  * ```ts
@@ -138,10 +141,7 @@ export const ciJobBudgetRuns: {
  * console.log(hasEveryCiJobBudgetRun([])) // false
  * ```
  *
- * @param measured - The runs {@link ciJobBudgetRuns} chose.
- * @returns Whether another page of the listing could not change the choice.
  * @category predicates
- * @since 0.0.0
  */
 export const hasEveryCiJobBudgetRun = (measured: ReadonlyArray<CiJobBudgetRun>): boolean =>
   A.length(A.filter(measured, isFinished)) === MOST_RUNS
@@ -169,6 +169,9 @@ const lastDaysOf = <Run extends Pick<CiJobBudgetRun, "conclusion" | "created_at"
  * Split the chosen runs into those the check always reads and those it reads
  * only while a job still lacks measured times.
  *
+ * - `measured` — The runs {@link ciJobBudgetRuns} chose.
+ * - Result — The runs of the last three days, or up to the ninth finished one when those are fewer, then the older ones.
+ *
  * **Example** (Split a short listing)
  *
  * ```ts
@@ -177,10 +180,7 @@ const lastDaysOf = <Run extends Pick<CiJobBudgetRun, "conclusion" | "created_at"
  * console.log(splitCiJobBudgetRuns([])) // [[], []]
  * ```
  *
- * @param measured - The runs {@link ciJobBudgetRuns} chose.
- * @returns The runs of the last three days, or up to the ninth finished one when those are fewer, then the older ones.
  * @category use-cases
- * @since 0.0.0
  */
 export const splitCiJobBudgetRuns = (
   measured: ReadonlyArray<CiJobBudgetRun>
@@ -214,6 +214,9 @@ const listedNames = (runs: ReadonlyArray<CiJobBudgetRunJobs>): ReadonlyArray<str
 /**
  * Whether these runs hold nine measured times of every job the check may judge.
  *
+ * - `runs` — The jobs of the newest runs, with every run of the last three days among them.
+ * - Result — Whether an older run could not change a verdict.
+ *
  * **Example** (Read runs without jobs)
  *
  * ```ts
@@ -222,10 +225,7 @@ const listedNames = (runs: ReadonlyArray<CiJobBudgetRunJobs>): ReadonlyArray<str
  * console.log(hasEveryCiJobBudgetTime([])) // true
  * ```
  *
- * @param runs - The jobs of the newest runs, with every run of the last three days among them.
- * @returns Whether an older run could not change a verdict.
  * @category predicates
- * @since 0.0.0
  */
 export const hasEveryCiJobBudgetTime = (runs: ReadonlyArray<CiJobBudgetRunJobs>): boolean => {
   const measured = measuredJobsOf(runs)
@@ -291,6 +291,9 @@ const slowestFirst = Order.combineAll([
  * back from its newest finished run, so a weekly workflow stays judged between
  * its runs and after one that was cancelled.
  *
+ * - `samples` — The jobs of every workflow and population.
+ * - Result — The rows, slowest median first, and the jobs and workflows without a measured time.
+ *
  * **Example** (Name a workflow without runs)
  *
  * ```ts
@@ -300,10 +303,7 @@ const slowestFirst = Order.combineAll([
  * console.log(report.unmeasured) // ["Heavy"]
  * ```
  *
- * @param samples - The jobs of every workflow and population.
- * @returns The rows, slowest median first, and the jobs and workflows without a measured time.
  * @category use-cases
- * @since 0.0.0
  */
 export const ciJobBudgetReport = (samples: ReadonlyArray<CiJobBudgetSample>): CiJobBudgetReport => {
   const rows = A.sort(A.flatMap(samples, rowsOf), slowestFirst)
@@ -324,6 +324,9 @@ const rowsWith = (report: CiJobBudgetReport, verdict: CiJobBudgetVerdict): Reado
 /**
  * The jobs whose median is over the budget.
  *
+ * - `report` — The measured jobs.
+ * - Result — The rows over budget, slowest first.
+ *
  * **Example** (Pass an empty report)
  *
  * ```ts
@@ -332,10 +335,7 @@ const rowsWith = (report: CiJobBudgetReport, verdict: CiJobBudgetVerdict): Reado
  * console.log(ciJobsOverBudget(CiJobBudgetReport.make({ neverGreen: [], rows: [], unmeasured: [] })).length) // 0
  * ```
  *
- * @param report - The measured jobs.
- * @returns The rows over budget, slowest first.
  * @category use-cases
- * @since 0.0.0
  */
 export const ciJobsOverBudget = (report: CiJobBudgetReport): ReadonlyArray<CiJobBudgetRow> =>
   rowsWith(report, CiJobBudgetVerdict.Enum["over-budget"])
@@ -344,6 +344,9 @@ const durationOf = (seconds: number): string => formatDuration(seconds * 1000)
 
 /**
  * One job over budget as the error line names it.
+ *
+ * - `row` — The job to name.
+ * - Result — The workflow, job, population and median.
  *
  * **Example** (Name a slow job)
  *
@@ -362,10 +365,7 @@ const durationOf = (seconds: number): string => formatDuration(seconds * 1000)
  * console.log(renderCiJobOverBudget(row)) // "Check / Doctest (main) 4m 20s"
  * ```
  *
- * @param row - The job to name.
- * @returns The workflow, job, population and median.
  * @category formatting
- * @since 0.0.0
  */
 export const renderCiJobOverBudget = (row: CiJobBudgetRow): string =>
   `${row.workflow} / ${row.job} (${row.population}) ${durationOf(row.medianSeconds)}`
@@ -397,6 +397,9 @@ const listOf = (title: string, names: ReadonlyArray<string>): ReadonlyArray<stri
 /**
  * Render the step summary: every measured job, the ones over budget first.
  *
+ * - `report` — The measured jobs.
+ * - Result — The Markdown.
+ *
  * **Example** (Render an empty report)
  *
  * ```ts
@@ -407,10 +410,7 @@ const listOf = (title: string, names: ReadonlyArray<string>): ReadonlyArray<stri
  * console.log(Str.startsWith("# CI job budget: no job is over 4m 0s")(summary)) // true
  * ```
  *
- * @param report - The measured jobs.
- * @returns The Markdown.
  * @category formatting
- * @since 0.0.0
  */
 export const renderCiJobBudgetSummary = (report: CiJobBudgetReport): string => {
   const over = ciJobsOverBudget(report)

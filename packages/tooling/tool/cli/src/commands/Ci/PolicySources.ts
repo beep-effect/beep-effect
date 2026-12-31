@@ -37,6 +37,9 @@ class WorkspaceManifest extends S.Opaque<WorkspaceManifest, { readonly brand: un
 /**
  * Parse JSONC text, naming the file in the failure.
  *
+ * - `file` — Repo-relative path the failure message names.
+ * - Result — A function from the JSONC source to an effect with the parsed value.
+ *
  * **Example** (Parse text that has a trailing comma)
  *
  * ```ts
@@ -46,11 +49,7 @@ class WorkspaceManifest extends S.Opaque<WorkspaceManifest, { readonly brand: un
  * console.log(Effect.runSync(parseJsonc("turbo.json")('{ "ui": "stream", }'))) // { ui: "stream" }
  * ```
  *
- * @internal
- * @param file - Repo-relative path the failure message names.
- * @returns A function from the JSONC source to an effect with the parsed value.
  * @category decoding
- * @since 0.0.0
  */
 export const parseJsonc = (file: string) => (text: string) =>
   decodeJsoncText(S.Unknown)(text).pipe(
@@ -69,14 +68,15 @@ export const parseJsonc = (file: string) => (text: string) =>
  * console.log(Effect.runSync(decodeManifest({ name: "@beep/x" })).name) // "@beep/x"
  * ```
  *
- * @internal
  * @category decoding
- * @since 0.0.0
  */
 export const decodeManifest = S.decodeUnknownEffect(WorkspaceManifest)
 
 /**
  * Turn a decoding cause into a failure that names the file.
+ *
+ * - `file` — Repo-relative path the failure message names.
+ * - Result — A function from the decoding cause to the typed failure.
  *
  * **Example** (Name the file that did not decode)
  *
@@ -86,11 +86,7 @@ export const decodeManifest = S.decodeUnknownEffect(WorkspaceManifest)
  * console.log(decodeFailure("package.json")("not an object").message) // "Cannot decode package.json"
  * ```
  *
- * @internal
- * @param file - Repo-relative path the failure message names.
- * @returns A function from the decoding cause to the typed failure.
  * @category errors
- * @since 0.0.0
  */
 export const decodeFailure = (file: string) => (cause: unknown) =>
   PolicyFingerprintError.make({ message: `Cannot decode ${file}`, cause })
@@ -109,9 +105,7 @@ const byEntryKey = Order.mapInput(Order.String, (entry: readonly [string, string
  * console.log(Effect.isEffect(rootFileReader("/repo"))) // true
  * ```
  *
- * @internal
  * @category constructors
- * @since 0.0.0
  */
 export const rootFileReader = Effect.fnUntraced(function* (root: string) {
   const fs = yield* FileSystem.FileSystem
@@ -176,6 +170,9 @@ const liveTree = Effect.fnUntraced(function* (root: string) {
  * Reads files and lists directories (ignoring `node_modules`) relative to the
  * root, caching each directory listing.
  *
+ * - `root` — The repository root.
+ * - Result — A source tree reading the live checkout.
+ *
  * **Example** (Read the live source tree)
  *
  * ```ts
@@ -185,16 +182,16 @@ const liveTree = Effect.fnUntraced(function* (root: string) {
  * console.log(Effect.isEffect(livePolicySourceTree("/repo"))) // true
  * ```
  *
- * @param root - The repository root.
- * @returns A source tree reading the live checkout.
  * @category constructors
- * @since 0.0.0
  */
 export const livePolicySourceTree = liveTree
 
 /**
  * Every workspace package under `root`: name, repo-relative directory and the
  * raw `exports` and `imports` maps an import walk resolves specifiers through.
+ *
+ * - `root` — The repository root.
+ * - Result — The workspaces, sorted by package name.
  *
  * **Example** (Read the workspaces)
  *
@@ -205,10 +202,7 @@ export const livePolicySourceTree = liveTree
  * console.log(Effect.isEffect(readPolicyWorkspaces("/repo"))) // true
  * ```
  *
- * @param root - The repository root.
- * @returns The workspaces, sorted by package name.
  * @category workflows
- * @since 0.0.0
  */
 export const readPolicyWorkspaces = Effect.fn("readPolicyWorkspaces")(function* (root: string) {
   const path = yield* Path.Path

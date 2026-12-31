@@ -34,7 +34,6 @@ const $I = $RepoCliId.create("commands/Pr/internal/MergeGate.schemas")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class MergeGateCheckRun extends S.Opaque<MergeGateCheckRun, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -54,6 +53,9 @@ export class MergeGateCheckRun extends S.Opaque<MergeGateCheckRun, { readonly br
  * Whether a check run conclusion counts as green for the gate: success,
  * skipped, or neutral. A pending run (no conclusion) is not green.
  *
+ * - `conclusion` — The run's conclusion, `null` while it runs.
+ * - Result — Whether the run is green.
+ *
  * **Example** (Classify conclusions)
  *
  * ```ts
@@ -63,10 +65,7 @@ export class MergeGateCheckRun extends S.Opaque<MergeGateCheckRun, { readonly br
  * console.log(mergeGateGoodConclusion(null)) // false
  * ```
  *
- * @param conclusion - The run's conclusion, `null` while it runs.
- * @returns Whether the run is green.
  * @category predicates
- * @since 0.0.0
  */
 export const mergeGateGoodConclusion = (conclusion: string | null): boolean =>
   conclusion === "success" || conclusion === "skipped" || conclusion === "neutral"

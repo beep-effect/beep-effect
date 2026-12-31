@@ -10,8 +10,6 @@
  * one automatic rerun at a head SHA across attempts and runs. Current head,
  * attempt and completion are checked before writing. Historical hosted
  * completion-chain evidence remains an open packet gate.
- *
- * @since 0.0.0
  */
 
 import * as A from "effect/Array"
@@ -50,7 +48,6 @@ const $I = $RepoCliId.create("commands/Ci/RunnerLossRerun")
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const RUNNER_LOSS_RERUN_MAX_ATTEMPT = 8
 
@@ -66,7 +63,6 @@ export const RUNNER_LOSS_RERUN_MAX_ATTEMPT = 8
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const RUNNER_LOSS_MAX_JOB_RERUNS = 1
 
@@ -89,7 +85,6 @@ export const RUNNER_LOSS_MAX_JOB_RERUNS = 1
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const RUNNER_LOSS_ANNOTATION_PATTERN = /lost communication with the server/iu
 
@@ -116,7 +111,6 @@ export const RUNNER_LOSS_ANNOTATION_PATTERN = /lost communication with the serve
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const RunnerLossRerunReason = LiteralKit([
   "runner-loss",
@@ -141,7 +135,6 @@ export const RunnerLossRerunReason = LiteralKit([
  * Why the rerun did or did not happen.
  *
  * @category type-level
- * @since 0.0.0
  */
 export type RunnerLossRerunReason = typeof RunnerLossRerunReason.Type
 
@@ -157,7 +150,6 @@ export type RunnerLossRerunReason = typeof RunnerLossRerunReason.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const RunnerLossHeadStatus = LiteralKit([
   "current",
@@ -176,7 +168,6 @@ export const RunnerLossHeadStatus = LiteralKit([
  * What the head gate learned about a run's SHA.
  *
  * @category type-level
- * @since 0.0.0
  */
 export type RunnerLossHeadStatus = typeof RunnerLossHeadStatus.Type
 
@@ -198,7 +189,6 @@ export type RunnerLossHeadStatus = typeof RunnerLossHeadStatus.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class RunnerLossHead extends S.Opaque<RunnerLossHead, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -241,7 +231,6 @@ const runnerLossRunPullRequestsDefault = A.empty<number>()
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class RunnerLossRun extends S.Opaque<RunnerLossRun, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -296,7 +285,6 @@ const JobRerunCount = S.Finite.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class RunnerLossFailedJob extends S.Opaque<RunnerLossFailedJob, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -345,7 +333,6 @@ export class RunnerLossFailedJob extends S.Opaque<RunnerLossFailedJob, { readonl
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class RunnerLossRerunInput extends S.Opaque<RunnerLossRerunInput, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -396,7 +383,6 @@ export class RunnerLossRerunInput extends S.Opaque<RunnerLossRerunInput, { reado
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class RunnerLossRerunDecision extends S.Opaque<RunnerLossRerunDecision, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -440,7 +426,6 @@ export class RunnerLossRerunDecision extends S.Opaque<RunnerLossRerunDecision, {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class RunnerLossRerunReport extends S.Opaque<RunnerLossRerunReport, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -466,7 +451,6 @@ export class RunnerLossRerunReport extends S.Opaque<RunnerLossRerunReport, { rea
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class RunnerLossJobEvidence extends S.Opaque<RunnerLossJobEvidence, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -500,6 +484,10 @@ const isCopyOf = (job: CiWorkflowJob) => (prior: CiWorkflowJob) =>
  * the same name, `started_at` and `completed_at` from an earlier attempt; a
  * job that actually ran in its attempt matches none.
  *
+ * - `job` — A job of some attempt.
+ * - `runJobs` — Jobs of the run's attempts; later attempts are ignored.
+ * - Result — The original job, or `None` when the job ran in its attempt.
+ *
  * **Example** (A copied job)
  *
  * ```ts
@@ -521,11 +509,7 @@ const isCopyOf = (job: CiWorkflowJob) => (prior: CiWorkflowJob) =>
  * console.log(O.map(runnerLossCopiedFrom(job(2, 2), [job(1, 1)]), (origin) => origin.id)) // Some(1)
  * ```
  *
- * @param job - A job of some attempt.
- * @param runJobs - Jobs of the run's attempts; later attempts are ignored.
- * @returns The original job, or `None` when the job ran in its attempt.
  * @category utilities
- * @since 0.0.0
  */
 export const runnerLossCopiedFrom: {
   (runJobs: ReadonlyArray<CiWorkflowJob>): (job: CiWorkflowJob) => O.Option<CiWorkflowJob>
@@ -549,6 +533,10 @@ export const runnerLossCopiedFrom: {
  * (it is not a copy, see {@link runnerLossCopiedFrom}) is one rerun, up to and
  * including the job's own attempt.
  *
+ * - `job` — A job of the evaluated attempt.
+ * - `runJobs` — Every job of the run's attempts up to the evaluated one.
+ * - Result — The number of earlier reruns of the job, its own run included.
+ *
  * **Example** (A job re-run once)
  *
  * ```ts
@@ -571,11 +559,7 @@ export const runnerLossCopiedFrom: {
  * console.log(runnerLossJobReruns(rerun, [first, rerun])) // 1
  * ```
  *
- * @param job - A job of the evaluated attempt.
- * @param runJobs - Every job of the run's attempts up to the evaluated one.
- * @returns The number of earlier reruns of the job, its own run included.
  * @category utilities
- * @since 0.0.0
  */
 export const runnerLossJobReruns: {
   (runJobs: ReadonlyArray<CiWorkflowJob>): (job: CiWorkflowJob) => number
@@ -603,7 +587,6 @@ export const runnerLossJobReruns: {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class RunnerLossJobHistory extends S.Opaque<RunnerLossJobHistory, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -656,7 +639,6 @@ const historyRowsComplete = (job: CiWorkflowJob, rows: ReadonlyArray<CiWorkflowJ
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const runnerLossJobHistory: {
   (runJobs: ReadonlyArray<CiWorkflowJob>): (job: CiWorkflowJob) => O.Option<RunnerLossJobHistory>
@@ -694,6 +676,10 @@ export const runnerLossJobHistory: {
  * {@link RUNNER_LOSS_ANNOTATION_PATTERN}, and no step concluded `failure`.
  * For a copied job, pass the annotations of the job it was copied from.
  *
+ * - `job` — One failed job row from the Actions jobs REST endpoint.
+ * - `evidence` — Its annotation messages and prior rerun count.
+ * - Result — The job with its runner-loss verdict.
+ *
  * **Example** (A job lost mid-step)
  *
  * ```ts
@@ -721,11 +707,7 @@ export const runnerLossJobHistory: {
  * console.log(runnerLossFailedJob(job, evidence).runnerLoss) // true
  * ```
  *
- * @param job - One failed job row from the Actions jobs REST endpoint.
- * @param evidence - Its annotation messages and prior rerun count.
- * @returns The job with its runner-loss verdict.
  * @category utilities
- * @since 0.0.0
  */
 export const runnerLossFailedJob: {
   (evidence: RunnerLossJobEvidence): (job: CiWorkflowJob) => RunnerLossFailedJob
@@ -799,6 +781,9 @@ const byReruns = Order.mapInput(Order.Number, (job: RunnerLossFailedJob) => job.
  * ceiling, and the head still current. The job re-run is the eligible lost
  * job with the fewest prior reruns; no other failed job is ever re-run.
  *
+ * - `input` — The run, attempt, failed jobs, bounds, and head finding.
+ * - Result — The decision, naming the first gate that refused or `runner-loss`.
+ *
  * **Example** (A run that succeeded)
  *
  * ```ts
@@ -825,10 +810,7 @@ const byReruns = Order.mapInput(Order.Number, (job: RunnerLossFailedJob) => job.
  * console.log(decision.reason) // "run-not-failed"
  * ```
  *
- * @param input - The run, attempt, failed jobs, bounds, and head finding.
- * @returns The decision, naming the first gate that refused or `runner-loss`.
  * @category use-cases
- * @since 0.0.0
  */
 export const decideRunnerLossRerun = (input: RunnerLossRerunInput): RunnerLossRerunDecision => {
   const lostJobs = A.filter(input.failedJobs, (job) => job.runnerLoss)
@@ -934,6 +916,9 @@ const namesLine = (label: string, jobs: ReadonlyArray<RunnerLossFailedJob>): O.O
  * named as not chosen, and lost jobs stopped by a bound as left red, so a rerun
  * never hides them.
  *
+ * - `report` — A decision and whether its rerun was only reported.
+ * - Result — Markdown ending in a newline.
+ *
  * **Example** (Render a skip)
  *
  * ```ts
@@ -955,10 +940,7 @@ const namesLine = (label: string, jobs: ReadonlyArray<RunnerLossFailedJob>): O.O
  * console.log(renderRunnerLossRerunSummary(report).startsWith("## Runner-loss rerun")) // true
  * ```
  *
- * @param report - A decision and whether its rerun was only reported.
- * @returns Markdown ending in a newline.
  * @category formatting
- * @since 0.0.0
  */
 export const renderRunnerLossRerunSummary = (report: RunnerLossRerunReport): string => {
   const { decision } = report

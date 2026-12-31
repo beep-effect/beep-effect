@@ -89,7 +89,6 @@ const baselineHeader = `// Regenerate with: ${regenerationCommand}
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const TestTypecheckBlindSpotKind = LiteralKit(["missing-test-tsconfig", "unwired-test-tsconfig"]).pipe(
   $I.annoteSchema("TestTypecheckBlindSpotKind", {
@@ -108,7 +107,6 @@ export const TestTypecheckBlindSpotKind = LiteralKit(["missing-test-tsconfig", "
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type TestTypecheckBlindSpotKind = typeof TestTypecheckBlindSpotKind.Type
 
@@ -128,7 +126,6 @@ export type TestTypecheckBlindSpotKind = typeof TestTypecheckBlindSpotKind.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class TestTypecheckBlindSpot extends S.Opaque<TestTypecheckBlindSpot, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -158,7 +155,6 @@ export class TestTypecheckBlindSpot extends S.Opaque<TestTypecheckBlindSpot, { r
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class TestTypecheckBlindSpotSummary extends S.Opaque<
   TestTypecheckBlindSpotSummary,
@@ -191,7 +187,6 @@ export class TestTypecheckBlindSpotSummary extends S.Opaque<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class TestTypecheckBlindSpotBaseline extends S.Opaque<
   TestTypecheckBlindSpotBaseline,
@@ -248,6 +243,9 @@ const collectTestSources = Effect.fn("PackageTestTypecheck.collectTestSources")(
  * Text that is not a JSON object (JSONC included), or whose `name` or
  * `scripts` is malformed, is no package for this lint and reads as `None`.
  *
+ * - `content` — Package `package.json` text.
+ * - Result — The manifest, or `None` when it does not read.
+ *
  * **Example** (Read a manifest and reject JSONC)
  *
  * ```ts
@@ -259,10 +257,7 @@ const collectTestSources = Effect.fn("PackageTestTypecheck.collectTestSources")(
  * console.log(O.isNone(Effect.runSync(readTestTypecheckManifest('{"name":"@beep/demo", // x\n}')))) // true
  * ```
  *
- * @param content - Package `package.json` text.
- * @returns The manifest, or `None` when it does not read.
  * @category parsing
- * @since 0.0.0
  */
 export const readTestTypecheckManifest = Effect.fn("PackageTestTypecheck.readTestTypecheckManifest")(function* (
   content: string
@@ -372,6 +367,9 @@ const packageBlindSpot = Effect.fn("PackageTestTypecheck.packageBlindSpot")(func
  * projects together select every test source, wired into `check` or not, is
  * `unwired-test-tsconfig`; any other is `missing-test-tsconfig`.
  *
+ * - `repoRoot` — Absolute repository root directory.
+ * - Result — Effect yielding the blind spots, ordered by package name.
+ *
  * **Example** (Usage)
  *
  * ```ts
@@ -380,10 +378,7 @@ const packageBlindSpot = Effect.fn("PackageTestTypecheck.packageBlindSpot")(func
  * console.log(Effect.isEffect(collectTestTypecheckBlindSpots("/repo")))
  * ```
  *
- * @param repoRoot - Absolute repository root directory.
- * @returns Effect yielding the blind spots, ordered by package name.
  * @category use-cases
- * @since 0.0.0
  */
 export const collectTestTypecheckBlindSpots = Effect.fn("PackageTestTypecheck.collectTestTypecheckBlindSpots")(
   function* (
@@ -462,7 +457,6 @@ const renderFindingLines = (findings: ReadonlyArray<TestTypecheckBlindSpot>): Re
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PackageTestTypecheckOptions extends S.Opaque<
   PackageTestTypecheckOptions,
@@ -481,6 +475,9 @@ export class PackageTestTypecheckOptions extends S.Opaque<
 /**
  * Enforce or refresh the committed test-typecheck blind-spot baseline.
  *
+ * - `options` — Baseline path and write mode.
+ * - Result — Effect that fails only when a package not already in the baseline is blind.
+ *
  * **Example** (Usage)
  *
  * ```ts
@@ -495,10 +492,7 @@ export class PackageTestTypecheckOptions extends S.Opaque<
  * console.log(Effect.isEffect(program))
  * ```
  *
- * @param options - Baseline path and write mode.
- * @returns Effect that fails only when a package not already in the baseline is blind.
  * @category use-cases
- * @since 0.0.0
  */
 export const runPackageTestTypecheckLint = Effect.fn("PackageTestTypecheck.runPackageTestTypecheckLint")(function* ({
   baselinePath,
@@ -581,7 +575,6 @@ export const runPackageTestTypecheckLint = Effect.fn("PackageTestTypecheck.runPa
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const defaultTestTypecheckBaselinePath = defaultBaselinePath
 
@@ -595,7 +588,6 @@ export const defaultTestTypecheckBaselinePath = defaultBaselinePath
  * ```
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export const lintPackageTestTypecheckCommand = Command.make(
   "package-test-typecheck",

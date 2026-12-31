@@ -32,7 +32,6 @@ const $I = $RepoCliId.create("commands/Ci/Ci.errors")
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class CiCommandError extends S.TaggedError<CiCommandError, { readonly brand: unique symbol }>(
   $I`CiCommandError`
@@ -81,7 +80,6 @@ export class CiCommandError extends S.TaggedError<CiCommandError, { readonly bra
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const CiLanePartitionErrorReason = LiteralKit([
   "invalid-assignment",
@@ -119,7 +117,6 @@ export const CiLanePartitionErrorReason = LiteralKit([
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type CiLanePartitionErrorReason = typeof CiLanePartitionErrorReason.Type
 
@@ -142,7 +139,6 @@ export type CiLanePartitionErrorReason = typeof CiLanePartitionErrorReason.Type
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class CiLanePartitionError extends S.TaggedError<CiLanePartitionError, { readonly brand: unique symbol }>(
   $I`CiLanePartitionError`
@@ -166,6 +162,9 @@ export class CiLanePartitionError extends S.TaggedError<CiLanePartitionError, { 
  * Report a `ci` command failure the way every `ci` subcommand does: the
  * `[ci] <message>` line on stderr, then a reported non-zero exit.
  *
+ * - `error` — The failure to report.
+ * - Result — An effect that prints the line and fails with the reported exit.
+ *
  * **Example** (Report a failure)
  *
  * ```ts
@@ -176,10 +175,7 @@ export class CiLanePartitionError extends S.TaggedError<CiLanePartitionError, { 
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
- * @param error - The failure to report.
- * @returns An effect that prints the line and fails with the reported exit.
  * @category error-handling
- * @since 0.0.0
  */
 export const reportCiCommandError = (error: CiCommandError | CiLanePartitionError) =>
   Console.error(`[ci] ${error.message}`).pipe(Effect.andThen(failWithReportedExit(`[ci] ${error.message}`)))

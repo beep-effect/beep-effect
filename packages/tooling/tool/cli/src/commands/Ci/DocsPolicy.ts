@@ -37,7 +37,6 @@ const $I = $RepoCliId.create("commands/Ci/DocsPolicy")
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const DOCS_POLICY_ROOT_TASKS = [
   "docs:links",
@@ -63,7 +62,6 @@ export const DOCS_POLICY_ROOT_TASKS = [
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DocsPolicyExclusion extends S.Opaque<DocsPolicyExclusion, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -116,7 +114,6 @@ const manifestTasks = [
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const DOCS_POLICY_EXCLUSIONS: ReadonlyArray<DocsPolicyExclusion> = [
   DocsPolicyExclusion.make({

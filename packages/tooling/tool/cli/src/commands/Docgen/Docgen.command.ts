@@ -185,7 +185,6 @@ const docgenDoctestCommand = Command.make("doctest", {}).pipe(
  * ```
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export const docgenCommand = Command.make("docgen", {}).pipe(
   Command.withDescription("Read, mark and type-check the examples in JSDoc comments"),

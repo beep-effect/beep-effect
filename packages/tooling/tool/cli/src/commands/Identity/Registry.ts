@@ -76,7 +76,6 @@ const JSON_LINE_WIDTH = 80
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const DEFAULT_BASE_REF = "origin/main"
 
@@ -96,7 +95,6 @@ const WRITE_HINT = `Run ${writeCommand(O.none())} to regenerate.`
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const IdentityRegistryIssueKind = LiteralKit([
   "registry-shard-invalid",
@@ -121,7 +119,6 @@ export const IdentityRegistryIssueKind = LiteralKit([
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type IdentityRegistryIssueKind = typeof IdentityRegistryIssueKind.Type
 
@@ -142,7 +139,6 @@ export type IdentityRegistryIssueKind = typeof IdentityRegistryIssueKind.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class IdentityRegistryIssue extends S.Opaque<IdentityRegistryIssue, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -169,7 +165,6 @@ export class IdentityRegistryIssue extends S.Opaque<IdentityRegistryIssue, { rea
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class RegistrySourceFile extends S.Opaque<RegistrySourceFile, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -191,7 +186,6 @@ export class RegistrySourceFile extends S.Opaque<RegistrySourceFile, { readonly 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class RegistryProjectionTarget extends S.Opaque<RegistryProjectionTarget, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -215,7 +209,6 @@ export class RegistryProjectionTarget extends S.Opaque<RegistryProjectionTarget,
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly of = (projection: RegistryProjection, packageDir: string): RegistryProjectionTarget =>
     RegistryProjectionTarget.make({ projection, path: `${packageDir}/${PROJECTION_FILE}` })
@@ -234,7 +227,6 @@ export class RegistryProjectionTarget extends S.Opaque<RegistryProjectionTarget,
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class RegistryLayout extends S.Opaque<RegistryLayout, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -258,7 +250,6 @@ export class RegistryLayout extends S.Opaque<RegistryLayout, { readonly brand: u
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly of = (
     identityDir: string,
@@ -282,7 +273,6 @@ export class RegistryLayout extends S.Opaque<RegistryLayout, { readonly brand: u
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class IdentityRegistryGeneratorError extends S.TaggedError<
   IdentityRegistryGeneratorError,
@@ -346,6 +336,9 @@ const collapseScalarArrays = (text: string): string => {
  * output ends with a newline. The pending array state keeps its opening line
  * ending in [ and its scalar member lines until the closing line arrives.
  *
+ * - `value` — The JSON-compatible value to render.
+ * - Result — The value as registry JSON text ending in a newline.
+ *
  * **Example** (Render a shard)
  *
  * ```ts
@@ -358,10 +351,7 @@ const collapseScalarArrays = (text: string): string => {
  * // }
  * ```
  *
- * @param value - The JSON-compatible value to render.
- * @returns The value as registry JSON text ending in a newline.
  * @category formatting
- * @since 0.0.0
  */
 export const renderRegistryJson = (value: unknown): string => collapseScalarArrays(formatJsonValue(value))
 
@@ -385,6 +375,9 @@ const sortedEntries = <Value>(entries: ReadonlyArray<readonly [string, Value]>) 
 /**
  * The `VocabShape` view of a table: each prefix with its namespace IRI and its live locals.
  *
+ * - `table` — The registry table to project.
+ * - Result — Each prefix with its namespace IRI and its live locals in ascending order.
+ *
  * **Example** (Read the vocabulary of a table)
  *
  * ```ts
@@ -402,10 +395,7 @@ const sortedEntries = <Value>(entries: ReadonlyArray<readonly [string, Value]>) 
  * console.log(registryVocabOf(Result.getOrThrow(RegistryTable.fromShards([fabio]))).fabio?.terms) // ["Report"]
  * ```
  *
- * @param table - The registry table to project.
- * @returns Each prefix with its namespace IRI and its live locals in ascending order.
  * @category projections
- * @since 0.0.0
  */
 export const registryVocabOf = (
   table: RegistryTable
@@ -479,6 +469,9 @@ const recordBody = (rows: ReadonlyArray<string>): string =>
  * authority import is chosen after rendering rows because any rendered IRI
  * literal under the authority references it.
  *
+ * - `table` — The registry table to render.
+ * - Result — The text of the generated `Registry.data.ts` module.
+ *
  * **Example** (Render the data module)
  *
  * ```ts
@@ -496,10 +489,7 @@ const recordBody = (rows: ReadonlyArray<string>): string =>
  * console.log(renderRegistryData(Result.getOrThrow(RegistryTable.fromShards([fabio]))).includes("export const RegistryVocab"))
  * ```
  *
- * @param table - The registry table to render.
- * @returns The text of the generated `Registry.data.ts` module.
  * @category formatting
- * @since 0.0.0
  */
 export const renderRegistryData = (table: RegistryTable): string => {
   const vocab = A.map(sortedEntries(R.toEntries(registryVocabOf(table))), renderVocabEntry)
@@ -549,6 +539,9 @@ const encodeSnapshot = flow(S.encodeResult(TermSnapshot), Result.getOrThrow)
 /**
  * Render a term snapshot as the committed `term-snapshot.json` text.
  *
+ * - `snapshot` — The term snapshot to render.
+ * - Result — The committed `term-snapshot.json` text.
+ *
  * **Example** (Render the empty snapshot)
  *
  * ```ts
@@ -558,10 +551,7 @@ const encodeSnapshot = flow(S.encodeResult(TermSnapshot), Result.getOrThrow)
  * console.log(renderTermSnapshot(TermSnapshot.empty).startsWith("{\n  \"version\": \"term-snapshot/v1\""))
  * ```
  *
- * @param snapshot - The term snapshot to render.
- * @returns The committed `term-snapshot.json` text.
  * @category formatting
- * @since 0.0.0
  */
 export const renderTermSnapshot = (snapshot: TermSnapshot): string => renderRegistryJson(encodeSnapshot(snapshot))
 
@@ -587,6 +577,10 @@ const isGeneratedProjection: (content: string) => boolean = Str.startsWith(PROJE
  * `@beep/identity`. Each row is keyed by its code identity and carries that
  * identity, the bound term IRI and its CURIE.
  *
+ * - `table` — The registry table whose bindings are projected.
+ * - `prefixes` — The namespaces whose bindings the package receives.
+ * - Result — The text of the generated `RegistryTerms.ts` module.
+ *
  * **Example** (Render a projection)
  *
  * ```ts
@@ -605,11 +599,7 @@ const isGeneratedProjection: (content: string) => boolean = Str.startsWith(PROJE
  * console.log(renderRegistryProjection(table, ["vitest"]).includes("vitest:TestHang"))
  * ```
  *
- * @param table - The registry table whose bindings are projected.
- * @param prefixes - The namespaces whose bindings the package receives.
- * @returns The text of the generated `RegistryTerms.ts` module.
  * @category formatting
- * @since 0.0.0
  */
 export const renderRegistryProjection: {
   (prefixes: ReadonlyArray<string>): (table: RegistryTable) => string
@@ -649,6 +639,9 @@ const shardIssue = (path: string, detail: string): IdentityRegistryIssue =>
 /**
  * Decode one shard file, refusing a file that is not named after its prefix.
  *
+ * - `file` — The shard file to decode.
+ * - Result — The decoded shard, or the `registry-shard-invalid` finding.
+ *
  * **Example** (Decode a shard file)
  *
  * ```ts
@@ -662,10 +655,7 @@ const shardIssue = (path: string, detail: string): IdentityRegistryIssue =>
  * console.log(Result.isSuccess(decodeShardFile(file))) // true
  * ```
  *
- * @param file - The shard file to decode.
- * @returns The decoded shard, or the `registry-shard-invalid` finding.
  * @category validation
- * @since 0.0.0
  */
 export const decodeShardFile = (file: RegistrySourceFile): Result.Result<RegistryShard, IdentityRegistryIssue> =>
   pipe(
@@ -698,7 +688,6 @@ export const decodeShardFile = (file: RegistrySourceFile): Result.Result<Registr
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class BaseSnapshot extends S.Opaque<BaseSnapshot, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -730,7 +719,6 @@ export class BaseSnapshot extends S.Opaque<BaseSnapshot, { readonly brand: uniqu
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const decodeBaseSnapshot: {
   (text: O.Option<string>): (subject: string) => Result.Result<TermSnapshot, IdentityRegistryIssue>
@@ -765,7 +753,6 @@ export const decodeBaseSnapshot: {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class RegistryPlanInput extends S.Opaque<RegistryPlanInput, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -800,7 +787,6 @@ const publishedBase = (input: RegistryPlanInput): O.Option<BaseSnapshot> =>
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const ReleasePolicy = LiteralKit(["succeed", "keep"]).pipe(
   $I.annoteSchema("ReleasePolicy", {
@@ -813,12 +799,14 @@ export const ReleasePolicy = LiteralKit(["succeed", "keep"]).pipe(
  * Keeps an unpublished edit series on one release until a published base requires succession.
  *
  * @category models
- * @since 0.0.0
  */
 export type ReleasePolicy = typeof ReleasePolicy.Type
 
 /**
  * The release policy of a run over `base`: `keep` for a writer whose base commit publishes no term set.
+ *
+ * - `base` — The base of the run; none for a check.
+ * - Result — The policy the regeneration follows.
  *
  * **Example** (Keep the release over an unpublished base)
  *
@@ -831,16 +819,18 @@ export type ReleasePolicy = typeof ReleasePolicy.Type
  * console.log(releasePolicy(O.none())) // "succeed"
  * ```
  *
- * @param base - The base of the run; none for a check.
- * @returns The policy the regeneration follows.
  * @category projections
- * @since 0.0.0
  */
 export const releasePolicy = (base: O.Option<BaseSnapshot>): ReleasePolicy =>
   O.exists(base, ({ resolved, snapshot }) => resolved && !TermSnapshot.isPublished(snapshot)) ? "keep" : "succeed"
 
 /**
  * Regenerate the snapshot of `table` after `previous`, under a {@link ReleasePolicy}.
+ *
+ * - `table` — The registry table to project.
+ * - `policy` — Whether the change succeeds `previous` or keeps its release.
+ * - `previous` — The snapshot the plan reads as the previous one.
+ * - Result — The snapshot the plan writes, at the release the policy gives.
  *
  * **Example** (Keep the release of an unreleased registry)
  *
@@ -854,12 +844,7 @@ export const releasePolicy = (base: O.Option<BaseSnapshot>): ReleasePolicy =>
  * console.log(regeneratedSnapshot(table, "keep", committed).release) // "2.0.0"
  * ```
  *
- * @param table - The registry table to project.
- * @param policy - Whether the change succeeds `previous` or keeps its release.
- * @param previous - The snapshot the plan reads as the previous one.
- * @returns The snapshot the plan writes, at the release the policy gives.
  * @category projections
- * @since 0.0.0
  */
 export const regeneratedSnapshot: {
   (policy: ReleasePolicy, previous: TermSnapshot): (table: RegistryTable) => TermSnapshot
@@ -880,6 +865,9 @@ export const regeneratedSnapshot: {
  * regeneration. It is not read at all when the base publishes a term set, whose
  * release history is the one that counts.
  *
+ * - `input` — The inputs of the plan.
+ * - Result — The snapshot the plan succeeds, or the finding that the committed one does not decode.
+ *
  * **Example** (Succeed the base)
  *
  * ```ts
@@ -895,10 +883,7 @@ export const regeneratedSnapshot: {
  * console.log(Result.getOrThrow(previousSnapshot(input)).release) // "1.0.0"
  * ```
  *
- * @param input - The inputs of the plan.
- * @returns The snapshot the plan succeeds, or the finding that the committed one does not decode.
  * @category projections
- * @since 0.0.0
  */
 export const previousSnapshot = (input: RegistryPlanInput): Result.Result<TermSnapshot, IdentityRegistryIssue> =>
   O.match(publishedBase(input), {
@@ -942,7 +927,6 @@ export const previousSnapshot = (input: RegistryPlanInput): Result.Result<TermSn
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class RegistryPlan extends S.Opaque<RegistryPlan, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -1063,6 +1047,9 @@ const sinceIssues = (input: RegistryPlanInput, previous: TermSnapshot, next: Ter
  * regeneration after removal of the unbacked committed snapshot. A new row with a
  * misstated since requires a shard edit; the writer refuses it before writing artifacts.
  *
+ * - `input` — The layout, source shards, committed snapshot and optional release base.
+ * - Result — The regenerated snapshot, the generated artifacts and the retired projection modules, or every finding that blocks them.
+ *
  * **Example** (Plan from no shards)
  *
  * ```ts
@@ -1074,10 +1061,7 @@ const sinceIssues = (input: RegistryPlanInput, previous: TermSnapshot, next: Ter
  * console.log(Result.isFailure(planRegistryArtifacts(RegistryPlanInput.make({ layout, shardFiles: [], committed: O.none() }))))
  * ```
  *
- * @param input - The layout, source shards, committed snapshot and optional release base.
- * @returns The regenerated snapshot, the generated artifacts and the retired projection modules, or every finding that blocks them.
  * @category projections
- * @since 0.0.0
  */
 export const planRegistryArtifacts = (
   input: RegistryPlanInput
@@ -1186,7 +1170,6 @@ const driftIssue = (subject: string, detail: string): IdentityRegistryIssue =>
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const driftIssues: {
   (current: (path: string) => O.Option<string>): (plan: RegistryPlan) => ReadonlyArray<IdentityRegistryIssue>
@@ -1247,7 +1230,6 @@ export const driftIssues: {
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const baseSnapshotIssues: {
   (head: TermSnapshot, layout: RegistryLayout): (base: BaseSnapshot) => ReadonlyArray<IdentityRegistryIssue>
@@ -1331,7 +1313,6 @@ const isRegularFile = Effect.fn("IdentityRegistry.isRegularFile")(function* (abs
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const danglingBindingCodes = Effect.fn("IdentityRegistry.danglingBindingCodes")(function* (
   repoRoot: string,
@@ -1369,7 +1350,6 @@ export const danglingBindingCodes = Effect.fn("IdentityRegistry.danglingBindingC
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const resolveRegistryLayout = Effect.fn("IdentityRegistry.resolveLayout")(function* (repoRoot: string) {
   const path = yield* Path.Path
@@ -1400,7 +1380,6 @@ export const resolveRegistryLayout = Effect.fn("IdentityRegistry.resolveLayout")
  * ```
  *
  * @category predicates
- * @since 0.0.0
  */
 export const registryPresent = Effect.fn("IdentityRegistry.present")(function* (
   repoRoot: string,
@@ -1425,7 +1404,6 @@ export const registryPresent = Effect.fn("IdentityRegistry.present")(function* (
  * ```
  *
  * @category workflows
- * @since 0.0.0
  */
 export const readShardFiles = Effect.fn("IdentityRegistry.readShardFiles")(function* (
   repoRoot: string,
@@ -1465,7 +1443,6 @@ export const readShardFiles = Effect.fn("IdentityRegistry.readShardFiles")(funct
  * ```
  *
  * @category workflows
- * @since 0.0.0
  */
 export const readRegistryPlanInput = Effect.fn("IdentityRegistry.readPlanInput")(function* (
   repoRoot: string,
@@ -1498,7 +1475,6 @@ export const readRegistryPlanInput = Effect.fn("IdentityRegistry.readPlanInput")
  * ```
  *
  * @category workflows
- * @since 0.0.0
  */
 export const planRegistry = Effect.fn("IdentityRegistry.plan")(function* (
   repoRoot: string,
@@ -1555,7 +1531,6 @@ export const planRegistry = Effect.fn("IdentityRegistry.plan")(function* (
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const checkRegistry = Effect.fn("IdentityRegistry.check")(function* (
   repoRoot: string,
@@ -1607,7 +1582,6 @@ export const checkRegistry = Effect.fn("IdentityRegistry.check")(function* (
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class RegistryWrite extends S.Opaque<RegistryWrite, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -1698,7 +1672,6 @@ const withRecovery =
  * ```
  *
  * @category workflows
- * @since 0.0.0
  */
 export const writeRegistry = Effect.fn("IdentityRegistry.write")(function* (
   repoRoot: string,
@@ -1742,6 +1715,9 @@ export const writeRegistry = Effect.fn("IdentityRegistry.write")(function* (
 /**
  * One line per registry finding, in report order.
  *
+ * - `issue` — The finding to format.
+ * - Result — The finding as `<subject> [<kind>] <detail>`.
+ *
  * **Example** (Format a finding)
  *
  * ```ts
@@ -1751,9 +1727,6 @@ export const writeRegistry = Effect.fn("IdentityRegistry.write")(function* (
  * // a [registry-conflict] b
  * ```
  *
- * @param issue - The finding to format.
- * @returns The finding as `<subject> [<kind>] <detail>`.
  * @category formatting
- * @since 0.0.0
  */
 export const issueLine = (issue: IdentityRegistryIssue): string => `${issue.subject} [${issue.kind}] ${issue.detail}`

@@ -48,7 +48,6 @@ const optionalHash = (description: string) =>
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const FigureNumber = S.Int.check(
   S.isGreaterThanOrEqualTo(
@@ -76,7 +75,6 @@ export const FigureNumber = S.Int.check(
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export type FigureNumber = typeof FigureNumber.Type
 
@@ -97,7 +95,6 @@ export type FigureNumber = typeof FigureNumber.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const ReviewFindingId = S.TemplateLiteral(["A", RoundNumber, "-", QaFindingOrdinal]).pipe(
   S.brand("ReviewFindingId"),
@@ -118,7 +115,6 @@ export const ReviewFindingId = S.TemplateLiteral(["A", RoundNumber, "-", QaFindi
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export type ReviewFindingId = typeof ReviewFindingId.Type
 
@@ -144,7 +140,6 @@ export type ReviewFindingId = typeof ReviewFindingId.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const ReviewFindingRef = S.String.check(
   S.isPattern(
@@ -174,7 +169,6 @@ export const ReviewFindingRef = S.String.check(
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export type ReviewFindingRef = typeof ReviewFindingRef.Type
 
@@ -193,7 +187,6 @@ const MarkupNoteOriginBase = LiteralKit(["annotation", "text-layer"])
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const MarkupNoteOrigin = MarkupNoteOriginBase.pipe(
   $I.annoteSchema("MarkupNoteOrigin", {
@@ -213,7 +206,6 @@ export const MarkupNoteOrigin = MarkupNoteOriginBase.pipe(
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export type MarkupNoteOrigin = typeof MarkupNoteOrigin.Type
 
@@ -229,7 +221,6 @@ export type MarkupNoteOrigin = typeof MarkupNoteOrigin.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ReviewPageRef extends S.Opaque<ReviewPageRef, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -257,7 +248,6 @@ export class ReviewPageRef extends S.Opaque<ReviewPageRef, { readonly brand: uni
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class MarkupNote extends S.Opaque<MarkupNote, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -285,7 +275,6 @@ const SheetMatchBasisBase = LiteralKit(["ink-coverage", "operator"])
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const SheetMatchBasis = SheetMatchBasisBase.pipe(
   $I.annoteSchema("SheetMatchBasis", {
@@ -305,7 +294,6 @@ export const SheetMatchBasis = SheetMatchBasisBase.pipe(
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export type SheetMatchBasis = typeof SheetMatchBasis.Type
 
@@ -329,7 +317,6 @@ export type SheetMatchBasis = typeof SheetMatchBasis.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class SheetMatch extends S.Opaque<SheetMatch, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -360,7 +347,6 @@ const FindingScopeBase = LiteralKit(["sheet", "all-sheets"])
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const FindingScope = FindingScopeBase.pipe(
   $I.annoteSchema("FindingScope", { description: "The named sheets, or every sheet of the set." }),
@@ -378,7 +364,6 @@ export const FindingScope = FindingScopeBase.pipe(
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export type FindingScope = typeof FindingScope.Type
 
@@ -402,7 +387,6 @@ const ReviewFindingStatusBase = LiteralKit(["open", "planned", "resolved", "decl
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const ReviewFindingStatus = ReviewFindingStatusBase.pipe(
   $I.annoteSchema("ReviewFindingStatus", { description: "Lifecycle state of one review finding." }),
@@ -420,7 +404,6 @@ export const ReviewFindingStatus = ReviewFindingStatusBase.pipe(
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export type ReviewFindingStatus = typeof ReviewFindingStatus.Type
 
@@ -436,7 +419,6 @@ const DispositionKindBase = LiteralKit(["spec-change", "code-change", "decision"
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const DispositionKind = DispositionKindBase.pipe(
   $I.annoteSchema("DispositionKind", { description: "How a review finding is disposed of." }),
@@ -454,7 +436,6 @@ export const DispositionKind = DispositionKindBase.pipe(
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export type DispositionKind = typeof DispositionKind.Type
 
@@ -477,7 +458,6 @@ export type DispositionKind = typeof DispositionKind.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const Disposition = DispositionKind.toTaggedUnion("kind")({
   "spec-change": {
@@ -515,7 +495,6 @@ export const Disposition = DispositionKind.toTaggedUnion("kind")({
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export type Disposition = typeof Disposition.Type
 
@@ -576,7 +555,6 @@ const StatusDispositionCheck = S.makeFilter(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ReviewFinding extends S.Opaque<ReviewFinding, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -620,7 +598,6 @@ const ReviewRoundStatusBase = LiteralKit(["open", "ingested", "planned", "render
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const ReviewRoundStatus = ReviewRoundStatusBase.pipe(
   $I.annoteSchema("ReviewRoundStatus", { description: "Lifecycle state of one review round." }),
@@ -638,7 +615,6 @@ export const ReviewRoundStatus = ReviewRoundStatusBase.pipe(
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export type ReviewRoundStatus = typeof ReviewRoundStatus.Type
 
@@ -669,7 +645,6 @@ export type ReviewRoundStatus = typeof ReviewRoundStatus.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ReviewRound extends S.Opaque<ReviewRound, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -714,7 +689,6 @@ export class ReviewRound extends S.Opaque<ReviewRound, { readonly brand: unique 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ReviewedPage extends S.Opaque<ReviewedPage, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -743,7 +717,6 @@ export class ReviewedPage extends S.Opaque<ReviewedPage, { readonly brand: uniqu
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ReviewIntake extends S.Opaque<ReviewIntake, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -775,7 +748,6 @@ export class ReviewIntake extends S.Opaque<ReviewIntake, { readonly brand: uniqu
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ReviewInventory extends S.Opaque<ReviewInventory, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -804,7 +776,6 @@ export class ReviewInventory extends S.Opaque<ReviewInventory, { readonly brand:
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DispositionEntry extends S.Opaque<DispositionEntry, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -826,7 +797,6 @@ export class DispositionEntry extends S.Opaque<DispositionEntry, { readonly bran
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ReviewDispositions extends S.Opaque<ReviewDispositions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -849,7 +819,6 @@ export class ReviewDispositions extends S.Opaque<ReviewDispositions, { readonly 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DeliveryAttachment extends S.Opaque<DeliveryAttachment, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -888,7 +857,6 @@ export class DeliveryAttachment extends S.Opaque<DeliveryAttachment, { readonly 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DeliveryRecord extends S.Opaque<DeliveryRecord, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -922,7 +890,6 @@ export class DeliveryRecord extends S.Opaque<DeliveryRecord, { readonly brand: u
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DeliveryDraftFacts extends S.Opaque<DeliveryDraftFacts, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -951,7 +918,6 @@ export class DeliveryDraftFacts extends S.Opaque<DeliveryDraftFacts, { readonly 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class SheetCandidate extends S.Opaque<SheetCandidate, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -978,7 +944,6 @@ export class SheetCandidate extends S.Opaque<SheetCandidate, { readonly brand: u
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class FigureOverride extends S.Opaque<FigureOverride, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -1001,7 +966,6 @@ export class FigureOverride extends S.Opaque<FigureOverride, { readonly brand: u
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ReviewRoundLocation extends S.Opaque<ReviewRoundLocation, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -1029,7 +993,6 @@ export class ReviewRoundLocation extends S.Opaque<ReviewRoundLocation, { readonl
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ReviewOpenRequest extends S.Opaque<ReviewOpenRequest, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -1067,7 +1030,6 @@ export class ReviewOpenRequest extends S.Opaque<ReviewOpenRequest, { readonly br
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ReviewIngestRequest extends S.Opaque<ReviewIngestRequest, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -1104,7 +1066,6 @@ export class ReviewIngestRequest extends S.Opaque<ReviewIngestRequest, { readonl
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ReviewPlanRequest extends S.Opaque<ReviewPlanRequest, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -1139,7 +1100,6 @@ export class ReviewPlanRequest extends S.Opaque<ReviewPlanRequest, { readonly br
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ReviewStatus extends S.Opaque<ReviewStatus, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -1174,7 +1134,6 @@ export class ReviewStatus extends S.Opaque<ReviewStatus, { readonly brand: uniqu
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DeliverRequest extends S.Opaque<DeliverRequest, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -1204,7 +1163,6 @@ export class DeliverRequest extends S.Opaque<DeliverRequest, { readonly brand: u
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DeliveryWritten extends S.Opaque<DeliveryWritten, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -1226,7 +1184,6 @@ export class DeliveryWritten extends S.Opaque<DeliveryWritten, { readonly brand:
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ReviewGuardVerdict extends S.Opaque<ReviewGuardVerdict, { readonly brand: unique symbol }>()(
   S.Struct({

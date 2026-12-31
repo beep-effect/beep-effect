@@ -9,8 +9,6 @@
  * is a type error and a new lane cannot land without one. Every row starts
  * unrefined (every atom kind, `unknown` included); refinements are admitted
  * one at a time, each with a mutation fixture.
- *
- * @since 0.0.0
  */
 
 import * as A from "effect/Array"
@@ -54,7 +52,6 @@ const UnknownJson = S.fromJsonString(S.Unknown)
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 // decision: packet-markdown-refinement-anchor
 export const ROUTE_REFINEMENTS: ReadonlyArray<RouteRefinement> = [
@@ -123,7 +120,6 @@ const EXTERNAL_ADVISORY =
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const ROUTE_FOOTPRINTS = {
   build: unrefined("build", "reverse-deps", BUILD_CLASS),
@@ -148,6 +144,8 @@ export const ROUTE_FOOTPRINTS = {
 /**
  * The footprints in lane-id declaration order.
  *
+ * - Result — One {@link CheckFootprint} per lane, in `CI_LANE_ID_VALUES` order.
+ *
  * **Example** (One footprint per lane)
  *
  * ```ts import.meta.vitest name="One footprint per lane"
@@ -156,9 +154,7 @@ export const ROUTE_FOOTPRINTS = {
  * routeFootprintList().length === CI_LANE_ID_VALUES.length // => true
  * ```
  *
- * @returns One {@link CheckFootprint} per lane, in `CI_LANE_ID_VALUES` order.
  * @category queries
- * @since 0.0.0
  */
 export const routeFootprintList = (): ReadonlyArray<CheckFootprint> =>
   A.map(CI_LANE_ID_VALUES, (lane) => ROUTE_FOOTPRINTS[lane])
@@ -166,6 +162,8 @@ export const routeFootprintList = (): ReadonlyArray<CheckFootprint> =>
 /**
  * Canonical JSON of the footprint record, the text the footprint digest is
  * taken over: rows in lane-id order, kinds in domain order.
+ *
+ * - Result — The minified JSON text the footprint digest is computed over.
  *
  * **Example** (The canonical text is deterministic)
  *
@@ -175,9 +173,7 @@ export const routeFootprintList = (): ReadonlyArray<CheckFootprint> =>
  * routeFootprintCanonicalJson() === routeFootprintCanonicalJson() // => true
  * ```
  *
- * @returns The minified JSON text the footprint digest is computed over.
  * @category queries
- * @since 0.0.0
  */
 export const routeFootprintCanonicalJson = (): string =>
   Result.getOrThrowWith(
@@ -205,6 +201,9 @@ const externalLanes = (): HashMap.HashMap<CiLaneId, HashSet.HashSet<ChangeAtomKi
 /**
  * The lanes one atom kind can affect (the transpose of the footprint record).
  *
+ * - `kind` — The atom kind to look up.
+ * - Result — The lanes whose footprint names `kind`.
+ *
  * **Example** (Unknown reaches every lane)
  *
  * ```ts import.meta.vitest name="Unknown reaches every lane"
@@ -214,10 +213,7 @@ const externalLanes = (): HashMap.HashMap<CiLaneId, HashSet.HashSet<ChangeAtomKi
  * HashSet.size(lanesAffectedBy("unknown")) === CI_LANE_ID_VALUES.length // => true
  * ```
  *
- * @param kind - The atom kind to look up.
- * @returns The lanes whose footprint names `kind`.
  * @category queries
- * @since 0.0.0
  */
 export const lanesAffectedBy = (kind: ChangeAtomKind): HashSet.HashSet<CiLaneId> =>
   pipe(
@@ -236,6 +232,9 @@ export const lanesAffectedBy = (kind: ChangeAtomKind): HashSet.HashSet<CiLaneId>
  * Every `external` lane is required whatever the atoms, with an empty kind
  * set when no atom selected it: its verdict reads inputs outside the head.
  *
+ * - `atoms` — The classified change.
+ * - Result — Each required lane with the atom kinds that selected it.
+ *
  * **Example** (No atoms require only the external lanes)
  *
  * ```ts import.meta.vitest name="No atoms require only the external lanes"
@@ -245,10 +244,7 @@ export const lanesAffectedBy = (kind: ChangeAtomKind): HashSet.HashSet<CiLaneId>
  * HashMap.has(requiredLanes([]), "security") // => true
  * ```
  *
- * @param atoms - The classified change.
- * @returns Each required lane with the atom kinds that selected it.
  * @category queries
- * @since 0.0.0
  */
 export const requiredLanes = (
   atoms: ReadonlyArray<ChangeAtom>
@@ -303,6 +299,11 @@ const decideLane =
  * `shadow-skipped` and still runs. A lane no atom reaches even before any
  * refinement (an empty change) is `skipped` with no refinement ids.
  *
+ * - `atoms` — The classified change.
+ * - `lane` — The lane to decide.
+ * - `revoked` — Refinement ids the sentinel revoked.
+ * - Result — The decision with the responsible refinement ids.
+ *
  * **Example** (A packet markdown edit skips check)
  *
  * ```ts import.meta.vitest name="A packet markdown edit skips check"
@@ -312,12 +313,7 @@ const decideLane =
  * routeLaneDecision([atom], "check", []).decision // => "skipped"
  * ```
  *
- * @param atoms - The classified change.
- * @param lane - The lane to decide.
- * @param revoked - Refinement ids the sentinel revoked.
- * @returns The decision with the responsible refinement ids.
  * @category queries
- * @since 0.0.0
  */
 export const routeLaneDecision: {
   (lane: CiLaneId, revoked: ReadonlyArray<string>): (atoms: ReadonlyArray<ChangeAtom>) => RouteLaneDecision

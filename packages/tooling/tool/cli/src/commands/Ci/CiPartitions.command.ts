@@ -63,6 +63,9 @@ import { withCiGithub } from "./WorkflowJobs.ts"
  * A file can be measured more than once: in a rerun, or in several runs folded by
  * {@link worstCaseRunTimings}. Files are listed in ascending path order, so a refresh diffs well.
  *
+ * - `run` — The measurements of one package's test files and their provenance.
+ * - Result — The timings to save.
+ *
  * **Example** (Keep the slower of two measurements)
  *
  * ```ts import.meta.vitest name="Keep the slower of two measurements"
@@ -82,10 +85,7 @@ import { withCiGithub } from "./WorkflowJobs.ts"
  * timings.fileMilliseconds // => { "test/a.test.ts": 1200 }
  * ```
  *
- * @param run - The measurements of one package's test files and their provenance.
- * @returns The timings to save.
  * @category utilities
- * @since 0.0.0
  */
 export const vitestFileTimings = ({ files, headSha, runId }: CiPartitionRunTimings): VitestFileTimings =>
   VitestFileTimings.make({
@@ -204,6 +204,10 @@ const shardedSourceReport = Effect.fn("CiPartitions.shardedSourceReport")(functi
 /**
  * Judge the saved timings and the partition table against their budgets, offline.
  *
+ * - `repoRoot` — The checkout holding the timing files.
+ * - `table` — The partition table to judge (the committed one by default).
+ * - Result — One row per Test Unit partition plus advisory warnings about timings of deleted files.
+ *
  * **Example** (Check the committed table)
  *
  * ```ts
@@ -213,11 +217,7 @@ const shardedSourceReport = Effect.fn("CiPartitions.shardedSourceReport")(functi
  * console.log(Effect.isEffect(checkCiPartitions("/repo")))
  * ```
  *
- * @param repoRoot - The checkout holding the timing files.
- * @param table - The partition table to judge (the committed one by default).
- * @returns One row per Test Unit partition plus advisory warnings about timings of deleted files.
  * @category use-cases
- * @since 0.0.0
  */
 export const checkCiPartitions = Effect.fn("CiPartitions.check")(function* (
   repoRoot: string,
@@ -240,6 +240,9 @@ export const checkCiPartitions = Effect.fn("CiPartitions.check")(function* (
 /**
  * Render a rebalance report as aligned text lines.
  *
+ * - `report` — The report to render.
+ * - Result — Header, one line per row, then warnings.
+ *
  * **Example** (Render an empty report)
  *
  * ```ts
@@ -248,10 +251,7 @@ export const checkCiPartitions = Effect.fn("CiPartitions.check")(function* (
  * console.log(renderCiPartitionReport(CiPartitionRebalanceReport.make({ rows: [], warnings: [] }))[0])
  * ```
  *
- * @param report - The report to render.
- * @returns Header, one line per row, then warnings.
  * @category utilities
- * @since 0.0.0
  */
 export const renderCiPartitionReport = (report: CiPartitionRebalanceReport): ReadonlyArray<string> => [
   "partition          estimate_s  budget_s  status",
@@ -382,6 +382,9 @@ const binProposalLines = Effect.fn("CiPartitions.binProposalLines")(function* (
  * Hosted test durations swing between runs, some suites by 1.6x to 2.2x, so timings
  * saved from one run under-weigh whichever file happened to run fast that day.
  *
+ * - `runs` — The collections to fold, in any order.
+ * - Result — One collection carrying every measurement and the newest run's provenance.
+ *
  * **Example** (Fold two runs)
  *
  * ```ts
@@ -392,10 +395,7 @@ const binProposalLines = Effect.fn("CiPartitions.binProposalLines")(function* (
  * console.log(worstCaseRunTimings([older, newer]).headSha) // "b"
  * ```
  *
- * @param runs - The collections to fold, in any order.
- * @returns One collection carrying every measurement and the newest run's provenance.
  * @category utilities
- * @since 0.0.0
  */
 export const worstCaseRunTimings = (runs: A.NonEmptyReadonlyArray<CiPartitionRunTimings>): CiPartitionRunTimings => {
   const newest = A.max(
@@ -418,6 +418,11 @@ export const worstCaseRunTimings = (runs: A.NonEmptyReadonlyArray<CiPartitionRun
  * With several runs every file and package keeps its largest measurement across them
  * (see `worstCaseRunTimings`), so a shard's wall holds when a volatile suite has a slow day.
  *
+ * - `repoRoot` — The checkout to save timings into.
+ * - `runIds` — The green runs to measure; several keep each file's worst measurement.
+ * - `table` — The partition table whose shard and bin counts are the targets.
+ * - Result — Lines describing the saved timings, the shards they give and the proposed bin table.
+ *
  * **Example** (Inspect the rebalance effect)
  *
  * ```ts
@@ -427,12 +432,7 @@ export const worstCaseRunTimings = (runs: A.NonEmptyReadonlyArray<CiPartitionRun
  * console.log(Effect.isEffect(rebalanceCiPartitions("/repo", [42554761567])))
  * ```
  *
- * @param repoRoot - The checkout to save timings into.
- * @param runIds - The green runs to measure; several keep each file's worst measurement.
- * @param table - The partition table whose shard and bin counts are the targets.
- * @returns Lines describing the saved timings, the shards they give and the proposed bin table.
  * @category use-cases
- * @since 0.0.0
  */
 export const rebalanceCiPartitions = Effect.fn("CiPartitions.rebalance")(function* (
   repoRoot: string,
@@ -522,7 +522,6 @@ const rebalanceCommand = Command.make(
  * ```
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export const ciPartitionsCommand = Command.make("partitions", {}, () =>
   printLines([

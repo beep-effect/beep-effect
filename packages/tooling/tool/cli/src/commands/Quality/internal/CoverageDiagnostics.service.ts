@@ -19,9 +19,7 @@ const $I = $RepoCliId.create("commands/Quality/internal/CoverageDiagnostics.serv
  * const layer = Layer.succeed(CoverageDiagnostics, { record: () => Effect.void })
  * ```
  *
- * @internal
  * @category services
- * @since 0.0.0
  */
 export class CoverageDiagnostics extends Context.Service<
   CoverageDiagnostics,
@@ -39,9 +37,7 @@ export class CoverageDiagnostics extends Context.Service<
  * Effect.runSync(reportCoverageDiagnostics(() => []))
  * ```
  *
- * @internal
  * @category utilities
- * @since 0.0.0
  */
 export const reportCoverageDiagnostics = Effect.fn("CoverageDiagnostics.report")(function* (
   rows: () => ReadonlyArray<CoverageDiagnostic>

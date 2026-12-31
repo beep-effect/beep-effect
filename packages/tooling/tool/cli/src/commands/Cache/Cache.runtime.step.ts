@@ -27,6 +27,9 @@ import { CacheCommandError } from "./Cache.errors.ts"
 /**
  * Identify explicit Turbo inspection modes before the task argument separator.
  *
+ * - `arg` — A Turbo option before the task argument separator.
+ * - Result — Whether the option requests inspection instead of task execution.
+ *
  * **Example** (Recognize a dry plan option)
  *
  * ```ts
@@ -34,10 +37,7 @@ import { CacheCommandError } from "./Cache.errors.ts"
  * console.log(isCacheTaskInspectionArg("--dry=json")) // true
  * ```
  *
- * @param arg - A Turbo option before the task argument separator.
- * @returns Whether the option requests inspection instead of task execution.
  * @category predicates
- * @since 0.0.0
  */
 export const isCacheTaskInspectionArg = (arg: string): boolean =>
   A.some(
@@ -63,7 +63,6 @@ export const isCacheTaskInspectionArg = (arg: string): boolean =>
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const assertCacheRuntimeKeyUnspecified = Effect.fn("Cache.assertCacheRuntimeKeyUnspecified")(function* (
   command: string,
@@ -89,6 +88,9 @@ export const assertCacheRuntimeKeyUnspecified = Effect.fn("Cache.assertCacheRunt
  * step before applying this rewrite. The child invokes this checkout's CLI
  * directly without reloading environment files. Inspection commands are unchanged.
  *
+ * - `step` — The original planned invocation whose environment policy is retained.
+ * - Result — The routed execution step, or the original inspection or non-Turbo step.
+ *
  * **Example** (Rewrite an ordinary repository task)
  *
  * ```ts
@@ -99,10 +101,7 @@ export const assertCacheRuntimeKeyUnspecified = Effect.fn("Cache.assertCacheRunt
  * console.log(cacheRuntimeStep(step).command) // bun
  * ```
  *
- * @param step - The original planned invocation whose environment policy is retained.
- * @returns The routed execution step, or the original inspection or non-Turbo step.
  * @category commands
- * @since 0.0.0
  */
 export const cacheRuntimeStep = (step: QualityTaskStep): QualityTaskStep => {
   if (!isPlannedTurboCommand(step.command, step.args)) return step

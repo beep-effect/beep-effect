@@ -45,7 +45,6 @@ import { SCHEMA_IDIOM_HINT_LIMIT, renderSchemaIdiomHintMessage } from "./SchemaI
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const schemaIdiomScanner: IdiomScanner<SchemaIdiomHint> = {
   id: "schema-idiom",
@@ -71,6 +70,10 @@ export const schemaIdiomScanner: IdiomScanner<SchemaIdiomHint> = {
  * state file, each hint is shown once per `(session, file, field, kind)` key.
  * The rest of the behaviour is {@link idiomHookOutput}'s.
  *
+ * - `stdin` — The raw hook payload.
+ * - `statePath` — The file that remembers hints already shown, if any.
+ * - Result — The JSON line to print, or none.
+ *
  * **Example** (Ignore a payload that does not decode)
  *
  * ```ts import.meta.vitest name="Ignore a payload that does not decode"
@@ -82,11 +85,7 @@ export const schemaIdiomScanner: IdiomScanner<SchemaIdiomHint> = {
  * Effect.isEffect(program) // => true
  * ```
  *
- * @param stdin - The raw hook payload.
- * @param statePath - The file that remembers hints already shown, if any.
- * @returns The JSON line to print, or none.
  * @category use-cases
- * @since 0.0.0
  */
 export const schemaIdiomHookOutput = Effect.fn("SchemaIdioms.schemaIdiomHookOutput")(function* (
   stdin: string,

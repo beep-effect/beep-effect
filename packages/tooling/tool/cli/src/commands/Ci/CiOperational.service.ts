@@ -98,6 +98,10 @@ const inherited = { stdin: "inherit", stdout: "inherit", stderr: "inherit" } as 
  * goals-only nor docs-only and makes no described lane relevant; a lane the pattern data does not
  * describe is always relevant.
  *
+ * - `patterns` — The pattern data the checkout carries.
+ * - `paths` — Repo-relative changed paths, one per `git diff --name-only --no-renames` line.
+ * - Result — The goals-only, docs-only and per-lane profile.
+ *
  * **Example** (A Semgrep rule change makes only SAST relevant)
  *
  * ```ts
@@ -107,11 +111,7 @@ const inherited = { stdin: "inherit", stdout: "inherit", stderr: "inherit" } as 
  * console.log(profile.lanes.sast, profile.lanes.security) // true false
  * ```
  *
- * @param patterns - The pattern data the checkout carries.
- * @param paths - Repo-relative changed paths, one per `git diff --name-only --no-renames` line.
- * @returns The goals-only, docs-only and per-lane profile.
  * @category utilities
- * @since 0.0.0
  */
 export const classifyChangeProfile: {
   (paths: ReadonlyArray<string>): (patterns: CiOperationalPatterns) => CiChangeProfile
@@ -156,6 +156,10 @@ const diffLines = (stdout: string): ReadonlyArray<string> =>
  * (an unfetched base, a missing SHA) is `None`, which every caller treats as "no diff to
  * scope": each verification stays active.
  *
+ * - `base` — The pull request's base SHA.
+ * - `head` — The pull request's head SHA.
+ * - Result — The changed paths, or `None` when the diff is unreadable.
+ *
  * **Example** (Reference the reader)
  *
  * ```ts
@@ -165,11 +169,7 @@ const diffLines = (stdout: string): ReadonlyArray<string> =>
  * console.log(Effect.isEffect(readPinnedPrDiff("base", "head"))) // true
  * ```
  *
- * @param base - The pull request's base SHA.
- * @param head - The pull request's head SHA.
- * @returns The changed paths, or `None` when the diff is unreadable.
  * @category services
- * @since 0.0.0
  */
 export const readPinnedPrDiff = Effect.fn("Ci.readPinnedPrDiff")(function* (
   base: string,
@@ -193,6 +193,9 @@ export const readPinnedPrDiff = Effect.fn("Ci.readPinnedPrDiff")(function* (
  * or newer schema), yields `None`, which every caller treats as "keep every verification
  * profile active".
  *
+ * - `base` — The pull request's base SHA.
+ * - Result — The base's pattern data, the compiled-in data when the base has no pattern file, or `None` when the base's file is unreadable.
+ *
  * **Example** (Reference the loader)
  *
  * ```ts
@@ -202,11 +205,7 @@ export const readPinnedPrDiff = Effect.fn("Ci.readPinnedPrDiff")(function* (
  * console.log(Effect.isEffect(readBaseCiPatterns("base"))) // true
  * ```
  *
- * @param base - The pull request's base SHA.
- * @returns The base's pattern data, the compiled-in data when the base has no pattern file, or
- * `None` when the base's file is unreadable.
  * @category services
- * @since 0.0.0
  */
 export const readBaseCiPatterns = Effect.fn("Ci.readBaseCiPatterns")(function* (
   base: string
@@ -242,7 +241,6 @@ export const readBaseCiPatterns = Effect.fn("Ci.readBaseCiPatterns")(function* (
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export class CiOperational extends Context.Service<
   CiOperational,
@@ -270,7 +268,6 @@ export class CiOperational extends Context.Service<
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const CiOperationalLive = Layer.effect(
   CiOperational,

@@ -62,7 +62,6 @@ const $I = $RepoCliId.create("commands/Quality/internal/FlakeQuarantine")
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const FLAKE_QUARANTINE_ARTIFACT_RELATIVE_PATH = ".beep/yeet/flake-quarantine.json"
 
@@ -85,7 +84,6 @@ export const FLAKE_QUARANTINE_ARTIFACT_RELATIVE_PATH = ".beep/yeet/flake-quarant
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const MAX_QUARANTINED_TASKS_PER_LANE = 3
 
@@ -109,7 +107,6 @@ const FLAKE_QUARANTINE_OUTPUT_MAX_CHARS = 4 * 1024 * 1024
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const flakeQuarantineOutputBound = OutputBound.make({
   maxChars: FLAKE_QUARANTINE_OUTPUT_MAX_CHARS,
@@ -127,7 +124,6 @@ export const flakeQuarantineOutputBound = OutputBound.make({
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class FlakeQuarantineTask extends S.Opaque<FlakeQuarantineTask, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -167,7 +163,6 @@ export class FlakeQuarantineTask extends S.Opaque<FlakeQuarantineTask, { readonl
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class FlakeQuarantineIncident extends S.Opaque<FlakeQuarantineIncident, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -203,7 +198,6 @@ export class FlakeQuarantineIncident extends S.Opaque<FlakeQuarantineIncident, {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class FlakeQuarantineArtifact extends S.Opaque<FlakeQuarantineArtifact, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -230,7 +224,6 @@ export class FlakeQuarantineArtifact extends S.Opaque<FlakeQuarantineArtifact, {
  * ```
  *
  * @category codecs
- * @since 0.0.0
  */
 export const FlakeQuarantineArtifactJson = JsonStringCodec(FlakeQuarantineArtifact)
 
@@ -320,6 +313,9 @@ const scanOutputForTs2589 = (output: string): Ts2589Scan =>
 /**
  * The tasks Turbo's failure footer names in a lane's output, once each.
  *
+ * - `output` — The lane's captured output.
+ * - Result — The failed tasks, in footer order.
+ *
  * **Example** (Read the failed tasks)
  *
  * ```ts
@@ -328,10 +324,7 @@ const scanOutputForTs2589 = (output: string): Ts2589Scan =>
  * console.log(failedTurboTasks(" ERROR  run failed\nFailed:    @beep/a#check\n").map((task) => task.taskId)) // [ "@beep/a#check" ]
  * ```
  *
- * @param output - The lane's captured output.
- * @returns The failed tasks, in footer order.
  * @category utilities
- * @since 0.0.0
  */
 export const failedTurboTasks = (output: string): ReadonlyArray<FlakeQuarantineTask> =>
   pipe(scanOutputForTs2589(output).failedTaskIds, A.dedupe, A.map(taskFromTaskId), A.getSomes)
@@ -346,6 +339,9 @@ export const failedTurboTasks = (output: string): ReadonlyArray<FlakeQuarantineT
  * module documentation holds. The caller must additionally reject truncated
  * captures before consulting this.
  *
+ * - `output` — Full captured lane output (stdout+stderr interleaved).
+ * - Result — Failed tasks from Turbo's `Failed:` footer when quarantinable.
+ *
  * **Example** (Detect TS2589 flake signature)
  *
  * ```ts
@@ -359,10 +355,7 @@ export const failedTurboTasks = (output: string): ReadonlyArray<FlakeQuarantineT
  * console.log(O.isSome(detectNoLocationTs2589Flake(output)))
  * ```
  *
- * @param output - Full captured lane output (stdout+stderr interleaved).
- * @returns Failed tasks from Turbo's `Failed:` footer when quarantinable.
  * @category detection
- * @since 0.0.0
  */
 export const detectNoLocationTs2589Flake = (output: string): O.Option<A.NonEmptyReadonlyArray<FlakeQuarantineTask>> => {
   const scan = scanOutputForTs2589(output)
@@ -446,6 +439,10 @@ const serialTurboRerunArgs = (step: QualityTaskStep, trailingOptions: ReadonlyAr
  * on a real execution; without forcing, a flake implies a cache miss, so the
  * task executes either way.
  *
+ * - `step` — The failed quarantine-eligible lane step.
+ * - `task` — One failed Turbo task attributed to the flake signature.
+ * - Result — Step running only that package's lane standalone.
+ *
  * **Example** (Build standalone rerun step)
  *
  * ```ts
@@ -456,11 +453,7 @@ const serialTurboRerunArgs = (step: QualityTaskStep, trailingOptions: ReadonlyAr
  * console.log(standaloneQuarantineRerunStep(lane, task).args)
  * ```
  *
- * @param step - The failed quarantine-eligible lane step.
- * @param task - One failed Turbo task attributed to the flake signature.
- * @returns Step running only that package's lane standalone.
  * @category constructors
- * @since 0.0.0
  */
 export const standaloneQuarantineRerunStep: {
   (task: FlakeQuarantineTask): (step: QualityTaskStep) => QualityTaskStep
@@ -488,6 +481,9 @@ export const standaloneQuarantineRerunStep: {
  * green in the failed run replay from that run's cache, while tasks Turbo
  * skipped after the flake execute under the lane's bounded policy.
  *
+ * - `step` — The failed quarantine-eligible lane step.
+ * - Result — Step rerunning the whole lane once.
+ *
  * **Example** (Build lane rerun step)
  *
  * ```ts
@@ -497,10 +493,7 @@ export const standaloneQuarantineRerunStep: {
  * console.log(laneQuarantineRerunStep(lane).label)
  * ```
  *
- * @param step - The failed quarantine-eligible lane step.
- * @returns Step rerunning the whole lane once.
  * @category constructors
- * @since 0.0.0
  */
 export const laneQuarantineRerunStep = (step: QualityTaskStep): QualityTaskStep =>
   QualityTaskStep.make({

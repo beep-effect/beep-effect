@@ -37,7 +37,6 @@ const $I = $RepoCliId.create("commands/Vendor/internal/RefusingProxy.service")
  * A proxy that is listening, and what it has been asked so far.
  *
  * @category models
- * @since 0.0.0
  */
 export interface OpenProxy {
   readonly port: number
@@ -48,7 +47,6 @@ export interface OpenProxy {
  * Opens a refusing proxy for the life of a scope.
  *
  * @category services
- * @since 0.0.0
  */
 export interface RefusingProxyShape {
   readonly open: Effect.Effect<OpenProxy, DomainError, Scope.Scope>
@@ -122,7 +120,6 @@ const requestOf = (head: string) => {
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export class RefusingProxy extends Context.Service<RefusingProxy, RefusingProxyShape>()($I`RefusingProxy`) {
   static readonly layer = Layer.sync(RefusingProxy, () => {
