@@ -32,7 +32,6 @@ const $I = $AlchemyGithubRunnersId.create("WorkflowJob.models")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const RepositoryOwnerType = LiteralKit(["Organization", "User", "Bot", "Enterprise"]).pipe(
   $I.annoteSchema("RepositoryOwnerType", {
@@ -44,7 +43,6 @@ export const RepositoryOwnerType = LiteralKit(["Organization", "User", "Bot", "E
  * Runtime type for {@link RepositoryOwnerType}.
  *
  * @category type-level
- * @since 0.0.0
  */
 export type RepositoryOwnerType = typeof RepositoryOwnerType.Type
 
@@ -74,7 +72,6 @@ export type RepositoryOwnerType = typeof RepositoryOwnerType.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class WorkflowJobEvent extends S.Opaque<WorkflowJobEvent, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -116,7 +113,6 @@ export class WorkflowJobEvent extends S.Opaque<WorkflowJobEvent, { readonly bran
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class WebhookRequest extends S.Opaque<WebhookRequest, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -147,7 +143,6 @@ export class WebhookRequest extends S.Opaque<WebhookRequest, { readonly brand: u
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class WebhookResponse extends S.Opaque<WebhookResponse, { readonly brand: unique symbol }>()(
   S.Struct({

@@ -1,7 +1,8 @@
 /**
  * Scale-down Lambda entry (EventBridge schedule).
  *
- * @internal
+ * @packageDocumentation
+ * @since 0.0.0
  */
 
 import * as Effect from "effect/Effect"
@@ -13,7 +14,7 @@ import { defineLambda, fleetLive, lambdaHandler } from "./Runtime.ts"
 /**
  * Lambda handler: one scale-down pass over the pool.
  *
- * @internal
+ * @category configuration
  */
 export const definition = defineLambda({
   config: PoolRuntimeConfig,
@@ -29,6 +30,6 @@ export const definition = defineLambda({
 /**
  * The Lambda entry point.
  *
- * @internal
+ * @category use-cases
  */
 export const handler = lambdaHandler(definition)

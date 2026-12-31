@@ -31,6 +31,9 @@ const dayMillis = 86_400_000
  * belongs to an instance that never started. A parameter without a
  * modification time is kept. One failed delete does not stop the others.
  *
+ * - `config` — Token paths, age threshold and dry-run switch.
+ * - Result — The stale parameter names.
+ *
  * **Example** (Wire the program)
  *
  * ```ts
@@ -39,10 +42,7 @@ const dayMillis = 86_400_000
  * console.log(typeof handleSsmHousekeeping)
  * ```
  *
- * @param config - Token paths, age threshold and dry-run switch.
- * @returns The stale parameter names.
  * @category use-cases
- * @since 0.0.0
  */
 export const handleSsmHousekeeping = Effect.fn("SsmHousekeeper.handle")(function* (config: HousekeeperRuntimeConfig) {
   const ssm = yield* SsmStore

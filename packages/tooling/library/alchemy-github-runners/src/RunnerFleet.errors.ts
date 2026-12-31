@@ -36,7 +36,6 @@ const $I = $AlchemyGithubRunnersId.create("RunnerFleet.errors")
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class GitHubApiError extends S.TaggedError<GitHubApiError, { readonly brand: unique symbol }>(
   $I`GitHubApiError`
@@ -64,7 +63,6 @@ export class GitHubApiError extends S.TaggedError<GitHubApiError, { readonly bra
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class GitHubAppAuthError extends S.TaggedError<GitHubAppAuthError, { readonly brand: unique symbol }>(
   $I`GitHubAppAuthError`
@@ -94,7 +92,6 @@ export class GitHubAppAuthError extends S.TaggedError<GitHubAppAuthError, { read
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const AwsThrottlingCode = LiteralKit([
   "Throttling",
@@ -118,7 +115,6 @@ export const AwsThrottlingCode = LiteralKit([
  * Runtime type for {@link AwsThrottlingCode}.
  *
  * @category type-level
- * @since 0.0.0
  */
 export type AwsThrottlingCode = typeof AwsThrottlingCode.Type
 
@@ -142,7 +138,6 @@ export type AwsThrottlingCode = typeof AwsThrottlingCode.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const AwsFault = LiteralKit(["client", "transient", "unknown"]).pipe(
   $I.annoteSchema("AwsFault", { description: "Whose fault an AWS failure is." })
@@ -152,7 +147,6 @@ export const AwsFault = LiteralKit(["client", "transient", "unknown"]).pipe(
  * Runtime type for {@link AwsFault}.
  *
  * @category type-level
- * @since 0.0.0
  */
 export type AwsFault = typeof AwsFault.Type
 
@@ -180,7 +174,6 @@ export type AwsFault = typeof AwsFault.Type
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class AwsApiError extends S.TaggedError<AwsApiError, { readonly brand: unique symbol }>($I`AwsApiError`)(
   "AwsApiError",
@@ -208,7 +201,6 @@ export class AwsApiError extends S.TaggedError<AwsApiError, { readonly brand: un
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class RuntimeConfigError extends S.TaggedError<RuntimeConfigError, { readonly brand: unique symbol }>(
   $I`RuntimeConfigError`
@@ -232,7 +224,6 @@ export class RuntimeConfigError extends S.TaggedError<RuntimeConfigError, { read
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class WebhookRejected extends S.TaggedError<WebhookRejected, { readonly brand: unique symbol }>(
   $I`WebhookRejected`
@@ -262,7 +253,6 @@ export class WebhookRejected extends S.TaggedError<WebhookRejected, { readonly b
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class RunnerSweepIncomplete extends S.TaggedError<RunnerSweepIncomplete, { readonly brand: unique symbol }>(
   $I`RunnerSweepIncomplete`

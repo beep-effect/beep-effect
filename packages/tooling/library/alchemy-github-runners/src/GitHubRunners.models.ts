@@ -26,7 +26,6 @@ const $I = $AlchemyGithubRunnersId.create("GitHubRunners.models")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class RunnerOwner extends S.Opaque<RunnerOwner, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -52,7 +51,6 @@ export class RunnerOwner extends S.Opaque<RunnerOwner, { readonly brand: unique 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class SelfHostedRunner extends S.Opaque<SelfHostedRunner, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -86,7 +84,6 @@ export class SelfHostedRunner extends S.Opaque<SelfHostedRunner, { readonly bran
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class InstallationToken extends S.Opaque<InstallationToken, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -114,7 +111,6 @@ export class InstallationToken extends S.Opaque<InstallationToken, { readonly br
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class JitRunnerConfig extends S.Opaque<JitRunnerConfig, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -145,7 +141,6 @@ export class JitRunnerConfig extends S.Opaque<JitRunnerConfig, { readonly brand:
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class JitConfigRequest extends S.Opaque<JitConfigRequest, { readonly brand: unique symbol }>()(
   S.Struct({
