@@ -27,6 +27,7 @@ import * as FetchHttpClient from "effect/http/FetchHttpClient"
 import * as HttpClient from "effect/http/HttpClient"
 import * as ChildProcess from "effect/process/ChildProcess"
 import * as Reactivity from "effect/reactivity/Reactivity"
+import * as SqlClient from "effect/sql/SqlClient"
 import * as TestClock from "effect/testing/TestClock"
 
 import { DocketWrittenEntry } from "@beep/intake-domain/Docket/values/DocketCalendarEntry.value"
@@ -305,6 +306,19 @@ describe("@beep/practice-service serve", () => {
               name: "review_record_verdict",
               arguments: { itemId: "kg-answer:1", batchId, verdict: "withdrawn" }
             })
+          yield* fs.remove(`${file}.lock`)
+          const sql = yield* SqlClient.SqlClient
+          yield* sql`ALTER TABLE review_history RENAME TO interrupted_history`
+          const unavailable = {
+            code: "store-unavailable",
+            message: "The review store failed to read (VerdictLogError)."
+          }
+          const listing = yield* rpc["tools/call"]({ name: "review_open_items", arguments: { today: "2030-01-09" } })
+          const readError = yield* hubError(listing)
+          expect(readError).toStrictEqual(unavailable)
+          const writeError = yield* Effect.flatMap(record("A"), hubError)
+          expect(writeError).toStrictEqual(unavailable)
+          yield* sql`ALTER TABLE interrupted_history RENAME TO review_history`
           const accepted = yield* record("A")
           expect(accepted.isError).toBe(false)
           const lock = yield* rpc["tools/call"]({ name: "review_lock_batch", arguments: { batchId: "A" } })
@@ -315,7 +329,6 @@ describe("@beep/practice-service serve", () => {
           expect(new TextDecoder().decode(sealed)).toBe(
             `${history}{"itemId":"kg-answer:1","batchId":"A","verdict":"withdrawn","recordedAt":30400,"revision":8}\n{"itemId":"kg-answer:1","batchId":"A","verdict":"withdrawn","recordedAt":30400,"revision":9,"lockedAt":30400}\n`
           )
-          yield* fs.remove(`${file}.lock`)
           const refused = yield* record("B")
           yield* expectVerdictStoreUnavailable(refused)
           const unchanged = yield* fs.readFileString(file)

@@ -254,13 +254,15 @@ by another process between those operations.
 
 The service builds its shared stores once with a caller-supplied SQLite
 verdict log. The first hub bind fails. After a 30-second test clock advance,
-the second bind succeeds. An authenticated client withdraws an imported judgment at
+the second bind succeeds. The test releases the legacy file claim and
+temporarily renames the SQLite history table. An authenticated client
+gets the same public read error when listing items and recording a verdict.
+Once the table returns, the same client withdraws the imported judgment at
 revision 8, locks the batch at revision 9 and gets a locked-batch error on
 another attempt. The sealed export must preserve the original revision 7
 bytes and append exactly the withdrawal and lock.
 
-After sealing, the test deliberately removes the synthetic file claim so
-that a fallback write could succeed. A write to a different, unlocked
+After sealing, the legacy file remains writable. A write to a different, unlocked
 batch must report an unavailable store. The original file stays unchanged.
 A separate read-only connection must find the same sealed bytes at position
 three. The test covers a bind retry with one client. It does not prove
