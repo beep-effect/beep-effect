@@ -67,6 +67,7 @@ export const OXLINT_RULES = [
   "no-effect-barrel-reference",
   "namespace-node-imports",
   "no-cause-squash",
+  "no-dropped-tracer",
   "no-string-defect",
   "no-switch",
   "no-comments",

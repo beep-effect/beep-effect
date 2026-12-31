@@ -19,6 +19,7 @@ import noCauseSquash from "./no-cause-squash.ts"
 import noComments from "./no-comments.ts"
 import noDirectEffectGenReturn from "./no-direct-effect-gen-return.ts"
 import { noDirectProcessIo } from "./no-direct-process-io.ts"
+import noDroppedTracer from "./no-dropped-tracer.ts"
 import noEffectBarrelReference from "./no-effect-barrel-reference.ts"
 import noExportedDataTypeInDomain from "./no-exported-data-type-in-domain.ts"
 import noGlobalProcessRuntime from "./no-global-process-runtime.ts"
@@ -103,6 +104,7 @@ export default definePlugin({
     "no-global-process-runtime": noGlobalProcessRuntime,
     "no-inline-schema-compile": noInlineSchemaCompile,
     "no-cause-squash": noCauseSquash,
+    "no-dropped-tracer": noDroppedTracer,
     "no-string-defect": noStringDefect,
     "no-switch": noSwitch,
     "no-inline-suppression": noInlineSuppression,
