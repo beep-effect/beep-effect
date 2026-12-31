@@ -52,31 +52,34 @@ const reportLawSummary = Effect.fn("reportLawSummary")(function* (options: {
 
 const marker = /^(?:<{7} |[|]{7} |={7}$|>{7} )/mu
 const fenceLine = /^ {0,3}(`{3,}|~{3,})(.*)$/u
+const nextFence = (current: string, text: string): string => {
+  const [, delimiter = "", info = ""] = fenceLine.exec(text) ?? []
+  if (current !== "") return Str.startsWith(current)(delimiter) && Str.trim(info) === "" ? "" : current
+  return Str.startsWith("`")(delimiter) && Str.includes("`")(info) ? "" : delimiter
+}
+
+const markdownMarkers = () => {
+  let fence = ""
+  let open = false
+  return (text: string): boolean => {
+    fence = nextFence(fence, text)
+    if (fence !== "" || !marker.test(text)) return false
+    if (text === "=======") return open
+    if (Str.startsWith("<")(text)) open = true
+    if (Str.startsWith(">")(text)) open = false
+    return true
+  }
+}
+
 const MarkerFinding = S.Struct({ file: S.String, line: S.Int })
 const scanMarkers = (file: string, content: string): ReadonlyArray<typeof MarkerFinding.Type> => {
   if (!marker.test(content)) return []
-  const markdown = /\.mdx?$/iu.test(file)
+  const isMarker = /\.mdx?$/iu.test(file) ? markdownMarkers() : (text: string) => marker.test(text)
   const findings: Array<typeof MarkerFinding.Type> = []
-  let fence = ""
-  let open = false
   let line = 0
   for (const text of Str.split(/\r?\n/u)(content)) {
     line += 1
-    if (markdown) {
-      const [, delimiter = "", info = ""] = fenceLine.exec(text) ?? []
-      if (fence !== "") {
-        if (Str.startsWith(fence)(delimiter) && Str.trim(info) === "") fence = ""
-        continue
-      }
-      if (delimiter !== "" && !(Str.startsWith("`")(delimiter) && Str.includes("`")(info))) {
-        fence = delimiter
-        continue
-      }
-      if (text === "=======" && !open) continue
-    }
-    if (!marker.test(text)) continue
-    if (Str.startsWith("<")(text)) open = true
-    if (Str.startsWith(">")(text)) open = false
+    if (!isMarker(text)) continue
     findings.push(MarkerFinding.make({ file, line }))
   }
   return findings
