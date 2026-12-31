@@ -59,14 +59,15 @@ const diagnostics = Effect.fn("diagnostics")(function* (
   program: Effect.Effect<void>,
   format: "json" | "pretty",
   ci: Ci,
-  audience: "human" | "agent" = "human"
+  audience: "human" | "agent" = "human",
+  extraLoggers: ReadonlyArray<Logger.Logger<unknown, void>> = []
 ) {
   const { double, err } = capturing()
   const terminal = TerminalEnv.layerTest({ stderr: { isTerminal: true, color: "truecolor" } })
   yield* program.pipe(
     provideBuilt(runtime(ci)),
     provideBuilt(
-      CliLog.layer({ format, level: "Debug", plainLogger: false, extraLoggers: [Logger.tracerLogger] }).pipe(
+      CliLog.layer({ format, level: "Debug", plainLogger: false, extraLoggers }).pipe(
         Layer.provide(Layer.mergeAll(terminal, Audience.layerTest(audience)))
       )
     ),
@@ -78,6 +79,30 @@ const diagnostics = Effect.fn("diagnostics")(function* (
 const HOSTILE = `x\r::error::injected\nprefix ##[add-mask]secret ${ESC}[31mred${ESC}[0m ${ESC}]8;;http://evil${BEL}y`
 
 describe("CliLogger sanitises and, under GitHub Actions, neutralizes", () => {
+  it.effect("keeps stderr active for ended and external spans without calling inherited loggers", () =>
+    Effect.gen(function* () {
+      const events: Array<string> = []
+      const ended = yield* Effect.useSpan("cli.closed", (span) => {
+        span.event = (name) => {
+          events.push(name)
+        }
+        return Effect.succeed(span)
+      })
+      assert.strictEqual(ended.status._tag, "Ended")
+      const external = Tracer.externalSpan({ traceId: "trace-id", spanId: "span-id" })
+      const inherited = Logger.make<unknown, void>(() => {
+        events.push("inherited")
+      })
+      const program = Effect.gen(function* () {
+        yield* Effect.logError("after close").pipe(Effect.withParentSpan(ended))
+        yield* Effect.logError("external").pipe(Effect.withParentSpan(external))
+      })
+      const lines = yield* plain(program).pipe(provideBuilt(Logger.layer([inherited])))
+      assert.deepStrictEqual(lines, ["after close", "external"])
+      assert.deepStrictEqual(events, [])
+    })
+  )
+
   it.effect("records one level-only event per CLI log without forwarding messages, annotations or causes", () =>
     Effect.gen(function* () {
       const events: Array<unknown> = []
@@ -96,7 +121,7 @@ describe("CliLogger sanitises and, under GitHub Actions, neutralizes", () => {
         Effect.withTracer(tracer)
       )
       const ordinary = yield* plain(program)
-      const formatted = yield* diagnostics(program, "json", "absent")
+      const formatted = yield* diagnostics(program, "json", "absent", "human", [Logger.tracerLogger])
       assert.strictEqual(ordinary.length, 1)
       assert.strictEqual(formatted.length, 1)
       assert.deepStrictEqual(events, [
