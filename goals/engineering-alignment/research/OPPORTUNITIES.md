@@ -270,6 +270,33 @@ empty post-write output. A hook that skipped lint could appear fast. Require
 a diagnostic tied to bytes written during each timed sample. A silent hook
 now fails the first sample.
 
+## Working directory in edit events
+
+Running `edit-feedback.test.sh` from a nested fixture exposed a wrong-file
+lookup when the event omitted its working directory. Test both the caller
+directory and an explicit event directory before accepting relative paths.
+
+## Changes during response preparation
+
+The response fixture in `edit-feedback.test.sh` changed the target while
+serializing a formatted Write. The hook still returned replacement bytes.
+Test that phase and lint report parsing before treating a revision as current.
+
+## Redirected writes
+
+The symlink fixture in `edit-feedback.test.sh` checked for the word
+`redirected`. A skipped check passed even when it left a Write pending.
+Assert the actual denial, absence of replacement input and unchanged target
+for both leaf and directory links. Check the post-edit report separately.
+
+## Shared names during edit feedback
+
+The original hook accepted a hard link in `edit-feedback.test.sh`. A canonical
+path alone cannot establish exclusive ownership of the bytes. Check the link
+count before and after formatting and include both cases in the race fixtures.
+Run the scope benchmark with the user runtime directory set when the shell
+has no session bus address.
+
 ## Misattributed edit diagnostics
 
 The edit fixture accepted a one-file report naming another path and rendered
