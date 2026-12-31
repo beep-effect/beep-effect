@@ -507,6 +507,11 @@ it.layer(testLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
               ],
               widgetRootFileLines: ['import "\\x40beep/identity";', "void import(`@beep/iden\\u0074ity/packages`);"]
             })
+            const fs = yield* FileSystem.FileSystem
+            yield* fs.writeFileString(
+              "packages/widget/src/public.d.ts",
+              'export { $WidgetId } from "@beep/identity/packages";'
+            )
             const exit = yield* Effect.exit(runLintCommand(["identity-registry"]))
             expectReportedExit(exit)
             const errors = yield* TestConsole.errorLines

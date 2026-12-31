@@ -321,6 +321,9 @@ const isModuleLoadArgument = (parent: Node | undefined, argument: Node): boolean
 }
 
 const isRuntimeModuleLoad = (literal: Node): boolean => {
+  if (literal.getSourceFile().isDeclarationFile()) {
+    return false
+  }
   let argument = literal
   let parent = argument.getParent()
   while (isExpressionWrapper(parent) && parent.getExpression() === argument) {
