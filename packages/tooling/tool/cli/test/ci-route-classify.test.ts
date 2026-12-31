@@ -395,7 +395,6 @@ it.layer(TestLayer, { timeout: "60 seconds" })("verification route classify", (i
         ["ledgers/fallow.health.regression-baseline.jsonc", O.some(""), "cfg:baseline"],
         ["ledgers/retired-packages.json", O.some(""), "cfg:baseline"],
         ["ledgers/root-package.projection.generated.json", O.some(""), "src:generated"],
-        ["ledgers/test-typecheck.blindspot-baseline.jsonc", O.some(""), "cfg:baseline"],
         ["ledgers/checkout-prune.jsonc", O.some(""), "cfg:baseline"],
         ["standards/coverage.baseline.json", O.some(""), "unknown"],
         ["docs/architecture.md", O.some(""), "docs:markdown"],
