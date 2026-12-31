@@ -83,6 +83,13 @@ coverage comparison against the base in the rename checklist. Regenerate the
 affected package with `bun run coverage -- --filter=@beep/ui --write-baseline`
 and review the generated diff for unrelated changes before staging it.
 
+## 2026-12-30 · Test paths and executable examples
+
+On #4245 CLI Kit's unit tests passed, but `bun run beep:doctest` failed
+seven examples with errors such as `Cannot find package '@/Fmt'`.
+The tests use private package paths while the examples use a local source
+prefix. Exercise both config modes when changing a package's aliases.
+
 ## 2026-12-30 · Internal example coverage
 
 The Corpus Restore doctest still counted 25 examples after 42 internal

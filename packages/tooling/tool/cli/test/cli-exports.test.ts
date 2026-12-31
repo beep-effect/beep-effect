@@ -10,6 +10,7 @@ import * as Str from "effect/String"
 
 import manifest from "../package.json" with { type: "json" }
 import { NodeTestLayer } from "./support/CommandTest.ts"
+import tests from "./tsconfig.json" with { type: "json" }
 
 const source: Readonly<Record<string, string | null>> = manifest.exports
 const published: Readonly<Record<string, string | null>> = manifest.publishConfig.exports
@@ -68,4 +69,14 @@ it.layer(NodeTestLayer)("CLI source paths", (it) => {
       }
     })
   )
+})
+
+it("limits test aliases to exact private modules at their own paths", () => {
+  for (const [key, targets] of R.toEntries(tests.compilerOptions.paths)) {
+    expect(key).toMatch(/^@beep\/repo-cli\/(commands|internal)\//u)
+    expect(key).not.toContain("*")
+    const relative = Str.slice("@beep/repo-cli/".length)(key)
+    expect(P.isNullish(source[`./${relative}`])).toBe(true)
+    expect(targets).toEqual([`../src/${relative}.ts`])
+  }
 })

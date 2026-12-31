@@ -1,8 +1,7 @@
-import * as NodeURL from "node:url"
-
 import { defineConfig, mergeConfig } from "vitest/config"
 
-import shared from "../../../vitest.shared.ts"
+import shared, { vitestAliases } from "../../../vitest.shared.ts"
+import tests from "./tsconfig.test.json" with { type: "json" }
 
 // decision: ported-suites-run-sequentially
 const sequentialSuiteOrder = {
@@ -13,13 +12,7 @@ export default mergeConfig(
   shared,
   defineConfig({
     resolve: {
-      alias: {
-        "@beep/github/internal/client": NodeURL.fileURLToPath(new URL("./src/internal/client.ts", import.meta.url)),
-        "@beep/github/internal/headers": NodeURL.fileURLToPath(new URL("./src/internal/headers.ts", import.meta.url)),
-        "@beep/github/internal/ids": NodeURL.fileURLToPath(new URL("./src/internal/ids.ts", import.meta.url)),
-        "@beep/github/internal/octokit": NodeURL.fileURLToPath(new URL("./src/internal/octokit.ts", import.meta.url)),
-        "@beep/github/internal/paginate": NodeURL.fileURLToPath(new URL("./src/internal/paginate.ts", import.meta.url))
-      }
+      alias: vitestAliases(new URL(import.meta.url))(tests.compilerOptions.paths)
     },
     test: sequentialSuiteOrder
   })
