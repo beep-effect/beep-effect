@@ -8,6 +8,9 @@
 import * as A from "effect/Array"
 import * as Console from "effect/Console"
 import * as Effect from "effect/Effect"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
+import * as Str from "effect/String"
 import * as Command from "effect/cli/Command"
 import * as Flag from "effect/cli/Flag"
 
@@ -15,8 +18,11 @@ import { failWithReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError"
 import { printCommandJson } from "@beep/repo-cli-kit/cli/Json"
 import { printLines } from "@beep/repo-cli-kit/cli/Printer"
 
+import { flattenNodes, markdownBlocks, mdxBlocks } from "../../internal/markdown/MarkdownNodes.ts"
+import { ConflictMarkersExecutionError } from "./Laws.errors.ts"
 import { PrivateHomePathsOptions } from "./PrivateHomePaths.model.ts"
 import { formatPrivateHomePathFinding, runPrivateHomePaths } from "./PrivateHomePaths.ts"
+import { messageGitErrorAdapter, scanTrackedTextFiles } from "./internal/TrackedTextFiles.ts"
 
 const lawCheckFlags = (checkDescription: string) => ({
   check: Flag.Boolean("check").pipe(Flag.withDefault(false), Flag.withDescription(checkDescription)),
@@ -45,6 +51,78 @@ const reportLawSummary = Effect.fn("reportLawSummary")(function* (options: {
   yield* Console.log(`[${options.prefix}] findings=${options.findings.length}`)
   yield* Effect.forEach(options.findings, (line) => Console.log(line), { concurrency: 1, discard: true })
 })
+
+const marker = /^(?:<{7,} |[|]{7,} |={7,}$|>{7,} )/mu
+const exampleRanges = (file: string, content: string) =>
+  /\.mdx?$/iu.test(file)
+    ? A.flatMap(flattenNodes(/\.mdx$/iu.test(file) ? mdxBlocks(content) : markdownBlocks(content)), (node) =>
+        node.type === "code" && node.position !== undefined ? [node.position] : []
+      )
+    : []
+
+const MarkerFinding = S.Struct({ file: S.String, line: S.Int })
+const collectMarker = (file: string, findings: Array<typeof MarkerFinding.Type>) => {
+  let width = 0
+  let separator = 0
+  const recordSeparator = (text: string, line: number) => {
+    if (text.length === 7 && !/\.mdx?$/iu.test(file)) findings.push(MarkerFinding.make({ file, line }))
+    else if (text.length === width) separator = line
+  }
+  return (text: string, line: number) => {
+    if (Str.startsWith("=")(text)) return recordSeparator(text, line)
+    if (Str.startsWith("<")(text)) {
+      width = O.getOrThrow(Str.indexOf(" ")(text))
+      separator = 0
+    }
+    if (Str.startsWith(">")(text)) {
+      if (separator > 0 && width === O.getOrThrow(Str.indexOf(" ")(text)))
+        findings.push(MarkerFinding.make({ file, line: separator }))
+      width = 0
+      separator = 0
+    }
+    findings.push(MarkerFinding.make({ file, line }))
+  }
+}
+
+const scanMarkers = (file: string, content: string): ReadonlyArray<typeof MarkerFinding.Type> => {
+  if (!marker.test(content)) return []
+  const examples = exampleRanges(file, content)
+  const findings: Array<typeof MarkerFinding.Type> = []
+  const collect = collectMarker(file, findings)
+  let line = 0
+  for (const text of Str.split(/\r?\n/u)(content)) {
+    line += 1
+    if (!marker.test(text) || A.some(examples, ({ start, end }) => start.line <= line && line <= end.line)) continue
+    collect(text, line)
+  }
+  return findings
+}
+
+const lawsConflictMarkersCommand = Command.make(
+  "conflict-markers",
+  lawCheckFlags("Fail on unresolved merge markers in tracked text outside Markdown code fences"),
+  Effect.fn(function* ({ check, json }) {
+    const result = yield* scanTrackedTextFiles({
+      cwd: process.cwd(),
+      gitErrors: messageGitErrorAdapter(ConflictMarkersExecutionError.new),
+      mapError: ConflictMarkersExecutionError.mapError,
+      scan: scanMarkers
+    })
+    const strictFailure = check && A.length(result.findings) > 0
+    yield* reportLawSummary({
+      prefix: "conflict-markers",
+      check,
+      json,
+      summary: { ...result, strictFailure },
+      counters: [["scanned_files", result.scannedFiles]],
+      findings: A.map(
+        result.findings,
+        ({ file, line }) => `${file}:${line}: resolve the merge conflict and remove its markers`
+      )
+    })
+    if (strictFailure) return yield* failWithReportedExit("conflict-markers: check failed.")
+  })
+).pipe(Command.withDescription("Locate unresolved merge markers in tracked text"))
 
 const lawsPrivateHomePathsCommand = Command.make(
   "private-home-paths",
@@ -93,8 +171,12 @@ const lawsPrivateHomePathsCommand = Command.make(
  * @category utilities
  */
 export const lawsCommand = Command.make("laws", {}, () =>
-  printLines(["Effect governance commands:", "- bun run beep laws private-home-paths --check"])
+  printLines([
+    "Effect governance commands:",
+    "- bun run beep laws conflict-markers --check",
+    "- bun run beep laws private-home-paths --check"
+  ])
 ).pipe(
   Command.withDescription("Effect governance validation and migration commands"),
-  Command.withSubcommands([lawsPrivateHomePathsCommand])
+  Command.withSubcommands([lawsConflictMarkersCommand, lawsPrivateHomePathsCommand])
 ) as Command.Command<"laws", {}, {}, never, never>

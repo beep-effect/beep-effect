@@ -67,6 +67,7 @@ const isolatedSuites = [
   "test/identity-registry-generator.test.ts",
   "test/identity-shard-edit.test.ts",
   "test/idiom-hints-hook-entry.test.ts",
+  "test/laws-conflict-markers-command.test.ts",
   "test/laws-private-home-paths-command.test.ts",
   "test/lint-command.test.ts",
   "test/lint-coverage-owners.test.ts",
