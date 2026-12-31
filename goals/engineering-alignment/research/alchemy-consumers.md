@@ -92,3 +92,63 @@ qualify the tools only. Verification of the actual Review model, concurrent
 writes, history recovery and other platforms remains open. Follow the
 [pin reversal constraints](../../../decisions/2026-12-29-alchemy-vendored-from-one-commit.md)
 for state store format 2.
+
+## Three domain suites at fc597d13fc0
+
+A fresh Git archive of this revision started without node_modules. A Linux
+x64 network namespace had only loopback. Bun 1.5.0 used its populated cache
+and installed 768 packages offline. The frozen lockfile stayed byte-identical.
+Node 22.23.4 ran Vitest 5.1.2. Run these commands inside the namespace,
+starting at the archive root.
+
+```sh
+set -eu
+bun install --frozen-lockfile --offline --ignore-scripts
+bun run prepare
+bun run beep vendor alchemy check
+bun run tsrs -p vendor/alchemy/tsconfig.consumer.json
+export SYMBOLIC_BINARY="$PWD/node_modules/@alchemy.run/symbolic-linux-x64/bin/symbolic"
+reports="$PWD/.beep/model-nightly"
+mkdir -p "$reports"
+for mode in false true; do
+  export BEEP_MODEL_NIGHTLY="$mode" SYMBOLIC_CACHE="$PWD/.beep/solver-$mode"
+  for slice in intake matters review; do
+    (cd "packages/$slice/domain" &&
+      node ../../../node_modules/vitest/vitest.mjs run --sequence.concurrent=false \
+        --hookTimeout=120000 --reporter=json --outputFile="$reports/$slice.json")
+  done
+  cp -r "$reports" "$PWD/.beep/results-$mode"
+done
+bun run beep quality nightly-models
+```
+
+The vendor check matched all 29 archives at d9b514b. The consumer type
+check passed. Each profile passed 12 Intake, 26 Matters and 40 Review
+tests across 20 files. Vitest reported 2.34, 1.08 and 5.42 seconds
+respectively for the PR profile and 1.46, 1.25 and 14.94 seconds nightly.
+
+| Search | PR | Nightly |
+| --- | ---: | ---: |
+| Docket sequences / states | 28 / 12 | 48 / 20 |
+| Authorize staffing pairs / reads | 16 / 576 | 64 / 4096 |
+| Qualification Batch sequences / states | 5 / 5 | 9 / 9 |
+| ReviewBatch sequences / states | 125 / 94 | 8590 / 7114 |
+| RevisionStep histories | 512 | 4096 |
+| Question histories | 20672 | 368928 |
+
+The nightly command accepted 15 checks. Substituting each slice's PR
+report separately caused rejection at the first missing deeper check.
+Restoring all three nightly reports reproduced the same verified JSON.
+
+For the PR profile a disposable copy of CoverageArtifacts.ts exposed
+UnitResults and verifyModelResults. The probe decoded each successful
+report and passed its relative file names as both expected and actual
+files. It accepted 15 checks. Deleting each required assertion's metadata
+in turn produced 15 evidence errors. This isolates evidence validation.
+The probe does not exercise CI file selection, sharding or artifact sealing.
+
+Changing the Domain archive integrity string in a disposable bun.lock
+made the vendor check identify the mismatched Domain hash. Changing the
+archive path also prevented frozen installation, but Bun reported a glob
+resolution error, so only the vendor check localized the fault. Restoring
+the original lock restored offline installation and all 29 pin checks.
