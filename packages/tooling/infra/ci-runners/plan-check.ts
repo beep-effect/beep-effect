@@ -14,7 +14,7 @@
  *   `--expect-digest <sha256>` it also refuses unless the plan-rows digest
  *   both steps print equals the one a plan-only run printed.
  *
- * @internal
+ * @packageDocumentation
  * @since 0.0.0
  */
 import * as BunRuntime from "@effect/platform-bun/BunRuntime"

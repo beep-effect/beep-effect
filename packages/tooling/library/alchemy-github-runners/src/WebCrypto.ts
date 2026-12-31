@@ -20,6 +20,10 @@ const textEncoder = new TextEncoder()
 /**
  * Lower-case hex HMAC-SHA256 of `body` under `secret`.
  *
+ * - `secret` — The HMAC key.
+ * - `body` — The signed bytes, as text.
+ * - Result — The hex digest.
+ *
  * **Example** (RFC 4231 test case 2)
  *
  * ```ts
@@ -29,11 +33,7 @@ const textEncoder = new TextEncoder()
  * console.log(Effect.runPromise(hmacSha256Hex("Jefe", "what do ya want for nothing?")))
  * ```
  *
- * @param secret - The HMAC key.
- * @param body - The signed bytes, as text.
- * @returns The hex digest.
  * @category utilities
- * @since 0.0.0
  */
 export const hmacSha256Hex = Effect.fn("WebCrypto.hmacSha256Hex")(function* (secret: string, body: string) {
   const key = yield* Effect.promise(() =>
@@ -46,6 +46,10 @@ export const hmacSha256Hex = Effect.fn("WebCrypto.hmacSha256Hex")(function* (sec
 /**
  * Compares two strings in time independent of where they first differ.
  *
+ * - `left` — One string.
+ * - `right` — The other string.
+ * - Result — Whether they are equal.
+ *
  * **Example** (Compare signatures)
  *
  * ```ts
@@ -54,11 +58,7 @@ export const hmacSha256Hex = Effect.fn("WebCrypto.hmacSha256Hex")(function* (sec
  * console.log(constantTimeEqual("sha256=ab", "sha256=ab")) // true
  * ```
  *
- * @param left - One string.
- * @param right - The other string.
- * @returns Whether they are equal.
  * @category utilities
- * @since 0.0.0
  */
 export const constantTimeEqual: {
   (right: string): (left: string) => boolean

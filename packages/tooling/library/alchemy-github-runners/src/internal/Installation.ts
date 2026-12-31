@@ -4,7 +4,8 @@
  * Ported from github-aws-runners/terraform-aws-github-runner v7.10.1 (MIT); see
  * the package README for the license notice.
  *
- * @internal
+ * @packageDocumentation
+ * @since 0.0.0
  */
 
 import * as Effect from "effect/Effect"
@@ -17,7 +18,7 @@ import type { RunnerType } from "../RunnerPool.models.ts"
 /**
  * The owner a message's runner registers with.
  *
- * @internal
+ * @category utilities
  */
 export const ownerOf = ({
   runnerType,
@@ -35,7 +36,7 @@ export const ownerOf = ({
  * An installation token for an owner, preferring the delivery's installation
  * id and re-resolving it when that id no longer works.
  *
- * @internal
+ * @category use-cases
  */
 export const installationTokenFor = Effect.fn("ScaleUp.installationTokenFor")(function* (
   owner: RunnerOwner,

@@ -46,7 +46,6 @@ const encodeActionRequest = S.encodeEffect(S.fromJsonString(ActionRequestMessage
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const placeholderWebhookSecret = "unset"
 
@@ -57,6 +56,9 @@ export const placeholderWebhookSecret = "unset"
  *
  * A configured secret equal to {@link placeholderWebhookSecret} fails every
  * delivery with 401: a signature made with a published literal proves nothing.
+ *
+ * - `input` — The webhook secret, the raw body and the header value when present.
+ * - Result — Success when the signature matches a real secret; `WebhookRejected` with status 401 otherwise.
  *
  * **Example** (Reject a missing signature)
  *
@@ -70,10 +72,7 @@ export const placeholderWebhookSecret = "unset"
  * console.log(Effect.runSync(Effect.flip(program)).statusCode) // 401
  * ```
  *
- * @param input - The webhook secret, the raw body and the header value when present.
- * @returns Success when the signature matches a real secret; `WebhookRejected` with status 401 otherwise.
  * @category use-cases
- * @since 0.0.0
  */
 export const verifySignature = Effect.fn("Webhook.verifySignature")(function* (input: {
   readonly secret: Redacted.Redacted<string>
@@ -101,6 +100,9 @@ export const verifySignature = Effect.fn("Webhook.verifySignature")(function* (i
  * `any`, a job without labels is accepted only by a pool that would reject
  * every label (upstream's inverted empty-label rule).
  *
+ * - `input` — The job's labels, the pool's labels and the match mode.
+ * - Result — Whether the pool accepts the job.
+ *
  * **Example** (Bidirectional match)
  *
  * ```ts
@@ -109,10 +111,7 @@ export const verifySignature = Effect.fn("Webhook.verifySignature")(function* (i
  * console.log(canRunJob({ jobLabels: ["Beep-EC2-Heavy"], poolLabels: ["beep-ec2-heavy"], mode: "bidirectional" })) // true
  * ```
  *
- * @param input - The job's labels, the pool's labels and the match mode.
- * @returns Whether the pool accepts the job.
  * @category use-cases
- * @since 0.0.0
  */
 export const canRunJob = (input: {
   readonly jobLabels: ReadonlyArray<string>
@@ -135,6 +134,9 @@ const isStrict = (matcher: PoolMatcher) => matcher.labelMatch !== "any"
  * The pool a job goes to: strict pools (bidirectional or all) are tried
  * before `any` pools, and the first match in declaration order wins.
  *
+ * - `input` — The fleet's pools in declaration order and the job's labels.
+ * - Result — The selected pool, if any accepts the job.
+ *
  * **Example** (Route a heavy job)
  *
  * ```ts
@@ -145,10 +147,7 @@ const isStrict = (matcher: PoolMatcher) => matcher.labelMatch !== "any"
  * console.log(selectPool({ pools: [heavy], jobLabels: ["beep-ec2-heavy"] }))
  * ```
  *
- * @param input - The fleet's pools in declaration order and the job's labels.
- * @returns The selected pool, if any accepts the job.
  * @category use-cases
- * @since 0.0.0
  */
 export const selectPool = ({
   pools,
@@ -180,6 +179,9 @@ const respond = (statusCode: number, body: string) => WebhookResponse.make({ sta
  * no pool accepts), then one SQS message to the selected pool (201). Queue
  * failures surface as `AwsApiError`; the Lambda boundary answers 500.
  *
+ * - `input` — Runtime config, webhook secret and the delivery.
+ * - Result — The HTTP response to send back.
+ *
  * **Example** (Wire the program)
  *
  * ```ts
@@ -188,10 +190,7 @@ const respond = (statusCode: number, body: string) => WebhookResponse.make({ sta
  * console.log(typeof handleWebhook)
  * ```
  *
- * @param input - Runtime config, webhook secret and the delivery.
- * @returns The HTTP response to send back.
  * @category use-cases
- * @since 0.0.0
  */
 export const handleWebhook = Effect.fn("Webhook.handle")(function* (input: {
   readonly config: WebhookRuntimeConfig

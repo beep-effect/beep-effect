@@ -35,7 +35,6 @@ import type { PhysicalNames } from "./Names.ts"
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const runnerEgressRules: ReadonlyArray<EC2.SecurityGroupRuleData> = A.map(
   [
@@ -58,6 +57,10 @@ export const runnerEgressRules: ReadonlyArray<EC2.SecurityGroupRuleData> = A.map
  * Tags on every network object: the stage's fleet name and the live
  * fleet's cost allocation keys `App` and `Project`.
  *
+ * - `fleet` — The stage's fleet name.
+ * - `name` — The object's `Name` tag.
+ * - Result — The tag record.
+ *
  * **Example** (Tag a production object)
  *
  * ```ts
@@ -66,11 +69,7 @@ export const runnerEgressRules: ReadonlyArray<EC2.SecurityGroupRuleData> = A.map
  * console.log(networkTags("beep-fleet-prod", "beep-fleet-prod-vpc").Name) // "beep-fleet-prod-vpc"
  * ```
  *
- * @param fleet - The stage's fleet name.
- * @param name - The object's `Name` tag.
- * @returns The tag record.
  * @category constants
- * @since 0.0.0
  */
 export const networkTags: {
   (name: string): (fleet: string) => Record<string, string>
@@ -157,6 +156,10 @@ const publicSubnets = Effect.fn("CiRunners.publicSubnets")(function* (input: {
  * IMDS. The logs go through a role trusted only by the flow-logs
  * service.
  *
+ * - `network` — The stage's network settings.
+ * - `names` — The stage's physical names.
+ * - Result — The VPC, the subnets and the runner security group.
+ *
  * **Example** (Declare the production network)
  *
  * ```ts
@@ -171,11 +174,7 @@ const publicSubnets = Effect.fn("CiRunners.publicSubnets")(function* (input: {
  * console.log(typeof network) // "object"
  * ```
  *
- * @param network - The stage's network settings.
- * @param names - The stage's physical names.
- * @returns The VPC, the subnets and the runner security group.
  * @category resources
- * @since 0.0.0
  */
 export const declareNetwork = Effect.fn("CiRunners.declareNetwork")(function* (
   network: NetworkSettings,

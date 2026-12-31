@@ -37,7 +37,6 @@ const $I = $AlchemyAwsExtrasId.create("CostOptimizationHubEnrollment")
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const CostOptimizationHubEnrollmentType = "BeepAWS.CostOptimizationHub.Enrollment" as const
 
@@ -58,7 +57,6 @@ export const CostOptimizationHubEnrollmentType = "BeepAWS.CostOptimizationHub.En
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CostOptimizationHubEnrollmentProps extends S.Opaque<
   CostOptimizationHubEnrollmentProps,
@@ -76,14 +74,12 @@ export class CostOptimizationHubEnrollmentProps extends S.Opaque<
 
 /**
  * @category models
- * @since 0.0.0
  */
 export declare namespace CostOptimizationHubEnrollmentProps {
   /**
    * The plain, unbranded shape callers pass and attributes report.
    *
    * @category models
-   * @since 0.0.0
    */
   export type Encoded = typeof CostOptimizationHubEnrollmentProps.Encoded
 }
@@ -103,7 +99,6 @@ export declare namespace CostOptimizationHubEnrollmentProps {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CostOptimizationHubEnrollmentAttributes extends S.Opaque<
   CostOptimizationHubEnrollmentAttributes,
@@ -121,14 +116,12 @@ export class CostOptimizationHubEnrollmentAttributes extends S.Opaque<
 
 /**
  * @category models
- * @since 0.0.0
  */
 export declare namespace CostOptimizationHubEnrollmentAttributes {
   /**
    * The plain, unbranded shape callers pass and attributes report.
    *
    * @category models
-   * @since 0.0.0
    */
   export type Encoded = typeof CostOptimizationHubEnrollmentAttributes.Encoded
 }
@@ -137,7 +130,6 @@ export declare namespace CostOptimizationHubEnrollmentAttributes {
  * Alchemy resource contract for {@link CostOptimizationHubEnrollment}.
  *
  * @category resources
- * @since 0.0.0
  */
 export type CostOptimizationHubEnrollment = Resource<
   typeof CostOptimizationHubEnrollmentType,
@@ -178,7 +170,6 @@ const CostOptimizationHubEnrollmentResource = Resource<CostOptimizationHubEnroll
  * ```
  *
  * @category resources
- * @since 0.0.0
  */
 export const CostOptimizationHubEnrollment: ExtrasResource<CostOptimizationHubEnrollment> =
   CostOptimizationHubEnrollmentResource
@@ -225,7 +216,6 @@ const apply = Effect.fn("CostOptimizationHubEnrollment.apply")(function* (
  * ```
  *
  * @category providers
- * @since 0.0.0
  */
 export const CostOptimizationHubEnrollmentProvider = Provider.succeed(CostOptimizationHubEnrollmentResource, {
   list: () => Effect.map(observe(), (attrs) => [attrs]),

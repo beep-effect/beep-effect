@@ -26,7 +26,6 @@ const $I = $AlchemyAwsExtrasId.create("Errors")
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class InvalidResourceProps extends S.TaggedError<InvalidResourceProps, { readonly brand: unique symbol }>(
   $I`InvalidResourceProps`
@@ -59,7 +58,6 @@ export class InvalidResourceProps extends S.TaggedError<InvalidResourceProps, { 
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class CostAllocationTagUpdateFailed extends S.TaggedError<
   CostAllocationTagUpdateFailed,
@@ -95,7 +93,6 @@ export class CostAllocationTagUpdateFailed extends S.TaggedError<
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class EnrollmentNotSettled extends S.TaggedError<EnrollmentNotSettled, { readonly brand: unique symbol }>(
   $I`EnrollmentNotSettled`
@@ -127,7 +124,6 @@ export class EnrollmentNotSettled extends S.TaggedError<EnrollmentNotSettled, { 
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class LaunchTemplateUnexpectedResponse extends S.TaggedError<
   LaunchTemplateUnexpectedResponse,

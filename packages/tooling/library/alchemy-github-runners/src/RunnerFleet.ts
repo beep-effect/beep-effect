@@ -91,7 +91,6 @@ const runnerTarballKey = "actions-runner-linux.tar.gz"
  * `imageId` takes an AMI id or `resolveSsmImageId(...)`.
  *
  * @category models
- * @since 0.0.0
  */
 export type RunnerFleetLaunchTemplate = Pick<
   PropsInput<RunnerLaunchTemplateProps.Encoded>,
@@ -134,7 +133,6 @@ export type RunnerFleetLaunchTemplate = Pick<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class RunnerFleetProps extends S.Opaque<RunnerFleetProps, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -260,6 +258,9 @@ const queueWithDlq = Effect.fn("RunnerFleet.queueWithDlq")(function* (input: {
  * KMS grant). Each Lambda reads its runtime config from one JSON environment
  * variable.
  *
+ * - `props` — Namespace id and fleet configuration.
+ * - Result — The webhook URL, the binaries bucket and each pool's build queue and instance profile.
+ *
  * **Example** (One pool)
  *
  * ```ts
@@ -283,10 +284,7 @@ const queueWithDlq = Effect.fn("RunnerFleet.queueWithDlq")(function* (input: {
  * console.log(fleet)
  * ```
  *
- * @param props - Namespace id and fleet configuration.
- * @returns The webhook URL, the binaries bucket and each pool's build queue and instance profile.
  * @category constructors
- * @since 0.0.0
  */
 export const RunnerFleet = (props: RunnerFleetProps) =>
   Namespace.push(
