@@ -13,7 +13,8 @@
     "sourceMap": false,
     "types": ["node", "bun-types"],
     "paths": {
-      "@beep/law-practice-server/internal/*": ["../src/internal/*.ts"]
+      "@beep/law-practice-server/internal/ReviewItemLine": ["../src/internal/ReviewItemLine.ts"],
+      "@beep/law-practice-server/internal/VerdictSnapshot": ["../src/internal/VerdictSnapshot.ts"]
     }
   },
   "references": [
