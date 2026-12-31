@@ -53,6 +53,7 @@
   },
   "dependencies": {
     "@beep/identity": "workspace:^",
+    "@beep/intake-domain": "workspace:^",
     "@beep/law-practice-domain": "workspace:^",
     "@beep/matters-contract": "workspace:^",
     "@beep/matters-domain": "workspace:^",

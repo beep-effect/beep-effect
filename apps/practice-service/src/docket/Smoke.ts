@@ -15,7 +15,7 @@ import * as S from "effect/Schema"
 import * as SecureRandom from "effect/crypto/SecureRandom"
 import * as Hex from "effect/encoding/Hex"
 
-import { DocketCategory } from "@beep/law-practice-domain/values/DocketDeadline"
+import { DocketCategory } from "@beep/intake-domain/Docket/values/DocketCategory.value"
 import { docketDayInZone } from "@beep/law-practice-use-cases/DailyNotice"
 import type { M365Error, M365Shape } from "@beep/m365"
 import {
