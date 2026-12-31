@@ -47,16 +47,17 @@ const syncCall = (value: ts.Expression, matches: Matches) => {
     : undefined
 }
 
+const replacesSuccess = (call: ts.CallExpression, op: ts.Expression, matches: Matches) =>
+  (call.arguments.length === 1 && matches(op, "asVoid")) ||
+  (call.arguments.length === 2 && !A.some(call.arguments, ts.isSpreadElement) && matches(op, "as"))
+
 const discarded = (call: ts.CallExpression, matches: Matches) => {
   const op = bare(call.expression)
   const [first, second] = call.arguments
   if (member(op) && matches(op, "pipe") && stage(first, matches)) return syncCall(op.expression, matches)
   if (first === undefined) return undefined
   if (matches(op, "pipeFunction") && stage(second, matches)) return syncCall(first, matches)
-  if (call.arguments.length === 1 && matches(op, "asVoid")) return syncCall(first, matches)
-  if (call.arguments.length === 2 && !A.some(call.arguments, ts.isSpreadElement) && matches(op, "as"))
-    return syncCall(first, matches)
-  return undefined
+  return replacesSuccess(call, op, matches) ? syncCall(first, matches) : undefined
 }
 
 const syntaxFor = (source: ts.SourceFile): Matches => {
