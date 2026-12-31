@@ -38,7 +38,6 @@ import noOpaqueInstanceFields from "./no-opaque-instance-fields.ts"
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export { MANUAL_EFFECT_RUNTIME_LEGACY_BASELINE } from "./no-manual-effect-runtime-in-tests.ts"
 /**
@@ -57,7 +56,6 @@ export { MANUAL_EFFECT_RUNTIME_LEGACY_BASELINE } from "./no-manual-effect-runtim
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export { ImportBinding } from "./utils.ts"
 
@@ -76,7 +74,6 @@ export { ImportBinding } from "./utils.ts"
  * ```
  *
  * @category tools
- * @since 0.0.0
  */
 export default definePlugin({
   meta: {

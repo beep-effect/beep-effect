@@ -14,16 +14,16 @@ const $I = $RepoCliId.create("internal/repo-run/RepoRun.proofs")
 /**
  * GitHub check mode handled by `beep quality github-checks`.
  *
- * **Example** (Validate pre-push check mode)
+ * **Example** (Find the pre-push mode)
  *
  * ```ts
- * import { GithubCheckMode } from "@beep/repo-cli/test/RepoRun"
+ * import * as A from "effect/Array"
+ * import { GITHUB_CHECK_MODE_VALUES } from "@beep/repo-cli/test/RepoRun"
  *
- * console.log(GithubCheckMode.is["pre-push"]("pre-push"))
+ * console.log(A.contains(GITHUB_CHECK_MODE_VALUES, "pre-push")) // true
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const GITHUB_CHECK_MODE_VALUES = [
   "cheap-gates",
@@ -37,8 +37,16 @@ export const GITHUB_CHECK_MODE_VALUES = [
 ] as const
 
 /**
+ * **Example** (Validate the security check mode)
+ *
+ * ```ts
+ * import * as S from "effect/Schema"
+ * import { GithubCheckMode } from "@beep/repo-cli/test/RepoRun"
+ *
+ * console.log(S.is(GithubCheckMode)("security")) // true
+ * ```
+ *
  * @category models
- * @since 0.0.0
  */
 export const GithubCheckMode = LiteralKit(GITHUB_CHECK_MODE_VALUES).pipe(
   $I.annoteSchema("GithubCheckMode", {
@@ -48,6 +56,5 @@ export const GithubCheckMode = LiteralKit(GITHUB_CHECK_MODE_VALUES).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type GithubCheckMode = typeof GithubCheckMode.Type

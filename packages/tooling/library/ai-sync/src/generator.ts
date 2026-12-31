@@ -36,7 +36,6 @@ import { TIER_ONE_SOURCES } from "./source-map.ts"
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const GENERATED_SCHEMAS_PATH = "src/_generated/schemas.gen.ts" as const
 
@@ -52,7 +51,6 @@ export const GENERATED_SCHEMAS_PATH = "src/_generated/schemas.gen.ts" as const
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const GENERATED_SOURCE_METADATA_PATH = "src/_generated/source-metadata.gen.ts" as const
 
@@ -112,6 +110,8 @@ const renderSourceMetadata = (source: AiSyncSourceMetadata): string =>
 /**
  * Render generated source metadata without network access.
  *
+ * Returns TypeScript source for the supplied metadata records.
+ *
  * **Example** (Render an empty metadata module)
  *
  * ```ts
@@ -119,10 +119,7 @@ const renderSourceMetadata = (source: AiSyncSourceMetadata): string =>
  * console.log(renderGeneratedSourceMetadata([]))
  * ```
  *
- * @param sources - Source metadata records to render.
- * @returns Generated TypeScript source for the metadata module.
  * @category utilities
- * @since 0.0.0
  */
 export const renderGeneratedSourceMetadata = (sources: ReadonlyArray<AiSyncSourceMetadata>): string =>
   pipe(
@@ -140,7 +137,6 @@ export const renderGeneratedSourceMetadata = (sources: ReadonlyArray<AiSyncSourc
       " * ```",
       " *",
       " * @category constants",
-      " * @since 0.0.0",
       " */",
       "export const GENERATED_TIER_ONE_SOURCE_METADATA = [",
       pipe(A.sort(sources, sourceOrder), A.map(renderSourceMetadata), A.join("\n")),
@@ -173,7 +169,6 @@ const renderSchemasFile = (): string =>
       " * ```",
       " *",
       " * @category schemas",
-      " * @since 0.0.0",
       " */",
       "export class CodexMcpServer extends S.Class<CodexMcpServer, { readonly brand: unique symbol }>($I`CodexMcpServer`)(",
       "  {",
@@ -201,7 +196,6 @@ const renderSchemasFile = (): string =>
       " * ```",
       " *",
       " * @category schemas",
-      " * @since 0.0.0",
       " */",
       "export class CodexSkillEntry extends S.Class<CodexSkillEntry, { readonly brand: unique symbol }>($I`CodexSkillEntry`)(",
       "  {",
@@ -229,7 +223,6 @@ const renderSchemasFile = (): string =>
       " * ```",
       " *",
       " * @category schemas",
-      " * @since 0.0.0",
       " */",
       "export class CodexSkills extends S.Class<CodexSkills, { readonly brand: unique symbol }>($I`CodexSkills`)(",
       "  {",
@@ -257,7 +250,6 @@ const renderSchemasFile = (): string =>
       " * ```",
       " *",
       " * @category schemas",
-      " * @since 0.0.0",
       " */",
       "export class CodexConfig extends S.Class<CodexConfig, { readonly brand: unique symbol }>($I`CodexConfig`)(",
       "  {",
@@ -285,7 +277,6 @@ const renderSchemasFile = (): string =>
       " * ```",
       " *",
       " * @category schemas",
-      " * @since 0.0.0",
       " */",
       "export class McpJsonServer extends S.Class<McpJsonServer, { readonly brand: unique symbol }>($I`McpJsonServer`)(",
       "  {",
@@ -317,7 +308,6 @@ const renderSchemasFile = (): string =>
       " * ```",
       " *",
       " * @category schemas",
-      " * @since 0.0.0",
       " */",
       "export class ClaudeMcpJson extends S.Class<ClaudeMcpJson, { readonly brand: unique symbol }>($I`ClaudeMcpJson`)(",
       "  {",
@@ -344,7 +334,6 @@ const renderSchemasFile = (): string =>
       " * ```",
       " *",
       " * @category schemas",
-      " * @since 0.0.0",
       " */",
       "export class ClaudeSettings extends S.Class<ClaudeSettings, { readonly brand: unique symbol }>($I`ClaudeSettings`)(",
       "  {",
@@ -364,6 +353,9 @@ const renderSchemasFile = (): string =>
 /**
  * Compute a public SHA-256 content hash.
  *
+ * Uses the Web Crypto SHA-256 implementation when the returned Effect
+ * runs. No Effect services are required.
+ *
  * **Example** (Hash an agent instruction body)
  *
  * ```ts
@@ -375,10 +367,7 @@ const renderSchemasFile = (): string =>
  * )
  * ```
  *
- * @effects Uses the Web Crypto SHA-256 implementation when the returned Effect
- * is executed; requires no Effect services.
  * @category utilities
- * @since 0.0.0
  */
 export const hashSourceText: (value: string) => Effect.Effect<AiSyncContentHash, AiSyncError> = Effect.fn(
   "AiSync.hashSourceText"
@@ -395,6 +384,9 @@ export const hashSourceText: (value: string) => Effect.Effect<AiSyncContentHash,
 
 /**
  * Fetch an upstream source body.
+ *
+ * Performs one HTTP GET through the active Effect HTTP client and
+ * fails with {@link AiSyncError} when the response cannot be fetched as text.
  *
  * **Example** (Fetch a pinned Codex config source)
  *
@@ -420,10 +412,7 @@ export const hashSourceText: (value: string) => Effect.Effect<AiSyncContentHash,
  * Effect.runPromise(program).then(console.log)
  * ```
  *
- * @effects Performs one HTTP GET through the active Effect HTTP client and
- * fails with {@link AiSyncError} when the response cannot be fetched as text.
  * @category services
- * @since 0.0.0
  */
 export const fetchSourceText = Effect.fn("AiSync.fetchSourceText")(function* (source: AiSyncSourceMetadata) {
   return yield* HttpClient.get(source.url).pipe(
@@ -486,12 +475,15 @@ const writePackageFile = Effect.fn("AiSync.writePackageFile")(function* (relativ
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const renderGeneratedSchemas = renderSchemasFile
 
 /**
  * Generate committed schema and source metadata files.
+ *
+ * Fetches Tier-1 source bodies, computes content hashes, writes the
+ * committed generated schema and source-metadata files, and logs a completion
+ * message.
  *
  * **Example** (Run the generator over the Node runtime)
  *
@@ -510,11 +502,7 @@ export const renderGeneratedSchemas = renderSchemasFile
  * Effect.runPromise(program).then(console.log)
  * ```
  *
- * @effects Fetches Tier-1 source bodies, computes content hashes, writes the
- * committed generated schema and source-metadata files, and logs a completion
- * message.
  * @category workflows
- * @since 0.0.0
  */
 export const generateAiSyncArtifacts = Effect.fn("AiSync.generateAiSyncArtifacts")(function* () {
   const sources = yield* withSourceHashes
@@ -535,6 +523,5 @@ export const generateAiSyncArtifacts = Effect.fn("AiSync.generateAiSyncArtifacts
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export const AiSyncHttpLayer = FetchHttpClient.layer

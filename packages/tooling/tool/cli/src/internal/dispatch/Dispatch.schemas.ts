@@ -11,7 +11,6 @@
  * depend on nothing in repo-cli so the manifest can move to the composition
  * app unchanged.
  *
- * @internal
  * @packageDocumentation
  * @since 0.0.0
  */
@@ -35,9 +34,16 @@ const $I = $RepoCliId.create("internal/dispatch/Dispatch.schemas")
  * `TSMorphServiceLive` and `command-tree` is the
  * eager root command as `CommandTree`.
  *
- * @internal
+ * **Example** (Validate a service name)
+ *
+ * ```ts
+ * import * as S from "effect/Schema"
+ * import { RuntimeService } from "@beep/repo-cli/test/Dispatch"
+ *
+ * console.log(S.is(RuntimeService)("fs-utils")) // true
+ * ```
+ *
  * @category models
- * @since 0.0.0
  */
 export const RuntimeService = LiteralKit(["fs-utils", "ts-morph", "command-tree"]).pipe(
   $I.annoteSchema("RuntimeService", {
@@ -46,9 +52,7 @@ export const RuntimeService = LiteralKit(["fs-utils", "ts-morph", "command-tree"
 )
 
 /**
- * @internal
  * @category models
- * @since 0.0.0
  */
 export type RuntimeService = typeof RuntimeService.Type
 
@@ -64,9 +68,15 @@ export type RuntimeService = typeof RuntimeService.Type
  * importing it. The manifest drift test compares every entry with the real
  * command tree.
  *
- * @internal
+ * **Example** (Name a help entry)
+ *
+ * ```ts
+ * import { CommandGroupHelp } from "@beep/repo-cli/test/Dispatch"
+ *
+ * console.log(CommandGroupHelp.make({ name: "ci" }).name) // "ci"
+ * ```
+ *
  * @category models
- * @since 0.0.0
  */
 export class CommandGroupHelp extends S.Opaque<CommandGroupHelp, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -97,9 +107,15 @@ export class CommandGroupHelp extends S.Opaque<CommandGroupHelp, { readonly bran
  * - `quality-task`: a root quality task (`beep build`, `beep lint`, ...) that
  *   `commands/Quality/Tasks.ts` parses and runs without any command group.
  *
- * @internal
+ * **Example** (Select the root alone)
+ *
+ * ```ts
+ * import { DispatchTarget } from "@beep/repo-cli/test/Dispatch"
+ *
+ * console.log(DispatchTarget.cases.root.make({})._tag) // "root"
+ * ```
+ *
  * @category models
- * @since 0.0.0
  */
 export const DispatchTarget = S.TaggedUnion({
   group: { name: S.NonEmptyString },
@@ -113,8 +129,6 @@ export const DispatchTarget = S.TaggedUnion({
 )
 
 /**
- * @internal
  * @category models
- * @since 0.0.0
  */
 export type DispatchTarget = typeof DispatchTarget.Type

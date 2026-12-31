@@ -43,7 +43,6 @@ const normalizeInstructionText = flow(Str.split("\n"), A.map(Str.trimEnd), A.joi
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const AgentInstructionDocument = S.NonEmptyString.pipe(
   $I.annoteSchema("AgentInstructionDocument", {
@@ -61,7 +60,6 @@ export const AgentInstructionDocument = S.NonEmptyString.pipe(
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export type AgentInstructionDocument = typeof AgentInstructionDocument.Type
 
@@ -78,7 +76,6 @@ export type AgentInstructionDocument = typeof AgentInstructionDocument.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const NormalizedAgentInstructionDocument = S.String.pipe(
   S.decodeTo(
@@ -104,7 +101,6 @@ export const NormalizedAgentInstructionDocument = S.String.pipe(
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export type NormalizedAgentInstructionDocument = typeof NormalizedAgentInstructionDocument.Type
 
@@ -126,7 +122,6 @@ export type NormalizedAgentInstructionDocument = typeof NormalizedAgentInstructi
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const AgentSkillName = S.NonEmptyString.check(
   SlugChecks,
@@ -148,7 +143,6 @@ export const AgentSkillName = S.NonEmptyString.check(
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export type AgentSkillName = typeof AgentSkillName.Type
 
@@ -164,7 +158,6 @@ export type AgentSkillName = typeof AgentSkillName.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const AgentSkillDescription = S.String.check(
   S.isPattern(/\S/u, { message: "Skill description must not be blank" }),
@@ -187,7 +180,6 @@ export const AgentSkillDescription = S.String.check(
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export type AgentSkillDescription = typeof AgentSkillDescription.Type
 
@@ -203,7 +195,6 @@ export type AgentSkillDescription = typeof AgentSkillDescription.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const AgentSkillCompatibility = S.NonEmptyString.check(
   S.isMaxLength(500, { message: "Skill compatibility must be at most 500 characters" })
@@ -224,7 +215,6 @@ export const AgentSkillCompatibility = S.NonEmptyString.check(
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export type AgentSkillCompatibility = typeof AgentSkillCompatibility.Type
 
@@ -248,7 +238,6 @@ export type AgentSkillCompatibility = typeof AgentSkillCompatibility.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const AgentSkillMetadata = S.Record(S.String, S.String).pipe(
   $I.annoteSchema("AgentSkillMetadata", {
@@ -267,7 +256,6 @@ export const AgentSkillMetadata = S.Record(S.String, S.String).pipe(
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export type AgentSkillMetadata = typeof AgentSkillMetadata.Type
 
@@ -289,7 +277,6 @@ export type AgentSkillMetadata = typeof AgentSkillMetadata.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const AgentSkillStringList = S.Union([S.String, S.Array(S.String)]).pipe(
   $I.annoteSchema("AgentSkillStringList", {
@@ -308,7 +295,6 @@ export const AgentSkillStringList = S.Union([S.String, S.Array(S.String)]).pipe(
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export type AgentSkillStringList = typeof AgentSkillStringList.Type
 
@@ -325,7 +311,6 @@ export type AgentSkillStringList = typeof AgentSkillStringList.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const ClaudeCodeSkillEffort = LiteralKit(["low", "medium", "high", "xhigh", "max"]).pipe(
   $I.annoteSchema("ClaudeCodeSkillEffort", {
@@ -344,7 +329,6 @@ export const ClaudeCodeSkillEffort = LiteralKit(["low", "medium", "high", "xhigh
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export type ClaudeCodeSkillEffort = typeof ClaudeCodeSkillEffort.Type
 
@@ -359,7 +343,6 @@ export type ClaudeCodeSkillEffort = typeof ClaudeCodeSkillEffort.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const ClaudeCodeSkillShell = LiteralKit(["bash", "powershell"]).pipe(
   $I.annoteSchema("ClaudeCodeSkillShell", {
@@ -378,7 +361,6 @@ export const ClaudeCodeSkillShell = LiteralKit(["bash", "powershell"]).pipe(
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export type ClaudeCodeSkillShell = typeof ClaudeCodeSkillShell.Type
 
@@ -413,7 +395,6 @@ export type ClaudeCodeSkillShell = typeof ClaudeCodeSkillShell.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class AgentSkillFrontmatter extends S.Opaque<AgentSkillFrontmatter, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -464,7 +445,6 @@ export class AgentSkillFrontmatter extends S.Opaque<AgentSkillFrontmatter, { rea
  * ```
  *
  * @category codecs
- * @since 0.0.0
  */
 export const AgentSkillFrontmatterStrictParseOptions: AST.ParseOptions = {
   errors: "all",
@@ -478,6 +458,8 @@ const decodeUnknownAgentSkillFrontmatter = S.decodeUnknownEffect(AgentSkillFront
  * {@link AgentSkillFrontmatterStrictParseOptions}: unknown keys fail and every
  * issue is reported.
  *
+ * Returns the decoded frontmatter or a schema error listing every violation.
+ *
  * **Example** (Reject a repo extra that is not under metadata)
  *
  * ```ts
@@ -489,10 +471,7 @@ const decodeUnknownAgentSkillFrontmatter = S.decodeUnknownEffect(AgentSkillFront
  * console.log(Exit.isFailure(exit)) // true
  * ```
  *
- * @param input - The parsed frontmatter value.
- * @returns The decoded frontmatter, or the schema error listing every violation.
  * @category codecs
- * @since 0.0.0
  */
 export const decodeAgentSkillFrontmatterStrict = (
   input: unknown
@@ -503,7 +482,6 @@ export const decodeAgentSkillFrontmatterStrict = (
  * Generated Codex config schema, Claude-style MCP JSON, and settings schemas.
  *
  * @category schemas
- * @since 0.0.0
  */
 export { ClaudeMcpJson, ClaudeSettings, CodexConfig, CodexMcpServer, CodexSkillEntry, CodexSkills, McpJsonServer }
 
@@ -519,7 +497,6 @@ export { ClaudeMcpJson, ClaudeSettings, CodexConfig, CodexMcpServer, CodexSkillE
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 export const NormalizedAgentInstructionDocumentArbitrary = Arbitrary.schema(AgentInstructionDocument).pipe(
   Arbitrary.map(normalizeInstructionText),

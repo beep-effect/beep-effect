@@ -42,7 +42,6 @@ import { Git, GitOptions } from "@beep/git/Git"
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const PATIENT_GIT_OPTIONS: GitOptions = GitOptions.make({ timeout: Duration.minutes(15) })
 
@@ -59,7 +58,6 @@ export const PATIENT_GIT_OPTIONS: GitOptions = GitOptions.make({ timeout: Durati
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const patientGit: Effect.Effect<GitShape, never, ChildProcessSpawner.ChildProcessSpawner> =
   Git.makeWith(PATIENT_GIT_OPTIONS)

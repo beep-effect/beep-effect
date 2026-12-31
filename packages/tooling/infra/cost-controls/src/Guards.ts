@@ -30,6 +30,9 @@ const $I = $InfraCostControlsId.create("Guards")
  * Alchemy stack program may raise; its message names the expected account
  * and never the credentials.
  *
+ * - `config` — The stage configuration naming the expected account.
+ * - Result — An effect that succeeds with the verified account id.
+ *
  * **Example** (Guard a stack program)
  *
  * ```ts
@@ -41,10 +44,7 @@ const $I = $InfraCostControlsId.create("Guards")
  * console.log(typeof guard) // "object"
  * ```
  *
- * @param config - The stage configuration naming the expected account.
- * @returns An effect that succeeds with the verified account id.
  * @category guards
- * @since 0.0.0
  */
 export const requireExpectedAccount = Effect.fn("CostControls.requireExpectedAccount")(function* (
   config: CostControlsConfig
@@ -72,6 +72,9 @@ export const requireExpectedAccount = Effect.fn("CostControls.requireExpectedAcc
  * its concurrency group; the S3 state lease is the second guard. Every other
  * stage passes.
  *
+ * - `stage` — The Alchemy stage being planned or deployed.
+ * - Result — An effect that fails with a `ConfigError` when `prod` runs outside CI.
+ *
  * **Example** (Guard a personal stage)
  *
  * ```ts
@@ -81,10 +84,7 @@ export const requireExpectedAccount = Effect.fn("CostControls.requireExpectedAcc
  * Effect.runSync(requireCiForProduction("dev_alice"))
  * ```
  *
- * @param stage - The Alchemy stage being planned or deployed.
- * @returns An effect that fails with a `ConfigError` when `prod` runs outside CI.
  * @category guards
- * @since 0.0.0
  */
 export const requireCiForProduction = Effect.fn("CostControls.requireCiForProduction")(function* (stage: string) {
   if (stage === productionStage) {

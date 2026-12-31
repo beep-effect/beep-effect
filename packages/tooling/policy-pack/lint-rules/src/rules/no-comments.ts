@@ -62,7 +62,6 @@ const findingOf = (sourceCode: SourceCode, comment: ClassifiedComment, kind: Ban
  * ```
  *
  * @category tools
- * @since 0.0.0
  */
 export default defineRule({
   meta: {

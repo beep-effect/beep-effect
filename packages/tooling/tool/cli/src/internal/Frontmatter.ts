@@ -1,5 +1,6 @@
 /**
- * @internal
+ * Extracts the YAML header from a Markdown document.
+ *
  * @packageDocumentation
  * @since 0.0.0
  */
@@ -19,9 +20,7 @@ import * as Str from "effect/String"
  * console.log(cutFrontmatter("---\ntitle: Demo\n---"))
  * ```
  *
- * @internal
  * @category parsing
- * @since 0.0.0
  */
 export const cutFrontmatter = (text: string): O.Option<string> =>
   pipe(

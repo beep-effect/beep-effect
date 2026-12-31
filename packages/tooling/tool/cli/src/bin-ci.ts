@@ -7,7 +7,6 @@
  * run options live in `commands/Ci/CiBinary.ts`; this module only supplies
  * the Bun platform services and the process arguments.
  *
- * @internal
  * @packageDocumentation
  * @since 0.0.0
  */

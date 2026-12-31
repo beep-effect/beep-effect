@@ -55,7 +55,6 @@ const HEX_RADIX = 16
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const ProcessPid = S.Int.check(S.isGreaterThan(0)).pipe(
   $I.annoteSchema("ProcessPid", {
@@ -65,7 +64,6 @@ export const ProcessPid = S.Int.check(S.isGreaterThan(0)).pipe(
 
 /**
  * @category type-level
- * @since 0.0.0
  */
 export type ProcessPid = typeof ProcessPid.Type
 
@@ -101,7 +99,6 @@ const ProcessContextSwitches = S.Int.check(S.isGreaterThanOrEqualTo(0)).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ProcessStatus extends S.Opaque<ProcessStatus, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -131,6 +128,10 @@ const statusCount = (pattern: RegExp, text: string): O.Option<number> =>
  * and `nonvoluntary_ctxt_switches:` lines, when both are present, add up to
  * `contextSwitches`.
  *
+ * - `text` — The status document content; the data-last form takes it alone.
+ * - `pid` — The process the document describes.
+ * - Result — The parsed status, or `None` when a required line is absent.
+ *
  * **Example** (Parse a status document)
  *
  * ```ts
@@ -142,11 +143,7 @@ const statusCount = (pattern: RegExp, text: string): O.Option<number> =>
  * console.log(O.isNone(parseProcessStatus(70)("State:\tS (sleeping)\n"))) // true
  * ```
  *
- * @param text - The status document content; the data-last form takes it alone.
- * @param pid - The process the document describes.
- * @returns The parsed status, or `None` when a required line is absent.
  * @category utilities
- * @since 0.0.0
  */
 export const parseProcessStatus: {
   (text: string, pid: number): O.Option<ProcessStatus>
@@ -202,7 +199,6 @@ const ProcessGroupId = S.Int.check(S.isGreaterThanOrEqualTo(0)).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ProcessJobControl extends S.Opaque<ProcessJobControl, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -231,6 +227,10 @@ const decodeProcessJobControl = S.decodeUnknownOption(ProcessJobControl)
  * the third, fifth, and sixth of them. A document cut short, or with a field
  * that is not an integer, yields `None`.
  *
+ * - `text` — The stat document content; the data-last form takes it alone.
+ * - `pid` — The process the document describes.
+ * - Result — The parsed job control, or `None` when a field is absent or malformed.
+ *
  * **Example** (Parse a stat document)
  *
  * ```ts
@@ -242,11 +242,7 @@ const decodeProcessJobControl = S.decodeUnknownOption(ProcessJobControl)
  * console.log(O.isNone(parseProcessJobControl(70)("70 (zsh) S 60"))) // true
  * ```
  *
- * @param text - The stat document content; the data-last form takes it alone.
- * @param pid - The process the document describes.
- * @returns The parsed job control, or `None` when a field is absent or malformed.
  * @category utilities
- * @since 0.0.0
  */
 export const parseProcessJobControl: {
   (text: string, pid: number): O.Option<ProcessJobControl>
@@ -288,7 +284,6 @@ const ProcessWatchNumber = S.BigInt.check(S.isGreaterThanOrEqualToBigInt(BigInt(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ProcessInotifyWatch extends S.Opaque<ProcessInotifyWatch, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -314,6 +309,10 @@ const inotifyWatchEquivalence = S.toEquivalence(ProcessInotifyWatch)
  * directory, a document of tens of megabytes, and a fence asks about one
  * inode per scan, so the document is searched rather than parsed.
  *
+ * - `fdinfo` — The fdinfo document content; the data-last form takes it alone.
+ * - `target` — The watch to look for.
+ * - Result — Whether the document lists that watch.
+ *
  * **Example** (Find the watch on a lane root)
  *
  * ```ts
@@ -325,11 +324,7 @@ const inotifyWatchEquivalence = S.toEquivalence(ProcessInotifyWatch)
  * console.log(fdinfoWatches(ProcessInotifyWatch.make({ device: BigInt(33), inode: BigInt(2) }))(fdinfo)) // false
  * ```
  *
- * @param fdinfo - The fdinfo document content; the data-last form takes it alone.
- * @param target - The watch to look for.
- * @returns Whether the document lists that watch.
  * @category utilities
- * @since 0.0.0
  */
 export const fdinfoWatches: {
   (fdinfo: string, target: ProcessInotifyWatch): boolean
@@ -353,7 +348,6 @@ export const fdinfoWatches: {
  * when the process cannot be read. `self` is the pid of the process asking.
  *
  * @category models
- * @since 0.0.0
  */
 export interface ProcessTableShape {
   /** The resolved working directory of a process, when readable. */
@@ -467,7 +461,6 @@ const readProcJobControl = Effect.fnUntraced(function* (
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export const procProcessTable: ProcessTableShape = {
   self: process.pid,
@@ -498,7 +491,6 @@ export const procProcessTable: ProcessTableShape = {
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export const ProcessTable: Context.Reference<ProcessTableShape> = Context.Reference($I`ProcessTable`, {
   defaultValue: () => procProcessTable
@@ -526,7 +518,6 @@ export const ProcessTable: Context.Reference<ProcessTableShape> = Context.Refere
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 export class ProcessTableEntry extends S.Opaque<ProcessTableEntry, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -575,6 +566,9 @@ const entryJobControl = (entry: ProcessTableEntry): ProcessJobControl =>
  * Attachments and lineage both come from the rows; a pid with no row is
  * unreadable. This is the pure form for exercising the lineage rules.
  *
+ * - `table` — The pid the table reports as the process consulting it, and its rows.
+ * - Result — A process table answering only from the rows.
+ *
  * **Example** (Build a two-process table)
  *
  * ```ts
@@ -590,10 +584,7 @@ const entryJobControl = (entry: ProcessTableEntry): ProcessJobControl =>
  * console.log(table.self) // 70
  * ```
  *
- * @param table - The pid the table reports as the process consulting it, and its rows.
- * @returns A process table answering only from the rows.
  * @category testing
- * @since 0.0.0
  */
 export const processTableFromEntries = ({
   entries,
@@ -637,6 +628,9 @@ export const processTableFromEntries = ({
  * still finds the holders, while `self` and every `status` answer come from
  * the rows, so a pid without a row is unreadable rather than looked up live.
  *
+ * - `table` — The base table that keeps answering `pids`, `cwd`, `descriptors`, and `watching`, the pid to report as `self`, and the rows that answer `status`.
+ * - Result — A process table with scripted lineage over live attachments.
+ *
  * **Example** (Script the lineage of the invoking process)
  *
  * ```ts
@@ -653,10 +647,7 @@ export const processTableFromEntries = ({
  * console.log(table.self) // 70
  * ```
  *
- * @param table - The base table that keeps answering `pids`, `cwd`, `descriptors`, and `watching`, the pid to report as `self`, and the rows that answer `status`.
- * @returns A process table with scripted lineage over live attachments.
  * @category testing
- * @since 0.0.0
  */
 export const processTableWithLineage = ({
   base,
@@ -695,7 +686,6 @@ export const processTableWithLineage = ({
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const ProcessSessionCommand = LiteralKit(["claude"]).pipe(
   $I.annoteSchema("ProcessSessionCommand", {
@@ -716,7 +706,6 @@ export const ProcessSessionCommand = LiteralKit(["claude"]).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const ProcessManagerCommand = LiteralKit(["systemd"]).pipe(
   $I.annoteSchema("ProcessManagerCommand", {
@@ -734,7 +723,6 @@ export const ProcessManagerCommand = LiteralKit(["systemd"]).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const ProcessSessionRootRule = LiteralKit(["session-command", "chain-top"]).pipe(
   $I.annoteSchema("ProcessSessionRootRule", {
@@ -756,7 +744,6 @@ export const ProcessSessionRootRule = LiteralKit(["session-command", "chain-top"
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ProcessSessionRoot extends S.Opaque<ProcessSessionRoot, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -783,6 +770,10 @@ const isChainBoundary = (status: ProcessStatus): boolean => status.pid === INIT_
  * cannot be read, or at a repeated pid. It names fewer processes in those
  * cases, never more.
  *
+ * - `pid` — The process to start from.
+ * - `readStatus` — Optional status reader; otherwise uses the injected process table.
+ * - Result — The statuses from the process up through its readable ancestors.
+ *
  * **Example** (Walk a scripted chain)
  *
  * ```ts
@@ -806,11 +797,7 @@ const isChainBoundary = (status: ProcessStatus): boolean => status.pid === INIT_
  * console.log(A.map(Effect.runSync(chain), (status) => status.pid)) // [ 70, 60, 1 ]
  * ```
  *
- * @param pid - The process to start from.
- * @param readStatus - Optional status reader; otherwise uses the injected process table.
- * @returns The statuses from the process up through its readable ancestors.
  * @category utilities
- * @since 0.0.0
  */
 export const processLineage = Effect.fnUntraced(function* (
   pid: number,
@@ -850,6 +837,8 @@ export const processLineage = Effect.fnUntraced(function* (
  * Exempt session children must finish writing before retirement: writes after
  * archive capture are not preserved merely because their process is exempt.
  *
+ * - Result — The session root and the rule that chose it.
+ *
  * **Example** (Resolve the root of a scripted session)
  *
  * ```ts
@@ -873,9 +862,7 @@ export const processLineage = Effect.fnUntraced(function* (
  * console.log(Effect.runSync(root).pid) // 60
  * ```
  *
- * @returns The session root and the rule that chose it.
  * @category utilities
- * @since 0.0.0
  */
 export const invokerSessionRoot = Effect.fnUntraced(function* (): Effect.fn.Return<
   ProcessSessionRoot,
@@ -901,6 +888,10 @@ export const invokerSessionRoot = Effect.fnUntraced(function* (): Effect.fn.Retu
 /**
  * Whether a process's parent chain passes through a root, the root itself included.
  *
+ * - `pid` — The process whose ancestry is walked; the data-last form takes it alone.
+ * - `root` — The pid the chain must pass through.
+ * - Result — Whether the process is the root or one of its descendants.
+ *
  * **Example** (Tell a session sibling from an unrelated holder)
  *
  * ```ts
@@ -921,11 +912,7 @@ export const invokerSessionRoot = Effect.fnUntraced(function* (): Effect.fn.Retu
  * console.log([run(descendsFromProcess(80, 60)), run(descendsFromProcess(90, 60))]) // [ true, false ]
  * ```
  *
- * @param pid - The process whose ancestry is walked; the data-last form takes it alone.
- * @param root - The pid the chain must pass through.
- * @returns Whether the process is the root or one of its descendants.
  * @category utilities
- * @since 0.0.0
  */
 export const descendsFromProcess: {
   (pid: number, root: number): Effect.Effect<boolean, never, FileSystem.FileSystem>
@@ -951,7 +938,6 @@ export const descendsFromProcess: {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const ProcessDesktopHostCommand = LiteralKit(["claude-desktop"]).pipe(
   $I.annoteSchema("ProcessDesktopHostCommand", {
@@ -973,7 +959,6 @@ export const ProcessDesktopHostCommand = LiteralKit(["claude-desktop"]).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const ProcessShellCommand = LiteralKit(["bash", "dash", "fish", "ksh", "sh", "tcsh", "zsh"]).pipe(
   $I.annoteSchema("ProcessShellCommand", {
@@ -993,7 +978,6 @@ export const ProcessShellCommand = LiteralKit(["bash", "dash", "fish", "ksh", "s
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const DesktopTerminalShellState = LiteralKit(["idle", "busy"]).pipe(
   $I.annoteSchema("DesktopTerminalShellState", {
@@ -1004,7 +988,6 @@ export const DesktopTerminalShellState = LiteralKit(["idle", "busy"]).pipe(
 
 /**
  * @category type-level
- * @since 0.0.0
  */
 export type DesktopTerminalShellState = typeof DesktopTerminalShellState.Type
 
@@ -1040,6 +1023,9 @@ const groupHasOtherMembers = Effect.fnUntraced(function* (
  * prompt; anything else, including a table that cannot be listed, is `busy`.
  * `None` for every other process.
  *
+ * - `pid` — The process to classify.
+ * - Result — The panel shell's state, or `None` when the process is not one.
+ *
  * **Example** (Classify a panel shell at its prompt)
  *
  * ```ts
@@ -1060,10 +1046,7 @@ const groupHasOtherMembers = Effect.fnUntraced(function* (
  * console.log(Effect.runSync(state)) // { _id: 'Option', _tag: 'Some', value: 'idle' }
  * ```
  *
- * @param pid - The process to classify.
- * @returns The panel shell's state, or `None` when the process is not one.
  * @category utilities
- * @since 0.0.0
  */
 export const desktopTerminalShellState = Effect.fnUntraced(function* (
   pid: number
