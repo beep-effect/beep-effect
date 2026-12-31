@@ -17,7 +17,6 @@ import * as Order from "effect/Order"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $LawPracticeServerId } from "@beep/identity/packages"
 import { rfc5322DateFromOutlookTimestamp } from "@beep/libpff"
 import { resolveMatterSubject } from "@beep/matters-domain"
 
@@ -31,6 +30,7 @@ import { PracticeKgProjectionError } from "./PracticeKg.errors.ts"
 import { PracticeKgDocumentAttribution } from "./PracticeKg.families.ts"
 import { PracticeKgMatterTables } from "./PracticeKg.matters.ts"
 import { readJsonlLines } from "./internal/Jsonl.ts"
+import { $LawPracticeServerId } from "./internal/LawPracticeServerId.ts"
 
 const $I = $LawPracticeServerId.create("PracticeKg.mail-index")
 

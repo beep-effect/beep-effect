@@ -12,9 +12,10 @@ import * as O from "effect/Option"
 import * as S from "effect/Schema"
 import * as SchemaGetter from "effect/SchemaGetter"
 
-import { $LawPracticeUseCasesId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 import { UnitInterval } from "@beep/schema/UnitInterval"
+
+import { $LawPracticeUseCasesId } from "../internal/LawPracticeUseCasesId.ts"
 
 const $I = $LawPracticeUseCasesId.create("DocketIntake/DocketReview.schemas")
 

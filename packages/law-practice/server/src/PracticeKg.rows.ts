@@ -17,7 +17,6 @@ import * as Str from "effect/String"
 
 import type { DuckDbConnectionOptions } from "@beep/duckdb"
 import { DuckDb } from "@beep/duckdb"
-import { $LawPracticeServerId } from "@beep/identity/packages"
 import {
   PracticeKgDocumentToolRow,
   PracticeKgEmailToolRow,
@@ -25,6 +24,8 @@ import {
   PracticeKgGraphToolRow
 } from "@beep/law-practice-use-cases/server"
 import { SchemaUtils } from "@beep/schema"
+
+import { $LawPracticeServerId } from "./internal/LawPracticeServerId.ts"
 
 const $I = $LawPracticeServerId.create("PracticeKg.rows")
 

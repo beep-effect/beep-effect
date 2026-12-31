@@ -12,7 +12,7 @@ import type { ExperimentalConfig as ExperimentalConfigFromNext } from "next/dist
 
 import { LiteralKit } from "@beep/schema"
 
-import { $OipWebId } from "../../internal/OipWebId.ts"
+import { $OipWebId } from "../../internal/identity.ts"
 import { isFunctionValue } from "../internal.ts"
 import { LightningCssFeatures } from "./ConfigPrimitives.schema.ts"
 import { SizeLimit } from "./Shared.schema.ts"

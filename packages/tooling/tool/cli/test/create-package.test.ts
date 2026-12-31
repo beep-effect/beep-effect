@@ -1538,6 +1538,44 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
       CreatePackageTestTimeoutMs
     )
 
+    for (const [parent, moduleName] of [
+      ["apps", "identity"],
+      ["apps/services", "FreshSvcId"],
+      ["services", "FreshSvcId"]
+    ] as const) {
+      it.effect(
+        `keeps service preview, imports and registry aligned under ${parent}`,
+        () =>
+          withBootstrappedRootConfig(FoundationIdentityRootConfig, ({ fs, path, rootDir }) =>
+            Effect.gen(function* () {
+              yield* bootstrapIdentityWorkspace(rootDir)
+              const args = [
+                "fresh-svc",
+                "--type",
+                "app",
+                "--app-kind",
+                "service",
+                "--parent-dir",
+                parent,
+                "--description",
+                "A fresh service app"
+              ]
+              yield* runCreatePackageCommand([...args, "--dry-run"])
+              const preview = yield* TestConsole.logLines
+              expect(A.join(A.map(preview, String), "\n")).toContain(`src/internal/${moduleName}.ts`)
+              yield* runCreatePackageCommand(args)
+              const src = path.join(rootDir, parent, "fresh-svc", "src")
+              const leaf = yield* fs.readFileString(path.join(src, "internal", `${moduleName}.ts`))
+              const api = yield* fs.readFileString(path.join(src, "Api.ts"))
+              expect(leaf).toContain(`from "@/internal/${moduleName}"`)
+              expect(api).toContain(`from "./internal/${moduleName}.ts"`)
+              yield* Command.runWith(lintCommand, { version: "0.0.0" })(["identity-registry"])
+            })
+          ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make)),
+        CreatePackageTestTimeoutMs
+      )
+    }
+
     it.effect(
       "scaffolds a library and a service app that pass the repo gates create-package owns",
       () =>
@@ -1573,15 +1611,20 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
             ]
             yield* runCreatePackageCommand([...serviceArgs, "--dry-run"])
             const preview = yield* TestConsole.logLines
-            expect(A.join(A.map(preview, String), "\n")).toContain("src/internal/FreshSvcId.ts")
+            expect(A.join(A.map(preview, String), "\n")).toContain("src/internal/identity.ts")
             const createdDuringPreview = yield* fs.exists(serviceDir)
             expect(createdDuringPreview).toBe(false)
             yield* runCreatePackageCommand(serviceArgs)
-            const leaf = yield* fs.readFileString(path.join(serviceDir, "src", "internal", "FreshSvcId.ts"))
+            const leaf = yield* fs.readFileString(path.join(serviceDir, "src", "internal", "identity.ts"))
+            expect(leaf).toContain("Package identity for fresh-svc.")
+            expect(leaf).toContain("@beep/fresh-svc/Api/Health")
             expect(leaf).toContain('import { $BeepId } from "@beep/identity/Root"')
+            expect(leaf).toContain('import { $FreshSvcId } from "@/internal/identity"')
             expect(leaf).toContain('export const $FreshSvcId = /*#__PURE__*/ $BeepId.create("fresh-svc")')
             const api = yield* fs.readFileString(path.join(serviceDir, "src", "Api.ts"))
-            expect(api).toContain('import { $FreshSvcId } from "./internal/FreshSvcId.ts"')
+            const runtime = yield* fs.readFileString(path.join(serviceDir, "src", "runtime", "Layer.ts"))
+            expect(A.join([leaf, api, runtime], "\n")).not.toContain(" @beep/fresh-svc")
+            expect(api).toContain('import { $FreshSvcId } from "./internal/identity.ts"')
             expect(api).toContain('$FreshSvcId.create("Api")')
             expect(api).not.toContain("@beep/identity/packages")
             yield* Command.runWith(lintCommand, { version: "0.0.0" })(["identity-registry"])
@@ -1654,7 +1697,7 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
 
             for (const filePath of [
               path.join(serviceDir, "src", "Api.ts"),
-              path.join(serviceDir, "src", "internal", "FreshSvcId.ts"),
+              path.join(serviceDir, "src", "internal", "identity.ts"),
               path.join(serviceDir, "src", "runtime", "Layer.ts")
             ]) {
               const argument1 = Str.split("\n")

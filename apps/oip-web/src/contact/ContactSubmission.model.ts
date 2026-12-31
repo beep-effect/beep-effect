@@ -16,7 +16,7 @@ import { LiteralKit, SchemaUtils } from "@beep/schema"
 import { Str } from "@beep/utils"
 import * as O from "@beep/utils/Option"
 
-import { $OipWebId } from "../internal/OipWebId.ts"
+import { $OipWebId } from "../internal/identity.ts"
 
 const $I = $OipWebId.create("contact/ContactSubmission.model")
 

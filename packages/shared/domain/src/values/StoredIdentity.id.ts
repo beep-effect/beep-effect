@@ -1,0 +1,69 @@
+import { IdentityAuthority } from "@beep/identity/Authority"
+
+const stored = <const N extends string, const T extends string>(namespace: N, title: T) => {
+  const path: `${N}/${T}` = `${namespace}/${title}`
+  const identifier: `@beep/${N}/${T}` = `@beep/${path}`
+  return {
+    schemaId: Symbol.for(identifier),
+    identifier,
+    iri: `${IdentityAuthority}${path}`,
+    curie: `beep:${path}`,
+    title
+  } as const
+}
+
+/**
+ * Original annotations of the four values moved out of law practice.
+ *
+ * **Example** (Read the stored matter identifier)
+ *
+ * ```ts
+ * import { StoredIdentity } from "./StoredIdentity.id.ts"
+ *
+ * console.log(StoredIdentity.MatterId.identifier)
+ * // "@beep/law-practice-domain/identity/LawPractice/LawPracticeMatterId"
+ * ```
+ *
+ * @category constants
+ */
+export const StoredIdentity = {
+  CalendarDate: stored("law-practice-domain/values/CalendarDate/CalendarDate.model", "CalendarDate"),
+  MatterId: stored("law-practice-domain/identity/LawPractice", "LawPracticeMatterId"),
+  KgAttributionSource: stored("law-practice-domain/values/KgAttributionSource", "KgAttributionSource"),
+  PracticeKgEpistemicStatus: stored("law-practice-domain/values/PracticeKgEpistemicStatus", "PracticeKgEpistemicStatus")
+} as const
+
+/**
+ * Names recorded by the original matter wall and lookup services.
+ *
+ * **Example** (Read the system service key)
+ *
+ * ```ts
+ * import { StoredMatterIdentity } from "@beep/shared-domain/identity/StoredIdentity"
+ *
+ * console.log(StoredMatterIdentity.PracticeKgMatterLookup)
+ * // "@beep/law-practice-use-cases/PracticeKg.matter-lookup/PracticeKgMatterLookup"
+ * ```
+ *
+ * @category constants
+ */
+export const StoredMatterIdentity = {
+  MatterDenialReason: stored("law-practice-use-cases/MatterWall/MatterWall.values", "MatterDenialReason"),
+  MatterAccess: stored("law-practice-use-cases/MatterWall/MatterWall.values", "MatterAccess"),
+  PracticeKgMatterReferenceHit: stored("law-practice-server/PracticeKg.matters", "PracticeKgMatterReferenceHit"),
+  PracticeKgPathEvidence: stored("law-practice-use-cases/PracticeKg.matter-references", "PracticeKgPathEvidence"),
+  PracticeKgMatterLookupRequest: stored(
+    "law-practice-use-cases/PracticeKg.matter-lookup",
+    "PracticeKgMatterLookupRequest"
+  ),
+  PracticeKgMatterLookupError: stored("law-practice-use-cases/PracticeKg.matter-lookup", "PracticeKgMatterLookupError"),
+  PracticeKgMatterMatchedOn: stored("law-practice-use-cases/PracticeKg.matter-lookup", "PracticeKgMatterMatchedOn"),
+  PracticeKgMatterResolution: stored("law-practice-use-cases/PracticeKg.matter-lookup", "PracticeKgMatterResolution"),
+  PracticeKgMatterDocket: stored("law-practice-use-cases/PracticeKg.matter-lookup", "PracticeKgMatterDocket"),
+  PracticeKgMatter: stored("law-practice-use-cases/PracticeKg.matter-lookup", "PracticeKgMatter"),
+  PracticeKgMatterLookupResult: stored(
+    "law-practice-use-cases/PracticeKg.matter-lookup",
+    "PracticeKgMatterLookupResult"
+  ),
+  PracticeKgMatterLookup: "@beep/law-practice-use-cases/PracticeKg.matter-lookup/PracticeKgMatterLookup"
+} as const

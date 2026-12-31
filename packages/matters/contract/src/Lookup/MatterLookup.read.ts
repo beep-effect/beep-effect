@@ -1,10 +1,8 @@
 import * as S from "effect/Schema"
 
-import { $LawPracticeUseCasesId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 import { KgAttributionSource, PracticeKgEpistemicStatus } from "@beep/shared-domain"
-
-const $I = $LawPracticeUseCasesId.create("PracticeKg.matter-lookup")
+import { StoredMatterIdentity } from "@beep/shared-domain/identity/StoredIdentity"
 
 /**
  * **Details**
@@ -33,11 +31,10 @@ export const PracticeKgMatterMatchedOn = LiteralKit([
   "application",
   "patent",
   "client"
-]).pipe(
-  $I.annoteSchema("PracticeKgMatterMatchedOn", {
-    description: "Identity of a matter that a lookup reference matched."
-  })
-)
+]).annotate({
+  description: "Identity of a matter that a lookup reference matched.",
+  ...StoredMatterIdentity.PracticeKgMatterMatchedOn
+})
 
 /**
  * **Example** (Type a matched-on label)
@@ -74,11 +71,10 @@ export type PracticeKgMatterMatchedOn = typeof PracticeKgMatterMatchedOn.Type
  *
  * @category schemas
  */
-export const PracticeKgMatterResolution = LiteralKit(["unique", "ambiguous", "none"]).pipe(
-  $I.annoteSchema("PracticeKgMatterResolution", {
-    description: "Whether a matter reference resolved to one matter, several, or none."
-  })
-)
+export const PracticeKgMatterResolution = LiteralKit(["unique", "ambiguous", "none"]).annotate({
+  description: "Whether a matter reference resolved to one matter, several, or none.",
+  ...StoredMatterIdentity.PracticeKgMatterResolution
+})
 
 /**
  * **Example** (Type a resolution)
@@ -127,11 +123,10 @@ export class PracticeKgMatterDocket extends S.Opaque<PracticeKgMatterDocket, { r
       description: "True when the lookup reference named this docket or a number filed from it."
     }),
     patentNumbers: S.Array(S.String)
-  }).pipe(
-    $I.annoteSchema("PracticeKgMatterDocket", {
-      description: "Docket of a practice matter with its application and patent numbers."
-    })
-  )
+  }).annotate({
+    description: "Docket of a practice matter with its application and patent numbers.",
+    ...StoredMatterIdentity.PracticeKgMatterDocket
+  })
 ) {}
 
 /**
@@ -181,11 +176,10 @@ export class PracticeKgMatter extends S.Opaque<PracticeKgMatter, { readonly bran
     family: S.NonEmptyString,
     familyKey: S.NonEmptyString,
     matchedOn: S.Array(PracticeKgMatterMatchedOn)
-  }).pipe(
-    $I.annoteSchema("PracticeKgMatter", {
-      description: "Client-keyed docket family with its dockets, attribution, and how the reference matched it."
-    })
-  )
+  }).annotate({
+    description: "Client-keyed docket family with its dockets, attribution, and how the reference matched it.",
+    ...StoredMatterIdentity.PracticeKgMatter
+  })
 ) {}
 
 /**
@@ -214,9 +208,8 @@ export class PracticeKgMatterLookupResult extends S.Opaque<
     matters: S.Array(PracticeKgMatter),
     reference: S.NonEmptyString,
     resolution: PracticeKgMatterResolution
-  }).pipe(
-    $I.annoteSchema("PracticeKgMatterLookupResult", {
-      description: "Matters a reference resolved to, with the bundle version that answered."
-    })
-  )
+  }).annotate({
+    description: "Matters a reference resolved to, with the bundle version that answered.",
+    ...StoredMatterIdentity.PracticeKgMatterLookupResult
+  })
 ) {}

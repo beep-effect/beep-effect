@@ -16,7 +16,6 @@ import * as Order from "effect/Order"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $LawPracticeServerId } from "@beep/identity/packages"
 import { KgAttributionSource } from "@beep/law-practice-domain/values"
 import { extractPracticeKgPathEvidence } from "@beep/law-practice-use-cases/server"
 import * as O from "@beep/utils/Option"
@@ -24,6 +23,7 @@ import * as O from "@beep/utils/Option"
 import { PracticeKgDocketRegisterRow, practiceKgRegisterDocketClients } from "./PracticeKg.register.ts"
 import type { PracticeKgEnrichmentRow } from "./PracticeKg.rows.ts"
 import { PracticeKgCatalogRow, PracticeKgDocketReferenceRow, PracticeKgNumberMentionRow } from "./PracticeKg.rows.ts"
+import { $LawPracticeServerId } from "./internal/LawPracticeServerId.ts"
 
 const $I = $LawPracticeServerId.create("PracticeKg.families")
 

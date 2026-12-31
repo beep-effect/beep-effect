@@ -41,6 +41,7 @@ before it writes. Two `@beep/infra-github` tests expected a ruleset `PUT` on
 every deploy, so they failed although no guard changed. The type check
 passed; only the consumer test suites found it. A repin is qualified by the
 consumers' tests, not by their type checks alone.
+
 ## 2026-12-29 · Missing declarations in a reused checkout
 
 Running the lint rules package build after switching branches reported TS6305
@@ -71,6 +72,14 @@ On #4076 the check and build reports showed zero units and one error.
 Running `bun run beep:check` in the lint rules package exposed three TS2345
 diagnostics. Include the failed task name and its first compiler diagnostic
 in the gate summary when the report parser collects no units.
+
+## Tooling identity headers escaped documentation checks
+
+Oxlint reported "No files found to lint" for the AI Sync identity module.
+Running the same documentation configuration with `--no-ignore` exposed
+`tsdoc-characters-after-block-tag` on its package name. Include tooling
+identity modules when checking documentation so new composers get the
+same syntax checks as application identities.
 
 ## Generated Alchemy checksums
 
@@ -199,6 +208,7 @@ Removing the default TanStack header exposed TS6196 for the generated
 `createStart` import in `bun run beep:check` and a generated `as any` in
 Oxlint. Exercise regeneration, type checking and lint together when changing
 router versions. A build alone succeeded with the unused import.
+
 ## Runtime calls hidden in pipelines
 
 A search for runner references found five pipeline steps in domain and CI
@@ -212,6 +222,7 @@ Running `beep ci lane test-unit --plan-partitions --affected` locally required
 a workflow run and attempt. Integration planning failed at `GITHUB_OUTPUT`.
 Separate owner selection from artifact identity and exercise a console preview
 with both workflow inputs absent. Keep the hosted output mandatory.
+
 ## Affected checks on a moving base
 
 The integration planner and worker in `check.yml` both used a remote branch
@@ -279,6 +290,7 @@ diagnostics in package verification and 57 Fallow findings. A scan of
 runtime imports alone misses documentation examples and test aliases.
 Compare the doctest resolver, test project and dead-code report against
 the proposed map before changing command visibility.
+
 ## Coverage can drift while package tests stay green
 
 At `af0154a773f`, package-local `bun run coverage` passed but Chalk branch
@@ -287,6 +299,29 @@ against 99.44% and statement coverage was 99.71% against 99.72%. Compare
 the four summary percentages with the committed ledger before opening a
 migration PR. Exercising grayscale hex conversion and both public call forms
 of `ColorLevel.fromEnv` brought those metrics above their floors.
+
+## Checking identity placement in slice layers
+
+The domain naming rule rejected `LawPracticeDomainId.ts`, while
+`lint identity-registry` rejected `internal/identity.ts`. A fixture with a
+nested domain workspace now checks the accepted location, an alternate
+filename and a foreign slug. Include a nested workspace when testing new
+package layout rules.
+
+### Service template and app identity migration
+
+Running the create-package service fixture with the proposed app identity
+rule produced `lint identity-registry: violations found`. The template wrote
+`FreshSvcId.ts` while the rule recognized only `identity.ts`. Run the
+generated workspace fixture alongside the lint fixtures whenever a private
+identity location changes. Each branch had passed independently.
+
+## Scoped names in generated documentation
+
+Package verification passed while Laws reported `tsdoc-characters-after-block-tag`
+in six identity headers. Service templates also put scoped names in prose.
+Check rendered documentation with `lint:jsdoc` and reserve the scoped spelling
+for code spans and fenced examples.
 
 ### CLI boundary checks
 

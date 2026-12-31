@@ -17,7 +17,7 @@ import { LiteralKit } from "@beep/schema"
 
 import type { ContactSubmissionPayload } from "../../../contact"
 import { ContactSubmissionResponse, contactSubmissionPayloadFromFormDataEffect, submitContact } from "../../../contact"
-import { $OipWebId } from "../../../internal/OipWebId.ts"
+import { $OipWebId } from "../../../internal/identity.ts"
 
 const $I = $OipWebId.create("app/api/contact/ContactRouteResponse")
 

@@ -580,8 +580,36 @@
         "./packages/foundation/modeling/schema/src/Slug.ts"
       ],
       "@beep/schema/URL": ["./packages/foundation/modeling/schema/src/URL.ts"],
-      "@beep/ai-sync": ["./packages/tooling/library/ai-sync/src/index.ts"],
-      "@beep/ai-sync/*": ["./packages/tooling/library/ai-sync/src/*"],
+      "@beep/ai-sync": [
+        "./packages/tooling/library/ai-sync/src/index.ts"
+      ],
+      "@beep/ai-sync/_generated/schemas.gen": [
+        "./packages/tooling/library/ai-sync/src/_generated/schemas.gen.ts"
+      ],
+      "@beep/ai-sync/_generated/source-metadata.gen": [
+        "./packages/tooling/library/ai-sync/src/_generated/source-metadata.gen.ts"
+      ],
+      "@beep/ai-sync/drift": [
+        "./packages/tooling/library/ai-sync/src/drift.ts"
+      ],
+      "@beep/ai-sync/generator": [
+        "./packages/tooling/library/ai-sync/src/generator.ts"
+      ],
+      "@beep/ai-sync/index": [
+        "./packages/tooling/library/ai-sync/src/index.ts"
+      ],
+      "@beep/ai-sync/models": [
+        "./packages/tooling/library/ai-sync/src/models.ts"
+      ],
+      "@beep/ai-sync/schemas": [
+        "./packages/tooling/library/ai-sync/src/schemas.ts"
+      ],
+      "@beep/ai-sync/source-map": [
+        "./packages/tooling/library/ai-sync/src/source-map.ts"
+      ],
+      "@beep/ai-sync/validation": [
+        "./packages/tooling/library/ai-sync/src/validation.ts"
+      ],
       "@beep/schema/test/Markdown": [
         "./packages/foundation/modeling/schema/src/internal/test/Markdown.test-kit.ts"
       ],
@@ -1378,8 +1406,11 @@
       "@beep/intake-contract": [
         "./packages/intake/contract/src/index.ts"
       ],
-      "@beep/intake-contract/*": [
-        "./packages/intake/contract/src/*"
+      "@beep/intake-contract/Docket/IntakeStatus.read": [
+        "./packages/intake/contract/src/Docket/IntakeStatus.read.ts"
+      ],
+      "@beep/intake-contract/index": [
+        "./packages/intake/contract/src/index.ts"
       ],
       "@beep/infra-cost-controls": [
         "./packages/tooling/infra/cost-controls/src/index.ts"
@@ -1733,6 +1764,9 @@
       "@beep/shared-domain/identity/Shared/index": [
         "./packages/shared/domain/src/identity/Shared/index.ts"
       ],
+      "@beep/shared-domain/identity/StoredIdentity": [
+        "./packages/shared/domain/src/values/StoredIdentity.id.ts"
+      ],
       "@beep/shared-domain/index": [
         "./packages/shared/domain/src/index.ts"
       ],
@@ -1841,20 +1875,65 @@
       "@beep/matters-contract": [
         "./packages/matters/contract/src/index.ts"
       ],
-      "@beep/matters-contract/*": [
-        "./packages/matters/contract/src/*"
+      "@beep/matters-contract/Lookup/MatterLookup.payload": [
+        "./packages/matters/contract/src/Lookup/MatterLookup.payload.ts"
+      ],
+      "@beep/matters-contract/Lookup/MatterLookup.port": [
+        "./packages/matters/contract/src/Lookup/MatterLookup.port.ts"
+      ],
+      "@beep/matters-contract/Lookup/MatterLookup.read": [
+        "./packages/matters/contract/src/Lookup/MatterLookup.read.ts"
+      ],
+      "@beep/matters-contract/index": [
+        "./packages/matters/contract/src/index.ts"
       ],
       "@beep/matters-domain": [
         "./packages/matters/domain/src/index.ts"
       ],
-      "@beep/matters-domain/*": [
-        "./packages/matters/domain/src/*"
+      "@beep/matters-domain/Access/Access.api": [
+        "./packages/matters/domain/src/Access/Access.api.ts"
+      ],
+      "@beep/matters-domain/Access/Authorize.query": [
+        "./packages/matters/domain/src/Access/Authorize.query.ts"
+      ],
+      "@beep/matters-domain/Access/MatterWall.rules": [
+        "./packages/matters/domain/src/Access/MatterWall.rules.ts"
+      ],
+      "@beep/matters-domain/Access/Matters.model": [
+        "./packages/matters/domain/src/Access/Matters.model.ts"
+      ],
+      "@beep/matters-domain/Access/values/MatterAccess.value": [
+        "./packages/matters/domain/src/Access/values/MatterAccess.value.ts"
+      ],
+      "@beep/matters-domain/Matters.model": [
+        "./packages/matters/domain/src/Matters.model.ts"
+      ],
+      "@beep/matters-domain/References/LookupReference.rules": [
+        "./packages/matters/domain/src/References/LookupReference.rules.ts"
+      ],
+      "@beep/matters-domain/References/MatchReferences.rules": [
+        "./packages/matters/domain/src/References/MatchReferences.rules.ts"
+      ],
+      "@beep/matters-domain/References/MatterReferences.rules": [
+        "./packages/matters/domain/src/References/MatterReferences.rules.ts"
+      ],
+      "@beep/matters-domain/References/values/PracticeKgMatterReferenceHit.value": [
+        "./packages/matters/domain/src/References/values/PracticeKgMatterReferenceHit.value.ts"
+      ],
+      "@beep/matters-domain/References/values/PracticeKgPathEvidence.value": [
+        "./packages/matters/domain/src/References/values/PracticeKgPathEvidence.value.ts"
+      ],
+      "@beep/matters-domain/index": [
+        "./packages/matters/domain/src/index.ts"
       ],
       "@beep/matters-host": [
         "./packages/matters/host/src/index.ts"
       ],
-      "@beep/matters-host/*": [
-        "./packages/matters/host/src/*"
+      "@beep/matters-host/Lookup/DocumentMentions.adapter": [
+        "./packages/matters/host/src/Lookup/DocumentMentions.adapter.ts"
+      ],
+      "@beep/matters-host/index": [
+        "./packages/matters/host/src/index.ts"
       ],
       "@beep/commands/Redaction": [
         "./packages/drivers/commands/src/Redaction.ts"

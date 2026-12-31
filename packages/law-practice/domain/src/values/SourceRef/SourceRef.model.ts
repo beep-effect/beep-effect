@@ -12,9 +12,10 @@ import { constTrue } from "effect/Function"
 import * as O from "effect/Option"
 import * as S from "effect/Schema"
 
-import { $LawPracticeDomainId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 import { QuoteSelector } from "@beep/text/Selector"
+
+import { $LawPracticeDomainId } from "../../internal/identity.ts"
 
 const $I = $LawPracticeDomainId.create("values/SourceRef/SourceRef.model")
 const PosInt = S.Int.check(S.isGreaterThan(0, { message: "Expected a positive integer" }))

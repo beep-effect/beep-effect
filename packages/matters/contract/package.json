@@ -21,15 +21,19 @@
   "sideEffects": [],
   "exports": {
     ".": "./src/index.ts",
-    "./*": "./src/*.ts",
-    "./internal/*": null,
+    "./Lookup/MatterLookup.payload": "./src/Lookup/MatterLookup.payload.ts",
+    "./Lookup/MatterLookup.port": "./src/Lookup/MatterLookup.port.ts",
+    "./Lookup/MatterLookup.read": "./src/Lookup/MatterLookup.read.ts",
+    "./index": "./src/index.ts",
     "./package.json": "./package.json"
   },
   "publishConfig": {
     "exports": {
       ".": "./dist/index.js",
-      "./*": "./dist/*.js",
-      "./internal/*": null,
+      "./Lookup/MatterLookup.payload": "./dist/Lookup/MatterLookup.payload.js",
+      "./Lookup/MatterLookup.port": "./dist/Lookup/MatterLookup.port.js",
+      "./Lookup/MatterLookup.read": "./dist/Lookup/MatterLookup.read.js",
+      "./index": "./dist/index.js",
       "./package.json": "./package.json"
     },
     "access": "public",
@@ -54,7 +58,6 @@
     "test:integration": "bun run beep:test:integration"
   },
   "dependencies": {
-    "@beep/identity": "workspace:^",
     "@beep/schema": "workspace:^",
     "@beep/shared-domain": "workspace:^",
     "effect": "catalog:"
