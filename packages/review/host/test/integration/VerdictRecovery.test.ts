@@ -130,6 +130,15 @@ it.layer(Layer.mergeAll(NodeServices.layer, Reactivity.layer, Digest.layerWebCry
   for (const phase of ["hold-lock", "hold-withdraw"]) {
     const id = phase === "hold-lock" ? "lock" : "withdraw"
     const command = phase === "hold-lock" ? LockBatch.make({ batchId: "A", lockedAt: 300 }) : action
+    const event =
+      phase === "hold-lock"
+        ? {
+            _tag: "BatchLocked",
+            judgment: { ...action.judgment, verdict: "right" },
+            lockedAt: 300,
+            revision: 8
+          }
+        : { _tag: "VerdictRecorded", judgment: action.judgment, revision: 8 }
     const competingLock = LockBatch.make({ batchId: "A", lockedAt: 301 })
     for (const attempt of [
       { name: "judgment", key: "concurrent", value: action },
@@ -152,7 +161,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, Reactivity.layer, Digest.layerWebCry
             expect(stale).toMatchObject({ _tag: "VerdictWriterError", reason: "Fenced" })
             const successor = yield* open
             const receipt = yield* successor.send(id, command)
-            expect(receipt).toMatchObject({ _tag: "Accepted", position: 2, event: { revision: 8 } })
+            expect(receipt).toEqual({ _tag: "Accepted", position: 2, version: 2, event })
             const changed = yield* Effect.flip(successor.send(id, competingLock))
             expect(changed).toMatchObject({ _tag: "VerdictWriterError", reason: "ActionChanged" })
             const retry = yield* successor.send(id, command)
