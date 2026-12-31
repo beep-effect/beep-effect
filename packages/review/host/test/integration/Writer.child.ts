@@ -146,6 +146,13 @@ const run = Effect.gen(function* () {
     }
     return yield* interruptTransaction(seal, mode, statement)
   }
+  if (mode === "after-rejection") {
+    const writer = yield* openVerdictWriter(input).pipe(Effect.provideService(SqlClient.SqlClient, sql))
+    const denied = yield* writer.send("empty", LockBatch.make({ batchId: "B", lockedAt: 300 }))
+    if (denied._tag !== "Rejected" || denied.error._tag !== "BatchEmpty")
+      return yield* Effect.die("Expected an empty batch")
+    return yield* pause(mode)
+  }
   if (!isWrite(mode)) return yield* Effect.die("Missing checkpoint")
   return yield* write(mode, sql, input)
 })

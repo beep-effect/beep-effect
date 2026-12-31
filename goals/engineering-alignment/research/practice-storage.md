@@ -121,12 +121,16 @@ They exercise the replacement writer without switching practice data.
   revision 8 withdrawal. When the child holds the seal instead, a judgment
   times out, closing that writer. After the child commits, a new connection
   must refuse to open a writer with `Fenced` before any second seal. The
-  export matches the original bytes. All 20 cases passed with each parent.
+  export matches the original bytes. All 21 cases passed with each parent.
   Two cases kill the lock writer after inserting its receipt inside the
   transaction or after commit before acknowledgement. In the latter case,
   the restarted writer must reject a withdrawal before the first lock retry.
   Both cases end with a single lock at revision 8, the original judgment
   at revision 7 and exactly two attempts including the rejected withdrawal.
+  Another child commits an empty-batch rejection and dies before replying.
+  After a new judgment fills the batch, replaying the old action returns
+  the original rejection. A fresh action with the same request locks it.
+  Only the new judgment and lock advance the history position.
 - [Original queue rollback](../../../apps/practice-service/test/VerdictRollback.test.ts)
   compares eight prefixes from empty through six judgments and one lock.
   At each prefix, compare the active snapshot with a fresh projection built
