@@ -232,12 +232,14 @@ it.effect("reports a missed view predicate and satisfies it after a strong verdi
     const key = "activity"
     const input = { judgment: judgment("A", 100, "right") }
     const wait = view.waitFor(key, { recorded: true }, { timeout: "25 millis" })
-    const missed = yield* Effect.forkChild(Effect.flip(wait))
+    const missed = yield* Effect.forkChild(Effect.flip(wait), { startImmediately: true })
     yield* TestClock.adjust("50 millis")
     const failure = yield* Fiber.join(missed)
     expect(failure).toMatchObject({ _tag: "WaitTimeout", view: "BatchActivity", key })
     yield* memory.control.drain
-    const pending = yield* Effect.forkChild(api.RecordVerdict(input, { commandId: "activity" }))
+    const pending = yield* Effect.forkChild(api.RecordVerdict(input, { commandId: "activity" }), {
+      startImmediately: true
+    })
     yield* TestClock.adjust("1 second")
     expect(pending.pollUnsafe()).toBeUndefined()
     yield* memory.control.drain
