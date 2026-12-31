@@ -237,7 +237,22 @@ describe("doctest rewrite planning", () => {
   })
 
   it("leaves serialized display output alone instead of comparing strings to structures", () => {
-    expect(planConsoleRewrites('console.log(JSON.stringify(["Ready"])) // ["Ready"]', 1)).toHaveLength(0)
+    const serialized = 'JSON.stringify(["Ready"])'
+    for (const expression of [
+      serialized,
+      `(${serialized})`,
+      `(${serialized} as string)!`,
+      `<string>(${serialized})`,
+      `(${serialized} satisfies string)`,
+      '(JSON.stringify)(["Ready"])',
+      '(JSON as JSON)["stringify"](["Ready"])',
+      'JSON[method](["Ready"])'
+    ]) {
+      expect(planConsoleRewrites(`console.log(${expression}) // ["Ready"]`, 1), expression).toHaveLength(0)
+    }
+    const plain = '(["Ready"] as const)'
+    expect(planConsoleRewrites(`console.log(${plain}) // ["Ready"]`, 1)[0]?.expression).toBe(plain)
+    expect(planConsoleRewrites("console.log(JSON['parse']('1')) // 1", 1)).toHaveLength(1)
   })
 
   it("uses the real upstream transform as the assertion oracle", () => {

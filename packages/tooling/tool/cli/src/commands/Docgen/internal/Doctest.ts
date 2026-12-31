@@ -376,6 +376,30 @@ const parseConsoleObservation = (line: string): O.Option<readonly [string, strin
   return match === null || !P.isString(match[1]) || !P.isString(match[2]) ? O.none() : O.some([match[1], match[2]])
 }
 
+const unwrapObservation = (node: Node): Node =>
+  Node.isParenthesizedExpression(node) ||
+  Node.isAsExpression(node) ||
+  Node.isTypeAssertion(node) ||
+  Node.isNonNullExpression(node) ||
+  Node.isSatisfiesExpression(node)
+    ? unwrapObservation(node.getExpression())
+    : node
+
+const isSerializedObservation = (argument: Node): boolean => {
+  const value = unwrapObservation(argument)
+  if (!Node.isCallExpression(value)) return false
+  const callee = unwrapObservation(value.getExpression())
+  if (!Node.isPropertyAccessExpression(callee) && !Node.isElementAccessExpression(callee)) return false
+  if (!isIdentifierText(unwrapObservation(callee.getExpression()), ["JSON"])) return false
+  if (Node.isPropertyAccessExpression(callee)) return callee.getName() === "stringify"
+  const property = callee.getArgumentExpression()
+  if (P.isUndefined(property)) return true
+  const key = unwrapObservation(property)
+  return (
+    !(Node.isStringLiteral(key) || Node.isNoSubstitutionTemplateLiteral(key)) || key.getLiteralText() === "stringify"
+  )
+}
+
 const consoleCallArgument = (statement: Node): O.Option<Node> => {
   if (!Node.isExpressionStatement(statement)) return O.none()
   const call = statement.getExpression()
@@ -384,16 +408,10 @@ const consoleCallArgument = (statement: Node): O.Option<Node> => {
   if (!Node.isPropertyAccessExpression(target) || target.hasQuestionDotToken() || target.getText() !== "console.log") {
     return O.none()
   }
-  return O.filter(O.fromUndefinedOr(call.getArguments()[0]), (argument) => {
-    if (Node.isSpreadElement(argument)) return false
-    if (!Node.isCallExpression(argument)) return true
-    const callee = argument.getExpression()
-    return !(
-      Node.isPropertyAccessExpression(callee) &&
-      callee.getName() === "stringify" &&
-      isIdentifierText(callee.getExpression(), ["JSON"])
-    )
-  })
+  return O.filter(
+    O.fromUndefinedOr(call.getArguments()[0]),
+    (argument) => !Node.isSpreadElement(argument) && !isSerializedObservation(argument)
+  )
 }
 
 const parseConsoleCallArgument = (expressionText: string): O.Option<Node> => {
