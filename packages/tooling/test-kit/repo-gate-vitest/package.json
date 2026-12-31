@@ -21,15 +21,17 @@
   "sideEffects": [],
   "exports": {
     ".": "./src/index.ts",
-    "./*": "./src/*.ts",
-    "./internal/*": "./src/internal/*.ts",
+    "./Vitest.reporter": "./src/Vitest.reporter.ts",
+    "./index": "./src/index.ts",
+    "./internal/*": null,
     "./package.json": "./package.json"
   },
   "publishConfig": {
     "exports": {
       ".": "./dist/index.js",
-      "./*": "./dist/*.js",
-      "./internal/*": "./dist/internal/*.js",
+      "./Vitest.reporter": "./dist/Vitest.reporter.js",
+      "./index": "./dist/index.js",
+      "./internal/*": null,
       "./package.json": "./package.json"
     },
     "access": "public",

@@ -14,7 +14,7 @@ import { fallbackErrnoForTag, nodeErrno } from "./errno.ts"
  * **Example** (Recognize a symbolic link kind)
  *
  * ```ts
- * import { StatKind } from "@beep/test-runner/internal/ports";
+ * import { StatKind } from "./ports.ts";
  *
  * console.log(StatKind.make("symlink") === "symlink") // true
  * ```
@@ -25,14 +25,6 @@ import { fallbackErrnoForTag, nodeErrno } from "./errno.ts"
 export const StatKind = S.Literals(["file", "directory", "symlink"]).pipe(
   S.annotate({ description: "The literal volume entry kinds." })
 )
-/**
- * The literal kind of a file, directory, or symbolic link in the volume.
- *
- * @category type-level
- * @since 0.0.0
- */
-export type StatKind = typeof StatKind.Type
-
 /**
  * The answer of `MemoryFileSystemVolume.lstat`: the literal kind, modification
  * time and size of one volume entry.
@@ -90,7 +82,7 @@ const methodSyscall: { readonly [method: string]: string | undefined } = {
  * **Example** (Translate a removal syscall)
  *
  * ```ts
- * import { syscallForMethod } from "@beep/test-runner/internal/ports";
+ * import { syscallForMethod } from "./ports.ts";
  *
  * console.log(syscallForMethod("remove")) // lstat
  * ```
@@ -115,7 +107,7 @@ export const syscallForMethod = (method: string): string => methodSyscall[method
  *
  * ```ts
  * import * as Effect from "effect/Effect";
- * import { runNode } from "@beep/test-runner/internal/ports";
+ * import { runNode } from "./ports.ts";
  *
  * const value = runNode(Effect.succeed("hello"), () => ({ syscall: "open", path: "/hello.txt" }));
  * console.log(value) // hello

@@ -4,6 +4,10 @@
   "include": ["src", "test", "alchemy.run.ts", "plan-check.ts"],
   "compilerOptions": {
     "composite": false,
+    "paths": {
+      "@beep/infra-ci-runners/internal/InfraCiRunnersId": ["./src/internal/InfraCiRunnersId.ts"],
+      "@beep/infra-ci-runners/internal/lambda/reaper": ["./src/internal/lambda/reaper.ts"]
+    },
     "declaration": false,
     "declarationMap": false,
     "incremental": false,
