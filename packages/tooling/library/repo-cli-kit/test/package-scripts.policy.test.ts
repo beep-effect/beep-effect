@@ -78,6 +78,54 @@ const base = {
 
 describe("package scripts policy", () => {
   it.layer(platform, { timeout: "30 seconds" })((it) => {
+    it.effect(
+      "moves generated doctest commands with the last example and repairs a lone implementation",
+      Effect.fnUntraced(function* () {
+        const root = yield* fixture({
+          "package.json": { name: "root", workspaces: ["packages/*"] },
+          "packages/a/package.json": { name: "@beep/a", scripts: base },
+          "packages/a/turbo.json": checkOffOwnBuild,
+          "packages/a/src/index.ts": "import.meta.vitest",
+          "packages/b/package.json": { name: "@beep/b", scripts: base },
+          "packages/b/turbo.json": checkOffOwnBuild,
+          "packages/b/src/index.ts": ""
+        })
+        const fs = yield* FileSystem.FileSystem
+        const policy = yield* PackageScriptsPolicy.make(root)
+        yield* policy.write(root)
+        const first = `${root}/packages/a/package.json`
+        const second = `${root}/packages/b/package.json`
+        const original = yield* fs.readFileString(first)
+        expect(original).toContain('"beep:doctest":')
+        yield* fs.writeFileString(`${root}/packages/a/src/index.ts`, "")
+        yield* fs.writeFileString(`${root}/packages/b/src/index.ts`, "import.meta.vitest")
+        yield* policy.write(root)
+        const previousOwner = yield* fs.readFileString(first)
+        expect(previousOwner).not.toContain("doctest")
+        const nextOwner = yield* fs.readFileString(second)
+        expect(nextOwner).toContain(`"beep:doctest":`)
+        const { scripts } = yield* decodeManifest(original)
+        const orphan = R.remove(scripts, "doctest")
+        const orphanManifest = yield* jsonStringifyPretty({ name: "@beep/a", scripts: orphan })
+        yield* fs.writeFileString(first, orphanManifest)
+        expect(HashMap.size((yield* policy.check(root)).drift)).toBe(1)
+        yield* policy.write(root)
+        const repaired = yield* fs.readFileString(first)
+        expect(repaired).not.toContain("doctest")
+        expect(HashSet.size((yield* policy.write(root)).written)).toBe(0)
+        const custom = yield* jsonStringifyPretty({
+          name: "@beep/a",
+          scripts: { ...orphan, "beep:doctest": "custom runner" }
+        })
+        yield* fs.writeFileString(first, custom)
+        const report = yield* policy.write(root)
+        expect(HashMap.size(report.drift)).toBe(1)
+        const preserved = yield* fs.readFileString(first)
+        expect(preserved).toBe(custom)
+      })
+    )
+  })
+  it.layer(platform, { timeout: "30 seconds" })((it) => {
     it.effect.prop(
       "repairs schema-derived records idempotently while preserving free tiers",
       { scripts: ScriptsRecord },
@@ -88,7 +136,11 @@ describe("package scripts policy", () => {
           const expected = policy.expected("app", actual, noEvidence)
           expect(expected.extras).toEqual(HashMap.filter(actual.extras, (_, key) => !isRetiredScriptName(key)))
           for (const [key, value] of actual.impls)
-            if (!isRetiredAppImpl(key, value) && !isServedCheck(expected.impls, key, value))
+            if (
+              !(key === "beep:doctest" && value === "BEEP_VITEST_DOCTEST=1 bunx vitest run") &&
+              !isRetiredAppImpl(key, value) &&
+              !isServedCheck(expected.impls, key, value)
+            )
               assertSome(HashMap.get(expected.impls, key), value)
           expect(policy.diff(expected, policy.expected("app", expected, noEvidence))).toEqual([])
         }),
