@@ -44,7 +44,18 @@ export default defineRule({
         const first = node.arguments[0]
         if (first === undefined) return
         const callee = O.getOrUndefined(unwrapExpression(node.callee))
-        if (callee?.type === "Identifier" && callee.name === "String" && context.sourceCode.isGlobalReference(callee))
+        if (callee?.type === "Identifier") {
+          if (callee.name === "String" && context.sourceCode.isGlobalReference(callee)) inspect(first)
+          return
+        }
+        const member = O.getOrUndefined(unwrapMemberExpression(callee))
+        if (member === undefined || !O.contains(getPropertyName(member.property), "String")) return
+        const receiver = O.getOrUndefined(member.object)
+        if (
+          receiver?.type === "Identifier" &&
+          receiver.name === "globalThis" &&
+          context.sourceCode.isGlobalReference(receiver)
+        )
           inspect(first)
       },
       TemplateLiteral(node) {

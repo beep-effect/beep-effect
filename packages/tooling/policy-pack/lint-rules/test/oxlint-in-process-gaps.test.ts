@@ -365,7 +365,10 @@ describe("oxlint rules in process", () => {
             program.body,
             (node) =>
               node.type === "FunctionDeclaration" &&
-              A.some(node.params, (param) => param.type === "Identifier" && param.name === "String")
+              A.some(
+                node.params,
+                (param) => param.type === "Identifier" && (param.name === "String" || param.name === "globalThis")
+              )
           )
       })
       new Visitor({

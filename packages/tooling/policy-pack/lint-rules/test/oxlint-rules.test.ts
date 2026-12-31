@@ -600,12 +600,15 @@ describe("root oxlint config", () => {
         const planted = "export const render = (cause: unknown) => String(cause)"
         const rows = yield* lintWithRootConfig([
           ["apps/x/src/render.ts", planted],
+          ["apps/x/src/global.ts", "export const render = (cause: unknown) => globalThis.String(cause)"],
+          ["apps/x/src/local.ts", "export function render(local, cause) { return local.String(cause) }"],
           ["packages/x/src/render.ts", planted],
           ["packages/x/test/render.ts", planted],
           ["apps/x/src/render.spec.ts", planted],
           ["packages/x/generated/render.ts", planted]
         ])
         expect(rows).toEqual([
+          "apps/x/src/global.ts:1 beep(no-cause-coercion) error",
           "apps/x/src/render.ts:1 beep(no-cause-coercion) error",
           "packages/x/src/render.ts:1 beep(no-cause-coercion) error"
         ])
