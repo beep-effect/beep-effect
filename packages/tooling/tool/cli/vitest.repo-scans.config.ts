@@ -6,6 +6,7 @@ export const repoScanSuites = [
   "test/agent-server-files.test.ts",
   "test/ci-classifier-differential.test.ts",
   "test/cross-package-read-census.test.ts",
+  "test/laws-conflict-markers.test.ts",
   "test/property-sweep-live-checkout.test.ts",
   "test/tracked-turbo-configurations.test.ts"
 ]

@@ -35,7 +35,29 @@ export type MarkdownNode = ReturnType<typeof fromMarkdown>["children"][number]
  * @category utilities
  */
 export const markdownBlocks = (text: string): ReadonlyArray<MarkdownNode> =>
-  fromMarkdown(text, { extensions: [gfm()], mdastExtensions: [gfmFromMarkdown()] }).children
+  fromMarkdown(text, {
+    extensions: [gfm()],
+    mdastExtensions: [gfmFromMarkdown()]
+  }).children
+
+/**
+ * Read Markdown blocks inside JSX containers without parsing conflict markers as JSX.
+ *
+ * **Example** (Find a fence immediately after a JSX opening tag)
+ *
+ * ```ts
+ * import { mdxBlocks } from "@beep/repo-cli/test/SharedInternals"
+ *
+ * console.log(mdxBlocks("<Box>\n~~~\nquoted\n~~~\n</Box>").some((node) => node.type === "code")) // true
+ * ```
+ *
+ * @category utilities
+ */
+export const mdxBlocks = (text: string): ReadonlyArray<MarkdownNode> =>
+  fromMarkdown(text, {
+    extensions: [gfm(), { disable: { null: ["htmlFlow"] } }],
+    mdastExtensions: [gfmFromMarkdown()]
+  }).children
 
 /**
  * Lists nodes with everything inside them, each parent before its children.
