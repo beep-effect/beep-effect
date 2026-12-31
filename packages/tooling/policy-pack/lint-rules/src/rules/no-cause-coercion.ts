@@ -9,6 +9,7 @@ import * as O from "effect/Option"
 import type { ESTree } from "@oxlint/plugins"
 import { defineRule } from "@oxlint/plugins"
 
+import type { AstNode } from "./utils.ts"
 import { unwrapExpression } from "./utils.ts"
 
 const namesMember = ({ computed, property }: ESTree.MemberExpression, name: string) => {
@@ -42,6 +43,8 @@ const isCause = (node: ESTree.Argument) =>
 export default defineRule({
   meta: { type: "problem", docs: { description: "Render causes explicitly in production diagnostics" } },
   create(context) {
+    const isGlobal = (node: AstNode | undefined, name: string) =>
+      node?.type === "Identifier" && node.name === name && context.sourceCode.isGlobalReference(node)
     const inspect = (node: ESTree.Argument) => {
       if (isCause(node))
         context.report({
@@ -54,18 +57,15 @@ export default defineRule({
         const first = node.arguments[0]
         if (first === undefined) return
         const callee = O.getOrUndefined(unwrapExpression(node.callee))
-        if (callee?.type === "Identifier") {
-          if (callee.name === "String" && context.sourceCode.isGlobalReference(callee)) inspect(first)
+        if (callee?.type === "MemberExpression") {
+          if (
+            namesMember(callee, "String") &&
+            isGlobal(O.getOrUndefined(unwrapExpression(callee.object)), "globalThis")
+          )
+            inspect(first)
           return
         }
-        if (callee?.type !== "MemberExpression" || !namesMember(callee, "String")) return
-        const receiver = O.getOrUndefined(unwrapExpression(callee.object))
-        if (
-          receiver?.type === "Identifier" &&
-          receiver.name === "globalThis" &&
-          context.sourceCode.isGlobalReference(receiver)
-        )
-          inspect(first)
+        if (isGlobal(callee, "String")) inspect(first)
       },
       TemplateLiteral(node) {
         if (node.parent.type === "TaggedTemplateExpression" && node.parent.quasi === node) return
