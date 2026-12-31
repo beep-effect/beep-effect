@@ -1483,6 +1483,7 @@ export const OXLINT_SOURCES: {
 
   "no-switch": {
     invalid: [
+      { source: "/**\n * ~~~\n * switch (x) {}\n * ~~~\n */\nexport const x = 1", count: 1 },
       {
         source: lines(
           "/**",
@@ -1524,6 +1525,11 @@ export const OXLINT_SOURCES: {
       { source: "/**\n * ~~~js\n * switch (x) { case 1: break }\n * ~~~\n */\nexport const x = 1", count: 1 }
     ],
     valid: [
+      {
+        source:
+          "/**\n * Text.\n * \n *     switch (x) {}\n * \n * ~~~ts\n * const x = 1\n * ~~~\n */\nexport const x = 1",
+        count: 0
+      },
       {
         source: lines(
           "/**",
