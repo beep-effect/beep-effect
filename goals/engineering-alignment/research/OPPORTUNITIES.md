@@ -290,6 +290,7 @@ After closing the cache package wildcard, `bun run fallow:dead-code:json`
 reported `readOnlyStateLayer` in StateReader.ts. Only the state reader
 itself builds this layer. Checking the export graph with the proposed
 manifest before writing the public map would reveal local helpers earlier.
+
 ### Cost controls declaration paths
 
 While checking provider exports, the cost controls manifest pointed at

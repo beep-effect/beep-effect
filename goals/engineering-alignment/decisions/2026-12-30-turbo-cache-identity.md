@@ -15,3 +15,9 @@ collision policy. All prior source version tags read `0.0.0`, the package
 version. Keep that value on module headers. The change introduces no new
 release dates or version claims. Compare public declarations in both
 ordinary and stripped builds and reject private imports from a consumer.
+
+The consumer fixture resolved 69 public imports and rejected three invalid
+imports in each build. All seven public declaration files retained the
+same declarations after removing comments. The runtime comparison matched
+60 export records. These checks cover the package boundary. Local cache
+integration tests do not establish trace delivery.
