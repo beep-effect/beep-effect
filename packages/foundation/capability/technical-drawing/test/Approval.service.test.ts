@@ -102,13 +102,13 @@ const MailFake = Layer.succeed(
 const PdfFake = Layer.succeed(
   PdfBackend,
   PdfBackend.of({
-    svgToPdf: Effect.fnUntraced(function* () {}),
-    inspect: Effect.fnUntraced(function* () {
-      return yield* Effect.die("unused")
-    }),
-    measurePage: Effect.fnUntraced(function* () {
-      return yield* Effect.die("unused")
-    }),
+    svgToPdf: Effect.fn("PdfFake.svgToPdf")(() => Effect.void),
+    inspect: Effect.fn("PdfFake.inspect")(() =>
+      Effect.die(DrawingError.make({ reason: "pdf", message: "Unexpected inspect during approval" }))
+    ),
+    measurePage: Effect.fn("PdfFake.measurePage")(() =>
+      Effect.die(DrawingError.make({ reason: "pdf", message: "Unexpected measurePage during approval" }))
+    ),
     pageText: Effect.fnUntraced(function* (_, page) {
       return page === 2 ? `Reviewed FIG. 1-8\n${current.statement}\nInitials: AB\n` : "Request page only\n"
     })
