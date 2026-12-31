@@ -21,6 +21,7 @@ import { CommandNeutralizer } from "@beep/github-commands/CommandNeutralizer"
 
 import { sanitize } from "./Fmt.ts"
 import { $CliKitId } from "./internal/CliKitId.ts"
+import { cliLoggerLayer } from "./internal/cliLoggerLayer.ts"
 import { TrustedLine, sanitizeParts, underActionsIn } from "./internal/logSafety.ts"
 
 const $I = $CliKitId.create("CliLogger")
@@ -180,7 +181,8 @@ export abstract class CliLogger {
    *
    * **Details**
    *
-   * `Logger.layer` **replaces** rather than merges, so nothing is emitted twice.
+   * The layer replaces inherited loggers and records one `cli.log` event per log on an active local span.
+   * Only the log level reaches the span, keeping messages, annotations and causes private.
    *
    * Merge this into the layer you provide to the whole program rather than
    * providing it beneath: merged, it also covers lines emitted during layer
@@ -199,7 +201,7 @@ export abstract class CliLogger {
    * @category layers
    */
   static readonly layer = (options: CliLoggerOptions.Encoded = {}): Layer.Layer<never> =>
-    Logger.layer([CliLogger.make(options)])
+    cliLoggerLayer([CliLogger.make(options)])
 }
 
 /**

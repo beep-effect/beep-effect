@@ -37,6 +37,7 @@ import type { Status } from "./Status.ts"
 import type { Style } from "./Token.ts"
 import { $CliKitId } from "./internal/CliKitId.ts"
 import { paintStyle } from "./internal/ansi.ts"
+import { cliLoggerLayer } from "./internal/cliLoggerLayer.ts"
 import { Level, passes } from "./internal/diagnostics.ts"
 import { makeFileSink } from "./internal/fileSink.ts"
 import { TrustedLine, neutralizeJson } from "./internal/logSafety.ts"
@@ -169,7 +170,7 @@ export class CliLogOptions extends S.Opaque<CliLogOptions, { readonly brand: uni
     ),
     /**
      * Loggers to keep beside the `CliLogger` and the sink, for example a telemetry logger: the layer owns the
-     * whole set, so anything not listed here is dropped.
+     * whole set. The built-in span logger replaces any explicit `Logger.tracerLogger` to keep raw records private.
      *
      * **Details**
      *
@@ -230,7 +231,7 @@ export class CliLogOptions extends S.Opaque<CliLogOptions, { readonly brand: uni
      * **Details**
      *
      * `false` is the diagnostics-only mode for a library host (an MCP server, a test reporter): the layer installs
-     * only the diagnostics sink, the file sink if any, and `extraLoggers`. With no level set as well, stderr gets
+     * the span logger, diagnostics sink, optional file sink and `extraLoggers`. With no level set as well, stderr gets
      * no output. An invalid level in `envVar` still prints its one warning line, through a private `CliLogger`,
      * since that is a configuration error the host should see.
      *
@@ -549,7 +550,7 @@ export class CliLog {
   static readonly Level: Context.Reference<LogLevel.LogLevel> = Level
 
   /**
-   * The whole logger set of a program: a `CliLogger` for ordinary lines plus the diagnostics sink.
+   * Install ordinary CLI output, diagnostics and a level-only event on the active span.
    *
    * **Details**
    *
@@ -773,11 +774,14 @@ export class CliLog {
               })
             : inner
         const cliLogger = floor(makeCliLogger(options.logger, underActionsIn))
-        const extras = A.map(options.extraLoggers ?? [], floor)
+        const extras = A.map(
+          A.filter(options.extraLoggers ?? [], (logger) => logger !== Logger.tracerLogger),
+          floor
+        )
 
         if (invalid !== undefined) {
           yield* Effect.scopedWith((scope) =>
-            Effect.flatMap(Layer.buildWithScope(Logger.layer([cliLogger]), scope), (context) =>
+            Effect.flatMap(Layer.buildWithScope(cliLoggerLayer([cliLogger]), scope), (context) =>
               Effect.provideContext(Effect.logWarning(invalid), context)
             )
           )
@@ -806,7 +810,7 @@ export class CliLog {
                   loggers.push(madeFileSink)
                 }
               }
-              return Logger.layer(loggers)
+              return cliLoggerLayer(loggers)
             })
           )
         )
@@ -944,7 +948,7 @@ const buildTimeAudience: {
           Layer.provide(Layer.succeed(CurrentRuntimeEnv, detected))
         )
       ),
-      provideBuilt(Logger.layer([]))
+      Effect.provideService(References.MinimumLogLevel, "None")
     )
   }
 )
@@ -1041,7 +1045,9 @@ export const platformLogLayer: BuildLogLayer = makeBuildLogLayer(
       })
     }
     return Layer.merge(
-      Logger.layer([makeCliLogger(options.logger, actionsDecision(options.neutralize ?? "auto", O.some(runtimeEnv)))]),
+      cliLoggerLayer([
+        makeCliLogger(options.logger, actionsDecision(options.neutralize ?? "auto", O.some(runtimeEnv)))
+      ]),
       LogLevel.isLessThan(level, ambient) ? Layer.succeed(References.MinimumLogLevel, level) : Layer.empty
     )
   })
@@ -1076,8 +1082,8 @@ export const envBuildLogLayer: BuildLogLayer = makeBuildLogLayer(
   Effect.fnUntraced(function* (options, audienceEnvVar) {
     const { ndjson, runtimeEnv } = yield* buildTimeDecision(options, audienceEnvVar)
     const underActions = actionsDecision(options.neutralize ?? "auto", O.some(runtimeEnv))
-    if (!ndjson) return Logger.layer([makeCliLogger({ ...options.logger, stderrFrom: "All" }, underActions)])
-    return Logger.layer([
+    if (!ndjson) return cliLoggerLayer([makeCliLogger({ ...options.logger, stderrFrom: "All" }, underActions)])
+    return cliLoggerLayer([
       Logger.make<unknown, void>((record) => {
         if (!LogLevel.isGreaterThanOrEqualTo(record.logLevel, "Warn")) return
         const json = Logger.formatJson.log(record)
