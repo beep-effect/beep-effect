@@ -21,8 +21,8 @@ import * as Ref from "effect/Ref"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
+import { DocketCategory } from "@beep/intake-domain"
 import { Line } from "@beep/jsonl/Line"
-import { DocketCategory } from "@beep/law-practice-domain/values/DocketDeadline"
 import type { DocketCalendarEntry, DocketWrittenEntry } from "@beep/law-practice-use-cases/DocketIntake"
 import {
   DocketCalendar,

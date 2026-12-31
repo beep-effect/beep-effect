@@ -23,7 +23,7 @@ import * as S from "effect/Schema"
 import * as Str from "effect/String"
 import * as Digest from "effect/crypto/Digest"
 
-import { DocketResponsePeriod } from "@beep/law-practice-domain/values/DocketDeadline"
+import { DocketResponsePeriod } from "@beep/intake-domain"
 import type {
   DocketCalendarEntry,
   DocketIntakeStage,

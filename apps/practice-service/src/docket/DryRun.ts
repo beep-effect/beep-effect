@@ -21,7 +21,7 @@ import * as R from "effect/Record"
 import * as Ref from "effect/Ref"
 import * as S from "effect/Schema"
 
-import { DocketCategory } from "@beep/law-practice-domain/values/DocketDeadline"
+import { DocketCategory } from "@beep/intake-domain"
 import { DocketRunId, makeDocketRunId, readDocketStateFile } from "@beep/law-practice-server/DocketIntake"
 import { docketDayInZone } from "@beep/law-practice-use-cases/DailyNotice"
 import type {

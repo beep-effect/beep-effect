@@ -18,7 +18,7 @@ import * as R from "effect/Record"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { DocketCategory } from "@beep/law-practice-domain/values/DocketDeadline"
+import { DocketCategory } from "@beep/intake-domain"
 import type { DocketIntakeStage } from "@beep/law-practice-use-cases/DocketIntake"
 import {
   DocketIntakeError,
