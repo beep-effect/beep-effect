@@ -35,6 +35,8 @@ it.layer(NodeTestLayer, { timeout: "60 seconds" })((it) => {
         function* () {
           const root = yield* temporaryWorkingDirectory
           yield* writeProjectFile("guide.md", `${example + block}\nTitle\n=======\n`)
+          yield* writeProjectFile("unfinished.md", "<<<<<<< HEAD\nours\n=======\ntheirs")
+          yield* writeProjectFile("unfinished.mdx", "<<<<<<< HEAD\r\nours\r\n=======")
           yield* writeProjectFile("list.md", `- Example\n  ~~~diff\n  quoted\n    ~~~\n\n${block}`)
           yield* writeProjectFile("source.ts", "/**\n=======\n>>>>>>> main\n*/")
           yield* writeProjectFile(
@@ -47,8 +49,12 @@ it.layer(NodeTestLayer, { timeout: "60 seconds" })((it) => {
           yield* writeProjectFile("untracked.txt", block)
           yield* run(["conflict-markers"])
           const lines = yield* TestConsole.logLines
-          expect(lines).toContain("[conflict-markers] findings=19")
+          expect(lines).toContain("[conflict-markers] findings=23")
           for (const location of [
+            "unfinished.md:1",
+            "unfinished.md:3",
+            "unfinished.mdx:1",
+            "unfinished.mdx:3",
             "wide.mdx:6",
             "wide.mdx:7",
             "wide.mdx:8",
