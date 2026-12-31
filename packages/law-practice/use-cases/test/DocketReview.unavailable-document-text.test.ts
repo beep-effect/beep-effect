@@ -14,7 +14,7 @@ import * as Exit from "effect/Exit"
 import * as O from "effect/Option"
 import * as S from "effect/Schema"
 
-import { DocketResponsePeriod } from "@beep/law-practice-domain/values/DocketDeadline"
+import { DocketResponsePeriod } from "@beep/intake-domain/Docket/values/DocketResponsePeriod.value"
 import type { DeterministicCheckName } from "@beep/law-practice-use-cases/DocketIntake"
 import {
   DeterministicCheck,
