@@ -14,7 +14,7 @@ import * as S from "effect/Schema"
 
 import { AWSEnvironment } from "@alchemy.run/aws/Environment"
 
-import { $AlchemyAwsExtrasId } from "@beep/identity/packages"
+import { $AlchemyAwsExtrasId } from "./internal/AlchemyAwsExtrasId.ts"
 
 const $I = $AlchemyAwsExtrasId.create("DeployTarget")
 

@@ -36,13 +36,13 @@ import * as GitHub from "@alchemy.run/github"
 import * as ProviderModule from "alchemy/Provider"
 import type { ResourceClass, ResourceLike } from "alchemy/Resource"
 
-import { $InfraGithubId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
 
 import type { CreateAllowList } from "./Config.ts"
 import { isCreateAllowed } from "./Config.ts"
 import type { LiveRuleset } from "./RulesetGuard.ts"
 import { guardedRulesetProvider } from "./RulesetWriteGuard.ts"
+import { $InfraGithubId } from "./internal/InfraGithubId.ts"
 
 const $I = $InfraGithubId.create("ProdWriteGuard")
 

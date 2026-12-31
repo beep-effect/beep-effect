@@ -580,8 +580,36 @@
         "./packages/foundation/modeling/schema/src/Slug.ts"
       ],
       "@beep/schema/URL": ["./packages/foundation/modeling/schema/src/URL.ts"],
-      "@beep/ai-sync": ["./packages/tooling/library/ai-sync/src/index.ts"],
-      "@beep/ai-sync/*": ["./packages/tooling/library/ai-sync/src/*"],
+      "@beep/ai-sync": [
+        "./packages/tooling/library/ai-sync/src/index.ts"
+      ],
+      "@beep/ai-sync/_generated/schemas.gen": [
+        "./packages/tooling/library/ai-sync/src/_generated/schemas.gen.ts"
+      ],
+      "@beep/ai-sync/_generated/source-metadata.gen": [
+        "./packages/tooling/library/ai-sync/src/_generated/source-metadata.gen.ts"
+      ],
+      "@beep/ai-sync/drift": [
+        "./packages/tooling/library/ai-sync/src/drift.ts"
+      ],
+      "@beep/ai-sync/generator": [
+        "./packages/tooling/library/ai-sync/src/generator.ts"
+      ],
+      "@beep/ai-sync/index": [
+        "./packages/tooling/library/ai-sync/src/index.ts"
+      ],
+      "@beep/ai-sync/models": [
+        "./packages/tooling/library/ai-sync/src/models.ts"
+      ],
+      "@beep/ai-sync/schemas": [
+        "./packages/tooling/library/ai-sync/src/schemas.ts"
+      ],
+      "@beep/ai-sync/source-map": [
+        "./packages/tooling/library/ai-sync/src/source-map.ts"
+      ],
+      "@beep/ai-sync/validation": [
+        "./packages/tooling/library/ai-sync/src/validation.ts"
+      ],
       "@beep/schema/test/Markdown": [
         "./packages/foundation/modeling/schema/src/internal/test/Markdown.test-kit.ts"
       ],
@@ -1333,8 +1361,32 @@
       "@beep/alchemy-aws-extras": [
         "./packages/tooling/library/alchemy-aws-extras/src/index.ts"
       ],
-      "@beep/alchemy-aws-extras/*": [
-        "./packages/tooling/library/alchemy-aws-extras/src/*"
+      "@beep/alchemy-aws-extras/ComputeOptimizerEnrollment": [
+        "./packages/tooling/library/alchemy-aws-extras/src/ComputeOptimizerEnrollment.ts"
+      ],
+      "@beep/alchemy-aws-extras/CostAllocationTag": [
+        "./packages/tooling/library/alchemy-aws-extras/src/CostAllocationTag.ts"
+      ],
+      "@beep/alchemy-aws-extras/CostOptimizationHubEnrollment": [
+        "./packages/tooling/library/alchemy-aws-extras/src/CostOptimizationHubEnrollment.ts"
+      ],
+      "@beep/alchemy-aws-extras/DeployTarget": [
+        "./packages/tooling/library/alchemy-aws-extras/src/DeployTarget.ts"
+      ],
+      "@beep/alchemy-aws-extras/EnrollmentStatus": [
+        "./packages/tooling/library/alchemy-aws-extras/src/EnrollmentStatus.ts"
+      ],
+      "@beep/alchemy-aws-extras/Errors": [
+        "./packages/tooling/library/alchemy-aws-extras/src/Errors.ts"
+      ],
+      "@beep/alchemy-aws-extras/Providers": [
+        "./packages/tooling/library/alchemy-aws-extras/src/Providers.ts"
+      ],
+      "@beep/alchemy-aws-extras/RunnerLaunchTemplate": [
+        "./packages/tooling/library/alchemy-aws-extras/src/RunnerLaunchTemplate.ts"
+      ],
+      "@beep/alchemy-aws-extras/index": [
+        "./packages/tooling/library/alchemy-aws-extras/src/index.ts"
       ],
       "@beep/alchemy-vercel": [
         "./packages/tooling/library/alchemy-vercel/src/index.ts"
@@ -1366,8 +1418,36 @@
       "@beep/infra-cost-controls/*": [
         "./packages/tooling/infra/cost-controls/src/*"
       ],
-      "@beep/infra-github": ["./packages/tooling/infra/github/src/index.ts"],
-      "@beep/infra-github/*": ["./packages/tooling/infra/github/src/*"],
+      "@beep/infra-github": [
+        "./packages/tooling/infra/github/src/index.ts"
+      ],
+      "@beep/infra-github/Config": [
+        "./packages/tooling/infra/github/src/Config.ts"
+      ],
+      "@beep/infra-github/ProdWriteGuard": [
+        "./packages/tooling/infra/github/src/ProdWriteGuard.ts"
+      ],
+      "@beep/infra-github/Production": [
+        "./packages/tooling/infra/github/src/Production.ts"
+      ],
+      "@beep/infra-github/ReadOnlyProviders": [
+        "./packages/tooling/infra/github/src/ReadOnlyProviders.ts"
+      ],
+      "@beep/infra-github/RulesetGuard": [
+        "./packages/tooling/infra/github/src/RulesetGuard.ts"
+      ],
+      "@beep/infra-github/RulesetWriteGuard": [
+        "./packages/tooling/infra/github/src/RulesetWriteGuard.ts"
+      ],
+      "@beep/infra-github/Secrets": [
+        "./packages/tooling/infra/github/src/Secrets.ts"
+      ],
+      "@beep/infra-github/Stack": [
+        "./packages/tooling/infra/github/src/Stack.ts"
+      ],
+      "@beep/infra-github/index": [
+        "./packages/tooling/infra/github/src/index.ts"
+      ],
       "@beep/infra-ci-runners": [
         "./packages/tooling/infra/ci-runners/src/index.ts"
       ],
