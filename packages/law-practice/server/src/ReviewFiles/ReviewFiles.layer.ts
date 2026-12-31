@@ -24,6 +24,7 @@ import {
   latestItems,
   planReviewItemWrite
 } from "@beep/law-practice-use-cases/ReviewItemStore"
+import type { VerdictLogShape } from "@beep/law-practice-use-cases/ReviewQueue"
 import { VerdictLog, VerdictLogError } from "@beep/law-practice-use-cases/ReviewQueue"
 
 import { makeJsonlLog } from "../internal/JsonlLog.ts"
@@ -143,11 +144,13 @@ const reviewItemStore = (file: string) =>
   )
 
 /**
- * Build the review hub's three stores over JSONL files in one directory.
+ * Build the review stores with a file-backed verdict log by default.
  *
  * **Details**
  *
- * `verdicts.jsonl` backs `VerdictLog`, `answers.jsonl` backs `AnswerLog`, and
+ * When a caller supplies a verdict log, the caller owns its lifetime. The
+ * layer never opens a fallback verdict file on a read or write failure.
+ * Otherwise `verdicts.jsonl` backs `VerdictLog`, `answers.jsonl` backs `AnswerLog`, and
  * `items.jsonl` backs `ReviewItemStore`. A missing file reads as empty; a
  * complete line that does not decode fails the read with the store's typed
  * error, naming the file and line only. A last line without a line break is
@@ -177,17 +180,20 @@ const reviewItemStore = (file: string) =>
  * @category layers
  */
 export const makeReviewFilesLayer = (
-  config: ReviewFilesConfig
+  input: ReviewFilesConfig | { readonly config: ReviewFilesConfig; readonly verdictLog: VerdictLogShape | undefined }
 ): Layer.Layer<AnswerLog | ReviewItemStore | VerdictLog, never, FileSystem.FileSystem | Path.Path> =>
   Layer.effectContext(
     Effect.gen(function* () {
       const path = yield* Path.Path
+      const { config, verdictLog: selectedVerdicts } =
+        "config" in input ? input : { config: input, verdictLog: undefined }
       const file = (name: string) => path.join(config.dataDirectory, name)
-      const verdictLog1 = yield* verdictLog(file("verdicts.jsonl"))
-      const argument = Context.make(VerdictLog, verdictLog1)
-      const answerLog1 = yield* answerLog(file("answers.jsonl"))
-      const argument1 = Context.add(AnswerLog, answerLog1)
-      const reviewItemStore2 = yield* reviewItemStore(file("items.jsonl"))
-      return argument.pipe(argument1, Context.add(ReviewItemStore, reviewItemStore2))
+      const verdicts = selectedVerdicts ?? (yield* verdictLog(file("verdicts.jsonl")))
+      const answers = yield* answerLog(file("answers.jsonl"))
+      const items = yield* reviewItemStore(file("items.jsonl"))
+      return Context.make(VerdictLog, verdicts).pipe(
+        Context.add(AnswerLog, answers),
+        Context.add(ReviewItemStore, items)
+      )
     })
   )
