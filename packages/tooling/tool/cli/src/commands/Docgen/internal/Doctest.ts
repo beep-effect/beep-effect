@@ -98,7 +98,11 @@ const isExternalImport = (specifier: string): boolean =>
   !Str.startsWith("../")(specifier) &&
   !Str.startsWith("node:")(specifier)
 
-const impurity = (code: string, language: "ts" | "typescript" | "tsx"): O.Option<ImpureFence> => {
+const impurity = (
+  code: string,
+  language: "ts" | "typescript" | "tsx",
+  allowInternalSibling: boolean
+): O.Option<ImpureFence> => {
   const specifiers = importSpecifiers(code)
   const reasonAndEvidence: ReadonlyArray<readonly [ImpurityReason, O.Option<string>]> = [
     ["process-env", firstMatch(code, /\bprocess\.env\b/)],
@@ -165,7 +169,12 @@ const impurity = (code: string, language: "ts" | "typescript" | "tsx"): O.Option
     ],
     [
       "relative-import",
-      firstSpecifier(specifiers, (value) => Str.startsWith("./")(value) || Str.startsWith("../")(value))
+      firstSpecifier(
+        specifiers,
+        (value) =>
+          (Str.startsWith("./")(value) || Str.startsWith("../")(value)) &&
+          !(allowInternalSibling && /^\.\/[\w$-]+(?:\.[\w$-]+)*\.ts$/.test(value))
+      )
     ],
     [
       "jsx-react",
@@ -211,6 +220,20 @@ function isTypeOnlyStatement(statement: Node): boolean {
   )
 }
 
+const classifyCode = (code: string, language: FenceInfo["lang"], allowInternalSibling: boolean): PurityVerdict => {
+  const rejected = impurity(code, language, allowInternalSibling)
+  if (O.isSome(rejected)) return rejected.value
+
+  const project = createInMemoryTsMorphProject()
+  const sourceFile = project.createSourceFile(`doctest.${language === "tsx" ? "tsx" : "ts"}`, code, {
+    overwrite: true
+  })
+  return A.every(sourceFile.getStatements(), isTypeOnlyStatement) ? TypeOnlyFence.make({}) : PureFence.make({})
+}
+
+const classifySourceFence = (fence: ScannedFence, info: FenceInfo): PurityVerdict =>
+  classifyCode(fence.code, info.lang, info.markerPresent && /(?:^|[/\\])internal[/\\]/.test(fence.location.file))
+
 /**
  * Classifies a TypeScript fence as runnable, impure, or runtime-vacuous.
  *
@@ -229,16 +252,7 @@ function isTypeOnlyStatement(statement: Node): boolean {
 export const classifyDoctestFence: {
   (language: "ts" | "typescript" | "tsx"): (code: string) => PurityVerdict
   (code: string, language: "ts" | "typescript" | "tsx"): PurityVerdict
-} = dual(2, (code: string, language: "ts" | "typescript" | "tsx"): PurityVerdict => {
-  const rejected = impurity(code, language)
-  if (O.isSome(rejected)) return rejected.value
-
-  const project = createInMemoryTsMorphProject()
-  const sourceFile = project.createSourceFile(`doctest.${language === "tsx" ? "tsx" : "ts"}`, code, {
-    overwrite: true
-  })
-  return A.every(sourceFile.getStatements(), isTypeOnlyStatement) ? TypeOnlyFence.make({}) : PureFence.make({})
-})
+} = dual(2, (code: string, language: "ts" | "typescript" | "tsx"): PurityVerdict => classifyCode(code, language, false))
 
 const namespaceForOption = (code: string): O.Option<string> => {
   const match = /import\s*\*\s*as\s+([A-Za-z_$][\w$]*)\s+from\s+["']effect\/Option["']/.exec(code)
@@ -650,7 +664,7 @@ const invalidAssertionFindings = (
 
 const findingForFence = (source: string, fence: ScannedFence): ReadonlyArray<DoctestFinding> => {
   const info = parseFenceInfo(fence.infoString)
-  const verdict = classifyDoctestFence(fence.code, info.lang)
+  const verdict = classifySourceFence(fence, info)
   if (verdict._tag === "impure") return markedImpureFindings(fence, info, verdict)
 
   const title = O.fromUndefinedOr(fence.location.exampleTitle)
@@ -928,7 +942,7 @@ const analyzeWithServices = Effect.fn("Doctest.analyze")(function* (config: Doct
   )
   const fences = A.flatMap(perFile, (entry) => entry.fences)
   const findings = A.flatMap(perFile, (entry) => entry.findings)
-  const verdicts = A.map(fences, (fence) => classifyDoctestFence(fence.code, parseFenceInfo(fence.infoString).lang))
+  const verdicts = A.map(fences, (fence) => classifySourceFence(fence, parseFenceInfo(fence.infoString)))
   const infos = A.map(fences, (fence) => parseFenceInfo(fence.infoString))
   const plans = pipe(
     findings,
@@ -1236,7 +1250,7 @@ export const DoctestFenceRewriterLive = Layer.effect(
  * import * as Effect from "effect/Effect";
  * import * as Layer from "effect/Layer";
  * const layer = makeDoctestAnalyzerLayer({
- *   analyze: () => Effect.dieMessage("analysis is not used in this fixture"),
+ *   analyze: () => Effect.die("analysis is not used in this fixture"),
  *   validateMarkedAssertions: () => Effect.void
  * })
  * console.log(Layer.isLayer(layer))

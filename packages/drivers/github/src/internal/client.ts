@@ -34,7 +34,7 @@ const resolvePolicy = (retry: RetryPolicy | "off" | undefined): RetryPolicy =>
  * **Example** (Use the default page size)
  *
  * ```ts
- * import { perPageOf } from "@beep/github/internal/client"
+ * import { perPageOf } from "./client.ts"
  * console.log(perPageOf(undefined)) // 100
  * ```
  *
@@ -54,7 +54,7 @@ export const perPageOf = (options: PageOptions | undefined): number => options?.
  * **Example** (Construct a live transport effect)
  *
  * ```ts
- * import { makeClientShape } from "@beep/github/internal/client";
+ * import { makeClientShape } from "./client.ts";
  * import * as Effect from "effect/Effect";
  *
  * console.log(Effect.isEffect(makeClientShape({ retry: "off" }))) // true

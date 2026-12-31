@@ -190,7 +190,7 @@ const tsconfigSyncLane = (repoRoot: string, tier: GithubCheckLaneTier): GithubCh
  * **Example** (Inspect GitHub checks)
  *
  * ```ts
- * import { githubCheckQualityLanes } from "@beep/repo-cli/test/Quality"
+ * import { githubCheckQualityLanes } from "./GithubChecks.ts"
  *
  * console.log(githubCheckQualityLanes("/repo"))
  * ```
@@ -293,7 +293,7 @@ export const githubCheckQualityLanes = (repoRoot: string): ReadonlyArray<GithubC
  * **Example** (Inspect GitHub checks)
  *
  * ```ts
- * import { githubCheckRepoSanityLanes } from "@beep/repo-cli/test/Quality"
+ * import { githubCheckRepoSanityLanes } from "./GithubChecks.ts"
  *
  * console.log(githubCheckRepoSanityLanes("/repo"))
  * ```
@@ -355,7 +355,7 @@ export const githubCheckRepoSanityLanes = (repoRoot: string): ReadonlyArray<Gith
  * **Example** (Inspect GitHub checks)
  *
  * ```ts
- * import { githubCheckPrePushExternalLanes } from "@beep/repo-cli/test/Quality"
+ * import { githubCheckPrePushExternalLanes } from "./GithubChecks.ts"
  *
  * console.log(githubCheckPrePushExternalLanes("/repo"))
  * ```
@@ -439,7 +439,7 @@ export const githubCheckTierConcurrency: {
  * **Example** (Inspect GitHub checks)
  *
  * ```ts
- * import { githubCheckFallowLanes } from "@beep/repo-cli/test/Quality"
+ * import { githubCheckFallowLanes } from "./GithubChecks.ts"
  *
  * console.log(githubCheckFallowLanes("/repo"))
  * ```

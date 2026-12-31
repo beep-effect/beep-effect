@@ -7,10 +7,9 @@
 
 import * as S from "effect/Schema"
 
-import { $FileProcessingId } from "@beep/identity"
-
 import { OperationId, SourceArtifact } from "../Artifact/Artifact.schema.ts"
 import { FileFormatFamily, StrategyPreference } from "../Strategy/Strategy.schema.ts"
+import { $FileProcessingId } from "../internal/FileProcessingId.ts"
 
 const $I = $FileProcessingId.create("Operation")
 

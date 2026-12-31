@@ -31,7 +31,7 @@ const ABSENT_DEPENDENCY_RECORD_ROUND_TRIPS_AS_EMPTY: Readonly<Record<string, str
  * **Example** (Default an omitted dependency record)
  *
  * ```ts
- * import { DependencyMap } from "@beep/repo-workspaces/internal/manifestFields";
+ * import { DependencyMap } from "./manifestFields.ts";
  * import * as S from "effect/Schema";
  *
  * const Model = S.Struct({ dependencies: DependencyMap });
@@ -49,7 +49,7 @@ export const DependencyMap = DependencyBlock.pipe(
  * **Example** (Check a model's dependency records)
  *
  * ```ts
- * import { DependencyBlocks } from "@beep/repo-workspaces/internal/manifestFields";
+ * import { DependencyBlocks } from "./manifestFields.ts";
  * import * as S from "effect/Schema";
  *
  * const blocks = { dependencies: {}, devDependencies: {}, peerDependencies: {}, optionalDependencies: {} };
@@ -120,7 +120,7 @@ class PresentDependencyBlocks extends S.Opaque<PresentDependencyBlocks, { readon
  * **Example** (Prefer runtime dependencies over development ones)
  *
  * ```ts
- * import { mergedDependencies } from "@beep/repo-workspaces/internal/manifestFields";
+ * import { mergedDependencies } from "./manifestFields.ts";
  *
  * const merged = mergedDependencies({
  *   dependencies: { effect: "^4.0.0" },
@@ -157,7 +157,7 @@ export const mergedDependencies = (blocks: DependencyBlocks.Encoded): Record<str
  * **Example** (Validate manifest versions)
  *
  * ```ts
- * import { manifestVersionOf } from "@beep/repo-workspaces/internal/manifestFields";
+ * import { manifestVersionOf } from "./manifestFields.ts";
  * import * as Result from "effect/Result";
  *
  * console.log(Result.isSuccess(manifestVersionOf("1.0.0"))); // true
@@ -185,7 +185,7 @@ export const manifestVersionOf = (version: unknown): Result.Result<string | unde
  * **Example** (Keep only usable dependency blocks)
  *
  * ```ts
- * import { dependencyBlocksOf } from "@beep/repo-workspaces/internal/manifestFields";
+ * import { dependencyBlocksOf } from "./manifestFields.ts";
  *
  * const blocks = dependencyBlocksOf({ dependencies: { effect: "^4.0.0" }, devDependencies: 42 });
  * console.log(blocks.dependencies?.effect); // ^4.0.0

@@ -28,7 +28,7 @@ const NegativeInfinity = S.declare((input): input is number => input === Number.
  * **Example** (Inspect the exceeded byte budget)
  *
  * ```ts
- * import { OutputTooLarge } from "@beep/commands/internal/capture";
+ * import { OutputTooLarge } from "./capture.ts";
  *
  * const error = OutputTooLarge.make({ limit: 1024 });
  * console.log(error.limit) // 1024
@@ -65,7 +65,7 @@ export class OutputTooLarge extends S.TaggedError<OutputTooLarge, { readonly bra
  * **Example** (Collect text within its byte budget)
  *
  * ```ts
- * import { collectBounded } from "@beep/commands/internal/capture";
+ * import { collectBounded } from "./capture.ts";
  * import * as Effect from "effect/Effect";
  * import * as Stream from "effect/Stream";
  *
