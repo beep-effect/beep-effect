@@ -52,17 +52,7 @@ type ExampleFile = {
   readonly codeStartLine: number
 }
 
-/**
- * Turns each TypeScript fence of a source file into a file of its own beside that source file.
- *
- * **Details**
- *
- * The path is relative to the package and keeps the source folder, so an example of an internal
- * module can import it as `./Module.ts`.
- *
- * @category testing
- */
-export const exampleFilesOfSource: {
+const exampleFilesOfSource: {
   (
     packageRoot: string,
     source: string
@@ -232,7 +222,7 @@ const selectPackages = Effect.fn("Doctest.selectPackages")(function* (repoRoot: 
  *
  * The compiler runs once for each package that has examples. An unused name is no fault in an
  * example. Only fences marked `skip-type-checking` opt out. Internal modules can use relative
- * imports without adding public entry points.
+ * imports without adding public entry points. Each example is checked beside its source file.
  *
  * @category testing
  */

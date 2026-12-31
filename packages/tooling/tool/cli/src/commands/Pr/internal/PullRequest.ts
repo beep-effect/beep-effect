@@ -14,10 +14,7 @@ import { gh } from "../Gh.ts"
 
 const $I = $RepoCliId.create("commands/Pr/internal/PullRequest")
 
-/**
- * @category models
- */
-export class PullRequest extends S.Opaque<PullRequest, { readonly brand: unique symbol }>()(
+class PullRequest extends S.Opaque<PullRequest, { readonly brand: unique symbol }>()(
   S.Struct({
     body: S.String,
     headRefOid: S.String,
