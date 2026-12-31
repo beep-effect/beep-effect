@@ -53,6 +53,7 @@ describe("Vercel.EnvVar", () => {
       expect(failureTag(result)).toEqual(O.some("EnvVarMissingAfterReconcile"))
       if (Exit.isFailure(result)) {
         expect(Cause.hasDies(result.cause)).toBe(true)
+        expect(Cause.pretty(result.cause)).not.toContain("not-in-error")
         expect(Cause.squash(result.cause)).toMatchObject({
           message: "Vercel env var MISSING_VAR is not listed after reconcile"
         })
