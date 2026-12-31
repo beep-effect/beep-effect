@@ -135,9 +135,13 @@ it.layer(testLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
           Effect.gen(function* () {
             yield* writeWorkspaceFixture({
               registrySlugs: ["identity", "widget"],
-              widgetSourceLines: ['import { $WidgetId } from "@beep/identity/packages";', "void $WidgetId;", ""],
+              widgetSourceLines: [
+                'import type { $WidgetId } from "@beep/identity/packages";',
+                "export type Id = typeof $WidgetId;",
+                ""
+              ],
               widgetRootFileLines: [
-                'import * as Identity from "@beep/identity";',
+                'import type * as Identity from "@beep/identity";',
                 '// A comment mentioning Identity.make("widget") must not trip the scan.',
                 'export type WidgetComposer = Identity.IdentityComposer<"@beep/widget">;',
                 ""
@@ -474,6 +478,82 @@ it.layer(testLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
     )
 
     it.effect(
+      "rejects runtime registry loads even without a package leaf and permits erased declarations",
+      () =>
+        Effect.andThen(
+          temporaryWorkingDirectory,
+          Effect.gen(function* () {
+            yield* writeWorkspaceFixture({
+              registrySlugs: ["identity", "widget"],
+              widgetSourceLines: [
+                'import "@beep/identity/packages";',
+                'export * from "@beep/identity";',
+                'export { $WidgetId } from "@beep/identity/packages";',
+                "void import(`@beep/identity/packages`);",
+                'require("@beep/identity");',
+                'import Registry = require("@beep/identity/packages");',
+                'import { type IdentityComposer } from "@beep/identity";',
+                'void import(("@beep/identity/packages" as const));',
+                '(require)("@beep/identity" satisfies string);',
+                'require((<string>"@beep/identity/packages")!);',
+                'export * from "@beep/identity/index";',
+                'void import("@beep/identity/index");',
+                'import type { IdentityComposer } from "@beep/identity/index";',
+                'void import(other as "@beep/identity/packages");',
+                'require("other", ("@beep/identity" as const));',
+                'export type { IdentityComposer } from "@beep/identity";',
+                'type Composer = typeof import("@beep/identity/packages");',
+                'console.log("@beep/identity");'
+              ],
+              widgetRootFileLines: ['import "\\x40beep/identity";', "void import(`@beep/iden\\u0074ity/packages`);"]
+            })
+            const fs = yield* FileSystem.FileSystem
+            yield* fs.writeFileString(
+              "packages/widget/src/public.d.ts",
+              'export { $WidgetId } from "@beep/identity/packages";'
+            )
+            const exit = yield* Effect.exit(runLintCommand(["identity-registry"]))
+            expectReportedExit(exit)
+            const errors = yield* TestConsole.errorLines
+            expect(errors).toContain("[lint:identity-registry] found 14 violation(s).")
+            for (const line of [1, 2]) {
+              const prefix = `packages/widget/Tool.ts:${line} [leaf-package-registry-import]`
+              expect(A.some(errors, (error) => P.isString(error) && Str.startsWith(prefix)(error))).toBe(true)
+            }
+            for (const line of A.range(1, 12)) {
+              const prefix = `packages/widget/src/Widget.ts:${line} [leaf-package-registry-import]`
+              expect(A.some(errors, (error) => P.isString(error) && Str.startsWith(prefix)(error))).toBe(true)
+            }
+          })
+        ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make)),
+      LINT_TIMEOUT
+    )
+
+    it.effect(
+      "fails the registry scan when a discovered source disappears",
+      () =>
+        Effect.andThen(
+          temporaryWorkingDirectory,
+          Effect.gen(function* () {
+            yield* writeWorkspaceFixture({ registrySlugs: ["identity", "widget"], widgetSourceLines: ["export {}"] })
+            const fs = yield* FileSystem.FileSystem
+            const missing = FileSystem.FileSystem.of({
+              ...fs,
+              readFileString: Effect.fn("LintIdentityRegistryTest.missingSource")((path, encoding) =>
+                fs.readFileString(Str.endsWith("Widget.ts")(path) ? `${path}.missing` : path, encoding)
+              )
+            })
+            const failed = yield* runLintCommand(["identity-registry"]).pipe(
+              Effect.provideService(FileSystem.FileSystem, missing),
+              Effect.isFailure
+            )
+            expect(failed).toBe(true)
+          })
+        ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make)),
+      LINT_TIMEOUT
+    )
+
+    it.effect(
       "passes a leaf package whose modules take the composer from its registry-free leaf",
       () =>
         Effect.andThen(
@@ -591,7 +671,7 @@ it.layer(testLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
             const errorLines = yield* TestConsole.errorLines
             const row = (prefix: string) =>
               A.findFirst(errorLines, (line): line is string => P.isString(line) && Str.startsWith(prefix)(line))
-            expect(errorLines).toContain("[lint:identity-registry] found 5 violation(s).")
+            expect(errorLines).toContain("[lint:identity-registry] found 7 violation(s).")
             expect(O.getOrThrow(row(`${WIDGET_LEAF_PATH}:1 [root-leaf-slug-mismatch]`))).toContain(
               'found `create("widgets")`'
             )
