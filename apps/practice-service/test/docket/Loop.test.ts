@@ -24,6 +24,7 @@ import { ReviewFilesConfig, makeReviewFilesLayer } from "@beep/law-practice-serv
 import { DocketIntakeError, DocketIntakeStore, DocketModelAccessError } from "@beep/law-practice-use-cases/DocketIntake"
 import { ReviewItemStoreError } from "@beep/law-practice-use-cases/ReviewItemStore"
 import { it } from "@beep/test-runner"
+import { fixtureDefect } from "@beep/test-runner/Fixture"
 
 import { docketLoop } from "@/docket/Loop"
 
@@ -432,7 +433,7 @@ describe("@beep/practice-service docket loop", () => {
       Effect.fnUntraced(function* () {
         const harness = yield* PipelineHarness
         const logs = yield* CapturedLogs
-        yield* Ref.set(harness.beforeParalegal, Effect.die("fixture defect"))
+        yield* Ref.set(harness.beforeParalegal, fixtureDefect("fixture defect"))
 
         yield* Effect.forkChild(docketLoop(loopOptions))
         yield* asleepUntil(FIVE_MINUTES)
@@ -502,7 +503,7 @@ describe("@beep/practice-service docket loop", () => {
     it.effect(
       "records a loop that dies outside a cycle as stopped by a defect",
       Effect.fnUntraced(function* () {
-        const dying = Layer.effectDiscard(Effect.die("fixture defect"))
+        const dying = Layer.effectDiscard(fixtureDefect("fixture defect"))
 
         const ended = yield* Effect.exit(
           docketLoop({ ...loopOptions, intake: () => Layer.merge(PipelineLayer, dying) })

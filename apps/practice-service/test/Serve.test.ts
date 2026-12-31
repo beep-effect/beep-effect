@@ -45,6 +45,7 @@ import { Judgment, RecordVerdict } from "@beep/review-domain"
 import { openVerdictWriter, readSealedVerdictExport, resumeVerdictImport, sealVerdictJournal } from "@beep/review-host"
 import { LocalDate } from "@beep/schema/LocalDate"
 import { it } from "@beep/test-runner"
+import { fixtureDefect } from "@beep/test-runner/Fixture"
 
 import { serve } from "@/Serve"
 import type { ReviewHubConfig } from "@/hub/Config"
@@ -603,7 +604,7 @@ describe("@beep/practice-service serve", () => {
           const output = yield* sealVerdictJournal(input)
           const stale = yield* Effect.flip(writer.send("late", command))
           expect(stale).toMatchObject({ _tag: "VerdictWriterError", reason: "Fenced" })
-          if (receipt._tag !== "Accepted") return yield* Effect.die("Withdrawal was refused")
+          if (receipt._tag !== "Accepted") return yield* fixtureDefect("Withdrawal was refused")
           return { sealed: output, position: receipt.position }
         }).pipe(journal(path.join(dir, "candidate.sqlite")), Effect.scoped)
         const frozen = yield* fs.readFileString(file)
