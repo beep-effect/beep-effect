@@ -136,7 +136,7 @@ const directInputs: Readonly<Record<string, string>> = {
   "fallow:security:advisory": ".fallow/plugins/c3-probe.ts",
   "fallow:fix-preview:advisory": ".fallow/plugins/c3-probe.ts",
   "lint:tsconfig-overlay": "packages/fixture/tsconfig.check.json",
-  "lint:package-test-typecheck": "ledgers/test-typecheck.blindspot-baseline.jsonc",
+  "lint:package-test-typecheck": "packages/fixture/test/coverage.test.ts",
   "config-sync:check": "packages/fixture/tsconfig.json",
   "repo-sanity:syncpack": "syncpack.config.ts",
   "repo-sanity:sherif": "packages/fixture/package.json",

@@ -27,11 +27,7 @@
  * a subtree include, a depth-limited `test/*.ts`, or a tail filter such as
  * `test/**\/*.test.ts` that silently skips a helper sitting beside the tests.
  *
- * Enforcement is a fail-on-growth ratchet against
- * `ledgers/test-typecheck.blindspot-baseline.jsonc`: packages already in the
- * baseline stay green, newly blind packages fail the gate. Packages scaffolded
- * through `beep create-package` are compliant by construction — the generator
- * wires `beep:check:tests` into `beep:check`.
+ * Every uncovered package fails the check. A diagnostic report cannot exempt a package.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -61,7 +57,6 @@ import {
   testFixtureSegment,
   uncoveredTestSources
 } from "../../internal/quality/TestTypecheckCoverage.ts"
-import { diffMembership, enforceRatchet } from "../../internal/ratchet/index.ts"
 import { TestTypecheckBaselineError } from "./Lint.errors.ts"
 
 const $I = $RepoCliId.create("commands/Lint/PackageTestTypecheck")
@@ -72,12 +67,8 @@ const checkCommand = "bun run beep lint package-test-typecheck"
 const packageSearchRoots = ["apps", "packages"] as const
 const testDirectoryName = "test"
 const testSourcePattern = /\.(?:cts|mts|ts|tsx)$/u
-const newPackageHandling =
-  "New packages scaffolded with `beep create-package` already wire `beep:check:tests` into `beep:check`; keep new packages out of this baseline rather than regenerating it."
-const baselineHeader = `// Regenerate with: ${regenerationCommand}
-// Shrink-only ratchet: a package listed here has test/ sources its own \`check\` script never typechecks.
-// Remediate by adding tsconfig.test.json plus a beep:check:tests step wired into beep:check, then regenerate.
-// Hand-authored \`notes\` entries are preserved across regeneration; \`findings\` are always regenerated.
+const newPackageHandling = "Wire beep:check:tests into beep:check for every package with test sources."
+const baselineHeader = `// Diagnostic report only. Listed packages still fail the test-typecheck gate.
 `
 
 /**
@@ -172,14 +163,14 @@ export class TestTypecheckBlindSpotSummary extends S.Opaque<
 ) {}
 
 /**
- * Committed fail-on-growth baseline of test-typecheck blind spots.
+ * Diagnostic report using the historical test-typecheck baseline format.
  *
  * **Details**
  *
- * Membership is compared by package name alone, so remediating a package
- * half-way (adding `tsconfig.test.json` without wiring it into `check`) shifts
- * its `kind` without registering as a new finding. `notes` is hand-authored
- * rationale keyed by package name and is preserved across regeneration.
+ * Every package with uncovered test sources fails the check, even when
+ * `--write-baseline` writes a report. Earlier findings grant no exemptions.
+ * Regeneration preserves hand-authored `notes` keyed by package name.
+ *
  * **Example** (Usage)
  * ```ts
  * import { TestTypecheckBlindSpotBaseline } from "@beep/repo-cli/commands/Lint/PackageTestTypecheck"
@@ -203,16 +194,13 @@ export class TestTypecheckBlindSpotBaseline extends S.Opaque<
     findings: S.Array(TestTypecheckBlindSpot)
   }).pipe(
     $I.annoteSchema("TestTypecheckBlindSpotBaseline", {
-      description: "Committed shrink-only baseline of packages whose check script skips their test sources."
+      description: "Diagnostic report of packages whose check script skips their test sources."
     })
   )
 ) {}
 
 const parsePackageManifest = manifestParser(["name", "scripts"])
-const sameBlindSpotPackage = Order.mapInput(Order.String, (finding: TestTypecheckBlindSpot) => finding.package)
-const blindSpotOrder = sameBlindSpotPackage
-const samePackage = (left: TestTypecheckBlindSpot, right: TestTypecheckBlindSpot): boolean =>
-  left.package === right.package
+const blindSpotOrder = Order.mapInput(Order.String, (finding: TestTypecheckBlindSpot) => finding.package)
 
 const collectPackageDirectories = Effect.fn("PackageTestTypecheck.collectPackageDirectories")(function* (
   searchRoot: string
@@ -241,7 +229,7 @@ const collectTestSources = Effect.fn("PackageTestTypecheck.collectTestSources")(
  * **Details**
  *
  * Text that is not a JSON object (JSONC included), or whose `name` or
- * `scripts` is malformed, is no package for this lint and reads as `None`.
+ * `scripts` is malformed, reads as `None`. The scan then treats its test sources as uncovered.
  *
  * - `content` — Package `package.json` text.
  * - Result — The manifest, or `None` when it does not read.
@@ -324,30 +312,29 @@ const packageBlindSpot = Effect.fn("PackageTestTypecheck.packageBlindSpot")(func
 
   const manifest = yield* readPackageManifest(packageDir)
 
+  const directory = normalizePath(path.relative(repoRoot, packageDir))
   const packageName = pipe(
     manifest,
     O.flatMapNullishOr((document) => document.name),
-    O.filter(Str.isNonEmpty)
+    O.filter(Str.isNonEmpty),
+    O.getOrElse(() => `${directory}/package.json`)
   )
-  if (O.isNone(packageName)) {
-    return O.none()
-  }
 
   const scripts = O.getOrElse(
     O.flatMapNullishOr(manifest, (document) => document.scripts),
     R.empty<string, string>
   )
 
-  const uncoveredByCheckScript3 = yield* uncoveredByCheckScript(packageDir, scripts, testSources)
-  if (A.isReadonlyArrayEmpty(uncoveredByCheckScript3)) {
+  const uncoveredSources = yield* uncoveredByCheckScript(packageDir, scripts, testSources)
+  if (A.isReadonlyArrayEmpty(uncoveredSources)) {
     return O.none()
   }
 
   const ownsTestProject = yield* packageOwnsTestProject(packageDir, testDir, testSources)
 
   return TestTypecheckBlindSpot.makeOption({
-    package: packageName.value,
-    directory: normalizePath(path.relative(repoRoot, packageDir)),
+    package: packageName,
+    directory,
     kind: ownsTestProject ? "unwired-test-tsconfig" : "missing-test-tsconfig"
   })
 })
@@ -358,8 +345,8 @@ const packageBlindSpot = Effect.fn("PackageTestTypecheck.packageBlindSpot")(func
  * **Details**
  *
  * The scan searches `apps` and `packages`, the roots of the repo-wide
- * `beep quality test-tsgo` lane. A package whose manifest is unreadable or
- * has no name is skipped. Its scope is every TypeScript source under the
+ * `beep quality test-tsgo` lane. Findings use the manifest path when a
+ * package name is unavailable. The scan covers every TypeScript source under the
  * package's `test/` tree, minus the shared pruned directories and `test/fixtures/`.
  * A package is reported when its own `check` script leaves one of those
  * sources untypechecked; the predicate is shared with `beep quality test-tsgo`,
@@ -415,7 +402,7 @@ const makeBaseline = (input: {
     schema_version: 1,
     command: checkCommand,
     regeneration_command: regenerationCommand,
-    comparison: "fail-on-growth: every blind-spot package must already be listed in the committed baseline",
+    comparison: "Every uncovered package fails, including packages in this report.",
     new_package_handling: newPackageHandling,
     notes: input.notes,
     check: TestTypecheckBlindSpotSummary.make({
@@ -473,10 +460,10 @@ export class PackageTestTypecheckOptions extends S.Opaque<
 ) {}
 
 /**
- * Enforce or refresh the committed test-typecheck blind-spot baseline.
+ * Check every package and optionally write a diagnostic report.
  *
  * - `options` — Baseline path and write mode.
- * - Result — Effect that fails only when a package not already in the baseline is blind.
+ * - Result — Effect that reports failure for any uncovered package, including in write mode.
  *
  * **Example** (Usage)
  *
@@ -523,49 +510,26 @@ export const runPackageTestTypecheckLint = Effect.fn("PackageTestTypecheck.runPa
       onError: (cause) => TestTypecheckBaselineError.new(cause, `Failed to write ${baselinePath}.`)
     })
     yield* Console.log(`[package-test-typecheck] wrote ${baselinePath} with ${A.length(current)} finding(s)`)
-    return
   }
 
-  const baseline = yield* readBaseline(baselineAbsolutePath, baselinePath)
-  const diff = diffMembership({
-    current,
-    baseline: pipe(baseline.findings, A.dedupeWith(samePackage), A.sort(blindSpotOrder)),
-    equivalence: samePackage,
-    order: blindSpotOrder
-  })
-
-  yield* enforceRatchet({
-    regressions: [
-      {
-        present: A.isReadonlyArrayNonEmpty(diff.introduced),
-        lines: [
-          `[package-test-typecheck] regression: ${A.length(diff.introduced)} package(s) have test/ sources their check script never typechecks and are not listed in ${baselinePath}`,
-          ...renderFindingLines(diff.introduced),
-          "[package-test-typecheck] add tsconfig.test.json plus a beep:check:tests step wired into beep:check (see packages/drivers/git),",
-          `[package-test-typecheck] or regenerate with: ${regenerationCommand}`
+  if (A.isReadonlyArrayNonEmpty(current)) {
+    yield* Console.error(
+      A.join(
+        [
+          `[package-test-typecheck] ${A.length(current)} package(s) have uncovered test sources`,
+          ...renderFindingLines(current),
+          "[package-test-typecheck] include all test sources in a project run by beep:check"
         ],
-        error: CliReportedExit.make({
-          message: "package-test-typecheck: test-typecheck blind-spot baseline grew.",
-          exitCode: 1
-        })
-      }
-    ],
-    okLine: `[package-test-typecheck] ok: current=${diff.currentCount} baseline=${diff.baselineCount} introduced=0`,
-    tighten: pipe(
-      diff.resolved,
-      O.liftPredicate(A.isReadonlyArrayNonEmpty),
-      O.map((resolved) => [
-        `[package-test-typecheck] tighten-baseline: ${A.length(resolved)} baseline package(s) now typecheck their tests`,
-        ...renderFindingLines(resolved),
-        `[package-test-typecheck] regenerate with: ${regenerationCommand}`
-      ])
+        "\n"
+      )
     )
-  })
+    return yield* CliReportedExit.make({ message: "package-test-typecheck: uncovered test sources.", exitCode: 1 })
+  }
+  yield* Console.log("[package-test-typecheck] ok: current=0")
 })
 
 /**
- * Repo-relative location of the committed blind-spot baseline consumed when
- * `--baseline` is not passed.
+ * Default output path for the optional diagnostic report.
  *
  * **Example** (Usage)
  * ```ts
@@ -594,11 +558,11 @@ export const lintPackageTestTypecheckCommand = Command.make(
   {
     baseline: Flag.String("baseline").pipe(
       Flag.withDefault(defaultBaselinePath),
-      Flag.withDescription("Committed test-typecheck blind-spot baseline JSONC path")
+      Flag.withDescription("Output path for the optional diagnostic report")
     ),
     writeBaseline: Flag.Boolean("write-baseline").pipe(
       Flag.withDefault(false),
-      Flag.withDescription("Rewrite the blind-spot baseline from the current scan, preserving hand-authored notes")
+      Flag.withDescription("Write a JSONC report preserving notes. Findings still fail the check.")
     )
   },
   ({ baseline, writeBaseline }) =>
