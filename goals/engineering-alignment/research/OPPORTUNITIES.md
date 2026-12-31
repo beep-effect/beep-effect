@@ -293,12 +293,37 @@ start writable transactions with `BEGIN IMMEDIATE`. Open the file again with
 `readonly: true` to test inspection in a deferred transaction and prove the
 seal survives a new connection.
 
+### Documentation checks across migrations
+
+Running `bun run lint:jsdoc` on the combined CLI and Turbo cache changes
+reported three version tags in a newly shared helper and eleven requests
+for tags the cache migration had removed. Include private modules in each
+migrated package and run the declaration policy on the combined tree. A
+temporary copy of the private state reader with two declaration version
+tags produced both expected errors. The clean package passed afterward.
+
+### Turbo cache integration output
+
+Both local Worker suites passed all four tests under `bun run test:integration`
+in the Turbo cache package. The Worker also logged `OTLP collector rejected
+spans` with HTTP 404. Distinguish a local trace receiver failure from a cache
+request failure in the test harness and check telemetry separately before
+claiming that spans arrived.
+
+### Cache state helper visibility
+
+After closing the cache package wildcard, `bun run fallow:dead-code:json`
+reported `readOnlyStateLayer` in StateReader.ts. Only the state reader
+itself builds this layer. Checking the export graph with the proposed
+manifest before writing the public map would reveal local helpers earlier.
+
 ### Theme coverage scope
 
 The UI coverage text report showed only the URL helper, although the
 package ran 40 tests. The shared config merges file patterns and the
 text summary hides fully covered files. Check the per-file entries in
 `coverage/coverage-summary.json` before changing the package include list.
+
 ### Cost controls declaration paths
 
 While checking provider exports, the cost controls manifest pointed at
