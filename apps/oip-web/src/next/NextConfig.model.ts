@@ -188,7 +188,6 @@ const GenerateBuildIdFunction = declaredFunction<NonNullable<NextConfigFromNext[
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class NextConfig extends S.Opaque<NextConfig, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -431,12 +430,16 @@ const encodeNextConfigResult = NextConfig.encodeResult
  * ```
  *
  * @category decoding
- * @since 0.0.0
  */
 export const decodeNextConfig: (input: unknown) => Effect.Effect<NextConfig, S.SchemaError> = NextConfig.decodeEffect
 
 /**
  * Synchronously validate and normalize a user-authored Next.js config.
+ *
+ * **Details**
+ *
+ * - `config` — Unknown user-authored Next.js configuration input.
+ * - Result — A plain Next.js configuration object validated by the schema.
  *
  * **Example** (Validate Next config sync)
  *
@@ -451,10 +454,7 @@ export const decodeNextConfig: (input: unknown) => Effect.Effect<NextConfig, S.S
  * strictEqual(config.reactStrictMode, true)
  * ```
  *
- * @param config - Unknown user-authored Next.js configuration input.
- * @returns A plain Next.js configuration object validated by the schema.
  * @category constructors
- * @since 0.0.0
  */
 export const defineNextConfig = (config: unknown): NextConfigFromNext =>
   Result.getOrThrowWith(

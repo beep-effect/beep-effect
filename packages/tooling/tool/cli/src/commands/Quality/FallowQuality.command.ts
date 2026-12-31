@@ -368,7 +368,6 @@ class FallowSecuritySummaryRawReport extends S.Opaque<
  * Legacy Fallow CI upload diagnostic test helper.
  *
  * @category testing
- * @since 0.0.0
  */
 export { fallowCiUploadDiagnosticsForTesting } from "./internal/FallowCiContract.ts"
 
@@ -514,9 +513,7 @@ const yamlDocumentValue = Effect.fn("FallowQuality.yamlDocumentValue")(function*
  * console.log(value) // { name: "Check" }
  * ```
  *
- * @internal
  * @category testing
- * @since 0.0.0
  */
 export const workflowYamlValueForTesting = yamlDocumentValue
 
@@ -884,6 +881,9 @@ const resolveReportPath = Effect.fn("FallowQuality.resolveReportPath")(function*
 /**
  * Resolve the envelope and raw-output paths a Fallow lane writes for its `--out` path.
  *
+ * - `options` — Repository root, the lane's `--out` path and its feature family.
+ * - Result — The envelope and raw-output paths, absolute and repository-relative.
+ *
  * **Example** (Find the raw evidence beside a health envelope)
  *
  * ```ts
@@ -900,10 +900,7 @@ const resolveReportPath = Effect.fn("FallowQuality.resolveReportPath")(function*
  * // .beep/fallow/raw/health.check.combined.txt
  * ```
  *
- * @param options - Repository root, the lane's `--out` path and its feature family.
- * @returns The envelope and raw-output paths, absolute and repository-relative.
  * @category testing
- * @since 0.0.0
  */
 export const fallowReportPathsForTesting = (
   options: FallowReportPathOptions
@@ -1018,6 +1015,10 @@ const fallowArgs = (feature: FallowFeature, base: string, quiet: boolean): Reado
  * sections it reads: without a section flag Fallow also builds hotspots and
  * change coupling from months of git history.
  *
+ * - `feature` — Fallow feature family the lane runs.
+ * - `options` — Base ref and whether to pass Fallow's `--quiet` flag.
+ * - Result — Ordered Bun argv for the feature's Fallow invocation.
+ *
  * **Example** (Inspect the sections the health lane requests)
  *
  * ```ts
@@ -1028,11 +1029,7 @@ const fallowArgs = (feature: FallowFeature, base: string, quiet: boolean): Reado
  * // true false
  * ```
  *
- * @param feature - Fallow feature family the lane runs.
- * @param options - Base ref and whether to pass Fallow's `--quiet` flag.
- * @returns Ordered Bun argv for the feature's Fallow invocation.
  * @category testing
- * @since 0.0.0
  */
 export const fallowFeatureArgsForTesting: {
   (options: FallowFeatureArgsOptions): (feature: FallowFeature) => ReadonlyArray<string>
@@ -1050,6 +1047,10 @@ export const fallowFeatureArgsForTesting: {
  * its base worktree snapshot. The fallback passes the diff file with
  * `--gate all`, which keeps the audit diff-scoped without that snapshot.
  *
+ * - `base` — Base ref passed through to Fallow audit.
+ * - `options` — Diff path and whether the fallback should pass Fallow's `--quiet` flag.
+ * - Result — Ordered Bun argv for the diff-scoped Fallow audit fallback.
+ *
  * **Example** (Build diff-fallback audit arguments)
  *
  * ```ts
@@ -1063,11 +1064,7 @@ export const fallowFeatureArgsForTesting: {
  * // true all
  * ```
  *
- * @param base - Base ref passed through to Fallow audit.
- * @param options - Diff path and whether the fallback should pass Fallow's `--quiet` flag.
- * @returns Ordered Bun argv for the diff-scoped Fallow audit fallback.
  * @category testing
- * @since 0.0.0
  */
 export const fallowAuditDiffFallbackArgsForTesting: {
   (options: FallowAuditDiffFallbackArgsOptions): (base: string) => ReadonlyArray<string>
@@ -1110,6 +1107,9 @@ const renderWrapperCommand = (feature: FallowFeature, options: FallowCommandOpti
 /**
  * Detect the structured Fallow audit error that should use the diff-scoped fallback.
  *
+ * - `result` — Captured Fallow audit process result to inspect.
+ * - Result — `true` when Fallow failed because the base worktree snapshot could not be created.
+ *
  * **Example** (Detect a worktree error needing fallback)
  *
  * ```ts
@@ -1135,10 +1135,7 @@ const renderWrapperCommand = (feature: FallowFeature, options: FallowCommandOpti
  * // [true, false]
  * ```
  *
- * @param result - Captured Fallow audit process result to inspect.
- * @returns `true` when Fallow failed because the base worktree snapshot could not be created.
  * @category testing
- * @since 0.0.0
  */
 export const fallowAuditNeedsDiffFallbackForTesting = FallowAuditDiffFallbackPredicate.implementSync((result) => {
   if (result.exitCode !== 2) {
@@ -1368,6 +1365,10 @@ type FallowBaseEnv = Readonly<Record<string, string | undefined>>
  * lane scripts pass `--base "$BEEP_PROOF_BASE"`, which is empty whenever the
  * variable did not reach the process (a cold restart, a direct `bun run`).
  *
+ * - `base` — The `--base` flag value, possibly blank.
+ * - `env` — Process environment the fallbacks are read from.
+ * - Result — The base ref to verify and diff against.
+ *
  * **Example** (Recover from an empty base argument)
  *
  * ```ts
@@ -1377,11 +1378,7 @@ type FallowBaseEnv = Readonly<Record<string, string | undefined>>
  * // "origin/main"
  * ```
  *
- * @param base - The `--base` flag value, possibly blank.
- * @param env - Process environment the fallbacks are read from.
- * @returns The base ref to verify and diff against.
  * @category testing
- * @since 0.0.0
  */
 export const resolveFallowBaseRefForTesting: {
   (env: FallowBaseEnv): (base: string) => string
@@ -1414,6 +1411,10 @@ const FALLOW_DIFF_GIT_OPTIONS = GitOptions.make({
  * so the caller keeps the original audit result. A git that never ran fails
  * the effect instead.
  *
+ * - `repoRoot` — Absolute repository root used as the Git working directory.
+ * - `base` — Base revision for tracked changes.
+ * - Result — A successful combined binary diff, or the first failed Git process result.
+ *
  * **Example** (Collect an audit diff input for testing)
  *
  * ```ts
@@ -1427,11 +1428,7 @@ const FALLOW_DIFF_GIT_OPTIONS = GitOptions.make({
  * // true
  * ```
  *
- * @param repoRoot - Absolute repository root used as the Git working directory.
- * @param base - Base revision for tracked changes.
- * @returns A successful combined binary diff, or the first failed Git process result.
  * @category testing
- * @since 0.0.0
  */
 export const collectAuditDiffInputForTesting = Effect.fn("FallowQuality.collectAuditDiffInput")(function* (
   repoRoot: string,
@@ -1689,6 +1686,10 @@ const blockingFindingsLine = ({ subcommand, exitStatus, report }: FallowReportOk
  * The envelope counts findings by rule and names no file, so the locations
  * come from the raw report the tool printed.
  *
+ * - `envelope` — The envelope the lane wrote.
+ * - `locations` — The located findings of the tool's raw report.
+ * - Result — The failure message, with one more line for each location.
+ *
  * **Example** (A tool that did not start)
  *
  * ```ts import.meta.vitest name="A tool that did not start"
@@ -1712,11 +1713,7 @@ const blockingFindingsLine = ({ subcommand, exitStatus, report }: FallowReportOk
  * failedFallowInvocationMessage(envelope, []) // => "Fallow health failed with status tool-failed (exit 2): no config"
  * ```
  *
- * @param envelope - The envelope the lane wrote.
- * @param locations - The located findings of the tool's raw report.
- * @returns The failure message, with one more line for each location.
  * @category formatting
- * @since 0.0.0
  */
 export const failedFallowInvocationMessage: {
   (locations: ReadonlyArray<string>): (envelope: FallowReportEnvelope) => string
@@ -1969,9 +1966,7 @@ const reportInvariantDiagnostics = (document: unknown): ReadonlyArray<string> =>
  * console.log(diagnostics)
  * ```
  *
- * @internal
  * @category testing
- * @since 0.0.0
  */
 export const reportInvariantDiagnosticsForTesting = reportInvariantDiagnostics
 
@@ -2782,7 +2777,6 @@ const fallowFixPreviewCommand = makeFallowFeatureCommand("fix-preview")
  * ```
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export const qualityFallowCommand = Command.make("fallow", {}, () =>
   jsonStringifyPretty({

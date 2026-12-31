@@ -116,7 +116,6 @@ const encodeProjection = S.encodeEffect(ProjectionJson)
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class UnitTimingOptions extends S.Opaque<UnitTimingOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -330,6 +329,10 @@ const manifestSelections = Effect.fnUntraced(function* (
  * is an `unreadable` row; only a file-system or manifest failure fails the
  * effect.
  *
+ * - `repoRoot` — The checkout the partition ran in.
+ * - `options` — The partition, its coverage output and the run identity.
+ * - Result — The projection, with rows sorted by report path.
+ *
  * **Example** (Inspect the projection effect)
  *
  * ```ts
@@ -338,11 +341,7 @@ const manifestSelections = Effect.fnUntraced(function* (
  * console.log(typeof projectUnitTimings) // "function"
  * ```
  *
- * @param repoRoot - The checkout the partition ran in.
- * @param options - The partition, its coverage output and the run identity.
- * @returns The projection, with rows sorted by report path.
  * @category use-cases
- * @since 0.0.0
  */
 export const projectUnitTimings = Effect.fn("CiUnitTimings.project")(function* (
   repoRoot: string,
@@ -414,6 +413,9 @@ const latestAttempts = (projections: ReadonlyArray<UnitTimingProjection>): Reado
  * when its executed files equal its selection; a group no manifest stamped is
  * `unsealed`, and its executed files still count. Events sort by name.
  *
+ * - `projections` — Projections from any number of runs and events.
+ * - Result — One census row per event.
+ *
  * **Example** (A sharded package that ran every file)
  *
  * ```ts
@@ -449,10 +451,7 @@ const latestAttempts = (projections: ReadonlyArray<UnitTimingProjection>): Reado
  * console.log(push?.unmatched.length) // 0
  * ```
  *
- * @param projections - Projections from any number of runs and events.
- * @returns One census row per event.
  * @category utilities
- * @since 0.0.0
  */
 export const unitTimingCensus = (
   projections: ReadonlyArray<UnitTimingProjection>
@@ -515,6 +514,12 @@ const ActionsIdentity = Config.all({
 /**
  * Write one partition's projection to `out`, creating its directory.
  *
+ * - `repoRoot` — The checkout the partition ran in; `out` and `coverageOutput` resolve against it.
+ * - `partition` — The Test Unit partition id.
+ * - `coverageOutput` — The partition's coverage output directory.
+ * - `out` — Where to write the projection JSON.
+ * - Result — The projection it wrote.
+ *
  * **Example** (Inspect the writer)
  *
  * ```ts
@@ -523,13 +528,7 @@ const ActionsIdentity = Config.all({
  * console.log(typeof writeUnitTimings) // "function"
  * ```
  *
- * @param repoRoot - The checkout the partition ran in; `out` and `coverageOutput` resolve against it.
- * @param partition - The Test Unit partition id.
- * @param coverageOutput - The partition's coverage output directory.
- * @param out - Where to write the projection JSON.
- * @returns The projection it wrote.
  * @category use-cases
- * @since 0.0.0
  */
 export const writeUnitTimings = Effect.fn("CiUnitTimings.write")(function* (
   repoRoot: string,
@@ -571,7 +570,6 @@ export const writeUnitTimings = Effect.fn("CiUnitTimings.write")(function* (
  * ```
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export const ciUnitTimingsCommand = Command.make(
   "unit-timings",

@@ -273,7 +273,6 @@ const classifySourceFence = (fence: ScannedFence, info: FenceInfo): PurityVerdic
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 export const classifyDoctestFence: {
   (language: "ts" | "typescript" | "tsx"): (code: string) => PurityVerdict
@@ -469,7 +468,6 @@ const consoleRewriteForLine = (
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 export const planConsoleRewrites: {
   (startLine: number): (code: string) => ReadonlyArray<ConsoleRewrite>
@@ -501,7 +499,6 @@ export const planConsoleRewrites: {
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 export const validateDoctestAssertions: {
   (file: string, line: number): (code: string) => O.Option<string>
@@ -520,6 +517,9 @@ export const validateDoctestAssertions: {
 /**
  * Quotes an Example title for doctest metadata when one delimiter remains safe.
  *
+ * - `title` — Example title to encode in fence metadata.
+ * - Result — Quoted metadata when either supported delimiter is safe.
+ *
  * **Example** (Quote a doctest name)
  *
  * ```ts
@@ -530,10 +530,7 @@ export const validateDoctestAssertions: {
  * console.log(O.getOrUndefined(name))
  * ```
  *
- * @param title - Example title to encode in fence metadata.
- * @returns Quoted metadata when either supported delimiter is safe.
  * @category testing
- * @since 0.0.0
  */
 export const quotedDoctestName = (title: string): O.Option<string> =>
   !Str.includes('"')(title)
@@ -787,7 +784,6 @@ const inspectSource = (
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 export const analyzeDoctestSourceForTesting: {
   (source: string): (file: string) => Result.Result<DoctestSourceInspection, DoctestAnalysisError>
@@ -829,7 +825,6 @@ export const analyzeDoctestSourceForTesting: {
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 export const scanDoctestFencesForTesting: {
   (source: string): (file: string) => Result.Result<ReadonlyArray<ScannedDoctestFence>, DoctestAnalysisError>
@@ -855,7 +850,6 @@ export const scanDoctestFencesForTesting: {
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 export const doctestFenceFindingsForTesting: {
   (fence: ScannedDoctestFence): (source: string) => ReadonlyArray<DoctestFinding>
@@ -874,6 +868,9 @@ const DOCTEST_PATHSPEC = ["packages", "apps"]
 /**
  * Resolves the existing changed Doctest host files for a test-controlled repository root.
  *
+ * - `repoRoot` — Repository root used for Git and filesystem resolution.
+ * - Result — Existing changed TypeScript and TSX host paths.
+ *
  * **Example** (Build changed-file discovery)
  *
  * ```ts
@@ -882,10 +879,7 @@ const DOCTEST_PATHSPEC = ["packages", "apps"]
  * console.log(Effect.isEffect(discoverChangedDoctestFilesForTesting("/repo")))
  * ```
  *
- * @param repoRoot - Repository root used for Git and filesystem resolution.
- * @returns Existing changed TypeScript and TSX host paths.
  * @category testing
- * @since 0.0.0
  */
 export const discoverChangedDoctestFilesForTesting = Effect.fn("Doctest.discoverChangedFiles")(function* (
   repoRoot: string
@@ -1187,7 +1181,6 @@ const rewriteSource = (
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 export const rewriteDoctestSourceForTesting: {
   (source: string, plans: ReadonlyArray<MarkPlan>): (file: string) => Effect.Effect<string, DoctestRewriteError>
@@ -1246,7 +1239,6 @@ const rewriteWithServices = Effect.fn("Doctest.rewrite")(function* (plans: Reado
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const DoctestFenceAnalyzerLive = Layer.effect(
   DoctestFenceAnalyzer,
@@ -1280,7 +1272,6 @@ export const DoctestFenceAnalyzerLive = Layer.effect(
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const DoctestFenceRewriterLive = Layer.effect(
   DoctestFenceRewriter,
@@ -1300,6 +1291,9 @@ export const DoctestFenceRewriterLive = Layer.effect(
 /**
  * Builds an analyzer layer from a test-controlled service implementation.
  *
+ * - `service` — Analyzer implementation supplied by the test.
+ * - Result — A layer that provides the supplied analyzer.
+ *
  * **Example** (Provide a test analyzer)
  *
  * ```ts
@@ -1313,16 +1307,16 @@ export const DoctestFenceRewriterLive = Layer.effect(
  * console.log(Layer.isLayer(layer))
  * ```
  *
- * @param service - Analyzer implementation supplied by the test.
- * @returns A layer that provides the supplied analyzer.
  * @category testing
- * @since 0.0.0
  */
 export const makeDoctestAnalyzerLayer = (service: DoctestFenceAnalyzerShape) =>
   Layer.succeed(DoctestFenceAnalyzer)(service)
 
 /**
  * Builds a rewriter layer from a test-controlled service implementation.
+ *
+ * - `service` — Rewriter implementation supplied by the test.
+ * - Result — A layer that provides the supplied rewriter.
  *
  * **Example** (Provide a test rewriter)
  *
@@ -1337,10 +1331,7 @@ export const makeDoctestAnalyzerLayer = (service: DoctestFenceAnalyzerShape) =>
  * console.log(Layer.isLayer(layer))
  * ```
  *
- * @param service - Rewriter implementation supplied by the test.
- * @returns A layer that provides the supplied rewriter.
  * @category testing
- * @since 0.0.0
  */
 export const makeDoctestRewriterLayer = (service: DoctestFenceRewriterShape) =>
   Layer.succeed(DoctestFenceRewriter)(service)

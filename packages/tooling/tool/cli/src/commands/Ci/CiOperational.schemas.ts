@@ -32,7 +32,6 @@ const $I = $RepoCliId.create("commands/Ci/CiOperational.schemas")
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const CI_RELEVANCE_LANE_VALUES = ["codegen", "sast", "security"] as const
 
@@ -48,7 +47,6 @@ export const CI_RELEVANCE_LANE_VALUES = ["codegen", "sast", "security"] as const
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const CiRelevanceLane = LiteralKit(CI_RELEVANCE_LANE_VALUES).pipe(
   $I.annoteSchema("CiRelevanceLane", {
@@ -60,7 +58,6 @@ export const CiRelevanceLane = LiteralKit(CI_RELEVANCE_LANE_VALUES).pipe(
  * The decoded type of {@link CiRelevanceLane}.
  *
  * @category models
- * @since 0.0.0
  */
 export type CiRelevanceLane = typeof CiRelevanceLane.Type
 
@@ -89,7 +86,6 @@ const relevancePattern = (lane: CiRelevanceLane) =>
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CiLaneRelevancePatterns extends S.Opaque<CiLaneRelevancePatterns, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -119,7 +115,6 @@ export class CiLaneRelevancePatterns extends S.Opaque<CiLaneRelevancePatterns, {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CiOperationalPatterns extends S.Opaque<CiOperationalPatterns, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -222,7 +217,6 @@ const REPO_CLI_RUNTIME_CLOSURE = A.join(
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const ciCodeShapedPathPatterns: A.NonEmptyReadonlyArray<string> = [
   JS_TS_SOURCES,
@@ -267,7 +261,6 @@ const relevance = (...rows: A.NonEmptyReadonlyArray<string>): string => A.join([
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const ciOperationalPatterns = CiOperationalPatterns.make({
   goals:
@@ -324,7 +317,6 @@ export const ciOperationalPatterns = CiOperationalPatterns.make({
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const heavyDocsOnlyPattern = new RegExp(
   `^(?!${ciOperationalPatterns.codeRoots})(?:${ciOperationalPatterns.goals}|.*(?:${ciOperationalPatterns.docs}))`,
@@ -333,6 +325,9 @@ export const heavyDocsOnlyPattern = new RegExp(
 
 /**
  * Whether one repo-relative path is docs-only under {@link heavyDocsOnlyPattern}.
+ *
+ * - `path` — A repo-relative path as `git diff --name-only` prints it.
+ * - Result — Whether the path carries no code the heavy matrix must prove.
  *
  * **Example** (Guard a path)
  *
@@ -343,10 +338,7 @@ export const heavyDocsOnlyPattern = new RegExp(
  * console.log(isHeavyDocsOnlyPath("goals/x/ops/fixtures.json")) // true
  * ```
  *
- * @param path - A repo-relative path as `git diff --name-only` prints it.
- * @returns Whether the path carries no code the heavy matrix must prove.
  * @category predicates
- * @since 0.0.0
  */
 export const isHeavyDocsOnlyPath = S.is(S.String.check(S.isPattern(heavyDocsOnlyPattern)))
 
@@ -362,7 +354,6 @@ export const isHeavyDocsOnlyPath = S.is(S.String.check(S.isPattern(heavyDocsOnly
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const CiGoalDocument = S.String.check(S.isPattern(new RegExp(ciOperationalPatterns.goals, "u"))).pipe(
   $I.annoteSchema("CiGoalDocument", { description: "Goal prose paths shared with the pre-runtime adapter." })
@@ -379,7 +370,6 @@ export const CiGoalDocument = S.String.check(S.isPattern(new RegExp(ciOperationa
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type CiGoalDocument = typeof CiGoalDocument.Type
 
@@ -395,7 +385,6 @@ export type CiGoalDocument = typeof CiGoalDocument.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const CiResourceLane = S.String.check(S.isPattern(/^[a-z][a-z0-9-]{0,63}$/u)).pipe(
   $I.annoteSchema("CiResourceLane", { description: "Safe metric basename for a runner resource lane." })
@@ -412,7 +401,6 @@ export const CiResourceLane = S.String.check(S.isPattern(/^[a-z][a-z0-9-]{0,63}$
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type CiResourceLane = typeof CiResourceLane.Type
 
@@ -429,7 +417,6 @@ export type CiResourceLane = typeof CiResourceLane.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CiLaneRelevance extends S.Opaque<CiLaneRelevance, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -452,7 +439,6 @@ export class CiLaneRelevance extends S.Opaque<CiLaneRelevance, { readonly brand:
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CiChangeProfile extends S.Opaque<CiChangeProfile, { readonly brand: unique symbol }>()(
   S.Struct({ goalsOnly: S.Boolean, docsOnly: S.Boolean, lanes: CiLaneRelevance }).pipe(
@@ -473,7 +459,6 @@ export class CiChangeProfile extends S.Opaque<CiChangeProfile, { readonly brand:
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CiResourceSample extends S.Opaque<CiResourceSample, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -508,7 +493,6 @@ const CiEnvironmentMode = LiteralKit([
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CiEnvironmentSelection extends S.Opaque<CiEnvironmentSelection, { readonly brand: unique symbol }>()(
   S.Struct({ mode: CiEnvironmentMode, entries: S.Array(S.Tuple([S.String, S.Redacted(S.String)])) }).pipe(

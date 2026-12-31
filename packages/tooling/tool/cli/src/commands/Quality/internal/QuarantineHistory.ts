@@ -5,8 +5,6 @@
  * item `(package, TS2589, no location)` failing and then passing on one
  * input fingerprint. History labels it `flaky`; the quarantine stays the
  * authority on the lane's verdict and nothing here changes it.
- *
- * @since 0.0.0
  */
 
 import * as A from "effect/Array"
@@ -43,13 +41,15 @@ import type { FlakeQuarantineIncident } from "./FlakeQuarantine.ts"
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const QUARANTINE_ITEM_SHAPE = "no location"
 
 /**
  * The check item a quarantine incident is about: the package, TS2589, and
  * no location.
+ *
+ * - `incident` — a quarantined no-location TS2589 failure
+ * - Result — the diagnostic key of the package's TS2589 with no location
  *
  * **Example** (Key an incident)
  *
@@ -72,10 +72,7 @@ export const QUARANTINE_ITEM_SHAPE = "no location"
  * console.log(quarantineItemKey(incident).code) // TS2589
  * ```
  *
- * @param incident - a quarantined no-location TS2589 failure
- * @returns the diagnostic key of the package's TS2589 with no location
  * @category constructors
- * @since 0.0.0
  */
 export const quarantineItemKey = (incident: FlakeQuarantineIncident) =>
   ItemKey.cases.DiagnosticKey.make({ file: incident.packageName, code: "TS2589", shape: QUARANTINE_ITEM_SHAPE })
@@ -90,6 +87,9 @@ const detectedAt = (incident: FlakeQuarantineIncident): DateTime.Utc =>
 /**
  * One incident as a check report: the item failed and then passed on one
  * input fingerprint, the incident's own.
+ *
+ * - `incident` — a quarantined no-location TS2589 failure
+ * - Result — a passed check report whose one item failed, then passed, on one input
  *
  * **Example** (Report an incident)
  *
@@ -112,10 +112,7 @@ const detectedAt = (incident: FlakeQuarantineIncident): DateTime.Utc =>
  * console.log(quarantineHistoryReport(incident).items[0]?.outcome) // passed
  * ```
  *
- * @param incident - a quarantined no-location TS2589 failure
- * @returns a passed check report whose one item failed, then passed, on one input
  * @category constructors
- * @since 0.0.0
  */
 export const quarantineHistoryReport = (incident: FlakeQuarantineIncident): GateReport => {
   const runId = `quarantine-${incident.laneLabel}-${incident.taskId}-${incident.detectedAt}`
@@ -155,6 +152,11 @@ export const quarantineHistoryReport = (incident: FlakeQuarantineIncident): Gate
  * Each incident is recorded with a partial scope: it reports one item of its
  * package's check, never the whole of it.
  *
+ * - `repoRoot` — the checkout the lane ran in
+ * - `incidents` — the incidents the lane quarantined
+ * - `setting` — the history setting, resolved automatically by default
+ * - Result — an effect that records every incident and never fails
+ *
  * **Example** (Record no incidents)
  *
  * ```ts
@@ -164,12 +166,7 @@ export const quarantineHistoryReport = (incident: FlakeQuarantineIncident): Gate
  * console.log(Effect.isEffect(recordQuarantineHistory("/repo", []))) // true
  * ```
  *
- * @param repoRoot - the checkout the lane ran in
- * @param incidents - the incidents the lane quarantined
- * @param setting - the history setting, resolved automatically by default
- * @returns an effect that records every incident and never fails
  * @category use-cases
- * @since 0.0.0
  */
 export const recordQuarantineHistory = Effect.fn("QualityTasks.recordQuarantineHistory")(function* (
   repoRoot: string,

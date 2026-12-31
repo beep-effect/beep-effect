@@ -472,3 +472,10 @@ Adding the source-only command assertion inside the file check on #4226
 raised cognitive complexity to 10. Fallow health and audit caught this
 even though the fixture passed. Keep the mapping assertion independent of
 filesystem setup and run both checks on the changed test.
+
+### Strict Alchemy consumers after a branch switch
+
+A frozen offline install retained patched Domain declarations after switching
+to an unpatched branch. Comparing the installed Query declaration to the
+archive exposed the mismatch. Reinstall the affected dependency in isolation
+and compare the emitted files before relying on a negative control.

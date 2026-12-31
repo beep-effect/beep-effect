@@ -80,6 +80,9 @@ const causeMessage = flow(Cause.squash, (error: unknown) =>
  * so every failure or defect becomes a `[prune-tsgo-backups] skipped: <reason>`
  * warning on stderr and `effect-tsgo patch` still gets its chance.
  *
+ * - `root` — Directory whose `node_modules` holds the patched compilers.
+ * - Result — An effect that logs the reclaimed size or the skip reason.
+ *
  * **Example** (Prune the current install)
  *
  * ```ts
@@ -89,10 +92,7 @@ const causeMessage = flow(Cause.squash, (error: unknown) =>
  * console.log(Effect.isEffect(pruneTsgoBackups("/checkout"))) // true
  * ```
  *
- * @param root - Directory whose `node_modules` holds the patched compilers.
- * @returns An effect that logs the reclaimed size or the skip reason.
  * @category utilities
- * @since 0.0.0
  */
 export const pruneTsgoBackups = Effect.fn("VersionSync.pruneTsgoBackups")(
   function* (root: string) {

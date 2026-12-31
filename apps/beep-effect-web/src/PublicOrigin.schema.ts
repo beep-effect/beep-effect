@@ -29,7 +29,6 @@ const $I = $BeepEffectWebId.create("PublicOrigin")
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const PublicOrigin = S.Literal("https://beep-effect.com").pipe(
   $I.annoteSchema("PublicOrigin", {
@@ -39,6 +38,5 @@ export const PublicOrigin = S.Literal("https://beep-effect.com").pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type PublicOrigin = typeof PublicOrigin.Type

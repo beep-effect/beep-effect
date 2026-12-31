@@ -50,7 +50,6 @@ import { CatalogUsageError } from "./Quality.errors.ts"
 
 /**
  * @category errors
- * @since 0.0.0
  */
 export { CatalogUsageError } from "./Quality.errors.ts"
 
@@ -106,7 +105,6 @@ const collectWorkspacePackageJsonFiles = Effect.fn("CatalogUsage.collectWorkspac
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const CATALOG_USAGE_TEMPLATE_SOURCES = ["packages/tooling/tool/cli/src/commands/CreatePackage"] as const
 
@@ -128,6 +126,9 @@ const decodeRootCatalogs = S.decodeUnknownEffect(CatalogUsageRootManifest)
  * Read the root `package.json` text's `catalog`, named `catalogs` and
  * `overrides`.
  *
+ * - `text` — The root manifest document as read from disk.
+ * - Result — The root catalog fields as the snapshot's root manifest.
+ *
  * **Example** (Read the default catalog)
  *
  * ```ts
@@ -138,10 +139,7 @@ const decodeRootCatalogs = S.decodeUnknownEffect(CatalogUsageRootManifest)
  * console.log(root.catalog) // { effect: "4.0.0" }
  * ```
  *
- * @param text - The root manifest document as read from disk.
- * @returns The root catalog fields as the snapshot's root manifest.
  * @category parsing
- * @since 0.0.0
  */
 export const readRootCatalogs = Effect.fn("CatalogUsage.readRootCatalogs")(function* (
   text: string
@@ -218,6 +216,9 @@ const byFindingKey: Order.Order<CatalogUsageFinding> = Order.mapInput(
  * dependency with the same package name or by a package `bun.lock` resolves;
  * a `name@range` override selector matches on its package name.
  *
+ * - `snapshot` — Repository state to evaluate.
+ * - Result — Checked counts and the sorted findings.
+ *
  * **Example** (Report a planted unused entry)
  *
  * ```ts
@@ -235,10 +236,7 @@ const byFindingKey: Order.Order<CatalogUsageFinding> = Order.mapInput(
  * console.log(report.findings.length) // 1
  * ```
  *
- * @param snapshot - Repository state to evaluate.
- * @returns Checked counts and the sorted findings.
  * @category utilities
- * @since 0.0.0
  */
 export const catalogUsageReport = (snapshot: CatalogUsageSnapshot): CatalogUsageReport => {
   const dependencyEntries = A.flatMap(snapshot.manifests, manifestDependencyEntries)
@@ -313,6 +311,10 @@ export const catalogUsageReport = (snapshot: CatalogUsageSnapshot): CatalogUsage
 /**
  * Extract the `catalog:` dependency spellings in one generator template source.
  *
+ * - `file` — Repo-relative source path recorded on each reference.
+ * - `content` — Source text to scan.
+ * - Result — Every catalog dependency the source spells.
+ *
  * **Example** (Read a template dependency)
  *
  * ```ts
@@ -322,11 +324,7 @@ export const catalogUsageReport = (snapshot: CatalogUsageSnapshot): CatalogUsage
  * console.log(references[0]?.packageName) // "@types/node"
  * ```
  *
- * @param file - Repo-relative source path recorded on each reference.
- * @param content - Source text to scan.
- * @returns Every catalog dependency the source spells.
  * @category utilities
- * @since 0.0.0
  */
 export const catalogTemplateReferencesFromText: {
   (content: string): (file: string) => ReadonlyArray<CatalogUsageTemplateReference>
@@ -362,6 +360,10 @@ const readText = Effect.fn("CatalogUsage.readText")(function* (
  * A present bucket must be a string record; an absent one reads as empty.
  * Strict JSON only: JSONC text fails.
  *
+ * - `text` — The workspace manifest document as read from disk.
+ * - `file` — Repo-relative manifest path the record carries.
+ * - Result — The manifest's dependency buckets.
+ *
  * **Example** (Read a manifest with one dependency)
  *
  * ```ts
@@ -374,11 +376,7 @@ const readText = Effect.fn("CatalogUsage.readText")(function* (
  * console.log(manifest.dependencies, manifest.devDependencies) // { effect: "catalog:" } {}
  * ```
  *
- * @param text - The workspace manifest document as read from disk.
- * @param file - Repo-relative manifest path the record carries.
- * @returns The manifest's dependency buckets.
  * @category parsing
- * @since 0.0.0
  */
 export const readCatalogUsageManifest = Effect.fn("CatalogUsage.readCatalogUsageManifest")(function* (
   text: string,
@@ -532,7 +530,6 @@ const readCatalogUsageSnapshot = Effect.fn("CatalogUsage.readCatalogUsageSnapsho
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const CatalogUsageSourceLive = Layer.effect(
   CatalogUsageSource,
@@ -560,6 +557,9 @@ const renderFinding = (finding: CatalogUsageFinding): string =>
  * finding exists. There is no baseline or exception file: remove the entry,
  * or add the consumer that needs it.
  *
+ * - `repoRoot` — Repository root to check.
+ * - Result — The clean report.
+ *
  * **Example** (Run the catalog usage gate)
  *
  * ```ts
@@ -570,10 +570,7 @@ const renderFinding = (finding: CatalogUsageFinding): string =>
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
- * @param repoRoot - Repository root to check.
- * @returns The clean report.
  * @category utilities
- * @since 0.0.0
  */
 export const runCatalogUsageCheck = Effect.fn("CatalogUsage.runCatalogUsageCheck")(function* (
   repoRoot: string

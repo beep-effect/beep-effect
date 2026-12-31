@@ -43,7 +43,6 @@ const $I = $LawPracticeUseCasesId.create("ReviewQueue/ReviewQueue.ports")
  * ```
  *
  * @category ports
- * @since 0.0.0
  */
 export interface VerdictLogShape {
   /** Append one row to the end of the log. A failure may or may not have stored it. */
@@ -74,7 +73,6 @@ export interface VerdictLogShape {
  * ```
  *
  * @category ports
- * @since 0.0.0
  */
 export class VerdictLog extends Context.Service<VerdictLog, VerdictLogShape>()($I`VerdictLog`) {}
 
@@ -102,7 +100,6 @@ export class VerdictLog extends Context.Service<VerdictLog, VerdictLogShape>()($
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class RecordVerdictInput extends S.Opaque<RecordVerdictInput, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -140,7 +137,6 @@ export class RecordVerdictInput extends S.Opaque<RecordVerdictInput, { readonly 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export declare namespace RecordVerdictInput {
   /**
@@ -155,7 +151,6 @@ export declare namespace RecordVerdictInput {
    * ```
    *
    * @category models
-   * @since 0.0.0
    */
   export type Encoded = typeof RecordVerdictInput.Encoded
 }
@@ -202,7 +197,6 @@ export declare namespace RecordVerdictInput {
  * ```
  *
  * @category ports
- * @since 0.0.0
  */
 export interface ReviewQueueShape {
   /**
@@ -250,6 +244,5 @@ export interface ReviewQueueShape {
  * ```
  *
  * @category ports
- * @since 0.0.0
  */
 export class ReviewQueue extends Context.Service<ReviewQueue, ReviewQueueShape>()($I`ReviewQueue`) {}

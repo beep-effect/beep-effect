@@ -45,7 +45,6 @@ const ciCommand = Command.make("ci").pipe(
  * ```
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export const ciBinaryCommand = Command.make("beep").pipe(
   Command.withDescription("Pre-toolchain CI commands of the beep-effect repo CLI"),
@@ -62,6 +61,10 @@ export const ciBinaryCommand = Command.make("beep").pipe(
  * rendered against `argv` with the usage exit code 1. The data-last form
  * takes the platform first.
  *
+ * - `argv` — The command-line arguments after the runtime and entry path, for failure rendering.
+ * - `platform` — The platform services the bootstrap commands run on.
+ * - Result — The effect `BunRuntime.runMain` runs.
+ *
  * **Example** (Build the main effect)
  *
  * ```ts
@@ -72,11 +75,7 @@ export const ciBinaryCommand = Command.make("beep").pipe(
  * console.log(Effect.isEffect(ciBinaryMain(["ci", "change-profile"], NodeServices.layer))) // true
  * ```
  *
- * @param argv - The command-line arguments after the runtime and entry path, for failure rendering.
- * @param platform - The platform services the bootstrap commands run on.
- * @returns The effect `BunRuntime.runMain` runs.
  * @category use-cases
- * @since 0.0.0
  */
 export const ciBinaryMain: {
   <E>(platform: Layer.Layer<Command.Environment, E>): (argv: ReadonlyArray<string>) => Effect.Effect<void, Error>
@@ -114,7 +113,6 @@ export const ciBinaryMain: {
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const ciBinaryRunMainOptions: {
   readonly disableErrorReporting: true

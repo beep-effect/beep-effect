@@ -47,7 +47,6 @@ const $I = $RepoCliId.create("commands/Ci/CiFailureCause")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CiFailureCause extends S.Opaque<CiFailureCause, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -148,6 +147,9 @@ const testRunCauses = (lines: ReadonlyArray<string>): ReadonlyArray<CiFailureCau
  * Each run leaves one line that counts what it printed. A run without a
  * summary was cut short, so its lines stay: they may be all there is to read.
  *
+ * - `region` — The failing lines isolated from a job log, oldest first.
+ * - Result — The region's other lines, without terminal escapes.
+ *
  * **Example** (A green run before a red step)
  *
  * ```ts import.meta.vitest name="A green run before a red step"
@@ -157,10 +159,7 @@ const testRunCauses = (lines: ReadonlyArray<string>): ReadonlyArray<CiFailureCau
  * outsideTestRuns(log) // => "... 3 lines of a finished test run not shown\nthe real red"
  * ```
  *
- * @param region - The failing lines isolated from a job log, oldest first.
- * @returns The region's other lines, without terminal escapes.
  * @category utilities
- * @since 0.0.0
  */
 export const outsideTestRuns = (region: string): string =>
   A.join(
@@ -371,6 +370,9 @@ const listedCauses = (lines: ReadonlyArray<string>): ReadonlyArray<CiFailureCaus
  * tests of a Vitest run printed is never a cause; a failed run outside every
  * named step or task is one of its own.
  *
+ * - `region` — The failing lines isolated from a job log, oldest first.
+ * - Result — One cause for each failing task, step or finding list; empty when the log has none of the shapes.
+ *
  * **Example** (A failing Turbo task among green ones)
  *
  * ```ts import.meta.vitest name="A failing Turbo task among green ones"
@@ -382,10 +384,7 @@ const listedCauses = (lines: ReadonlyArray<string>): ReadonlyArray<CiFailureCaus
  * causes.map((cause) => cause.lines) // => [["src/a.ts:3:1 no-inline"]]
  * ```
  *
- * @param region - The failing lines isolated from a job log, oldest first.
- * @returns One cause for each failing task, step or finding list; empty when the log has none of the shapes.
  * @category utilities
- * @since 0.0.0
  */
 export const ciFailureCauses = (region: string): ReadonlyArray<CiFailureCause> => {
   const lines = foldTestRuns(linesOf(region))
@@ -415,6 +414,9 @@ const TIMESTAMP_PATTERN = /^\uFEFF?\d{4}-\d{2}-\d{2}T[\d:.]+Z /u
  * failure, which makes the last one started the likely one. It is a guess: a
  * step under `if: always()` still starts after the failure.
  *
+ * - `raw` — A whole job log as the per-job endpoint serves it.
+ * - Result — The step's lines without GitHub's decoration, or none when the log starts no step.
+ *
  * **Example** (A container action's exit)
  *
  * ```ts import.meta.vitest name="A container action's exit"
@@ -425,10 +427,7 @@ const TIMESTAMP_PATTERN = /^\uFEFF?\d{4}-\d{2}-\d{2}T[\d:.]+Z /u
  * O.getOrNull(ciLastStepOutput(log)) // => "Run scan\n1 vulnerability\nExit code: 1"
  * ```
  *
- * @param raw - A whole job log as the per-job endpoint serves it.
- * @returns The step's lines without GitHub's decoration, or none when the log starts no step.
  * @category utilities
- * @since 0.0.0
  */
 export const ciLastStepOutput = (raw: string): O.Option<string> => {
   const lines = A.map(Str.split(raw, /\r?\n/u), Str.replace(TIMESTAMP_PATTERN, ""))

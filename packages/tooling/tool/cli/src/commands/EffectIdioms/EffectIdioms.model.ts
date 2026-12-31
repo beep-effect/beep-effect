@@ -26,7 +26,6 @@ const $I = $RepoCliId.create("commands/EffectIdioms/EffectIdioms.model")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const EffectNeed = LiteralKit([
   "time",
@@ -61,7 +60,6 @@ export const EffectNeed = LiteralKit([
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type EffectNeed = typeof EffectNeed.Type
 
@@ -77,7 +75,6 @@ export type EffectNeed = typeof EffectNeed.Type
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const EFFECT_NEED_TITLES: Readonly<Record<EffectNeed, string>> = {
   time: "time & scheduling",
@@ -123,7 +120,6 @@ export const EFFECT_NEED_TITLES: Readonly<Record<EffectNeed, string>> = {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class EffectInstalledModule extends S.Opaque<EffectInstalledModule, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -159,7 +155,6 @@ export class EffectInstalledModule extends S.Opaque<EffectInstalledModule, { rea
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class EffectModuleEntry extends S.Opaque<EffectModuleEntry, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -188,7 +183,6 @@ export class EffectModuleEntry extends S.Opaque<EffectModuleEntry, { readonly br
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class EffectModuleExclusion extends S.Opaque<EffectModuleExclusion, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -213,7 +207,6 @@ export class EffectModuleExclusion extends S.Opaque<EffectModuleExclusion, { rea
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class EffectModuleIndex extends S.Opaque<EffectModuleIndex, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -240,7 +233,6 @@ export class EffectModuleIndex extends S.Opaque<EffectModuleIndex, { readonly br
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class EffectInstalledModules extends S.Opaque<EffectInstalledModules, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -265,7 +257,6 @@ export class EffectInstalledModules extends S.Opaque<EffectInstalledModules, { r
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class EffectModuleTables extends S.Opaque<EffectModuleTables, { readonly brand: unique symbol }>()(
   S.Struct({

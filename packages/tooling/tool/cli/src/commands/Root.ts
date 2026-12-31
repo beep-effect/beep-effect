@@ -56,7 +56,6 @@ import { worktreeCommand } from "./Worktree/index.ts"
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const rootCommand = Command.make("beep-cli").pipe(
   Command.withDescription("CLI tool for managing beep-effect monorepo packages"),

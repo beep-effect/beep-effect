@@ -53,7 +53,6 @@ const DOMHtmlVideoElement = S.declare(isHTMLVideoElement).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class HeroClipMedia extends S.Opaque<HeroClipMedia, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -186,7 +185,6 @@ const heroVideoAutoplayAtom = Atom.family((key: string) =>
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const HERO_ROTATE_MS = 7000
 
@@ -320,7 +318,6 @@ type HeroVideoProps = { readonly clips: ReadonlyArray<S.Struct.Type<typeof HeroC
  * ```
  *
  * @category components
- * @since 0.0.0
  */
 export function HeroVideo({ clips }: HeroVideoProps) {
   const rotationKey = rotationSetKey(clips)

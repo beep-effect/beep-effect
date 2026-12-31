@@ -136,6 +136,9 @@ type BindingNode = BindingPattern | BindingRestElement | ParamPattern
  * Whether a path is a TypeScript source file the hint reads: `.ts`, `.tsx`,
  * `.mts` or `.cts`, and not a declaration, generated or test file.
  *
+ * - `file` — Repository-relative or absolute path.
+ * - Result — `true` when hints may be computed for the file.
+ *
  * **Example** (Classify paths)
  *
  * ```ts import.meta.vitest name="Classify paths"
@@ -146,10 +149,7 @@ type BindingNode = BindingPattern | BindingRestElement | ParamPattern
  * isSchemaIdiomHintPath("packages/demo/src/Fleet.gen.ts") // => false
  * ```
  *
- * @param file - Repository-relative or absolute path.
- * @returns `true` when hints may be computed for the file.
  * @category predicates
- * @since 0.0.0
  */
 export const isSchemaIdiomHintPath: (file: string) => boolean = isIdiomHintPath
 
@@ -430,6 +430,9 @@ const tellFor = (field: string, head: SchemaPrimitiveHead): O.Option<SchemaIdiom
  * the text; a fragment that occurs twice or not at all scopes nothing.
  * Resolution still reads the whole file. Hints are sorted by line.
  *
+ * - `input` — The file path, its full text and the optional just-written fragments.
+ * - Result — The advisory hints, in line order.
+ *
  * **Example** (Hint a byte-size field)
  *
  * ```ts import.meta.vitest name="Hint a byte-size field"
@@ -447,10 +450,7 @@ const tellFor = (field: string, head: SchemaPrimitiveHead): O.Option<SchemaIdiom
  * A.map(hints, (hint) => `${hint.line} ${hint.field} ${hint.kind}`) // => ["3 diskFreeBytes byte-size"]
  * ```
  *
- * @param input - The file path, its full text and the optional just-written fragments.
- * @returns The advisory hints, in line order.
  * @category use-cases
- * @since 0.0.0
  */
 export const schemaIdiomHints = (input: SchemaIdiomHintInput): ReadonlyArray<SchemaIdiomHint> =>
   isSchemaIdiomHintPath(input.file)
@@ -467,6 +467,10 @@ export const schemaIdiomHints = (input: SchemaIdiomHintInput): ReadonlyArray<Sch
  * otherwise this behaves as {@link schemaIdiomHints}: a parse with errors, or
  * a file that does not import `effect/Schema` as a namespace, has no hints.
  *
+ * - `input` — The file path, its full text and the optional just-written fragments.
+ * - `parsed` — The `oxc-parser` result for exactly that text.
+ * - Result — The advisory hints, in line order.
+ *
  * **Example** (Hint a parsed file)
  *
  * ```ts import.meta.vitest name="Hint a parsed file"
@@ -481,11 +485,7 @@ export const schemaIdiomHints = (input: SchemaIdiomHintInput): ReadonlyArray<Sch
  * A.map(hints, (hint) => hint.kind) // => ["port"]
  * ```
  *
- * @param input - The file path, its full text and the optional just-written fragments.
- * @param parsed - The `oxc-parser` result for exactly that text.
- * @returns The advisory hints, in line order.
  * @category use-cases
- * @since 0.0.0
  */
 export const schemaIdiomHintsOfParse: {
   (parsed: ParseResult): (input: SchemaIdiomHintInput) => ReadonlyArray<SchemaIdiomHint>

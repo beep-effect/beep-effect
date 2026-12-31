@@ -59,7 +59,6 @@ const $I = $InfraGithubId.create("ProdWriteGuard")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const RefusedChange = LiteralKit(["create", "replace", "delete"]).pipe(
   $I.annoteSchema("RefusedChange", { description: "A change the prod create guard refuses." })
@@ -67,7 +66,6 @@ export const RefusedChange = LiteralKit(["create", "replace", "delete"]).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type RefusedChange = typeof RefusedChange.Type
 
@@ -90,7 +88,6 @@ export type RefusedChange = typeof RefusedChange.Type
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class ProdChangeRefused extends S.TaggedError<ProdChangeRefused, { readonly brand: unique symbol }>(
   $I`ProdChangeRefused`
@@ -106,9 +103,6 @@ export class ProdChangeRefused extends S.TaggedError<ProdChangeRefused, { readon
    * The refusal as one line, for `Cause.pretty` and the deploy log: the
    * refused change, the logical id and resource type, the reason, and that
    * writes completed earlier in the same deploy stand.
-   *
-   * @returns The rendered refusal.
-   * @since 0.0.0
    */
   override get message(): string {
     return `prod refuses the ${this.change} of ${this.logicalId} (${this.resourceType}): ${this.reason}; its request was not sent, and writes completed earlier in this deploy stand.`
@@ -190,6 +184,10 @@ const makeProdGitHubProviders = (allow: CreateAllowList, capture: LiveRuleset) =
  * ({@link guardedRulesetProvider}), each wrapped in the create guard. Layer
  * it over the `GitHub.providers()` collection, whose credentials it uses.
  *
+ * - `allow` — The logical ids that may take the create path.
+ * - `capture` — The strictly decoded ruleset capture the plan is built from.
+ * - Result — A layer providing the guarded prod providers.
+ *
  * **Example** (Build the prod providers)
  *
  * ```ts
@@ -207,11 +205,7 @@ const makeProdGitHubProviders = (allow: CreateAllowList, capture: LiveRuleset) =
  * console.log(Layer.isLayer(prodGitHubProviders(allow, capture)))
  * ```
  *
- * @param allow - The logical ids that may take the create path.
- * @param capture - The strictly decoded ruleset capture the plan is built from.
- * @returns A layer providing the guarded prod providers.
  * @category layers
- * @since 0.0.0
  */
 export const prodGitHubProviders: {
   (capture: LiveRuleset): (allow: CreateAllowList) => ReturnType<typeof makeProdGitHubProviders>

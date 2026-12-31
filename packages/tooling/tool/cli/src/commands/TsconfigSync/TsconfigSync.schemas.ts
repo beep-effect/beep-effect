@@ -30,7 +30,6 @@ const $I = $RepoCliId.create("commands/TsconfigSync/TsconfigSync.schemas")
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const CHECK_TSCONFIG_FILENAME = "tsconfig.check.json" as const
 
@@ -48,7 +47,6 @@ const CANONICAL_ALIAS_KEY_PATTERN = /^@beep\/[^/*]+(?:\/(?!\*)[^*]+)*(?:\/\*)?$/
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const CanonicalAliasKey = S.String.check(S.isPattern(CANONICAL_ALIAS_KEY_PATTERN)).pipe(
   S.brand("CanonicalAliasKey"),
@@ -69,7 +67,6 @@ export const CanonicalAliasKey = S.String.check(S.isPattern(CANONICAL_ALIAS_KEY_
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const BeepScopedPackageName = S.String.check(S.isStartingWith("@beep/")).pipe(
   S.brand("BeepScopedPackageName"),
@@ -92,7 +89,6 @@ export const BeepScopedPackageName = S.String.check(S.isStartingWith("@beep/")).
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const StringArray = S.Array(S.String).pipe(
   $I.annoteSchema("StringArray", {
@@ -113,7 +109,6 @@ export const StringArray = S.Array(S.String).pipe(
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export type StringArray = typeof StringArray.Type
 
@@ -129,7 +124,6 @@ export type StringArray = typeof StringArray.Type
  * ```
  *
  * @category guards
- * @since 0.0.0
  */
 export const isCanonicalAliasKey = S.is(CanonicalAliasKey)
 /**
@@ -144,7 +138,6 @@ export const isCanonicalAliasKey = S.is(CanonicalAliasKey)
  * ```
  *
  * @category guards
- * @since 0.0.0
  */
 export const isBeepScopedPackageName = S.is(BeepScopedPackageName)
 /**
@@ -160,7 +153,6 @@ export const isBeepScopedPackageName = S.is(BeepScopedPackageName)
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const stringArrayEquivalence: {
   (that: StringArray): (self: StringArray) => boolean
@@ -178,7 +170,6 @@ export const stringArrayEquivalence: {
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const byStringAscending: {
   (that: string): (self: string) => Ordering.Ordering
@@ -248,7 +239,6 @@ const TsconfigSyncModeKit = LiteralKit(["sync", "check"])
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const TsconfigSyncMode = TsconfigSyncModeKit.pipe(
   $I.annoteSchema("TsconfigSyncMode", {
@@ -271,7 +261,6 @@ export const TsconfigSyncMode = TsconfigSyncModeKit.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const TsconfigSyncModeMatch = TsconfigSyncModeKit.match
 
@@ -285,7 +274,6 @@ export const TsconfigSyncModeMatch = TsconfigSyncModeKit.match
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export type TsconfigSyncMode = typeof TsconfigSyncMode.Type
 /**
@@ -301,7 +289,6 @@ export type TsconfigSyncMode = typeof TsconfigSyncMode.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const tsconfigSyncModeEquivalence: {
   (that: TsconfigSyncMode): (self: TsconfigSyncMode) => boolean
@@ -320,7 +307,6 @@ export const tsconfigSyncModeEquivalence: {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class TsconfigSyncRunOptionsSync extends S.Opaque<
   TsconfigSyncRunOptionsSync,
@@ -347,7 +333,6 @@ export class TsconfigSyncRunOptionsSync extends S.Opaque<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class TsconfigSyncRunOptionsCheck extends S.Opaque<
   TsconfigSyncRunOptionsCheck,
@@ -363,6 +348,8 @@ export class TsconfigSyncRunOptionsCheck extends S.Opaque<
 ) {}
 
 /**
+ * Tagged union schema keyed by `mode`.
+ *
  * **Example** (Use tsconfig-sync schemas)
  *
  * ```ts
@@ -373,9 +360,7 @@ export class TsconfigSyncRunOptionsCheck extends S.Opaque<
  * console.log(S.is(TsconfigSyncRunOptions)(value)) // true
  * ```
  *
- * @returns Tagged union schema keyed by `mode`.
  * @category models
- * @since 0.0.0
  */
 export const TsconfigSyncRunOptions = TsconfigSyncMode.mapMembers(
   Tuple.evolve([() => TsconfigSyncRunOptionsSync, () => TsconfigSyncRunOptionsCheck])
@@ -396,7 +381,6 @@ export const TsconfigSyncRunOptions = TsconfigSyncMode.mapMembers(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type TsconfigSyncRunOptions = typeof TsconfigSyncRunOptions.Type
 
@@ -412,7 +396,6 @@ export type TsconfigSyncRunOptions = typeof TsconfigSyncRunOptions.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const TsconfigSyncSection = LiteralKit([
   "root-references",
@@ -440,7 +423,6 @@ export const TsconfigSyncSection = LiteralKit([
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type TsconfigSyncSection = typeof TsconfigSyncSection.Type
 
@@ -460,7 +442,6 @@ export type TsconfigSyncSection = typeof TsconfigSyncSection.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class RootReferencesChange extends S.Opaque<RootReferencesChange, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -489,7 +470,6 @@ export class RootReferencesChange extends S.Opaque<RootReferencesChange, { reado
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class RootAliasesChange extends S.Opaque<RootAliasesChange, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -518,7 +498,6 @@ export class RootAliasesChange extends S.Opaque<RootAliasesChange, { readonly br
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class RootSyncpackChange extends S.Opaque<RootSyncpackChange, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -548,7 +527,6 @@ export class RootSyncpackChange extends S.Opaque<RootSyncpackChange, { readonly 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PackageReferencesChange extends S.Opaque<PackageReferencesChange, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -577,7 +555,6 @@ export class PackageReferencesChange extends S.Opaque<PackageReferencesChange, {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PackageCheckReferencesChange extends S.Opaque<
   PackageCheckReferencesChange,
@@ -620,7 +597,6 @@ export class PackageCheckReferencesChange extends S.Opaque<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class RootVitestAliasesChange extends S.Opaque<RootVitestAliasesChange, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -649,7 +625,6 @@ export class RootVitestAliasesChange extends S.Opaque<RootVitestAliasesChange, {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class RootFallowBoundariesChange extends S.Opaque<
   RootFallowBoundariesChange,
@@ -679,7 +654,6 @@ export class RootFallowBoundariesChange extends S.Opaque<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class RootPackageProjectionChange extends S.Opaque<
   RootPackageProjectionChange,
@@ -697,6 +671,8 @@ export class RootPackageProjectionChange extends S.Opaque<
 ) {}
 
 /**
+ * Tagged union schema keyed by `section`.
+ *
  * **Example** (Use tsconfig-sync schemas)
  *
  * ```ts
@@ -707,9 +683,7 @@ export class RootPackageProjectionChange extends S.Opaque<
  * console.log(S.is(TsconfigSyncChange)(value)) // true
  * ```
  *
- * @returns Tagged union schema keyed by `section`.
  * @category models
- * @since 0.0.0
  */
 export const TsconfigSyncChange = TsconfigSyncSection.mapMembers(
   Tuple.evolve([
@@ -740,7 +714,6 @@ export const TsconfigSyncChange = TsconfigSyncSection.mapMembers(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type TsconfigSyncChange = typeof TsconfigSyncChange.Type
 
@@ -765,7 +738,6 @@ export type TsconfigSyncChange = typeof TsconfigSyncChange.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class RootReferencesPlannedFileChange extends S.Opaque<
   RootReferencesPlannedFileChange,
@@ -800,7 +772,6 @@ export class RootReferencesPlannedFileChange extends S.Opaque<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class RootAliasesPlannedFileChange extends S.Opaque<
   RootAliasesPlannedFileChange,
@@ -834,7 +805,6 @@ export class RootAliasesPlannedFileChange extends S.Opaque<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class RootSyncpackPlannedFileChange extends S.Opaque<
   RootSyncpackPlannedFileChange,
@@ -873,7 +843,6 @@ export class RootSyncpackPlannedFileChange extends S.Opaque<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PackageReferencesPlannedFileChange extends S.Opaque<
   PackageReferencesPlannedFileChange,
@@ -907,7 +876,6 @@ export class PackageReferencesPlannedFileChange extends S.Opaque<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PackageCheckReferencesPlannedFileChange extends S.Opaque<
   PackageCheckReferencesPlannedFileChange,
@@ -941,7 +909,6 @@ export class PackageCheckReferencesPlannedFileChange extends S.Opaque<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class RootVitestAliasesPlannedFileChange extends S.Opaque<
   RootVitestAliasesPlannedFileChange,
@@ -975,7 +942,6 @@ export class RootVitestAliasesPlannedFileChange extends S.Opaque<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class RootFallowBoundariesPlannedFileChange extends S.Opaque<
   RootFallowBoundariesPlannedFileChange,
@@ -1007,7 +973,6 @@ export class RootFallowBoundariesPlannedFileChange extends S.Opaque<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class RootPackageProjectionPlannedFileChange extends S.Opaque<
   RootPackageProjectionPlannedFileChange,
@@ -1028,6 +993,8 @@ export class RootPackageProjectionPlannedFileChange extends S.Opaque<
 /**
  * A planned file change with transformed file content.
  *
+ * - Result — Tagged union schema keyed by `section`.
+ *
  * **Example** (Use tsconfig-sync schemas)
  *
  * ```ts
@@ -1038,9 +1005,7 @@ export class RootPackageProjectionPlannedFileChange extends S.Opaque<
  * console.log(S.is(PlannedFileChange)(value)) // true
  * ```
  *
- * @returns Tagged union schema keyed by `section`.
  * @category models
- * @since 0.0.0
  */
 export const PlannedFileChange = TsconfigSyncSection.mapMembers(
   Tuple.evolve([
@@ -1073,7 +1038,6 @@ export const PlannedFileChange = TsconfigSyncSection.mapMembers(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type PlannedFileChange = typeof PlannedFileChange.Type
 
@@ -1092,7 +1056,6 @@ export type PlannedFileChange = typeof PlannedFileChange.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class TsconfigSyncResultSync extends S.Opaque<TsconfigSyncResultSync, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -1122,7 +1085,6 @@ export class TsconfigSyncResultSync extends S.Opaque<TsconfigSyncResultSync, { r
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class TsconfigSyncResultCheck extends S.Opaque<TsconfigSyncResultCheck, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -1137,6 +1099,8 @@ export class TsconfigSyncResultCheck extends S.Opaque<TsconfigSyncResultCheck, {
 ) {}
 
 /**
+ * Tagged union schema keyed by `mode`.
+ *
  * **Example** (Use tsconfig-sync schemas)
  *
  * ```ts
@@ -1147,9 +1111,7 @@ export class TsconfigSyncResultCheck extends S.Opaque<TsconfigSyncResultCheck, {
  * console.log(S.is(TsconfigSyncResult)(value)) // true
  * ```
  *
- * @returns Tagged union schema keyed by `mode`.
  * @category models
- * @since 0.0.0
  */
 export const TsconfigSyncResult = TsconfigSyncMode.mapMembers(
   Tuple.evolve([() => TsconfigSyncResultSync, () => TsconfigSyncResultCheck])
@@ -1171,7 +1133,6 @@ export const TsconfigSyncResult = TsconfigSyncMode.mapMembers(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type TsconfigSyncResult = typeof TsconfigSyncResult.Type
 
@@ -1187,7 +1148,6 @@ export type TsconfigSyncResult = typeof TsconfigSyncResult.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class WorkspaceDescriptor extends S.Opaque<WorkspaceDescriptor, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -1217,7 +1177,6 @@ export class WorkspaceDescriptor extends S.Opaque<WorkspaceDescriptor, { readonl
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const JsonObject = S.Record(S.String, S.Unknown).pipe(
   $I.annoteSchema("JsonObject", {
@@ -1236,7 +1195,6 @@ export const JsonObject = S.Record(S.String, S.Unknown).pipe(
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export type JsonObject = typeof JsonObject.Type
 
@@ -1258,7 +1216,6 @@ export type JsonObject = typeof JsonObject.Type
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const byWorkspaceRelativeDirAscending: {
   (that: WorkspaceDescriptor): (self: WorkspaceDescriptor) => Ordering.Ordering
@@ -1295,7 +1252,6 @@ const plannedChangeSectionOrder: Order.Order<PlannedFileChange> = Order.mapInput
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const byPlannedChangeAscending: {
   (that: PlannedFileChange): (self: PlannedFileChange) => Ordering.Ordering
@@ -1314,7 +1270,6 @@ export const byPlannedChangeAscending: {
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const TsconfigSyncSchemaInternals = {
   buildSourceOnlySubpathAliasTargets

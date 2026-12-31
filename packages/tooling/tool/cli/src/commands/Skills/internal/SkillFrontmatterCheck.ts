@@ -1,7 +1,6 @@
 /**
  * Agent Skills frontmatter check over the installed `.claude/skills` tree.
  *
- * @internal
  * @packageDocumentation
  * @since 0.0.0
  */
@@ -68,6 +67,10 @@ const blockIssue = (skill: string, block: string): Effect.Effect<O.Option<string
  * because the decode error names only the format. A file longer than the 500
  * lines the specification recommends contributes an advisory, not an issue.
  *
+ * - `skillsDir` — Absolute path of the installed skills root.
+ * - `names` — Installed skill directory names to check.
+ * - Result — The issues and advisories collected across every named skill.
+ *
  * **Example** (Check two installed skills)
  *
  * ```ts
@@ -78,11 +81,7 @@ const blockIssue = (skill: string, block: string): Effect.Effect<O.Option<string
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
- * @param skillsDir - Absolute path of the installed skills root.
- * @param names - Installed skill directory names to check.
- * @returns The issues and advisories collected across every named skill.
  * @category validation
- * @since 0.0.0
  */
 export const checkInstalledSkills = Effect.fn("Skills.checkInstalledSkills")(function* (
   skillsDir: string,

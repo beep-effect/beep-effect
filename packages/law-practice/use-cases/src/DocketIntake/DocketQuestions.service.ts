@@ -305,7 +305,6 @@ const questionFor = (
  * ```
  *
  * @category mapping
- * @since 0.0.0
  */
 export const docketQuestion: {
   (itemId: ReviewItemId): (input: DocketQuestionInput) => O.Option<QuestionReviewItem>
@@ -329,7 +328,6 @@ export const docketQuestion: {
  * ```
  *
  * @category ports
- * @since 0.0.0
  */
 export interface DocketQuestionsShape {
   /**
@@ -352,7 +350,6 @@ export interface DocketQuestionsShape {
  * ```
  *
  * @category ports
- * @since 0.0.0
  */
 export class DocketQuestions extends Context.Service<DocketQuestions, DocketQuestionsShape>()($I`DocketQuestions`) {}
 
@@ -375,7 +372,6 @@ export class DocketQuestions extends Context.Service<DocketQuestions, DocketQues
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const DocketQuestionsLive: Layer.Layer<DocketQuestions, never, Digest.Digest> = Layer.effect(
   DocketQuestions,

@@ -195,7 +195,6 @@ const effectIdiomsChangesCommand = Command.make(
  * ```
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export const effectIdiomsCommand = Command.make("effect-idioms", {}, () =>
   printLines([

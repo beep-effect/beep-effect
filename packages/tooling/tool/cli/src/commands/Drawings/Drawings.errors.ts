@@ -29,7 +29,6 @@ const $I = $RepoCliId.create("commands/Drawings/Drawings.errors")
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class DrawingsCommandError extends S.TaggedError<DrawingsCommandError, { readonly brand: unique symbol }>(
   $I`DrawingsCommandError`
@@ -55,7 +54,6 @@ export class DrawingsCommandError extends S.TaggedError<DrawingsCommandError, { 
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly new: {
     (cause: unknown, message: string): DrawingsCommandError
@@ -74,7 +72,6 @@ export class DrawingsCommandError extends S.TaggedError<DrawingsCommandError, { 
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly mapError = Err.mapToError(this.new)
 }
@@ -89,7 +86,6 @@ export class DrawingsCommandError extends S.TaggedError<DrawingsCommandError, { 
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export const DrawingIntakeReason = LiteralKit(["refused", "not-found", "mail", "io"]).pipe(
   $I.annoteSchema("DrawingIntakeReason", {
@@ -108,7 +104,6 @@ export const DrawingIntakeReason = LiteralKit(["refused", "not-found", "mail", "
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export type DrawingIntakeReason = typeof DrawingIntakeReason.Type
 
@@ -128,7 +123,6 @@ export type DrawingIntakeReason = typeof DrawingIntakeReason.Type
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class DrawingIntakeError extends S.TaggedError<DrawingIntakeError, { readonly brand: unique symbol }>(
   $I`DrawingIntakeError`

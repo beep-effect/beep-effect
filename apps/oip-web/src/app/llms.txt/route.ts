@@ -20,7 +20,6 @@ import { getOipSiteContent, makeLlmsText } from "../../content"
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export function GET(): Promise<Response> {
   return getOipSiteContent().then(

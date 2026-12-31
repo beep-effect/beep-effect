@@ -23,9 +23,7 @@ import { CacheCommandError } from "./Cache.errors.ts"
  * console.assert(Effect.isEffect(readCacheExperimentBytes("/repo", "fixture.txt", 4096)))
  * ```
  *
- * @internal
  * @category queries
- * @since 0.0.0
  */
 export const readCacheExperimentBytes = Effect.fn("CacheEvidence.readExperimentBytes")(function* (
   root: string,
@@ -41,6 +39,9 @@ export const readCacheExperimentBytes = Effect.fn("CacheEvidence.readExperimentB
 /**
  * Decode experiment bytes without silently replacing malformed UTF-8.
  *
+ * - `bytes` — Original artifact bytes to decode with strict UTF-8 validation.
+ * - Result — Decoded text or a typed failure for malformed UTF-8.
+ *
  * **Example** (Decode exact UTF-8 bytes)
  *
  * ```ts
@@ -49,11 +50,7 @@ export const readCacheExperimentBytes = Effect.fn("CacheEvidence.readExperimentB
  * console.assert(Effect.isEffect(decodeCacheExperimentText(new TextEncoder().encode("fixture"))))
  * ```
  *
- * @internal
- * @param bytes - Original artifact bytes to decode with strict UTF-8 validation.
- * @returns Decoded text or a typed failure for malformed UTF-8.
  * @category queries
- * @since 0.0.0
  */
 export const decodeCacheExperimentText = (bytes: Uint8Array) =>
   Effect.try({

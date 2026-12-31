@@ -53,7 +53,6 @@ const decodeLinkedFileParts = S.decodeUnknownEffect(S.Tuple([S.String, CacheLink
  * ```
  *
  * @category parsing
- * @since 0.0.0
  */
 export const parseCacheLinkerOutput = Effect.fn("CacheLinker.parse")(function* (output: string) {
   const text = Str.trim(output)
@@ -88,7 +87,6 @@ export const parseCacheLinkerOutput = Effect.fn("CacheLinker.parse")(function* (
  * ```
  *
  * @category queries
- * @since 0.0.0
  */
 export const inspectCacheLinkedFile = Effect.fn("CacheLinker.file")(function* (file: string) {
   const fs = yield* FileSystem.FileSystem
@@ -114,7 +112,6 @@ export const inspectCacheLinkedFile = Effect.fn("CacheLinker.file")(function* (f
  * ```
  *
  * @category queries
- * @since 0.0.0
  */
 export const inspectCacheLinkerResolution = Effect.fn("CacheLinker.inspect")(function* (
   root: string,
@@ -158,7 +155,6 @@ const decodeLinkerExecutables = S.decodeUnknownEffect(CacheRuntimeLinkerSnapshot
  * ```
  *
  * @category queries
- * @since 0.0.0
  */
 export const collectCacheRuntimeLinker = Effect.fn("CacheLinker.collect")(function* (
   root: string,

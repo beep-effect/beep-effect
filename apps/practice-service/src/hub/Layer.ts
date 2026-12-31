@@ -39,7 +39,6 @@ import type { ReviewHubConfig } from "./Config.ts"
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const TAILSCALE_LOGIN_HEADER = "tailscale-user-login"
 
@@ -116,7 +115,6 @@ const makeReviewHubLayerInternal = (allowedLogins: ReadonlyArray<string>, apiTok
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const makeReviewHubLayer: {
   (
@@ -161,7 +159,6 @@ export const makeReviewHubLayer: {
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const makeReviewHubServer = (config: ReviewHubConfig) =>
   HttpRouter.serve(makeReviewHubLayer(config.allowedLogins, config.apiToken)).pipe(

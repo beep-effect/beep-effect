@@ -44,7 +44,6 @@ import { requireCiForProduction, requireExpectedAccount } from "./Guards.ts"
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const PhysicalNames = {
   budget: "beep-account-monthly-cost",
@@ -56,6 +55,9 @@ export const PhysicalNames = {
  * Budget name of a stage: the pinned name in `prod`, the pinned name
  * suffixed with the stage everywhere else.
  *
+ * - `stage` — The Alchemy stage.
+ * - Result — The budget's physical name in that stage.
+ *
  * **Example** (Name a personal budget)
  *
  * ```ts
@@ -64,10 +66,7 @@ export const PhysicalNames = {
  * console.log(budgetName("dev_alice")) // "beep-account-monthly-cost-dev_alice"
  * ```
  *
- * @param stage - The Alchemy stage.
- * @returns The budget's physical name in that stage.
  * @category constants
- * @since 0.0.0
  */
 export const budgetName = (stage: string): string =>
   stage === productionStage ? PhysicalNames.budget : `${PhysicalNames.budget}-${stage}`
@@ -131,7 +130,6 @@ const tagLogicalId = (tagKey: CostAllocationTagKey) =>
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const SingletonIds: ReadonlyArray<string> = [
   ...A.map(CostAllocationTagKey.literals, tagLogicalId),
@@ -155,7 +153,6 @@ export const SingletonIds: ReadonlyArray<string> = [
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const DeclaredResourceTypes: ReadonlyArray<string> = [
   "AWS.Budgets.Budget",
@@ -212,6 +209,10 @@ const servicesMonitor = AWS.CostExplorer.AnomalyMonitor("AccountServicesMonitor"
  * create its own beside the existing one: `prod` adopts it by its live name
  * and retains it.
  *
+ * - `config` — The stage configuration.
+ * - `stage` — The Alchemy stage.
+ * - Result — The stack output: names and ARNs, never recipient addresses.
+ *
  * **Example** (Declare a personal stage)
  *
  * ```ts
@@ -223,11 +224,7 @@ const servicesMonitor = AWS.CostExplorer.AnomalyMonitor("AccountServicesMonitor"
  * console.log(typeof program) // "object"
  * ```
  *
- * @param config - The stage configuration.
- * @param stage - The Alchemy stage.
- * @returns The stack output: names and ARNs, never recipient addresses.
  * @category resources
- * @since 0.0.0
  */
 export const declareCostControls = Effect.fn("CostControls.declare")(function* (
   config: CostControlsConfig,
@@ -291,7 +288,6 @@ export const declareCostControls = Effect.fn("CostControls.declare")(function* (
  * ```
  *
  * @category resources
- * @since 0.0.0
  */
 export const program = Effect.gen(function* () {
   const stack = yield* Alchemy.Stack

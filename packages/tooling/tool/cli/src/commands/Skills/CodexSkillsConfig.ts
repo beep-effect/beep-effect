@@ -72,7 +72,6 @@ class CodexSkillsConfig extends S.Opaque<CodexSkillsConfig, { readonly brand: un
  * ```
  *
  * @category decoding
- * @since 0.0.0
  */
 export const decodeCodexSkillsConfig = decodeTomlTextWith(S.decodeUnknownEffect(CodexSkillsConfig))
 
@@ -106,6 +105,10 @@ const renderEnabledSkillRow = (row: ReadonlyArray<string>): ReadonlyArray<string
  * subtable of `[skills]`, and a row with fields this command does not know,
  * stays as its owner wrote it.
  *
+ * - `configText` — Existing Codex config text.
+ * - `names` — Skill names to render into the managed skills table.
+ * - Result — Codex config text with the managed skills table replaced or appended.
+ *
  * **Example** (Render managed Codex skills configuration)
  *
  * ```ts import.meta.vitest name="Render managed Codex skills configuration"
@@ -115,11 +118,7 @@ const renderEnabledSkillRow = (row: ReadonlyArray<string>): ReadonlyArray<string
  * rendered.includes("[skills]") // => true
  * ```
  *
- * @param configText - Existing Codex config text.
- * @param names - Skill names to render into the managed skills table.
- * @returns Codex config text with the managed skills table replaced or appended.
  * @category commands
- * @since 0.0.0
  */
 export const renderCodexConfigWithSkills: {
   (configText: string, names: ReadonlyArray<string>): string
@@ -231,6 +230,10 @@ const ownerSettings = ({ skills = {}, ...rest }: typeof CodexSettings.Type) => {
  * Both texts are decoded. Everything except `include_instructions`, `enabled` and rows that hold
  * nothing but a name must read the same before and after.
  *
+ * - `configText` — Existing Codex config text.
+ * - `names` — Installed skill names, each enabled by one row.
+ * - Result — The renewed text, or a failure when the text is not valid or a value of its owner would change.
+ *
  * **Example** (Refuse to change a note)
  *
  * ```ts import.meta.vitest name="Refuse to change a note"
@@ -242,11 +245,7 @@ const ownerSettings = ({ skills = {}, ...rest }: typeof CodexSettings.Type) => {
  * error._tag // => "SkillsCommandError"
  * ```
  *
- * @param configText - Existing Codex config text.
- * @param names - Installed skill names, each enabled by one row.
- * @returns The renewed text, or a failure when the text is not valid or a value of its owner would change.
  * @category commands
- * @since 0.0.0
  */
 export const renewCodexConfig = Effect.fn("Skills.renewCodexConfig")(function* (
   configText: string,

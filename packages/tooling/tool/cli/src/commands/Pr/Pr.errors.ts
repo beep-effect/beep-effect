@@ -27,7 +27,6 @@ const $I = $RepoCliId.create("commands/Pr/Pr.errors")
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class PrError extends S.TaggedError<PrError, { readonly brand: unique symbol }>($I`PrError`)(
   "PrError",

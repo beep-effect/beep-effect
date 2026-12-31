@@ -55,7 +55,6 @@ const lineOf = Effect.fn("Pr.lineOf")(function* (pull: GithubPullRequestRecord) 
  * ```
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export const listCommand = Command.make(
   "list",

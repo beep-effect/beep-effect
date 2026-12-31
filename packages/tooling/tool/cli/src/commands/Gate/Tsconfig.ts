@@ -460,6 +460,5 @@ const resolve = Effect.fn("Tsconfig.resolve")(function* (configPath: string) {
  * ```
  *
  * @category parsing
- * @since 0.0.0
  */
 export const Tsconfig = { document, load, resolve }

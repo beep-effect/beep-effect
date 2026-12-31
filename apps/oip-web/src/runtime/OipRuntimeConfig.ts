@@ -36,7 +36,6 @@ const trimTextConfigOption: (value: O.Option<string>) => O.Option<string> = flow
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const makeTextConfigOptionReader: {
   <Error>(onConfigError: ConfigErrorFactory<Error>): (effectName: string) => TextConfigOptionReader<Error>
@@ -66,7 +65,6 @@ export const makeTextConfigOptionReader: {
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const makeRedactedConfigOptionReader: {
   <Error>(onConfigError: ConfigErrorFactory<Error>): (effectName: string) => RedactedConfigOptionReader<Error>

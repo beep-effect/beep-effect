@@ -25,6 +25,9 @@ const isOriginUrl = S.is(
 /**
  * Reads the checked-out feature branch, and refuses a detached HEAD and `main`.
  *
+ * - `cwd` — A folder inside the checkout.
+ * - Result — The short branch name.
+ *
  * **Example** (Read the branch of a checkout)
  *
  * ```ts import.meta.vitest name="Read the branch of a checkout"
@@ -38,10 +41,7 @@ const isOriginUrl = S.is(
  * Effect.runSync(branch) // => "feat/x"
  * ```
  *
- * @param cwd - A folder inside the checkout.
- * @returns The short branch name.
  * @category utilities
- * @since 0.0.0
  */
 export const checkedOutBranch = Effect.fn("Pr.checkedOutBranch")(function* (cwd: string) {
   const git = yield* Git
@@ -63,6 +63,9 @@ export const checkedOutBranch = Effect.fn("Pr.checkedOutBranch")(function* (cwd:
  * Git pushes to every configured push URL, so more than one is refused. The
  * returned URL is the one git uses, after its `insteadOf` rewrites.
  *
+ * - `cwd` — A folder inside the checkout.
+ * - Result — The push URL.
+ *
  * **Example** (Read the push URL of a checkout)
  *
  * ```ts import.meta.vitest name="Read the push URL of a checkout"
@@ -80,10 +83,7 @@ export const checkedOutBranch = Effect.fn("Pr.checkedOutBranch")(function* (cwd:
  * Effect.runSync(read) === url // => true
  * ```
  *
- * @param cwd - A folder inside the checkout.
- * @returns The push URL.
  * @category utilities
- * @since 0.0.0
  */
 export const originUrl = Effect.fn("Pr.originUrl")(function* (cwd: string) {
   const git = yield* Git
@@ -101,6 +101,12 @@ export const originUrl = Effect.fn("Pr.originUrl")(function* (cwd: string) {
 /**
  * Asks a remote whether one of its refs is at a given commit.
  *
+ * - `cwd` — A folder inside the checkout.
+ * - `remote` — The name or the URL of the remote.
+ * - `ref` — The full name of the ref, such as `refs/heads/feat/x`.
+ * - `head` — The full hash of the commit.
+ * - Result — Whether the remote has the ref at that commit.
+ *
  * **Example** (Ask for a branch that the remote does not have)
  *
  * ```ts import.meta.vitest name="Ask for a branch that the remote does not have"
@@ -113,13 +119,7 @@ export const originUrl = Effect.fn("Pr.originUrl")(function* (cwd: string) {
  * Effect.runSync(shown) // => false
  * ```
  *
- * @param cwd - A folder inside the checkout.
- * @param remote - The name or the URL of the remote.
- * @param ref - The full name of the ref, such as `refs/heads/feat/x`.
- * @param head - The full hash of the commit.
- * @returns Whether the remote has the ref at that commit.
  * @category utilities
- * @since 0.0.0
  */
 export const remoteShows = Effect.fn("Pr.remoteShows")(function* (
   cwd: string,

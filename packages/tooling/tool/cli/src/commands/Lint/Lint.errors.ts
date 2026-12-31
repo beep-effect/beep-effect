@@ -31,7 +31,6 @@ const messageWithCause = (message: string, cause: unknown): string =>
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class TestTypecheckBaselineError extends S.TaggedError<
   TestTypecheckBaselineError,
@@ -48,9 +47,10 @@ export class TestTypecheckBaselineError extends S.TaggedError<
   /**
    * Construct a baseline error from an underlying cause and an action message.
    *
-   * @param cause - Underlying filesystem, JSONC, or schema failure to render into the message.
-   * @param message - Action that failed, such as `Failed to read <baseline path>.`.
-   * @returns The tagged error carrying the action message with the rendered cause appended.
+   * - `cause` — Underlying filesystem, JSONC, or schema failure to render into the message.
+   * - `message` — Action that failed, such as `Failed to read <baseline path>.`.
+   * - Result — The tagged error carrying the action message with the rendered cause appended.
+   *
    * @category constructors
    */
   static readonly new = (cause: unknown, message: string): TestTypecheckBaselineError =>
@@ -75,7 +75,6 @@ export class TestTypecheckBaselineError extends S.TaggedError<
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class TsconfigOverlayReadError extends S.TaggedError<
   TsconfigOverlayReadError,
@@ -92,11 +91,11 @@ export class TsconfigOverlayReadError extends S.TaggedError<
   /**
    * Construct an overlay read error from an underlying cause and an action message.
    *
-   * @param cause - Underlying filesystem, JSONC, or schema failure to render into the message.
-   * @param message - Action that failed, such as `Failed to read <overlay path>.`.
-   * @returns The tagged error carrying the action message with the rendered cause appended.
+   * - `cause` — Underlying filesystem, JSONC, or schema failure to render into the message.
+   * - `message` — Action that failed, such as `Failed to read <overlay path>.`.
+   * - Result — The tagged error carrying the action message with the rendered cause appended.
+   *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly new = (cause: unknown, message: string): TsconfigOverlayReadError =>
     TsconfigOverlayReadError.make({ message: messageWithCause(message, cause) })
@@ -117,7 +116,6 @@ export class TsconfigOverlayReadError extends S.TaggedError<
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly mapError = Err.mapCauseError<TsconfigOverlayReadError, [message: string]>((cause, message) =>
     TsconfigOverlayReadError.new(cause, message)

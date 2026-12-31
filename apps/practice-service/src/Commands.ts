@@ -140,7 +140,6 @@ const checkedCycle = Effect.fnUntraced(function* (
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const makeHandlers = <E1, R1, E2, R2, E3, R3, E4, R4>(
   wiring: PracticeServiceWiring<E1, R1, E2, R2, E3, R3, E4, R4>
@@ -227,7 +226,6 @@ export const makeHandlers = <E1, R1, E2, R2, E3, R3, E4, R4>(
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const makeCommand = <E1, R1, E2, R2, E3, R3, E4, R4>(
   wiring: PracticeServiceWiring<E1, R1, E2, R2, E3, R3, E4, R4>

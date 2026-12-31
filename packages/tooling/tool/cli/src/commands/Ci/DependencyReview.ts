@@ -83,6 +83,9 @@ const matchSegments = (pattern: ReadonlyArray<string>, path: ReadonlyArray<strin
  * them. A path that merely resembles a fixture root (`test-fixtures/`,
  * `tests/fixtures/`, `fixtures/` without a preceding `test/`) does not match.
  *
+ * - `policy` — The declared fixture-path policy.
+ * - Result — A predicate over manifest paths.
+ *
  * **Example** (Classify a fixture and a look-alike)
  *
  * ```ts
@@ -93,10 +96,7 @@ const matchSegments = (pattern: ReadonlyArray<string>, path: ReadonlyArray<strin
  * console.log(isFixture("packages/tooling/test-fixtures/package-lock.json")) // false
  * ```
  *
- * @param policy - The declared fixture-path policy.
- * @returns A predicate over manifest paths.
  * @category predicates
- * @since 0.0.0
  */
 export const isFixtureManifest =
   (policy: FixturePathPolicy) =>
@@ -115,7 +115,6 @@ export const isFixtureManifest =
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const LicenseDecision = LiteralKit(["allowed", "denied", "unresolved", "unlicensed"]).pipe(
   $I.annoteSchema("LicenseDecision", { description: "License outcome of one added compare row." })
@@ -123,7 +122,6 @@ export const LicenseDecision = LiteralKit(["allowed", "denied", "unresolved", "u
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type LicenseDecision = typeof LicenseDecision.Type
 
@@ -197,6 +195,10 @@ const OTHER_TOKEN = /(?<![\w-])OTHER(?![\w-])/gu
  * because GPL-3.0 alone satisfies it; `MIT AND GPL-3.0` is not, as in the
  * action.
  *
+ * - `license` — The row's license string, or `null` when GitHub has none.
+ * - `denied` — The denied licenses.
+ * - Result — The license decision.
+ *
  * **Example** (Decide three licenses)
  *
  * ```ts
@@ -208,11 +210,7 @@ const OTHER_TOKEN = /(?<![\w-])OTHER(?![\w-])/gu
  * console.log(decideLicense("not a license", deny)) // "unresolved"
  * ```
  *
- * @param license - The row's license string, or `null` when GitHub has none.
- * @param denied - The denied licenses.
- * @returns The license decision.
  * @category predicates
- * @since 0.0.0
  */
 export const decideLicense: {
   (denied: ReadonlyArray<DeniedLicense>): (license: string | null) => LicenseDecision
@@ -247,6 +245,9 @@ const GITHUB_FAILURE_MARKERS: ReadonlyArray<readonly [DependencyReviewUnknownRea
  * Markers match the lowercased reply, rate limits first: GitHub also answers a
  * rate limit with HTTP 403.
  *
+ * - `output` — The merged output of the failed `gh api` call.
+ * - Result — The unknown-verdict reason.
+ *
  * **Example** (Classify a permission failure)
  *
  * ```ts
@@ -256,10 +257,7 @@ const GITHUB_FAILURE_MARKERS: ReadonlyArray<readonly [DependencyReviewUnknownRea
  * console.log(classifyGithubFailure("gh: API rate limit exceeded for installation. (HTTP 403)")) // "rate-limited"
  * ```
  *
- * @param output - The merged output of the failed `gh api` call.
- * @returns The unknown-verdict reason.
  * @category utilities
- * @since 0.0.0
  */
 export const classifyGithubFailure = (output: string): DependencyReviewUnknownReason =>
   pipe(
@@ -305,7 +303,6 @@ const decodeComparePage = S.decodeUnknownEffect(S.fromJsonString(DependencyGraph
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const DEPENDENCY_REVIEW_COMPARE_PAGE_LIMIT = 500
 
@@ -444,7 +441,6 @@ const licenseFinding = (change: DependencyChange, license: string | null, decisi
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export class DependencyReview extends Context.Service<
   DependencyReview,
@@ -457,6 +453,9 @@ export class DependencyReview extends Context.Service<
 /**
  * Build a {@link DependencyReview} over explicit settings.
  *
+ * - `settings` — Fixture roots whose rows are excluded, and the severity, scope and license thresholds.
+ * - Result — A layer requiring {@link GithubPolicyClient}.
+ *
  * **Example** (Build the repository review layer)
  *
  * ```ts
@@ -467,10 +466,7 @@ export class DependencyReview extends Context.Service<
  * console.log(Layer.isLayer(layer)) // true
  * ```
  *
- * @param settings - Fixture roots whose rows are excluded, and the severity, scope and license thresholds.
- * @returns A layer requiring {@link GithubPolicyClient}.
  * @category layers
- * @since 0.0.0
  */
 export const makeDependencyReviewLayer = (settings: DependencyReviewSettings) =>
   Layer.effect(
@@ -628,7 +624,6 @@ export const makeDependencyReviewLayer = (settings: DependencyReviewSettings) =>
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const DependencyReviewLive = makeDependencyReviewLayer(dependencyReviewSettings)
 
@@ -658,6 +653,11 @@ const countLines = (counts: DependencyReviewCounts): ReadonlyArray<string> => [
 /**
  * Render a verdict as the plain-text summary the command prints.
  *
+ * - `verdict` — The review outcome.
+ * - `request` — The reviewed base and head.
+ * - `policy` — The fixture policy in force, printed so a policy change is visible in the log.
+ * - Result — Summary lines.
+ *
  * **Example** (Render a pass)
  *
  * ```ts
@@ -676,12 +676,7 @@ const countLines = (counts: DependencyReviewCounts): ReadonlyArray<string> => [
  * console.log(lines.at(-1)) // "verdict: pass"
  * ```
  *
- * @param verdict - The review outcome.
- * @param request - The reviewed base and head.
- * @param policy - The fixture policy in force, printed so a policy change is visible in the log.
- * @returns Summary lines.
  * @category utilities
- * @since 0.0.0
  */
 export const renderDependencyReview: {
   (
@@ -715,6 +710,9 @@ export const renderDependencyReview: {
 /**
  * The job failure message for a verdict, or none when it passes.
  *
+ * - `verdict` — The review outcome.
+ * - Result — The failure message for `fail` and `unknown`, none for `pass`.
+ *
  * **Example** (Unknown fails the job)
  *
  * ```ts
@@ -725,10 +723,7 @@ export const renderDependencyReview: {
  * console.log(O.isSome(dependencyReviewFailure(verdict))) // true
  * ```
  *
- * @param verdict - The review outcome.
- * @returns The failure message for `fail` and `unknown`, none for `pass`.
  * @category utilities
- * @since 0.0.0
  */
 export const dependencyReviewFailure: (verdict: DependencyReviewVerdict) => O.Option<string> =
   Match.type<DependencyReviewVerdict>().pipe(

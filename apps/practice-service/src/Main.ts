@@ -29,7 +29,6 @@ import { liveWiring } from "./Wiring.ts"
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const main = Layer.effectDiscard(Command.run(makeCommand(liveWiring), { version: "0.0.0" })).pipe(
   Layer.provide(Layer.merge(BunServices.layer, BunCrypto.layer)),

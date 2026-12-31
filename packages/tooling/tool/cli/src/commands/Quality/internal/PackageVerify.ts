@@ -1,7 +1,6 @@
 /**
  * Package-local verification workflow for the Quality command group.
  *
- * @internal
  * @packageDocumentation
  * @since 0.0.0
  */
@@ -54,7 +53,6 @@ const VERIFY_STEP_NAMES = ["audit", "examples", "lint", "check"] as const
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const PackageVerifyStepName = LiteralKit(VERIFY_STEP_NAMES).pipe(
   $I.annoteSchema("PackageVerifyStepName", {
@@ -73,7 +71,6 @@ export const PackageVerifyStepName = LiteralKit(VERIFY_STEP_NAMES).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type PackageVerifyStepName = typeof PackageVerifyStepName.Type
 
@@ -92,7 +89,6 @@ export type PackageVerifyStepName = typeof PackageVerifyStepName.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PackageVerifyWorkspace extends S.Opaque<PackageVerifyWorkspace, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -120,7 +116,6 @@ export class PackageVerifyWorkspace extends S.Opaque<PackageVerifyWorkspace, { r
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PackageVerifyStepSpec extends S.Opaque<PackageVerifyStepSpec, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -153,7 +148,6 @@ export class PackageVerifyStepSpec extends S.Opaque<PackageVerifyStepSpec, { rea
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PackageVerifyStepResult extends S.Opaque<PackageVerifyStepResult, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -189,7 +183,6 @@ export class PackageVerifyStepResult extends S.Opaque<PackageVerifyStepResult, {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PackageVerifyReport extends S.Opaque<PackageVerifyReport, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -241,6 +234,11 @@ const isPathInside = (parentDir: string, candidatePath: string): boolean => {
  * directory wins over its parent. A path under no workspace — root config,
  * `goals/`, `docs/` — yields `None`.
  *
+ * - `repoRoot` — Absolute repository root the relative paths resolve against.
+ * - `workspaces` — Every workspace the repository declares.
+ * - `filePath` — One changed path, repo-relative or absolute.
+ * - Result — The deepest containing workspace, or `None` when the path is outside every one.
+ *
  * **Example** (A source file maps to its own package)
  *
  * ```ts
@@ -253,12 +251,7 @@ const isPathInside = (parentDir: string, candidatePath: string): boolean => {
  * console.log(O.map(workspaceForFile("/repo", workspaces, "packages/demo/src/index.ts"), (w) => w.name))
  * ```
  *
- * @param repoRoot - Absolute repository root the relative paths resolve against.
- * @param workspaces - Every workspace the repository declares.
- * @param filePath - One changed path, repo-relative or absolute.
- * @returns The deepest containing workspace, or `None` when the path is outside every one.
  * @category utilities
- * @since 0.0.0
  */
 export const workspaceForFile: {
   (
@@ -346,7 +339,6 @@ const packageVerifyStepSpecs = (quick: boolean): ReadonlyArray<PackageVerifyStep
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const selectPackageVerifyTargetForTesting = Effect.fn("PackageVerify.selectPackageVerifyTarget")(function* ({
   changedFiles,
@@ -400,6 +392,12 @@ export const selectPackageVerifyTargetForTesting = Effect.fn("PackageVerify.sele
  * The manifest must declare a `name`, and a present `name` or `scripts` must
  * keep its JSON shape. Strict JSON only: JSONC text fails.
  *
+ * - `content` — Workspace `package.json` text.
+ * - `packageJsonPath` — Path named in a failure.
+ * - `name` — Workspace package name the record carries.
+ * - `dir` — Workspace directory the record carries.
+ * - Result — The workspace's name, directory and scripts.
+ *
  * **Example** (Read a workspace's scripts)
  *
  * ```ts
@@ -417,13 +415,7 @@ export const selectPackageVerifyTargetForTesting = Effect.fn("PackageVerify.sele
  * console.log(workspace.scripts) // { check: "tsc" }
  * ```
  *
- * @param content - Workspace `package.json` text.
- * @param packageJsonPath - Path named in a failure.
- * @param name - Workspace package name the record carries.
- * @param dir - Workspace directory the record carries.
- * @returns The workspace's name, directory and scripts.
  * @category parsing
- * @since 0.0.0
  */
 export const readPackageVerifyWorkspace = Effect.fn("PackageVerify.readPackageVerifyWorkspace")(function* (
   content: string,
@@ -712,7 +704,6 @@ const runPackageVerifyAtRoot = Effect.fn("PackageVerify.runPackageVerifyAtRoot")
  * ```
  *
  * @category use-cases
- * @since 0.0.0
  */
 export const runPackageVerify = Effect.fn("PackageVerify.runPackageVerify")(function* ({
   packageName,
@@ -742,6 +733,9 @@ const fmtSecs = (ms: number): string => `${(ms / 1000).toFixed(1)}s`
 /**
  * Render a package verification report for terminal output.
  *
+ * - `report` — Verification results to summarize in the same order they ran.
+ * - Result — Terminal-ready lines with the header, step summary, and failed output blocks.
+ *
  * **Example** (Render empty report lines)
  *
  * ```ts
@@ -760,10 +754,7 @@ const fmtSecs = (ms: number): string => `${(ms / 1000).toFixed(1)}s`
  * console.log(lines) // example value
  * ```
  *
- * @param report - Verification results to summarize in the same order they ran.
- * @returns Terminal-ready lines with the header, step summary, and failed output blocks.
  * @category formatting
- * @since 0.0.0
  */
 export const renderPackageVerifyReportForTesting = (report: PackageVerifyReport): ReadonlyArray<string> => {
   const header = `pkg-verify ${report.packageName} (${report.packageDir})${report.quick ? " [quick]" : ""}`
@@ -812,7 +803,6 @@ export const renderPackageVerifyReportForTesting = (report: PackageVerifyReport)
  * ```
  *
  * @category use-cases
- * @since 0.0.0
  */
 export const runPackageVerifyCli = Effect.fn("PackageVerify.runPackageVerifyCli")(function* ({
   packageArgs,
@@ -862,7 +852,6 @@ export const runPackageVerifyCli = Effect.fn("PackageVerify.runPackageVerifyCli"
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const packageVerifyStepSpecsForTesting = packageVerifyStepSpecs
 
@@ -895,7 +884,6 @@ export const packageVerifyStepSpecsForTesting = packageVerifyStepSpecs
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 export const packageVerifyStepPlanForTesting: {
   (repoRoot: string, workspace: PackageVerifyWorkspace, spec: PackageVerifyStepSpec): ReadonlyArray<QualityTaskStep>
@@ -914,7 +902,6 @@ export const packageVerifyStepPlanForTesting: {
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 export const runPackageVerifyStepPlanForTesting = runPackageVerifyStepPlan
 
@@ -935,7 +922,6 @@ export const runPackageVerifyStepPlanForTesting = runPackageVerifyStepPlan
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 export const runPackageVerifyAtRootForTesting = runPackageVerifyAtRoot
 
@@ -952,7 +938,6 @@ export const runPackageVerifyAtRootForTesting = runPackageVerifyAtRoot
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 export const readPackageWorkspaceForTesting = readPackageWorkspace
 
@@ -969,6 +954,5 @@ export const readPackageWorkspaceForTesting = readPackageWorkspace
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const collectPackageVerifyChangedFilesForTesting = collectPackageVerifyChangedFiles

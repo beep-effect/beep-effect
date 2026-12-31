@@ -51,7 +51,6 @@ import {
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const MATCH_MIN_COVERAGE = 0.98
 
@@ -69,7 +68,6 @@ export const MATCH_MIN_COVERAGE = 0.98
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const MATCH_MARGIN = 0.1
 
@@ -87,7 +85,6 @@ export const MATCH_MARGIN = 0.1
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const MATCH_MIN_PAGE_SHARE = 0.2
 
@@ -119,6 +116,9 @@ const pageShare = (candidate: SheetCandidate): number =>
  * must beat the runner-up by {@link MATCH_MARGIN} and account for
  * {@link MATCH_MIN_PAGE_SHARE} of the page's ink, or the page is refused.
  *
+ * - `input` — Sheet-set hash, every sheet's coverage, and an optional operator FIG.
+ * - Result — The match, or why the page cannot be tied to one sheet.
+ *
  * **Example** (One clear winner)
  *
  * ```ts
@@ -142,10 +142,7 @@ const pageShare = (candidate: SheetCandidate): number =>
  * console.log(Result.isSuccess(result)) // true
  * ```
  *
- * @param input - Sheet-set hash, every sheet's coverage, and an optional operator FIG.
- * @returns The match, or why the page cannot be tied to one sheet.
  * @category utilities
- * @since 0.0.0
  */
 export const matchSheet = (input: {
   readonly sheetSetSha256: Sha256Hex
@@ -203,6 +200,9 @@ export const matchSheet = (input: {
 /**
  * Parse an operator's `--figure <file>[:<page>]=<FIG.>`; the page defaults to 1.
  *
+ * - `text` — The flag value.
+ * - Result — The override, or why the value is malformed.
+ *
  * **Example** (Page 2 of a two-page file)
  *
  * ```ts
@@ -212,10 +212,7 @@ export const matchSheet = (input: {
  * console.log(Result.isSuccess(parseFigureOverride("Fig3.pdf:2=4"))) // true
  * ```
  *
- * @param text - The flag value.
- * @returns The override, or why the value is malformed.
  * @category utilities
- * @since 0.0.0
  */
 export const parseFigureOverride = (text: string): Result.Result<FigureOverride, string> => {
   const match = OVERRIDE.exec(Str.trim(text))
@@ -232,6 +229,9 @@ const normalize = (text: string): string => Str.toLowerCase(Str.trim(Str.replace
 /**
  * Whether a note says it applies to every sheet ("(all sheets)").
  *
+ * - `text` — Text of one reviewer note, as extracted.
+ * - Result — True when the text carries the marker.
+ *
  * **Example** (Detect the marker)
  *
  * ```ts
@@ -240,10 +240,7 @@ const normalize = (text: string): string => Str.toLowerCase(Str.trim(Str.replace
  * console.log(isAllSheetsNote("Margins 1 in (All Sheets)")) // true
  * ```
  *
- * @param text - Text of one reviewer note, as extracted.
- * @returns True when the text carries the marker.
  * @category utilities
- * @since 0.0.0
  */
 export const isAllSheetsNote = (text: string): boolean => ALL_SHEETS_MARK.test(text)
 
@@ -255,6 +252,9 @@ const readingOrder = Order.combine(
 /**
  * The notes drawn into a reviewer page: every text block that is not also on
  * the sheet it matched, kept verbatim, top to bottom.
+ *
+ * - `input` — The reviewer page's blocks, the sheet's blocks, and the page.
+ * - Result — The added blocks as text-layer notes.
  *
  * **Example** (One added block)
  *
@@ -271,10 +271,7 @@ const readingOrder = Order.combine(
  * console.log(notes.map((note) => note.text)) // ["Make it taller"]
  * ```
  *
- * @param input - The reviewer page's blocks, the sheet's blocks, and the page.
- * @returns The added blocks as text-layer notes.
  * @category utilities
- * @since 0.0.0
  */
 export const textLayerNotes = (input: {
   readonly pageBlocks: ReadonlyArray<TextBlock>
@@ -296,6 +293,9 @@ export const textLayerNotes = (input: {
  * The comments a reviewer attached to one page as annotation objects; links,
  * popups, and annotations without text are skipped.
  *
+ * - `input` — Every annotation of the file and the page to read.
+ * - Result — The page's comments as annotation notes.
+ *
  * **Example** (No annotations)
  *
  * ```ts
@@ -304,10 +304,7 @@ export const textLayerNotes = (input: {
  * console.log(annotationNotes({ annotations: [], source: ReviewPageRef.make({ file: "Fig1.pdf", page: 1 }) }).length)
  * ```
  *
- * @param input - Every annotation of the file and the page to read.
- * @returns The page's comments as annotation notes.
  * @category utilities
- * @since 0.0.0
  */
 export const annotationNotes = (input: {
   readonly annotations: ReadonlyArray<PdfAnnotation>
@@ -387,6 +384,9 @@ const coversEverySheet = (draft: FindingDraft, sheets: ReadonlyArray<number>): b
  * Ids run `A<round>-01` upward in the order each text first appears (page,
  * then reading order).
  *
+ * - `input` — Round number, the FIG.s of the sent set, and the ingested pages.
+ * - Result — The findings, or a refusal when they would overflow the two-digit ids.
+ *
  * **Example** (No pages)
  *
  * ```ts
@@ -396,10 +396,7 @@ const coversEverySheet = (draft: FindingDraft, sheets: ReadonlyArray<number>): b
  * console.log(Result.getOrElse(buildFindings({ round: 1, sheets: [1, 2], pages: [] }), () => []).length) // 0
  * ```
  *
- * @param input - Round number, the FIG.s of the sent set, and the ingested pages.
- * @returns The findings, or a refusal when they would overflow the two-digit ids.
  * @category utilities
- * @since 0.0.0
  */
 export const buildFindings = (input: {
   readonly round: number
@@ -430,6 +427,10 @@ export const buildFindings = (input: {
  * Qualify a round-local finding id with the reviewed sheet set, for every use
  * outside the round's files.
  *
+ * - `id` — The finding id inside its round.
+ * - `sheetSetSha256` — Hash of the sheet set the round reviewed.
+ * - Result — `A<round>-<nn>@<first 12 hex digits of the hash>`.
+ *
  * **Example** (Qualify A1-03)
  *
  * ```ts
@@ -442,11 +443,7 @@ export const buildFindings = (input: {
  * console.log(pipe(ReviewFindingId.make("A1-04"), reviewFindingRef(set))) // "A1-04@aaaaaaaaaaaa"
  * ```
  *
- * @param id - The finding id inside its round.
- * @param sheetSetSha256 - Hash of the sheet set the round reviewed.
- * @returns `A<round>-<nn>@<first 12 hex digits of the hash>`.
  * @category utilities
- * @since 0.0.0
  */
 export const reviewFindingRef: {
   (sheetSetSha256: Sha256Hex): (id: ReviewFindingId) => ReviewFindingRef
@@ -473,6 +470,9 @@ const statusFor: (disposition: Disposition) => ReviewFindingStatus = Disposition
  * Every finding needs exactly one entry and every entry must name a finding;
  * otherwise nothing is applied. A finding already `resolved` stays resolved.
  *
+ * - `input` — The round's findings and the dispositions file's entries.
+ * - Result — The planned findings, or the ids that are missing, unknown, or repeated.
+ *
  * **Example** (Nothing to plan)
  *
  * ```ts
@@ -482,10 +482,7 @@ const statusFor: (disposition: Disposition) => ReviewFindingStatus = Disposition
  * console.log(Result.isSuccess(applyDispositions({ findings: [], entries: [] }))) // true
  * ```
  *
- * @param input - The round's findings and the dispositions file's entries.
- * @returns The planned findings, or the ids that are missing, unknown, or repeated.
  * @category utilities
- * @since 0.0.0
  */
 export const applyDispositions = (input: {
   readonly findings: ReadonlyArray<ReviewFinding>
@@ -540,6 +537,9 @@ export const applyDispositions = (input: {
 /**
  * Required (P0, P1) findings that are neither resolved nor declined.
  *
+ * - `findings` — A round's findings.
+ * - Result — The findings still blocking sign-off.
+ *
  * **Example** (No findings)
  *
  * ```ts
@@ -548,10 +548,7 @@ export const applyDispositions = (input: {
  * console.log(openRequiredFindings([]).length) // 0
  * ```
  *
- * @param findings - A round's findings.
- * @returns The findings still blocking sign-off.
  * @category utilities
- * @since 0.0.0
  */
 export const openRequiredFindings = (findings: ReadonlyArray<ReviewFinding>): ReadonlyArray<ReviewFinding> =>
   A.filter(
@@ -573,6 +570,9 @@ export const openRequiredFindings = (findings: ReadonlyArray<ReviewFinding>): Re
  * target relates to the reviewed set: the same set, another render of the
  * same spec, or another set of the matter.
  *
+ * - `input` — The target set's hash and spec hash, and every round of the matter with its findings.
+ * - Result — The refusals (warnings stay empty; the service adds its own).
+ *
  * **Example** (No rounds)
  *
  * ```ts
@@ -584,10 +584,7 @@ export const openRequiredFindings = (findings: ReadonlyArray<ReviewFinding>): Re
  * console.log(verdict.refusals.length) // 0
  * ```
  *
- * @param input - The target set's hash and spec hash, and every round of the matter with its findings.
- * @returns The refusals (warnings stay empty; the service adds its own).
  * @category utilities
- * @since 0.0.0
  */
 export const statementGuard = (input: {
   readonly sheetSetSha256: Sha256Hex
@@ -652,6 +649,9 @@ const requestText = (finding: ReviewFinding): string =>
  * FIG.s a finding applies to, for one table cell or status line: "all", or
  * the listed numbers.
  *
+ * - `finding` — The finding's scope and figures.
+ * - Result — "all", or the FIG. numbers joined by commas.
+ *
  * **Example** (Two sheets)
  *
  * ```ts
@@ -660,10 +660,7 @@ const requestText = (finding: ReviewFinding): string =>
  * console.log(findingFigures({ scope: "sheet", figures: [2, 5] })) // "2, 5"
  * ```
  *
- * @param finding - The finding's scope and figures.
- * @returns "all", or the FIG. numbers joined by commas.
  * @category utilities
- * @since 0.0.0
  */
 export const findingFigures = (finding: Pick<ReviewFinding, "scope" | "figures">): string =>
   finding.scope === "all-sheets"
@@ -678,6 +675,9 @@ export const findingFigures = (finding: Pick<ReviewFinding, "scope" | "figures">
  * re-render against a review round: one row per finding, verbatim, each
  * named by its {@link ReviewFindingRef}.
  *
+ * - `input` — Round number, reviewed set hash, and the round's findings.
+ * - Result — Markdown: a heading, the judge's instructions, and the table.
+ *
  * **Example** (An empty round)
  *
  * ```ts
@@ -687,10 +687,7 @@ export const findingFigures = (finding: Pick<ReviewFinding, "scope" | "figures">
  * console.log(reviewerRequestsSection({ round: 1, sheetSetSha256: Sha256Hex.make("a".repeat(64)), findings: [] }))
  * ```
  *
- * @param input - Round number, reviewed set hash, and the round's findings.
- * @returns Markdown: a heading, the judge's instructions, and the table.
  * @category utilities
- * @since 0.0.0
  */
 export const reviewerRequestsSection = (input: {
   readonly round: number

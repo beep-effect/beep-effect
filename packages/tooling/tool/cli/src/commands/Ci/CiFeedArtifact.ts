@@ -54,7 +54,6 @@ const $I = $RepoCliId.create("commands/Ci/CiFeedArtifact")
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const FEED_ARTIFACT_BYTES_MAX = 64 * 1024 * 1024
 
@@ -79,7 +78,6 @@ const isJsonEntry = Str.endsWith(".json")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class FeedArtifactRef extends S.Opaque<FeedArtifactRef, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -104,7 +102,6 @@ export class FeedArtifactRef extends S.Opaque<FeedArtifactRef, { readonly brand:
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class FeedArtifactPage extends S.Opaque<FeedArtifactPage, { readonly brand: unique symbol }>()(
   S.Struct({ total_count: Count, artifacts: S.Array(FeedArtifactRef) }).pipe(
@@ -136,7 +133,6 @@ export class FeedArtifactPage extends S.Opaque<FeedArtifactPage, { readonly bran
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class FeedReport extends S.Opaque<FeedReport, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -176,7 +172,6 @@ export class FeedReport extends S.Opaque<FeedReport, { readonly brand: unique sy
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class FeedArtifact extends S.Opaque<FeedArtifact, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -222,6 +217,11 @@ const readReport =
  * from their local headers, so a central directory that disagrees with them is
  * not consulted.
  *
+ * - `bytes` — The zip as downloaded.
+ * - `name` — The artifact's name.
+ * - `wanted` — Which gates' reports to read.
+ * - Result — The artifact read, or a `CiCommandError` for a zip with no record.
+ *
  * **Example** (Read an empty zip)
  *
  * ```ts
@@ -231,12 +231,7 @@ const readReport =
  * console.log(Effect.isEffect(readFeedArchive(new Uint8Array(), "task-outcomes-9-1-check-single", () => true))) // true
  * ```
  *
- * @param bytes - The zip as downloaded.
- * @param name - The artifact's name.
- * @param wanted - Which gates' reports to read.
- * @returns The artifact read, or a `CiCommandError` for a zip with no record.
  * @category use-cases
- * @since 0.0.0
  */
 export const readFeedArchive = Effect.fn("CiFeedArtifact.readFeedArchive")(function* (
   bytes: ArrayBuffer | Uint8Array,
@@ -301,6 +296,10 @@ export const readFeedArchive = Effect.fn("CiFeedArtifact.readFeedArchive")(funct
  * An expired artifact, or one over {@link FEED_ARTIFACT_BYTES_MAX}, is refused
  * before any request.
  *
+ * - `artifact` — The listed artifact.
+ * - `wanted` — Which gates' reports to read.
+ * - Result — The artifact read.
+ *
  * **Example** (Build the download)
  *
  * ```ts
@@ -311,11 +310,7 @@ export const readFeedArchive = Effect.fn("CiFeedArtifact.readFeedArchive")(funct
  * console.log(Effect.isEffect(downloadFeedArtifact(ref, () => true))) // true
  * ```
  *
- * @param artifact - The listed artifact.
- * @param wanted - Which gates' reports to read.
- * @returns The artifact read.
  * @category use-cases
- * @since 0.0.0
  */
 export const downloadFeedArtifact = Effect.fn("CiFeedArtifact.downloadFeedArtifact")(function* (
   artifact: FeedArtifactRef,

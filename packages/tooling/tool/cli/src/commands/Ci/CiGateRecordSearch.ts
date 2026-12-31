@@ -73,6 +73,9 @@ const byRecordPath = Order.mapInput(Order.String, (target: RecordTarget) => reco
  * `tmp/` scratch checkouts and dot directories other than `.beep` are not
  * searched. Targets come back sorted by record path.
  *
+ * - `repoRoot` — The job's checkout.
+ * - Result — The targets of the gate records found there.
+ *
  * **Example** (Inspect the search)
  *
  * ```ts
@@ -81,10 +84,7 @@ const byRecordPath = Order.mapInput(Order.String, (target: RecordTarget) => reco
  * console.log(typeof findJobGateRecordTargets) // "function"
  * ```
  *
- * @param repoRoot - The job's checkout.
- * @returns The targets of the gate records found there.
  * @category use-cases
- * @since 0.0.0
  */
 export const findJobGateRecordTargets = Effect.fn("CiGateRecordSearch.findJobGateRecordTargets")(function* (
   repoRoot: string

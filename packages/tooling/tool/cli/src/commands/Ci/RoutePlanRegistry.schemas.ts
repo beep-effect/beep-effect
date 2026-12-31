@@ -22,9 +22,7 @@ const $I = $RepoCliId.create("commands/Ci/RoutePlanRegistry.schemas")
  * console.log(rule.prefixes) // ["docs/"]
  * ```
  *
- * @internal
  * @category models
- * @since 0.0.0
  */
 export const RoutePathRule = S.TaggedUnion({
   Exact: { paths: S.NonEmptyArray(S.NonEmptyString) },
@@ -37,9 +35,7 @@ export const RoutePathRule = S.TaggedUnion({
 )
 
 /**
- * @internal
  * @category models
- * @since 0.0.0
  */
 export type RoutePathRule = typeof RoutePathRule.Type
 
@@ -55,9 +51,7 @@ export type RoutePathRule = typeof RoutePathRule.Type
  * console.log(S.is(RoutePlanRules)(rules), rules.version) // true "route-plan-rules/v1"
  * ```
  *
- * @internal
  * @category models
- * @since 0.0.0
  */
 export class RoutePlanRules extends S.Opaque<RoutePlanRules, { readonly brand: unique symbol }>()(
   S.Struct({

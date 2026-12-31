@@ -73,7 +73,6 @@ const ciWorkflowJobStepsDefault = A.empty()
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CiWorkflowJob extends S.Opaque<CiWorkflowJob, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -134,7 +133,6 @@ export class CiWorkflowJob extends S.Opaque<CiWorkflowJob, { readonly brand: uni
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CiWorkflowPartialRead extends S.Opaque<CiWorkflowPartialRead, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -169,7 +167,6 @@ const partialReadsDefault: ReadonlyArray<CiWorkflowPartialRead> = []
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CiWorkflowRunAttemptJobs extends S.Opaque<CiWorkflowRunAttemptJobs, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -195,7 +192,6 @@ export class CiWorkflowRunAttemptJobs extends S.Opaque<CiWorkflowRunAttemptJobs,
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CiWorkflowJobsPage extends S.Opaque<CiWorkflowJobsPage, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -223,6 +219,10 @@ const epochMillis = (value: string | null): O.Option<number> =>
  * a `created_at` postdating their own `completed_at` were observed during a
  * live incident. Returning `None` keeps that fact distinguishable from zero.
  *
+ * - `from` — Earlier ISO timestamp, or null when absent.
+ * - `to` — Later ISO timestamp, or null when absent.
+ * - Result — Whole seconds between them, or `None` when absent or inverted.
+ *
  * **Example** (Measure a thirty-second span)
  *
  * ```ts
@@ -231,11 +231,7 @@ const epochMillis = (value: string | null): O.Option<number> =>
  * console.log(ciTimestampSpanSeconds("2026-08-06T12:00:00Z", "2026-08-06T12:00:30Z"))
  * ```
  *
- * @param from - Earlier ISO timestamp, or null when absent.
- * @param to - Later ISO timestamp, or null when absent.
- * @returns Whole seconds between them, or `None` when absent or inverted.
  * @category mapping
- * @since 0.0.0
  */
 export const ciTimestampSpanSeconds: {
   (to: string | null): (from: string | null) => O.Option<number>
@@ -259,7 +255,6 @@ export const ciTimestampSpanSeconds: {
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 // decision: every-job-but-a-deploy-is-killed-at-seven-minutes
 export const CI_RECOGNIZED_KILL_LIMIT_SECONDS = 300
@@ -273,6 +268,10 @@ export const CI_RECOGNIZED_KILL_LIMIT_SECONDS = 300
  * when a person or a newer run stops it. Only the time it ran tells the two
  * apart, and no job but a few very short ones has a limit under five minutes.
  *
+ * - `startedAt` — When it started, or null when it never did.
+ * - `completedAt` — When it ended, or null when it has not.
+ * - Result — Whether it ran for five minutes or more.
+ *
  * **Example** (Tell a killed job from a stopped one)
  *
  * ```ts import.meta.vitest name="Tell a killed job from a stopped one"
@@ -282,11 +281,7 @@ export const CI_RECOGNIZED_KILL_LIMIT_SECONDS = 300
  * ciRanToAKillLimit("2026-12-24T12:00:00Z", "2026-12-24T12:02:22Z") // => false
  * ```
  *
- * @param startedAt - When it started, or null when it never did.
- * @param completedAt - When it ended, or null when it has not.
- * @returns Whether it ran for five minutes or more.
  * @category predicates
- * @since 0.0.0
  */
 export const ciRanToAKillLimit: {
   (completedAt: string | null): (startedAt: string | null) => boolean
@@ -297,6 +292,9 @@ export const ciRanToAKillLimit: {
 
 /**
  * Project an Actions REST job row onto the record the job-shape classes read.
+ *
+ * - `job` — One job row from the Actions jobs REST endpoint.
+ * - Result — The same job as a {@link GithubJobRecord}.
  *
  * **Example** (Classify a REST job row)
  *
@@ -317,10 +315,7 @@ export const ciRanToAKillLimit: {
  * console.log(ciWorkflowJobShapeRecord(job).databaseId) // 1
  * ```
  *
- * @param job - One job row from the Actions jobs REST endpoint.
- * @returns The same job as a {@link GithubJobRecord}.
  * @category mapping
- * @since 0.0.0
  */
 export const ciWorkflowJobShapeRecord = (job: CiWorkflowJob): GithubJobRecord =>
   GithubJobRecord.make({
@@ -336,6 +331,9 @@ const numberOrder = Order.Number
 /**
  * The median of a sample: the mean of the two middle values when their number is even.
  *
+ * - `values` — The sample, in any order.
+ * - Result — The median, or `None` for an empty sample.
+ *
  * **Example** (Read an even sample)
  *
  * ```ts
@@ -344,10 +342,7 @@ const numberOrder = Order.Number
  * console.log(ciMedianOf([400, 200, 300, 239])) // Some(269.5)
  * ```
  *
- * @param values - The sample, in any order.
- * @returns The median, or `None` for an empty sample.
  * @category utilities
- * @since 0.0.0
  */
 export const ciMedianOf = (values: ReadonlyArray<number>): O.Option<number> =>
   pipe(A.sort(values, numberOrder), (sorted) => {
@@ -410,6 +405,9 @@ const classifyGithubApiTransient = (error: GitHubError): O.Option<GhApiTransient
 /**
  * The ` (HTTP <status>)` a failed GitHub API call reports, or nothing when the call never got a status.
  *
+ * - `error` — The failed call.
+ * - Result — The status suffix the Ci failure messages carry.
+ *
  * **Example** (Name the status of a refused read)
  *
  * ```ts
@@ -419,10 +417,7 @@ const classifyGithubApiTransient = (error: GitHubError): O.Option<GhApiTransient
  * console.log(githubStatusSuffix(GitHubError.notFound("GET /repos/{owner}/{repo}", "repository"))) // " (HTTP 404)"
  * ```
  *
- * @param error - The failed call.
- * @returns The status suffix the Ci failure messages carry.
  * @category formatting
- * @since 0.0.0
  */
 export const githubStatusSuffix = (error: GitHubError): string =>
   O.match(O.fromUndefinedOr(error.status), {
@@ -492,6 +487,9 @@ const ghApiJsonAttempt = Effect.fn("Ci.ghApiAttempt")(function* (
  * upward jitter, five attempts in total. Any other failure fails at once as a
  * {@link CiCommandError}.
  *
+ * - `endpoint` — REST endpoint path, without the leading slash.
+ * - Result — The decoded JSON body.
+ *
  * **Example** (Build a run lookup)
  *
  * ```ts
@@ -502,10 +500,7 @@ const ghApiJsonAttempt = Effect.fn("Ci.ghApiAttempt")(function* (
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
- * @param endpoint - REST endpoint path, without the leading slash.
- * @returns The decoded JSON body.
  * @category use-cases
- * @since 0.0.0
  */
 export const ghApiJson = Effect.fn("Ci.ghApi")(function* (
   endpoint: string
@@ -536,6 +531,9 @@ export const ghApiJson = Effect.fn("Ci.ghApi")(function* (
  * `GH_REPO` or the checkout's `origin`, the two places `gh` resolved
  * `{owner}/{repo}` from. Identity failures become {@link CiCommandError}.
  *
+ * - `cwd` — The checkout whose identity and remote are used.
+ * - Result — A layer providing `GitHubClient` and `Repo`.
+ *
  * **Example** (Build the Ci GitHub layer)
  *
  * ```ts
@@ -545,10 +543,7 @@ export const ghApiJson = Effect.fn("Ci.ghApi")(function* (
  * console.log(Layer.isLayer(layerCiGithub(".")))
  * ```
  *
- * @param cwd - The checkout whose identity and remote are used.
- * @returns A layer providing `GitHubClient` and `Repo`.
  * @category layers
- * @since 0.0.0
  */
 export const layerCiGithub = (
   cwd: string
@@ -572,6 +567,9 @@ export const layerCiGithub = (
 /**
  * Run a program with {@link layerCiGithub} built for its own scope.
  *
+ * - `cwd` — The checkout whose identity and remote are used.
+ * - Result — A function providing `GitHubClient` and `Repo` to a program.
+ *
  * **Example** (Provide the client to a read)
  *
  * ```ts
@@ -581,10 +579,7 @@ export const layerCiGithub = (
  * console.log(Effect.isEffect(ghApiJson("repos/{owner}/{repo}").pipe(withCiGithub("."))))
  * ```
  *
- * @param cwd - The checkout whose identity and remote are used.
- * @returns A function providing `GitHubClient` and `Repo` to a program.
  * @category layers
- * @since 0.0.0
  */
 export const withCiGithub =
   (cwd: string) =>
@@ -608,7 +603,6 @@ export const withCiGithub =
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export interface CiWorkflowJobsClientShape {
   readonly getJson: (endpoint: string) => Effect.Effect<unknown, CiCommandError>
@@ -627,7 +621,6 @@ export interface CiWorkflowJobsClientShape {
  * ```
  *
  * @category clients
- * @since 0.0.0
  */
 export class CiWorkflowJobsClient extends Context.Service<CiWorkflowJobsClient, CiWorkflowJobsClientShape>()(
   $I`CiWorkflowJobsClient`
@@ -635,6 +628,8 @@ export class CiWorkflowJobsClient extends Context.Service<CiWorkflowJobsClient, 
 
 /**
  * Build a {@link CiWorkflowJobsClient} over the provided GitHub client and repo.
+ *
+ * - Result — A client whose reads use the ambient `GitHubClient` and `Repo`.
  *
  * **Example** (Reference the constructor)
  *
@@ -644,9 +639,7 @@ export class CiWorkflowJobsClient extends Context.Service<CiWorkflowJobsClient, 
  * console.log(typeof makeCiWorkflowJobsClient)
  * ```
  *
- * @returns A client whose reads use the ambient `GitHubClient` and `Repo`.
  * @category clients
- * @since 0.0.0
  */
 export const makeCiWorkflowJobsClient = Effect.fn("CiWorkflowJobsClient.make")(function* () {
   const context = yield* Effect.context<GitHubClient | Repo>()
@@ -707,6 +700,10 @@ const workflowJobAttemptKey = (job: CiWorkflowJob): string => `${job.id}:${job.r
  * failing the run, so a reader can refuse the incomplete run rather than drop
  * it.
  *
+ * - `runId` — Run whose attempts are read and named in any partial read.
+ * - `runAttempt` — The run's latest attempt number; attempts 1 through it are read.
+ * - Result — The de-duplicated union of every readable attempt plus each failed attempt read.
+ *
  * **Example** (Prepare a per-attempt read)
  *
  * ```ts
@@ -716,11 +713,7 @@ const workflowJobAttemptKey = (job: CiWorkflowJob): string => `${job.id}:${job.r
  * console.log(Effect.isEffect(collectCiWorkflowRunAttemptJobs(42646019844, 3)))
  * ```
  *
- * @param runId - Run whose attempts are read and named in any partial read.
- * @param runAttempt - The run's latest attempt number; attempts 1 through it are read.
- * @returns The de-duplicated union of every readable attempt plus each failed attempt read.
  * @category use-cases
- * @since 0.0.0
  */
 export const collectCiWorkflowRunAttemptJobs = Effect.fn("Ci.collectCiWorkflowRunAttemptJobs")(function* (
   runId: number,

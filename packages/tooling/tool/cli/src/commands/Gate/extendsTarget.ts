@@ -210,7 +210,6 @@ const walkConditions = (conditions: UntrustedRecord, captured: O.Option<string>,
  * ```
  *
  * @category parsing
- * @since 0.0.0
  */
 export const resolveExports: {
   (exports: unknown, subpath: string): { readonly targets: ReadonlyArray<string>; readonly blocked: boolean }
@@ -348,7 +347,6 @@ const isPathSpecifier = (path: Path.Path, spec: string): boolean =>
  * ```
  *
  * @category parsing
- * @since 0.0.0
  */
 export const resolveExtendsTarget: {
   (

@@ -1,7 +1,6 @@
 /**
  * Optional diagnostic cause field shared by this package's typed errors.
  *
- * @internal
  * @packageDocumentation
  * @since 0.0.0
  */
@@ -31,9 +30,7 @@ import { SchemaUtils } from "@beep/schema"
  * console.log(Failure.make({}).cause._tag) // "None"
  * ```
  *
- * @internal
  * @category schemas
- * @since 0.0.0
  */
 export const DefectCause = S.OptionFromOptionalKey(
   S.Defect({ includeStack: true }).pipe(S.overrideToEquivalence(SchemaUtils.alwaysEquivalent))

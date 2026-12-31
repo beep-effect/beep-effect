@@ -57,7 +57,6 @@ const $I = $LawPracticeServerId.create("PracticeKg.families")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PracticeKgDocumentAttribution extends S.Opaque<
   PracticeKgDocumentAttribution,
@@ -101,7 +100,6 @@ export class PracticeKgDocumentAttribution extends S.Opaque<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const practiceKgDocumentKey = (
   attribution: Pick<PracticeKgDocumentAttribution, "digest" | "docketKey" | "familyKey">
@@ -145,7 +143,6 @@ export const practiceKgDocumentKey = (
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PracticeKgAnchorRecord extends S.Opaque<PracticeKgAnchorRecord, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -202,7 +199,6 @@ export class PracticeKgAnchorRecord extends S.Opaque<PracticeKgAnchorRecord, { r
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PracticeKgAnchorResolution extends S.Opaque<
   PracticeKgAnchorResolution,
@@ -232,6 +228,11 @@ const basenameOf = Str.replace(directoryPrefixPattern, "")
 /**
  * Whether a catalogued path names a recycle-bin restore stub (`$R…`).
  *
+ * **Details**
+ *
+ * - `relativePath` — Source-relative path from the catalog.
+ * - Result — True when the file name carries the Windows recycle-bin restore prefix.
+ *
  * **Example** (Detect a recycle stub)
  *
  * ```ts
@@ -241,10 +242,7 @@ const basenameOf = Str.replace(directoryPrefixPattern, "")
  * console.log(isRecycleStubPath("dockets/10008/response.docx")) // false
  * ```
  *
- * @param relativePath - Source-relative path from the catalog.
- * @returns True when the file name carries the Windows recycle-bin restore prefix.
  * @category predicates
- * @since 0.0.0
  */
 export const isRecycleStubPath = (relativePath: string): boolean => recycleStubPattern.test(basenameOf(relativePath))
 
@@ -332,7 +330,6 @@ const clientsByRowFor = (
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PracticeKgAttributeDocumentsInput extends S.Opaque<
   PracticeKgAttributeDocumentsInput,
@@ -363,7 +360,6 @@ export class PracticeKgAttributeDocumentsInput extends S.Opaque<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PracticeKgResolveAnchorsInput extends S.Opaque<
   PracticeKgResolveAnchorsInput,
@@ -427,6 +423,9 @@ const withPathEvidence = (row: PracticeKgCatalogRow): PracticeKgCatalogRow => {
  * - a path naming several dockets is ambiguous and the row is left as it was,
  *   and several client keys leave `folderClient` null. Nothing is guessed.
  *
+ * - `catalogRows` — Catalog rows as read from the corpus catalog.
+ * - Result — The same rows, in order, with path evidence filled in where it is unambiguous.
+ *
  * **Example** (Read a working-folder path)
  *
  * ```ts
@@ -456,10 +455,7 @@ const withPathEvidence = (row: PracticeKgCatalogRow): PracticeKgCatalogRow => {
  * console.log(row?.docket, row?.docketFamily, row?.folderClient) // "10008US01" "10008" "12345"
  * ```
  *
- * @param catalogRows - Catalog rows as read from the corpus catalog.
- * @returns The same rows, in order, with path evidence filled in where it is unambiguous.
  * @category use-cases
- * @since 0.0.0
  */
 export const applyPracticeKgPathEvidence = (
   catalogRows: ReadonlyArray<PracticeKgCatalogRow>
@@ -567,6 +563,9 @@ const fallbackClient = (row: PracticeKgCatalogRow): O.Option<DirectClient> =>
  * Output follows catalog-row order, so the `n`th attribution is the `n`th
  * row's. A digest filed under two dockets has two rows and two attributions.
  *
+ * - `input` — Catalog rows, one per filed copy, the client-prefixed references scanned from them, and register rows.
+ * - Result — One attribution per catalog row, in catalog-row order.
+ *
  * **Example** (Attribute an empty catalog)
  *
  * ```ts
@@ -577,10 +576,7 @@ const fallbackClient = (row: PracticeKgCatalogRow): O.Option<DirectClient> =>
  * console.log(attributeCatalogRows(PracticeKgAttributeDocumentsInput.make({ catalogRows: [], docketReferences: [] })).length) // 0
  * ```
  *
- * @param input - Catalog rows, one per filed copy, the client-prefixed references scanned from them, and register rows.
- * @returns One attribution per catalog row, in catalog-row order.
  * @category use-cases
- * @since 0.0.0
  */
 export const attributeCatalogRows = (
   input: PracticeKgAttributeDocumentsInput
@@ -649,6 +645,9 @@ const firstNonNull = (left: string | null, right: string | null): string | null 
  * decided by {@link resolveAnchors} from the bundle's own documents, never from
  * the enrichment fan-out that produced the cartesian joins.
  *
+ * - `enrichmentRows` — Enrichment rows as read from the catalog.
+ * - Result — Reconciled anchors ordered by application number then patent number.
+ *
  * **Example** (Reconcile no rows)
  *
  * ```ts
@@ -657,10 +656,7 @@ const firstNonNull = (left: string | null, right: string | null): string | null 
  * console.log(reconcileAnchors([]).length) // 0
  * ```
  *
- * @param enrichmentRows - Enrichment rows as read from the catalog.
- * @returns Reconciled anchors ordered by application number then patent number.
  * @category use-cases
- * @since 0.0.0
  */
 export const reconcileAnchors = (
   enrichmentRows: ReadonlyArray<PracticeKgEnrichmentRow>
@@ -737,7 +733,6 @@ export const reconcileAnchors = (
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const PRACTICE_KG_ANCHOR_DOMINANCE = {
   minimumDocuments: 3,
@@ -843,6 +838,9 @@ const dominantAnchorMember = (mentions: ReadonlyArray<AnchorMention>): O.Option<
  * Every mentioning family, the member included, is listed in
  * `mentionedFamilyKeys`.
  *
+ * - `input` — Reconciled anchors, the number mentions scanned from docket documents, and the document attributions from {@link attributeCatalogRows}.
+ * - Result — One resolution per anchor, in anchor order.
+ *
  * **Example** (Resolve nothing)
  *
  * ```ts
@@ -853,10 +851,7 @@ const dominantAnchorMember = (mentions: ReadonlyArray<AnchorMention>): O.Option<
  * console.log(resolveAnchors(PracticeKgResolveAnchorsInput.make({ anchors: [], attributions: [], numberMentions: [] })).length) // 0
  * ```
  *
- * @param input - Reconciled anchors, the number mentions scanned from docket documents, and the document attributions from {@link attributeCatalogRows}.
- * @returns One resolution per anchor, in anchor order.
  * @category use-cases
- * @since 0.0.0
  */
 export const resolveAnchors = (input: PracticeKgResolveAnchorsInput): ReadonlyArray<PracticeKgAnchorResolution> => {
   const { anchors, attributions, numberMentions } = input

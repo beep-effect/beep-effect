@@ -62,7 +62,6 @@ const runnerEnvironment = Effect.map(
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const CiRunnerOutputsLive: Layer.Layer<ActionOutputs, never, FileSystem.FileSystem> = ActionOutputs.layer.pipe(
   Layer.provide(Layer.unwrap(Effect.map(runnerEnvironment, ActionEnvironment.layerFrom)))
@@ -76,6 +75,10 @@ export const CiRunnerOutputsLive: Layer.Layer<ActionOutputs, never, FileSystem.F
  * With no `GITHUB_STEP_SUMMARY` (or an empty one) the Markdown goes to stdout
  * instead, so a local run shows what a runner would append. A failed append
  * fails with `failure(path)` as the {@link CiCommandError} message.
+ *
+ * - `rendered` — The Markdown to append.
+ * - `failure` — The error message when the append to the named file fails.
+ * - Result — An effect that appends or prints the Markdown.
  *
  * **Example** (Print a summary off a runner)
  *
@@ -91,11 +94,7 @@ export const CiRunnerOutputsLive: Layer.Layer<ActionOutputs, never, FileSystem.F
  * Effect.runPromise(program).then(() => console.log("appended"))
  * ```
  *
- * @param rendered - The Markdown to append.
- * @param failure - The error message when the append to the named file fails.
- * @returns An effect that appends or prints the Markdown.
  * @category use-cases
- * @since 0.0.0
  */
 export const appendStepSummary = Effect.fn("Ci.appendStepSummary")(function* (
   rendered: string,

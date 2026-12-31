@@ -38,7 +38,6 @@ const DEFAULT_REGION = "us-east-1"
  * ```
  *
  * @category parsing
- * @since 0.0.0
  */
 export const resolveBakeMode: {
   (plan: boolean, check: boolean): Effect.Effect<BakeMode, RunnersCommandError>
@@ -183,7 +182,6 @@ const runBakeCommand = Effect.fn("Runners.runBakeCommand")(function* (options: B
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 export const runBakeCommandForTesting = Effect.fn("Runners.runBakeCommandForTesting")(
   (options: BakeCliOptions, service: RunnersServiceShape) =>
@@ -250,7 +248,6 @@ const bakeCommand = Command.make(
  * ```
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export const runnersCommand = Command.make("runners", {}, () => Console.log("runners commands: bake")).pipe(
   Command.withDescription("CI runner image operations"),

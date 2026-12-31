@@ -44,7 +44,6 @@ type ContactRoutePayloadErrorReason = typeof ContactRoutePayloadErrorReason.Type
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class ContactRoutePayloadError extends S.TaggedError<
   ContactRoutePayloadError,
@@ -89,6 +88,11 @@ const readContactFormPayload = Effect.fn("OipContact.readContactFormPayload")(fu
 /**
  * Builds an OIP form-post redirect response using an injected contact workflow.
  *
+ * **Details**
+ *
+ * Reads browser form data and delegates contact submission to the supplied workflow before creating
+ * a contact-section redirect response.
+ *
  * **Example** (Running with injected submit)
  *
  * ```ts
@@ -105,10 +109,7 @@ const readContactFormPayload = Effect.fn("OipContact.readContactFormPayload")(fu
  * Effect.runPromise(program)
  * ```
  *
- * @effects Reads browser form data and delegates contact submission to the
- * supplied workflow before creating a contact-section redirect response.
  * @category workflows
- * @since 0.0.0
  */
 export const contactRequestResponseWithSubmit: {
   (request: Request, submit: SubmitContact): Effect.Effect<NextResponse>
@@ -135,6 +136,10 @@ export const contactRequestResponseWithSubmit: {
 /**
  * Builds an OIP contact route response inside an Effect runtime.
  *
+ * **Details**
+ *
+ * Reads browser form data, submits contact payloads, and creates a contact-section redirect response.
+ *
  * **Example** (Running contact request program)
  *
  * ```ts
@@ -149,10 +154,7 @@ export const contactRequestResponseWithSubmit: {
  * Effect.runPromise(program)
  * ```
  *
- * @effects Reads browser form data, submits contact payloads, and creates a
- * contact-section redirect response.
  * @category workflows
- * @since 0.0.0
  */
 export const contactRequestResponse: (request: Request) => Effect.Effect<NextResponse> = Effect.fn(
   "OipContact.contactRequestResponse"

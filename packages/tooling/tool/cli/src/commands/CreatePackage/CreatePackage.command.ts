@@ -73,6 +73,9 @@ const templateDirCandidates = (baseDir: string, path: Path.Path): ReadonlyArray<
  * A legacy dist fallback is retained so existing copied templates still work
  * in environments that already have them on disk.
  *
+ * - `baseDir` — Optional command module directory override (defaults to current module directory).
+ * - Result — Resolved template directory path.
+ *
  * **Example** (Run the create-package command)
  *
  * ```ts
@@ -82,10 +85,7 @@ const templateDirCandidates = (baseDir: string, path: Path.Path): ReadonlyArray<
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
- * @param baseDir - Optional command module directory override (defaults to current module directory).
- * @returns Resolved template directory path.
  * @category models
- * @since 0.0.0
  */
 export const resolveCreatePackageTemplateDir = Effect.fn(function* (
   baseDir: string = NodeURL.fileURLToPath(new URL(".", import.meta.url))
@@ -477,7 +477,6 @@ const fileGenerationPlanService = createFileGenerationPlanService()
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class TemplateContext extends S.Opaque<TemplateContext, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -1033,7 +1032,6 @@ const registerPackage = Effect.fn("CreatePackage.registerPackage")(function* ({
  * ```
  *
  * @category use-cases
- * @since 0.0.0
  */
 export const createPackageCommand = Command.make(
   "create-package",

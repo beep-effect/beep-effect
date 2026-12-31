@@ -10,8 +10,6 @@
  * one automatic rerun at a head SHA across attempts and runs. Current head,
  * attempt and completion are checked before writing. Historical hosted
  * completion-chain evidence remains an open packet gate.
- *
- * @since 0.0.0
  */
 
 import * as A from "effect/Array"
@@ -86,7 +84,6 @@ const JOBS_MAX_PAGES = 34
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CiRerunRunnerLossInput extends S.Opaque<CiRerunRunnerLossInput, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -639,6 +636,9 @@ const requestCurrentJobRerun = Effect.fn("Ci.rerunRunnerLoss.requestCurrentJobRe
  * Read a workflow run, decide its runner-loss rerun, request the rerun of the
  * chosen lost job unless the input is a dry run, and report the outcome.
  *
+ * - `input` — The resolved flags and environment.
+ * - Result — The decision and whether its rerun was only reported.
+ *
  * **Example** (Reference the runner)
  *
  * ```ts
@@ -648,10 +648,7 @@ const requestCurrentJobRerun = Effect.fn("Ci.rerunRunnerLoss.requestCurrentJobRe
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
- * @param input - The resolved flags and environment.
- * @returns The decision and whether its rerun was only reported.
  * @category use-cases
- * @since 0.0.0
  */
 export const runCiRerunRunnerLoss = Effect.fn("Ci.runCiRerunRunnerLoss")(function* (
   input: CiRerunRunnerLossInput
@@ -726,7 +723,6 @@ const resolveCiRerunRunnerLossInput = Effect.fn("Ci.resolveCiRerunRunnerLossInpu
  * ```
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export const ciRerunRunnerLossCommand = Command.make(
   "rerun-runner-loss",

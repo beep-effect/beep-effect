@@ -11,7 +11,6 @@
  * order. It is private to `@beep/law-practice-server`.
  *
  * @packageDocumentation
- * @internal
  * @category utilities
  * @since 0.0.0
  */
@@ -40,6 +39,13 @@ const decodeNumberedLines = <Row, E>(
 /**
  * Read a JSONL file, decoding each non-blank line with its line number.
  *
+ * **Details**
+ *
+ * - `path` — JSONL file.
+ * - `readFailure` — Error for a file that cannot be read.
+ * - `decodeLine` — Decoder for one line, given its one-based line number.
+ * - Result — Decoded rows in file order.
+ *
  * **Example** (Read lines as strings)
  *
  * ```ts
@@ -50,13 +56,7 @@ const decodeNumberedLines = <Row, E>(
  * console.log(Effect.isEffect(lines)) // true
  * ```
  *
- * @internal
- * @param path - JSONL file.
- * @param readFailure - Error for a file that cannot be read.
- * @param decodeLine - Decoder for one line, given its one-based line number.
- * @returns Decoded rows in file order.
  * @category utilities
- * @since 0.0.0
  */
 export const readJsonlLines: {
   <Row, E>(
@@ -91,6 +91,10 @@ export const readJsonlLines: {
  * is left out; every line before it must decode. Blank lines are skipped, and
  * line numbers are one-based and count every line.
  *
+ * - `text` — JSONL text, possibly ending in a line without a line break.
+ * - `decodeLine` — Decoder for one complete line, given its one-based line number.
+ * - Result — Decoded rows of the complete lines, in file order.
+ *
  * **Example** (Leave out a line still being written)
  *
  * ```ts
@@ -101,12 +105,7 @@ export const readJsonlLines: {
  * Effect.runPromise(rows).then(console.log) // ['{"a":1}']
  * ```
  *
- * @internal
- * @param text - JSONL text, possibly ending in a line without a line break.
- * @param decodeLine - Decoder for one complete line, given its one-based line number.
- * @returns Decoded rows of the complete lines, in file order.
  * @category utilities
- * @since 0.0.0
  */
 export const decodeCompleteJsonlLines: {
   <Row, E>(

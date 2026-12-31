@@ -34,7 +34,6 @@ const UnitIntervalFromString = S.FiniteFromString.pipe(S.decodeTo(UnitInterval))
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DocketIntakeAppConfig extends S.Opaque<DocketIntakeAppConfig, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -95,7 +94,6 @@ const STATE_SUFFIX = "beep/docket-intake"
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const DocketStateDirectoryFromEnv: Config.Config<string> = Config.NonEmptyString("DOCKET_INTAKE_STATE_DIR").pipe(
   Config.orElse(() =>
@@ -138,7 +136,6 @@ const settings = Config.all({
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const DocketIntakeAppConfigFromEnv: Effect.Effect<DocketIntakeAppConfig, Config.ConfigError | M365EnvError> =
   Effect.gen(function* () {

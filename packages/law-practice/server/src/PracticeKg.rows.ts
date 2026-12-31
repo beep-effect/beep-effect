@@ -72,7 +72,6 @@ const $I = $LawPracticeServerId.create("PracticeKg.rows")
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class PracticeKgCatalogRow extends S.Opaque<PracticeKgCatalogRow, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -136,7 +135,6 @@ export class PracticeKgCatalogRow extends S.Opaque<PracticeKgCatalogRow, { reado
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class PracticeKgEnrichmentRow extends S.Opaque<PracticeKgEnrichmentRow, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -185,7 +183,6 @@ export class PracticeKgEnrichmentRow extends S.Opaque<PracticeKgEnrichmentRow, {
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class PracticeKgDocketReferenceRow extends S.Opaque<
   PracticeKgDocketReferenceRow,
@@ -229,7 +226,6 @@ export class PracticeKgDocketReferenceRow extends S.Opaque<
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class PracticeKgNumberMentionRow extends S.Opaque<
   PracticeKgNumberMentionRow,
@@ -283,7 +279,6 @@ const provideScopedLayer =
  *
  * @see {@link provideScopedLayer} for the scoping this builds on.
  * @category layers
- * @since 0.0.0
  */
 export const withDuckDb = (options: DuckDbConnectionOptions) => provideScopedLayer(DuckDb.makeNodeLayer(options))
 
@@ -295,6 +290,8 @@ export const withDuckDb = (options: DuckDbConnectionOptions) => provideScopedLay
  * The absence of the prefix is a `None`, not an untouched string — that is the
  * point: callers use it as a combined guard and slice when parsing the
  * `artifact:`-prefixed export directory names the extract tree uses.
+ *
+ * - `prefix` — Exact leading substring required for a `Some` result.
  *
  * **Example** (Strip artifact prefix)
  *
@@ -308,9 +305,7 @@ export const withDuckDb = (options: DuckDbConnectionOptions) => provideScopedLay
  * console.log(O.getOrNull(stripArtifact("sha256-9f2c"))) // null
  * ```
  *
- * @param prefix - Exact leading substring required for a `Some` result.
  * @category utilities
- * @since 0.0.0
  */
 export const stripPrefix = (prefix: string) =>
   flow(O.liftPredicate(Str.startsWith(prefix)), O.map(Str.slice(Str.length(prefix))))
@@ -327,7 +322,6 @@ export const stripPrefix = (prefix: string) =>
  * ```
  *
  * @category codecs
- * @since 0.0.0
  */
 export const decodePracticeKgGraphRows: {
   (options?: AST.ParseOptions): (input: unknown) => Effect.Effect<ReadonlyArray<PracticeKgGraphToolRow>, S.SchemaError>
@@ -345,7 +339,6 @@ export const decodePracticeKgGraphRows: {
  * ```
  *
  * @category codecs
- * @since 0.0.0
  */
 export const decodePracticeKgFamilyRows: {
   (options?: AST.ParseOptions): (input: unknown) => Effect.Effect<ReadonlyArray<PracticeKgFamilyToolRow>, S.SchemaError>
@@ -363,7 +356,6 @@ export const decodePracticeKgFamilyRows: {
  * ```
  *
  * @category codecs
- * @since 0.0.0
  */
 export const decodePracticeKgDocumentRows: {
   (
@@ -383,7 +375,6 @@ export const decodePracticeKgDocumentRows: {
  * ```
  *
  * @category codecs
- * @since 0.0.0
  */
 export const decodePracticeKgEmailRows: {
   (options?: AST.ParseOptions): (input: unknown) => Effect.Effect<ReadonlyArray<PracticeKgEmailToolRow>, S.SchemaError>
@@ -403,7 +394,6 @@ export const decodePracticeKgEmailRows: {
  * ```
  *
  * @category mappers
- * @since 0.0.0
  */
 export const toToolRecord = <Row extends object>(row: Row): { [K in keyof Row]: Row[K] } => ({ ...row })
 
@@ -419,7 +409,6 @@ export const toToolRecord = <Row extends object>(row: Row): { [K in keyof Row]: 
  * ```
  *
  * @category mappers
- * @since 0.0.0
  */
 export const addPracticeKgCorpusPointers: {
   (

@@ -31,7 +31,6 @@ const $I = $RepoCliId.create("commands/Ci/CiLanePartitions")
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const CI_LANE_PARTITION_TABLE_PATH = "packages/tooling/tool/cli/src/commands/Ci/CiLanePartitions.ts"
 
@@ -45,7 +44,6 @@ export const CI_LANE_PARTITION_TABLE_PATH = "packages/tooling/tool/cli/src/comma
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const PartitionedCiLane = LiteralKit(["lint", "test-unit", "test-integration"]).pipe(
   $I.annoteSchema("PartitionedCiLane", {
@@ -64,7 +62,6 @@ export const PartitionedCiLane = LiteralKit(["lint", "test-unit", "test-integrat
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type PartitionedCiLane = typeof PartitionedCiLane.Type
 
@@ -84,7 +81,6 @@ export type PartitionedCiLane = typeof PartitionedCiLane.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const CiLanePartitionId = LiteralKit([
   "lint-a",
@@ -130,7 +126,6 @@ export const CiLanePartitionId = LiteralKit([
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type CiLanePartitionId = typeof CiLanePartitionId.Type
 
@@ -151,7 +146,6 @@ export type CiLanePartitionId = typeof CiLanePartitionId.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CiLanePartitionShard extends S.Opaque<CiLanePartitionShard, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -195,7 +189,6 @@ export class CiLanePartitionShard extends S.Opaque<CiLanePartitionShard, { reado
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CiLanePartition extends S.Opaque<CiLanePartition, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -255,7 +248,6 @@ export class CiLanePartition extends S.Opaque<CiLanePartition, { readonly brand:
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 // decision: unit-bins-lpt
 export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
@@ -540,6 +532,11 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
  * the heaviest packages first keeps a body near the larger of its heaviest
  * package and a third of its serial sum. Items the list does not name follow in their given order.
  *
+ * - `items` — The partition's runnable items in their default order.
+ * - `startFirst` — Package names to start first, in start order.
+ * - `nameOf` — The package name of one item.
+ * - Result — The items with the named packages leading.
+ *
  * **Example** (Lead with the heaviest package)
  *
  * ```ts
@@ -548,12 +545,7 @@ export const CI_LANE_PARTITIONS: ReadonlyArray<CiLanePartition> = [
  * console.log(ciLaneStartOrder(["a", "b", "c"], ["c"], (name) => name)) // ["c", "a", "b"]
  * ```
  *
- * @param items - The partition's runnable items in their default order.
- * @param startFirst - Package names to start first, in start order.
- * @param nameOf - The package name of one item.
- * @returns The items with the named packages leading.
  * @category utilities
- * @since 0.0.0
  */
 export const ciLaneStartOrder: {
   <Item>(
@@ -596,7 +588,6 @@ export const ciLaneStartOrder: {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CiLaneDefaultPlacement extends S.Opaque<CiLaneDefaultPlacement, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -634,6 +625,10 @@ const partitionIdOrder: Order.Order<CiLanePartition> = Order.mapInput(Order.Stri
  * package never moves an existing one. A lane without an unsharded bin yields
  * no placement, and the coverage proof then fails closed.
  *
+ * - `lanePartitions` — Curated partitions of one lane.
+ * - `taskPackageNames` — Every package with an executable task in that lane.
+ * - Result — One placement per unlisted package, ordered by package name.
+ *
  * **Example** (Place an unlisted package)
  *
  * ```ts
@@ -644,11 +639,7 @@ const partitionIdOrder: Order.Order<CiLanePartition> = Order.mapInput(Order.Stri
  * console.log(ciLaneDefaultPlacements(lintBins, ["@beep/new-package"]))
  * ```
  *
- * @param lanePartitions - Curated partitions of one lane.
- * @param taskPackageNames - Every package with an executable task in that lane.
- * @returns One placement per unlisted package, ordered by package name.
  * @category utilities
- * @since 0.0.0
  */
 export const ciLaneDefaultPlacements: {
   (
@@ -690,6 +681,10 @@ export const ciLaneDefaultPlacements: {
 /**
  * Extend a lane's curated partitions with the default placement of every unlisted executable package.
  *
+ * - `lanePartitions` — Curated partitions of one lane.
+ * - `taskPackageNames` — Every package with an executable task in that lane.
+ * - Result — The same partitions, with default-placed packages appended to their bins.
+ *
  * **Example** (Resolve the effective lint bins)
  *
  * ```ts
@@ -701,11 +696,7 @@ export const ciLaneDefaultPlacements: {
  * console.log(A.some(effective, (partition) => A.contains(partition.packages, "@beep/new-package")))
  * ```
  *
- * @param lanePartitions - Curated partitions of one lane.
- * @param taskPackageNames - Every package with an executable task in that lane.
- * @returns The same partitions, with default-placed packages appended to their bins.
  * @category utilities
- * @since 0.0.0
  */
 export const withCiLaneDefaultPlacements: {
   (

@@ -83,7 +83,6 @@ ORDER BY digest, number, source`
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PracticeKgReferenceScans extends S.Opaque<PracticeKgReferenceScans, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -108,6 +107,9 @@ export class PracticeKgReferenceScans extends S.Opaque<PracticeKgReferenceScans,
  * attribution. The result is fully ordered so a rebuild from the same corpus
  * yields identical rows.
  *
+ * - Result — Ordered docket-reference and number-mention rows.
+ * - Effects — Reads through the injected read-write DuckDb service.
+ *
  * **Example** (Scan a built bundle)
  *
  * ```ts
@@ -119,10 +121,7 @@ export class PracticeKgReferenceScans extends S.Opaque<PracticeKgReferenceScans,
  * console.log(Effect.isEffect(scans)) // true
  * ```
  *
- * @returns Ordered docket-reference and number-mention rows.
- * @effects Reads through the injected read-write DuckDb service.
  * @category use-cases
- * @since 0.0.0
  */
 export const readReferenceScans = Effect.fn("PracticeKg.readReferenceScans")(function* () {
   return yield* Effect.gen(function* () {

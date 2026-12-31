@@ -34,7 +34,6 @@ const $I = $RepoCliId.create("commands/Drawings/Drawings.inventory.schemas")
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const SequenceNumber = S.Int.check(
   S.isGreaterThanOrEqualTo(
@@ -62,7 +61,6 @@ export const SequenceNumber = S.Int.check(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type SequenceNumber = typeof SequenceNumber.Type
 
@@ -76,7 +74,6 @@ export type SequenceNumber = typeof SequenceNumber.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const RoundNumber = S.Int.check(
   S.isGreaterThanOrEqualTo(
@@ -104,7 +101,6 @@ export const RoundNumber = S.Int.check(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type RoundNumber = typeof RoundNumber.Type
 
@@ -124,7 +120,6 @@ export type RoundNumber = typeof RoundNumber.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const QaSeverity = LiteralKit(["P0", "P1", "P2"]).pipe(
   $I.annoteSchema("QaSeverity", {
@@ -143,7 +138,6 @@ export const QaSeverity = LiteralKit(["P0", "P1", "P2"]).pipe(
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export type QaSeverity = typeof QaSeverity.Type
 
@@ -162,7 +156,6 @@ export type QaSeverity = typeof QaSeverity.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const QaLens = LiteralKit([
   "affordance",
@@ -204,7 +197,6 @@ export const QaLens = LiteralKit([
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export type QaLens = typeof QaLens.Type
 
@@ -220,7 +212,6 @@ export type QaLens = typeof QaLens.Type
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const DRAWING_JUDGE_PROMPT_TEMPLATE = "packages/tooling/tool/cli/src/commands/Drawings/drawing-judge-prompt.md"
 
@@ -237,7 +228,6 @@ export const DRAWING_JUDGE_PROMPT_TEMPLATE = "packages/tooling/tool/cli/src/comm
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const DrawingQaLens = QaLens.pick([
   "extraneous-detail",
@@ -258,7 +248,6 @@ export const DrawingQaLens = QaLens.pick([
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const QaEvidenceKind = LiteralKit(["clip", "frame", "screenshot", "sheet", "strip"]).pipe(
   $I.annoteSchema("QaEvidenceKind", {
@@ -277,7 +266,6 @@ export const QaEvidenceKind = LiteralKit(["clip", "frame", "screenshot", "sheet"
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export type QaEvidenceKind = typeof QaEvidenceKind.Type
 
@@ -293,7 +281,6 @@ export type QaEvidenceKind = typeof QaEvidenceKind.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const QaFindingOrdinal = S.String.check(
   S.isPattern(
@@ -322,7 +309,6 @@ export const QaFindingOrdinal = S.String.check(
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const QaFindingId = S.TemplateLiteral(["R", RoundNumber, "-", QaFindingOrdinal]).pipe(
   S.brand("QaFindingId"),
@@ -343,7 +329,6 @@ export const QaFindingId = S.TemplateLiteral(["R", RoundNumber, "-", QaFindingOr
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export type QaFindingId = typeof QaFindingId.Type
 
@@ -367,7 +352,6 @@ export type QaFindingId = typeof QaFindingId.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class QaEvidenceRef extends S.Opaque<QaEvidenceRef, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -410,7 +394,6 @@ export class QaEvidenceRef extends S.Opaque<QaEvidenceRef, { readonly brand: uni
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class QaJudgeRef extends S.Opaque<QaJudgeRef, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -454,7 +437,6 @@ export class QaJudgeRef extends S.Opaque<QaJudgeRef, { readonly brand: unique sy
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class QaFinding extends S.Opaque<QaFinding, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -509,6 +491,9 @@ export class QaFinding extends S.Opaque<QaFinding, { readonly brand: unique symb
 /**
  * Whether a finding counts toward the required (blocking) total.
  *
+ * - `severity` — Severity to classify.
+ * - Result — True for P0 and P1, false for P2.
+ *
  * **Example** (Classify required severities)
  *
  * ```ts
@@ -518,10 +503,7 @@ export class QaFinding extends S.Opaque<QaFinding, { readonly brand: unique symb
  * console.log(isRequiredSeverity("P2")) // false
  * ```
  *
- * @param severity - Severity to classify.
- * @returns True for P0 and P1, false for P2.
  * @category predicates
- * @since 0.0.0
  */
 export const isRequiredSeverity = (severity: QaSeverity): boolean =>
   QaSeverity.match(severity, {
@@ -533,6 +515,9 @@ export const isRequiredSeverity = (severity: QaSeverity): boolean =>
 /**
  * Counts the findings that must be fixed before a drawing review can close.
  *
+ * - `findings` — Findings to count, in any order.
+ * - Result — How many findings carry a required severity.
+ *
  * **Example** (Count empty findings list)
  *
  * ```ts
@@ -541,10 +526,7 @@ export const isRequiredSeverity = (severity: QaSeverity): boolean =>
  * console.log(requiredFindingCount([])) // 0
  * ```
  *
- * @param findings - Findings to count, in any order.
- * @returns How many findings carry a required severity.
  * @category utilities
- * @since 0.0.0
  */
 export const requiredFindingCount = (findings: ReadonlyArray<{ readonly severity: QaSeverity }>): number =>
   A.length(A.filter(findings, (finding) => isRequiredSeverity(finding.severity)))
@@ -579,7 +561,6 @@ const RequiredCountCoherenceCheck = S.makeFilter(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class QaInventory extends S.Opaque<QaInventory, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -643,7 +624,6 @@ export class QaInventory extends S.Opaque<QaInventory, { readonly brand: unique 
  * ```
  *
  * @category codecs
- * @since 0.0.0
  */
 export const decodeQaInventory: {
   (options?: AST.ParseOptions): (input: unknown) => Effect.Effect<QaInventory, S.SchemaError>
@@ -660,7 +640,6 @@ export const decodeQaInventory: {
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const JudgeEvidenceKind = LiteralKit(["frame", "screenshot", "sheet"]).pipe(
   $I.annoteSchema("JudgeEvidenceKind", {
@@ -679,6 +658,5 @@ export const JudgeEvidenceKind = LiteralKit(["frame", "screenshot", "sheet"]).pi
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export type JudgeEvidenceKind = typeof JudgeEvidenceKind.Type

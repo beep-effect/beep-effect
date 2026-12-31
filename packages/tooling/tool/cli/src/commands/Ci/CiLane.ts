@@ -123,7 +123,6 @@ type CiLaneEnvironment =
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const CI_LANE_CLASS_VALUES = ["cli-runnable", "workflow-gated", "ci-native"] as const
 
@@ -137,7 +136,6 @@ export const CI_LANE_CLASS_VALUES = ["cli-runnable", "workflow-gated", "ci-nativ
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const CiLaneClass = LiteralKit(CI_LANE_CLASS_VALUES).pipe(
   $I.annoteSchema("CiLaneClass", {
@@ -156,7 +154,6 @@ export const CiLaneClass = LiteralKit(CI_LANE_CLASS_VALUES).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type CiLaneClass = typeof CiLaneClass.Type
 
@@ -172,7 +169,6 @@ export type CiLaneClass = typeof CiLaneClass.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const CI_LANE_REPLAY_VALUES = ["exact", "approximate", "none"] as const
 
@@ -186,7 +182,6 @@ export const CI_LANE_REPLAY_VALUES = ["exact", "approximate", "none"] as const
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const CiLaneReplay = LiteralKit(CI_LANE_REPLAY_VALUES).pipe(
   $I.annoteSchema("CiLaneReplay", {
@@ -205,7 +200,6 @@ export const CiLaneReplay = LiteralKit(CI_LANE_REPLAY_VALUES).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type CiLaneReplay = typeof CiLaneReplay.Type
 
@@ -239,7 +233,6 @@ const CiWorkflow = LiteralKit(["check", "heavy"]).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CiLaneDescriptor extends S.Opaque<CiLaneDescriptor, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -288,7 +281,6 @@ const PARTITION_PLAN_FLAGS = ["--plan-partitions", "--planned-partitions"] as co
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 // decision: ci-lane-context-promotion
 export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
@@ -496,7 +488,6 @@ export const CI_LANE_DESCRIPTORS: ReadonlyArray<CiLaneDescriptor> = [
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CiLaneRunOptions extends S.Opaque<CiLaneRunOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -618,6 +609,9 @@ const LOCAL_CHECK_CONCURRENCY = 3
  * when memory allows fewer. The result is never below the GitHub-hosted width
  * of 2 and never above 8.
  *
+ * - `host` — Effective CPU count and installed memory of the runner.
+ * - Result — The number of Turbo tasks the lane runs at once.
+ *
  * **Example** (Size an 8-core runner with 64 GiB)
  *
  * ```ts
@@ -626,10 +620,7 @@ const LOCAL_CHECK_CONCURRENCY = 3
  * console.log(selfHostedCheckConcurrency({ cpuCount: 8, totalMemoryBytes: 64 * 1024 ** 3 })) // 4
  * ```
  *
- * @param host - Effective CPU count and installed memory of the runner.
- * @returns The number of Turbo tasks the lane runs at once.
  * @category configuration
- * @since 0.0.0
  */
 // decision: check-lane-width-from-the-runner
 export const selfHostedCheckConcurrency = (
@@ -734,7 +725,6 @@ const NonNegativeTaskCount = S.Int.check(S.isGreaterThanOrEqualTo(0))
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CiLanePartitionProof extends S.Opaque<CiLanePartitionProof, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -957,6 +947,15 @@ const proveCiLanePartitionCoverage = Effect.fn("CiLane.proveCiLanePartitionCover
  * still-unplaced packages and intersects the dry-run selected task set with
  * the requested partition.
  *
+ * - `laneId` — Partitioned lane being proved.
+ * - `partitionId` — Requested partition for the lane.
+ * - `workspacePackageNames` — Every package currently in the workspace.
+ * - `taskPackageNames` — Every current workspace package with the lane task.
+ * - `selectedTaskPackageNames` — Executable packages selected by Turbo's shaped dry run.
+ * - `affected` — Whether Turbo may select only packages affected relative to the base.
+ * - `table` — Schema-backed table to validate; injectable for focused failure tests.
+ * - Result — A typed effect containing the requested partition intersection.
+ *
  * **Example** (Prove a small lint partition)
  *
  * ```ts
@@ -973,16 +972,7 @@ const proveCiLanePartitionCoverage = Effect.fn("CiLane.proveCiLanePartitionCover
  * console.log(proof)
  * ```
  *
- * @param laneId - Partitioned lane being proved.
- * @param partitionId - Requested partition for the lane.
- * @param workspacePackageNames - Every package currently in the workspace.
- * @param taskPackageNames - Every current workspace package with the lane task.
- * @param selectedTaskPackageNames - Executable packages selected by Turbo's shaped dry run.
- * @param affected - Whether Turbo may select only packages affected relative to the base.
- * @param table - Schema-backed table to validate; injectable for focused failure tests.
- * @returns A typed effect containing the requested partition intersection.
  * @category validation
- * @since 0.0.0
  */
 export const proveCiLanePartition = Effect.fn("CiLane.proveCiLanePartition")(function* (
   laneId: PartitionedCiLane,
@@ -1071,6 +1061,12 @@ const placedPartitionsOfLane = memoize((table: ReadonlyArray<CiLanePartition>) =
  * shard matrices from this list, and every allocated partition re-derives it
  * from its own selection to prove the plan left nothing out.
  *
+ * - `laneId` — Partitioned lane being planned.
+ * - `taskPackageNames` — Every current workspace package with the lane task.
+ * - `selectedTaskPackageNames` — Executable packages selected by Turbo's shaped dry run.
+ * - `table` — Schema-backed table to plan from; injectable for focused tests.
+ * - Result — The needed partition ids, in table order.
+ *
  * **Example** (Plan one affected lint package)
  *
  * ```ts
@@ -1079,13 +1075,7 @@ const placedPartitionsOfLane = memoize((table: ReadonlyArray<CiLanePartition>) =
  * console.log(plannedCiLanePartitions("lint", ["@beep/repo-cli"], ["@beep/repo-cli"])) // ["lint-a"]
  * ```
  *
- * @param laneId - Partitioned lane being planned.
- * @param taskPackageNames - Every current workspace package with the lane task.
- * @param selectedTaskPackageNames - Executable packages selected by Turbo's shaped dry run.
- * @param table - Schema-backed table to plan from; injectable for focused tests.
- * @returns The needed partition ids, in table order.
  * @category utilities
- * @since 0.0.0
  */
 export const plannedCiLanePartitions: {
   (
@@ -1213,7 +1203,6 @@ const partitionExecutionStep = (
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CiLanePartitionStepRequest extends S.Opaque<
   CiLanePartitionStepRequest,
@@ -1236,6 +1225,9 @@ export class CiLanePartitionStepRequest extends S.Opaque<
 /**
  * Build the exact process step one partition of a partitioned CI lane executes.
  *
+ * - `request` — Repository root, lane, partition, selected packages, lane shape and optional Vitest shard.
+ * - Result — The step the lane would run for that partition.
+ *
  * **Example** (Plan the integration catch-all leg)
  *
  * ```ts
@@ -1253,10 +1245,7 @@ export class CiLanePartitionStepRequest extends S.Opaque<
  * console.log(step.args)
  * ```
  *
- * @param request - Repository root, lane, partition, selected packages, lane shape and optional Vitest shard.
- * @returns The step the lane would run for that partition.
  * @category utilities
- * @since 0.0.0
  */
 export const ciLanePartitionStepForTesting = (request: CiLanePartitionStepRequest): QualityTaskStep =>
   partitionExecutionStep(
@@ -1279,7 +1268,6 @@ export const ciLanePartitionStepForTesting = (request: CiLanePartitionStepReques
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CiLanePartitionArgs extends S.Opaque<CiLanePartitionArgs, { readonly brand: unique symbol }>()(
   S.Struct({ selection: S.Array(S.String), execution: S.Array(S.String) }).pipe(
@@ -1299,6 +1287,10 @@ export class CiLanePartitionArgs extends S.Opaque<CiLanePartitionArgs, { readonl
  * prints these after the union proof so a hosted shard log says where a
  * freshly created package ran.
  *
+ * - `laneId` — Partitioned lane being proved.
+ * - `taskPackageNames` — Every current workspace package with the lane task.
+ * - Result — Zero or one log lines.
+ *
  * **Example** (Render the default-placement line)
  *
  * ```ts
@@ -1307,11 +1299,7 @@ export class CiLanePartitionArgs extends S.Opaque<CiLanePartitionArgs, { readonl
  * console.log(ciLaneDefaultPlacementLinesForTesting("lint", ["@beep/repo-cli", "@beep/new-package"]))
  * ```
  *
- * @param laneId - Partitioned lane being proved.
- * @param taskPackageNames - Every current workspace package with the lane task.
- * @returns Zero or one log lines.
  * @category testing
- * @since 0.0.0
  */
 export const ciLaneDefaultPlacementLinesForTesting: {
   (laneId: PartitionedCiLane, taskPackageNames: ReadonlyArray<string>): ReadonlyArray<string>
@@ -1338,6 +1326,11 @@ export const ciLaneDefaultPlacementLinesForTesting: {
 /**
  * Build the selection and execution argv used by a partitioned CI lane.
  *
+ * - `laneId` — Partitioned lane being planned.
+ * - `packages` — Proved package intersection for the execution command.
+ * - `options` — Requested lane shape and proof flags.
+ * - Result — Exact Turbo argv for the dry-run selection and package execution.
+ *
  * **Example** (Inspect partition argv)
  *
  * ```ts
@@ -1351,12 +1344,7 @@ export const ciLaneDefaultPlacementLinesForTesting: {
  * console.log(ciLanePartitionArgsForTesting("lint", ["@beep/repo-cli"], options))
  * ```
  *
- * @param laneId - Partitioned lane being planned.
- * @param packages - Proved package intersection for the execution command.
- * @param options - Requested lane shape and proof flags.
- * @returns Exact Turbo argv for the dry-run selection and package execution.
  * @category testing
- * @since 0.0.0
  */
 export const ciLanePartitionArgsForTesting: {
   (
@@ -1509,6 +1497,11 @@ const fallowRunPhaseSteps = (repoRoot: string, options: CiLaneRunOptions): Reado
  * Local checks default to three Turbo tasks. Without an explicit `BEEP_QUALITY_CHECK_CONCURRENCY`
  * override, a GitHub-hosted runner takes 2 and a self-hosted one {@link selfHostedCheckConcurrency}.
  *
+ * - `repoRoot` — Repository root used as every subprocess working directory.
+ * - `laneId` — CI lane to plan.
+ * - `options` — Lane shape options.
+ * - Result — Planned steps in the order they start.
+ *
  * **Example** (Configure a CI lane)
  *
  * ```ts
@@ -1527,12 +1520,7 @@ const fallowRunPhaseSteps = (repoRoot: string, options: CiLaneRunOptions): Reado
  * console.log(A.map(steps, (step) => step.label))
  * ```
  *
- * @param repoRoot - Repository root used as every subprocess working directory.
- * @param laneId - CI lane to plan.
- * @param options - Lane shape options.
- * @returns Planned steps in the order they start.
  * @category testing
- * @since 0.0.0
  */
 // decision: lint-lane-scope
 // decision: docs-policy-lane
@@ -1646,6 +1634,7 @@ export const ciLaneStepsForTesting: {
         rootTaskStep(repoRoot, "lint:decisions", "lint:decisions"),
         bunRunStep(repoRoot, "lint:coverage-owners", ["beep", "lint", "coverage-owners"]),
         vendorAlchemy,
+        bunRunStep(repoRoot, "check:alchemy-domain", ["tsrs", "-p", "vendor/alchemy/tsconfig.consumer.json"]),
         rootTaskStep(repoRoot, "ci:repo-sanity:shadcn", "lint:shadcn"),
         ...skillsLock
       ]
@@ -1762,6 +1751,10 @@ const runCiFallowLane = Effect.fn("CiLane.runCiFallowLane")(function* (
  * outside GitHub Actions does. `doctest` uses its own runner, which streams its
  * steps abreast as one collecting group.
  *
+ * - `laneId` — CI lane whose log label applies.
+ * - `steps` — The lane body's steps in the order they start.
+ * - `serial` — Run Repo Sanity's steps one at a time instead of three.
+ *
  * **Example** (Run a lane body)
  *
  * ```ts
@@ -1771,11 +1764,7 @@ const runCiFallowLane = Effect.fn("CiLane.runCiFallowLane")(function* (
  * console.log(Effect.isEffect(runCiLaneSteps("repo-sanity", []))) // true
  * ```
  *
- * @param laneId - CI lane whose log label applies.
- * @param steps - The lane body's steps in the order they start.
- * @param serial - Run Repo Sanity's steps one at a time instead of three.
  * @category use-cases
- * @since 0.0.0
  */
 // decision: repo-sanity-steps-abreast
 export const runCiLaneSteps = Effect.fn("CiLane.runCiLaneSteps")(function* (
@@ -1840,6 +1829,9 @@ const propertySweepStep = (
  * Whether a property lane run sweeps everything: the nightly and a plain local
  * run do; the pull-request and push partitions pass a filter.
  *
+ * - `options` — the lane's shape
+ * - Result — whether the run has no filter, no shard and no affected scope
+ *
  * **Example** (The hosted partitions)
  *
  * ```ts
@@ -1849,10 +1841,7 @@ const propertySweepStep = (
  * console.log(isFullPropertySweep({ affected: false })) // true
  * ```
  *
- * @param options - the lane's shape
- * @returns whether the run has no filter, no shard and no affected scope
  * @category predicates
- * @since 0.0.0
  */
 export const isFullPropertySweep = (
   options: Pick<CiLaneRunOptions, "affected"> & Partial<Pick<CiLaneRunOptions, "filter" | "shard">>
@@ -2323,6 +2312,10 @@ const runCiPartitionedLane = Effect.fn("CiLane.runCiPartitionedLane")(function* 
  * part of the selection. Without the affected shape Turbo selects every task
  * and the plan is the lane's whole table.
  *
+ * - `laneId` — CI lane to plan; it must be a partitioned lane.
+ * - `options` — Lane shape (affected and base) the partitions will run with.
+ * - Result — The needed partition ids, in table order.
+ *
  * **Example** (Plan the affected Test Integration partitions)
  *
  * ```ts
@@ -2337,11 +2330,7 @@ const runCiPartitionedLane = Effect.fn("CiLane.runCiPartitionedLane")(function* 
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
- * @param laneId - CI lane to plan; it must be a partitioned lane.
- * @param options - Lane shape (affected and base) the partitions will run with.
- * @returns The needed partition ids, in table order.
  * @category use-cases
- * @since 0.0.0
  */
 export const planCiLanePartitions = Effect.fn("CiLane.planCiLanePartitions")(function* (
   laneId: CiLaneId,
@@ -2393,6 +2382,10 @@ const validateCiCoverageProducerRequest = Effect.fn("CiLane.validateCiCoveragePr
 /**
  * Run a CI lane body exactly as hosted CI would.
  *
+ * - `laneId` — CI lane to run.
+ * - `options` — Lane shape options (affected/base/range flags).
+ * - Result — Effect that fails when the lane's verdict is red.
+ *
  * **Example** (Configure a CI lane)
  *
  * ```ts
@@ -2411,11 +2404,7 @@ const validateCiCoverageProducerRequest = Effect.fn("CiLane.validateCiCoveragePr
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
- * @param laneId - CI lane to run.
- * @param options - Lane shape options (affected/base/range flags).
- * @returns Effect that fails when the lane's verdict is red.
  * @category use-cases
- * @since 0.0.0
  */
 export const runCiLane = Effect.fn("CiLane.runCiLane")(function* (
   laneId: CiLaneId,
@@ -2497,7 +2486,6 @@ const PLANNED_PARTITIONS_OUTPUT = "partitions"
  * ```
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export const ciLaneCommand = Command.make(
   "lane",
@@ -2775,7 +2763,6 @@ export const ciLaneCommand = Command.make(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CiLocalStepPlan extends S.Opaque<CiLocalStepPlan, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -2816,6 +2803,12 @@ const ciLocalLaneFlags = (laneId: CiLaneId, plan: CiLocalStepPlan): ReadonlyArra
 /**
  * Build the `beep ci lane <id>` dispatch step for one lane.
  *
+ * - `repoRoot` — Repository root used as the subprocess working directory.
+ * - `label` — Lane label used for failure attribution.
+ * - `laneId` — CI lane to dispatch.
+ * - `plan` — Resolved lane options.
+ * - Result — The planned `beep ci lane` dispatch step.
+ *
  * **Example** (Dispatch the affected check lane)
  *
  * ```ts
@@ -2825,13 +2818,7 @@ const ciLocalLaneFlags = (laneId: CiLaneId, plan: CiLocalStepPlan): ReadonlyArra
  * console.log(ciLaneDispatchStep("/repo", "quality:check", "check", plan).args)
  * ```
  *
- * @param repoRoot - Repository root used as the subprocess working directory.
- * @param label - Lane label used for failure attribution.
- * @param laneId - CI lane to dispatch.
- * @param plan - Resolved lane options.
- * @returns The planned `beep ci lane` dispatch step.
  * @category constructors
- * @since 0.0.0
  */
 export const ciLaneDispatchStep: {
   (repoRoot: string, label: string, laneId: CiLaneId, plan: CiLocalStepPlan): QualityTaskStep

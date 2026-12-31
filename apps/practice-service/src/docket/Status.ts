@@ -46,7 +46,6 @@ const DocketLoopState = LiteralKit(["running", "stopped"]).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DocketLoopStatus extends S.Opaque<DocketLoopStatus, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -89,7 +88,6 @@ type DocketLoopMonitorShape = {
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export class DocketLoopMonitor extends Context.Service<DocketLoopMonitor, DocketLoopMonitorShape>()(
   $I`DocketLoopMonitor`
@@ -189,7 +187,6 @@ const makeStoppedStatusWriter = Effect.fnUntraced(function* (directory: string, 
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const makeDocketLoopMonitorLayer = (
   directory: O.Option<string>
@@ -277,7 +274,6 @@ const LOOK_INTERVAL = Duration.minutes(1)
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const watchDocketLoop: Effect.Effect<never, never, DocketLoopMonitor> = Effect.gen(function* () {
   const monitor = yield* DocketLoopMonitor

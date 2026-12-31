@@ -152,7 +152,6 @@ const docketIntakeConfigReviewDefault = DocketReviewConfig.make({})
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DocketIntakeConfig extends S.Opaque<DocketIntakeConfig, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -210,7 +209,6 @@ const PositiveMessageCount = S.Int.check(S.isGreaterThan(0))
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DocketPollOptions extends S.Opaque<DocketPollOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -243,7 +241,6 @@ const unboundedPoll = DocketPollOptions.make({})
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DocketPollReport extends S.Opaque<DocketPollReport, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -272,7 +269,6 @@ export class DocketPollReport extends S.Opaque<DocketPollReport, { readonly bran
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DocketDigest extends S.Opaque<DocketDigest, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -301,7 +297,6 @@ export class DocketDigest extends S.Opaque<DocketDigest, { readonly brand: uniqu
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export interface DocketIntakeShape {
   /**
@@ -344,7 +339,6 @@ export interface DocketIntakeShape {
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export class DocketIntake extends Context.Service<DocketIntake, DocketIntakeShape>()($I`DocketIntake`) {}
 
@@ -1667,7 +1661,6 @@ const makeService = (ports: Ports): DocketIntakeShape => {
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const makeDocketIntakeLayer = (
   config: DocketIntakeConfig

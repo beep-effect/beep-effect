@@ -46,7 +46,6 @@ const NonNegativeMs = S.Finite.check(S.isGreaterThanOrEqualTo(0))
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const UnitTimingOutcome = LiteralKit(["passed", "failed", "missing", "unreadable"]).pipe(
   $I.annoteSchema("UnitTimingOutcome", {
@@ -57,7 +56,6 @@ export const UnitTimingOutcome = LiteralKit(["passed", "failed", "missing", "unr
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type UnitTimingOutcome = typeof UnitTimingOutcome.Type
 
@@ -75,7 +73,6 @@ export type UnitTimingOutcome = typeof UnitTimingOutcome.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class UnitTimingFile extends S.Opaque<UnitTimingFile, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -102,7 +99,6 @@ export class UnitTimingFile extends S.Opaque<UnitTimingFile, { readonly brand: u
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class UnitTimingShard extends S.Opaque<UnitTimingShard, { readonly brand: unique symbol }>()(
   S.Struct({ index: NonNegativeInt, total: NonNegativeInt }).pipe(
@@ -145,7 +141,6 @@ export class UnitTimingShard extends S.Opaque<UnitTimingShard, { readonly brand:
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class UnitTimingPackage extends S.Opaque<UnitTimingPackage, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -197,7 +192,6 @@ export class UnitTimingPackage extends S.Opaque<UnitTimingPackage, { readonly br
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class UnitTimingProjection extends S.Opaque<UnitTimingProjection, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -245,7 +239,6 @@ export class UnitTimingProjection extends S.Opaque<UnitTimingProjection, { reado
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class UnitTimingEventCensus extends S.Opaque<UnitTimingEventCensus, { readonly brand: unique symbol }>()(
   S.Struct({

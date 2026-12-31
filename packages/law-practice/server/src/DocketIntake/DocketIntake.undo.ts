@@ -61,7 +61,6 @@ const isProvisional = S.is(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const DocketUndoEventAction = LiteralKit(["delete", "keep", "gone", "undone"]).pipe(
   $I.annoteSchema("DocketUndoEventAction", { description: "What an undo does with one event a run created." })
@@ -78,7 +77,6 @@ export const DocketUndoEventAction = LiteralKit(["delete", "keep", "gone", "undo
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type DocketUndoEventAction = typeof DocketUndoEventAction.Type
 
@@ -99,7 +97,6 @@ export type DocketUndoEventAction = typeof DocketUndoEventAction.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const DocketUndoMessageAction = LiteralKit(["unmark", "keep", "gone", "undone"]).pipe(
   $I.annoteSchema("DocketUndoMessageAction", { description: "What an undo does with one message a run marked." })
@@ -116,7 +113,6 @@ export const DocketUndoMessageAction = LiteralKit(["unmark", "keep", "gone", "un
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type DocketUndoMessageAction = typeof DocketUndoMessageAction.Type
 
@@ -130,7 +126,6 @@ export type DocketUndoMessageAction = typeof DocketUndoMessageAction.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DocketUndoEvent extends S.Opaque<DocketUndoEvent, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -151,7 +146,6 @@ export class DocketUndoEvent extends S.Opaque<DocketUndoEvent, { readonly brand:
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DocketUndoMessage extends S.Opaque<DocketUndoMessage, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -179,7 +173,6 @@ export class DocketUndoMessage extends S.Opaque<DocketUndoMessage, { readonly br
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DocketUndoPlan extends S.Opaque<DocketUndoPlan, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -202,7 +195,6 @@ export class DocketUndoPlan extends S.Opaque<DocketUndoPlan, { readonly brand: u
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DocketUndoReport extends S.Opaque<DocketUndoReport, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -323,7 +315,6 @@ const outcomeEventIds: (outcome: DocketIntakeOutcome) => ReadonlyArray<string> =
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const planDocketUndo: (input: {
   readonly entries: ReadonlyArray<DocketJournalEntry>
@@ -403,7 +394,6 @@ export const planDocketUndo: (input: {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DocketLedgerClearance extends S.Opaque<DocketLedgerClearance, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -437,7 +427,6 @@ export class DocketLedgerClearance extends S.Opaque<DocketLedgerClearance, { rea
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const clearDocketRun: {
   (plan: DocketUndoPlan): (state: DocketIntakeState) => DocketLedgerClearance
@@ -513,7 +502,6 @@ const reportOf = (input: {
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const dryRunDocketUndo: {
   (state: DocketIntakeState): (plan: DocketUndoPlan) => DocketUndoReport
@@ -568,7 +556,6 @@ const messageLineKind = DocketUndoMessageAction.match({
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const applyDocketUndo: (input: {
   readonly mailbox: string

@@ -78,7 +78,6 @@ const unavailableMatterLookup = (reason: "not-set" | "unreadable") =>
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const makeMatterLookupLayer = (
   bundleDirectory: O.Option<string>
@@ -139,7 +138,6 @@ const pipelineOver = <ROut, E, R>(config: DocketIntakeAppConfig, ports: Layer.La
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const makeDocketStateLayer = (options: IntakeOptions) => {
   const storeOptions = DocketFileStoreOptions.make({ directory: options.config.stateDirectory })
@@ -168,7 +166,6 @@ export const makeDocketStateLayer = (options: IntakeOptions) => {
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const makeDocketIntakeAppLayer = (options: IntakeOptions) => {
   const graph = makeDocketGraphLayer(graphConfig(options)).pipe(
@@ -198,7 +195,6 @@ export const makeDocketIntakeAppLayer = (options: IntakeOptions) => {
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const makeDocketDryRunAppLayer = (options: IntakeOptions & { readonly directory: string }) => {
   const graph = makeDocketGraphReadOnlyLayer(graphConfig(options)).pipe(

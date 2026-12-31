@@ -62,7 +62,6 @@ const $I = $LawPracticeServerId.create("PracticeKg.verify")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PracticeKgVerifySummary extends S.Opaque<PracticeKgVerifySummary, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -160,7 +159,6 @@ const missingFrom = (references: ReadonlyArray<RefRow>, known: ReadonlyArray<Ref
  * ```
  *
  * @category use-cases
- * @since 0.0.0
  */
 export const verifyPracticeKgBundle: Effect.Effect<
   PracticeKgVerifySummary,
