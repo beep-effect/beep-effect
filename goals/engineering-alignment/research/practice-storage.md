@@ -15,6 +15,14 @@ in #4286. All three processes used the default writer. Each launch ran
 Only the hub ran. Each launch rejected a wrong bearer token and a wrong
 login with HTTP 403 before the authenticated MCP calls.
 
+For each launch, set `PRACTICE_SERVICE_REVIEW_HUB=true` and both
+`PRACTICE_SERVICE_NOTICE` and `PRACTICE_SERVICE_DOCKET_INTAKE` to
+`false`. Point `PRACTICE_REVIEW_HUB_DATA_DIR` at the synthetic directory.
+Use a fresh random `PRACTICE_REVIEW_HUB_API_TOKEN` and one synthetic
+login in `PRACTICE_REVIEW_HUB_ALLOWED_LOGINS`. Send the bearer token and
+`Tailscale-User-Login` to `/mcp`. Use `review_record_verdict` for both
+judgments and withdrawals and `review_lock_batch` for locks.
+
 1. At `01622643236`, seed a right verdict for `kg-answer:1` in batch A
    at revision 7 and time 200. Create a synthetic `verdicts.jsonl.lock`.
    A withdrawal returned `store-unavailable` and preserved both files.
