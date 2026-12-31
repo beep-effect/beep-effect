@@ -565,6 +565,8 @@ describe("@beep/practice-service serve", () => {
           const command = RecordVerdict.make({ judgment })
           const receipt = yield* writer.send("withdraw", command)
           expect(receipt).toMatchObject({ _tag: "Accepted", position: 2, event: { revision: 8 } })
+          const active = yield* Effect.flip(releaseVerifiedHistory(dir, 2))
+          expect(active).toBe("Active")
           const blocked = yield* lock
           yield* expectVerdictStoreUnavailable(blocked)
           const output = yield* sealVerdictJournal(input)
@@ -600,11 +602,14 @@ describe("@beep/practice-service serve", () => {
         )
         const expectHeld = Effect.fn("test.expectHeld")(function* (
           expectedPosition: number,
-          reason: "Position" | "History" | "Owner",
+          reason: "Position" | "History" | "Owner" | "Count" | "Rows",
           installed: string,
-          holder: string
+          holder: string,
+          reader = fs
         ) {
-          const mismatch = yield* Effect.flip(releaseVerifiedHistory(dir, expectedPosition))
+          const mismatch = yield* Effect.flip(
+            releaseVerifiedHistory(dir, expectedPosition).pipe(Effect.provideService(FileSystem.FileSystem, reader))
+          )
           expect(mismatch).toBe(reason)
           const blocked = yield* retry
           yield* expectVerdictStoreUnavailable(blocked)
@@ -619,6 +624,15 @@ describe("@beep/practice-service serve", () => {
         yield* fs.writeFileString(file, changed)
         yield* expectHeld(position, "History", changed, owner)
         yield* fs.writeFileString(file, restored)
+        const withLegacyRead = (contents: string) =>
+          FileSystem.FileSystem.of({
+            ...fs,
+            readFileString: Effect.fn("test.readFileString")((name, encoding) =>
+              name === file ? Effect.succeed(contents) : fs.readFileString(name, encoding)
+            )
+          })
+        yield* expectHeld(position, "Count", restored, owner, withLegacyRead(history))
+        yield* expectHeld(position, "Rows", restored, owner, withLegacyRead(changed))
         yield* fs.writeFileString(claim, "other fixture")
         yield* expectHeld(position, "Owner", restored, "other fixture")
         yield* fs.writeFileString(claim, owner)

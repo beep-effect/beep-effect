@@ -339,8 +339,17 @@ While a handover holds `verdicts.jsonl.lock`, a verdict attempt reports
 After release, the same request succeeds. The next intake cycle leaves
 exactly one revision in the configured file and no loop has stopped.
 
+## Synthetic rollback release
+
+The restart test keeps the file writer locked while the journal is active.
+After sealing, the release helper checks the committed position, installed
+bytes, legacy row count, every decoded row in replay order and claim owner.
+The test injects a shorter legacy read and a same-length read with one
+changed timestamp while the installed bytes stay intact. Both leave the
+claim and file unchanged and the running hub refuses a batch lock.
+Restoring agreement lets the hub lock the recovered revision.
+
 ## Remaining verification
 
-Verify writer selection in the packaged service and refusal on each
-reconciliation discrepancy. The synthetic rename alone does not prove durability across
-power loss.
+Verify writer selection and reconciliation in the packaged service.
+The synthetic rename alone does not prove durability across power loss.
