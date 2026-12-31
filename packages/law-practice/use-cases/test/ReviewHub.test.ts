@@ -21,7 +21,7 @@ import {
   isCurrentReviewItem,
   isLegacyReviewItemImported
 } from "@beep/law-practice-domain/values/ReviewItem"
-import { QuestionQueueLive, RecordAnswerInput } from "@beep/law-practice-use-cases/QuestionQueue"
+import { AnswerLog, QuestionQueueLive, RecordAnswerInput } from "@beep/law-practice-use-cases/QuestionQueue"
 import type { ReviewHubToolError } from "@beep/law-practice-use-cases/ReviewHub"
 import {
   LockBatchRequest,
@@ -32,7 +32,7 @@ import {
 } from "@beep/law-practice-use-cases/ReviewHub"
 import type { ReviewItemStoreShape } from "@beep/law-practice-use-cases/ReviewItemStore"
 import { ReviewItemStore, ReviewItemStoreError } from "@beep/law-practice-use-cases/ReviewItemStore"
-import { RecordVerdictInput, ReviewQueueLive } from "@beep/law-practice-use-cases/ReviewQueue"
+import { RecordVerdictInput, ReviewQueueLive, VerdictLog } from "@beep/law-practice-use-cases/ReviewQueue"
 import {
   AnswerLogMemory,
   ReviewItemStoreMemory,
@@ -45,7 +45,7 @@ import { it } from "@beep/test-runner"
 const hubOver = (store: Layer.Layer<ReviewItemStore>) =>
   ReviewHubLive.pipe(
     Layer.provideMerge(Layer.mergeAll(ReviewQueueLive, QuestionQueueLive, store)),
-    Layer.provide(Layer.merge(VerdictLogMemory, AnswerLogMemory))
+    Layer.provideMerge(Layer.merge(VerdictLogMemory, AnswerLogMemory))
   )
 
 const unreadable: ReviewItemStoreShape = {
@@ -104,6 +104,50 @@ const openIds = Effect.flatMap(ReviewHub, (hub) =>
 )
 
 describe("@beep/law-practice-use-cases review hub", () => {
+  it.layer(hubOver(ReviewItemStoreMemory))("revision limits", (it) => {
+    it.effect(
+      "accepts the final safe answer revision then refuses to append another",
+      Effect.fnUntraced(function* () {
+        const hub = yield* ReviewHub
+        const log = yield* AnswerLog
+        const item = yield* question
+        yield* (yield* ReviewItemStore).upsert([item])
+        const request = answer(item.itemId, "keep-date")
+        const first = yield* hub.recordAnswer(request)
+        yield* log.append({ ...first, revision: Number.MAX_SAFE_INTEGER - 1 })
+        const last = yield* hub.recordAnswer(request)
+        expect(last.revision).toBe(Number.MAX_SAFE_INTEGER)
+        const before = yield* log.rows
+        const refusal = yield* codeOf(hub.recordAnswer(request))
+        expect(refusal).toBe("repair-required")
+        const after = yield* log.rows
+        expect(after).toStrictEqual(before)
+      })
+    )
+
+    it.effect(
+      "refuses both a verdict and a lock at the revision limit but allows a new batch",
+      Effect.fnUntraced(function* () {
+        const hub = yield* ReviewHub
+        const log = yield* VerdictLog
+        const item = finding("kg-answer:limit")
+        yield* (yield* ReviewItemStore).upsert([item])
+        const batchId = "sitting-limit"
+        const request = RecordVerdictInput.make({ itemId: item.itemId, batchId, verdict: "right" })
+        const first = yield* hub.recordVerdict(request)
+        yield* log.append({ ...first, revision: Number.MAX_SAFE_INTEGER })
+        const before = yield* log.rows
+        const verdict = yield* codeOf(hub.recordVerdict(request))
+        const lock = yield* codeOf(hub.lockBatch(LockBatchRequest.make({ batchId })))
+        expect([verdict, lock]).toStrictEqual(["repair-required", "repair-required"])
+        const after = yield* log.rows
+        expect(after).toStrictEqual(before)
+        const next = yield* hub.recordVerdict(RecordVerdictInput.make({ ...request, batchId: "sitting-next" }))
+        expect(next.revision).toBe(1)
+      })
+    )
+  })
+
   it.layer(hubOver(ReviewItemStoreMemory), { timeout: "10 seconds" })("one sitting", (it) => {
     it.effect(
       "lists both kinds in store order, closes them on a verdict and an answer, and maps each failure to its code",

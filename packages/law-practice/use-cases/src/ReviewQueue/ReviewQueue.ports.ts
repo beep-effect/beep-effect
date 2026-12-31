@@ -14,6 +14,7 @@ import type { ReviewItem, VerdictRow } from "@beep/law-practice-domain"
 import { ReviewBatchId, ReviewItemId, Verdict } from "@beep/law-practice-domain"
 
 import { $LawPracticeUseCasesId } from "../internal/LawPracticeUseCasesId.ts"
+import type { ReviewRevisionExhaustedError } from "../internal/ReviewRevisionExhausted.errors.ts"
 import type { VerdictBatchEmptyError, VerdictBatchLockedError, VerdictLogError } from "./ReviewQueue.errors.ts"
 
 const $I = $LawPracticeUseCasesId.create("ReviewQueue/ReviewQueue.ports")
@@ -171,7 +172,8 @@ export declare namespace RecordVerdictInput {
  *   judgement.
  * - **Revisions.** Revisions count per item within one batch. A verdict is
  *   recorded with one more than the highest revision of that item in that
- *   batch, or 1 when the batch has no row for the item.
+ *   batch, or 1 when the batch has no row for the item. If that revision exceeds
+ *   the safe integer limit, verdicts and locks fail with `ReviewRevisionExhaustedError`.
  * - **Undo.** Undo is the attorney's next verdict for the same item in the
  *   same batch: it appends a superseding revision and the earlier row stays
  *   in the log.
@@ -206,7 +208,10 @@ export interface ReviewQueueShape {
    */
   readonly lockBatch: (
     batchId: ReviewBatchId
-  ) => Effect.Effect<VerdictRow, VerdictBatchEmptyError | VerdictBatchLockedError | VerdictLogError>
+  ) => Effect.Effect<
+    VerdictRow,
+    VerdictBatchEmptyError | VerdictBatchLockedError | VerdictLogError | ReviewRevisionExhaustedError
+  >
   /**
    * The items still awaiting a final verdict, in the order given: those with
    * no row in the log, and those whose latest verdict is `partly` or
@@ -224,7 +229,7 @@ export interface ReviewQueueShape {
    */
   readonly recordVerdict: (
     input: RecordVerdictInput
-  ) => Effect.Effect<VerdictRow, VerdictBatchLockedError | VerdictLogError>
+  ) => Effect.Effect<VerdictRow, VerdictBatchLockedError | VerdictLogError | ReviewRevisionExhaustedError>
 }
 
 /**
