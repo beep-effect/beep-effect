@@ -192,7 +192,9 @@ to the step summary.
 
 - Run `bun run beep laws conflict-markers --check` to reproduce the Repo Sanity
   scan of tracked files. Omit `--check` to report locations without failing.
-  Markdown and MDX may quote markers inside code fences. A seven-equals
+  The scan recognizes markers seven or more characters wide. A wider separator
+  requires matching opening and closing widths. Markdown and MDX may quote
+  markers inside code fences, including fences directly inside JSX. A seven-equals
   heading underline counts only inside an open conflict in those files.
 - Worktree retirement renames the checkout before capture. Open descriptors
   still follow the renamed directory. Check for holders before and after

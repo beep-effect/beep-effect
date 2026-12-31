@@ -8,6 +8,7 @@
 import * as A from "effect/Array"
 import * as Console from "effect/Console"
 import * as Effect from "effect/Effect"
+import * as O from "effect/Option"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 import * as Command from "effect/cli/Command"
@@ -17,7 +18,7 @@ import { failWithReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError"
 import { printCommandJson } from "@beep/repo-cli-kit/cli/Json"
 import { printLines } from "@beep/repo-cli-kit/cli/Printer"
 
-import { flattenNodes, markdownBlocks } from "../../internal/markdown/MarkdownNodes.ts"
+import { flattenNodes, markdownBlocks, mdxBlocks } from "../../internal/markdown/MarkdownNodes.ts"
 import { ConflictMarkersExecutionError } from "./Laws.errors.ts"
 import { PrivateHomePathsOptions } from "./PrivateHomePaths.model.ts"
 import { formatPrivateHomePathFinding, runPrivateHomePaths } from "./PrivateHomePaths.ts"
@@ -51,31 +52,48 @@ const reportLawSummary = Effect.fn("reportLawSummary")(function* (options: {
   yield* Effect.forEach(options.findings, (line) => Console.log(line), { concurrency: 1, discard: true })
 })
 
-const marker = /^(?:<{7} |[|]{7} |={7}$|>{7} )/mu
-const markdownMarkers = (content: string) => {
-  const examples = A.flatMap(flattenNodes(markdownBlocks(content)), (node) =>
-    node.type === "code" && node.position !== undefined ? [node.position] : []
-  )
-  let open = false
-  return (text: string, line: number): boolean => {
-    if (!marker.test(text) || A.some(examples, ({ start, end }) => start.line <= line && line <= end.line)) return false
-    if (text === "=======") return open
-    if (Str.startsWith("<")(text)) open = true
-    if (Str.startsWith(">")(text)) open = false
-    return true
+const marker = /^(?:<{7,} |[|]{7,} |={7,}$|>{7,} )/mu
+const exampleRanges = (file: string, content: string) =>
+  /\.mdx?$/iu.test(file)
+    ? A.flatMap(flattenNodes(/\.mdx$/iu.test(file) ? mdxBlocks(content) : markdownBlocks(content)), (node) =>
+        node.type === "code" && node.position !== undefined ? [node.position] : []
+      )
+    : []
+
+const MarkerFinding = S.Struct({ file: S.String, line: S.Int })
+const collectMarker = (file: string, findings: Array<typeof MarkerFinding.Type>) => {
+  let width = 0
+  let separator = 0
+  const recordSeparator = (text: string, line: number) => {
+    if (text.length === 7 && !/\.mdx?$/iu.test(file)) findings.push(MarkerFinding.make({ file, line }))
+    else if (text.length === width) separator = line
+  }
+  return (text: string, line: number) => {
+    if (Str.startsWith("=")(text)) return recordSeparator(text, line)
+    if (Str.startsWith("<")(text)) {
+      width = O.getOrThrow(Str.indexOf(" ")(text))
+      separator = 0
+    }
+    if (Str.startsWith(">")(text)) {
+      if (separator > 0 && width === O.getOrThrow(Str.indexOf(" ")(text)))
+        findings.push(MarkerFinding.make({ file, line: separator }))
+      width = 0
+      separator = 0
+    }
+    findings.push(MarkerFinding.make({ file, line }))
   }
 }
 
-const MarkerFinding = S.Struct({ file: S.String, line: S.Int })
 const scanMarkers = (file: string, content: string): ReadonlyArray<typeof MarkerFinding.Type> => {
   if (!marker.test(content)) return []
-  const isMarker = /\.mdx?$/iu.test(file) ? markdownMarkers(content) : (text: string) => marker.test(text)
+  const examples = exampleRanges(file, content)
   const findings: Array<typeof MarkerFinding.Type> = []
+  const collect = collectMarker(file, findings)
   let line = 0
   for (const text of Str.split(/\r?\n/u)(content)) {
     line += 1
-    if (!isMarker(text, line)) continue
-    findings.push(MarkerFinding.make({ file, line }))
+    if (!marker.test(text) || A.some(examples, ({ start, end }) => start.line <= line && line <= end.line)) continue
+    collect(text, line)
   }
   return findings
 }

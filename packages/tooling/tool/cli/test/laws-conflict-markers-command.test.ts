@@ -23,6 +23,8 @@ it.layer(NodeTestLayer, { timeout: "60 seconds" })((it) => {
         const root = yield* temporaryWorkingDirectory
         yield* writeProjectFile("guide.md", example)
         yield* writeProjectFile("guide.mdx", `\`\`\`diff\n${block}\n\`\`\``)
+        yield* writeProjectFile("jsx.mdx", `<Callout>\n~~~diff\n${block}\n~~~\n</Callout>`)
+        yield* writeProjectFile("divider.txt", "========")
         yield* gitFixture(root)
         yield* check
       })
@@ -35,12 +37,27 @@ it.layer(NodeTestLayer, { timeout: "60 seconds" })((it) => {
           yield* writeProjectFile("guide.md", `${example + block}\nTitle\n=======\n`)
           yield* writeProjectFile("list.md", `- Example\n  ~~~diff\n  quoted\n    ~~~\n\n${block}`)
           yield* writeProjectFile("source.ts", "/**\n=======\n>>>>>>> main\n*/")
+          yield* writeProjectFile(
+            "wide.mdx",
+            "<Box>\n~~~\n=======\n~~~\n</Box>\n<<<<<<<< HEAD\n========\n>>>>>>>> main"
+          )
+          yield* writeProjectFile("wide.txt", "<<<<<<<< HEAD\n|||||||| base\n========\n>>>>>>>> main")
+          yield* writeProjectFile("mixed.txt", "<<<<<<<< HEAD\n========\n>>>>>>>>> main")
           yield* gitFixture(root)
           yield* writeProjectFile("untracked.txt", block)
           yield* run(["conflict-markers"])
           const lines = yield* TestConsole.logLines
-          expect(lines).toContain("[conflict-markers] findings=10")
+          expect(lines).toContain("[conflict-markers] findings=19")
           for (const location of [
+            "wide.mdx:6",
+            "wide.mdx:7",
+            "wide.mdx:8",
+            "wide.txt:1",
+            "wide.txt:2",
+            "wide.txt:3",
+            "wide.txt:4",
+            "mixed.txt:1",
+            "mixed.txt:3",
             "guide.md:13",
             "guide.md:15",
             "guide.md:16",
