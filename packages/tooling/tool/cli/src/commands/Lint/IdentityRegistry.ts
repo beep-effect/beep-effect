@@ -12,13 +12,11 @@
  *
  * The registry-free root `$BeepId` (`@beep/identity/Root`) is confined to
  * one private module. Direct children of `apps/` and slice layers use
- * `src/internal/identity.ts`. Other
- * workspaces use the composer name, such as `src/internal/SchemaId.ts`.
+ * `src/internal/identity.ts`. Other workspaces use the composer name,
+ * such as `src/internal/SchemaId.ts`.
  * The module holds exactly one `$BeepId.create("<slug>")` over its own registry slug.
- * A package that has such a leaf is a leaf package: none of its scanned
- * modules may import `@beep/identity/packages` or the `@beep/identity`
- * barrel, which both load the registry, so the rule covers every module of
- * the package and not only the ones a deployed bundle reaches today.
+ * All scanned packages outside identity must avoid runtime loads of the
+ * registry and its barrel, even when the package has no composer leaf.
  *
  * A registration whose workspace the checkout pruned (a product leaf or a
  * package the checkout's prune declaration names, its directory gone) or owns
@@ -65,7 +63,7 @@ import * as Command from "effect/cli/Command"
 import * as Flag from "effect/cli/Flag"
 
 import type { CallExpression, ImportDeclaration, ImportSpecifier, SourceFile } from "ts-morph"
-import { Node, Project } from "ts-morph"
+import { Node, Project, SyntaxKind } from "ts-morph"
 
 import { TermSnapshot } from "@beep/identity/Term"
 import {
@@ -78,7 +76,7 @@ import { productLeaves } from "@beep/repo-cli-kit/ProductLeaves"
 import { failWithReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError"
 import { findRepoRoot } from "@beep/repo-utils"
 import { LiteralKit, normalizePath } from "@beep/schema"
-import { A, Str, thunkFalse } from "@beep/utils"
+import { A, Str } from "@beep/utils"
 
 import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import { registerMissingWorkspaceIdentityPackages } from "../CreatePackage/internal/IdentityBulkRegistration.ts"
@@ -138,7 +136,7 @@ const IdentityRegistryViolationKind = LiteralKit([
 ]).pipe(
   $I.annoteSchema("IdentityRegistryViolationKind", {
     description:
-      "Closed identity-registry violation kind: registry completeness, orphaned registrations, non-leaf registry exports, local root composers, registry-free root uses outside a package leaf, leaf slug drift, registry imports in a leaf package, the declared-term registry (invalid shards, shard conflicts, snapshot breaks, generated-artifact drift, binding codes that name no module), and breaks of the base ref's published term set (terms removed without a deprecation, namespace prefixes changed, deprecations changed, deprecated terms revived, bindings changed, a snapshot release wound back)."
+      "Closed identity-registry violation kind: registry completeness, orphaned registrations, non-leaf registry exports, local root composers, registry-free root uses outside a package leaf, leaf slug drift, runtime registry loads outside identity, the declared-term registry (invalid shards, shard conflicts, snapshot breaks, generated-artifact drift, binding codes that name no module), and breaks of the base ref's published term set (terms removed without a deprecation, namespace prefixes changed, deprecations changed, deprecated terms revived, bindings changed, a snapshot release wound back)."
   })
 )
 
@@ -157,11 +155,6 @@ class IdentityRegistryViolation extends S.Opaque<IdentityRegistryViolation, { re
 const collectSourceFiles = Effect.fn("IdentityRegistry.collectSourceFiles")(function* (sourceRoot: string) {
   const fs = yield* FileSystem.FileSystem
   const path = yield* Path.Path
-  const rootExists = yield* fs.exists(sourceRoot).pipe(Effect.orElseSucceed(thunkFalse))
-
-  if (!rootExists) {
-    return A.empty<string>()
-  }
 
   const excluded = A.map(A.fromIterable(EXCLUDED_SCAN_DIRECTORIES), (dir) => `!**/${dir}/**`)
   return yield* fs
@@ -172,8 +165,7 @@ const collectSourceFiles = Effect.fn("IdentityRegistry.collectSourceFiles")(func
           A.map(files, (file) => normalizePath(path.resolve(sourceRoot, file))),
           Order.String
         )
-      ),
-      Effect.orElseSucceed(A.empty<string>)
+      )
     )
 })
 
@@ -182,7 +174,7 @@ const isIdentityRootModuleSpecifier = (specifier: string): boolean =>
   (specifier === IDENTITY_PACKAGE_NAME || Str.startsWith(IDENTITY_MODULE_PREFIX)(specifier))
 
 const isRegistryLoadingModuleSpecifier = (specifier: string): boolean =>
-  specifier === IDENTITY_PACKAGES_MODULE || specifier === IDENTITY_PACKAGE_NAME
+  specifier === IDENTITY_PACKAGES_MODULE || specifier === IDENTITY_PACKAGE_NAME || specifier === "@beep/identity/index"
 
 const importsRuntimeBinding = (declaration: ImportDeclaration): boolean =>
   !declaration.isTypeOnly() &&
@@ -195,7 +187,6 @@ type RootComposerScope = {
   readonly slug: string
   readonly leafModulePath: string
   readonly isLeafModule: boolean
-  readonly inLeafPackage: boolean
 }
 
 type ReportViolation = (kind: IdentityRegistryViolation["kind"], line: number, detail: string) => void
@@ -206,10 +197,10 @@ type IdentityImportBindings = {
 }
 
 const outsideLeafDetailFor = (scope: RootComposerScope): string =>
-  `Only the package's registry-free leaf (${scope.leafModulePath}) may use \`${ROOT_COMPOSER_NAME}\`; import the composer from "${IDENTITY_PACKAGES_MODULE}" or from that leaf.`
+  `Only the package's registry-free leaf (${scope.leafModulePath}) may use \`${ROOT_COMPOSER_NAME}\`; import the composer from that leaf.`
 
 const localMakeDetail = (callee: string): string =>
-  `Import the canonical composer from "${IDENTITY_PACKAGES_MODULE}" instead of building a local root via \`${callee}(...)\`.`
+  `Import the composer from the package identity leaf instead of building a local root via \`${callee}(...)\`.`
 
 const checkImportDeclaration = (
   declaration: ImportDeclaration,
@@ -218,14 +209,6 @@ const checkImportDeclaration = (
   report: ReportViolation
 ): void => {
   const line = declaration.getStartLineNumber()
-
-  if (scope.inLeafPackage && isRegistryLoadingModuleSpecifier(specifier) && importsRuntimeBinding(declaration)) {
-    report(
-      "leaf-package-registry-import",
-      line,
-      `This package has a registry-free leaf (${scope.leafModulePath}), so its modules take their composer from it; "${specifier}" loads the identity registry.`
-    )
-  }
 
   if (specifier === IDENTITY_ROOT_MODULE && !scope.isLeafModule && importsRuntimeBinding(declaration)) {
     report("root-composer-outside-leaf", line, outsideLeafDetailFor(scope))
@@ -319,7 +302,56 @@ const visitCompositionCall = (call: CallExpression, scan: CompositionScan): void
   }
 }
 
+const isExpressionWrapper = (node: Node | undefined) =>
+  Node.isParenthesizedExpression(node) ||
+  Node.isAsExpression(node) ||
+  Node.isSatisfiesExpression(node) ||
+  Node.isTypeAssertion(node) ||
+  Node.isNonNullExpression(node)
+
+const isModuleLoadArgument = (parent: Node | undefined, argument: Node): boolean => {
+  if (!Node.isCallExpression(parent) || parent.getArguments()[0] !== argument) {
+    return false
+  }
+  let callee: Node = parent.getExpression()
+  while (isExpressionWrapper(callee)) {
+    callee = callee.getExpression()
+  }
+  return callee.getKind() === SyntaxKind.ImportKeyword || (Node.isIdentifier(callee) && callee.getText() === "require")
+}
+
+const isRuntimeModuleLoad = (literal: Node): boolean => {
+  if (literal.getSourceFile().isDeclarationFile()) {
+    return false
+  }
+  let argument = literal
+  let parent = argument.getParent()
+  while (isExpressionWrapper(parent) && parent.getExpression() === argument) {
+    argument = parent
+    parent = argument.getParent()
+  }
+  if (Node.isImportDeclaration(parent) || Node.isExportDeclaration(parent)) {
+    return !parent.isTypeOnly() && parent.getModuleSpecifier() === literal
+  }
+  if (Node.isExternalModuleReference(parent)) {
+    const declaration = parent.getParent()
+    return Node.isImportEqualsDeclaration(declaration) && !declaration.isTypeOnly()
+  }
+  return isModuleLoadArgument(parent, argument)
+}
+
 const visitCompositionNode = (node: Node, scan: CompositionScan): void => {
+  if (Node.isStringLiteral(node) || Node.isNoSubstitutionTemplateLiteral(node)) {
+    const specifier = node.getLiteralText()
+    if (isRegistryLoadingModuleSpecifier(specifier) && isRuntimeModuleLoad(node)) {
+      scan.report(
+        "leaf-package-registry-import",
+        node.getStartLineNumber(),
+        `"${specifier}" loads the identity registry. Take the composer from ${scan.scope.leafModulePath} or use a type-only declaration.`
+      )
+    }
+  }
+
   if (!scan.scope.isLeafModule && isNamespaceRootAccess(node, scan.isNamespaceAlias)) {
     scan.report("root-composer-outside-leaf", node.getStartLineNumber(), outsideLeafDetailFor(scan.scope))
   }
@@ -335,10 +367,6 @@ const collectRootCreates = (
   scope: RootComposerScope,
   report: ReportViolation
 ): ReadonlyArray<O.Option<Node>> => {
-  if (A.isReadonlyArrayEmpty(bindings.namespaceAliases) && A.isReadonlyArrayEmpty(bindings.rootComposerNames)) {
-    return A.empty()
-  }
-
   let createArguments = A.empty<O.Option<Node>>()
   const isNamespaceAlias = isNamedIn(bindings.namespaceAliases)
   const isRootName = isNamedIn(bindings.rootComposerNames)
@@ -493,14 +521,13 @@ const collectLocalRootViolations = Effect.fn("IdentityRegistry.collectLocalRootV
     const leafModule = normalizePath(
       path.resolve(dir, `src/internal/${CreatePackageIdentityRegistration.identityModuleName(slug, workspace)}.ts`)
     )
-    const inLeafPackage = A.some(files, Str.equivalence(leafModule))
     const leafModulePath = normalizePath(path.relative(repoRoot, leafModule))
 
     for (const file of files) {
-      const content = yield* fs.readFileString(file).pipe(Effect.orElseSucceed(() => Str.empty))
+      const content = yield* fs.readFileString(file)
       const isLeafModule = file === leafModule
 
-      if (!isLeafModule && !Str.includes(IDENTITY_PACKAGE_NAME)(content)) {
+      if (!isLeafModule && !Str.includes(IDENTITY_PACKAGE_NAME)(content) && !Str.includes("\\")(content)) {
         continue
       }
 
@@ -509,8 +536,7 @@ const collectLocalRootViolations = Effect.fn("IdentityRegistry.collectLocalRootV
         collectLocalRootComposerUses(project, normalizePath(path.relative(repoRoot, file)), content, {
           slug,
           leafModulePath,
-          isLeafModule,
-          inLeafPackage
+          isLeafModule
         })
       )
     }
