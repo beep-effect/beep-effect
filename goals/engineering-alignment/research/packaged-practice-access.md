@@ -59,3 +59,40 @@ document text, digest or probe address.
 Empty results for all three callers do not demonstrate positive access for
 application, mail or correspondent lookups. This run excludes Windows,
 desktop installation, live data and a clean dependency installation.
+
+## Positive lookups and separate grants
+
+A second offline Linux build at `e5d6abefc00` had archive SHA-256
+`d06180f593635bff24d2388a8b0927448105b1d49651f1f478df6f4805e42abc`.
+The extracted tree matched staging. Use the synthetic helpers in
+[the projection tests](../../../packages/law-practice/server/test/PracticeKg.projections.test.ts)
+under their test layer. Call `makeFixtureCorpus()`, then `addMailRun(corpusRoot)`
+for the contacts path. Use `runBuild` with the mail test's graph options,
+contacts path, included mail run and practice domain. Set `skipEmails` to
+`false` to index the three Inbox messages too. Keep the corpus and bundle
+available for the extracted host after closing the builder.
+
+Give separate matters the family keys `11111.20001` (A) and `22222.20001`
+(B). Give a third matter only the mail folder with prefix `Inbox` in archive
+`sha256:` followed by 64 lowercase c characters. Repeat the eleven calls
+above per process, changing application lookup to patent_number `12345678`
+as a string and correspondent lookup to address `pat@example.com`.
+
+| Principal | Grants | Application graph rows | Email rows | Correspondent rows |
+| --- | --- | ---: | ---: | ---: |
+| Unset | None | 0 | 0 | 0 |
+| 8 | None | 0 | 0 | 0 |
+| 7 | A and Inbox | 5 | 3 | 1 |
+| 9 | B | 0 | 0 | 1 |
+| 10 | Inbox | 0 | 3 | 0 |
+| 11 | A | 5 | 0 | 1 |
+| 12 | A, B and Inbox | 5 | 3 | 2 |
+
+All 77 replies succeeded and the text and structured payloads agreed.
+The two callers without grants received identical tool results. A alone
+exposed the attorney-decided contact without exposing Inbox messages.
+B alone returned an ambiguous contact with no decision. With both grants,
+A was unique and B remained a candidate. The separate family lookup with
+principal 12 and reference `20001` returned both family keys as ambiguous.
+The assertions checked client identifiers, message subjects, recipient
+and application markers in the responses outside their grants.
