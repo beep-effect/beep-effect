@@ -29,7 +29,6 @@ const $I = $PracticeServiceId.create("docket/Digest")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DigestProgress extends S.Opaque<DigestProgress, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -69,7 +68,6 @@ export class DigestProgress extends S.Opaque<DigestProgress, { readonly brand: u
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const digestDayDue: {
   (progress: DigestProgress): (today: LocalDate) => O.Option<LocalDate>

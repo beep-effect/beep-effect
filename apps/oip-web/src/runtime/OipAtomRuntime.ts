@@ -27,6 +27,5 @@ const oipAtomRuntimeFactory = Atom.context({
  * ```
  *
  * @category runtime
- * @since 0.0.0
  */
 export const oipBrowserRuntime = oipAtomRuntimeFactory(BrowserHttpClient.layerFetch)

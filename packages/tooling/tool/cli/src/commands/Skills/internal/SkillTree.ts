@@ -1,7 +1,6 @@
 /**
  * Reading `skills-lock.json`, and hashing an installed skill folder the way Git records it.
  *
- * @internal
  * @packageDocumentation
  * @since 0.0.0
  */
@@ -98,12 +97,11 @@ const readSkillFiles = Effect.fn("SkillTree.readSkillFiles")(function* (
  * and bytes, so a changed byte, a changed mode, an added file and a missing
  * file all change it. A symbolic link counts as its target text.
  *
- * @internal
- * @param skillDir - Absolute path of the skill folder.
- * @param skill - Skill name used in failure messages.
- * @returns The folder hash with one record per file.
+ * - `skillDir` — Absolute path of the skill folder.
+ * - `skill` — Skill name used in failure messages.
+ * - Result — The folder hash with one record per file.
+ *
  * @category queries
- * @since 0.0.0
  */
 export const readSkillTree = Effect.fn("SkillTree.readSkillTree")(function* (
   skillDir: string,
@@ -128,18 +126,14 @@ export const readSkillTree = Effect.fn("SkillTree.readSkillTree")(function* (
 /**
  * Repo-relative path of the skills lock.
  *
- * @internal
  * @category constants
- * @since 0.0.0
  */
 export const SKILLS_LOCK_PATH = "skills-lock.json"
 
 /**
  * Reads the lock as its exact text and its decoded document.
  *
- * @internal
  * @category queries
- * @since 0.0.0
  */
 export const readSkillsLockDocument = Effect.fn("SkillsLock.readSkillsLockDocument")(function* (
   repoRoot: string

@@ -34,6 +34,10 @@ const isCiCommandError = S.is(CiCommandError)
  * hashes the executable and writes one `sha256sum`-format line naming its
  * basename, so `sha256sum --check` verifies a download placed next to it.
  *
+ * - `outfile` — Executable path, resolved against the current directory.
+ * - `target` — Bun compile target such as `bun-linux-x64`.
+ * - Result — The sha256 hex digest of the compiled executable.
+ *
  * **Example** (Compile the Linux CI binary)
  *
  * ```ts
@@ -43,11 +47,7 @@ const isCiCommandError = S.is(CiCommandError)
  * console.log(typeof program) // "object"
  * ```
  *
- * @param outfile - Executable path, resolved against the current directory.
- * @param target - Bun compile target such as `bun-linux-x64`.
- * @returns The sha256 hex digest of the compiled executable.
  * @category use-cases
- * @since 0.0.0
  */
 export const compileCiBinary = Effect.fn("Ci.compileCiBinary")(
   function* (outfile: string, target: string) {
@@ -89,7 +89,6 @@ export const compileCiBinary = Effect.fn("Ci.compileCiBinary")(
  * ```
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export const ciCompileBinaryCommand = Command.make(
   "compile-binary",

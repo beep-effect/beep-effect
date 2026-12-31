@@ -9,6 +9,5 @@
  * Law-practice value-object export surface.
  *
  * @category value-objects
- * @since 0.0.0
  */
 export * from "./values/index.ts"

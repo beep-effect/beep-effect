@@ -25,7 +25,6 @@ const $I = $RepoCliId.create("commands/Skills/SkillFrontmatter.schemas")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class SkillFrontmatterIssue extends S.Opaque<SkillFrontmatterIssue, { readonly brand: unique symbol }>()(
   S.Struct({

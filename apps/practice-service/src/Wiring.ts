@@ -32,7 +32,6 @@ import { makeReviewHubServer } from "./hub/Layer.ts"
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type PracticeServiceWiring<E1, R1, E2, R2, E3, R3, E4, R4> = {
   /** The pipeline over recording ports and a throwaway store in `directory`, for `dry-run`. */
@@ -65,7 +64,6 @@ export type PracticeServiceWiring<E1, R1, E2, R2, E3, R3, E4, R4> = {
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const liveWiring = {
   dryRun: makeDocketDryRunAppLayer,

@@ -7,33 +7,28 @@
 
 /**
  * @category cli-commands
- * @since 0.0.0
  */
 export { qualityFallowCommand } from "./FallowQuality.command.ts"
 /**
  * Per-lane Turbo input digests folded from run summaries (C3.6).
  *
  * @category utilities
- * @since 0.0.0
  */
 export * from "./internal/TurboLaneDigest.ts"
 /**
  * @category cli-commands
- * @since 0.0.0
  */
 export { qualityCommand } from "./Quality.command.ts"
 /**
  * Public command module export.
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export * from "./Quality.errors.ts"
 /**
  * Public quality profile planning helpers.
  *
  * @category configuration
- * @since 0.0.0
  */
 export {
   deriveQualityHostBudget,
@@ -55,13 +50,11 @@ export {
 } from "./Quality.plan.ts"
 /**
  * @category models
- * @since 0.0.0
  */
 export * from "./Quality.schemas.ts"
 /**
  * Root lint policy task used by the Lint command facade.
  *
  * @category use-cases
- * @since 0.0.0
  */
 export { runRootLintPolicyTask } from "./Tasks.ts"

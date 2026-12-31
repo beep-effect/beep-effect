@@ -32,6 +32,9 @@ const $I = $InfraGithubId.create("Secrets")
 /**
  * The logical id a secret declares under: its environment and its name.
  *
+ * - `spec` — The secret whose environment and name form the id.
+ * - Result — `Secret-<environment, non-alphanumerics as "-">-<name>`.
+ *
  * **Example** (Derive the fleet-watch key's id)
  *
  * ```ts
@@ -41,10 +44,7 @@ const $I = $InfraGithubId.create("Secrets")
  * console.log(secretLogicalId(productionSecretsConfig.secrets[0]!)) // "Secret-fleet-watch-FLEET_WATCH_APP_PRIVATE_KEY"
  * ```
  *
- * @param spec - The secret whose environment and name form the id.
- * @returns `Secret-<environment, non-alphanumerics as "-">-<name>`.
  * @category utilities
- * @since 0.0.0
  */
 export const secretLogicalId = (spec: SecretSpec): string => `Secret-${idFragment(spec.environment)}-${spec.name}`
 
@@ -53,6 +53,9 @@ export const secretLogicalId = (spec: SecretSpec): string => `Secret-${idFragmen
  * `NAME="op://..."` line per secret. `op run` resolves each reference into
  * the deploy's environment and masks the values in its output; the file
  * holds references only, never a value.
+ *
+ * - `config` — The secrets whose references the file carries.
+ * - Result — One `NAME="op://..."` line per secret, each newline-terminated.
  *
  * **Example** (Render the env file)
  *
@@ -63,10 +66,7 @@ export const secretLogicalId = (spec: SecretSpec): string => `Secret-${idFragmen
  * console.log(secretsEnvFile(productionSecretsConfig).startsWith("FLEET_WATCH_APP_PRIVATE_KEY=")) // true
  * ```
  *
- * @param config - The secrets whose references the file carries.
- * @returns One `NAME="op://..."` line per secret, each newline-terminated.
  * @category utilities
- * @since 0.0.0
  */
 export const secretsEnvFile = (config: SecretsConfig): string =>
   A.join(
@@ -85,7 +85,6 @@ export const secretsEnvFile = (config: SecretsConfig): string =>
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class DuplicateSecretName extends S.TaggedError<DuplicateSecretName, { readonly brand: unique symbol }>(
   $I`DuplicateSecretName`
@@ -98,9 +97,6 @@ export class DuplicateSecretName extends S.TaggedError<DuplicateSecretName, { re
 ) {
   /**
    * The collision as one line.
-   *
-   * @returns The rendered collision.
-   * @since 0.0.0
    */
   override get message(): string {
     return `two secrets are named ${this.secretName}; the op run env file can carry only one value per name.`
@@ -109,6 +105,9 @@ export class DuplicateSecretName extends S.TaggedError<DuplicateSecretName, { re
 
 /**
  * The first secret name declared twice, compared case-insensitively, if any.
+ *
+ * - `config` — The secrets whose names are compared.
+ * - Result — The first name seen twice, or `None` when every name is unique.
  *
  * **Example** (Find no collision in production)
  *
@@ -120,10 +119,7 @@ export class DuplicateSecretName extends S.TaggedError<DuplicateSecretName, { re
  * console.log(O.isNone(findDuplicateSecretName(productionSecretsConfig))) // true
  * ```
  *
- * @param config - The secrets whose names are compared.
- * @returns The first name seen twice, or `None` when every name is unique.
  * @category validation
- * @since 0.0.0
  */
 export const findDuplicateSecretName = (config: SecretsConfig): O.Option<DuplicateSecretName> => {
   const names = A.map(config.secrets, ({ name }) => Str.toUpperCase(name))
@@ -151,7 +147,6 @@ export const findDuplicateSecretName = (config: SecretsConfig): O.Option<Duplica
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const declareSecrets = Effect.fn("InfraGithubSecrets.declareSecrets")(function* (
   config: SecretsConfig,
@@ -185,7 +180,6 @@ export const declareSecrets = Effect.fn("InfraGithubSecrets.declareSecrets")(fun
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class SecretsStageIsNotProd extends S.TaggedError<SecretsStageIsNotProd, { readonly brand: unique symbol }>(
   $I`SecretsStageIsNotProd`
@@ -199,9 +193,6 @@ export class SecretsStageIsNotProd extends S.TaggedError<SecretsStageIsNotProd, 
 ) {
   /**
    * The refusal as one line.
-   *
-   * @returns The rendered refusal.
-   * @since 0.0.0
    */
   override get message(): string {
     return `InfraGithubSecrets runs only on stage ${productionStage}, not ${this.stage}: every stage writes the live repository's secrets, so there is no preview.`
@@ -225,7 +216,6 @@ export class SecretsStageIsNotProd extends S.TaggedError<SecretsStageIsNotProd, 
  * ```
  *
  * @category workflows
- * @since 0.0.0
  */
 export const secretsProgram = Effect.gen(function* () {
   const stack = yield* Stack

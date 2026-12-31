@@ -38,7 +38,6 @@ type QualityArtifactGeneratorErrorOptions = {
  * Error raised while building or checking Quality command generated artifacts.
  *
  * @category errors
- * @since 0.0.0
  */
 export class QualityArtifactGeneratorError extends S.TaggedError<
   QualityArtifactGeneratorError,
@@ -60,7 +59,6 @@ export class QualityArtifactGeneratorError extends S.TaggedError<
    * Construct or map a quality artifact generator error.
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly new: {
     (cause: unknown, message: string, opts: QualityArtifactGeneratorErrorOptions): QualityArtifactGeneratorError
@@ -88,7 +86,6 @@ export class QualityArtifactGeneratorError extends S.TaggedError<
  * Workspace package metadata discovered from root workspace patterns.
  *
  * @category models
- * @since 0.0.0
  */
 export class WorkspacePackageInfo extends S.Opaque<WorkspacePackageInfo, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -129,12 +126,12 @@ const normalizeSlashes = (value: string): string => Str.replaceAll("\\", "/")(va
 /**
  * Render an absolute path relative to the repository root.
  *
- * @param absolutePath - Absolute path to make repository-relative.
- * @param repoRoot - Absolute repository root path.
- * @param path - Effect path service used for platform path operations.
- * @returns Slash-normalized repository-relative path, or `.` for the root.
+ * - `absolutePath` — Absolute path to make repository-relative.
+ * - `repoRoot` — Absolute repository root path.
+ * - `path` — Effect path service used for platform path operations.
+ * - Result — Slash-normalized repository-relative path, or `.` for the root.
+ *
  * @category paths
- * @since 0.0.0
  */
 export const repoRelative: {
   (absolutePath: string, repoRoot: string, path: Path.Path): string
@@ -152,6 +149,12 @@ export const repoRelative: {
  * `workspaces` or dependency bucket must keep its JSON shape. Strict JSON
  * only: JSONC text fails.
  *
+ * - `content` — Workspace `package.json` text.
+ * - `filePath` — Path named in a failure.
+ * - `absolutePath` — Absolute workspace directory the record carries.
+ * - `relativePath` — Repo-relative workspace directory the record carries.
+ * - Result — The workspace's discovery record.
+ *
  * **Example** (Read a workspace manifest)
  *
  * ```ts
@@ -164,13 +167,7 @@ export const repoRelative: {
  * console.log(info.name, info.path) // @beep/demo packages/demo
  * ```
  *
- * @param content - Workspace `package.json` text.
- * @param filePath - Path named in a failure.
- * @param absolutePath - Absolute workspace directory the record carries.
- * @param relativePath - Repo-relative workspace directory the record carries.
- * @returns The workspace's discovery record.
  * @category parsing
- * @since 0.0.0
  */
 export const readWorkspacePackageText = Effect.fn("QualityArtifactSupport.readWorkspacePackageText")(function* (
   content: string,
@@ -304,7 +301,6 @@ const containedMember = Effect.fn("QualityArtifactSupport.containedMember")(func
  * wildcard whose base directory is absent) as its expansion.
  *
  * @category workspaces
- * @since 0.0.0
  */
 export const discoverWorkspacePackages = Effect.fn("QualityArtifactSupport.discoverWorkspacePackages")(function* (
   repoRoot: string,
@@ -348,6 +344,11 @@ export const discoverWorkspacePackages = Effect.fn("QualityArtifactSupport.disco
  * the untracked half). The two reads are not atomic, which a scanner tolerates. Paths are raw,
  * root-relative, sorted and unique.
  *
+ * - `repoRoot` — The repository root the listing runs in.
+ * - `pathspec` — Pathspecs that scope both halves; empty lists the whole tree.
+ * - `adapter` — The calling command group's git error adapter.
+ * - Result — The tracked and visible untracked paths, sorted and unique.
+ *
  * **Example** (List the visible paths below `packages`)
  *
  * ```ts
@@ -363,12 +364,7 @@ export const discoverWorkspacePackages = Effect.fn("QualityArtifactSupport.disco
  * console.log(Effect.isEffect(listing)) // true
  * ```
  *
- * @param repoRoot - The repository root the listing runs in.
- * @param pathspec - Pathspecs that scope both halves; empty lists the whole tree.
- * @param adapter - The calling command group's git error adapter.
- * @returns The tracked and visible untracked paths, sorted and unique.
  * @category filesystem
- * @since 0.0.0
  */
 export const listGitVisiblePaths = Effect.fn("QualityArtifactSupport.listGitVisiblePaths")(function* <E>(
   repoRoot: string,
@@ -462,7 +458,6 @@ const collectFilesImpl = Effect.fn("QualityScriptCommands.collectFiles")(functio
  * console.log(Effect.isEffect(collectFiles(".", () => true, () => true))) // true
  * ```
  * @category utilities
- * @since 0.0.0
  */
 export const collectFiles: {
   (

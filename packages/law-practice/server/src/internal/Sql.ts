@@ -4,7 +4,6 @@
  * `read_json`). Private to `@beep/law-practice-server`.
  *
  * @packageDocumentation
- * @internal
  * @category utilities
  * @since 0.0.0
  */
@@ -14,6 +13,11 @@ import * as Str from "effect/String"
 /**
  * Quote a value as a SQL string literal, doubling embedded single quotes.
  *
+ * **Details**
+ *
+ * - `value` — Raw string.
+ * - Result — The quoted literal.
+ *
  * **Example** (Quote a path)
  *
  * ```ts
@@ -22,10 +26,6 @@ import * as Str from "effect/String"
  * console.log(sqlStringLiteral("/corpus/o'brien")) // "'/corpus/o''brien'"
  * ```
  *
- * @internal
- * @param value - Raw string.
- * @returns The quoted literal.
  * @category utilities
- * @since 0.0.0
  */
 export const sqlStringLiteral = (value: string): string => `'${pipe(value, Str.replaceAll("'", "''"))}'`

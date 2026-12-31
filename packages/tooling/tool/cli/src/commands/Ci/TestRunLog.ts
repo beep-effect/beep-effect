@@ -7,7 +7,6 @@
  * TypeScript error, a timeout. Whoever reads a job log for its cause must
  * therefore read a run by what Vitest reports about it, not by its output.
  *
- * @internal
  * @packageDocumentation
  * @since 0.0.0
  */
@@ -34,7 +33,6 @@ const $I = $RepoCliId.create("internal/github/TestRunLog")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class TestRunLog extends S.Opaque<TestRunLog, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -155,6 +153,10 @@ const lastSignsOf = (printed: ReadonlyArray<string>): ReadonlyArray<string> => {
  * The lines of a Turbo task are read without their `<package>:<task>: ` prefix,
  * whatever other tasks print between them, and their replacement carries it.
  *
+ * - `lines` — A log's lines without terminal escapes, oldest first.
+ * - `replacement` — The lines that stand for a run.
+ * - Result — The log's other lines around the replacements.
+ *
  * **Example** (Drop a passing test's output)
  *
  * ```ts import.meta.vitest name="Drop a passing test's output"
@@ -164,11 +166,7 @@ const lastSignsOf = (printed: ReadonlyArray<string>): ReadonlyArray<string> => {
  * replaceTestRuns(log, (run) => run.failures) // => ["the real red"]
  * ```
  *
- * @param lines - A log's lines without terminal escapes, oldest first.
- * @param replacement - The lines that stand for a run.
- * @returns The log's other lines around the replacements.
  * @category utilities
- * @since 0.0.0
  */
 export const replaceTestRuns: {
   (replacement: (run: TestRunLog) => ReadonlyArray<string>): (lines: ReadonlyArray<string>) => ReadonlyArray<string>

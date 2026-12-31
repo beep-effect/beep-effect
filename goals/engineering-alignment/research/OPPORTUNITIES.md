@@ -472,3 +472,10 @@ Adding the source-only command assertion inside the file check on #4226
 raised cognitive complexity to 10. Fallow health and audit caught this
 even though the fixture passed. Keep the mapping assertion independent of
 filesystem setup and run both checks on the changed test.
+
+### Declaration lint file discovery
+
+On the combined declaration migration, Oxlint's directory scan saw 2,811 of
+2,827 tracked TypeScript and JavaScript files. A checkout-local Git exclusion
+hid 16 tracked skill scripts. Compare `oxlint --debug=files` with the Git
+inventory and lint explicit paths before reporting complete coverage.

@@ -37,7 +37,6 @@ import { schemaIdiomScanner } from "../SchemaIdioms/SchemaIdioms.hook.ts"
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const IDIOM_HINTS_STATE_ENV = "BEEP_IDIOM_HINTS_STATE"
 
@@ -54,7 +53,6 @@ export const IDIOM_HINTS_STATE_ENV = "BEEP_IDIOM_HINTS_STATE"
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const IDIOM_HINT_SCANNERS: ReadonlyArray<IdiomScanner> = [schemaIdiomScanner, effectIdiomScanner]
 
@@ -64,6 +62,10 @@ export const IDIOM_HINT_SCANNERS: ReadonlyArray<IdiomScanner> = [schemaIdiomScan
  * **Details**
  *
  * The behaviour is {@link idiomHookOutput}'s over {@link IDIOM_HINT_SCANNERS}.
+ *
+ * - `stdin` — The raw hook payload.
+ * - `statePath` — The file that remembers hints already shown, if any.
+ * - Result — The JSON line to print, or none.
  *
  * **Example** (Ignore a payload that does not decode)
  *
@@ -75,11 +77,7 @@ export const IDIOM_HINT_SCANNERS: ReadonlyArray<IdiomScanner> = [schemaIdiomScan
  * Effect.isEffect(idiomHintsHookOutput("not json", O.none())) // => true
  * ```
  *
- * @param stdin - The raw hook payload.
- * @param statePath - The file that remembers hints already shown, if any.
- * @returns The JSON line to print, or none.
  * @category use-cases
- * @since 0.0.0
  */
 export const idiomHintsHookOutput = Effect.fn("IdiomHints.idiomHintsHookOutput")(function* (
   stdin: string,
@@ -103,7 +101,6 @@ export const idiomHintsHookOutput = Effect.fn("IdiomHints.idiomHintsHookOutput")
  * ```
  *
  * @category use-cases
- * @since 0.0.0
  */
 export const idiomHintsHookMain: Effect.Effect<void, never, FileSystem.FileSystem | Stdio.Stdio | Digest.Digest> =
   idiomHookMain(IDIOM_HINT_SCANNERS, IDIOM_HINTS_STATE_ENV)

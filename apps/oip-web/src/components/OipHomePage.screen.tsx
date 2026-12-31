@@ -23,7 +23,6 @@ type OipHomePageProps = {
  * ```
  *
  * @category components
- * @since 0.0.0
  */
 export function OipHomePage({ contactStatus, content, initialContactSubmittedAt }: OipHomePageProps) {
   return (

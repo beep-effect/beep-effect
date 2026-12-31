@@ -80,7 +80,6 @@ const $I = $RepoCliId.create("commands/Identity/ShardEdit")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const ShardEditRefusalReason = LiteralKit([
   "shard-invalid",
@@ -106,7 +105,6 @@ export const ShardEditRefusalReason = LiteralKit([
  * Lets callers select a repair path without parsing diagnostic prose.
  *
  * @category models
- * @since 0.0.0
  */
 export type ShardEditRefusalReason = typeof ShardEditRefusalReason.Type
 
@@ -123,7 +121,6 @@ export type ShardEditRefusalReason = typeof ShardEditRefusalReason.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ShardEditRefusal extends S.Opaque<ShardEditRefusal, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -157,7 +154,6 @@ export class ShardEditRefusal extends S.Opaque<ShardEditRefusal, { readonly bran
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DeprecateRequest extends S.Opaque<DeprecateRequest, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -183,7 +179,6 @@ export class DeprecateRequest extends S.Opaque<DeprecateRequest, { readonly bran
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ShardEditInput extends S.Opaque<ShardEditInput, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -274,6 +269,10 @@ const movedShard = (shard: RegistryShard, move: CodeMove): RegistryShard =>
  * The moved table must be conflict-free before its shards are rebuilt: that guarantees
  * moved codes remain distinct and sorted bindings decode as shards.
  *
+ * - `input` — The layout, shard files and previous snapshot.
+ * - `move` — The code identity or package to move and its destination.
+ * - Result — The rewritten shard files, or every refusal.
+ *
  * **Example** (Rebind a test-runner module)
  *
  * ```ts
@@ -299,11 +298,7 @@ const movedShard = (shard: RegistryShard, move: CodeMove): RegistryShard =>
  * console.log(Result.getOrThrow(planned)[0]?.content.includes("@beep/test-runner/Runner/TestHang")) // true
  * ```
  *
- * @param input - The layout, shard files and previous snapshot.
- * @param move - The code identity or package to move and its destination.
- * @returns The rewritten shard files, or every refusal.
  * @category projections
- * @since 0.0.0
  */
 export const planRebind: {
   (move: CodeMove): (input: ShardEditInput) => ShardEditResult
@@ -421,6 +416,10 @@ const deprecatedRows = (
  * empty local is refused. The release depends on which rows the change adds,
  * independently of their since values; a draft row can therefore determine the release.
  *
+ * - `input` — The layout, shard files and previous snapshot.
+ * - `request` — The term to retire and its optional replacement.
+ * - Result — The rewritten shard file, or every refusal.
+ *
  * **Example** (Deprecate a term in favour of another)
  *
  * ```ts
@@ -447,11 +446,7 @@ const deprecatedRows = (
  * console.log(Result.getOrThrow(planned)[0]?.content.includes('"replacement": "Report"')) // true
  * ```
  *
- * @param input - The layout, shard files and previous snapshot.
- * @param request - The term to retire and its optional replacement.
- * @returns The rewritten shard file, or every refusal.
  * @category projections
- * @since 0.0.0
  */
 export const planDeprecate: {
   (request: DeprecateRequest): (input: ShardEditInput) => ShardEditResult
@@ -517,7 +512,6 @@ export const planDeprecate: {
  * ```
  *
  * @category workflows
- * @since 0.0.0
  */
 export const readShardEditInput = Effect.fn("IdentityShardEdit.readInput")(function* (
   repoRoot: string,
@@ -699,7 +693,6 @@ const runRebind = Effect.fn("IdentityShardEdit.runRebind")(function* (options: {
  * ```
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export const identityRebindCommand = Command.make(
   "rebind",
@@ -740,7 +733,6 @@ export const identityRebindCommand = Command.make(
  * ```
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export const identityDeprecateCommand = Command.make(
   "deprecate",

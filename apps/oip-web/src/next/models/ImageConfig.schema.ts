@@ -91,7 +91,6 @@ type ImageFormat = typeof ImageFormat.Type
  *
  * @see [Image configuration options](https://nextjs.org/docs/api-reference/next/image#configuration-options)
  * @category models
- * @since 0.0.0
  */
 export class ImageConfigComplete extends S.Opaque<ImageConfigComplete, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -251,7 +250,6 @@ export class ImageConfigComplete extends S.Opaque<ImageConfigComplete, { readonl
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const ImageConfig = ImageConfigComplete.mapFields(Struct.map(S.optionalKey)).pipe(
   SchemaUtils.withStatics((schema) => ({

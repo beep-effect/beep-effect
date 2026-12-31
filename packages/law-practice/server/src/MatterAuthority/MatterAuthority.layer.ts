@@ -38,7 +38,6 @@ const $I = $LawPracticeServerId.create("MatterAuthority/MatterAuthority.layer")
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const MatterAccessKindAttribute = "beep.law_practice.matter_access"
 
@@ -54,7 +53,6 @@ export const MatterAccessKindAttribute = "beep.law_practice.matter_access"
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const MatterAccessOutcomeAttribute = "beep.law_practice.matter_outcome"
 
@@ -70,7 +68,6 @@ export const MatterAccessOutcomeAttribute = "beep.law_practice.matter_outcome"
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const MatterDenialReasonAttribute = "beep.law_practice.matter_denial_reason"
 
@@ -125,7 +122,6 @@ const MatterAuthorityConfigFields = S.Struct({
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class MatterAuthorityConfig extends S.Opaque<MatterAuthorityConfig, { readonly brand: unique symbol }>()(
   MatterAuthorityConfigFields.check(
@@ -162,7 +158,6 @@ export class MatterAuthorityConfig extends S.Opaque<MatterAuthorityConfig, { rea
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const EmptyMatterAuthorityConfig = MatterAuthorityConfig.make({ scopes: [], grants: [] })
 
@@ -182,7 +177,6 @@ export const EmptyMatterAuthorityConfig = MatterAuthorityConfig.make({ scopes: [
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const MatterAuthorityConfigFromEnv: Config.Config<MatterAuthorityConfig> = Config.schema(
   S.fromJsonString(MatterAuthorityConfig),
@@ -245,7 +239,6 @@ const makeMatterAuthority = Effect.fn("MatterAuthority.make")(function* (config:
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const LawPrincipalFromEnv = Config.option(
   Config.schema(S.FiniteFromString.pipe(S.decodeTo(LawPrincipalId)), "BEEP_LAW_PRACTICE_PRINCIPAL")
@@ -274,7 +267,6 @@ const unconfiguredPrincipal = LawPrincipalId.make(2_147_483_647)
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const MatterWallLive: Layer.Layer<MatterAuthority | LawPrincipal, Config.ConfigError> = Layer.effectContext(
   Effect.gen(function* () {

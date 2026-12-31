@@ -875,6 +875,12 @@ const readContactRows = (
  * The build refuses to run against an existing bundle unless `overwrite` is set,
  * and a failure part-way through leaves the partial bundle on disk.
  *
+ * **Details**
+ *
+ * - `options` — Corpus root, bundle destination, source-run, docket-register, email, text-budget, and replacement options.
+ * - Result — Stable bundle and reconciliation counts.
+ * - Effects — Reads the corpus catalog and extraction trees, replaces the requested derived bundle, and writes its summary report.
+ *
  * **Example** (Build with overwrite options)
  *
  * ```ts
@@ -895,11 +901,7 @@ const readContactRows = (
  * console.log(Effect.isEffect(build)) // true
  * ```
  *
- * @param options - Corpus root, bundle destination, source-run, docket-register, email, text-budget, and replacement options.
- * @returns Stable bundle and reconciliation counts.
- * @effects Reads the corpus catalog and extraction trees, replaces the requested derived bundle, and writes its summary report.
  * @category use-cases
- * @since 0.0.0
  */
 export const buildPracticeKgBundleImpl = Effect.fn("PracticeKg.build")(function* (
   options: PracticeKgOptions
@@ -1071,7 +1073,6 @@ export const buildPracticeKgBundleImpl = Effect.fn("PracticeKg.build")(function*
  *
  * @see {@link PracticeKgProjectionsLive} for the layer that satisfies it.
  * @category services
- * @since 0.0.0
  */
 export class PracticeKgProjections extends Context.Service<
   PracticeKgProjections,
@@ -1107,7 +1108,6 @@ export class PracticeKgProjections extends Context.Service<
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const PracticeKgProjectionsLive = Layer.effect(
   PracticeKgProjections,
@@ -1155,7 +1155,6 @@ export const PracticeKgProjectionsLive = Layer.effect(
  * ```
  *
  * @category use-cases
- * @since 0.0.0
  */
 export const buildPracticeKgBundle = Effect.fn("PracticeKg.buildFromService")(function* (options: PracticeKgOptions) {
   const projections = yield* PracticeKgProjections

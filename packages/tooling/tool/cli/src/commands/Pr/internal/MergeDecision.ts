@@ -66,7 +66,6 @@ const $I = $RepoCliId.create("commands/Pr/internal/MergeDecision")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class MergeGateTolerance extends S.Opaque<MergeGateTolerance, { readonly brand: unique symbol }>()(
   S.Struct({ check: S.NonEmptyString, attribution: S.NonEmptyString }).pipe(
@@ -91,6 +90,9 @@ const parseAttributedCheck =
 /**
  * Parse one `--allow-red "<check>=<attribution>"` argument.
  *
+ * - `value` — One `--allow-red` argument.
+ * - Result — The tolerance, or none when the form is wrong.
+ *
  * **Example** (Parse a tolerance)
  *
  * ```ts
@@ -101,10 +103,7 @@ const parseAttributedCheck =
  * console.log(O.isNone(parseMergeGateTolerance("Vercel - preview"))) // true
  * ```
  *
- * @param value - One `--allow-red` argument.
- * @returns The tolerance, or none when the form is wrong.
  * @category models
- * @since 0.0.0
  */
 export const parseMergeGateTolerance = parseAttributedCheck((fields) => MergeGateTolerance.make(fields))
 
@@ -121,7 +120,6 @@ export const parseMergeGateTolerance = parseAttributedCheck((fields) => MergeGat
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const MERGE_GATE_OWNER_HOLD_LABEL = "owner-merge-hold"
 
@@ -168,7 +166,6 @@ export const MERGE_GATE_OWNER_HOLD_LABEL = "owner-merge-hold"
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class MergeGateRead extends S.Opaque<MergeGateRead, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -201,7 +198,6 @@ export class MergeGateRead extends S.Opaque<MergeGateRead, { readonly brand: uni
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const MergeGateHoldReason = LiteralKit([
   "head-moved",
@@ -234,7 +230,6 @@ export const MergeGateHoldReason = LiteralKit([
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type MergeGateHoldReason = typeof MergeGateHoldReason.Type
 
@@ -251,7 +246,6 @@ export type MergeGateHoldReason = typeof MergeGateHoldReason.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class MergeGateHold extends S.Opaque<MergeGateHold, { readonly brand: unique symbol }>()(
   S.TaggedStruct("hold", { prNumber: S.Finite, reason: MergeGateHoldReason, detail: S.NonEmptyString }).pipe(
@@ -279,7 +273,6 @@ export class MergeGateHold extends S.Opaque<MergeGateHold, { readonly brand: uni
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class MergeGateMerge extends S.Opaque<MergeGateMerge, { readonly brand: unique symbol }>()(
   S.TaggedStruct("merge", {
@@ -304,7 +297,6 @@ export class MergeGateMerge extends S.Opaque<MergeGateMerge, { readonly brand: u
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const MergeGateDecision = S.Union([MergeGateHold, MergeGateMerge]).pipe(
   $I.annoteSchema("MergeGateDecision", { description: "Hold with a routed reason, or merge at a pinned head." })
@@ -312,7 +304,6 @@ export const MergeGateDecision = S.Union([MergeGateHold, MergeGateMerge]).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type MergeGateDecision = typeof MergeGateDecision.Type
 
@@ -333,7 +324,6 @@ export type MergeGateDecision = typeof MergeGateDecision.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class MergeGateOptions extends S.Opaque<MergeGateOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -355,7 +345,6 @@ export class MergeGateOptions extends S.Opaque<MergeGateOptions, { readonly bran
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class MergeGateInput extends S.Opaque<MergeGateInput, { readonly brand: unique symbol }>()(
   S.Struct({ read: MergeGateRead, options: MergeGateOptions }).pipe(
@@ -590,6 +579,9 @@ const judge = (input: MergeGateInput) => {
  * The first entry is the hold `decideMergeGate` answers with. An empty list means
  * that the gate is met. When the ruleset cannot be read, no check is judged.
  *
+ * - `input` — The read and the caller's assertions.
+ * - Result — Every hold, empty when the gate is met.
+ *
  * **Example** (A draft with an unknown window has two reasons)
  *
  * ```ts import.meta.vitest name="A draft with an unknown window has two reasons"
@@ -622,10 +614,7 @@ const judge = (input: MergeGateInput) => {
  * holds.map((hold) => hold.reason) // => ["draft", "review-window-unknown"]
  * ```
  *
- * @param input - The read and the caller's assertions.
- * @returns Every hold, empty when the gate is met.
  * @category workflows
- * @since 0.0.0
  */
 export const mergeGateHolds = (input: MergeGateInput): ReadonlyArray<MergeGateHold> => judge(input).holds
 
@@ -651,6 +640,9 @@ export const mergeGateHolds = (input: MergeGateInput): ReadonlyArray<MergeGateHo
  * elapsed or an exact-head Greptile review for a queued branch; thread count known and zero. The order puts
  * the cheap structural refusals first and the two judgment calls (window,
  * threads) last, matching the hand-run gate.
+ *
+ * - `input` — The read and the caller's assertions.
+ * - Result — Hold with a routed reason, or merge at the pinned head.
  *
  * **Example** (A draft never merges)
  *
@@ -684,10 +676,7 @@ export const mergeGateHolds = (input: MergeGateInput): ReadonlyArray<MergeGateHo
  * console.log(decision._tag) // "hold"
  * ```
  *
- * @param input - The read and the caller's assertions.
- * @returns Hold with a routed reason, or merge at the pinned head.
  * @category workflows
- * @since 0.0.0
  */
 export const decideMergeGate = (input: MergeGateInput): MergeGateDecision => {
   const { read, options } = input
@@ -728,6 +717,9 @@ const renderMerge = (decision: MergeGateMerge): string => {
 /**
  * Render a decision as the one line the hand-off log keeps.
  *
+ * - `decision` — The gate verdict.
+ * - Result — One line for the hand-off log.
+ *
  * **Example** (Render a hold)
  *
  * ```ts
@@ -737,16 +729,16 @@ const renderMerge = (decision: MergeGateMerge): string => {
  * // "#7 HOLD draft: still draft"
  * ```
  *
- * @param decision - The gate verdict.
- * @returns One line for the hand-off log.
  * @category formatting
- * @since 0.0.0
  */
 export const renderMergeGateDecision = (decision: MergeGateDecision): string =>
   decision._tag === "hold" ? `#${decision.prNumber} HOLD ${decision.reason}: ${decision.detail}` : renderMerge(decision)
 
 /**
  * Reduce one check run of the GitHub client to what the gate reads.
+ *
+ * - `run` — The check run as the GitHub client reads it.
+ * - Result — The check run the decision judges.
  *
  * **Example** (Convert a finished run)
  *
@@ -759,10 +751,7 @@ export const renderMergeGateDecision = (decision: MergeGateDecision): string =>
  * toMergeGateCheckRun(run).conclusion // => "success"
  * ```
  *
- * @param run - The check run as the GitHub client reads it.
- * @returns The check run the decision judges.
  * @category models
- * @since 0.0.0
  */
 export const toMergeGateCheckRun = (run: GithubCheckRunRecord): MergeGateCheckRun =>
   MergeGateCheckRun.make({

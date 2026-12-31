@@ -45,7 +45,6 @@ const encodeRegistryJson = S.encodeEffect(RetiredPackagesRegistryFromJsonString)
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const removeRetiredPackageName = Effect.fn("RetiredNameRegistry.removeRetiredPackageName")(function* (
   repoRoot: string,

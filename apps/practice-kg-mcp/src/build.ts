@@ -2,8 +2,6 @@
 
 /**
  * Practice knowledge-graph bundle build command.
- *
- * @since 0.0.0
  */
 
 import { BunRuntime } from "@effect/platform-bun"
@@ -83,7 +81,6 @@ const overwrite = Flag.Boolean("overwrite").pipe(Flag.withDefault(false))
  * ```
  *
  * @category commands
- * @since 0.0.0
  */
 export const buildCommand = Command.make(
   "build",

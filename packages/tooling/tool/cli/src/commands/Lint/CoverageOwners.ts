@@ -34,6 +34,9 @@ const ownerList = (owners: ReadonlyArray<string>): string =>
 /**
  * Scan the workspace and fail when an owner row and the reader scan disagree.
  *
+ * - `repoRootOverride` — Repository root to scan; the enclosing checkout when `None`.
+ * - Result — Nothing; fails with a reported exit on drift or an empty scan.
+ *
  * **Example** (Check the lint runner is an Effect function)
  *
  * ```ts
@@ -42,10 +45,7 @@ const ownerList = (owners: ReadonlyArray<string>): string =>
  * console.log(typeof runCoverageOwnersLint) // "function"
  * ```
  *
- * @param repoRootOverride - Repository root to scan; the enclosing checkout when `None`.
- * @returns Nothing; fails with a reported exit on drift or an empty scan.
  * @category commands
- * @since 0.0.0
  */
 export const runCoverageOwnersLint = Effect.fn("CoverageOwners.runCoverageOwnersLint")(function* (
   repoRootOverride: O.Option<string> = O.none()
@@ -84,7 +84,6 @@ export const runCoverageOwnersLint = Effect.fn("CoverageOwners.runCoverageOwners
  * ```
  *
  * @category commands
- * @since 0.0.0
  */
 export const lintCoverageOwnersCommand = Command.make(
   "coverage-owners",

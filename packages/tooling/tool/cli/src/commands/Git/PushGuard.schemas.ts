@@ -32,7 +32,6 @@ const $I = $RepoCliId.create("commands/Git/PushGuard.schemas")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PushGuardInput extends S.Opaque<PushGuardInput, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -55,14 +54,12 @@ export class PushGuardInput extends S.Opaque<PushGuardInput, { readonly brand: u
  * turns that absence into an `Option`.
  *
  * @category models
- * @since 0.0.0
  */
 export declare namespace PushGuardInput {
   /**
    * `PushGuardInput` as Claude Code writes it.
    *
    * @category models
-   * @since 0.0.0
    */
   export interface Encoded {
     readonly cwd?: string

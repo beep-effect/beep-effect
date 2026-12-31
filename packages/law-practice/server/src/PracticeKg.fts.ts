@@ -40,7 +40,6 @@ const $I = $LawPracticeServerId.create("PracticeKg.fts")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class GraphTextSourceSpec extends S.Opaque<GraphTextSourceSpec, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -284,6 +283,13 @@ ORDER BY digest`
  * empty `sourceSpecs` creates the document-text table empty rather than skipping
  * it, keeping the bundle's shape identical whether or not extraction ran.
  *
+ * - `catalogRows` — Catalog projection rows, one per filed copy.
+ * - `enrichmentRows` — Stable enrichment rows.
+ * - `emailRows` — Headers-only email rows.
+ * - `sourceSpecs` — Extraction JSONL and text glob pairs.
+ * - `maxTextBytes` — Per-document inline text byte cap.
+ * - Effects — Creates the staged document, text, email and enrichment tables through the injected read-write DuckDb service.
+ *
  * **Example** (Stage empty DuckDB tables)
  *
  * ```ts
@@ -303,14 +309,7 @@ ORDER BY digest`
  * console.log(Effect.isEffect(staging)) // true
  * ```
  *
- * @param catalogRows - Catalog projection rows, one per filed copy.
- * @param enrichmentRows - Stable enrichment rows.
- * @param emailRows - Headers-only email rows.
- * @param sourceSpecs - Extraction JSONL and text glob pairs.
- * @param maxTextBytes - Per-document inline text byte cap.
- * @effects Creates the staged document, text, email and enrichment tables through the injected read-write DuckDb service.
  * @category use-cases
- * @since 0.0.0
  */
 export const buildDuckDb = Effect.fn("PracticeKg.buildDuckDb")(function* (
   catalogRows: ReadonlyArray<PracticeKgCatalogRow>,
@@ -390,6 +389,10 @@ export const buildDuckDb = Effect.fn("PracticeKg.buildDuckDb")(function* (
  * per-document token counts, each document tagged with its family key, so a
  * query computes BM25 statistics over the documents it may read.
  *
+ * - `attributions` — One attribution per staged catalog row, in catalog-row order.
+ * - Result — Persisted document and email counts.
+ * - Effects — Replaces the staged `documents` table and creates the search tables through the injected DuckDb service.
+ *
  * **Example** (Index an empty staging)
  *
  * ```ts
@@ -404,11 +407,7 @@ export const buildDuckDb = Effect.fn("PracticeKg.buildDuckDb")(function* (
  * Effect.runPromise(program).then((row) => console.log(row.documents, row.emails)) // 0 0
  * ```
  *
- * @param attributions - One attribution per staged catalog row, in catalog-row order.
- * @returns Persisted document and email counts.
- * @effects Replaces the staged `documents` table and creates the search tables through the injected DuckDb service.
  * @category use-cases
- * @since 0.0.0
  */
 export const indexDuckDbDocuments = Effect.fn("PracticeKg.indexDuckDbDocuments")(function* (
   attributions: ReadonlyArray<PracticeKgDocumentAttribution>

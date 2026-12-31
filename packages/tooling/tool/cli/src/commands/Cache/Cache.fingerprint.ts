@@ -84,7 +84,6 @@ const decodeNativeSigningRootText = decodeJsoncText(NativeSigningRoot)
  * ```
  *
  * @category queries
- * @since 0.0.0
  */
 export const readCacheSignatureRequired = Effect.fn("CacheFingerprint.readSignatureRequired")(
   function* (root: string) {
@@ -149,6 +148,10 @@ const fingerprintExecutable = Effect.fn("CacheFingerprint.executable")(function*
  * only the existing discovery environment is inherited. Invalid or failed
  * observations fail before an identity can be published.
  *
+ * - `root` — Existing working directory for the runtime observation.
+ * - `executable` — Selected Bun executable or a controlled test launcher.
+ * - Result — The inherited POSIX creation mask.
+ *
  * **Example** (Prepare a runtime observation)
  * ```ts
  * import { collectCacheFileCreationMask } from "@beep/repo-cli/test/Cache"
@@ -156,11 +159,7 @@ const fingerprintExecutable = Effect.fn("CacheFingerprint.executable")(function*
  * console.assert(Effect.isEffect(collectCacheFileCreationMask("/repo", "/tools/bun")))
  * ```
  *
- * @param root - Existing working directory for the runtime observation.
- * @param executable - Selected Bun executable or a controlled test launcher.
- * @returns The inherited POSIX creation mask.
  * @category queries
- * @since 0.0.0
  */
 export const collectCacheFileCreationMask = Effect.fn("CacheFingerprint.fileCreationMask")(
   function* (root: string, executable: string) {
@@ -193,7 +192,6 @@ const hashBytes = S.decodeEffect(Sha256HexFromBytes)
  * ```
  *
  * @category queries
- * @since 0.0.0
  */
 export const collectCacheGitExclusions = Effect.fn("CacheFingerprint.gitExclusions")(function* (root: string) {
   const commonDirectory = yield* captureVersion(root, "git", [
@@ -246,6 +244,9 @@ const captureCacheTrackedDiscovery = Effect.fn("CacheFingerprint.captureTrackedD
  * and at most one million captured characters, and refuses truncated output.
  * Empty membership is valid. This observation does not freeze later index edits.
  *
+ * - `root` — Repository root whose index supplies scanner candidates.
+ * - Result — A digest of portable discovery paths, including empty discovery.
+ *
  * **Example** (Observe tracked test membership)
  *
  * ```ts
@@ -255,10 +256,7 @@ const captureCacheTrackedDiscovery = Effect.fn("CacheFingerprint.captureTrackedD
  * console.assert(Effect.isEffect(collectCacheTrackedTestMembership("/repo")))
  * ```
  *
- * @param root - Repository root whose index supplies scanner candidates.
- * @returns A digest of portable discovery paths, including empty discovery.
  * @category queries
- * @since 0.0.0
  */
 export const collectCacheTrackedTestMembership = Effect.fn("CacheFingerprint.trackedTestMembership")(function* (
   root: string
@@ -282,6 +280,9 @@ export const collectCacheTrackedTestMembership = Effect.fn("CacheFingerprint.tra
  * scanner code and baselines still require native inputs. No clone path or raw
  * index bytes enter the digest. Collection does not freeze subsequent edits.
  *
+ * - `root` — Repository root whose index supplies scanner candidates.
+ * - Result — A digest of the complete NUL-framed staged inventory.
+ *
  * **Example** (Observe staged source discovery)
  *
  * ```ts
@@ -291,10 +292,7 @@ export const collectCacheTrackedTestMembership = Effect.fn("CacheFingerprint.tra
  * console.assert(Effect.isEffect(collectCacheTrackedSourceIndex("/repo")))
  * ```
  *
- * @param root - Repository root whose index supplies scanner candidates.
- * @returns A digest of the complete NUL-framed staged inventory.
  * @category queries
- * @since 0.0.0
  */
 export const collectCacheTrackedSourceIndex = Effect.fn("CacheFingerprint.trackedSourceIndex")(function* (
   root: string
@@ -319,7 +317,6 @@ export const collectCacheTrackedSourceIndex = Effect.fn("CacheFingerprint.tracke
  * ```
  *
  * @category queries
- * @since 0.0.0
  */
 export const collectCacheToolchain = Effect.fn("CacheFingerprint.toolchain")(function* (root: string) {
   if ((yield* HostProcessPlatform) !== "linux" || (yield* HostProcessArchitecture) !== "x64")
@@ -406,7 +403,6 @@ const encodeCacheToolchainSnapshotJson = S.encodeEffect(S.fromJsonString(CacheTo
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const hashCacheToolchain = Effect.fn("CacheFingerprint.hashToolchain")(function* (
   toolchain: CacheToolchainSnapshot

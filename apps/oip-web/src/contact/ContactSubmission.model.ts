@@ -81,7 +81,6 @@ const ContactSubmissionStatusBase = LiteralKit(["accepted", "rejected"])
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const ContactSubmissionStatus = ContactSubmissionStatusBase.pipe(
   $I.annoteSchema("ContactSubmissionStatus", {
@@ -101,7 +100,6 @@ export const ContactSubmissionStatus = ContactSubmissionStatusBase.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type ContactSubmissionStatus = typeof ContactSubmissionStatus.Type
 
@@ -116,7 +114,6 @@ export type ContactSubmissionStatus = typeof ContactSubmissionStatus.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const ContactResponseMessage = S.NonEmptyString.pipe(
   $I.annoteSchema("ContactResponseMessage", {
@@ -135,7 +132,6 @@ export const ContactResponseMessage = S.NonEmptyString.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type ContactResponseMessage = typeof ContactResponseMessage.Type
 
@@ -160,7 +156,6 @@ export type ContactResponseMessage = typeof ContactResponseMessage.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ContactSubmission extends S.Opaque<ContactSubmission, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -214,7 +209,6 @@ const ContactSubmissionFormSubmittedAt = S.Union([S.Natural, ContactSubmissionFo
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class ContactSubmissionFormPayload extends S.Opaque<
   ContactSubmissionFormPayload,
@@ -297,7 +291,6 @@ const contactSubmissionPayloadFallback = (formData: FormData): ContactSubmission
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const contactSubmissionPayloadFromFormDataEffect = (formData: FormData) =>
   ContactSubmissionFormPayload.decodeUnknownEffect(contactSubmissionPayloadInputFromFormData(formData))
@@ -321,7 +314,6 @@ export const contactSubmissionPayloadFromFormDataEffect = (formData: FormData) =
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const contactSubmissionPayloadFromFormData = (formData: FormData): ContactSubmissionFormPayload =>
   pipe(contactSubmissionPayloadInputFromFormData(formData), (input) =>
@@ -346,7 +338,6 @@ export const contactSubmissionPayloadFromFormData = (formData: FormData): Contac
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ContactSubmissionResponse extends S.Opaque<ContactSubmissionResponse, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -380,7 +371,6 @@ export class ContactSubmissionResponse extends S.Opaque<ContactSubmissionRespons
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const decodeContactSubmission = (input: unknown): Effect.Effect<ContactSubmission, S.SchemaError> =>
   ContactSubmission.decodeUnknownEffect(input)

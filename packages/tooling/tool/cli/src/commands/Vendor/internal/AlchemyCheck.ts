@@ -49,7 +49,6 @@ import {
  * One archive found in the vendor folder, by its digests.
  *
  * @category models
- * @since 0.0.0
  */
 export interface KeptFile {
   readonly file: string
@@ -62,7 +61,6 @@ export interface KeptFile {
  * Everything the check compares with the pin, read from the repository.
  *
  * @category models
- * @since 0.0.0
  */
 export interface PinState {
   readonly pin: Pin
@@ -295,6 +293,9 @@ const readmeProblems = (state: PinState): ReadonlyArray<string> =>
 /**
  * Every way the repository disagrees with its pin, one sentence each; empty when it agrees.
  *
+ * - `state` — The pin and what the repository holds for it.
+ * - Result — One sentence per disagreement.
+ *
  * **Example** (Find a missing archive)
  *
  * ```ts
@@ -306,10 +307,7 @@ const readmeProblems = (state: PinState): ReadonlyArray<string> =>
  * console.log(problems({ pin, onDisk: ["alchemy-b089e06.tgz"], kept: [], root: {}, workspaces: [], lock: "{}", readme: "" }).length > 0) // true
  * ```
  *
- * @param state - The pin and what the repository holds for it.
- * @returns One sentence per disagreement.
  * @category rules
- * @since 0.0.0
  */
 export const problems = (state: PinState): ReadonlyArray<string> => [
   ...sourceProblems(state.pin),
@@ -322,6 +320,8 @@ export const problems = (state: PinState): ReadonlyArray<string> => [
 /**
  * How many pinned packages `bun.lock` resolves to their kept file.
  *
+ * - Result — How many pinned packages the lock resolves to their kept file.
+ *
  * **Example** (Count an empty lock)
  *
  * ```ts
@@ -333,9 +333,7 @@ export const problems = (state: PinState): ReadonlyArray<string> => [
  * console.log(inLock({ pin, lock: "{}" })) // 0
  * ```
  *
- * @returns How many pinned packages the lock resolves to their kept file.
  * @category rules
- * @since 0.0.0
  */
 export const inLock = ({ pin, lock }: { readonly pin: Pin; readonly lock: string }): number =>
   A.length(
@@ -357,7 +355,6 @@ export const inLock = ({ pin, lock }: { readonly pin: Pin; readonly lock: string
  * ```
  *
  * @category effects
- * @since 0.0.0
  */
 export const readPin = Effect.fn("RepoCli.Vendor.readPin")(function* (
   root: string
@@ -386,7 +383,6 @@ export const readPin = Effect.fn("RepoCli.Vendor.readPin")(function* (
  * ```
  *
  * @category effects
- * @since 0.0.0
  */
 export const readManifest = Effect.fn("RepoCli.Vendor.readManifest")(function* (
   file: string,
@@ -410,7 +406,6 @@ export const readManifest = Effect.fn("RepoCli.Vendor.readManifest")(function* (
  * ```
  *
  * @category effects
- * @since 0.0.0
  */
 export const workspaceManifests = Effect.fn("RepoCli.Vendor.workspaceManifests")(function* (
   root: string
@@ -450,7 +445,6 @@ export const workspaceManifests = Effect.fn("RepoCli.Vendor.workspaceManifests")
  * ```
  *
  * @category effects
- * @since 0.0.0
  */
 export const pinState = Effect.fn("RepoCli.Vendor.pinState")(function* ({
   root,
@@ -507,7 +501,6 @@ export const pinState = Effect.fn("RepoCli.Vendor.pinState")(function* ({
  * ```
  *
  * @category effects
- * @since 0.0.0
  */
 export const alchemyCheck = Effect.fn("RepoCli.Vendor.alchemyCheck")(function* (
   root: string

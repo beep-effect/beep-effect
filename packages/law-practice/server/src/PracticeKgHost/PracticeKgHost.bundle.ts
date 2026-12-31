@@ -32,6 +32,9 @@ const decodeStoreVersionProbe = S.decodeUnknownEffect(
  * refused with both formats in the message, ahead of the strict decode, so an
  * older bundle is reported as one to replace rather than as merely invalid.
  *
+ * - `bundleDir` — Directory containing `bundle.manifest.json` and both stores.
+ * - `corpusRoot` — Optional pointer to the external corpus content tree.
+ *
  * **Example** (Load bundle context effect)
  *
  * ```ts
@@ -42,10 +45,7 @@ const decodeStoreVersionProbe = S.decodeUnknownEffect(
  * console.log(Effect.isEffect(loading)) // true
  * ```
  *
- * @param bundleDir - Directory containing `bundle.manifest.json` and both stores.
- * @param corpusRoot - Optional pointer to the external corpus content tree.
  * @category constructors
- * @since 0.0.0
  */
 export const loadPracticeKgBundleContext = Effect.fn("PracticeKgHost.loadBundle")(function* (
   bundleDir: string,

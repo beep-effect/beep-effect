@@ -27,7 +27,6 @@ const ReviewItemStoreOperationBase = LiteralKit(["read", "upsert", "repair"])
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export const ReviewItemStoreOperation = ReviewItemStoreOperationBase.pipe(
   $I.annoteSchema("ReviewItemStoreOperation", {
@@ -40,7 +39,6 @@ export const ReviewItemStoreOperation = ReviewItemStoreOperationBase.pipe(
 /**
  * @see {@link ReviewItemStoreOperation} for the operation names.
  * @category errors
- * @since 0.0.0
  */
 export type ReviewItemStoreOperation = typeof ReviewItemStoreOperation.Type
 
@@ -62,7 +60,6 @@ export type ReviewItemStoreOperation = typeof ReviewItemStoreOperation.Type
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class ReviewItemStoreError extends S.TaggedError<ReviewItemStoreError, { readonly brand: unique symbol }>(
   $I`ReviewItemStoreError`
@@ -102,7 +99,6 @@ export class ReviewItemStoreError extends S.TaggedError<ReviewItemStoreError, { 
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class ReviewItemRepairRequiredError extends S.TaggedError<
   ReviewItemRepairRequiredError,

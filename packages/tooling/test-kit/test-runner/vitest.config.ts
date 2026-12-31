@@ -26,7 +26,6 @@ const instrumentedFixture = Config.String("BEEP_INSTRUMENTED_IT_FIXTURE").pipe(
  * earlier tests.
  *
  * @category configuration
- * @since 0.0.0
  */
 export default mergeConfig(
   shared,

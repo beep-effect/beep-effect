@@ -48,7 +48,6 @@ const $I = $LawPracticeServerId.create("PracticeKg.register")
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class PracticeKgDocketRegisterRow extends S.Opaque<
   PracticeKgDocketRegisterRow,
@@ -95,7 +94,6 @@ export class PracticeKgDocketRegisterRow extends S.Opaque<
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class PracticeKgDocketRegisterError extends S.TaggedError<
   PracticeKgDocketRegisterError,
@@ -124,6 +122,10 @@ const decodeRegisterLine = S.decodeUnknownEffect(S.fromJsonString(PracticeKgDock
  * decodes as a {@link PracticeKgDocketRegisterRow}; the first line that does
  * not fails the read with its line number. Rows come back in file order.
  *
+ * - `path` — JSONL file with one register row per line.
+ * - Result — Decoded register rows in file order.
+ * - Effects — Reads the file through the ambient filesystem.
+ *
  * **Example** (Read a register file)
  *
  * ```ts
@@ -135,11 +137,7 @@ const decodeRegisterLine = S.decodeUnknownEffect(S.fromJsonString(PracticeKgDock
  * console.log(Effect.isEffect(rows)) // true
  * ```
  *
- * @param path - JSONL file with one register row per line.
- * @returns Decoded register rows in file order.
- * @effects Reads the file through the ambient filesystem.
  * @category use-cases
- * @since 0.0.0
  */
 export const readPracticeKgDocketRegister = Effect.fn("PracticeKg.readDocketRegister")(function* (
   path: string
@@ -201,6 +199,9 @@ const soleValueLookup =
  * the register lists exactly one client number for the docket; a docket listed
  * under two clients is ambiguous and answers none.
  *
+ * - `rows` — Register rows.
+ * - Result — Lookup from a docket code to its only listed client.
+ *
  * **Example** (Look up a docket's client)
  *
  * ```ts
@@ -214,10 +215,7 @@ const soleValueLookup =
  * console.log(O.getOrNull(clientOf("10008us01"))) // "12345"
  * ```
  *
- * @param rows - Register rows.
- * @returns Lookup from a docket code to its only listed client.
  * @category use-cases
- * @since 0.0.0
  */
 export const practiceKgRegisterDocketClients = (
   rows: ReadonlyArray<PracticeKgDocketRegisterRow>
@@ -237,6 +235,9 @@ export const practiceKgRegisterDocketClients = (
  * names the client agrees; a client listed under two names, or never named,
  * answers none so the build writes no name instead of guessing.
  *
+ * - `rows` — Register rows.
+ * - Result — Lookup from a client number to its only listed name.
+ *
  * **Example** (Look up a client's name)
  *
  * ```ts
@@ -250,10 +251,7 @@ export const practiceKgRegisterDocketClients = (
  * console.log(O.getOrNull(nameOf("12345"))) // "Example Client"
  * ```
  *
- * @param rows - Register rows.
- * @returns Lookup from a client number to its only listed name.
  * @category use-cases
- * @since 0.0.0
  */
 export const practiceKgRegisterClientNames = (
   rows: ReadonlyArray<PracticeKgDocketRegisterRow>

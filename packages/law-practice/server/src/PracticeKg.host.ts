@@ -25,7 +25,6 @@ const $I = $LawPracticeServerId.create("PracticeKg.host")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PracticeKgBundleContext extends S.Opaque<PracticeKgBundleContext, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -51,7 +50,6 @@ export class PracticeKgBundleContext extends S.Opaque<PracticeKgBundleContext, {
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export class PracticeKgBundle extends Context.Service<PracticeKgBundle, PracticeKgBundleContext>()(
   $I`PracticeKgBundle`

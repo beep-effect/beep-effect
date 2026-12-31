@@ -8,7 +8,6 @@
  * backticks, `<(…)` and subshells included, or the first part it cannot read.
  * It never guesses: a construct outside the grammar fails the whole read.
  *
- * @internal
  * @packageDocumentation
  * @since 0.0.0
  */
@@ -26,9 +25,7 @@ import { characterAt, indexFrom, lineEnd } from "./SourceText.ts"
 const $I = $RepoCliId.create("commands/Git/internal/ShellReader")
 
 /**
- * @internal
  * @category models
- * @since 0.0.0
  */
 export class ShellWord extends S.Opaque<ShellWord, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -41,9 +38,7 @@ export class ShellWord extends S.Opaque<ShellWord, { readonly brand: unique symb
 ) {}
 
 /**
- * @internal
  * @category models
- * @since 0.0.0
  */
 export class SimpleCommand extends S.Opaque<SimpleCommand, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -59,18 +54,14 @@ export class SimpleCommand extends S.Opaque<SimpleCommand, { readonly brand: uni
 /**
  * The character that stands for an expansion in a word's text.
  *
- * @internal
  * @category constants
- * @since 0.0.0
  */
 export const EXPANSION = "\uFFFC"
 
 /**
  * The shell words that may stand before a command's program.
  *
- * @internal
  * @category constants
- * @since 0.0.0
  */
 export const leadingWords = ["!", "{", "if", "then", "elif", "else", "do", "while", "until"]
 
@@ -489,11 +480,10 @@ function readCommands(source: string, from: number, nested: boolean, depth: numb
 /**
  * Read every simple command a shell text runs, nested ones included.
  *
- * @internal
- * @param source - The shell text.
- * @returns The commands, or the first part that cannot be read.
+ * - `source` — The shell text.
+ * - Result — The commands, or the first part that cannot be read.
+ *
  * @category parsing
- * @since 0.0.0
  */
 export const readShell = (source: string): Reading<ReadonlyArray<SimpleCommand>> =>
   Result.map(readCommands(source, 0, false, 0), ({ commands }) => commands)

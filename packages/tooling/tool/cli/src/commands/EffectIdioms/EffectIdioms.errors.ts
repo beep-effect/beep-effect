@@ -25,7 +25,6 @@ const $I = $RepoCliId.create("commands/EffectIdioms/EffectIdioms.errors")
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class EffectIdiomsError extends S.TaggedError<EffectIdiomsError, { readonly brand: unique symbol }>(
   $I`EffectIdiomsError`

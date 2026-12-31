@@ -59,7 +59,6 @@ const printScriptsReport = Effect.fnUntraced(function* (
  * ```
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export const lintPackageScriptsCommand = Command.make(
   "package-scripts",

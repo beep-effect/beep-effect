@@ -32,7 +32,6 @@ const opt = <Sch extends S.Top>(schema: Sch, description: string) =>
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const ReviewFindingSeverity = LiteralKit(["P0", "P1", "P2", "P3"]).pipe(
   $I.annoteSchema("ReviewFindingSeverity", {
@@ -51,7 +50,6 @@ export const ReviewFindingSeverity = LiteralKit(["P0", "P1", "P2", "P3"]).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type ReviewFindingSeverity = typeof ReviewFindingSeverity.Type
 
@@ -65,7 +63,6 @@ export type ReviewFindingSeverity = typeof ReviewFindingSeverity.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const ReviewField = LiteralKit([
   "classification",
@@ -89,7 +86,6 @@ export const ReviewField = LiteralKit([
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type ReviewField = typeof ReviewField.Type
 
@@ -104,7 +100,6 @@ export type ReviewField = typeof ReviewField.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ReviewFinding extends S.Opaque<ReviewFinding, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -128,7 +123,6 @@ export class ReviewFinding extends S.Opaque<ReviewFinding, { readonly brand: uni
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const DeterministicCheckName = LiteralKit([
   "due-equals-mail-plus-period",
@@ -150,7 +144,6 @@ export const DeterministicCheckName = LiteralKit([
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type DeterministicCheckName = typeof DeterministicCheckName.Type
 
@@ -164,7 +157,6 @@ export type DeterministicCheckName = typeof DeterministicCheckName.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const ReviewSide = LiteralKit(["extractor", "critic"]).pipe(
   $I.annoteSchema("ReviewSide", { description: "Whose reading a deterministic check was run on." })
@@ -181,7 +173,6 @@ export const ReviewSide = LiteralKit(["extractor", "critic"]).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type ReviewSide = typeof ReviewSide.Type
 
@@ -195,7 +186,6 @@ export type ReviewSide = typeof ReviewSide.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const DeterministicCheckUnknownReason = LiteralKit(["document-text-unavailable"]).pipe(
   $I.annoteSchema("DeterministicCheckUnknownReason", {
@@ -215,7 +205,6 @@ export const DeterministicCheckUnknownReason = LiteralKit(["document-text-unavai
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type DeterministicCheckUnknownReason = typeof DeterministicCheckUnknownReason.Type
 
@@ -231,7 +220,6 @@ export type DeterministicCheckUnknownReason = typeof DeterministicCheckUnknownRe
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DeterministicCheckPassed extends S.Opaque<DeterministicCheckPassed, { readonly brand: unique symbol }>()(
   S.TaggedStruct("Passed", {}).pipe(
@@ -251,7 +239,6 @@ export class DeterministicCheckPassed extends S.Opaque<DeterministicCheckPassed,
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DeterministicCheckFailed extends S.Opaque<DeterministicCheckFailed, { readonly brand: unique symbol }>()(
   S.TaggedStruct("Failed", {}).pipe(
@@ -273,7 +260,6 @@ export class DeterministicCheckFailed extends S.Opaque<DeterministicCheckFailed,
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DeterministicCheckUnknown extends S.Opaque<DeterministicCheckUnknown, { readonly brand: unique symbol }>()(
   S.TaggedStruct("Unknown", {
@@ -304,7 +290,6 @@ export class DeterministicCheckUnknown extends S.Opaque<DeterministicCheckUnknow
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const DeterministicCheckResult = S.Union([
   DeterministicCheckPassed,
@@ -326,7 +311,6 @@ export const DeterministicCheckResult = S.Union([
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type DeterministicCheckResult = typeof DeterministicCheckResult.Type
 
@@ -343,7 +327,6 @@ export type DeterministicCheckResult = typeof DeterministicCheckResult.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const DeterministicCheckProvenance = LiteralKit(["current", "docket-check/v1"]).pipe(
   $I.annoteSchema("DeterministicCheckProvenance", {
@@ -362,7 +345,6 @@ export const DeterministicCheckProvenance = LiteralKit(["current", "docket-check
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type DeterministicCheckProvenance = typeof DeterministicCheckProvenance.Type
 
@@ -388,7 +370,6 @@ const deterministicCheckProvenanceDefault: DeterministicCheckProvenance = "curre
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DeterministicCheck extends S.Opaque<DeterministicCheck, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -459,7 +440,6 @@ const DeterministicCheckFromV1 = DeterministicCheckV1.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const StoredDeterministicCheck = S.Union([DeterministicCheck, DeterministicCheckFromV1]).pipe(
   $I.annoteSchema("StoredDeterministicCheck", {
@@ -478,7 +458,6 @@ export const StoredDeterministicCheck = S.Union([DeterministicCheck, Determinist
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type StoredDeterministicCheck = typeof StoredDeterministicCheck.Type
 
@@ -492,7 +471,6 @@ export type StoredDeterministicCheck = typeof StoredDeterministicCheck.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class FieldAgreement extends S.Opaque<FieldAgreement, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -515,7 +493,6 @@ export class FieldAgreement extends S.Opaque<FieldAgreement, { readonly brand: u
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const ExtractorFieldAction = LiteralKit(["revised", "defended"]).pipe(
   $I.annoteSchema("ExtractorFieldAction", { description: "Whether the extractor changed a disputed field or kept it." })
@@ -532,7 +509,6 @@ export const ExtractorFieldAction = LiteralKit(["revised", "defended"]).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type ExtractorFieldAction = typeof ExtractorFieldAction.Type
 
@@ -549,7 +525,6 @@ export type ExtractorFieldAction = typeof ExtractorFieldAction.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ExtractorFieldResponse extends S.Opaque<ExtractorFieldResponse, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -578,7 +553,6 @@ export class ExtractorFieldResponse extends S.Opaque<ExtractorFieldResponse, { r
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ReviewDispute extends S.Opaque<ReviewDispute, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -604,7 +578,6 @@ export class ReviewDispute extends S.Opaque<ReviewDispute, { readonly brand: uni
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ReviewSourceText extends S.Opaque<ReviewSourceText, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -631,7 +604,6 @@ export class ReviewSourceText extends S.Opaque<ReviewSourceText, { readonly bran
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ReviewEvidence extends S.Opaque<ReviewEvidence, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -661,7 +633,6 @@ export class ReviewEvidence extends S.Opaque<ReviewEvidence, { readonly brand: u
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const ReviewTerminalStatus = LiteralKit([
   "accepted",
@@ -681,7 +652,6 @@ export const ReviewTerminalStatus = LiteralKit([
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type ReviewTerminalStatus = typeof ReviewTerminalStatus.Type
 
@@ -696,7 +666,6 @@ export type ReviewTerminalStatus = typeof ReviewTerminalStatus.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const ReviewMaxRounds = S.Int.check(S.isBetween({ maximum: 10, minimum: 1 })).pipe(
   $I.annoteSchema("ReviewMaxRounds", { description: "Number of rounds a docket review may run, from 1 to 10." })
@@ -713,7 +682,6 @@ export const ReviewMaxRounds = S.Int.check(S.isBetween({ maximum: 10, minimum: 1
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type ReviewMaxRounds = typeof ReviewMaxRounds.Type
 
@@ -729,7 +697,6 @@ export type ReviewMaxRounds = typeof ReviewMaxRounds.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ReviewFindingTrace extends S.Opaque<ReviewFindingTrace, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -778,7 +745,6 @@ const fieldList = (description: string) =>
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ReviewRoundTrace extends S.Opaque<ReviewRoundTrace, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -824,7 +790,6 @@ const emptyTrace: ReadonlyArray<ReviewRoundTrace> = []
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ReviewVerdict extends S.Opaque<ReviewVerdict, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -855,7 +820,6 @@ const docketReviewConfigAcceptThresholdDefault = UnitInterval.make(0.85)
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DocketReviewConfig extends S.Opaque<DocketReviewConfig, { readonly brand: unique symbol }>()(
   S.Struct({

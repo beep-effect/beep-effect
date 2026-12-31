@@ -38,6 +38,9 @@ const readPackageFile = Effect.fn("AiSync.readPackageFile")(function* (relativeP
 /**
  * Decode committed generated source metadata.
  *
+ * Decodes committed generated metadata in memory and fails with
+ * `AiSyncError` if the generated constants no longer match the metadata schema.
+ *
  * **Example** (Decode committed source metadata)
  *
  * ```ts
@@ -49,10 +52,7 @@ const readPackageFile = Effect.fn("AiSync.readPackageFile")(function* (relativeP
  * )
  * ```
  *
- * @effects Decodes committed generated metadata in memory and fails with
- * `AiSyncError` if the generated constants no longer match the metadata schema.
  * @category constants
- * @since 0.0.0
  */
 export const getGeneratedSourceMetadata = Effect.fn("AiSync.getGeneratedSourceMetadata")(function* () {
   return yield* AiSyncSourceMetadata.decodeArrayEffect(GENERATED_TIER_ONE_SOURCE_METADATA).pipe(
@@ -67,6 +67,10 @@ export const getGeneratedSourceMetadata = Effect.fn("AiSync.getGeneratedSourceMe
 
 /**
  * Offline generated artifact freshness check.
+ *
+ * Reads committed generated schema and source-metadata files from the
+ * package root, decodes generated source metadata, and fails with
+ * `AiSyncError` when the generated artifacts are missing or stale.
  *
  * **Example** (Check artifact freshness offline)
  *
@@ -83,11 +87,7 @@ export const getGeneratedSourceMetadata = Effect.fn("AiSync.getGeneratedSourceMe
  * Effect.runPromise(program).then(console.log)
  * ```
  *
- * @effects Reads committed generated schema and source-metadata files from the
- * package root, decodes generated source metadata, and fails with
- * `AiSyncError` when the generated artifacts are missing or stale.
  * @category validation
- * @since 0.0.0
  */
 export const checkGeneratedArtifacts = Effect.fn("AiSync.checkGeneratedArtifacts")(function* () {
   const schemaText = yield* readPackageFile(GENERATED_SCHEMAS_PATH).pipe(
@@ -133,6 +133,9 @@ export const checkGeneratedArtifacts = Effect.fn("AiSync.checkGeneratedArtifacts
 /**
  * Compare a set of sources with an injected fetcher.
  *
+ * Runs the supplied fetcher for each source with bounded concurrency,
+ * hashes each fetched body, and returns findings without writing files.
+ *
  * **Example** (Compare sources with fetcher)
  *
  * ```ts
@@ -158,12 +161,7 @@ export const checkGeneratedArtifacts = Effect.fn("AiSync.checkGeneratedArtifacts
  * Effect.runPromise(program).then((findings) => console.log(findings.length))
  * ```
  *
- * @param options - Sources and fetcher used to compare committed hashes.
- * @returns Drift findings for sources whose current content differs.
- * @effects Runs the supplied fetcher for each source with bounded concurrency,
- * hashes each fetched body, and returns findings without writing files.
  * @category validation
- * @since 0.0.0
  */
 export const checkSourceDriftWithFetcher = <R>(options: {
   readonly sources: ReadonlyArray<AiSyncSourceMetadata>
@@ -193,6 +191,10 @@ export const checkSourceDriftWithFetcher = <R>(options: {
 /**
  * Networked strict drift check against committed Tier-1 hashes.
  *
+ * Fetches each committed Tier-1 source through the configured HTTP
+ * client, hashes the current response bodies, and reports drift findings
+ * without writing files.
+ *
  * **Example** (Run networked strict drift check)
  *
  * ```ts
@@ -211,11 +213,7 @@ export const checkSourceDriftWithFetcher = <R>(options: {
  * Effect.runPromise(program).then(console.log)
  * ```
  *
- * @effects Fetches each committed Tier-1 source through the configured HTTP
- * client, hashes the current response bodies, and reports drift findings
- * without writing files.
  * @category validation
- * @since 0.0.0
  */
 export const checkStrictDrift = Effect.fn("AiSync.checkStrictDrift")(function* () {
   const generatedSources = yield* getGeneratedSourceMetadata()

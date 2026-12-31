@@ -7,11 +7,9 @@
 
 /**
  * @category cli-commands
- * @since 0.0.0
  */
 export * from "./Vendor.command.ts"
 /**
  * @category schemas
- * @since 0.0.0
  */
 export * from "./Vendor.schemas.ts"

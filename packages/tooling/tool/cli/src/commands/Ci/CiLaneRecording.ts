@@ -81,7 +81,6 @@ const $I = $RepoCliId.create("commands/Ci/CiLaneRecording")
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const CI_LANE_GATE = "lane"
 
@@ -98,7 +97,6 @@ export const CI_LANE_GATE = "lane"
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const CI_LANE_RECORDED_ENV = "BEEP_CI_LANE_RECORDED"
 
@@ -121,7 +119,6 @@ export const CI_LANE_RECORDED_ENV = "BEEP_CI_LANE_RECORDED"
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const CI_LANE_DRAIN_GRACE_MS = 5_000
 
@@ -141,7 +138,6 @@ const CLI_ENTRY_SUFFIX = "/tool/cli/src/bin.ts"
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CiLaneSelfCommand extends S.Opaque<CiLaneSelfCommand, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -174,7 +170,6 @@ export class CiLaneSelfCommand extends S.Opaque<CiLaneSelfCommand, { readonly br
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CiLaneProcess extends S.Opaque<CiLaneProcess, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -199,6 +194,9 @@ export class CiLaneProcess extends S.Opaque<CiLaneProcess, { readonly brand: uni
  * {@link CI_LANE_RECORDED_ENV}. Off a runner, and in a process that is not
  * the CLI entry (a test runner calling the command), the lane runs in place.
  *
+ * - `process` — The process's markers, executable and argv.
+ * - Result — The command that runs the lane as a recorded child.
+ *
  * **Example** (A hosted lane step)
  *
  * ```ts
@@ -216,10 +214,7 @@ export class CiLaneProcess extends S.Opaque<CiLaneProcess, { readonly brand: uni
  * console.log(O.isSome(self)) // true
  * ```
  *
- * @param process - The process's markers, executable and argv.
- * @returns The command that runs the lane as a recorded child.
  * @category utilities
- * @since 0.0.0
  */
 export const ciLaneSelfCommand = (process: CiLaneProcess): O.Option<CiLaneSelfCommand> =>
   O.contains(process.githubActions, "true") &&
@@ -241,7 +236,6 @@ export const ciLaneSelfCommand = (process: CiLaneProcess): O.Option<CiLaneSelfCo
  * ```
  *
  * @category use-cases
- * @since 0.0.0
  */
 export const currentCiLaneProcess: Effect.Effect<CiLaneProcess, CiCommandError> = Config.all({
   githubActions: Config.option(Config.String("GITHUB_ACTIONS")),
@@ -270,7 +264,6 @@ export const currentCiLaneProcess: Effect.Effect<CiLaneProcess, CiCommandError> 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CiLaneRun extends S.Opaque<CiLaneRun, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -290,6 +283,9 @@ export class CiLaneRun extends S.Opaque<CiLaneRun, { readonly brand: unique symb
 /**
  * The record target of a lane run: a root run of {@link CI_LANE_GATE}.
  *
+ * - `runId` — The id the record and log files are named after.
+ * - Result — Where the run's record and log go.
+ *
  * **Example** (Place a lane record)
  *
  * ```ts
@@ -300,10 +296,7 @@ export class CiLaneRun extends S.Opaque<CiLaneRun, { readonly brand: unique symb
  * // ".beep/gates/lane/20261122T100000000Z-0001.json"
  * ```
  *
- * @param runId - The id the record and log files are named after.
- * @returns Where the run's record and log go.
  * @category utilities
- * @since 0.0.0
  */
 export const ciLaneRecordTarget = (runId: RunId): RecordTarget =>
   RecordTarget.cases.RootTarget.make({ gate: CI_LANE_GATE, runId })
@@ -317,6 +310,9 @@ export const ciLaneRecordTarget = (runId: RunId): RecordTarget =>
  * states no item, so the reducer records the run as errored with a fault
  * whose message is the excerpt of the lane's own log, the most a lane that
  * wrote no structured result can say about its red.
+ *
+ * - `run` — The finished lane child.
+ * - Result — The events the lane's record reduces from.
  *
  * **Example** (A passing lane)
  *
@@ -337,10 +333,7 @@ export const ciLaneRecordTarget = (runId: RunId): RecordTarget =>
  * console.log(events.map((event) => event._tag)) // ["RunStarted", "ItemFinished", "RunFinished"]
  * ```
  *
- * @param run - The finished lane child.
- * @returns The events the lane's record reduces from.
  * @category utilities
- * @since 0.0.0
  */
 export const laneRunEvents = (run: CiLaneRun): ReadonlyArray<GateEvent> => [
   GateEvent.cases.RunStarted.make({
@@ -375,6 +368,9 @@ export const laneRunEvents = (run: CiLaneRun): ReadonlyArray<GateEvent> => [
 /**
  * When each gate record a checkout holds was last written, by record path.
  *
+ * - `repoRoot` — The job's checkout.
+ * - Result — Each record's modification time in milliseconds.
+ *
  * **Example** (Inspect the reader)
  *
  * ```ts
@@ -383,10 +379,7 @@ export const laneRunEvents = (run: CiLaneRun): ReadonlyArray<GateEvent> => [
  * console.log(typeof gateRecordStamps) // "function"
  * ```
  *
- * @param repoRoot - The job's checkout.
- * @returns Each record's modification time in milliseconds.
  * @category use-cases
- * @since 0.0.0
  */
 export const gateRecordStamps = Effect.fn("CiLaneRecording.gateRecordStamps")(function* (repoRoot: string) {
   const fs = yield* FileSystem.FileSystem
@@ -416,6 +409,10 @@ export const gateRecordStamps = Effect.fn("CiLaneRecording.gateRecordStamps")(fu
  * Whether a step wrote a gate record: a record that is new, or that was
  * written again, between two {@link gateRecordStamps} readings.
  *
+ * - `before` — The stamps before the step.
+ * - `after` — The stamps after it.
+ * - Result — Whether any record was written during the step.
+ *
  * **Example** (A record restored by a cache hit)
  *
  * ```ts
@@ -427,11 +424,7 @@ export const gateRecordStamps = Effect.fn("CiLaneRecording.gateRecordStamps")(fu
  * console.log(stepWroteGateRecords(before, before)) // false
  * ```
  *
- * @param before - The stamps before the step.
- * @param after - The stamps after it.
- * @returns Whether any record was written during the step.
  * @category utilities
- * @since 0.0.0
  */
 export const stepWroteGateRecords: {
   (after: HashMap.HashMap<string, number>): (before: HashMap.HashMap<string, number>) => boolean
@@ -458,7 +451,6 @@ export const stepWroteGateRecords: {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CiLaneRecordingRequest extends S.Opaque<CiLaneRecordingRequest, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -490,7 +482,6 @@ export class CiLaneRecordingRequest extends S.Opaque<CiLaneRecordingRequest, { r
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CiLaneRecording extends S.Opaque<CiLaneRecording, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -517,7 +508,6 @@ export class CiLaneRecording extends S.Opaque<CiLaneRecording, { readonly brand:
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export interface CiLaneRecorderShape {
   readonly record: (request: CiLaneRecordingRequest) => Effect.Effect<CiLaneRecording, CiCommandError>
@@ -682,7 +672,6 @@ const recordLane = Effect.fn("CiLaneRecording.recordLane")(function* (request: C
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export class CiLaneRecorder extends Context.Service<CiLaneRecorder, CiLaneRecorderShape>()($I`CiLaneRecorder`) {
   /**
@@ -699,7 +688,6 @@ export class CiLaneRecorder extends Context.Service<CiLaneRecorder, CiLaneRecord
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layer: Layer.Layer<CiLaneRecorder, never, RecorderContext> = Layer.effect(
     CiLaneRecorder,
@@ -713,6 +701,9 @@ export class CiLaneRecorder extends Context.Service<CiLaneRecorder, CiLaneRecord
  * Run one hosted `ci lane` step as a recorded child and exit with the
  * child's exit code.
  *
+ * - `request` — The repository root, the lane and the command that runs it.
+ * - Result — Succeeds when the lane passed; fails with its exit code otherwise.
+ *
  * **Example** (Inspect the use case)
  *
  * ```ts
@@ -721,10 +712,7 @@ export class CiLaneRecorder extends Context.Service<CiLaneRecorder, CiLaneRecord
  * console.log(typeof recordCiLaneStep) // "function"
  * ```
  *
- * @param request - The repository root, the lane and the command that runs it.
- * @returns Succeeds when the lane passed; fails with its exit code otherwise.
  * @category use-cases
- * @since 0.0.0
  */
 export const recordCiLaneStep = Effect.fn("CiLaneRecording.recordCiLaneStep")(function* (
   request: CiLaneRecordingRequest

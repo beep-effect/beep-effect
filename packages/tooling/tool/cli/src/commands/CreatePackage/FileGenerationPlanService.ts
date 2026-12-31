@@ -92,7 +92,6 @@ const RelativePlanPath = S.String.check(RelativePlanPathChecks).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PlannedFile extends S.Opaque<PlannedFile, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -117,7 +116,6 @@ export class PlannedFile extends S.Opaque<PlannedFile, { readonly brand: unique 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class FileGenerationPlanInput extends S.Opaque<FileGenerationPlanInput, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -143,7 +141,6 @@ export class FileGenerationPlanInput extends S.Opaque<FileGenerationPlanInput, {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const GenerationActionKind = LiteralKit(["mkdir", "write-file"]).pipe(
   $I.annoteSchema("GenerationActionKind", {
@@ -152,7 +149,6 @@ export const GenerationActionKind = LiteralKit(["mkdir", "write-file"]).pipe(
 )
 /**
  * @category models
- * @since 0.0.0
  */
 export type GenerationActionKind = typeof GenerationActionKind.Type
 
@@ -180,6 +176,8 @@ class GenerationActionWriteFile extends S.Opaque<GenerationActionWriteFile, { re
 ) {}
 
 /**
+ * Tagged union schema keyed by `kind`.
+ *
  * **Example** (Validate generation action value)
  *
  * ```ts
@@ -190,9 +188,7 @@ class GenerationActionWriteFile extends S.Opaque<GenerationActionWriteFile, { re
  * console.log(S.is(GenerationAction)(value)) // true
  * ```
  *
- * @returns Tagged union schema keyed by `kind`.
  * @category models
- * @since 0.0.0
  */
 export const GenerationAction = S.Union([GenerationActionMkdir, GenerationActionWriteFile]).pipe(
   $I.annoteSchema("GenerationAction", {
@@ -210,7 +206,6 @@ export const GenerationAction = S.Union([GenerationActionMkdir, GenerationAction
 )
 /**
  * @category models
- * @since 0.0.0
  */
 export type GenerationAction = typeof GenerationAction.Type
 
@@ -226,7 +221,6 @@ export type GenerationAction = typeof GenerationAction.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class FileGenerationPlan extends S.Opaque<FileGenerationPlan, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -251,7 +245,6 @@ export class FileGenerationPlan extends S.Opaque<FileGenerationPlan, { readonly 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class FileGenerationExecutionResult extends S.Opaque<
   FileGenerationExecutionResult,
@@ -280,7 +273,6 @@ export class FileGenerationExecutionResult extends S.Opaque<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type FileGenerationPlanServiceShape = {
   readonly createPlan: (input: FileGenerationPlanInput) => FileGenerationPlan
@@ -303,7 +295,6 @@ export type FileGenerationPlanServiceShape = {
  * ```
  *
  * @category ports
- * @since 0.0.0
  */
 export class FileGenerationPlanService extends Context.Service<
   FileGenerationPlanService,
@@ -450,6 +441,8 @@ const resolveContainedPath: {
 /**
  * Construct the default generation plan service implementation.
  *
+ * - Result — Deterministic plan preview and execution helpers.
+ *
  * **Example** (Create default plan service)
  *
  * ```ts
@@ -459,9 +452,7 @@ const resolveContainedPath: {
  * console.log("createPlan" in service) // true
  * ```
  *
- * @returns Deterministic plan preview and execution helpers.
  * @category models
- * @since 0.0.0
  */
 export const createFileGenerationPlanService = (): FileGenerationPlanServiceShape => {
   const createPlan: FileGenerationPlanServiceShape["createPlan"] = (input) => {

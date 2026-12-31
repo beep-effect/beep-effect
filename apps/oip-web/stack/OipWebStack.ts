@@ -40,7 +40,6 @@ import { LiveStage, OipRecordType, vercelTeamId, zoneIdOf } from "./OipWebConfig
  * Vercel's anycast address for an apex `A` record.
  *
  * @category constants
- * @since 0.0.0
  */
 export const vercelApexTarget = "76.76.21.21"
 
@@ -48,7 +47,6 @@ export const vercelApexTarget = "76.76.21.21"
  * Vercel's DNS name for a subdomain `CNAME` record.
  *
  * @category constants
- * @since 0.0.0
  */
 export const vercelCnameTarget = "cname.vercel-dns.com"
 
@@ -64,7 +62,6 @@ export const vercelCnameTarget = "cname.vercel-dns.com"
  * records (DNS Read). Rewording it later is its own deploy and needs DNS Edit.
  *
  * @category constants
- * @since 0.0.0
  */
 export const dnsRecordComment = "Managed by Pulumi for oip.law Vercel routing."
 
@@ -123,6 +120,9 @@ const declareDomain = (config: OipWebStackConfig, project: Input<string>) =>
  *
  * Live objects are individually adopted and protected against replacement or deletion; personal stages do neither. Read the secret config key before declaring resources so a missing key fails before sibling writes; the provider reads the value again at write time without storing it here. Declare project identity only, omitting git link, framework, commands, root directory, Node version, system variables and deployment protection. git.deploymentEnabled remains in vercel.json. Public variables are literal live values because Redacted props retain their text in state; secrets use valueFrom and never reach state.
  *
+ * - `config` — The decoded configuration of the stage.
+ * - Result — The stack outputs: project id, served domains and bucket name.
+ *
  * **Example** (Declare a personal stage)
  *
  * ```ts
@@ -134,10 +134,7 @@ const declareDomain = (config: OipWebStackConfig, project: Input<string>) =>
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
- * @param config - The decoded configuration of the stage.
- * @returns The stack outputs: project id, served domains and bucket name.
  * @category resources
- * @since 0.0.0
  */
 export const oipWebResources = Effect.fn("OipWeb.resources")(function* (config: OipWebStackConfig) {
   if (config.hubSpotServiceKey !== undefined) {
@@ -243,7 +240,6 @@ const awsBucketProviders = Layer.effect(AWS.Providers, Provider.collection([AWS.
  * ```
  *
  * @category providers
- * @since 0.0.0
  */
 export const oipWebProviders = Vercel.providers.pipe(
   Layer.provideMerge(awsBucketProviders),
@@ -252,6 +248,11 @@ export const oipWebProviders = Vercel.providers.pipe(
 
 /**
  * Hostnames a stage serves directly (domains that do not redirect).
+ *
+ * **Details**
+ *
+ * - `config` — The stage's configuration.
+ * - Result — The hostnames that answer with the site.
  *
  * **Example** (The production apex)
  *
@@ -264,10 +265,7 @@ export const oipWebProviders = Vercel.providers.pipe(
  * console.log(Effect.isEffect(hostnames)) // true
  * ```
  *
- * @param config - The stage's configuration.
- * @returns The hostnames that answer with the site.
  * @category constructors
- * @since 0.0.0
  */
 export const servedHostnames: (config: Pick<OipWebStackConfig, "domains">) => ReadonlyArray<string> = flow(
   (config) => config.domains,
@@ -286,6 +284,9 @@ export const servedHostnames: (config: Pick<OipWebStackConfig, "domains">) => Re
  * the second guard. Outside CI a plan or deploy of either stage fails here
  * with a `ConfigError` on `CI`. A personal stage passes.
  *
+ * - `stage` — The Alchemy stage being planned or deployed.
+ * - Result — An effect that fails on a live stage unless `CI` is `"true"`.
+ *
  * **Example** (Guard the production stage)
  *
  * ```ts
@@ -295,10 +296,7 @@ export const servedHostnames: (config: Pick<OipWebStackConfig, "domains">) => Re
  * console.log(Effect.isEffect(requireCiForLiveStage("prod"))) // true
  * ```
  *
- * @param stage - The Alchemy stage being planned or deployed.
- * @returns An effect that fails on a live stage unless `CI` is `"true"`.
  * @category constructors
- * @since 0.0.0
  */
 export const requireCiForLiveStage = Effect.fn("OipWeb.requireCiForLiveStage")(function* (stage: string) {
   if (S.is(LiveStage)(stage)) {

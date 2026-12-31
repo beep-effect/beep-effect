@@ -56,7 +56,6 @@ const skillsCheckCommand = Command.make(
  * ```
  *
  * @category use-cases
- * @since 0.0.0
  */
 export const skillsCommand = Command.make("skills", {}, () =>
   Console.log("Skills commands:\n- bun run beep skills check\n- bun run beep skills check --write")

@@ -30,7 +30,6 @@ import { VersionSyncError } from "./VersionSync.errors.ts"
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const compareBunRuntimeVersion = Effect.fn("VersionSync.compareBunRuntimeVersion")(function* (
   pinned: O.Option<string>,
@@ -64,7 +63,6 @@ export const compareBunRuntimeVersion = Effect.fn("VersionSync.compareBunRuntime
  * ```
  *
  * @category diagnostics
- * @since 0.0.0
  */
 export const checkBunRuntimeVersion = Effect.fn("VersionSync.checkBunRuntimeVersion")(function* (repoRoot: string) {
   const fs = yield* FileSystem.FileSystem

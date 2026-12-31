@@ -53,7 +53,6 @@ const suggestionFields = {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class EffectSuggestion extends S.Opaque<EffectSuggestion, { readonly brand: unique symbol }>()(
   S.Struct(suggestionFields).pipe(
@@ -77,7 +76,6 @@ export class EffectSuggestion extends S.Opaque<EffectSuggestion, { readonly bran
  * ```
  *
  * @category codecs
- * @since 0.0.0
  */
 export const EffectSuggestionJson = JsonStringCodec(EffectSuggestion)
 
@@ -91,7 +89,6 @@ export const EffectSuggestionJson = JsonStringCodec(EffectSuggestion)
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class EffectProblem extends S.Opaque<EffectProblem, { readonly brand: unique symbol }>()(
   S.Struct({ rule: S.NonEmptyString, line: S.Int, message: S.String }).pipe(
@@ -114,7 +111,6 @@ export class EffectProblem extends S.Opaque<EffectProblem, { readonly brand: uni
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const EffectOutcome = S.TaggedUnion({
   kept: {},
@@ -129,7 +125,6 @@ export const EffectOutcome = S.TaggedUnion({
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type EffectOutcome = typeof EffectOutcome.Type
 
@@ -143,7 +138,6 @@ export type EffectOutcome = typeof EffectOutcome.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const EffectChangeSource = LiteralKit(["staged", "last-commit", "since"]).pipe(
   $I.annoteSchema("EffectChangeSource", {
@@ -154,7 +148,6 @@ export const EffectChangeSource = LiteralKit(["staged", "last-commit", "since"])
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type EffectChangeSource = typeof EffectChangeSource.Type
 
@@ -168,7 +161,6 @@ export type EffectChangeSource = typeof EffectChangeSource.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const EffectAnswer = LiteralKit(["followed", "left"]).pipe(
   $I.annoteSchema("EffectAnswer", { description: "What the author did with a suggestion: followed it or left it." })
@@ -176,7 +168,6 @@ export const EffectAnswer = LiteralKit(["followed", "left"]).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type EffectAnswer = typeof EffectAnswer.Type
 
@@ -197,7 +188,6 @@ export type EffectAnswer = typeof EffectAnswer.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const EffectAdviceLine = S.TaggedUnion({
   run: {
@@ -218,7 +208,6 @@ export const EffectAdviceLine = S.TaggedUnion({
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type EffectAdviceLine = typeof EffectAdviceLine.Type
 
@@ -235,6 +224,5 @@ export type EffectAdviceLine = typeof EffectAdviceLine.Type
  * ```
  *
  * @category codecs
- * @since 0.0.0
  */
 export const EffectAdviceLineJson = JsonStringCodec(EffectAdviceLine)

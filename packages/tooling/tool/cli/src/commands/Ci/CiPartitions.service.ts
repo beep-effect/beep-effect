@@ -43,7 +43,6 @@ const $I = $RepoCliId.create("commands/Ci/CiPartitions.service")
  * Contract of a Test Unit timing source.
  *
  * @category models
- * @since 0.0.0
  */
 export interface CiPartitionTimingSourceShape {
   /** Collect every Test Unit shard's per-file and per-package measurements for one run. */
@@ -63,7 +62,6 @@ export interface CiPartitionTimingSourceShape {
  * ```
  *
  * @category clients
- * @since 0.0.0
  */
 export class CiPartitionTimingSource extends Context.Service<CiPartitionTimingSource, CiPartitionTimingSourceShape>()(
   $I`CiPartitionTimingSource`
@@ -120,6 +118,10 @@ const packageTimings = (partitionId: CiLanePartitionId, lines: ReadonlyArray<str
  * row is a `Duration NNNs` summary followed by the `JSON report written to .../coverage/...`
  * line the coverage producer's JSON reporter prints, which names the package directory.
  *
+ * - `partitionId` — The partition whose log this is.
+ * - `text` — The complete job log.
+ * - Result — Every file and package timing the log carries, in log order.
+ *
  * **Example** (Parse one shard log)
  *
  * ```ts
@@ -132,11 +134,7 @@ const packageTimings = (partitionId: CiLanePartitionId, lines: ReadonlyArray<str
  * console.log(parsed.files[0]?.milliseconds) // 46041
  * ```
  *
- * @param partitionId - The partition whose log this is.
- * @param text - The complete job log.
- * @returns Every file and package timing the log carries, in log order.
  * @category parsers
- * @since 0.0.0
  */
 export const parseHostedTestUnitLog: {
   (partitionId: CiLanePartitionId, text: string): ParsedHostedTestUnitLog
@@ -152,6 +150,9 @@ export const parseHostedTestUnitLog: {
 /**
  * Read the partition id a hosted job name carries, when the table knows it.
  *
+ * - `name` — The hosted job name.
+ * - Result — The partition id, or none for other jobs and retired partition names.
+ *
  * **Example** (Recognize a shard job)
  *
  * ```ts import.meta.vitest name="Recognize a shard job"
@@ -162,10 +163,7 @@ export const parseHostedTestUnitLog: {
  * O.isNone(testUnitJobPartition("Lint (lint-a)")) // => true
  * ```
  *
- * @param name - The hosted job name.
- * @returns The partition id, or none for other jobs and retired partition names.
  * @category parsers
- * @since 0.0.0
  */
 export const testUnitJobPartition = (name: string): O.Option<CiLanePartitionId> =>
   pipe(
@@ -295,7 +293,6 @@ const makeCiPartitionTimingSource = Effect.fn("CiPartitionTimingSource.make")(fu
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const CiPartitionTimingSourceLive: Layer.Layer<CiPartitionTimingSource, never, GitHubClient | Repo> =
   Layer.effect(CiPartitionTimingSource, makeCiPartitionTimingSource())

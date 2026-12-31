@@ -95,6 +95,10 @@ const isWithin = (path: Path.Path, root: string, candidate: string): boolean =>
  * leaves an idle Claude Desktop Terminal panel shell standing in the
  * checkout. Every other holder still refuses the removal.
  *
+ * - `targetPath` — The checkout about to be removed.
+ * - `mainCheckout` — The checkout the process moves to when it stands inside the target.
+ * - Result — The exemption the removal request carries to the archive fence.
+ *
  * **Example** (Build the exemption effect)
  *
  * ```ts
@@ -104,11 +108,7 @@ const isWithin = (path: Path.Path, root: string, candidate: string): boolean =>
  * console.log(Effect.isEffect(invokerExemption("/clones/x/.claude/worktrees/lane", "/clones/x"))) // true
  * ```
  *
- * @param targetPath - The checkout about to be removed.
- * @param mainCheckout - The checkout the process moves to when it stands inside the target.
- * @returns The exemption the removal request carries to the archive fence.
  * @category utilities
- * @since 0.0.0
  */
 export const invokerExemption = Effect.fn("Worktree.invokerExemption")(function* (
   targetPath: string,
@@ -126,6 +126,9 @@ export const invokerExemption = Effect.fn("Worktree.invokerExemption")(function*
 /**
  * Name an inotify watcher the archive fence left running, as the removal reports print it.
  *
+ * - `watcher` — The watcher a removal receipt names.
+ * - Result — The pid, followed by the command name when it was read.
+ *
  * **Example** (Name a watcher with and without its command)
  *
  * ```ts
@@ -136,10 +139,7 @@ export const invokerExemption = Effect.fn("Worktree.invokerExemption")(function*
  * console.log(describeInotifyWatcher(WorktreeInotifyWatcher.make({ pid: 4242, command: O.none() }))) // "pid 4242"
  * ```
  *
- * @param watcher - The watcher a removal receipt names.
- * @returns The pid, followed by the command name when it was read.
  * @category formatting
- * @since 0.0.0
  */
 export const describeInotifyWatcher = (watcher: WorktreeInotifyWatcher): string =>
   `pid ${watcher.pid}${O.match(watcher.command, { onNone: () => "", onSome: (command) => ` (${command})` })}`
@@ -162,7 +162,6 @@ export const describeInotifyWatcher = (watcher: WorktreeInotifyWatcher): string 
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const WORKTREE_LOCAL_FILE_ENTRIES = [
   ".env",
@@ -175,6 +174,9 @@ export const WORKTREE_LOCAL_FILE_ENTRIES = [
 /**
  * Default branch name created for a new worktree when `--branch` is omitted.
  *
+ * - `name` — Worktree name used as the branch suffix.
+ * - Result — The default branch name in the form `feat/<name>`.
+ *
  * **Example** (Derive the branch name from a worktree name)
  *
  * ```ts
@@ -183,10 +185,7 @@ export const WORKTREE_LOCAL_FILE_ENTRIES = [
  * console.log(defaultWorktreeBranch("feature-x")) // "feat/feature-x"
  * ```
  *
- * @param name - Worktree name used as the branch suffix.
- * @returns The default branch name in the form `feat/<name>`.
  * @category utilities
- * @since 0.0.0
  */
 export const defaultWorktreeBranch = (name: string): string => `feat/${name}`
 
@@ -211,7 +210,6 @@ export const defaultWorktreeBranch = (name: string): string => `feat/${name}`
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class WorktreeContext extends S.Opaque<WorktreeContext, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -249,7 +247,6 @@ export class WorktreeContext extends S.Opaque<WorktreeContext, { readonly brand:
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class WorktreeCopyOutcome extends S.Opaque<WorktreeCopyOutcome, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -311,7 +308,6 @@ const runStreamingStep = Effect.fn("Worktree.runStreamingStep")(function* (
  * ```
  *
  * @category use-cases
- * @since 0.0.0
  */
 export const resolveWorktreeContext = Effect.fn("Worktree.resolveWorktreeContext")(function* (
   startFrom?: string
@@ -360,7 +356,6 @@ export const resolveWorktreeContext = Effect.fn("Worktree.resolveWorktreeContext
  * ```
  *
  * @category use-cases
- * @since 0.0.0
  */
 export const addWorktree = Effect.fn("Worktree.addWorktree")(function* (
   context: WorktreeContext,
@@ -452,7 +447,6 @@ export const addWorktree = Effect.fn("Worktree.addWorktree")(function* (
  * ```
  *
  * @category use-cases
- * @since 0.0.0
  */
 export const copyLocalFiles = Effect.fn("Worktree.copyLocalFiles")(function* (
   mainCheckout: string,
@@ -542,7 +536,6 @@ const renderCreationSummary = Effect.fn("Worktree.renderCreationSummary")(functi
  * ```
  *
  * @category workflows
- * @since 0.0.0
  */
 export const linkReferences = Effect.fn("Worktree.linkReferences")(
   function* (checkoutRoot: string, targetPath: string) {
@@ -712,6 +705,9 @@ const renderRemovalReceipt = Effect.fn("Worktree.renderRemovalReceipt")(function
  * verdict that proved, or failed to prove, the tip pushed. Non-archive
  * receipts retain the shorter legacy output.
  *
+ * - `receipt` — Completed removal result to render.
+ * - `archive` — Whether the command ran in archive-retirement mode.
+ *
  * **Example** (Build clean archive output)
  *
  * ```ts
@@ -729,10 +725,7 @@ const renderRemovalReceipt = Effect.fn("Worktree.renderRemovalReceipt")(function
  * console.log(Effect.isEffect(renderWorktreeRemovalReceipt(receipt, true))) // true
  * ```
  *
- * @param receipt - Completed removal result to render.
- * @param archive - Whether the command ran in archive-retirement mode.
  * @category formatting
- * @since 0.0.0
  */
 export const renderWorktreeRemovalReceipt: {
   (archive: boolean): (receipt: WorktreeRemovalReceipt) => Effect.Effect<void>
@@ -927,7 +920,6 @@ const worktreeRestoreMaterialCommand = Command.make(
  * ```
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export const worktreeCommand = Command.make("worktree", {}, () =>
   Console.log(

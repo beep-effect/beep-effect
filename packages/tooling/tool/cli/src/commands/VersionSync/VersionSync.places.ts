@@ -30,7 +30,6 @@ const $I = $RepoCliId.create("commands/VersionSync/VersionSync.places")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class Drift extends S.Class<Drift, { readonly brand: unique symbol }>($I`Drift`)(
   {
@@ -53,7 +52,6 @@ export class Drift extends S.Class<Drift, { readonly brand: unique symbol }>($I`
  * `required` is a file that must exist and name the version. `writable` tells whether the found text can be replaced.
  *
  * @category models
- * @since 0.0.0
  */
 export interface PlaceRule {
   readonly expected: (found: string, match: RegExpMatchArray, before: string) => string
@@ -75,7 +73,6 @@ export interface PlaceRule {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const SourceText = S.Struct({ file: S.String, text: S.String }).pipe(
   $I.annoteSchema("SourceText", { description: "A repository file and its text." })
@@ -83,7 +80,6 @@ export const SourceText = S.Struct({ file: S.String, text: S.String }).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type SourceText = typeof SourceText.Type
 
@@ -137,6 +133,9 @@ const absent = (what: string, file: string): Drift =>
 /**
  * Compare every place the rules find with its source.
  *
+ * - `input` — The files that may name a version, and the places to look for.
+ * - Result — How many places were read, and those that differ.
+ *
  * **Example** (Find a stale package manager)
  *
  * ```ts
@@ -158,10 +157,7 @@ const absent = (what: string, file: string): Drift =>
  * console.log(drifts[0]?.found) // "1.0.0"
  * ```
  *
- * @param input - The files that may name a version, and the places to look for.
- * @returns How many places were read, and those that differ.
  * @category use-cases
- * @since 0.0.0
  */
 export const compareVersions = ({
   sources,
@@ -190,6 +186,9 @@ const latestFirst = Order.mapInput(Order.flip(Order.Number), ({ start }: Drift) 
  *
  * Fails when a place no longer holds what was found there, so a wrong offset never damages a file.
  *
+ * - `input` — The file, its text, and the places to rewrite.
+ * - Result — The text with every place rewritten.
+ *
  * **Example** (Rewrite one place)
  *
  * ```ts import.meta.vitest name="Rewrite one place"
@@ -202,10 +201,7 @@ const latestFirst = Order.mapInput(Order.flip(Order.Number), ({ start }: Drift) 
  * Effect.runSync(rewrite({ file: ".nvmrc", text: "1\n", drifts: [drift] })) // => "2\n"
  * ```
  *
- * @param input - The file, its text, and the places to rewrite.
- * @returns The text with every place rewritten.
  * @category use-cases
- * @since 0.0.0
  */
 export const rewrite = Effect.fn("VersionSync.rewrite")(function* ({
   file,

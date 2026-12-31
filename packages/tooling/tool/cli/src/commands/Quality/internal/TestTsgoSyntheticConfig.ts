@@ -1,7 +1,5 @@
 /**
  * Static fields shared by every package-owned synthetic tsgo test config.
- *
- * @since 0.0.0
  */
 
 import { A } from "@beep/utils"
@@ -25,7 +23,6 @@ import { A } from "@beep/utils"
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const testTsgoSyntheticConfigTemplate = {
   references: A.empty<string>(),

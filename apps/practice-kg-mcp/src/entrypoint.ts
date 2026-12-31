@@ -35,6 +35,8 @@ const scopedMain = <A, E>(
  *
  * The runtime’s default failure reporter runs outside program-provided logger layers; scopedMain reports inside the program logger before handing control back.
  *
+ * - `input` — Entrypoint status, Effect program and optional logger layer.
+ *
  * **Example** (Run a program when the module is the entrypoint)
  *
  * ```ts
@@ -43,9 +45,7 @@ const scopedMain = <A, E>(
  * runEntrypoint({ isMain: false, program: Effect.void })
  * ```
  *
- * @param input - Entrypoint status, Effect program and optional logger layer.
  * @category utilities
- * @since 0.0.0
  */
 export const runEntrypoint = <A, E>(input: {
   readonly isMain: boolean

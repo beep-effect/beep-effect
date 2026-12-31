@@ -56,7 +56,6 @@ const renderChanges = Effect.fn(function* (
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const TsconfigSyncRender = {
   renderChanges

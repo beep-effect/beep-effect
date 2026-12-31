@@ -59,7 +59,6 @@ const $I = $RepoCliId.create("commands/Gate/GateRoot")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class TurboSummaryTask extends S.Opaque<TurboSummaryTask, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -88,6 +87,9 @@ const SUMMARY_LINE = /Summary:\s+(\S+\.json)/u
 /**
  * The run summary file Turbo named in its output, if it wrote one.
  *
+ * - `output` — Turbo's whole output.
+ * - Result — The path Turbo printed after `Summary:`, or none when the run wrote no summary file.
+ *
  * **Example** (Find the summary path)
  *
  * ```ts
@@ -96,10 +98,7 @@ const SUMMARY_LINE = /Summary:\s+(\S+\.json)/u
  * console.log(summaryPathOf("Summary:    /repo/.turbo/runs/abc.json\n")) // { _id: 'Option', _tag: 'Some', value: '/repo/.turbo/runs/abc.json' }
  * ```
  *
- * @param output - Turbo's whole output.
- * @returns The path Turbo printed after `Summary:`, or none when the run wrote no summary file.
  * @category utilities
- * @since 0.0.0
  */
 export const summaryPathOf = (output: string): O.Option<string> =>
   O.flatMap(O.fromNullishOr(SUMMARY_LINE.exec(Str.replace(/\u001b\[[0-9;]*m/gu, "")(output))), (match) =>
@@ -137,7 +136,6 @@ const readSummaryTasks = Effect.fnUntraced(function* (output: string, gate: stri
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PackageRun extends S.Opaque<PackageRun, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -164,7 +162,6 @@ export class PackageRun extends S.Opaque<PackageRun, { readonly brand: unique sy
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class WorkspaceFold extends S.Opaque<WorkspaceFold, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -275,6 +272,9 @@ const runEvents = (gate: string, run: PackageRun): ReadonlyArray<GateEvent> =>
  * package counts one), and its duration the sum of the package durations, so
  * the console of a cache hit equals the console of the run it restores.
  *
+ * - `input` — The root run's identity, Turbo's exit code and the package runs.
+ * - Result — The events that reduce to the workspace report.
+ *
  * **Example** (Fold no package runs)
  *
  * ```ts
@@ -287,11 +287,8 @@ const runEvents = (gate: string, run: PackageRun): ReadonlyArray<GateEvent> =>
  * console.log(events.map((event) => event._tag).join(" ")) // RunStarted RunFinished
  * ```
  *
- * @param input - The root run's identity, Turbo's exit code and the package runs.
- * @returns The events that reduce to the workspace report.
  *
  * @category folding
- * @since 0.0.0
  */
 export const workspaceEvents = (input: WorkspaceFold): ReadonlyArray<GateEvent> => {
   const reports = A.getSomes(A.map(input.runs, (run) => run.report))
@@ -331,6 +328,9 @@ export const workspaceEvents = (input: WorkspaceFold): ReadonlyArray<GateEvent> 
  * record generated at or after Turbo started. A task without one is failed when it failed, and
  * otherwise listed as skipped so the record still names it.
  *
+ * - `input` — The repository root, the gate, when Turbo started, its captured run and the audience flags.
+ * - Result — The report printed.
+ *
  * **Example** (Record a root test run)
  *
  * ```ts
@@ -348,10 +348,7 @@ export const workspaceEvents = (input: WorkspaceFold): ReadonlyArray<GateEvent> 
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
- * @param input - The repository root, the gate, when Turbo started, its captured run and the audience flags.
- * @returns The report printed.
  * @category use-cases
- * @since 0.0.0
  */
 export const recordRootRun = Effect.fn("Gate.recordRootRun")(function* (input: {
   readonly repoRoot: string

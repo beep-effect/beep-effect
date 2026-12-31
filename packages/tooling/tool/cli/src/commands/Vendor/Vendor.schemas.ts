@@ -38,7 +38,6 @@ const specs = (description: string) => S.optionalKey(S.Record(S.String, S.String
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const FullCommit = S.String.check(
   S.isPattern(/^[0-9a-f]{40}$/u, { expected: "forty lowercase hex characters" })
@@ -57,7 +56,6 @@ export const FullCommit = S.String.check(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const CommitSha = S.String.check(
   S.isPattern(/^[0-9a-f]{7,40}$/u, { expected: "seven to forty lowercase hex characters" })
@@ -76,7 +74,6 @@ export const CommitSha = S.String.check(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const PullRequestNumber = S.Int.check(S.isGreaterThan(0)).pipe(
   $I.annoteSchema("PullRequestNumber", { description: "The number of a pull request of the Alchemy repository." })
@@ -86,7 +83,6 @@ export const PullRequestNumber = S.Int.check(S.isGreaterThan(0)).pipe(
  * The decoded type of {@link PullRequestNumber}.
  *
  * @category models
- * @since 0.0.0
  */
 export type PullRequestNumber = typeof PullRequestNumber.Type
 
@@ -103,7 +99,6 @@ export type PullRequestNumber = typeof PullRequestNumber.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const Sha256Hex = S.String.check(
   S.isPattern(/^[0-9a-f]{64}$/u, { expected: "sixty-four lowercase hex characters" })
@@ -141,7 +136,6 @@ export const Sha256Hex = S.String.check(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PinnedPackage extends S.Class<PinnedPackage, { readonly brand: unique symbol }>($I`PinnedPackage`)(
   {
@@ -165,14 +159,12 @@ export class PinnedPackage extends S.Class<PinnedPackage, { readonly brand: uniq
  * The encoded side of {@link PinnedPackage}.
  *
  * @category models
- * @since 0.0.0
  */
 export declare namespace PinnedPackage {
   /**
    * The JSON form `sources.json` stores.
    *
    * @category models
-   * @since 0.0.0
    */
   export interface Encoded {
     readonly package: string
@@ -214,7 +206,6 @@ export declare namespace PinnedPackage {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class Pin extends S.Class<Pin, { readonly brand: unique symbol }>($I`Pin`)(
   {
@@ -244,14 +235,12 @@ export class Pin extends S.Class<Pin, { readonly brand: unique symbol }>($I`Pin`
  * The encoded side of {@link Pin}.
  *
  * @category models
- * @since 0.0.0
  */
 export declare namespace Pin {
   /**
    * The JSON form `sources.json` stores.
    *
    * @category models
-   * @since 0.0.0
    */
   export interface Encoded {
     readonly commit: string
@@ -275,7 +264,6 @@ export declare namespace Pin {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class RegistryFile extends S.Opaque<RegistryFile, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -290,14 +278,12 @@ export class RegistryFile extends S.Opaque<RegistryFile, { readonly brand: uniqu
  * The encoded side of {@link RegistryFile}.
  *
  * @category models
- * @since 0.0.0
  */
 export declare namespace RegistryFile {
   /**
    * The package and digest as plain strings.
    *
    * @category models
-   * @since 0.0.0
    */
   export interface Encoded {
     readonly package: string
@@ -324,7 +310,6 @@ const REGISTRY_ADDRESS =
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const RegistryAddress = S.String.pipe(
   S.decodeTo(S.toType(RegistryFile), {
@@ -356,7 +341,6 @@ export const RegistryAddress = S.String.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const ProxyVerdict = LiteralKit(["Reached", "Refused", "RefusedPlainHttp"]).pipe(
   $I.annoteSchema("ProxyVerdict", { description: "What the refusing proxy did with one request." })
@@ -366,7 +350,6 @@ export const ProxyVerdict = LiteralKit(["Reached", "Refused", "RefusedPlainHttp"
  * The decoded type of {@link ProxyVerdict}.
  *
  * @category models
- * @since 0.0.0
  */
 export type ProxyVerdict = typeof ProxyVerdict.Type
 
@@ -383,7 +366,6 @@ export type ProxyVerdict = typeof ProxyVerdict.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ProxyAsked extends S.Class<ProxyAsked, { readonly brand: unique symbol }>($I`ProxyAsked`)(
   {
@@ -407,7 +389,6 @@ export class ProxyAsked extends S.Class<ProxyAsked, { readonly brand: unique sym
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PackageManifest extends S.Class<PackageManifest, { readonly brand: unique symbol }>($I`PackageManifest`)(
   {
@@ -443,7 +424,6 @@ export class PackageManifest extends S.Class<PackageManifest, { readonly brand: 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type PinTarget = Data.TaggedEnum<{
   readonly Main: {}
@@ -463,6 +443,5 @@ export type PinTarget = Data.TaggedEnum<{
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const PinTarget = Data.taggedEnum<PinTarget>()

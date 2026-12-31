@@ -39,7 +39,6 @@ type WorktreeCommandErrorOptions =
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class WorktreeCommandError extends S.TaggedError<WorktreeCommandError, { readonly brand: unique symbol }>(
   $I`WorktreeCommandError`
@@ -97,7 +96,6 @@ export class WorktreeCommandError extends S.TaggedError<WorktreeCommandError, { 
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class WorktreeDirtyError extends S.TaggedError<WorktreeDirtyError, { readonly brand: unique symbol }>(
   $I`WorktreeDirtyError`
@@ -118,9 +116,10 @@ export class WorktreeDirtyError extends S.TaggedError<WorktreeDirtyError, { read
   /**
    * Construct a dirty-worktree error from the target path and pending change count.
    *
-   * @param path - Absolute path of the worktree that refused removal.
-   * @param changeCount - Number of uncommitted changes detected.
-   * @returns The constructed dirty-worktree error.
+   * - `path` — Absolute path of the worktree that refused removal.
+   * - `changeCount` — Number of uncommitted changes detected.
+   * - Result — The constructed dirty-worktree error.
+   *
    * @category constructors
    */
   static readonly new = (path: string, changeCount: number): WorktreeDirtyError =>
@@ -156,7 +155,6 @@ type WorktreePreservationErrorOptions =
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class WorktreePreservationError extends S.TaggedError<
   WorktreePreservationError,
@@ -179,6 +177,11 @@ export class WorktreePreservationError extends S.TaggedError<
   /**
    * Construct a preservation error with the step that failed.
    *
+   * - `step` — Preservation step that failed.
+   * - `message` — Human-readable failure description.
+   * - `options` — Optional cause and affected filesystem path.
+   * - Result — The constructed preservation error.
+   *
    * **Example** (Attach the affected residue path)
    *
    * ```ts
@@ -190,12 +193,7 @@ export class WorktreePreservationError extends S.TaggedError<
    * console.log(error.path) // "/cache/worktree-residue/manifest.json"
    * ```
    *
-   * @param step - Preservation step that failed.
-   * @param message - Human-readable failure description.
-   * @param options - Optional cause and affected filesystem path.
-   * @returns The constructed preservation error.
    * @category constructors
-   * @since 0.0.0
    */
   static readonly new = (
     step: WorktreePreservationStepType,
@@ -223,7 +221,6 @@ export class WorktreePreservationError extends S.TaggedError<
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class WorktreeExistsError extends S.TaggedError<WorktreeExistsError, { readonly brand: unique symbol }>(
   $I`WorktreeExistsError`
@@ -243,8 +240,9 @@ export class WorktreeExistsError extends S.TaggedError<WorktreeExistsError, { re
   /**
    * Construct a worktree-exists error from the occupied target path.
    *
-   * @param path - Absolute path that already contains a worktree.
-   * @returns The constructed worktree-exists error.
+   * - `path` — Absolute path that already contains a worktree.
+   * - Result — The constructed worktree-exists error.
+   *
    * @category constructors
    */
   static readonly new = (path: string): WorktreeExistsError =>

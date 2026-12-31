@@ -74,7 +74,6 @@ const $I = $RepoCliId.create("commands/Ci/CiShardOverflow")
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const SHARD_OVERFLOW_RUNNER_LABEL = "beep-fleet-overflow"
 
@@ -98,7 +97,6 @@ export const SHARD_OVERFLOW_RUNNER_LABEL = "beep-fleet-overflow"
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const SHARD_OVERFLOW_RUNNER_GROUP = "beep-shard-overflow"
 
@@ -119,7 +117,6 @@ export const SHARD_OVERFLOW_RUNNER_GROUP = "beep-shard-overflow"
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const SHARD_OVERFLOW_POOL_SIZE = 48
 
@@ -135,7 +132,6 @@ export const SHARD_OVERFLOW_POOL_SIZE = 48
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const SHARD_OVERFLOW_WAIT_LIMIT_SECONDS = 600
 
@@ -151,7 +147,6 @@ export const SHARD_OVERFLOW_WAIT_LIMIT_SECONDS = 600
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const SHARD_OVERFLOW_HOSTED_CONCURRENCY = 60
 
@@ -167,7 +162,6 @@ export const SHARD_OVERFLOW_HOSTED_CONCURRENCY = 60
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const SHARD_OVERFLOW_HOSTED_BODY_SECONDS = 330
 
@@ -188,7 +182,6 @@ export const SHARD_OVERFLOW_HOSTED_BODY_SECONDS = 330
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const SHARD_OVERFLOW_MAX_RUNS_READ = 40
 
@@ -216,7 +209,6 @@ const JOBS_READ_CONCURRENCY = 8
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const ShardOverflowCallee = LiteralKit(["local", "pinned"]).pipe(
   $I.annoteSchema("ShardOverflowCallee", {
@@ -228,7 +220,6 @@ export const ShardOverflowCallee = LiteralKit(["local", "pinned"]).pipe(
  * How `check.yml` calls the overflow workflow.
  *
  * @category type-level
- * @since 0.0.0
  */
 export type ShardOverflowCallee = typeof ShardOverflowCallee.Type
 
@@ -253,7 +244,6 @@ export type ShardOverflowCallee = typeof ShardOverflowCallee.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const ShardOverflowReason = LiteralKit([
   "disabled",
@@ -275,7 +265,6 @@ export const ShardOverflowReason = LiteralKit([
  * Why a run did or did not route partitions to the overflow pool.
  *
  * @category type-level
- * @since 0.0.0
  */
 export type ShardOverflowReason = typeof ShardOverflowReason.Type
 
@@ -296,7 +285,6 @@ const Partitions = S.Array(S.NonEmptyString)
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ShardOverflowQueue extends S.Opaque<ShardOverflowQueue, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -343,7 +331,6 @@ export class ShardOverflowQueue extends S.Opaque<ShardOverflowQueue, { readonly 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ShardOverflowFacts extends S.Opaque<ShardOverflowFacts, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -383,7 +370,6 @@ export class ShardOverflowFacts extends S.Opaque<ShardOverflowFacts, { readonly 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ShardOverflowDecision extends S.Opaque<ShardOverflowDecision, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -411,7 +397,6 @@ export class ShardOverflowDecision extends S.Opaque<ShardOverflowDecision, { rea
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ShardOverflowJob extends S.Opaque<ShardOverflowJob, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -433,6 +418,9 @@ export class ShardOverflowJob extends S.Opaque<ShardOverflowJob, { readonly bran
  * per {@link SHARD_OVERFLOW_HOSTED_BODY_SECONDS}, so each queued job ahead adds
  * 5.5 seconds; 110 queued jobs is a ten-minute wait.
  *
+ * - `queued` — Jobs waiting for a hosted runner.
+ * - Result — How long the job waits for a runner, assuming the queue drains at the measured rate.
+ *
  * **Example** (Predict the wait behind 120 queued jobs)
  *
  * ```ts
@@ -441,10 +429,7 @@ export class ShardOverflowJob extends S.Opaque<ShardOverflowJob, { readonly bran
  * console.log(predictedHostedWaitSeconds(120)) // 660
  * ```
  *
- * @param queued - Jobs waiting for a hosted runner.
- * @returns How long the job waits for a runner, assuming the queue drains at the measured rate.
  * @category utilities
- * @since 0.0.0
  */
 export const predictedHostedWaitSeconds = (queued: number): number =>
   (queued * SHARD_OVERFLOW_HOSTED_BODY_SECONDS) / SHARD_OVERFLOW_HOSTED_CONCURRENCY
@@ -457,6 +442,9 @@ export const predictedHostedWaitSeconds = (queued: number): number =>
  * Mirrors the job condition of `shard-overflow.yml`: a push, or a pull request
  * whose head repository is this repository. A fork's pull request, and any
  * other event, stays hosted.
+ *
+ * - `event` — `GITHUB_EVENT_NAME`, the pull request head's `owner/name` and `GITHUB_REPOSITORY`.
+ * - Result — `true` for a push or a same-repository pull request.
  *
  * **Example** (Refuse a fork)
  *
@@ -472,10 +460,7 @@ export const predictedHostedWaitSeconds = (queued: number): number =>
  * ) // false
  * ```
  *
- * @param event - `GITHUB_EVENT_NAME`, the pull request head's `owner/name` and `GITHUB_REPOSITORY`.
- * @returns `true` for a push or a same-repository pull request.
  * @category predicates
- * @since 0.0.0
  */
 export const isShardOverflowTrustedEvent = (
   event: Pick<ShardOverflowFacts, "eventName" | "headRepository" | "repository">
@@ -492,6 +477,10 @@ export const isShardOverflowTrustedEvent = (
  * GitHub-hosted image. An overflow job holds or is about to hold a VM while it
  * is `queued` or `in_progress` with the overflow label.
  *
+ * - `jobs` — Every job of the runs read.
+ * - `runsRead` — How many runs the listing covered.
+ * - Result — The queue counts.
+ *
  * **Example** (Count two jobs)
  *
  * ```ts
@@ -507,11 +496,7 @@ export const isShardOverflowTrustedEvent = (
  * console.log(queue.queuedHostedJobs, queue.overflowJobs) // 1 1
  * ```
  *
- * @param jobs - Every job of the runs read.
- * @param runsRead - How many runs the listing covered.
- * @returns The queue counts.
  * @category utilities
- * @since 0.0.0
  */
 export const shardOverflowQueueOf: {
   (runsRead: number): (jobs: ReadonlyArray<ShardOverflowJob>) => ShardOverflowQueue
@@ -580,6 +565,9 @@ const routeIntoFreeVms = (
  * `min(partitions, free VMs)` partitions in plan order, where the free VMs are
  * the pool size less the overflow jobs already queued or running.
  *
+ * - `facts` — The run's switch, event, plan and queue.
+ * - Result — The hosted and overflow partitions and the reason.
+ *
  * **Example** (Route a busy pushed run into a half-full pool)
  *
  * ```ts
@@ -603,10 +591,7 @@ const routeIntoFreeVms = (
  * console.log(decision.reason, decision.overflow, decision.hosted) // routed ["repo-cli-1","repo-cli-2"] ["unit-a"]
  * ```
  *
- * @param facts - The run's switch, event, plan and queue.
- * @returns The hosted and overflow partitions and the reason.
  * @category use-cases
- * @since 0.0.0
  */
 export const decideShardOverflow = (facts: ShardOverflowFacts): ShardOverflowDecision =>
   O.match(
@@ -629,6 +614,9 @@ const minutesAndSeconds = (seconds: number): string => {
 /**
  * The one-line log summary of a decision.
  *
+ * - `decision` — The decision to describe.
+ * - Result — The summary line.
+ *
  * **Example** (Summarise a routed run)
  *
  * ```ts
@@ -646,10 +634,7 @@ const minutesAndSeconds = (seconds: number): string => {
  * // shard-overflow: routed; 1 of 2 Test Unit partitions to beep-fleet-overflow (predicted hosted wait 11m00s; 1 overflow VMs free)
  * ```
  *
- * @param decision - The decision to describe.
- * @returns The summary line.
  * @category formatting
- * @since 0.0.0
  */
 export const renderShardOverflowSummary = (decision: ShardOverflowDecision): string => {
   const total = A.length(decision.hosted) + A.length(decision.overflow)
@@ -669,6 +654,9 @@ const encodePartitions = S.encodeEffect(S.fromJsonString(Partitions))
 /**
  * The `GITHUB_OUTPUT` lines `check.yml` reads from a decision.
  *
+ * - `decision` — The decision to publish.
+ * - Result — The newline-terminated `name=value` lines.
+ *
  * **Example** (Render the outputs of a hosted run)
  *
  * ```ts
@@ -681,10 +669,7 @@ const encodePartitions = S.encodeEffect(S.fromJsonString(Partitions))
  * // succeeds with: test_unit_hosted=["unit-a"], test_unit_overflow=[], shard_overflow_reason=below-limit
  * ```
  *
- * @param decision - The decision to publish.
- * @returns The newline-terminated `name=value` lines.
  * @category formatting
- * @since 0.0.0
  */
 export const renderShardOverflowOutputs = Effect.fn("Ci.renderShardOverflowOutputs")(function* (
   decision: ShardOverflowDecision
@@ -772,7 +757,6 @@ const runJobs = (runId: number) =>
  * ```
  *
  * @category use-cases
- * @since 0.0.0
  */
 export const readShardOverflowQueue: Effect.Effect<
   O.Option<ShardOverflowQueue>,
@@ -815,6 +799,9 @@ const setting = (raw: string, fallback: number): O.Option<number> =>
  * A disabled, untrusted or unpinned run makes no API call. A plan
  * that is not a JSON array of unique partition ids fails the command.
  *
+ * - `input` — The plan JSON, callee form and observed partner demand.
+ * - Result — The published decision.
+ *
  * **Example** (Build the routing program)
  *
  * ```ts
@@ -824,10 +811,7 @@ const setting = (raw: string, fallback: number): O.Option<number> =>
  * console.log(Effect.isEffect(runShardOverflow({ partitions: '["unit-a"]', callee: "local", partnerJobs: "1" }))) // true
  * ```
  *
- * @param input - The plan JSON, callee form and observed partner demand.
- * @returns The published decision.
  * @category use-cases
- * @since 0.0.0
  */
 export const runShardOverflow = Effect.fn("Ci.runShardOverflow")(function* (input: {
   readonly partitions: string
@@ -896,7 +880,6 @@ export const runShardOverflow = Effect.fn("Ci.runShardOverflow")(function* (inpu
  * ```
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export const ciShardOverflowCommand = Command.make(
   "shard-overflow",

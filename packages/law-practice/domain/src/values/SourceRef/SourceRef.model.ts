@@ -34,7 +34,6 @@ const PAGE_CROP_MAX_DATA_LENGTH = 120_000
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const BoxFileId = S.String.check(
   S.isPattern(/^[0-9]+$/, { message: "Expected a Box file id (decimal digits)" })
@@ -47,7 +46,6 @@ export const BoxFileId = S.String.check(
 /**
  * @see {@link BoxFileId} for the digit-string check.
  * @category models
- * @since 0.0.0
  */
 export type BoxFileId = typeof BoxFileId.Type
 
@@ -61,7 +59,6 @@ export type BoxFileId = typeof BoxFileId.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const PageCropMimeType = LiteralKit(["image/png", "image/jpeg"]).pipe(
   $I.annoteSchema("PageCropMimeType", {
@@ -72,7 +69,6 @@ export const PageCropMimeType = LiteralKit(["image/png", "image/jpeg"]).pipe(
 /**
  * @see {@link PageCropMimeType} for the literal domain.
  * @category models
- * @since 0.0.0
  */
 export type PageCropMimeType = typeof PageCropMimeType.Type
 
@@ -113,7 +109,6 @@ const PageCropData = S.String.check(
  * ```
  *
  * @category value-objects
- * @since 0.0.0
  */
 export class PageCrop extends S.Opaque<PageCrop, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -150,7 +145,6 @@ export class PageCrop extends S.Opaque<PageCrop, { readonly brand: unique symbol
  * ```
  *
  * @category value-objects
- * @since 0.0.0
  */
 export declare namespace PageCrop {
   /**
@@ -165,7 +159,6 @@ export declare namespace PageCrop {
    * ```
    *
    * @category value-objects
-   * @since 0.0.0
    */
   export type Encoded = typeof PageCrop.Encoded
 }
@@ -213,7 +206,6 @@ const SourceRefCropPageCheck = S.makeFilter(
  * ```
  *
  * @category value-objects
- * @since 0.0.0
  */
 export class SourceRef extends S.Opaque<SourceRef, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -258,7 +250,6 @@ export class SourceRef extends S.Opaque<SourceRef, { readonly brand: unique symb
  * ```
  *
  * @category value-objects
- * @since 0.0.0
  */
 export declare namespace SourceRef {
   /**
@@ -273,7 +264,6 @@ export declare namespace SourceRef {
    * ```
    *
    * @category value-objects
-   * @since 0.0.0
    */
   export type Encoded = typeof SourceRef.Encoded
 }

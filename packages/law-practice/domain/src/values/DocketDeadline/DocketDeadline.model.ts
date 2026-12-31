@@ -48,7 +48,6 @@ const PositiveCount = S.Int.check(S.isBetween({ maximum: 3660, minimum: 1 })).pi
  * ```
  *
  * @category value-objects
- * @since 0.0.0
  */
 export const DocketResponsePeriodUnit = LiteralKit(["days", "months"]).pipe(
   $I.annoteSchema("DocketResponsePeriodUnit", {
@@ -67,7 +66,6 @@ export const DocketResponsePeriodUnit = LiteralKit(["days", "months"]).pipe(
  * ```
  *
  * @category value-objects
- * @since 0.0.0
  */
 export type DocketResponsePeriodUnit = typeof DocketResponsePeriodUnit.Type
 
@@ -85,7 +83,6 @@ export type DocketResponsePeriodUnit = typeof DocketResponsePeriodUnit.Type
  * ```
  *
  * @category value-objects
- * @since 0.0.0
  */
 export class DocketResponsePeriod extends S.Opaque<DocketResponsePeriod, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -121,7 +118,6 @@ export class DocketResponsePeriod extends S.Opaque<DocketResponsePeriod, { reado
  * ```
  *
  * @category value-objects
- * @since 0.0.0
  */
 export const addDocketResponsePeriod: {
   (period: DocketResponsePeriod): (mailDate: LocalDate) => LocalDate
@@ -149,7 +145,6 @@ export const addDocketResponsePeriod: {
  * ```
  *
  * @category value-objects
- * @since 0.0.0
  */
 export const DocketDueDateBasis = LiteralKit(["stated", "computed", "agreed", "earlier-of-differing"]).pipe(
   $I.annoteSchema("DocketDueDateBasis", {
@@ -168,7 +163,6 @@ export const DocketDueDateBasis = LiteralKit(["stated", "computed", "agreed", "e
  * ```
  *
  * @category value-objects
- * @since 0.0.0
  */
 export type DocketDueDateBasis = typeof DocketDueDateBasis.Type
 
@@ -192,7 +186,6 @@ const optionalDate = (description: string) => S.OptionFromOptionalKey(LocalDateF
  * ```
  *
  * @category value-objects
- * @since 0.0.0
  */
 export class DocketDueDate extends S.Opaque<DocketDueDate, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -219,7 +212,6 @@ export class DocketDueDate extends S.Opaque<DocketDueDate, { readonly brand: uni
  * ```
  *
  * @category value-objects
- * @since 0.0.0
  */
 export class DocketDueDateCandidates extends S.Opaque<DocketDueDateCandidates, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -252,7 +244,6 @@ export class DocketDueDateCandidates extends S.Opaque<DocketDueDateCandidates, {
  * ```
  *
  * @category value-objects
- * @since 0.0.0
  */
 export const docketDatesDiffer = (dueDate: DocketDueDate): boolean =>
   DocketDueDateBasis.is["earlier-of-differing"](dueDate.basis)
@@ -276,7 +267,6 @@ export const docketDatesDiffer = (dueDate: DocketDueDate): boolean =>
  * ```
  *
  * @category value-objects
- * @since 0.0.0
  */
 export const resolveDocketDueDate = (candidates: DocketDueDateCandidates): O.Option<DocketDueDate> => {
   const { computed, stated } = candidates
@@ -317,7 +307,6 @@ export const resolveDocketDueDate = (candidates: DocketDueDateCandidates): O.Opt
  * ```
  *
  * @category value-objects
- * @since 0.0.0
  */
 export const DOCKET_REMINDER_OFFSETS: A.NonEmptyReadonlyArray<number> = [30, 14, 7, 1]
 
@@ -335,7 +324,6 @@ export const DOCKET_REMINDER_OFFSETS: A.NonEmptyReadonlyArray<number> = [30, 14,
  * ```
  *
  * @category value-objects
- * @since 0.0.0
  */
 export class DocketReminderRung extends S.Opaque<DocketReminderRung, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -363,7 +351,6 @@ export class DocketReminderRung extends S.Opaque<DocketReminderRung, { readonly 
  * ```
  *
  * @category value-objects
- * @since 0.0.0
  */
 export class DocketReminderLadder extends S.Opaque<DocketReminderLadder, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -403,7 +390,6 @@ export class DocketReminderLadder extends S.Opaque<DocketReminderLadder, { reado
  * ```
  *
  * @category value-objects
- * @since 0.0.0
  */
 export const docketReminderLadder: {
   (today: LocalDate): (dueDate: LocalDate) => DocketReminderLadder
@@ -445,7 +431,6 @@ export const docketReminderLadder: {
  * ```
  *
  * @category value-objects
- * @since 0.0.0
  */
 export const DocketCategory = LiteralKit([
   "Docket - unverified",
@@ -471,6 +456,5 @@ export const DocketCategory = LiteralKit([
  * ```
  *
  * @category value-objects
- * @since 0.0.0
  */
 export type DocketCategory = typeof DocketCategory.Type

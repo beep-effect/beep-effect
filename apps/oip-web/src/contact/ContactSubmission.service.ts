@@ -68,7 +68,6 @@ type ContactSubmissionErrorOptions = {
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class ContactSubmissionError extends S.TaggedError<ContactSubmissionError, { readonly brand: unique symbol }>(
   $I`ContactSubmissionError`
@@ -268,6 +267,11 @@ const contactResponseForError = (_error: ContactSubmissionError): ContactSubmiss
 /**
  * Submits an OIP contact payload to HubSpot when runtime config is present.
  *
+ * **Details**
+ *
+ * Reads server runtime config, decodes untrusted input, optionally writes the contact to HubSpot,
+ * and logs sanitized public rejection reasons.
+ *
  * **Example** (Submit contact via Effect)
  *
  * ```ts
@@ -285,10 +289,7 @@ const contactResponseForError = (_error: ContactSubmissionError): ContactSubmiss
  * Effect.runPromise(program)
  * ```
  *
- * @effects Reads server runtime config, decodes untrusted input, optionally
- * writes the contact to HubSpot, and logs sanitized public rejection reasons.
  * @category workflows
- * @since 0.0.0
  */
 export const submitContact: (input: unknown) => Effect.Effect<ContactSubmissionResponse> = Effect.fn(
   "OipContact.submitContact"
@@ -339,7 +340,6 @@ export const submitContact: (input: unknown) => Effect.Effect<ContactSubmissionR
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const contactResponseBody = (response: ContactSubmissionResponse): typeof ContactSubmissionResponse.Encoded => ({
   message: response.message,

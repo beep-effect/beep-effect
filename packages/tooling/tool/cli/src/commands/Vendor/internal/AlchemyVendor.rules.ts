@@ -33,7 +33,6 @@ import { CommitSha, PackageManifest, PinTarget, PullRequestNumber, RegistryAddre
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const vendorFolder = "vendor/alchemy"
 
@@ -49,7 +48,6 @@ export const vendorFolder = "vendor/alchemy"
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const registryHosts: ReadonlyArray<string> = ["pkg.alchemy.run", "pkg.distilled.cloud"]
 
@@ -65,7 +63,6 @@ export const registryHosts: ReadonlyArray<string> = ["pkg.alchemy.run", "pkg.dis
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const registry = "https://pkg.alchemy.run"
 
@@ -81,7 +78,6 @@ export const registry = "https://pkg.alchemy.run"
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const alchemyRepository = "https://github.com/alchemy-run/alchemy"
 
@@ -91,6 +87,9 @@ export const alchemyRepository = "https://github.com/alchemy-run/alchemy"
  * **Details**
  *
  * Host names compare without case and without a final dot, as DNS resolves them.
+ *
+ * - `host` — A host name in any case, with or without a final dot.
+ * - Result — `true` when the host is a registry host or a host under one.
  *
  * **Example** (Recognise the registry)
  *
@@ -102,10 +101,7 @@ export const alchemyRepository = "https://github.com/alchemy-run/alchemy"
  * console.log(isRegistryHost("registry.npmjs.org")) // false
  * ```
  *
- * @param host - A host name in any case, with or without a final dot.
- * @returns `true` when the host is a registry host or a host under one.
  * @category predicates
- * @since 0.0.0
  */
 export const isRegistryHost = (host: string): boolean => {
   const named = pipe(host, Str.toLowerCase, Str.replace(/\.$/u, ""))
@@ -114,6 +110,9 @@ export const isRegistryHost = (host: string): boolean => {
 
 /**
  * Whether a text names a host of the build registry anywhere, in any case.
+ *
+ * - `text` — Any text, such as a manifest or `bun.lock`.
+ * - Result — `true` when the text names a registry host.
  *
  * **Example** (Find the registry in a manifest)
  *
@@ -124,10 +123,7 @@ export const isRegistryHost = (host: string): boolean => {
  * console.log(namesRegistry('{"x":"https://PKG.Distilled.Cloud/x/-/0.tgz"}')) // true
  * ```
  *
- * @param text - Any text, such as a manifest or `bun.lock`.
- * @returns `true` when the text names a registry host.
  * @category predicates
- * @since 0.0.0
  */
 export const namesRegistry = (text: string): boolean => {
   const lowered = Str.toLowerCase(text)
@@ -137,6 +133,9 @@ export const namesRegistry = (text: string): boolean => {
 /**
  * The hosts of the build registry a text names, in any case.
  *
+ * - `text` — Any text, such as a manifest or `bun.lock`.
+ * - Result — The registry hosts the text names.
+ *
  * **Example** (List the hosts a lockfile names)
  *
  * ```ts
@@ -145,10 +144,7 @@ export const namesRegistry = (text: string): boolean => {
  * console.log(registryHostsIn("https://PKG.alchemy.run/x/-/0.tgz")) // ["pkg.alchemy.run"]
  * ```
  *
- * @param text - Any text, such as a manifest or `bun.lock`.
- * @returns The registry hosts the text names.
  * @category getters
- * @since 0.0.0
  */
 export const registryHostsIn = (text: string): ReadonlyArray<string> => {
   const lowered = Str.toLowerCase(text)
@@ -157,6 +153,9 @@ export const registryHostsIn = (text: string): ReadonlyArray<string> => {
 
 /**
  * Whether a package belongs to the Alchemy family a pin governs: `alchemy`, `@alchemy.run/*` or `@distilled.cloud/*`.
+ *
+ * - `name` — A package name.
+ * - Result — `true` for a package of the family.
  *
  * **Example** (Recognise the family)
  *
@@ -167,16 +166,16 @@ export const registryHostsIn = (text: string): ReadonlyArray<string> => {
  * console.log(isAlchemyFamily("effect")) // false
  * ```
  *
- * @param name - A package name.
- * @returns `true` for a package of the family.
  * @category predicates
- * @since 0.0.0
  */
 export const isAlchemyFamily = (name: string): boolean =>
   name === "alchemy" || Str.startsWith("@alchemy.run/")(name) || Str.startsWith("@distilled.cloud/")(name)
 
 /**
  * The first seven characters of a commit, as file names and sibling versions carry it.
+ *
+ * - `commit` — A full commit.
+ * - Result — Its first seven characters.
  *
  * **Example** (Shorten a commit)
  *
@@ -186,15 +185,14 @@ export const isAlchemyFamily = (name: string): boolean =>
  * console.log(shortCommit("b089e06b3add3a3db1d79216f204e9648add5c9c")) // "b089e06"
  * ```
  *
- * @param commit - A full commit.
- * @returns Its first seven characters.
  * @category getters
- * @since 0.0.0
  */
 export const shortCommit = (commit: string): string => Str.slice(0, 7)(commit)
 
 /**
  * The file a package is kept in: its name without the leading `@`, `/` as `-`, and the short commit.
+ *
+ * - Result — The archive's file name under `vendor/alchemy`.
  *
  * **Example** (Name a scoped package's file)
  *
@@ -204,15 +202,15 @@ export const shortCommit = (commit: string): string => Str.slice(0, 7)(commit)
  * console.log(pinnedFile({ name: "@alchemy.run/aws", commit7: "b089e06" })) // "alchemy.run-aws-b089e06.tgz"
  * ```
  *
- * @returns The archive's file name under `vendor/alchemy`.
  * @category getters
- * @since 0.0.0
  */
 export const pinnedFile = ({ name, commit7 }: { readonly name: string; readonly commit7: string }): string =>
   `${pipe(name, Str.replace(/^@/u, ""), Str.replace("/", "-"))}-${commit7}.tgz`
 
 /**
  * The version a rewritten manifest gives a sibling: its own version and the short commit.
+ *
+ * - Result — The version `<version>-<commit7>`.
  *
  * **Example** (Name a sibling)
  *
@@ -222,15 +220,16 @@ export const pinnedFile = ({ name, commit7 }: { readonly name: string; readonly 
  * console.log(siblingSpec({ version: "2.0.0-beta.88", commit7: "b089e06" })) // "2.0.0-beta.88-b089e06"
  * ```
  *
- * @returns The version `<version>-<commit7>`.
  * @category getters
- * @since 0.0.0
  */
 export const siblingSpec = ({ version, commit7 }: { readonly version: string; readonly commit7: string }): string =>
   `${version}-${commit7}`
 
 /**
  * The override that points a package at its kept file.
+ *
+ * - `file` — The archive's file name.
+ * - Result — The `file:` spec of the archive under `vendor/alchemy`.
  *
  * **Example** (Point at a file)
  *
@@ -240,15 +239,14 @@ export const siblingSpec = ({ version, commit7 }: { readonly version: string; re
  * console.log(fileSpec("alchemy-b089e06.tgz")) // "file:vendor/alchemy/alchemy-b089e06.tgz"
  * ```
  *
- * @param file - The archive's file name.
- * @returns The `file:` spec of the archive under `vendor/alchemy`.
  * @category getters
- * @since 0.0.0
  */
 export const fileSpec = (file: string): string => `file:${vendorFolder}/${file}`
 
 /**
  * How `bun.lock` and `patchedDependencies` name a package installed from its kept file.
+ *
+ * - Result — The key `<name>@vendor/alchemy/<file>`.
  *
  * **Example** (Name the locked file)
  *
@@ -258,9 +256,7 @@ export const fileSpec = (file: string): string => `file:${vendorFolder}/${file}`
  * console.log(lockKey({ name: "alchemy", file: "alchemy-b089e06.tgz" })) // "alchemy@vendor/alchemy/alchemy-b089e06.tgz"
  * ```
  *
- * @returns The key `<name>@vendor/alchemy/<file>`.
  * @category getters
- * @since 0.0.0
  */
 export const lockKey = ({ name, file }: { readonly name: string; readonly file: string }): string =>
   `${name}@${vendorFolder}/${file}`
@@ -268,6 +264,8 @@ export const lockKey = ({ name, file }: { readonly name: string; readonly file: 
 /**
  * The notice a rewritten manifest carries under `"//"`: the commit whose build was served, and the pinned commit its
  * sibling versions name, which differ for a package taken from the Distilled commit.
+ *
+ * - Result — The notice text.
  *
  * **Example** (Read the notice of a Distilled package)
  *
@@ -279,9 +277,7 @@ export const lockKey = ({ name, file }: { readonly name: string; readonly file: 
  * console.log(notice.includes("'<version>-b089e06'")) // true
  * ```
  *
- * @returns The notice text.
  * @category getters
- * @since 0.0.0
  */
 export const noticeOf = ({
   builtFrom,
@@ -316,7 +312,6 @@ export const noticeOf = ({
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const quoteJson: (value: string) => string = flow(S.encodeResult(S.fromJsonString(S.String)), Result.getOrThrow)
 
@@ -326,6 +321,9 @@ const decodePullRequest = S.decodeUnknownOption(PullRequestNumber)
 
 /**
  * Read a repin target: `main`, a commit of seven to forty hex characters, `pr:<n>` or `pr:<n>:<commit>`.
+ *
+ * - `text` — The target as typed.
+ * - Result — The target, or nothing when the text has none of the forms.
  *
  * **Example** (Read a pull request target)
  *
@@ -337,10 +335,7 @@ const decodePullRequest = S.decodeUnknownOption(PullRequestNumber)
  * console.log(O.isNone(parseTarget("latest"))) // true
  * ```
  *
- * @param text - The target as typed.
- * @returns The target, or nothing when the text has none of the forms.
  * @category parsing
- * @since 0.0.0
  */
 export const parseTarget = (text: string): O.Option<PinTarget> =>
   text === "main"
@@ -371,6 +366,9 @@ const specEntries = (specs: O.Option<R.ReadonlyRecord<string, string>>): Readonl
  * The siblings an install of a package fetches from the build registry: its dependencies, its optional dependencies and
  * its peers that are not optional, each named by a registry address.
  *
+ * - `manifest` — The package's manifest.
+ * - Result — Each sibling's name with its build file.
+ *
  * **Example** (Walk one manifest)
  *
  * ```ts
@@ -386,10 +384,7 @@ const specEntries = (specs: O.Option<R.ReadonlyRecord<string, string>>): Readonl
  * console.log(needs(manifest).map(([name]) => name)) // ["alchemy"]
  * ```
  *
- * @param manifest - The package's manifest.
- * @returns Each sibling's name with its build file.
  * @category getters
- * @since 0.0.0
  */
 export const needs = (manifest: PackageManifest): ReadonlyArray<readonly [string, RegistryFile]> => {
   const optional = pipe(
@@ -436,12 +431,14 @@ const sectionKeys = ["dependencies", "devDependencies", "peerDependencies", "opt
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const pinnedSectionKeys: ReadonlyArray<string> = ["dependencies", "devDependencies", "optionalDependencies"]
 
 /**
  * Whether a spec takes its version from a catalog, the default one or a named one.
+ *
+ * - `spec` — A dependency spec of any type.
+ * - Result — `true` for `catalog:` and `catalog:<name>`.
  *
  * **Example** (Recognise catalog references)
  *
@@ -453,10 +450,7 @@ export const pinnedSectionKeys: ReadonlyArray<string> = ["dependencies", "devDep
  * console.log(namesCatalog("2.0.0")) // false
  * ```
  *
- * @param spec - A dependency spec of any type.
- * @returns `true` for `catalog:` and `catalog:<name>`.
  * @category predicates
- * @since 0.0.0
  */
 export const namesCatalog = (spec: unknown): boolean => P.isString(spec) && Str.startsWith("catalog:")(spec)
 
@@ -466,7 +460,6 @@ const decodeManifestText = S.decodeUnknownOption(S.fromJsonString(PackageManifes
  * The text of a kept manifest and how many registry addresses it had replaced.
  *
  * @category models
- * @since 0.0.0
  */
 export interface ManifestEdit {
   readonly raw: string
@@ -484,6 +477,8 @@ export interface ManifestEdit {
  * package's own version, as the npm release names it. A manifest that still names the registry afterwards stops the
  * repin.
  *
+ * - Result — The edited manifest, or the reason it cannot be kept.
+ *
  * **Example** (Replace a sibling address)
  *
  * ```ts
@@ -499,9 +494,7 @@ export interface ManifestEdit {
  * console.log(edit.raw.includes('"alchemy":"2.0.0-b089e06"')) // true
  * ```
  *
- * @returns The edited manifest, or the reason it cannot be kept.
  * @category constructors
- * @since 0.0.0
  */
 export const manifestEdit = ({
   name,
@@ -540,6 +533,9 @@ export const manifestEdit = ({
 /**
  * Every override the root manifest must hold for a pin, sorted by package name.
  *
+ * - `pin` — The commit, its Distilled commit and the packages kept from them.
+ * - Result — Each pinned package's name with its `file:` spec.
+ *
  * **Example** (List the overrides of an empty pin)
  *
  * ```ts
@@ -551,10 +547,7 @@ export const manifestEdit = ({
  * console.log(expectedOverrides(pin)) // []
  * ```
  *
- * @param pin - The commit, its Distilled commit and the packages kept from them.
- * @returns Each pinned package's name with its `file:` spec.
  * @category getters
- * @since 0.0.0
  */
 export const expectedOverrides = (pin: Pin): ReadonlyArray<readonly [string, string]> =>
   pipe(
@@ -572,6 +565,9 @@ const isVendorOverride = (spec: unknown): boolean =>
 /**
  * The package a `patchedDependencies` key or a `bun.lock` resolution names: the text before its last `@`.
  *
+ * - `key` — A `patchedDependencies` key or a `bun.lock` resolution.
+ * - Result — The package name, or nothing when the key has no `@` after its first character.
+ *
  * **Example** (Read a scoped key)
  *
  * ```ts
@@ -581,10 +577,7 @@ const isVendorOverride = (spec: unknown): boolean =>
  * console.log(keyPackage("@alchemy.run/aws@2.0.0-beta.88")) // { _id: "Option", _tag: "Some", value: "@alchemy.run/aws" }
  * ```
  *
- * @param key - A `patchedDependencies` key or a `bun.lock` resolution.
- * @returns The package name, or nothing when the key has no `@` after its first character.
  * @category getters
- * @since 0.0.0
  */
 export const keyPackage = (key: string): O.Option<string> =>
   pipe(
@@ -606,6 +599,9 @@ const asRecord = (value: unknown): R.ReadonlyRecord<string, unknown> => (P.isObj
  * into the vendor folder for a package the pin does not keep is dropped. A root without `overrides` gets the section
  * last when the pin keeps any package.
  *
+ * - `pin` — The pin to wire.
+ * - Result — A function from the root manifest to the wired one.
+ *
  * **Example** (Wire an empty pin)
  *
  * ```ts
@@ -617,10 +613,7 @@ const asRecord = (value: unknown): R.ReadonlyRecord<string, unknown> => (P.isObj
  * console.log(wireRoot(pin)({ name: "root", overrides: { zod: "4.6.6" } })) // { name: "root", overrides: { zod: "4.6.6" } }
  * ```
  *
- * @param pin - The pin to wire.
- * @returns A function from the root manifest to the wired one.
  * @category constructors
- * @since 0.0.0
  */
 export const wireRoot =
   (pin: Pin) =>
@@ -669,6 +662,9 @@ export const wireRoot =
  * Peer ranges stay as written: the root overrides decide what installs, and a peer range says what a consumer may
  * bring. A spec that starts with `catalog:` stays too, because the catalog it names holds the version.
  *
+ * - `pin` — The pin to wire.
+ * - Result — A function from a workspace manifest to the wired one.
+ *
  * **Example** (Leave a catalog reference)
  *
  * ```ts
@@ -681,10 +677,7 @@ export const wireRoot =
  * console.log(wireWorkspace(pin)(manifest)) // { name: "app", dependencies: { alchemy: "catalog:" } }
  * ```
  *
- * @param pin - The pin to wire.
- * @returns A function from a workspace manifest to the wired one.
  * @category constructors
- * @since 0.0.0
  */
 export const wireWorkspace =
   (pin: Pin) =>
@@ -708,6 +701,9 @@ export const wireWorkspace =
 /**
  * The family packages a manifest depends on directly in any dependency section, with the spec it names.
  *
+ * - `manifest` — A workspace or root manifest.
+ * - Result — Each family dependency's name with the spec it names.
+ *
  * **Example** (List family dependencies)
  *
  * ```ts
@@ -717,10 +713,7 @@ export const wireWorkspace =
  * console.log(familyDependencies(manifest)) // [["@alchemy.run/test", "catalog:"]]
  * ```
  *
- * @param manifest - A workspace or root manifest.
- * @returns Each family dependency's name with the spec it names.
  * @category getters
- * @since 0.0.0
  */
 export const familyDependencies = (
   manifest: R.ReadonlyRecord<string, unknown>
@@ -741,12 +734,14 @@ export const familyDependencies = (
  * ```
  *
  * @category parsing
- * @since 0.0.0
  */
 export const readJsonObject = S.decodeUnknownOption(S.fromJsonString(S.Record(S.String, S.Unknown)))
 
 /**
  * A manifest as the repository writes it: two-space JSON and a final newline.
+ *
+ * - `value` — The manifest.
+ * - Result — The text to write.
  *
  * **Example** (Write a manifest)
  *
@@ -756,10 +751,7 @@ export const readJsonObject = S.decodeUnknownOption(S.fromJsonString(S.Record(S.
  * console.log(writeJson({ name: "x" })) // "{\n  \"name\": \"x\"\n}\n"
  * ```
  *
- * @param value - The manifest.
- * @returns The text to write.
  * @category constructors
- * @since 0.0.0
  */
 export const writeJson = (value: R.ReadonlyRecord<string, unknown>): string =>
   `${Result.getOrThrow(encodeJsonDocument(value))}\n`
@@ -772,6 +764,9 @@ const pinEnd = "<!-- pin:end -->"
 /**
  * The README section that names the pin; the repin writes it between its markers and the check compares it.
  *
+ * - `pin` — The commit, its Distilled commit and the packages kept from them.
+ * - Result — The section between its markers.
+ *
  * **Example** (Write the section of an empty pin)
  *
  * ```ts
@@ -783,10 +778,7 @@ const pinEnd = "<!-- pin:end -->"
  * console.log(pinSection(pin).startsWith("<!-- pin:start")) // true
  * ```
  *
- * @param pin - The commit, its Distilled commit and the packages kept from them.
- * @returns The section between its markers.
  * @category constructors
- * @since 0.0.0
  */
 export const pinSection = (pin: Pin): string => {
   const commit7 = shortCommit(pin.commit)
@@ -825,6 +817,9 @@ export const pinSection = (pin: Pin): string => {
 /**
  * The README with its pin section replaced, or nothing when the markers are missing.
  *
+ * - `pin` — The commit, its Distilled commit and the packages kept from them.
+ * - Result — A function from the README to the README with the section replaced.
+ *
  * **Example** (Replace the section)
  *
  * ```ts
@@ -836,10 +831,7 @@ export const pinSection = (pin: Pin): string => {
  * console.log(O.isNone(withPinSection(pin)("# Vendor\n"))) // true
  * ```
  *
- * @param pin - The commit, its Distilled commit and the packages kept from them.
- * @returns A function from the README to the README with the section replaced.
  * @category constructors
- * @since 0.0.0
  */
 export const withPinSection =
   (pin: Pin) =>
@@ -863,6 +855,9 @@ const integrityLine = /"sha512-[A-Za-z0-9+/=]*"\](,?)\s*$/u
  *
  * Bun keeps the integrity it first read for a local archive even when the file changes, so a repin writes it.
  *
+ * - `entries` — Each kept file's lock key with its integrity.
+ * - Result — A function from `bun.lock` to the rewritten lock, or the first file it lacks.
+ *
  * **Example** (Set one integrity)
  *
  * ```ts
@@ -874,10 +869,7 @@ const integrityLine = /"sha512-[A-Za-z0-9+/=]*"\](,?)\s*$/u
  * console.log(Result.getOrThrow(written).includes("sha512-new")) // true
  * ```
  *
- * @param entries - Each kept file's lock key with its integrity.
- * @returns A function from `bun.lock` to the rewritten lock, or the first file it lacks.
  * @category constructors
- * @since 0.0.0
  */
 export const lockWithIntegrity =
   (entries: ReadonlyArray<{ readonly key: string; readonly integrity: string }>) =>

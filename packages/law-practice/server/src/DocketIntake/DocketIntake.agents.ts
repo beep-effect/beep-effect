@@ -73,7 +73,6 @@ const RETRY_FACTOR = 2
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DocketAgentsOptions extends S.Opaque<DocketAgentsOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -627,7 +626,6 @@ const annotateCall = (message: DocketMessage, attachmentCount: number): Effect.E
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const makeDocketAgentsLayer = (
   options: DocketAgentsOptions = DocketAgentsOptions.make({})

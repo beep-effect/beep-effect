@@ -34,7 +34,6 @@ import { LocalDate } from "@beep/schema/LocalDate"
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const docketDayInZone: {
   (zone: DateTime.TimeZone): (instant: DateTime.DateTime) => LocalDate

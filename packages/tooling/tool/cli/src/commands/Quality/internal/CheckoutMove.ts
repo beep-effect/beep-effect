@@ -1,7 +1,5 @@
 /**
  * Reports a checkout whose `HEAD` moved while a repo-root quality task ran in it.
- *
- * @since 0.0.0
  */
 
 import * as A from "effect/Array"
@@ -35,7 +33,6 @@ const $I = $RepoCliId.create("commands/Quality/internal/CheckoutMove")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CheckoutMove extends S.Opaque<CheckoutMove, { readonly brand: unique symbol }>()(
   S.Struct({ from: GitObjectId, to: GitObjectId }).pipe(
@@ -83,6 +80,11 @@ const renderCheckoutMove = (task: string, verdict: string, move: CheckoutMove): 
  * Nothing is reported when either read of `HEAD` fails or the run was
  * interrupted.
  *
+ * - `repoRoot` — Checkout whose `HEAD` is read before and after the run.
+ * - `task` — Task name the report starts with.
+ * - `run` — The task to run.
+ * - Result — The task's own result.
+ *
  * **Example** (Wrap a task)
  *
  * ```ts
@@ -92,12 +94,7 @@ const renderCheckoutMove = (task: string, verdict: string, move: CheckoutMove): 
  * console.log(Effect.isEffect(withCheckoutMoveReport("/repo", "lint", Effect.void))) // true
  * ```
  *
- * @param repoRoot - Checkout whose `HEAD` is read before and after the run.
- * @param task - Task name the report starts with.
- * @param run - The task to run.
- * @returns The task's own result.
  * @category use-cases
- * @since 0.0.0
  */
 export const withCheckoutMoveReport = Effect.fn("CheckoutMove.withCheckoutMoveReport")(function* <Out, E, R>(
   repoRoot: string,

@@ -50,6 +50,10 @@ const $I = $RepoCliId.create("commands/Ci/CiTaskOutcomes")
 /**
  * The artifact name prefix of a run attempt's task-outcome records.
  *
+ * - `runId` — The workflow run id.
+ * - `attempt` — The run attempt.
+ * - Result — The prefix every record artifact of that attempt carries.
+ *
  * **Example** (Name a run's records)
  *
  * ```ts
@@ -58,11 +62,7 @@ const $I = $RepoCliId.create("commands/Ci/CiTaskOutcomes")
  * console.log(taskOutcomeArtifactPrefix(42, 1)) // "task-outcomes-42-1-"
  * ```
  *
- * @param runId - The workflow run id.
- * @param attempt - The run attempt.
- * @returns The prefix every record artifact of that attempt carries.
  * @category utilities
- * @since 0.0.0
  */
 export const taskOutcomeArtifactPrefix: {
   (attempt: number): (runId: number) => string
@@ -96,7 +96,6 @@ export const taskOutcomeArtifactPrefix: {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class TaskOutcomeRecord extends S.Opaque<TaskOutcomeRecord, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -140,7 +139,6 @@ export class TaskOutcomeRecord extends S.Opaque<TaskOutcomeRecord, { readonly br
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class GateFeedEntry extends S.Opaque<GateFeedEntry, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -187,7 +185,6 @@ export class GateFeedEntry extends S.Opaque<GateFeedEntry, { readonly brand: uni
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class TaskOutcomeRecordV2 extends S.Opaque<TaskOutcomeRecordV2, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -228,7 +225,6 @@ export class TaskOutcomeRecordV2 extends S.Opaque<TaskOutcomeRecordV2, { readonl
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const AnyTaskOutcomeRecord = S.Union([TaskOutcomeRecord, TaskOutcomeRecordV2]).pipe(
   S.toTaggedUnion("schemaVersion"),
@@ -239,7 +235,6 @@ export const AnyTaskOutcomeRecord = S.Union([TaskOutcomeRecord, TaskOutcomeRecor
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type AnyTaskOutcomeRecord = typeof AnyTaskOutcomeRecord.Type
 
@@ -270,7 +265,6 @@ export type AnyTaskOutcomeRecord = typeof AnyTaskOutcomeRecord.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class JobGateRecord extends S.Opaque<JobGateRecord, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -286,6 +280,9 @@ export class JobGateRecord extends S.Opaque<JobGateRecord, { readonly brand: uni
 
 /**
  * The feed entry of a found gate record.
+ *
+ * - `found` — A gate record found in the job's checkout.
+ * - Result — Its gate, subject, and record and log paths.
  *
  * **Example** (Index a found record)
  *
@@ -306,10 +303,7 @@ export class JobGateRecord extends S.Opaque<JobGateRecord, { readonly brand: uni
  * // "packages/text/.beep/gates/test/report.json"
  * ```
  *
- * @param found - A gate record found in the job's checkout.
- * @returns Its gate, subject, and record and log paths.
  * @category utilities
- * @since 0.0.0
  */
 export const gateFeedEntryOf = (found: JobGateRecord): GateFeedEntry => {
   const location = recordLocation(found.target)
@@ -331,6 +325,9 @@ export const gateFeedEntryOf = (found: JobGateRecord): GateFeedEntry => {
  * read, so the feed never silently drops a report; a missing raw log leaves
  * `logBytes` empty.
  *
+ * - `repoRoot` — The job's checkout.
+ * - Result — The gate records found there.
+ *
  * **Example** (Inspect the reader)
  *
  * ```ts
@@ -339,10 +336,7 @@ export const gateFeedEntryOf = (found: JobGateRecord): GateFeedEntry => {
  * console.log(typeof findJobGateRecords) // "function"
  * ```
  *
- * @param repoRoot - The job's checkout.
- * @returns The gate records found there.
  * @category use-cases
- * @since 0.0.0
  */
 export const findJobGateRecords = Effect.fn("CiTaskOutcomes.findJobGateRecords")(function* (repoRoot: string) {
   const targets = yield* findJobGateRecordTargets(repoRoot)
@@ -375,7 +369,6 @@ const SummaryView = S.Struct({
  * The task view of one Turbo run summary.
  *
  * @category models
- * @since 0.0.0
  */
 export type TurboSummaryView = typeof SummaryView.Type
 
@@ -403,6 +396,9 @@ const OUTCOME_RANK: Readonly<Record<RouteTaskOutcome, number>> = { fail: 3, unkn
  * `unknown` over `pass` over `not-run`, so a task that passed and was later
  * killed stays `unknown`. Rows sort by task id.
  *
+ * - `summaries` — The decoded run summaries of one job.
+ * - Result — The job's task outcomes.
+ *
  * **Example** (Two invocations)
  *
  * ```ts
@@ -415,10 +411,7 @@ const OUTCOME_RANK: Readonly<Record<RouteTaskOutcome, number>> = { fail: 3, unkn
  * console.log(rows.map((row) => `${row.task}=${row.outcome}`)) // ["@beep/a#test=pass", "@beep/b#test=fail"]
  * ```
  *
- * @param summaries - The decoded run summaries of one job.
- * @returns The job's task outcomes.
  * @category utilities
- * @since 0.0.0
  */
 export const taskOutcomesOf = (summaries: ReadonlyArray<TurboSummaryView>): ReadonlyArray<HostedTaskOutcome> =>
   pipe(
@@ -448,6 +441,11 @@ const RunIdentity = Config.all({ runId: optionalInt("GITHUB_RUN_ID"), runAttempt
  * its `reports` index every gate record {@link findJobGateRecords} finds in
  * the checkout, and a gate record that does not decode fails the command too.
  *
+ * - `repoRoot` — The job's checkout, whose `.turbo/runs/` is read; `out` resolves against it.
+ * - `job` — The job's name as GitHub lists it.
+ * - `out` — Where to write the record.
+ * - Result — The record it wrote.
+ *
  * **Example** (Inspect the writer)
  *
  * ```ts
@@ -456,12 +454,7 @@ const RunIdentity = Config.all({ runId: optionalInt("GITHUB_RUN_ID"), runAttempt
  * console.log(typeof writeTaskOutcomes) // "function"
  * ```
  *
- * @param repoRoot - The job's checkout, whose `.turbo/runs/` is read; `out` resolves against it.
- * @param job - The job's name as GitHub lists it.
- * @param out - Where to write the record.
- * @returns The record it wrote.
  * @category use-cases
- * @since 0.0.0
  */
 export const writeTaskOutcomes = Effect.fn("CiTaskOutcomes.write")(function* (
   repoRoot: string,
@@ -517,7 +510,6 @@ export const writeTaskOutcomes = Effect.fn("CiTaskOutcomes.write")(function* (
  * ```
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export const ciTaskOutcomesCommand = Command.make(
   "task-outcomes",

@@ -25,7 +25,6 @@ const $I = $RepoCliId.create("commands/SchemaIdioms/SchemaIdioms.errors")
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class SchemaIdiomsError extends S.TaggedError<SchemaIdiomsError, { readonly brand: unique symbol }>(
   $I`SchemaIdiomsError`

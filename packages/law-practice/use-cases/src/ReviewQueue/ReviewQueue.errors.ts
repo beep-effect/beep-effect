@@ -36,7 +36,6 @@ const $I = $LawPracticeUseCasesId.create("ReviewQueue/ReviewQueue.errors")
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class VerdictBatchLockedError extends S.TaggedError<VerdictBatchLockedError, { readonly brand: unique symbol }>(
   $I`VerdictBatchLockedError`
@@ -72,7 +71,6 @@ export class VerdictBatchLockedError extends S.TaggedError<VerdictBatchLockedErr
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class VerdictBatchEmptyError extends S.TaggedError<VerdictBatchEmptyError, { readonly brand: unique symbol }>(
   $I`VerdictBatchEmptyError`
@@ -101,7 +99,6 @@ const VerdictLogOperationBase = LiteralKit(["read", "append"])
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export const VerdictLogOperation = VerdictLogOperationBase.pipe(
   $I.annoteSchema("VerdictLogOperation", {
@@ -113,7 +110,6 @@ export const VerdictLogOperation = VerdictLogOperationBase.pipe(
 /**
  * @see {@link VerdictLogOperation} for the operation names.
  * @category errors
- * @since 0.0.0
  */
 export type VerdictLogOperation = typeof VerdictLogOperation.Type
 
@@ -136,7 +132,6 @@ export type VerdictLogOperation = typeof VerdictLogOperation.Type
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class VerdictLogError extends S.TaggedError<VerdictLogError, { readonly brand: unique symbol }>(
   $I`VerdictLogError`

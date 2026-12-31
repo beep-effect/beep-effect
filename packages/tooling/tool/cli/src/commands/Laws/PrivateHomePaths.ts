@@ -206,6 +206,10 @@ const byIndex = Order.mapInput(Order.Number, (match: HomePathMatch) => match.ind
  * applied here. Lines and columns are 1-based; columns count UTF-16 code
  * units.
  *
+ * - `file` — Repository-relative path recorded on each finding.
+ * - `content` — The file's text.
+ * - Result — Findings ordered by position.
+ *
  * **Example** (Find a private home path)
  *
  * ```ts
@@ -225,11 +229,7 @@ const byIndex = Order.mapInput(Order.Number, (match: HomePathMatch) => match.ind
  * console.log(pipe("notes.md", scanPrivateHomePathText("cwd /home/ada/src\n")).length) // 0
  * ```
  *
- * @param file - Repository-relative path recorded on each finding.
- * @param content - The file's text.
- * @returns Findings ordered by position.
  * @category utilities
- * @since 0.0.0
  */
 export const scanPrivateHomePathText: {
   (content: string): (file: string) => ReadonlyArray<PrivateHomePathFinding>
@@ -285,6 +285,10 @@ const staleExemptionFinding = (exemption: PrivateHomePathExemption, found: numbe
  * any other count reports every home path in the file, or one stale-row
  * finding when the file records none.
  *
+ * - `findings` — Findings from {@link scanPrivateHomePathText}.
+ * - `exemption` — The file's exemption row, if any.
+ * - Result — The findings the law reports for the file.
+ *
  * **Example** (Clear an archive at its sealed count)
  *
  * ```ts
@@ -309,11 +313,7 @@ const staleExemptionFinding = (exemption: PrivateHomePathExemption, found: numbe
  * console.log(pipe(scanPrivateHomePathText("a.txt", leaked), applyPrivateHomePathExemption(O.none())).length) // 1
  * ```
  *
- * @param findings - Findings from {@link scanPrivateHomePathText}.
- * @param exemption - The file's exemption row, if any.
- * @returns The findings the law reports for the file.
  * @category utilities
- * @since 0.0.0
  */
 export const applyPrivateHomePathExemption: {
   (
@@ -347,6 +347,9 @@ export const applyPrivateHomePathExemption: {
 /**
  * Render one finding as a `file:line:col  match  →  suggestion` report line.
  *
+ * - `finding` — The finding to render.
+ * - Result — One human-readable report line.
+ *
  * **Example** (Format a finding)
  *
  * ```ts
@@ -358,10 +361,7 @@ export const applyPrivateHomePathExemption: {
  * }
  * ```
  *
- * @param finding - The finding to render.
- * @returns One human-readable report line.
  * @category utilities
- * @since 0.0.0
  */
 export const formatPrivateHomePathFinding = (finding: PrivateHomePathFinding): string =>
   `${finding.file}:${finding.line}:${finding.column}  ${finding.match}  →  ${finding.suggestion}`
@@ -401,6 +401,9 @@ const prunedExemptionFiles = Effect.fn("PrivateHomePaths.prunedExemptionFiles")(
  * replaced it). `exemptFiles` counts the
  * archives that matched their sealed count.
  *
+ * - `options` — Repository location, strictness, and exemption rows.
+ * - Result — Effect that scans the tracked files and summarizes every finding.
+ *
  * **Example** (Count findings in the repository)
  *
  * ```ts
@@ -416,10 +419,7 @@ const prunedExemptionFiles = Effect.fn("PrivateHomePaths.prunedExemptionFiles")(
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
- * @param options - Repository location, strictness, and exemption rows.
- * @returns Effect that scans the tracked files and summarizes every finding.
  * @category utilities
- * @since 0.0.0
  */
 export const runPrivateHomePaths = Effect.fn("PrivateHomePaths.runPrivateHomePaths")(function* (
   options: PrivateHomePathsOptions

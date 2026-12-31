@@ -68,7 +68,6 @@ const $I = $RepoCliId.create("commands/Gate/GateHistoryRuntime")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const HistorySetting = S.TaggedUnion({
   HistoryAuto: {},
@@ -86,7 +85,6 @@ export const HistorySetting = S.TaggedUnion({
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type HistorySetting = typeof HistorySetting.Type
 
@@ -110,7 +108,6 @@ export type HistorySetting = typeof HistorySetting.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class GateHistoryTarget extends S.Opaque<GateHistoryTarget, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -213,6 +210,10 @@ const namedTarget = Effect.fnUntraced(function* (
  *
  * A detached checkout records under `detached@<commit>`, so it never joins a branch's series.
  *
+ * - `repoRoot` — the repository root the gate run records under
+ * - `setting` — automatic, off, or a named file and scope
+ * - Result — the store file, configuration and scope, or none
+ *
  * **Example** (Keep no history)
  *
  * ```ts
@@ -222,11 +223,7 @@ const namedTarget = Effect.fnUntraced(function* (
  * console.log(Effect.isEffect(resolveHistoryTarget("/repo", HistorySetting.cases.HistoryOff.make({})))) // true
  * ```
  *
- * @param repoRoot - the repository root the gate run records under
- * @param setting - automatic, off, or a named file and scope
- * @returns the store file, configuration and scope, or none
  * @category use-cases
- * @since 0.0.0
  */
 export const resolveHistoryTarget = Effect.fn("Gate.resolveHistoryTarget")(
   function* (repoRoot: string, setting: HistorySetting) {
@@ -266,7 +263,6 @@ const sqliteStoreFor = (target: GateHistoryTarget): Layer.Layer<GateHistoryStore
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export const HistoryStoreBackend: Context.Reference<(target: GateHistoryTarget) => Layer.Layer<GateHistoryStore>> =
   Context.Reference<(target: GateHistoryTarget) => Layer.Layer<GateHistoryStore>>($I`HistoryStoreBackend`, {
@@ -276,6 +272,9 @@ export const HistoryStoreBackend: Context.Reference<(target: GateHistoryTarget) 
 /**
  * The history store for a resolved target, from {@link HistoryStoreBackend}:
  * the SQLite store at the target's file unless a backend is provided.
+ *
+ * - `target` — the store file, configuration and scope
+ * - Result — a layer providing the store the backend gives for the target
  *
  * **Example** (A store layer)
  *
@@ -289,10 +288,7 @@ export const HistoryStoreBackend: Context.Reference<(target: GateHistoryTarget) 
  * console.log(Layer.isLayer(historyStoreLayer(target))) // true
  * ```
  *
- * @param target - the store file, configuration and scope
- * @returns a layer providing the store the backend gives for the target
  * @category layers
- * @since 0.0.0
  */
 export const historyStoreLayer = (target: GateHistoryTarget): Layer.Layer<GateHistoryStore> =>
   Layer.unwrap(Effect.map(HistoryStoreBackend, (storeFor) => storeFor(target)))
@@ -318,6 +314,9 @@ const failureLine = (cause: Cause.Cause<unknown>): string =>
  * prints one line on standard error naming the cause, and the call never
  * fails.
  *
+ * - `target` — the scope the run is recorded under
+ * - Result — a function that records one report and never fails
+ *
  * **Example** (Record after printing)
  *
  * ```ts
@@ -329,10 +328,7 @@ const failureLine = (cause: Cause.Cause<unknown>): string =>
  * console.log(typeof ingestAfterConsole(target)) // function
  * ```
  *
- * @param target - the scope the run is recorded under
- * @returns a function that records one report and never fails
  * @category use-cases
- * @since 0.0.0
  */
 export const ingestAfterConsole = (target: GateHistoryTarget) =>
   Effect.fn("Gate.ingestAfterConsole")(
