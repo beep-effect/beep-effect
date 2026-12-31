@@ -40,6 +40,10 @@ E.asVoid(E.sync(local))
 E.suspend(save).pipe(E.asVoid)
 E.sync(save).pipe()
 const inline = () => (() => 1)()
+declare const mapped: Record<"asVoid", typeof E.asVoid>
+mapped.asVoid(E.sync(save))
+declare const dynamic: any
+dynamic.asVoid(E.sync(save))
 `
 it.layer(NodeTestLayer, { timeout: "60 seconds" })((it) => {
   describe(law, { concurrent: false }, () => {
@@ -87,7 +91,7 @@ it.layer(NodeTestLayer, { timeout: "60 seconds" })((it) => {
         )
         yield* writeProjectFile(
           "apps/x/src/safe.ts",
-          'import * as E from "effect/Effect"\nE.sync(() => 0).pipe(E.flatten)'
+          'import * as E from "effect/Effect"\nE["asVoid"](E.succeed(1))\nE.sync(() => 0).pipe(E.flatten)'
         )
         yield* writeProjectFile("apps/x/src/noop.ts", "const noop = () => 1")
         yield* writeProjectFile("apps/x/src/local.ts", "const sync = () => 1 as number\nvoid (() => sync())()")
