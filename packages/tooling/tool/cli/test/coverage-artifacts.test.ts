@@ -2129,7 +2129,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
           engine: "Prove.report",
           solverSha256,
           proved: true,
-          commands: [{ command: "AnswerQuestion", paths: 94, schema: "Proved" }],
+          commands: [{ command: "AnswerQuestion", paths: 51, schema: "Proved" }],
           invariants: ["LatestWithinMaximum"],
           transitions: ["MaximumNeverDecreases"]
         }
