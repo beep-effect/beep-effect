@@ -421,6 +421,27 @@ describe("stream console", () => {
     assertSome(MutableRef.get(failure), StreamWriteFailure.make({ stream: "stdout", message: "boom", droppedLines: 1 }))
   })
 
+  it("settles stream writes for Effect causes and unprintable throws", () => {
+    for (const [failure, message] of [
+      [Cause.fail("write rejected"), Cause.pretty(Cause.fail("write rejected"))],
+      [{ toString: null }, "Unknown stream write failure"]
+    ] as const) {
+      resetProcessStreamStateForTesting()
+      const { stderr } = captureStreams(
+        () => {
+          streamConsole.log("aborted")
+          drainProcessStreams(() => undefined)
+        },
+        {
+          stdoutWrite: () => {
+            throw failure
+          }
+        }
+      )
+      expect(stderr).toEqual([`[beep-cli] stdout write failed: ${message}; later stdout lines are dropped\n`])
+    }
+  })
+
   it("settles only once when a write completes then throws", () => {
     const continuations = MutableRef.make(0)
     const failure = MutableRef.make<O.Option<StreamWriteFailure>>(O.none())

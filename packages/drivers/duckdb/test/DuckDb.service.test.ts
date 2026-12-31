@@ -1023,6 +1023,23 @@ type NativeFailure = {
 
 const NATIVE_FAILURES: ReadonlyArray<NativeFailure> = [
   {
+    name: "plain native message",
+    cause: { message: "Parser Error: invalid syntax" },
+    tag: "SqlSyntaxError",
+    retryable: false
+  },
+  { name: "unprintable native object", cause: { toString: null }, tag: "UnknownError", retryable: false },
+  {
+    name: "unreadable native message",
+    cause: {
+      get message() {
+        throw new Error("unavailable")
+      }
+    },
+    tag: "UnknownError",
+    retryable: false
+  },
+  {
     name: "rule 1: INTERRUPT Error",
     cause: new Error("INTERRUPT Error: Interrupted!"),
     tag: "StatementTimeoutError",
