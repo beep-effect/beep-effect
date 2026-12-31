@@ -146,7 +146,7 @@ const RestorationFamily = LiteralKit(["legacy-word", "mail", "preservation", "re
  * import { ArchiveObjectKind } from "@beep/corpus-restore"
  *
  * console.log(ArchiveObjectKind.is.file("file")) // true
- * console.log(ArchiveObjectKind.is.rootArchive("root-archive")) // true
+ * console.log(ArchiveObjectKind.is["root-archive"]("root-archive")) // true
  * ```
  *
  * @category schemas

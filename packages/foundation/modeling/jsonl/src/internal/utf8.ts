@@ -39,7 +39,7 @@ const unitBytes = (code: number): number => {
  * **Example** (Measure an astral character)
  *
  * ```ts import.meta.vitest name="Measure an astral character"
- * import { utf8Length } from "@beep/jsonl/internal/utf8";
+ * import { utf8Length } from "./utf8.ts";
  * utf8Length("😀") // => 4
  * ```
  *

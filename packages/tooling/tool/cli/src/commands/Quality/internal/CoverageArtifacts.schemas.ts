@@ -310,7 +310,7 @@ const UnreportedSource = S.Struct({ path: RelativePath, sha256: Digest })
  * **Example** (Record a Node runner)
  * ```ts
  * import { CoverageRuntimeReceipt } from "@beep/repo-cli/test/Quality"
- * console.log(CoverageRuntimeReceipt.make({ schemaVersion: "coverage-runtime/v1", invocationId: "0", testRuntime: "node", runtimeVersion: "22.20.0", success: true }).testRuntime)
+ * console.log(CoverageRuntimeReceipt.make({ schemaVersion: "coverage-runtime/v1", invocationId: "0", provider: "istanbul", testRuntime: "node", runtimeVersion: "22.20.0", success: true }).testRuntime)
  * ```
  * @category models
  * @since 0.0.0

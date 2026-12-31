@@ -16,7 +16,7 @@ const escapeCell = flow(Str.replaceAll(/\r\n?|\n/g, "<br>"), Str.replaceAll(/(?<
  * **Example** (Render a job)
  *
  * ```ts
- * import { summaryTable } from "@beep/repo-cli/commands/Ci/internal/SummaryTable"
+ * import { summaryTable } from "./SummaryTable.ts"
  *
  * console.log(summaryTable(["Job"], [["build"]]))
  * ```

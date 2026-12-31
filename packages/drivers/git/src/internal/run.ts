@@ -27,7 +27,7 @@ const DEFAULT_MAX_OUTPUT_BYTES = 16 * 1024 * 1024
  * **Example** (Name the offending stream)
  *
  * ```ts import.meta.vitest name="Name the offending stream"
- * import { OutputTooLarge } from "@beep/git/internal/run";
+ * import { OutputTooLarge } from "./run.ts";
  *
  * const error = OutputTooLarge.make({ stream: "stdout", limit: 1024 });
  * `${error.stream} > ${error.limit}` // => "stdout > 1024"
@@ -78,7 +78,7 @@ const collectBounded = (
  * **Example** (Make a collected run)
  *
  * ```ts
- * import { Collected } from "@beep/git/internal/run";
+ * import { Collected } from "./run.ts";
  *
  * const collected = Collected.make({ exitCode: 0, stderr: "", stdout: "ok\n" });
  * console.log(collected.exitCode); // 0
@@ -123,7 +123,7 @@ export class Collected extends S.Opaque<Collected, { readonly brand: unique symb
  * **Example** (Construct a command-output collection effect)
  *
  * ```ts
- * import { runCollected } from "@beep/git/internal/run"
+ * import { runCollected } from "./run.ts"
  * import * as Effect from "effect/Effect"
  * import * as ChildProcess from "effect/process/ChildProcess";
  * const program = runCollected(ChildProcess.make("git", ["--version"]), 64 * 1024)

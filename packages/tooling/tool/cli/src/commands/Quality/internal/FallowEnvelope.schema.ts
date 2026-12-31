@@ -53,7 +53,7 @@ export type FallowFeature = typeof FallowFeatureFamily.Type
  * **Example** (Resolve a check-mode envelope filename)
  *
  * ```ts
- * import { fallowEnvelopeFileName } from "@beep/repo-cli/commands/Quality/internal/FallowEnvelope.schema"
+ * import { fallowEnvelopeFileName } from "./FallowEnvelope.schema.ts"
  *
  * console.log(fallowEnvelopeFileName("audit", false))
  * // "audit.check.json"

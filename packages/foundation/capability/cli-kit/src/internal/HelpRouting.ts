@@ -26,7 +26,7 @@ import * as CliOutput from "effect/cli/CliOutput"
  * **Example** (Construct a help-routing program)
  *
  * ```ts
- * import { routeHelpOnUsageError } from "@beep/cli-kit/internal/HelpRouting"
+ * import { routeHelpOnUsageError } from "./HelpRouting.ts"
  * import * as Effect from "effect/Effect"
  *
  * const program = routeHelpOnUsageError(Effect.succeed("done"))
