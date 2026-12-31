@@ -30,7 +30,6 @@
     "**/tests/**",
     "packages/tooling/*/*/scripts/**",
     "packages/tooling/*/*/src/internal/**",
-    "!packages/tooling/tool/cli/src/internal/**",
     "!packages/tooling/*/*/src/internal/*Id.ts",
     "!packages/tooling/infra/turbo-cache/src/internal/**",
     "!packages/tooling/infra/ci-runners/src/internal/**",
@@ -42,6 +41,8 @@
     "!packages/tooling/library/repo-utils/src/internal/**",
     "!packages/tooling/library/repo-cli-kit/src/internal/**",
     "!packages/tooling/library/repo-gate-run/src/internal/**",
+    "!packages/tooling/tool/cli/src/internal/**",
+    "!packages/tooling/tool/corpus-restore/src/test/**/*.test-kit.ts",
     "!packages/tooling/tool/corpus-restore/src/internal/**",
     "!packages/tooling/library/repo-workspaces/src/internal/**"
   ],
@@ -116,7 +117,6 @@
     },
     {
       "files": [
-        "packages/tooling/tool/cli/src/internal/**/*.{ts,tsx}",
         "packages/tooling/infra/ci-runners/src/**/*.{ts,tsx}",
         "packages/tooling/infra/ci-runners/{deploy-role-policy,fleet-pool-caps,plan-check}.ts",
         "packages/tooling/tool/cli/src/commands/Ci/FleetPoolCaps.generated.ts",
@@ -128,7 +128,8 @@
         "packages/tooling/library/repo-utils/src/**/*.{ts,tsx}",
         "packages/tooling/library/repo-cli-kit/src/**/*.{ts,tsx}",
         "packages/tooling/library/repo-gate-run/src/**/*.{ts,tsx}",
-        "packages/tooling/tool/corpus-restore/src/internal/**/*.{ts,tsx}",
+        "packages/tooling/tool/cli/src/internal/**/*.{ts,tsx}",
+        "packages/tooling/tool/corpus-restore/src/**/*.{ts,tsx}",
         "packages/tooling/infra/turbo-cache/src/**/*.{ts,tsx}",
         "packages/tooling/library/repo-workspaces/src/**/*.{ts,tsx}"
       ],
