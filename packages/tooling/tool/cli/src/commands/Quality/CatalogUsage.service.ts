@@ -8,8 +8,7 @@
 import * as Context from "effect/Context"
 import type * as Effect from "effect/Effect"
 
-import { $RepoCliId } from "@beep/identity/packages"
-
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import type { CatalogUsageSnapshot } from "./CatalogUsage.schemas.ts"
 import type { CatalogUsageError } from "./Quality.errors.ts"
 

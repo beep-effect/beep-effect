@@ -17,10 +17,10 @@ import * as Path from "effect/Path"
 import * as S from "effect/Schema"
 import type * as Scope from "effect/Scope"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import { isCiSync } from "@beep/repo-cli-kit/cli/EnvConfig"
 import { A } from "@beep/utils"
 
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import {
   QualityCheckConcurrency,
   QualityConcurrencyPlan,

@@ -15,8 +15,9 @@ import * as SchemaGetter from "effect/SchemaGetter"
 import * as SchemaIssue from "effect/SchemaIssue"
 import * as Str from "effect/String"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
+
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 
 const $I = $RepoCliId.create("commands/Vendor/Vendor.schemas")
 

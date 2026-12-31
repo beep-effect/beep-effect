@@ -20,10 +20,10 @@
 import * as Effect from "effect/Effect"
 import * as S from "effect/Schema"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import { StreamCheck, UndecodableStream } from "@beep/pdf-tools"
 import { Sha256Hex } from "@beep/schema"
 
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import { FigureNumber } from "./Drawings.review.schemas.ts"
 
 const $I = $RepoCliId.create("commands/Drawings/Drawings.measurements.schemas")

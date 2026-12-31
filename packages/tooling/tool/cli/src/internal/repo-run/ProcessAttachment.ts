@@ -17,9 +17,9 @@ import * as O from "effect/Option"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 
+import { $RepoCliId } from "../RepoCliId.ts"
 import type { ProcessTableShape } from "./ProcessTable.ts"
 import { ProcessInotifyWatch, ProcessPid, ProcessStatus, ProcessTable, processLineage } from "./ProcessTable.ts"
 

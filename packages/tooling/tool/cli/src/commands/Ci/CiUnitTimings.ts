@@ -31,11 +31,11 @@ import * as Str from "effect/String"
 import * as Command from "effect/cli/Command"
 import * as Flag from "effect/cli/Flag"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import { workspaceManifests } from "@beep/repo-cli-kit/RepoWorkspaces"
 import { writeArtifact } from "@beep/repo-cli-kit/artifacts/ArtifactIo"
 import { findRepoRoot } from "@beep/repo-utils"
 
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import { CoverageProducerManifest, CoverageProducerPackage } from "../Quality/internal/CoverageArtifacts.schemas.ts"
 import { CiCommandError, reportCiCommandError } from "./Ci.errors.ts"
 import {

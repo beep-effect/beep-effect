@@ -23,12 +23,12 @@ import * as Result from "effect/Result"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import { workspaceManifests } from "@beep/repo-cli-kit/RepoWorkspaces"
 import { messageWithCause } from "@beep/repo-cli-kit/cli/CommandErrorFields"
 import { runCaptured } from "@beep/repo-cli-kit/process/StepExec"
 import { toSortedRecord } from "@beep/repo-utils"
 
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import type { CiCoverageArtifactPlan } from "../Quality/Tasks.ts"
 import {
   QualityTaskStep,

@@ -24,9 +24,9 @@ import * as Str from "effect/String"
 import * as NetAddress from "effect/net/NetAddress"
 import type * as Socket from "effect/socket/Socket"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import { DomainError } from "@beep/repo-utils"
 
+import { $RepoCliId } from "../../../internal/RepoCliId.ts"
 import type { ProxyVerdict } from "../Vendor.schemas.ts"
 import { ProxyAsked } from "../Vendor.schemas.ts"
 import { isRegistryHost } from "./AlchemyVendor.rules.ts"

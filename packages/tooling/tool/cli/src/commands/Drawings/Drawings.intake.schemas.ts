@@ -13,10 +13,11 @@ import * as SchemaGetter from "effect/SchemaGetter"
 import * as SchemaIssue from "effect/SchemaIssue"
 import * as Str from "effect/String"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import { GraphPathSegment, OutlookItemRef } from "@beep/m365"
 import { EmailString, LiteralKit } from "@beep/schema"
 import { Sha256Hex } from "@beep/schema/Sha256"
+
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 
 const $I = $RepoCliId.create("commands/Drawings/Drawings.intake.schemas")
 

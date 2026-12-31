@@ -16,7 +16,7 @@
  * The gates therefore model the ruleset's view of the required contexts
  * before they judge red, pending or green: {@link gateCountsCheck} drops a
  * required context's check run in a replaced suite (see
- * {@link rulesetReadsSuite}), and its newest run per name is taken from what
+ * {@link gateCountsCheck}), and its newest run per name is taken from what
  * remains (live suites, suites no Actions run owns, runs with no suite id). A
  * required context left with no counted run is hidden, and
  * {@link hiddenRequiredChecks} judges it by its newest hidden copy, never
@@ -40,9 +40,9 @@ import * as Order from "effect/Order"
 import * as R from "effect/Record"
 import * as S from "effect/Schema"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 
+import { $RepoCliId } from "../../../internal/RepoCliId.ts"
 import type { GithubWorkflowRunRecord } from "../../../internal/github/GithubRest.ts"
 
 const $I = $RepoCliId.create("commands/Pr/internal/SuiteShadow")
@@ -231,7 +231,7 @@ export type HiddenRequiredState = typeof HiddenRequiredState.Type
  *
  * `copy` is the context's check run in the newest replaced suite that
  * reported it (suites ordered by their run's `createdAt`, then run id, as
- * {@link rulesetReadsSuite} orders them; the newest attempt within that
+ * {@link gateCountsCheck} orders them; the newest attempt within that
  * suite), `hiddenIn` the replaced run that owns that suite, and `replacedBy`
  * the newest run of the same workflow and event, whose suite the ruleset
  * reads instead.
@@ -400,49 +400,7 @@ const replacedSuites = (
   )
 }
 
-/**
- * Decide, from the head's workflow runs, whether the base ruleset reads a
- * check run, by the check suite it reports into.
- *
- * **Details**
- *
- * A suite whose workflow run is not the newest run of its workflow file and
- * event (latest `createdAt`, then highest `runId`) is replaced, and the
- * ruleset ignores every check run in it, however new its id (a re-run of an
- * older run keeps that run's `createdAt`). A check run with no suite id, or in
- * a suite no listed Actions run owns (another app), is read. The gates filter
- * the required contexts' check runs through it before taking the newest run
- * per name (see {@link gateCountsCheck}).
- *
- * **Example** (A newer skipped run replaces the admitted suite)
- *
- * ```ts
- * import { HeadWorkflowSuite, rulesetReadsSuite } from "@beep/repo-cli/commands/Pr/internal/SuiteShadow"
- * import * as DateTime from "effect/DateTime"
- * import * as O from "effect/Option"
- *
- * const run = (runId: number, checkSuiteId: number, at: string) =>
- *   HeadWorkflowSuite.make({
- *     runId,
- *     checkSuiteId,
- *     workflowPath: ".github/workflows/heavy-admit.yml",
- *     event: "pull_request",
- *     createdAt: DateTime.makeUnsafe(at),
- *     status: "completed",
- *     conclusion: O.some("success"),
- *   })
- * const reads = rulesetReadsSuite([run(1, 10, "2026-11-12T23:27:45Z"), run(2, 20, "2026-11-12T23:28:51Z")])
- * console.log(reads(O.some(10)), reads(O.some(20)), reads(O.none())) // false true true
- * ```
- *
- * @param suites - The head's workflow runs with their check suites.
- * @returns Whether the ruleset reads a check run in the given suite.
- * @category predicates
- * @since 0.0.0
- */
-export const rulesetReadsSuite = (
-  suites: ReadonlyArray<HeadWorkflowSuite>
-): ((checkSuiteId: O.Option<number>) => boolean) => {
+const rulesetReadsSuite = (suites: ReadonlyArray<HeadWorkflowSuite>): ((checkSuiteId: O.Option<number>) => boolean) => {
   const replaced = replacedSuites(suites)
   return (checkSuiteId) => !O.exists(checkSuiteId, (suiteId) => HashMap.has(replaced, suiteId))
 }
@@ -454,8 +412,10 @@ export const rulesetReadsSuite = (
  *
  * **Details**
  *
- * The replaced-suite model is how the ruleset reads its required contexts,
- * so it applies to them alone (see {@link rulesetReadsSuite}). An optional
+ * For each workflow file and event the ruleset reads the newest run by
+ * creation time, breaking ties by run ID. A rerun retains its original time.
+ * Checks without a suite ID or with no matching Actions run still count.
+ * This filter applies only to required contexts. An optional
  * check keeps the newest run per name over every run on the head, wherever it
  * reported, as the gates read it before #3133: a red in a replaced suite stays
  * that check's red and still holds the merge.
@@ -623,7 +583,7 @@ export const hiddenRequiredChecksOf = <
  *
  * A context is hidden when it has check runs and every one sits in a suite a
  * newer run of the same workflow and event replaced (see
- * {@link rulesetReadsSuite}). A context with any run the ruleset reads is left
+ * {@link gateCountsCheck}). A context with any run the ruleset reads is left
  * to the gates, which judge that run red, pending or green, so a copy in a
  * replaced suite never hides or overrides a live run. A context with no run
  * at all is missing, not hidden. Runs of different events never replace each
