@@ -85,7 +85,6 @@ const matchesOf = (pattern: RegExp, text: string): ReadonlyArray<string> =>
  * ```
  *
  * @category parsers
- * @since 0.0.0
  */
 export const extractDocketReferences = (text: string): ReadonlyArray<string> =>
   distinctSorted(matchesOf(docketReferencePattern, text))
