@@ -60,10 +60,10 @@ const RenderContextLink = S.declare<{
  *
  * **Example** (Inspect the schema)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Inspect the schema"
  * import { RenderContext } from "@beep/cli-kit/Render"
  *
- * console.log(typeof RenderContext.make) // function
+ * typeof RenderContext.make // => "function"
  * ```
  *
  * @category type-level
@@ -142,11 +142,11 @@ export class RenderContext extends S.Opaque<RenderContext, { readonly brand: uni
 /**
  * **Example** (Refer to the plain input)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Refer to the plain input"
  * import type { RenderContext } from "@beep/cli-kit/Render"
  *
  * const accepts = (_value: RenderContext.Encoded) => true
- * console.log(typeof accepts) // function
+ * typeof accepts // => "function"
  * ```
  *
  * @category type-level
@@ -161,11 +161,11 @@ export declare namespace RenderContext {
 /**
  * **Example** (Validate plain options)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Validate plain options"
  * import { RenderContextOfOptions } from "@beep/cli-kit/Render"
  * import * as S from "effect/Schema"
  *
- * console.log(S.is(RenderContextOfOptions)({ audience: "agent" })) // true
+ * S.is(RenderContextOfOptions)({ audience: "agent" }) // => true
  * ```
  *
  * @category type-level
@@ -219,12 +219,12 @@ export class RenderContextOfOptions extends S.Opaque<RenderContextOfOptions, { r
 /**
  * **Example** (Refer to the plain input)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Refer to the plain input"
  * import { RenderContextOfOptions } from "@beep/cli-kit/Render"
  * import * as S from "effect/Schema"
  *
  * const plain: RenderContextOfOptions.Encoded = { audience: "agent" }
- * console.log(S.is(RenderContextOfOptions)(plain)) // true
+ * S.is(RenderContextOfOptions)(plain) // => true
  * ```
  *
  * @category type-level
@@ -246,11 +246,11 @@ const guarded: {
 /**
  * **Example** (Validate plain options)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Validate plain options"
  * import { RenderContextOptions } from "@beep/cli-kit/Render"
  * import * as S from "effect/Schema"
  *
- * console.log(S.is(RenderContextOptions)({ width: 100 })) // true
+ * S.is(RenderContextOptions)({ width: 100 }) // => true
  * ```
  *
  * @category type-level
@@ -276,12 +276,12 @@ export class RenderContextOptions extends S.Opaque<RenderContextOptions, { reado
 /**
  * **Example** (Refer to the plain input)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Refer to the plain input"
  * import { RenderContextOptions } from "@beep/cli-kit/Render"
  * import * as S from "effect/Schema"
  *
  * const plain: RenderContextOptions.Encoded = { width: 100 }
- * console.log(S.is(RenderContextOptions)(plain)) // true
+ * S.is(RenderContextOptions)(plain) // => true
  * ```
  *
  * @category type-level
@@ -315,14 +315,14 @@ const neutralizeOptions = (
  *
  * **Example** (Render check results as plain text)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Render check results as plain text"
  * import { Doc } from "@beep/cli-kit/Doc"
  * import { Render } from "@beep/cli-kit/Render"
  *
  * const doc = [Doc.heading(2, "Results"), Doc.paragraph("3 checks passed")]
  * const ctx = Render.contextOf({ audience: "agent" })
  *
- * console.log(Render.plain(doc, ctx)) // Results\n3 checks passed
+ * Render.plain(doc, ctx) // => "Results\n3 checks passed"
  * ```
  *
  * @category formatting
@@ -354,12 +354,12 @@ export class Render {
    *
    * **Example** (Construct a stream context effect)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Construct a stream context effect"
    * import { Render } from "@beep/cli-kit/Render"
    * import * as Effect from "effect/Effect"
    *
    * const program = Render.context("stderr", { width: 80 })
-   * console.log(Effect.isEffect(program)) // true
+   * Effect.isEffect(program) // => true
    * ```
    *
    * @category formatting
@@ -415,11 +415,11 @@ export class Render {
    *
    * **Example** (Build an escape-free agent context)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Build an escape-free agent context"
    * import { Render } from "@beep/cli-kit/Render"
    *
    * const ctx = Render.contextOf({ audience: "agent", color: "basic" })
-   * console.log(ctx.color) // none
+   * ctx.color // => "none"
    * ```
    *
    * @category formatting
@@ -480,13 +480,13 @@ export class Render {
    *
    * **Example** (Render an agent paragraph)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Render an agent paragraph"
    * import { Doc } from "@beep/cli-kit/Doc"
    * import { Render } from "@beep/cli-kit/Render"
    *
    * const doc = [Doc.paragraph("Ready")]
    * const ctx = Render.contextOf({ audience: "agent" })
-   * console.log(Render.plain(doc, ctx)) // Ready
+   * Render.plain(doc, ctx) // => "Ready"
    * ```
    *
    * @category formatting
@@ -527,13 +527,13 @@ export class Render {
    *
    * **Example** (Render without color or links)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Render without color or links"
    * import { Doc } from "@beep/cli-kit/Doc"
    * import { Render } from "@beep/cli-kit/Render"
    *
    * const doc = [Doc.paragraph("Ready")]
    * const ctx = Render.contextOf({ audience: "agent" })
-   * console.log(Render.ansi(doc, ctx)) // Ready
+   * Render.ansi(doc, ctx) // => "Ready"
    * ```
    *
    * @category formatting
@@ -595,13 +595,13 @@ export class Render {
    *
    * **Example** (Render a Markdown heading)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Render a Markdown heading"
    * import { Doc } from "@beep/cli-kit/Doc"
    * import { Render } from "@beep/cli-kit/Render"
    *
    * const doc = [Doc.heading(2, "Results")]
    * const ctx = Render.contextOf({ audience: "agent" })
-   * console.log(Render.markdown(doc, ctx)) // ## Results
+   * Render.markdown(doc, ctx) // => "## Results"
    * ```
    *
    * @category formatting
@@ -639,13 +639,13 @@ export class Render {
    *
    * **Example** (Render a workflow annotation)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Render a workflow annotation"
    * import { Doc } from "@beep/cli-kit/Doc"
    * import { Render } from "@beep/cli-kit/Render"
    *
    * const doc = [Doc.annotation({ level: "error", file: "src/main.ts", line: 1 }, "Invalid input")]
    * const ctx = Render.contextOf({ audience: "agent" })
-   * console.log(Render.githubLog(doc, ctx)) // ::error file=src/main.ts,line=1::Invalid input
+   * Render.githubLog(doc, ctx) // => "::error file=src/main.ts,line=1::Invalid input"
    * ```
    *
    * @category formatting

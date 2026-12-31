@@ -32,12 +32,12 @@ const ansi: Flavour = {
  *
  * **Example** (Render a paragraph)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Render a paragraph"
  * import { renderAnsi } from "./renderAnsi.ts"
  * import { Doc } from "@beep/cli-kit/Doc"
  * import { Render } from "@beep/cli-kit/Render"
  * const ctx = Render.contextOf({ audience: "human", color: "none" })
- * console.log(renderAnsi([Doc.paragraph("Ready")], ctx)) // Ready
+ * renderAnsi([Doc.paragraph("Ready")], ctx) // => "Ready"
  * ```
  *
  * @category formatting

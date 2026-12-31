@@ -56,11 +56,11 @@ const textOf = (line: Line): string =>
  *
  * **Example** (Display a file location)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Display a file location"
  * import { targetText } from "./renderDoc.ts"
  * import { Render } from "@beep/cli-kit/Render"
  * const ctx = Render.contextOf({ audience: "human", color: "none" })
- * console.log(targetText({ file: "src/main.ts", line: 4, col: 2 }, ctx)) // src/main.ts:4:2
+ * targetText({ file: "src/main.ts", line: 4, col: 2 }, ctx) // => "src/main.ts:4:2"
  * ```
  *
  * @category formatting
@@ -81,10 +81,10 @@ export const targetText: {
  *
  * **Example** (Choose a link target suffix)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Choose a link target suffix"
  * import { showsSuffix } from "./renderDoc.ts"
- * console.log(showsSuffix(undefined, "Guide", "https://example.com")) // true
- * console.log(showsSuffix(undefined, "https://example.com", "https://example.com")) // false
+ * showsSuffix(undefined, "Guide", "https://example.com") // => true
+ * showsSuffix(undefined, "https://example.com", "https://example.com") // => false
  * ```
  *
  * @category predicates
@@ -99,9 +99,9 @@ export const showsSuffix: {
  *
  * **Example** (Remove trailing padding)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Remove trailing padding"
  * import { trimLine } from "./renderDoc.ts"
- * console.log(JSON.stringify(trimLine([{ text: "Ready  " }, { text: " " }]))) // [{"text":"Ready"}]
+ * trimLine([{ text: "Ready  " }, { text: " " }]) // => [{"text":"Ready"}]
  * ```
  *
  * @category formatting
@@ -151,9 +151,9 @@ const sliceSpans: {
  *
  * **Example** (Drop the trailing empty line)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Drop the trailing empty line"
  * import { textLines } from "./renderDoc.ts"
- * console.log(JSON.stringify(textLines("first\nsecond\n"))) // ["first","second"]
+ * textLines("first\nsecond\n") // => ["first","second"]
  * ```
  *
  * @category parsing
@@ -209,12 +209,12 @@ const hang: {
  *
  * **Example** (Normalize a row cap)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Normalize a row cap"
  * import { capOf } from "./renderDoc.ts"
  * import * as O from "effect/Option"
- * console.log(O.getOrUndefined(capOf(2.9))) // 2
- * console.log(O.getOrUndefined(capOf(-1))) // 0
- * console.log(O.getOrUndefined(capOf(undefined))) // undefined
+ * O.getOrUndefined(capOf(2.9)) // => 2
+ * O.getOrUndefined(capOf(-1)) // => 0
+ * O.getOrUndefined(capOf(undefined)) // => undefined
  * ```
  *
  * @category normalization
@@ -428,11 +428,11 @@ const keepPaint: {
  *
  * **Example** (Recognize a workflow annotation)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Recognize a workflow annotation"
  * import { isAnnotation } from "./renderDoc.ts"
  * import { Doc } from "@beep/cli-kit/Doc"
- * console.log(isAnnotation(Doc.annotation({ level: "warning" }, "Check this"))) // true
- * console.log(isAnnotation(Doc.paragraph("Ready"))) // false
+ * isAnnotation(Doc.annotation({ level: "warning" }, "Check this")) // => true
+ * isAnnotation(Doc.paragraph("Ready")) // => false
  * ```
  *
  * @category predicates
@@ -623,7 +623,7 @@ const blockLines: {
  *
  * **Example** (Finish a paragraph with a plain flavour)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Finish a paragraph with a plain flavour"
  * import { renderDocLines, type Flavour, type Line } from "./renderDoc.ts"
  * import type { RenderContext } from "@beep/cli-kit/Render"
  * import { dual } from "effect/Function"
@@ -635,7 +635,7 @@ const blockLines: {
  *   inline: plainInline,
  *   finish: dual(2, (line: Line, _ctx: RenderContext.Encoded): string => line.map((span) => span.text).join("")),
  * }
- * console.log(JSON.stringify(renderDocLines([Doc.paragraph("Ready")], ctx, flavour))) // ["Ready"]
+ * renderDocLines([Doc.paragraph("Ready")], ctx, flavour) // => ["Ready"]
  * ```
  *
  * @category formatting
@@ -658,7 +658,7 @@ export const renderDocLines: {
  *
  * **Example** (Finish a paragraph with a plain flavour)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Finish a paragraph with a plain flavour"
  * import { renderDoc, type Flavour, type Line } from "./renderDoc.ts"
  * import type { RenderContext } from "@beep/cli-kit/Render"
  * import { dual } from "effect/Function"
@@ -670,7 +670,7 @@ export const renderDocLines: {
  *   inline: plainInline,
  *   finish: dual(2, (line: Line, _ctx: RenderContext.Encoded): string => line.map((span) => span.text).join("")),
  * }
- * console.log(renderDoc([Doc.paragraph("Ready")], ctx, flavour)) // Ready
+ * renderDoc([Doc.paragraph("Ready")], ctx, flavour) // => "Ready"
  * ```
  *
  * @category formatting

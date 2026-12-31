@@ -25,12 +25,12 @@ import * as CliOutput from "effect/cli/CliOutput"
  *
  * **Example** (Construct a help-routing program)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Construct a help-routing program"
  * import { routeHelpOnUsageError } from "./HelpRouting.ts"
  * import * as Effect from "effect/Effect"
  *
  * const program = routeHelpOnUsageError(Effect.succeed("done"))
- * console.log(Effect.isEffect(program)) // true
+ * Effect.isEffect(program) // => true
  * ```
  *
  * @category utilities

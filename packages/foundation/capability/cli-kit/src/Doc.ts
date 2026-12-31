@@ -55,12 +55,12 @@ const CountsOptionsTotal = S.declare<(counters: ReadonlyArray<Counter.Encoded>) 
  *
  * **Example** (Validate a resolved status)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Validate a resolved status"
  * import { StatusRef } from "@beep/cli-kit/Doc"
  * import { Status } from "@beep/cli-kit/Status"
  * import * as S from "effect/Schema"
  *
- * console.log(S.is(StatusRef)({ name: "success", def: Status.core.resolve("success") })) // true
+ * S.is(StatusRef)({ name: "success", def: Status.core.resolve("success") }) // => true
  * ```
  *
  * @category schemas
@@ -76,11 +76,11 @@ export class StatusRef extends S.Opaque<StatusRef, { readonly brand: unique symb
 /**
  * **Example** (Refer to the plain input)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Refer to the plain input"
  * import type { StatusRef } from "@beep/cli-kit/Doc"
  *
  * const accepts = (_value: StatusRef.Encoded) => true
- * console.log(typeof accepts) // function
+ * typeof accepts // => "function"
  * ```
  *
  * @category type-level
@@ -159,11 +159,11 @@ export type Inline = ReturnType<typeof inlineShape<S.Codec<InlineChildren, Inlin
  *
  * **Example** (Validate inline text)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Validate inline text"
  * import { Doc, Inline } from "@beep/cli-kit/Doc"
  * import * as S from "effect/Schema"
  *
- * console.log(S.is(Inline)(Doc.text("Ready"))) // true
+ * S.is(Inline)(Doc.text("Ready")) // => true
  * ```
  *
  * @category schemas
@@ -193,11 +193,11 @@ export type TreeNode = ReturnType<typeof treeNodeShape<S.Codec<TreeChildren, Tre
  *
  * **Example** (Validate a tree root)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Validate a tree root"
  * import { Doc, TreeNode } from "@beep/cli-kit/Doc"
  * import * as S from "effect/Schema"
  *
- * console.log(S.is(TreeNode)(Doc.tree({ label: "src" }).root)) // true
+ * S.is(TreeNode)(Doc.tree({ label: "src" }).root) // => true
  * ```
  *
  * @category schemas
@@ -210,11 +210,11 @@ export const TreeNode = S.suspend((): S.Codec<TreeNode, TreeNodeEncoded> => Tree
  *
  * **Example** (Validate an aligned column)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Validate an aligned column"
  * import { Column, Doc } from "@beep/cli-kit/Doc"
  * import * as S from "effect/Schema"
  *
- * console.log(S.is(Column)({ _tag: "Column", header: [Doc.text("Time")], align: "right" })) // true
+ * S.is(Column)({ _tag: "Column", header: [Doc.text("Time")], align: "right" }) // => true
  * ```
  *
  * @category schemas
@@ -238,13 +238,13 @@ export type Column = typeof Column.Type
  *
  * **Example** (Validate a resolved counter)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Validate a resolved counter"
  * import { Counter, Doc } from "@beep/cli-kit/Doc"
  * import { Status } from "@beep/cli-kit/Status"
  * import * as S from "effect/Schema"
  *
  * const counter = Doc.counter(Status.core, "success", { key: "passed", label: "passed", n: 3 })
- * console.log(S.is(Counter)(counter)) // true
+ * S.is(Counter)(counter) // => true
  * ```
  *
  * @category schemas
@@ -281,13 +281,13 @@ export class Counter extends S.Opaque<Counter, { readonly brand: unique symbol }
 /**
  * **Example** (Refer to the plain input)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Refer to the plain input"
  * import { Doc } from "@beep/cli-kit/Doc"
  * import type { Counter } from "@beep/cli-kit/Doc"
  * import { Status } from "@beep/cli-kit/Status"
  *
  * const plain: Counter.Encoded = Doc.counter(Status.core, "success", { key: "passed", label: "passed", n: 3 })
- * console.log(plain.n) // 3
+ * plain.n // => 3
  * ```
  *
  * @category type-level
@@ -562,11 +562,11 @@ export type Block = ReturnType<typeof blockShape<S.Codec<BlockChildren, BlockEnc
  *
  * **Example** (Validate a paragraph block)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Validate a paragraph block"
  * import { Block, Doc } from "@beep/cli-kit/Doc"
  * import * as S from "effect/Schema"
  *
- * console.log(S.is(Block)(Doc.paragraph("Ready"))) // true
+ * S.is(Block)(Doc.paragraph("Ready")) // => true
  * ```
  *
  * @category schemas
@@ -582,11 +582,11 @@ export const Block: S.Codec<Block, BlockEncoded> = S.suspend(() =>
  *
  * **Example** (Validate annotation metadata)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Validate annotation metadata"
  * import { AnnotationOptions } from "@beep/cli-kit/Doc"
  * import * as S from "effect/Schema"
  *
- * console.log(S.is(AnnotationOptions)({ level: "warning", file: "src/main.ts", line: 12 })) // true
+ * S.is(AnnotationOptions)({ level: "warning", file: "src/main.ts", line: 12 }) // => true
  * ```
  *
  * @category schemas
@@ -608,11 +608,11 @@ export type AnnotationOptions = typeof AnnotationOptions.Type
  *
  * **Example** (Validate a timing row)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Validate a timing row"
  * import { CountsRow, Doc } from "@beep/cli-kit/Doc"
  * import * as S from "effect/Schema"
  *
- * console.log(S.is(CountsRow)({ label: [Doc.text("lint")], counters: [], durationMs: 1200 })) // true
+ * S.is(CountsRow)({ label: [Doc.text("lint")], counters: [], durationMs: 1200 }) // => true
  * ```
  *
  * @category schemas
@@ -636,11 +636,11 @@ export class CountsRow extends S.Opaque<CountsRow, { readonly brand: unique symb
 /**
  * **Example** (Refer to the plain input)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Refer to the plain input"
  * import type { CountsRow } from "@beep/cli-kit/Doc"
  *
  * const accepts = (_value: CountsRow.Encoded) => true
- * console.log(typeof accepts) // function
+ * typeof accepts // => "function"
  * ```
  *
  * @category type-level
@@ -655,11 +655,11 @@ export declare namespace CountsRow {
 /**
  * **Example** (Validate plain options)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Validate plain options"
  * import { CountsTableOptions } from "@beep/cli-kit/Doc"
  * import * as S from "effect/Schema"
  *
- * console.log(S.is(CountsTableOptions)({ totalRow: true })) // true
+ * S.is(CountsTableOptions)({ totalRow: true }) // => true
  * ```
  *
  * @category type-level
@@ -689,12 +689,12 @@ export class CountsTableOptions extends S.Opaque<CountsTableOptions, { readonly 
 /**
  * **Example** (Refer to the plain input)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Refer to the plain input"
  * import { CountsTableOptions } from "@beep/cli-kit/Doc"
  * import * as S from "effect/Schema"
  *
  * const plain: CountsTableOptions.Encoded = { totalRow: true }
- * console.log(S.is(CountsTableOptions)(plain)) // true
+ * S.is(CountsTableOptions)(plain) // => true
  * ```
  *
  * @category type-level
@@ -711,11 +711,11 @@ export declare namespace CountsTableOptions {
  *
  * **Example** (Validate plain options)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Validate plain options"
  * import { OverflowOptions } from "@beep/cli-kit/Doc"
  * import * as S from "effect/Schema"
  *
- * console.log(S.is(OverflowOptions)({ cap: 5 })) // true
+ * S.is(OverflowOptions)({ cap: 5 }) // => true
  * ```
  *
  * @category type-level
@@ -735,12 +735,12 @@ export class OverflowOptions extends S.Opaque<OverflowOptions, { readonly brand:
 /**
  * **Example** (Refer to the plain input)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Refer to the plain input"
  * import { OverflowOptions } from "@beep/cli-kit/Doc"
  * import * as S from "effect/Schema"
  *
  * const plain: OverflowOptions.Encoded = { cap: 5 }
- * console.log(S.is(OverflowOptions)(plain)) // true
+ * S.is(OverflowOptions)(plain) // => true
  * ```
  *
  * @category type-level
@@ -755,11 +755,11 @@ export declare namespace OverflowOptions {
 /**
  * **Example** (Validate plain options)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Validate plain options"
  * import { ListOptions } from "@beep/cli-kit/Doc"
  * import * as S from "effect/Schema"
  *
- * console.log(S.is(ListOptions)({ compact: true })) // true
+ * S.is(ListOptions)({ compact: true }) // => true
  * ```
  *
  * @category type-level
@@ -776,12 +776,12 @@ export class ListOptions extends S.Opaque<ListOptions, { readonly brand: unique 
 /**
  * **Example** (Refer to the plain input)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Refer to the plain input"
  * import { ListOptions } from "@beep/cli-kit/Doc"
  * import * as S from "effect/Schema"
  *
  * const plain: ListOptions.Encoded = { compact: true }
- * console.log(S.is(ListOptions)(plain)) // true
+ * S.is(ListOptions)(plain) // => true
  * ```
  *
  * @category type-level
@@ -796,11 +796,11 @@ export declare namespace ListOptions {
 /**
  * **Example** (Validate plain options)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Validate plain options"
  * import { TableOptions } from "@beep/cli-kit/Doc"
  * import * as S from "effect/Schema"
  *
- * console.log(S.is(TableOptions)({ style: "pipe" })) // true
+ * S.is(TableOptions)({ style: "pipe" }) // => true
  * ```
  *
  * @category type-level
@@ -820,12 +820,12 @@ export class TableOptions extends S.Opaque<TableOptions, { readonly brand: uniqu
 /**
  * **Example** (Refer to the plain input)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Refer to the plain input"
  * import { TableOptions } from "@beep/cli-kit/Doc"
  * import * as S from "effect/Schema"
  *
  * const plain: TableOptions.Encoded = { style: "pipe" }
- * console.log(S.is(TableOptions)(plain)) // true
+ * S.is(TableOptions)(plain) // => true
  * ```
  *
  * @category type-level
@@ -840,11 +840,11 @@ export declare namespace TableOptions {
 /**
  * **Example** (Validate plain options)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Validate plain options"
  * import { LinkOptions } from "@beep/cli-kit/Doc"
  * import * as S from "effect/Schema"
  *
- * console.log(S.is(LinkOptions)({ suffix: false })) // true
+ * S.is(LinkOptions)({ suffix: false }) // => true
  * ```
  *
  * @category type-level
@@ -864,12 +864,12 @@ export class LinkOptions extends S.Opaque<LinkOptions, { readonly brand: unique 
 /**
  * **Example** (Refer to the plain input)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Refer to the plain input"
  * import { LinkOptions } from "@beep/cli-kit/Doc"
  * import * as S from "effect/Schema"
  *
  * const plain: LinkOptions.Encoded = { suffix: false }
- * console.log(S.is(LinkOptions)(plain)) // true
+ * S.is(LinkOptions)(plain) // => true
  * ```
  *
  * @category type-level
@@ -904,11 +904,11 @@ export type InlineInput = string | Inline | ReadonlyArray<string | Inline>
  *
  * **Example** (Validate plain options)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Validate plain options"
  * import { TreeInput } from "@beep/cli-kit/Doc"
  * import * as S from "effect/Schema"
  *
- * console.log(S.is(TreeInput)({ label: "src", children: [{ label: "index.ts" }] })) // true
+ * S.is(TreeInput)({ label: "src", children: [{ label: "index.ts" }] }) // => true
  * ```
  *
  * @category type-level
@@ -928,12 +928,12 @@ export class TreeInput extends S.Opaque<TreeInput, { readonly brand: unique symb
 /**
  * **Example** (Refer to the plain input)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Refer to the plain input"
  * import { TreeInput } from "@beep/cli-kit/Doc"
  * import * as S from "effect/Schema"
  *
  * const plain: TreeInput.Encoded = { label: "src", children: [{ label: "index.ts" }] }
- * console.log(S.is(TreeInput)(plain)) // true
+ * S.is(TreeInput)(plain) // => true
  * ```
  *
  * @category type-level
@@ -965,11 +965,11 @@ export type BlockOf<Tag extends Block["_tag"]> = Extract<Block, { readonly _tag:
 /**
  * **Example** (Validate plain options)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Validate plain options"
  * import { CountsOptions } from "@beep/cli-kit/Doc"
  * import * as S from "effect/Schema"
  *
- * console.log(S.is(CountsOptions)({ counters: [], layout: "inline" })) // true
+ * S.is(CountsOptions)({ counters: [], layout: "inline" }) // => true
  * ```
  *
  * @category type-level
@@ -1020,12 +1020,12 @@ export class CountsOptions extends S.Opaque<CountsOptions, { readonly brand: uni
 /**
  * **Example** (Refer to the plain input)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Refer to the plain input"
  * import { CountsOptions } from "@beep/cli-kit/Doc"
  * import * as S from "effect/Schema"
  *
  * const plain: CountsOptions.Encoded = { counters: [], layout: "inline" }
- * console.log(S.is(CountsOptions)(plain)) // true
+ * S.is(CountsOptions)(plain) // => true
  * ```
  *
  * @category type-level
@@ -1103,11 +1103,11 @@ const counterOf = (counter: Counter.Encoded): Counter =>
 /**
  * **Example** (Validate plain options)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Validate plain options"
  * import { DocPrintOptions } from "@beep/cli-kit/Doc"
  * import * as S from "effect/Schema"
  *
- * console.log(S.is(DocPrintOptions)({ format: "plain", width: 80 })) // true
+ * S.is(DocPrintOptions)({ format: "plain", width: 80 }) // => true
  * ```
  *
  * @category type-level
@@ -1138,12 +1138,12 @@ export class DocPrintOptions extends S.Opaque<DocPrintOptions, { readonly brand:
 /**
  * **Example** (Refer to the plain input)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Refer to the plain input"
  * import { DocPrintOptions } from "@beep/cli-kit/Doc"
  * import * as S from "effect/Schema"
  *
  * const plain: DocPrintOptions.Encoded = { format: "plain", width: 80 }
- * console.log(S.is(DocPrintOptions)(plain)) // true
+ * S.is(DocPrintOptions)(plain) // => true
  * ```
  *
  * @category type-level
@@ -1172,7 +1172,7 @@ export declare namespace DocPrintOptions {
  *
  * **Example** (Build a results report with a status and timing table)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Build a results report with a status and timing table"
  * import { Doc } from "@beep/cli-kit/Doc"
  * import { Status } from "@beep/cli-kit/Status"
  *
@@ -1182,7 +1182,7 @@ export declare namespace DocPrintOptions {
  * 	Doc.table([{ header: "Check" }, { header: "Time", align: "right" }], [["lint", "1.2s"]]),
  * ]
  * // Written for whoever is reading: `yield* Doc.print(report)`
- * console.log(report.length) // 3
+ * report.length // => 3
  * ```
  *
  * @category constructors
@@ -1196,10 +1196,10 @@ export abstract class Doc {
    *
    * **Example** (Preserve text content)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Preserve text content"
    * import { Doc } from "@beep/cli-kit/Doc"
    *
-   * console.log(Doc.text("Ready").value) // Ready
+   * Doc.text("Ready").value // => "Ready"
    * ```
    *
    * @category constructors
@@ -1215,10 +1215,10 @@ export abstract class Doc {
    *
    * **Example** (Preserve inline code)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Preserve inline code"
    * import { Doc } from "@beep/cli-kit/Doc"
    *
-   * console.log(Doc.code("bun check").value) // bun check
+   * Doc.code("bun check").value // => "bun check"
    * ```
    *
    * @category constructors
@@ -1236,10 +1236,10 @@ export abstract class Doc {
    *
    * **Example** (Build a labelled URL)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Build a labelled URL"
    * import { Doc } from "@beep/cli-kit/Doc"
    *
-   * console.log(Doc.link({ url: "https://example.com" }, "Docs")._tag) // Link
+   * Doc.link({ url: "https://example.com" }, "Docs")._tag // => "Link"
    * ```
    *
    * @category constructors
@@ -1255,10 +1255,10 @@ export abstract class Doc {
    *
    * **Example** (Keep an unlinked label)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Keep an unlinked label"
    * import { Doc } from "@beep/cli-kit/Doc"
    *
-   * console.log(Doc.link(undefined, "Offline")._tag) // Text
+   * Doc.link(undefined, "Offline")._tag // => "Text"
    * ```
    *
    * @category constructors
@@ -1292,11 +1292,11 @@ export abstract class Doc {
    *
    * **Example** (Resolve a success glyph)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Resolve a success glyph"
    * import { Doc } from "@beep/cli-kit/Doc"
    * import { Status } from "@beep/cli-kit/Status"
    *
-   * console.log(Doc.status(Status.core, "success").name) // success
+   * Doc.status(Status.core, "success").name // => "success"
    * ```
    *
    * @category constructors
@@ -1317,10 +1317,10 @@ export abstract class Doc {
    *
    * **Example** (Group bold content)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Group bold content"
    * import { Doc } from "@beep/cli-kit/Doc"
    *
-   * console.log(Doc.strong("3", " passed").content.length) // 2
+   * Doc.strong("3", " passed").content.length // => 2
    * ```
    *
    * @category constructors
@@ -1337,10 +1337,10 @@ export abstract class Doc {
    *
    * **Example** (Group italic content)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Group italic content"
    * import { Doc } from "@beep/cli-kit/Doc"
    *
-   * console.log(Doc.em("Retry", " later").content.length) // 2
+   * Doc.em("Retry", " later").content.length // => 2
    * ```
    *
    * @category constructors
@@ -1356,10 +1356,10 @@ export abstract class Doc {
    *
    * **Example** (Preserve a display path)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Preserve a display path"
    * import { Doc } from "@beep/cli-kit/Doc"
    *
-   * console.log(Doc.file("/workspace/src/main.ts").path) // /workspace/src/main.ts
+   * Doc.file("/workspace/src/main.ts").path // => "/workspace/src/main.ts"
    * ```
    *
    * @category constructors
@@ -1375,10 +1375,10 @@ export abstract class Doc {
    *
    * **Example** (Build breadcrumb segments)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Build breadcrumb segments"
    * import { Doc } from "@beep/cli-kit/Doc"
    *
-   * console.log(Doc.path("src", "main.ts").segments.join("/")) // src/main.ts
+   * Doc.path("src", "main.ts").segments.join("/") // => "src/main.ts"
    * ```
    *
    * @category constructors
@@ -1395,10 +1395,10 @@ export abstract class Doc {
    *
    * **Example** (Build a report heading)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Build a report heading"
    * import { Doc } from "@beep/cli-kit/Doc"
    *
-   * console.log(Doc.heading(2, "Results").level) // 2
+   * Doc.heading(2, "Results").level // => 2
    * ```
    *
    * @category constructors
@@ -1419,10 +1419,10 @@ export abstract class Doc {
    *
    * **Example** (Normalize paragraph content)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Normalize paragraph content"
    * import { Doc } from "@beep/cli-kit/Doc"
    *
-   * console.log(Doc.paragraph("Ready", Doc.code("bun check")).content.length) // 2
+   * Doc.paragraph("Ready", Doc.code("bun check")).content.length // => 2
    * ```
    *
    * @category constructors
@@ -1439,10 +1439,10 @@ export abstract class Doc {
    *
    * **Example** (Cap a list)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Cap a list"
    * import { Doc } from "@beep/cli-kit/Doc"
    *
-   * console.log(Doc.list([Doc.paragraph("first"), Doc.paragraph("second")], { cap: 1 }).cap) // 1
+   * Doc.list([Doc.paragraph("first"), Doc.paragraph("second")], { cap: 1 }).cap // => 1
    * ```
    *
    * @category constructors
@@ -1469,11 +1469,11 @@ export abstract class Doc {
    *
    * **Example** (Build an aligned table)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Build an aligned table"
    * import { Doc } from "@beep/cli-kit/Doc"
    *
    * const table = Doc.table([{ header: "Time", align: "right" }], [["1.2s"]])
-   * console.log(table.rows.length) // 1
+   * table.rows.length // => 1
    * ```
    *
    * @category constructors
@@ -1516,10 +1516,10 @@ export abstract class Doc {
    *
    * **Example** (Normalize a child tree)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Normalize a child tree"
    * import { Doc } from "@beep/cli-kit/Doc"
    *
-   * console.log(Doc.tree({ label: "src", children: [{ label: "main.ts" }] }).root.children.length) // 1
+   * Doc.tree({ label: "src", children: [{ label: "main.ts" }] }).root.children.length // => 1
    * ```
    *
    * @category constructors
@@ -1537,10 +1537,10 @@ export abstract class Doc {
    *
    * **Example** (Start a body unfolded)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Start a body unfolded"
    * import { Doc } from "@beep/cli-kit/Doc"
    *
-   * console.log(Doc.collapsible("Details", [Doc.paragraph("Ready")], { open: true }).open) // true
+   * Doc.collapsible("Details", [Doc.paragraph("Ready")], { open: true }).open // => true
    * ```
    *
    * @category constructors
@@ -1570,10 +1570,10 @@ export abstract class Doc {
    *
    * **Example** (Build a warning body)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Build a warning body"
    * import { Doc } from "@beep/cli-kit/Doc"
    *
-   * console.log(Doc.callout("warning", [Doc.paragraph("Retry later")]).kind) // warning
+   * Doc.callout("warning", [Doc.paragraph("Retry later")]).kind // => "warning"
    * ```
    *
    * @category constructors
@@ -1598,10 +1598,10 @@ export abstract class Doc {
    *
    * **Example** (Select a code language)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Select a code language"
    * import { Doc } from "@beep/cli-kit/Doc"
    *
-   * console.log(Doc.codeBlock("const ready = true", "ts").lang) // ts
+   * Doc.codeBlock("const ready = true", "ts").lang // => "ts"
    * ```
    *
    * @category constructors
@@ -1619,10 +1619,10 @@ export abstract class Doc {
    *
    * **Example** (Cap an expected versus received diff)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Cap an expected versus received diff"
    * import { Doc } from "@beep/cli-kit/Doc"
    *
-   * console.log(Doc.diff("expected", "received", { cap: 5 }).cap) // 5
+   * Doc.diff("expected", "received", { cap: 5 }).cap // => 5
    * ```
    *
    * @category constructors
@@ -1654,10 +1654,10 @@ export abstract class Doc {
    *
    * **Example** (Group spaced top-level blocks)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Group spaced top-level blocks"
    * import { Doc } from "@beep/cli-kit/Doc"
    *
-   * console.log(Doc.section(undefined, [Doc.paragraph("first"), Doc.paragraph("second")]).children.length) // 2
+   * Doc.section(undefined, [Doc.paragraph("first"), Doc.paragraph("second")]).children.length // => 2
    * ```
    *
    * @category constructors
@@ -1690,12 +1690,12 @@ export abstract class Doc {
    *
    * **Example** (Resolve a named count)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Resolve a named count"
    * import { Doc } from "@beep/cli-kit/Doc"
    * import { Status } from "@beep/cli-kit/Status"
    *
    * const counter = Doc.counter(Status.core, "success", { key: "passed", label: { one: "check", other: "checks" }, n: 3 })
-   * console.log(counter.n) // 3
+   * counter.n // => 3
    * ```
    *
    * @category constructors
@@ -1720,10 +1720,10 @@ export abstract class Doc {
    *
    * **Example** (Choose a counter layout)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Choose a counter layout"
    * import { Doc } from "@beep/cli-kit/Doc"
    *
-   * console.log(Doc.counts({ counters: [], layout: "inline" }).layout) // inline
+   * Doc.counts({ counters: [], layout: "inline" }).layout // => "inline"
    * ```
    *
    * @category constructors
@@ -1764,10 +1764,10 @@ export abstract class Doc {
    *
    * **Example** (Request a summed table row)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Request a summed table row"
    * import { Doc } from "@beep/cli-kit/Doc"
    *
-   * console.log(Doc.countsTable([{ label: "lint", counters: [] }], { totalRow: true }).totalRow) // true
+   * Doc.countsTable([{ label: "lint", counters: [] }], { totalRow: true }).totalRow // => true
    * ```
    *
    * @category constructors
@@ -1806,10 +1806,10 @@ export abstract class Doc {
    *
    * **Example** (Keep two separate lines)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Keep two separate lines"
    * import { Doc } from "@beep/cli-kit/Doc"
    *
-   * console.log(Doc.lines(["first", "second"]).lines.length) // 2
+   * Doc.lines(["first", "second"]).lines.length // => 2
    * ```
    *
    * @category constructors
@@ -1835,10 +1835,10 @@ export abstract class Doc {
    *
    * **Example** (Keep a finding on one line)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Keep a finding on one line"
    * import { Doc } from "@beep/cli-kit/Doc"
    *
-   * console.log(Doc.line("src/main.ts:12 rule message", { wrap: false }).wrap) // false
+   * Doc.line("src/main.ts:12 rule message", { wrap: false }).wrap // => false
    * ```
    *
    * @category constructors
@@ -1874,10 +1874,10 @@ export abstract class Doc {
    *
    * **Example** (Keep a unified diff whole)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Keep a unified diff whole"
    * import { Doc } from "@beep/cli-kit/Doc"
    *
-   * console.log(Doc.diffText("-old\n+new\n", { truncate: true }).truncate) // true
+   * Doc.diffText("-old\n+new\n", { truncate: true }).truncate // => true
    * ```
    *
    * @category constructors
@@ -1910,10 +1910,10 @@ export abstract class Doc {
    *
    * **Example** (Indent preformatted output)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Indent preformatted output"
    * import { Doc } from "@beep/cli-kit/Doc"
    *
-   * console.log(Doc.verbatim("fixed output", { indent: 2 }).indent) // 2
+   * Doc.verbatim("fixed output", { indent: 2 }).indent // => 2
    * ```
    *
    * @category constructors
@@ -1945,10 +1945,10 @@ export abstract class Doc {
    *
    * **Example** (Build a workflow error)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Build a workflow error"
    * import { Doc } from "@beep/cli-kit/Doc"
    *
-   * console.log(Doc.annotation({ level: "error", file: "src/main.ts", line: 12 }, "Invalid input").message) // Invalid input
+   * Doc.annotation({ level: "error", file: "src/main.ts", line: 12 }, "Invalid input").message // => "Invalid input"
    * ```
    *
    * @category constructors
@@ -1979,12 +1979,12 @@ export abstract class Doc {
    *
    * **Example** (Sum counter values)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Sum counter values"
    * import { Doc } from "@beep/cli-kit/Doc"
    * import { Status } from "@beep/cli-kit/Status"
    *
    * const block = Doc.counts({ counters: [Doc.counter(Status.core, "success", { key: "passed", label: "passed", n: 3 })], layout: "inline" })
-   * console.log(Doc.total(block)) // 3
+   * Doc.total(block) // => 3
    * ```
    *
    * @category getters
@@ -2000,12 +2000,12 @@ export abstract class Doc {
    *
    * **Example** (Hide a zero counter)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Hide a zero counter"
    * import { Doc } from "@beep/cli-kit/Doc"
    * import { Status } from "@beep/cli-kit/Status"
    *
    * const block = Doc.counts({ counters: [Doc.counter(Status.core, "success", { key: "passed", label: "passed", n: 0 })], layout: "inline" })
-   * console.log(Doc.visibleCounters(block).length) // 0
+   * Doc.visibleCounters(block).length // => 0
    * ```
    *
    * @category getters
@@ -2040,12 +2040,12 @@ export abstract class Doc {
    *
    * **Example** (Construct a report printing effect)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Construct a report printing effect"
    * import { Doc } from "@beep/cli-kit/Doc"
    * import * as Effect from "effect/Effect"
    *
    * const program = Doc.print([Doc.paragraph("Ready")], { format: "plain" })
-   * console.log(Effect.isEffect(program)) // true
+   * Effect.isEffect(program) // => true
    * ```
    *
    * @category formatting

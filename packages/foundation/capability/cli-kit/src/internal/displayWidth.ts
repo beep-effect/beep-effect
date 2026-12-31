@@ -23,10 +23,10 @@ const glyphWidth = (glyph: string): number =>
  *
  * **Example** (Remove a painted foreground)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Remove a painted foreground"
  * import { stripAnsi } from "./displayWidth.ts"
  *
- * console.log(stripAnsi("\u001b[31mready\u001b[39m")) // ready
+ * stripAnsi("\u001b[31mready\u001b[39m") // => "ready"
  * ```
  *
  * @category formatting
@@ -40,10 +40,10 @@ export const stripAnsi = (input: string): string => Str.replace(ANSI, "")(input)
  *
  * **Example** (Measure wide and combining characters)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Measure wide and combining characters"
  * import { displayWidth } from "./displayWidth.ts"
  *
- * console.log(displayWidth("界e\u0301")) // 3
+ * displayWidth("界e\u0301") // => 3
  * ```
  *
  * @category formatting
@@ -63,10 +63,10 @@ export const displayWidth = (input: string): number => {
  *
  * **Example** (Keep a combining sequence together)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Keep a combining sequence together"
  * import { graphemes } from "./displayWidth.ts"
  *
- * console.log(JSON.stringify(graphemes("e\u0301x"))) // ["é","x"]
+ * graphemes("e\u0301x") // => ["é","x"]
  * ```
  *
  * @category parsing

@@ -15,11 +15,11 @@ const $I = $CliKitId.create("LinkTarget")
 /**
  * **Example** (Validate a URL target)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Validate a URL target"
  * import { UrlTarget } from "@beep/cli-kit/LinkTarget"
  * import * as S from "effect/Schema"
  *
- * console.log(S.is(UrlTarget)({ url: "https://effect.website" })) // true
+ * S.is(UrlTarget)({ url: "https://effect.website" }) // => true
  * ```
  *
  * @category schemas
@@ -45,11 +45,11 @@ export declare namespace UrlTarget {
 /**
  * **Example** (Validate a file position)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Validate a file position"
  * import { FileTarget } from "@beep/cli-kit/LinkTarget"
  * import * as S from "effect/Schema"
  *
- * console.log(S.is(FileTarget)({ file: "src/main.ts", line: 12, col: 3 })) // true
+ * S.is(FileTarget)({ file: "src/main.ts", line: 12, col: 3 }) // => true
  * ```
  *
  * @category schemas
@@ -79,11 +79,11 @@ export declare namespace FileTarget {
  *
  * **Example** (Validate a file position)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Validate a file position"
  * import { LinkTarget } from "@beep/cli-kit/LinkTarget"
  * import * as S from "effect/Schema"
  *
- * console.log(S.is(LinkTarget)({ file: "src/main.ts", line: 12, col: 3 })) // true
+ * S.is(LinkTarget)({ file: "src/main.ts", line: 12, col: 3 }) // => true
  * ```
  *
  * @category schemas
@@ -113,10 +113,10 @@ const isUrlInput = (target: LinkTargetInput): target is UrlTarget.Encoded => "ur
  *
  * **Example** (Admit a file target)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Admit a file target"
  * import { admitLinkTarget } from "@beep/cli-kit/LinkTarget"
  *
- * console.log(admitLinkTarget({ file: "src/main.ts", line: 3 })) // { file: 'src/main.ts', line: 3 }
+ * admitLinkTarget({ file: "src/main.ts", line: 3 }) // => { file: 'src/main.ts', line: 3 }
  * ```
  *
  * @category constructors
