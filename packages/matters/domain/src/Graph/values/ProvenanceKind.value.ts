@@ -6,10 +6,7 @@
  */
 
 import { LiteralKit } from "@beep/schema"
-
-import { $LawPracticeDomainId } from "../../internal/identity.ts"
-
-const $I = $LawPracticeDomainId.create("values/PracticeKgProvenanceKind")
+import { StoredMatterIdentity } from "@beep/shared-domain/identity/StoredIdentity"
 
 /**
  * Closed provenance-reference kinds stored on graph projections.
@@ -28,7 +25,7 @@ const $I = $LawPracticeDomainId.create("values/PracticeKgProvenanceKind")
  * **Example** (Decode provenance kind value)
  *
  * ```ts
- * import { PracticeKgProvenanceKind } from "@beep/law-practice-domain/values"
+ * import { PracticeKgProvenanceKind } from "@beep/matters-domain/Graph/values/ProvenanceKind.value"
  * import * as S from "effect/Schema"
  *
  * const kind = S.decodeUnknownSync(PracticeKgProvenanceKind)("uspto-anchor")
@@ -44,17 +41,16 @@ export const PracticeKgProvenanceKind = LiteralKit([
   "uspto-anchor",
   "organize-row",
   "extract-operation"
-]).pipe(
-  $I.annoteSchema("PracticeKgProvenanceKind", {
-    description: "Stable source-reference kinds accepted by the practice knowledge graph."
-  })
-)
+]).annotate({
+  description: "Stable source-reference kinds accepted by the practice knowledge graph.",
+  ...StoredMatterIdentity.PracticeKgProvenanceKind
+})
 
 /**
  * **Example** (Map kind to ref label)
  *
  * ```ts
- * import type { PracticeKgProvenanceKind } from "@beep/law-practice-domain/values"
+ * import type { PracticeKgProvenanceKind } from "@beep/matters-domain/Graph/values/ProvenanceKind.value"
  *
  * const refLabel = (kind: PracticeKgProvenanceKind): string =>
  *   kind === "uspto-anchor" ? "application number" : "corpus reference"

@@ -48,6 +48,9 @@ export const StoredIdentity = {
  * @category constants
  */
 export const StoredMatterIdentity = {
+  PracticeKgProvenanceKind: stored("law-practice-domain/values/PracticeKgProvenanceKind", "PracticeKgProvenanceKind"),
+  KgNodeKind: stored("law-practice-domain/values/KgNodeKind", "KgNodeKind"),
+  KgEdgePredicate: stored("law-practice-domain/values/KgEdgePredicate", "KgEdgePredicate"),
   MatterDenialReason: stored("law-practice-use-cases/MatterWall/MatterWall.values", "MatterDenialReason"),
   MatterAccess: stored("law-practice-use-cases/MatterWall/MatterWall.values", "MatterAccess"),
   PracticeKgMatterReferenceHit: stored("law-practice-server/PracticeKg.matters", "PracticeKgMatterReferenceHit"),

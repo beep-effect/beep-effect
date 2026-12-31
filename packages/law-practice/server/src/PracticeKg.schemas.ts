@@ -13,14 +13,11 @@ import type * as Path from "effect/Path"
 import * as S from "effect/Schema"
 import type * as AST from "effect/SchemaAST"
 
-import {
-  KgAttributionSource,
-  KgEdgePredicate,
-  KgNodeKind,
-  PracticeKgEpistemicStatus,
-  PracticeKgProvenanceKind
-} from "@beep/law-practice-domain/values"
+import { KgEdgePredicate } from "@beep/matters-domain/Graph/values/EdgePredicate.value"
+import { KgNodeKind } from "@beep/matters-domain/Graph/values/NodeKind.value"
+import { PracticeKgProvenanceKind } from "@beep/matters-domain/Graph/values/ProvenanceKind.value"
 import { LiteralKit, SchemaUtils } from "@beep/schema"
+import { KgAttributionSource, PracticeKgEpistemicStatus } from "@beep/shared-domain"
 
 import { $LawPracticeServerId } from "./internal/LawPracticeServerId.ts"
 
@@ -34,16 +31,11 @@ const settledStatusDefaultForDeterministicSpineOnlyWrites = PracticeKgEpistemicS
 )
 
 /**
- * Practice knowledge-graph literal domains, re-exported from the domain tier
- * where they are defined alongside {@link KgNodeKind}.
+ * Shared attribution and authority labels and the Matters provenance vocabulary.
  *
  * @category schemas
  */
-export {
-  KgAttributionSource,
-  PracticeKgEpistemicStatus,
-  PracticeKgProvenanceKind
-} from "@beep/law-practice-domain/values"
+export { KgAttributionSource, PracticeKgEpistemicStatus, PracticeKgProvenanceKind }
 
 const practiceKgOptionsMaxTextBytesDefault = PosInt.make(2_097_152)
 
