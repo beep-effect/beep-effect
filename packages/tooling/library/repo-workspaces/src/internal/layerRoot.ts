@@ -8,6 +8,16 @@ import { $RepoWorkspacesId } from "./RepoWorkspacesId.ts"
 
 const $I = $RepoWorkspacesId.create("internal/layerRoot")
 
+class AmbientCwdUnavailableError extends S.TaggedError<AmbientCwdUnavailableError, { readonly brand: unique symbol }>(
+  $I`AmbientCwdUnavailableError`
+)(
+  "AmbientCwdUnavailableError",
+  { message: S.String },
+  $I.annoteError<AmbientCwdUnavailableError>("AmbientCwdUnavailableError", {
+    description: "The host has no current directory and the caller omitted cwd."
+  })
+) {}
+
 class LayerRootOptions extends S.Opaque<LayerRootOptions, { readonly brand: unique symbol }>()(
   S.Struct({
     cwd: S.optionalKey(S.String).pipe(
@@ -51,7 +61,12 @@ export const cwdOf = (host: { readonly cwd?: (() => string) | undefined } | unde
 
 const ambientCwd: Effect.Effect<string> = Effect.suspend(() =>
   O.match(cwdOf(globalThis.process), {
-    onNone: () => Effect.die("repo-workspaces: no ambient current directory; pass an explicit cwd"),
+    onNone: () =>
+      Effect.die(
+        AmbientCwdUnavailableError.make({
+          message: "repo-workspaces: no ambient current directory; pass an explicit cwd"
+        })
+      ),
     onSome: Effect.succeed
   })
 )

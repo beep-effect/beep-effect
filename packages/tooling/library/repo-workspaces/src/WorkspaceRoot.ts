@@ -32,6 +32,16 @@ import { badMaxDepthMessage, isValidMaxDepth } from "./internal/traverse.ts"
 
 const $I = $RepoWorkspacesId.create("WorkspaceRoot")
 
+class WorkspaceRootOptionsError extends S.TaggedError<WorkspaceRootOptionsError, { readonly brand: unique symbol }>(
+  $I`WorkspaceRootOptionsError`
+)(
+  "WorkspaceRootOptionsError",
+  { message: S.String },
+  $I.annoteError<WorkspaceRootOptionsError>("WorkspaceRootOptionsError", {
+    description: "The workspace root search depth must be a positive integer."
+  })
+) {}
+
 const JsonValue = S.fromJsonString(S.Unknown)
 
 /**
@@ -348,7 +358,8 @@ export class WorkspaceRoot extends Context.Service<WorkspaceRoot, WorkspaceRootS
           const start = path.resolve(cwd)
           const ceiling = O.map(O.fromUndefinedOr(options?.stopAt), (dir) => path.resolve(dir))
           const limit = options?.maxDepth ?? 256
-          if (!isValidMaxDepth(limit)) return yield* Effect.die(badMaxDepthMessage(limit))
+          if (!isValidMaxDepth(limit))
+            return yield* Effect.die(WorkspaceRootOptionsError.make({ message: badMaxDepthMessage(limit) }))
           let dir = start
           for (let depth = 0; depth < limit; depth++) {
             if (yield* isWorkspaceRoot(dir)) {
