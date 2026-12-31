@@ -32,7 +32,6 @@ const $I = $RepoCliKitId.create("package-scripts/PackageScripts.schemas")
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const PackageScriptsRuleVersion = S.Literal("package-scripts-rules/v1").pipe(
   $I.annoteSchema("PackageScriptsRuleVersion", {
@@ -41,7 +40,6 @@ export const PackageScriptsRuleVersion = S.Literal("package-scripts-rules/v1").p
 )
 /**
  * @category type-level
- * @since 0.0.0
  */
 export type PackageScriptsRuleVersion = typeof PackageScriptsRuleVersion.Type
 
@@ -55,14 +53,12 @@ export type PackageScriptsRuleVersion = typeof PackageScriptsRuleVersion.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const PackageKind = LiteralKit(["library", "tool", "ecosystem", "app", "exempt"]).pipe(
   $I.annoteSchema("PackageKind", { description: "Workspace classifications selecting task presence." })
 )
 /**
  * @category type-level
- * @since 0.0.0
  */
 export type PackageKind = typeof PackageKind.Type
 
@@ -76,7 +72,6 @@ export type PackageKind = typeof PackageKind.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const TaskScriptName = LiteralKit([
   "build",
@@ -95,7 +90,6 @@ export const TaskScriptName = LiteralKit([
 ]).pipe($I.annoteSchema("TaskScriptName", { description: "Task-facing keys governed by strict bindings." }))
 /**
  * @category type-level
- * @since 0.0.0
  */
 export type TaskScriptName = typeof TaskScriptName.Type
 
@@ -109,7 +103,6 @@ export type TaskScriptName = typeof TaskScriptName.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const ImplScriptName = LiteralKit([
   "beep:build",
@@ -124,7 +117,6 @@ export const ImplScriptName = LiteralKit([
 )
 /**
  * @category type-level
- * @since 0.0.0
  */
 export type ImplScriptName = typeof ImplScriptName.Type
 
@@ -138,7 +130,6 @@ export type ImplScriptName = typeof ImplScriptName.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const TaskScriptBinding = S.TaggedUnion({
   indirection: { impl: ImplScriptName, ifPresent: S.Boolean, via: S.optionalKey(S.String) },
@@ -152,7 +143,6 @@ export const TaskScriptBinding = S.TaggedUnion({
 )
 /**
  * @category type-level
- * @since 0.0.0
  */
 export type TaskScriptBinding = typeof TaskScriptBinding.Type
 
@@ -165,6 +155,9 @@ export type TaskScriptBinding = typeof TaskScriptBinding.Type
  * An indirection with `via` names the CLI command that runs its
  * implementation (the check gate runs `beep:check`): the script is the command
  * alone, and the implementation script is still generated.
+ *
+ * - `binding` — A binding that owns no package text.
+ * - Result — The generated script value.
  *
  * **Example** (Render an indirection run by a CLI command)
  *
@@ -179,10 +172,7 @@ export type TaskScriptBinding = typeof TaskScriptBinding.Type
  * console.log(renderTaskScriptBinding(binding)) // "beep-cli gate run check"
  * ```
  *
- * @param binding - A binding that owns no package text.
- * @returns The generated script value.
  * @category utilities
- * @since 0.0.0
  */
 export const renderTaskScriptBinding = (binding: Exclude<TaskScriptBinding, { readonly _tag: "owned" }>): string =>
   binding._tag === "cli"
@@ -202,7 +192,6 @@ export const renderTaskScriptBinding = (binding: Exclude<TaskScriptBinding, { re
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const TaskScriptPresence = S.TaggedUnion({
   required: {},
@@ -216,7 +205,6 @@ export const TaskScriptPresence = S.TaggedUnion({
 )
 /**
  * @category type-level
- * @since 0.0.0
  */
 export type TaskScriptPresence = typeof TaskScriptPresence.Type
 
@@ -229,7 +217,6 @@ export type TaskScriptPresence = typeof TaskScriptPresence.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class TaskScriptRule extends S.Opaque<TaskScriptRule, { readonly brand: unique symbol }>()(
   S.Struct({ kind: PackageKind, name: TaskScriptName, presence: TaskScriptPresence, binding: TaskScriptBinding }).pipe(
@@ -246,7 +233,6 @@ export class TaskScriptRule extends S.Opaque<TaskScriptRule, { readonly brand: u
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ImplScriptDefault extends S.Opaque<ImplScriptDefault, { readonly brand: unique symbol }>()(
   S.Struct({ kind: PackageKind, name: ImplScriptName, value: S.String }).pipe(
@@ -266,7 +252,6 @@ export class ImplScriptDefault extends S.Opaque<ImplScriptDefault, { readonly br
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const DECLARATION_ONLY_BUILD_FLAG = "--emitDeclarationOnly"
 
@@ -290,7 +275,6 @@ export const DECLARATION_ONLY_BUILD_FLAG = "--emitDeclarationOnly"
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const DECLARATION_ONLY_BUILD_COMMAND = `tsrs -p tsconfig.json ${DECLARATION_ONLY_BUILD_FLAG}`
 
@@ -309,6 +293,9 @@ const commandSegments = flow(Str.split("&&"), A.map(Str.trim))
  * leads with its build, and the root Turbo `check` task depends on the
  * package's own `build`; every other package overrides that edge.
  *
+ * - `build` — The manifest's `beep:build` command.
+ * - Result — `true` when one `&&` segment is exactly the declaration-only build command.
+ *
  * **Example** (Classify three builds)
  *
  * ```ts
@@ -318,10 +305,7 @@ const commandSegments = flow(Str.split("&&"), A.map(Str.trim))
  * console.log(isDeclarationOnlyBuild("vite build")) // false
  * ```
  *
- * @param build - The manifest's `beep:build` command.
- * @returns `true` when one `&&` segment is exactly the declaration-only build command.
  * @category predicates
- * @since 0.0.0
  */
 export const isDeclarationOnlyBuild = (build: string): boolean =>
   A.contains(commandSegments(build), DECLARATION_ONLY_BUILD_COMMAND)
@@ -336,7 +320,6 @@ export const isDeclarationOnlyBuild = (build: string): boolean =>
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const RetiredScriptName = LiteralKit(["babel"]).pipe(
   $I.annoteSchema("RetiredScriptName", {
@@ -345,7 +328,6 @@ export const RetiredScriptName = LiteralKit(["babel"]).pipe(
 )
 /**
  * @category type-level
- * @since 0.0.0
  */
 export type RetiredScriptName = typeof RetiredScriptName.Type
 
@@ -369,7 +351,6 @@ export type RetiredScriptName = typeof RetiredScriptName.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class RetiredImplScript extends S.Opaque<RetiredImplScript, { readonly brand: unique symbol }>()(
   S.Struct({ kind: PackageKind, name: ImplScriptName, value: S.String, replacement: S.String }).pipe(
@@ -400,7 +381,6 @@ export class RetiredImplScript extends S.Opaque<RetiredImplScript, { readonly br
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class JavaScriptBuildOverride extends S.Opaque<JavaScriptBuildOverride, { readonly brand: unique symbol }>()(
   S.Struct({ manifest: S.String, reason: S.NonEmptyString }).pipe(
@@ -431,7 +411,6 @@ export class JavaScriptBuildOverride extends S.Opaque<JavaScriptBuildOverride, {
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const OWN_SOURCE_CHECK_COMMAND = "tsrs -p tsconfig.check.json"
 
@@ -462,7 +441,6 @@ export const OWN_SOURCE_CHECK_COMMAND = "tsrs -p tsconfig.check.json"
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const DECLARATION_CHECK_DIR = "node_modules/.cache/beep-declaration-check"
 
@@ -496,7 +474,6 @@ export const DECLARATION_CHECK_DIR = "node_modules/.cache/beep-declaration-check
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const DECLARATION_CHECK_COMMAND = `tsrs -p tsconfig.json --noEmit false ${DECLARATION_ONLY_BUILD_FLAG} --declarationMap false --outDir ${DECLARATION_CHECK_DIR} --tsBuildInfoFile ${DECLARATION_CHECK_DIR}/tsconfig.tsbuildinfo`
 
@@ -521,7 +498,6 @@ export const DECLARATION_CHECK_COMMAND = `tsrs -p tsconfig.json --noEmit false $
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class RetiredCheckSegment extends S.Opaque<RetiredCheckSegment, { readonly brand: unique symbol }>()(
   S.Struct({ segment: S.NonEmptyString, replacement: S.NonEmptyString }).pipe(
@@ -554,7 +530,6 @@ export class RetiredCheckSegment extends S.Opaque<RetiredCheckSegment, { readonl
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class OwnSourceCheckOverride extends S.Opaque<OwnSourceCheckOverride, { readonly brand: unique symbol }>()(
   S.Struct({ manifest: S.String, reason: S.NonEmptyString }).pipe(
@@ -590,7 +565,6 @@ const ExtraScriptName = S.String.check(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ScriptsBlock extends S.Opaque<ScriptsBlock, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -609,14 +583,12 @@ export class ScriptsBlock extends S.Opaque<ScriptsBlock, { readonly brand: uniqu
  * Provides type-level companions for the encoded representation of a scripts block.
  *
  * @category type-level
- * @since 0.0.0
  */
 export declare namespace ScriptsBlock {
   /**
    * Encoded task, implementation, and extra script tiers accepted before schema decoding.
    *
    * @category type-level
-   * @since 0.0.0
    */
   export type Encoded = typeof ScriptsBlock.Encoded
 }
@@ -631,19 +603,20 @@ export declare namespace ScriptsBlock {
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const ScriptsRecord = S.Record(S.String, S.String).pipe(
   $I.annoteSchema("ScriptsRecord", { description: "Flat JSON scripts record at the manifest boundary." })
 )
 /**
  * @category type-level
- * @since 0.0.0
  */
 export type ScriptsRecord = typeof ScriptsRecord.Type
 
 /**
  * Losslessly partitions a flat scripts record and encodes tiers in stable key order.
+ *
+ * - `kind` — The workspace kind the record belongs to.
+ * - Result — A codec from a flat scripts record to its `ScriptsBlock`.
  *
  * **Example** (Inspect scriptsBlockFromRecord)
  *
@@ -655,10 +628,7 @@ export type ScriptsRecord = typeof ScriptsRecord.Type
  * console.log(block.kind) // app
  * ```
  *
- * @param kind - The workspace kind the record belongs to.
- * @returns A codec from a flat scripts record to its `ScriptsBlock`.
  * @category codecs
- * @since 0.0.0
  */
 export const scriptsBlockFromRecord = (kind: PackageKind) =>
   ScriptsRecord.pipe(
@@ -695,7 +665,6 @@ export const scriptsBlockFromRecord = (kind: PackageKind) =>
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const TypeScriptChecker = LiteralKit(["tsrs", "tsgo", "tsc"]).pipe(
   $I.annoteSchema("TypeScriptChecker", {
@@ -704,7 +673,6 @@ export const TypeScriptChecker = LiteralKit(["tsrs", "tsgo", "tsc"]).pipe(
 )
 /**
  * @category type-level
- * @since 0.0.0
  */
 export type TypeScriptChecker = typeof TypeScriptChecker.Type
 
@@ -718,7 +686,6 @@ export type TypeScriptChecker = typeof TypeScriptChecker.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const NonCanonicalChecker = TypeScriptChecker.omit(["tsrs"]).pipe(
   $I.annoteSchema("NonCanonicalChecker", {
@@ -727,7 +694,6 @@ export const NonCanonicalChecker = TypeScriptChecker.omit(["tsrs"]).pipe(
 )
 /**
  * @category type-level
- * @since 0.0.0
  */
 export type NonCanonicalChecker = typeof NonCanonicalChecker.Type
 
@@ -741,7 +707,6 @@ export type NonCanonicalChecker = typeof NonCanonicalChecker.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const CheckerScriptName = S.String.check(S.isPattern(/^beep:(?:build|check(?::[\w:-]+)?)$/u)).pipe(
   $I.annoteSchema("CheckerScriptName", {
@@ -750,7 +715,6 @@ export const CheckerScriptName = S.String.check(S.isPattern(/^beep:(?:build|chec
 )
 /**
  * @category type-level
- * @since 0.0.0
  */
 export type CheckerScriptName = typeof CheckerScriptName.Type
 
@@ -764,7 +728,6 @@ export type CheckerScriptName = typeof CheckerScriptName.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const PackageScriptsDrift = S.TaggedUnion({
   "missing-task": { name: TaskScriptName },
@@ -783,7 +746,6 @@ export const PackageScriptsDrift = S.TaggedUnion({
 )
 /**
  * @category type-level
- * @since 0.0.0
  */
 export type PackageScriptsDrift = typeof PackageScriptsDrift.Type
 
@@ -798,7 +760,6 @@ export type PackageScriptsDrift = typeof PackageScriptsDrift.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ImplScriptDrift extends S.Opaque<ImplScriptDrift, { readonly brand: unique symbol }>()(
   S.Struct({ name: ImplScriptName, expected: S.String, actual: S.String }).pipe(
@@ -830,7 +791,6 @@ export class ImplScriptDrift extends S.Opaque<ImplScriptDrift, { readonly brand:
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CheckerEngineExemption extends S.Opaque<CheckerEngineExemption, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -856,7 +816,6 @@ export class CheckerEngineExemption extends S.Opaque<CheckerEngineExemption, { r
  * ```
  *
  * @category policies
- * @since 0.0.0
  */
 export const checkerEngineExemptions: ReadonlyArray<CheckerEngineExemption> = []
 
@@ -870,14 +829,12 @@ export const checkerEngineExemptions: ReadonlyArray<CheckerEngineExemption> = []
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const ManifestCount = S.Int.check(S.isGreaterThanOrEqualTo(0)).pipe(
   $I.annoteSchema("ManifestCount", { description: "Non-negative number of workspace manifests examined." })
 )
 /**
  * @category type-level
- * @since 0.0.0
  */
 export type ManifestCount = typeof ManifestCount.Type
 
@@ -890,7 +847,6 @@ export type ManifestCount = typeof ManifestCount.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PackageScriptsReportWire extends S.Opaque<PackageScriptsReportWire, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -921,7 +877,6 @@ export class PackageScriptsReportWire extends S.Opaque<PackageScriptsReportWire,
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PackageScriptsReport extends S.Opaque<PackageScriptsReport, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -944,7 +899,6 @@ export class PackageScriptsReport extends S.Opaque<PackageScriptsReport, { reado
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const PackageScriptsReportFromWire = PackageScriptsReportWire.pipe(
   S.decodeTo(
@@ -985,7 +939,6 @@ export const PackageScriptsReportFromWire = PackageScriptsReportWire.pipe(
 )
 /**
  * @category type-level
- * @since 0.0.0
  */
 export type PackageScriptsReportFromWire = typeof PackageScriptsReportFromWire.Type
 
@@ -1000,7 +953,6 @@ export type PackageScriptsReportFromWire = typeof PackageScriptsReportFromWire.T
  * ```
  *
  * @category policies
- * @since 0.0.0
  */
 export const taskScriptRules: ReadonlyArray<TaskScriptRule> = [
   TaskScriptRule.make({
@@ -1375,7 +1327,6 @@ export const taskScriptRules: ReadonlyArray<TaskScriptRule> = [
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const implScriptDefaults: ReadonlyArray<ImplScriptDefault> = [
   ImplScriptDefault.make({ kind: "library", name: "beep:build", value: DECLARATION_ONLY_BUILD_COMMAND }),
@@ -1489,7 +1440,6 @@ const BABEL_BUILD = "tsrs -p tsconfig.json && bun run babel"
  * ```
  *
  * @category policies
- * @since 0.0.0
  */
 export const retiredImplScripts: ReadonlyArray<RetiredImplScript> = A.flatMap(ManagedKind.literals, (kind) => [
   RetiredImplScript.make({ kind, name: "beep:build", value: BABEL_BUILD, replacement: DECLARATION_ONLY_BUILD_COMMAND }),
@@ -1518,7 +1468,6 @@ export const retiredImplScripts: ReadonlyArray<RetiredImplScript> = A.flatMap(Ma
  * ```
  *
  * @category policies
- * @since 0.0.0
  */
 export const javaScriptBuildOverrides: ReadonlyArray<JavaScriptBuildOverride> = []
 
@@ -1544,7 +1493,6 @@ export const javaScriptBuildOverrides: ReadonlyArray<JavaScriptBuildOverride> = 
  * ```
  *
  * @category policies
- * @since 0.0.0
  */
 export const retiredCheckSegments: ReadonlyArray<RetiredCheckSegment> = [
   RetiredCheckSegment.make({ segment: OWN_SOURCE_CHECK_COMMAND, replacement: DECLARATION_ONLY_BUILD_COMMAND })
@@ -1571,7 +1519,6 @@ export const retiredCheckSegments: ReadonlyArray<RetiredCheckSegment> = [
  * ```
  *
  * @category policies
- * @since 0.0.0
  */
 export const declarationCheckSegments: ReadonlyArray<RetiredCheckSegment> = [
   RetiredCheckSegment.make({ segment: OWN_SOURCE_CHECK_COMMAND, replacement: DECLARATION_CHECK_COMMAND })
@@ -1598,7 +1545,6 @@ export const declarationCheckSegments: ReadonlyArray<RetiredCheckSegment> = [
  * ```
  *
  * @category policies
- * @since 0.0.0
  */
 export const ownSourceCheckOverrides: ReadonlyArray<OwnSourceCheckOverride> = []
 
@@ -1635,6 +1581,9 @@ const generated = (check: string, build: string): O.Option<string> =>
  * of the command, at whitespace before its flags, or at `&&`; a longer config
  * name that merely starts with the same text does not count.
  *
+ * - `check` — The manifest's `beep:check` command.
+ * - Result — `true` when the command opens with the declaration-only build program.
+ *
  * **Example** (Recognise build-served checks)
  *
  * ```ts
@@ -1644,10 +1593,7 @@ const generated = (check: string, build: string): O.Option<string> =>
  * console.log(checkLeadsWithBuild("tsrs -p tsconfig.check.json && bun run beep:check:tests")) // false
  * ```
  *
- * @param check - The manifest's `beep:check` command.
- * @returns `true` when the command opens with the declaration-only build program.
  * @category predicates
- * @since 0.0.0
  */
 export const checkLeadsWithBuild = (check: string): boolean =>
   O.isSome(afterLeadingProgram(check, DECLARATION_ONLY_BUILD_COMMAND))
@@ -1682,7 +1628,6 @@ export const checkLeadsWithBuild = (check: string): boolean =>
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const buildServedCheck: {
   (check: string, build: string): O.Option<string>
@@ -1699,6 +1644,9 @@ export const buildServedCheck: {
  * `checkLeadsWithBuild`, the command must end at the end of the check, at
  * whitespace before further flags, or at `&&`.
  *
+ * - `check` — The manifest's `beep:check` command.
+ * - Result — `true` when the command opens with the declaration check program.
+ *
  * **Example** (Recognise declaration checks)
  *
  * ```ts
@@ -1708,10 +1656,7 @@ export const buildServedCheck: {
  * console.log(checkLeadsWithDeclarationCheck("tsrs -p tsconfig.json --emitDeclarationOnly")) // false
  * ```
  *
- * @param check - The manifest's `beep:check` command.
- * @returns `true` when the command opens with the declaration check program.
  * @category predicates
- * @since 0.0.0
  */
 export const checkLeadsWithDeclarationCheck = (check: string): boolean =>
   O.isSome(afterLeadingProgram(check, DECLARATION_CHECK_COMMAND))
@@ -1726,6 +1671,9 @@ export const checkLeadsWithDeclarationCheck = (check: string): boolean =>
  * discovery, input inventories) reads `tsconfig.json` for these packages, and
  * `tsconfig.check.json` only for an `ownSourceCheckOverrides` row.
  *
+ * - `check` — The manifest's `beep:check` command.
+ * - Result — `true` when the command opens with either `tsconfig.json` program.
+ *
  * **Example** (Classify check programs)
  *
  * ```ts
@@ -1735,10 +1683,7 @@ export const checkLeadsWithDeclarationCheck = (check: string): boolean =>
  * console.log(checkRunsBuildConfig("tsrs -p tsconfig.check.json")) // false
  * ```
  *
- * @param check - The manifest's `beep:check` command.
- * @returns `true` when the command opens with either `tsconfig.json` program.
  * @category predicates
- * @since 0.0.0
  */
 export const checkRunsBuildConfig = (check: string): boolean =>
   checkLeadsWithBuild(check) || checkLeadsWithDeclarationCheck(check)
@@ -1769,7 +1714,6 @@ export const checkRunsBuildConfig = (check: string): boolean =>
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const declarationCheckFor: {
   (check: string, build: string): O.Option<string>
@@ -1802,7 +1746,6 @@ export const declarationCheckFor: {
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const generatedCheck: {
   (check: string, build: string): O.Option<string>
@@ -1837,7 +1780,6 @@ const scaffoldRule = (scripts: HashMap.HashMap<string, string>, rule: TaskScript
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 export const applyScaffoldRuleForTesting: {
   (scripts: HashMap.HashMap<string, string>, rule: TaskScriptRule): HashMap.HashMap<string, string>
@@ -1877,7 +1819,6 @@ const scaffoldRuleEnabled =
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const scaffoldPackageScripts: {
   (kind: PackageKind, optionalTasks: ReadonlyArray<TaskScriptName>): ScriptsRecord

@@ -61,7 +61,6 @@ const FsGuardFailureReason = LiteralKit([
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ContainedTarget extends S.Opaque<ContainedTarget, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -102,7 +101,6 @@ export class ContainedTarget extends S.Opaque<ContainedTarget, { readonly brand:
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class FsGuardError extends S.TaggedError<FsGuardError, { readonly brand: unique symbol }>($I`FsGuardError`)(
   "FsGuardError",
@@ -138,7 +136,6 @@ export class FsGuardError extends S.TaggedError<FsGuardError, { readonly brand: 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ContainedFileRead extends S.Opaque<ContainedFileRead, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -164,7 +161,6 @@ export class ContainedFileRead extends S.Opaque<ContainedFileRead, { readonly br
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ContainedBytesRead extends S.Opaque<ContainedBytesRead, { readonly brand: unique symbol }>()(
   S.Struct({ contents: S.Option(S.Uint8Array), exists: S.Boolean }).pipe(
@@ -542,6 +538,11 @@ const makeContainedFileStringOperation = (
  * grant another principal concurrent rename access to the destination still
  * need an operating-system permission boundary.
  *
+ * - `expectedRoot` — Root that owns the write authority.
+ * - `target` — Absolute or root-relative target path.
+ * - `contents` — Complete text to replace the target with.
+ * - Result — The resolved target path after the atomic write.
+ *
  * **Example** (Build a guarded write)
  *
  * ```ts
@@ -550,12 +551,7 @@ const makeContainedFileStringOperation = (
  * console.log(Effect.isEffect(writeContainedFileString("/repo", "/repo/report.txt", "ready\n")))
  * ```
  *
- * @param expectedRoot - Root that owns the write authority.
- * @param target - Absolute or root-relative target path.
- * @param contents - Complete text to replace the target with.
- * @returns The resolved target path after the atomic write.
  * @category resources
- * @since 0.0.0
  */
 export const writeContainedFileString = makeContainedFileStringOperation(
   "RepoCli.FsGuards.writeContainedFileString",
@@ -582,7 +578,6 @@ export const writeContainedFileString = makeContainedFileStringOperation(
  * ```
  *
  * @category resources
- * @since 0.0.0
  */
 export const createContainedFileString = makeContainedFileStringOperation(
   "RepoCli.FsGuards.createContainedFileString",
@@ -731,6 +726,11 @@ const appendPreparedFileString = Effect.fnUntraced(function* (
  * an operating-system permission boundary is still required against a
  * principal that can concurrently rename parent entries.
  *
+ * - `expectedRoot` — Root that owns the append authority.
+ * - `target` — Absolute or root-relative target path.
+ * - `contents` — Text to append.
+ * - Result — The resolved target path after the atomic replacement.
+ *
  * **Example** (Build a guarded append)
  *
  * ```ts
@@ -739,12 +739,7 @@ const appendPreparedFileString = Effect.fnUntraced(function* (
  * console.log(Effect.isEffect(appendContainedFileString("/repo", "/repo/events.ndjson", "{}\n")))
  * ```
  *
- * @param expectedRoot - Root that owns the append authority.
- * @param target - Absolute or root-relative target path.
- * @param contents - Text to append.
- * @returns The resolved target path after the atomic replacement.
  * @category resources
- * @since 0.0.0
  */
 export const appendContainedFileString = makeContainedFileStringOperation(
   "RepoCli.FsGuards.appendContainedFileString",
@@ -760,6 +755,10 @@ export const appendContainedFileString = makeContainedFileStringOperation(
  * are not readable text files return `exists: true` with no contents, while a
  * symlink at any traversed component fails with {@link FsGuardError}.
  *
+ * - `expectedRoot` — Root that owns the read authority.
+ * - `target` — Absolute or root-relative target path.
+ * - Result — Existence plus optional text contents.
+ *
  * **Example** (Build a guarded read)
  *
  * ```ts
@@ -768,11 +767,7 @@ export const appendContainedFileString = makeContainedFileStringOperation(
  * console.log(Effect.isEffect(readContainedFileStringNoFollow("/repo", "/repo/receipt.json")))
  * ```
  *
- * @param expectedRoot - Root that owns the read authority.
- * @param target - Absolute or root-relative target path.
- * @returns Existence plus optional text contents.
  * @category resources
- * @since 0.0.0
  */
 export const readContainedFileStringNoFollow = Effect.fn("RepoCli.FsGuards.readContainedFileStringNoFollow")(function* (
   expectedRoot: string,
@@ -814,6 +809,11 @@ const decodeByteLimit = S.decodeEffect(S.Natural)
  * `maxBytes` is decoded as a non-negative integer before any filesystem access;
  * a negative or fractional limit fails with an {@link FsGuardError}.
  *
+ * - `expectedRoot` — Root that owns the read authority.
+ * - `target` — Absolute or root-relative file path.
+ * - `maxBytes` — Maximum accepted file size, excluding the one-byte overflow probe.
+ * - Result — Existence and optional original file bytes.
+ *
  * **Example** (Bound a receipt to one MiB)
  *
  * ```ts
@@ -823,12 +823,7 @@ const decodeByteLimit = S.decodeEffect(S.Natural)
  * console.assert(Effect.isEffect(read))
  * ```
  *
- * @param expectedRoot - Root that owns the read authority.
- * @param target - Absolute or root-relative file path.
- * @param maxBytes - Maximum accepted file size, excluding the one-byte overflow probe.
- * @returns Existence and optional original file bytes.
  * @category resources
- * @since 0.0.0
  */
 export const readContainedFileBytesNoFollow = Effect.fn("RepoCli.FsGuards.readContainedFileBytesNoFollow")(function* (
   expectedRoot: string,
@@ -893,6 +888,10 @@ export const readContainedFileBytesNoFollow = Effect.fn("RepoCli.FsGuards.readCo
 /**
  * Structural equality of two byte arrays.
  *
+ * - `left` — The first byte array.
+ * - `right` — The second byte array.
+ * - Result — `true` when both arrays have identical length and contents.
+ *
  * **Example** (Dual call signature equality)
  *
  * ```ts
@@ -902,11 +901,7 @@ export const readContainedFileBytesNoFollow = Effect.fn("RepoCli.FsGuards.readCo
  * console.log(bytesEqual(new Uint8Array([2]))(new Uint8Array([1])))
  * ```
  *
- * @param left - The first byte array.
- * @param right - The second byte array.
- * @returns `true` when both arrays have identical length and contents.
  * @category predicates
- * @since 0.0.0
  */
 export const bytesEqual: {
   (left: Uint8Array, right: Uint8Array): boolean
@@ -938,7 +933,6 @@ export const bytesEqual: {
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const hashFileChunkBytes = 1024 * 1024
 
@@ -954,6 +948,10 @@ export const hashFileChunkBytes = 1024 * 1024
  * The returned digest is the bare hex string; callers that persist a
  * `sha256:` prefix add it themselves.
  *
+ * - `filePath` — The file to hash.
+ * - `onError` — Builds the caller's error from a read or hashing failure.
+ * - Result — The lowercase hex digest of the file's contents.
+ *
  * **Example** (Dual hashing call signatures)
  *
  * ```ts
@@ -965,11 +963,7 @@ export const hashFileChunkBytes = 1024 * 1024
  * console.log(Effect.isEffect(hashFileSha256(onError)("/tmp/example.txt")))
  * ```
  *
- * @param filePath - The file to hash.
- * @param onError - Builds the caller's error from a read or hashing failure.
- * @returns The lowercase hex digest of the file's contents.
  * @category utilities
- * @since 0.0.0
  */
 export const hashFileSha256: {
   <E>(

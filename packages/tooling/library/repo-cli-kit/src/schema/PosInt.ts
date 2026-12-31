@@ -7,7 +7,6 @@
  * `effect/Schema`, which has no named positive-integer schema, so the package
  * names the composition once here instead of repeating it at each use.
  *
- * @internal
  * @packageDocumentation
  * @since 0.0.0
  */
@@ -31,15 +30,13 @@ const $I = $RepoCliKitId.create("schema/PosInt")
  * **Example** (Build a positive limit)
  *
  * ```ts
- * import { PosInt } from "./PosInt.ts"
+ * import { PosInt } from "@beep/repo-cli-kit/schema/PosInt"
  *
  * const limit = PosInt.make(25)
  * console.log(limit) // 25
  * ```
  *
- * @internal
  * @category schemas
- * @since 0.0.0
  */
 export const PosInt = S.Int.check(S.isGreaterThan(0, { message: "Expected a positive integer" })).pipe(
   $I.annoteSchema("PosInt", {
@@ -50,8 +47,6 @@ export const PosInt = S.Int.check(S.isGreaterThan(0, { message: "Expected a posi
 /**
  * Decoded type of {@link PosInt}: a plain `number`.
  *
- * @internal
  * @category models
- * @since 0.0.0
  */
 export type PosInt = typeof PosInt.Type

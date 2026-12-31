@@ -15,7 +15,6 @@
  * `process.env` between cases rely on each call re-reading the current
  * environment.
  *
- * @internal
  * @packageDocumentation
  * @since 0.0.0
  */
@@ -66,6 +65,9 @@ import {
  * that a variable set or deleted between two calls (as tests that toggle `CI`
  * do) is observed by the next read.
  *
+ * - `name` — Config key to read.
+ * - Result — The configured value when present, evaluated at call time.
+ *
  * **Example** (Check HOME is Option)
  *
  * ```ts
@@ -75,16 +77,17 @@ import {
  * console.log(O.isOption(configStringOptionSync("HOME")))
  * ```
  *
- * @param name - Config key to read.
- * @returns The configured value when present, evaluated at call time.
  * @category configuration
- * @since 0.0.0
  */
 export const configStringOptionSync = (name: string): O.Option<string> =>
   Effect.runSync(Config.option(Config.String(name)).parse(ConfigProvider.fromEnv()))
 
 /**
  * Check whether an optional string config value equals an expected value.
+ *
+ * - `name` — Config key to read.
+ * - `expected` — String value required for a match.
+ * - Result — Whether the configured value equals `expected`.
  *
  * **Example** (Match a configured value)
  *
@@ -94,11 +97,7 @@ export const configStringOptionSync = (name: string): O.Option<string> =>
  * console.log(configStringEqualsSync("TURBO_CACHE", "local:rw"))
  * ```
  *
- * @param name - Config key to read.
- * @param expected - String value required for a match.
- * @returns Whether the configured value equals `expected`.
  * @category configuration
- * @since 0.0.0
  */
 export const configStringEqualsSync: {
   (expected: string): (name: string) => boolean
@@ -114,6 +113,9 @@ export const configStringEqualsSync: {
  * Read an optional string config value inside an Effect workflow, succeeding
  * with `None` instead of failing when the value is absent or malformed.
  *
+ * - `name` — Config key to read.
+ * - Result — An Effect yielding the configured value when present.
+ *
  * **Example** (Run HOME option Effect)
  *
  * ```ts
@@ -124,10 +126,7 @@ export const configStringEqualsSync: {
  * console.log(O.isOption(Effect.runSync(configStringOption("HOME"))))
  * ```
  *
- * @param name - Config key to read.
- * @returns An Effect yielding the configured value when present.
  * @category configuration
- * @since 0.0.0
  */
 export const configStringOption = (name: string): Effect.Effect<O.Option<string>> =>
   Config.option(Config.String(name)).pipe(Effect.orElseSucceed(O.none<string>))
@@ -170,7 +169,6 @@ const freshAmbientRuntimeEnv: Effect.Effect<RuntimeEnv> = ConfigProvider.ConfigP
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const isCi: Effect.Effect<boolean> = Effect.serviceOption(CurrentRuntimeEnv).pipe(
   Effect.flatMap(O.match({ onSome: Effect.succeed, onNone: () => freshAmbientRuntimeEnv })),
@@ -187,6 +185,9 @@ export const isCi: Effect.Effect<boolean> = Effect.serviceOption(CurrentRuntimeE
  * time, so a value changed after startup is still seen. This is the one CI
  * predicate for synchronous call sites.
  *
+ * - `env` — Environment record to classify; defaults to the live `Bun.env`.
+ * - Result — Whether `env` names a CI environment.
+ *
  * **Example** (Classify environment records)
  *
  * ```ts
@@ -197,16 +198,17 @@ export const isCi: Effect.Effect<boolean> = Effect.serviceOption(CurrentRuntimeE
  * console.log(isCiSync({ CI: "false" })) // false
  * ```
  *
- * @param env - Environment record to classify; defaults to the live `Bun.env`.
- * @returns Whether `env` names a CI environment.
  * @category configuration
- * @since 0.0.0
  */
 export const isCiSync = (env: Readonly<Record<string, string | undefined>> = Bun.env): boolean =>
   runsInCi(RuntimeEnv.fromRecord(env))
 
 /**
  * Read a non-empty string environment value, falling back to a default.
+ *
+ * - `name` — Config key to read.
+ * - `fallback` — Value returned when the key is absent or empty.
+ * - Result — The configured non-empty value or the fallback.
  *
  * **Example** (Default for unset variable)
  *
@@ -216,11 +218,7 @@ export const isCiSync = (env: Readonly<Record<string, string | undefined>> = Bun
  * console.log(envValue("DEFINITELY_UNSET_VAR", "default")) // "default"
  * ```
  *
- * @param name - Config key to read.
- * @param fallback - Value returned when the key is absent or empty.
- * @returns The configured non-empty value or the fallback.
  * @category configuration
- * @since 0.0.0
  */
 export const envValue: {
   (name: string, fallback: string): string
@@ -236,6 +234,10 @@ export const envValue: {
 /**
  * Read a positive integer environment value, falling back to a default.
  *
+ * - `name` — Config key to read.
+ * - `fallback` — Value returned when the key is absent or not a positive integer.
+ * - Result — The parsed positive integer or the fallback.
+ *
  * **Example** (Integer default for unset)
  *
  * ```ts
@@ -244,11 +246,7 @@ export const envValue: {
  * console.log(intEnvValue("DEFINITELY_UNSET_VAR", 180))
  * ```
  *
- * @param name - Config key to read.
- * @param fallback - Value returned when the key is absent or not a positive integer.
- * @returns The parsed positive integer or the fallback.
  * @category configuration
- * @since 0.0.0
  */
 export const intEnvValue: {
   (name: string, fallback: number): number
@@ -262,6 +260,10 @@ export const intEnvValue: {
  * Read a boolean environment value, accepting `true/1/yes` and `false/0/no`
  * (case-insensitive) and falling back to a default otherwise.
  *
+ * - `name` — Config key to read.
+ * - `fallback` — Value returned when the key is absent or unrecognized.
+ * - Result — The parsed boolean or the fallback.
+ *
  * **Example** (Boolean default for unset)
  *
  * ```ts
@@ -270,11 +272,7 @@ export const intEnvValue: {
  * console.log(booleanEnvValue("DEFINITELY_UNSET_VAR", true))
  * ```
  *
- * @param name - Config key to read.
- * @param fallback - Value returned when the key is absent or unrecognized.
- * @returns The parsed boolean or the fallback.
  * @category configuration
- * @since 0.0.0
  */
 export const booleanEnvValue: {
   (name: string, fallback: boolean): boolean
@@ -294,6 +292,9 @@ export const booleanEnvValue: {
  * Whether a value contains an unresolved 1Password secret reference
  * (`op://...`).
  *
+ * - `value` — The candidate value.
+ * - Result — Whether the value contains a still-unresolved `op://` reference.
+ *
  * **Example** (Detect unresolved op references)
  *
  * ```ts
@@ -304,10 +305,7 @@ export const booleanEnvValue: {
  * console.log(isUnresolvedSecretReference("postgres://localhost"))
  * ```
  *
- * @param value - The candidate value.
- * @returns Whether the value contains a still-unresolved `op://` reference.
  * @category configuration
- * @since 0.0.0
  */
 export const isUnresolvedSecretReference = (value: string | undefined): boolean =>
   value !== undefined && Str.includes("op://")(value)
@@ -353,7 +351,6 @@ const isOpRunTurbo = (command: string, args: ReadonlyArray<string>): boolean =>
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const isPlannedTurboCommand: {
   (args: ReadonlyArray<string>): (command: string) => boolean
@@ -410,6 +407,9 @@ const envFileSecretReferenceEntries = Effect.fn("EnvConfig.envFileSecretReferenc
  * find their runtime configuration. Only `TURBO_API`, `TURBO_TOKEN`, and
  * `TURBO_TEAM` may retain unresolved references for `op run` to resolve.
  *
+ * - `environment` — Complete ambient environment before secret resolution.
+ * - Result — An environment with only Turbo credential references retained.
+ *
  * **Example** (Drop an unrelated reference)
  *
  * ```ts
@@ -423,10 +423,7 @@ const envFileSecretReferenceEntries = Effect.fn("EnvConfig.envFileSecretReferenc
  * console.log(env.OTHER_TOKEN) // undefined
  * ```
  *
- * @param environment - Complete ambient environment before secret resolution.
- * @returns An environment with only Turbo credential references retained.
  * @category configuration
- * @since 0.0.0
  */
 export const turboCacheSecretSessionEnvironment = (
   environment: Readonly<Record<string, string | undefined>>
@@ -457,7 +454,6 @@ export const turboCacheSecretSessionEnvironment = (
  * ```
  *
  * @category processes
- * @since 0.0.0
  */
 export const turboSecretSessionStep: {
   (environment: Readonly<Record<string, string | undefined>>): (step: QualityTaskStep) => QualityTaskStep
@@ -515,6 +511,10 @@ const turboEnvironmentHealthVerdicts = MutableHashMap.empty<string, ReadonlyArra
  * This diagnostic is independent of cache readiness. A warning for an
  * unrelated variable never changes the Turbo cache plan.
  *
+ * - `repoRoot` — Working directory used for the 1Password probes.
+ * - `environment` — Ambient environment used only for non-reference process configuration.
+ * - Result — Named warnings for references that cannot be resolved.
+ *
  * **Example** (Build an environment-health check)
  *
  * ```ts
@@ -527,11 +527,7 @@ const turboEnvironmentHealthVerdicts = MutableHashMap.empty<string, ReadonlyArra
  * console.log(Effect.isEffect(check))
  * ```
  *
- * @param repoRoot - Working directory used for the 1Password probes.
- * @param environment - Ambient environment used only for non-reference process configuration.
- * @returns Named warnings for references that cannot be resolved.
  * @category diagnostics
- * @since 0.0.0
  */
 export const turboEnvironmentHealthWarnings = Effect.fn("EnvConfig.turboEnvironmentHealthWarnings")(function* (
   repoRoot: string,
@@ -605,6 +601,9 @@ const environmentHealthCacheNote = "cache readiness uses only TURBO_API, TURBO_T
  * operators know an unrelated warning did not disable remote reads. Returns
  * `Option.none()` when there is nothing to report.
  *
+ * - `warnings` — Named reference-resolution warnings.
+ * - Result — One warning line, or `Option.none()` when no reference failed.
+ *
  * **Example** (Summarize unavailable references)
  *
  * ```ts
@@ -618,10 +617,7 @@ const environmentHealthCacheNote = "cache readiness uses only TURBO_API, TURBO_T
  * console.log(renderTurboEnvironmentHealthWarnings(warnings))
  * ```
  *
- * @param warnings - Named reference-resolution warnings.
- * @returns One warning line, or `Option.none()` when no reference failed.
  * @category formatting
- * @since 0.0.0
  */
 export const renderTurboEnvironmentHealthWarnings = (
   warnings: ReadonlyArray<TurboEnvironmentHealthWarning>
@@ -653,6 +649,10 @@ export const renderTurboEnvironmentHealthWarnings = (
  * {@link turboCacheSecretSessionEnvironment}, so extending it would restore the
  * unrelated references that the sanitizer removed.
  *
+ * - `command` — The command being spawned.
+ * - `args` — The command arguments.
+ * - Result — Whether the child should extend the ambient environment.
+ *
  * **Example** (Isolate a wrapped Turbo spawn)
  *
  * ```ts
@@ -661,11 +661,7 @@ export const renderTurboEnvironmentHealthWarnings = (
  * console.log(turboEnvExtendsAmbient("op", ["run", "--", "bunx", "turbo", "run", "check"])) // false
  * ```
  *
- * @param command - The command being spawned.
- * @param args - The command arguments.
- * @returns Whether the child should extend the ambient environment.
  * @category configuration
- * @since 0.0.0
  */
 export const turboEnvExtendsAmbient: {
   (args: ReadonlyArray<string>): (command: string) => boolean
@@ -700,6 +696,11 @@ export const turboEnvExtendsAmbient: {
  * must pair its result with {@link turboEnvExtendsAmbient}; otherwise the child
  * process merge would restore unrelated references from the parent.
  *
+ * - `command` — The command being spawned.
+ * - `args` — The command arguments.
+ * - `environment` — Complete ambient environment to sanitize for a wrapped spawn.
+ * - Result — The direct-spawn overrides or complete wrapped-spawn environment.
+ *
  * **Example** (Turbo and non-turbo overrides)
  *
  * ```ts
@@ -709,12 +710,7 @@ export const turboEnvExtendsAmbient: {
  * console.log(Effect.runSync(turboEnvOverrides("git", ["status"], {})))
  * ```
  *
- * @param command - The command being spawned.
- * @param args - The command arguments.
- * @param environment - Complete ambient environment to sanitize for a wrapped spawn.
- * @returns The direct-spawn overrides or complete wrapped-spawn environment.
  * @category configuration
- * @since 0.0.0
  */
 export const turboEnvOverrides = Effect.fn("EnvConfig.turboEnvOverrides")(function* (
   command: string,
@@ -776,6 +772,11 @@ const managedHostCacheReferencesMatch = (
  * endpoint and secret references; malformed or missing configuration leaves execution local.
  * It never resolves a secret or reads application configuration.
  *
+ * - `environment` — The caller's environment before host defaults.
+ * - `ci` — Whether the caller is running in CI.
+ * - `origin` — The checkout's Git origin; only the canonical public upstream is eligible.
+ * - Result — Reference-only cache defaults, or an empty record when not applicable.
+ *
  * **Example** (Skip host defaults in CI)
  *
  * ```ts
@@ -785,12 +786,7 @@ const managedHostCacheReferencesMatch = (
  * console.log(Effect.isEffect(loadHostTurboCacheDefaults({ HOME: "/home/dev" }, true)))
  * ```
  *
- * @param environment - The caller's environment before host defaults.
- * @param ci - Whether the caller is running in CI.
- * @param origin - The checkout's Git origin; only the canonical public upstream is eligible.
- * @returns Reference-only cache defaults, or an empty record when not applicable.
  * @category configuration
- * @since 0.0.0
  */
 export const loadHostTurboCacheDefaults = Effect.fn("EnvConfig.loadHostTurboCacheDefaults")(function* (
   environment: Readonly<Record<string, string | undefined>>,
@@ -856,6 +852,9 @@ const turboCacheValueSource = (value: string | undefined): O.Option<TurboCacheVa
  * `op://` reference, blank and missing names are absent, and only the
  * non-secret `TURBO_CACHE` posture is carried through verbatim.
  *
+ * - `environment` — Environment record to classify; values may be undefined.
+ * - Result — The remote-read settings and optional cache-directory inputs carried by the record.
+ *
  * **Example** (Classify a workstation posture)
  *
  * ```ts
@@ -872,10 +871,7 @@ const turboCacheValueSource = (value: string | undefined): O.Option<TurboCacheVa
  * console.log(environment.team)
  * ```
  *
- * @param environment - Environment record to classify; values may be undefined.
- * @returns The remote-read settings and optional cache-directory inputs carried by the record.
  * @category configuration
- * @since 0.0.0
  */
 export const readTurboCacheEnvironment = (
   environment: Readonly<Record<string, string | undefined>>
@@ -904,6 +900,8 @@ export const readTurboCacheEnvironment = (
  * through the ambient provider and handed to {@link readTurboCacheEnvironment}.
  * The cache-directory inputs are optional. The trusted-writer opt-in controls only uploads.
  *
+ * - Result — The remote-read settings and optional cache-directory inputs for this checkout.
+ *
  * **Example** (Read the ambient cache configuration)
  *
  * ```ts
@@ -912,9 +910,7 @@ export const readTurboCacheEnvironment = (
  * console.log(typeof readTurboCacheEnvironmentSync().cache)
  * ```
  *
- * @returns The remote-read settings and optional cache-directory inputs for this checkout.
  * @category configuration
- * @since 0.0.0
  */
 export const readTurboCacheEnvironmentSync = (): TurboCacheEnvironment =>
   readTurboCacheEnvironment(
@@ -939,7 +935,6 @@ const turboSecretSessionVerdicts = MutableHashMap.empty<string, boolean>()
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 export const clearTurboCacheSecretSessionVerdictsForTesting = (): void => {
   MutableHashMap.clear(turboSecretSessionVerdicts)
@@ -957,6 +952,10 @@ export const clearTurboCacheSecretSessionVerdictsForTesting = (): void => {
  * unrelated stale reference cannot disable remote reads. The caller has already
  * established that the Turbo configuration contains an unresolved reference.
  *
+ * - `repoRoot` — Working directory used for the 1Password reference check.
+ * - `environment` — Loaded checkout environment; defaults to the current process environment.
+ * - Result — Whether local 1Password reference resolution is available.
+ *
  * **Example** (Check local env Effect)
  *
  * ```ts
@@ -965,11 +964,7 @@ export const clearTurboCacheSecretSessionVerdictsForTesting = (): void => {
  * console.log(Effect.isEffect(canUseTurboCacheSecretSession("/repo")))
  * ```
  *
- * @param repoRoot - Working directory used for the 1Password reference check.
- * @param environment - Loaded checkout environment; defaults to the current process environment.
- * @returns Whether local 1Password reference resolution is available.
  * @category processes
- * @since 0.0.0
  */
 export const canUseTurboCacheSecretSession = Effect.fn("EnvConfig.canUseTurboCacheSecretSession")(function* (
   repoRoot: string,
@@ -998,7 +993,6 @@ export const canUseTurboCacheSecretSession = Effect.fn("EnvConfig.canUseTurboCac
  * ```
  *
  * @category processes
- * @since 0.0.0
  */
 export const resolveTurboCacheStep = Effect.fn("EnvConfig.resolveTurboCacheStep")(function* (
   step: QualityTaskStep,

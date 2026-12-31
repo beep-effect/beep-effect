@@ -20,7 +20,6 @@ const parse = S.decodeEffect(S.fromJsonString(JsonObject))
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class RepoManifest extends S.Class<RepoManifest, { readonly brand: unique symbol }>($I`RepoManifest`)(
   {
@@ -45,7 +44,6 @@ export class RepoManifest extends S.Class<RepoManifest, { readonly brand: unique
  * A field available to manifest readers.
  *
  * @category type-level
- * @since 0.0.0
  */
 export type ManifestField = keyof typeof RepoManifest.fields
 
@@ -65,7 +63,6 @@ export type ManifestField = keyof typeof RepoManifest.fields
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class DegradedManifestFieldError extends S.TaggedError<
   DegradedManifestFieldError,
@@ -106,6 +103,9 @@ const project = (fields: ReadonlyArray<ManifestField>) => {
 /**
  * Read selected fields from strict JSON.
  *
+ * - `fields` — The fields the caller reads; each must keep its JSON shape when present.
+ * - Result — A parser from `package.json` text to the selected fields.
+ *
  * **Example** (Read the name and private flag of a manifest)
  *
  * ```ts
@@ -117,10 +117,7 @@ const project = (fields: ReadonlyArray<ManifestField>) => {
  * console.log(manifest.name, manifest.private) // @beep/demo true
  * ```
  *
- * @param fields - The fields the caller reads; each must keep its JSON shape when present.
- * @returns A parser from `package.json` text to the selected fields.
  * @category parsing
- * @since 0.0.0
  */
 export const manifestParser = (fields: ReadonlyArray<ManifestField>) => {
   const read = project(fields)
@@ -134,6 +131,9 @@ export const manifestParser = (fields: ReadonlyArray<ManifestField>) => {
 /**
  * Read selected fields from an already parsed manifest.
  *
+ * - `fields` — The fields the caller reads; each must keep its JSON shape when present.
+ * - Result — A decoder from a parsed `package.json` value to the selected fields.
+ *
  * **Example** (Decode a parsed manifest)
  *
  * ```ts
@@ -145,10 +145,7 @@ export const manifestParser = (fields: ReadonlyArray<ManifestField>) => {
  * console.log(manifest.name) // @beep/demo
  * ```
  *
- * @param fields - The fields the caller reads; each must keep its JSON shape when present.
- * @returns A decoder from a parsed `package.json` value to the selected fields.
  * @category parsing
- * @since 0.0.0
  */
 export const manifestDecoder = (fields: ReadonlyArray<ManifestField>) => {
   const decode = S.decodeUnknownEffect(JsonObject)

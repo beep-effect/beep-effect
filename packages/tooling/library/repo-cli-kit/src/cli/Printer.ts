@@ -32,7 +32,6 @@ const logLineWithoutIndex = (line: string) => Console.log(line)
  * ```
  *
  * @category formatting
- * @since 0.0.0
  */
 export const printLines = Effect.fn("RepoCli.Printer.printLines")(function* (
   lines: ReadonlyArray<string>
@@ -42,6 +41,9 @@ export const printLines = Effect.fn("RepoCli.Printer.printLines")(function* (
 
 /**
  * Build a logger that prefixes every message with a `[tag]` marker.
+ *
+ * - `tag` — The marker printed in brackets before each message.
+ * - Result — A logger that writes `[tag] message` to the console.
  *
  * **Example** (Create tagged logger)
  *
@@ -61,10 +63,7 @@ export const printLines = Effect.fn("RepoCli.Printer.printLines")(function* (
  * })
  * ```
  *
- * @param tag - The marker printed in brackets before each message.
- * @returns A logger that writes `[tag] message` to the console.
  * @category observability
- * @since 0.0.0
  */
 export const makeTaggedLogger =
   (tag: string): ((message: string) => Effect.Effect<void>) =>
@@ -98,7 +97,6 @@ export const makeTaggedLogger =
  * ```
  *
  * @category observability
- * @since 0.0.0
  */
 export const logTaggedSummary = Effect.fn("RepoCli.Printer.logTaggedSummary")(function* (
   tag: string,
@@ -132,7 +130,6 @@ export const logTaggedSummary = Effect.fn("RepoCli.Printer.logTaggedSummary")(fu
  * ```
  *
  * @category formatting
- * @since 0.0.0
  */
 export const formatDurationSeconds: {
   (ms: number, precision: number): string

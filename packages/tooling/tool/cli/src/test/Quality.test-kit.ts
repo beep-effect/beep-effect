@@ -90,3 +90,4 @@ export {
 export * from "../commands/Quality/internal/QuarantineHistory.ts"
 export { testTsgoPrograms } from "../commands/Quality/internal/TestTsgoPrograms.ts"
 export * from "../commands/Quality/internal/TurboLaneDigest.ts"
+export { csvValues, extractJsonDocumentText, unknownRecordProperty } from "../internal/quality/FallowInput.ts"

@@ -19,11 +19,11 @@ const formatter = SchemaIssue.makeFormatterStandardSchemaV1({
  *
  * **Example** (Validate plain options)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Validate plain options"
  * import { IssueEntry } from "./format.ts"
  * import * as S from "effect/Schema"
  *
- * console.log(S.is(IssueEntry)({ message: "Expected string", path: ["name"] })) // true
+ * S.is(IssueEntry)({ message: "Expected string", path: ["name"] }) // => true
  * ```
  *
  * @category type-level
@@ -39,12 +39,12 @@ export class IssueEntry extends S.Opaque<IssueEntry, { readonly brand: unique sy
 /**
  * **Example** (Refer to the plain input)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Refer to the plain input"
  * import { IssueEntry } from "./format.ts"
  * import * as S from "effect/Schema"
  *
  * const plain: IssueEntry.Encoded = { message: "Expected string", path: ["name"] }
- * console.log(S.is(IssueEntry)(plain)) // true
+ * S.is(IssueEntry)(plain) // => true
  * ```
  *
  * @category type-level
@@ -68,10 +68,10 @@ export declare namespace IssueEntry {
  *
  * **Example** (Ignore a missing issue tree)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Ignore a missing issue tree"
  * import { issueEntries } from "./format.ts"
  *
- * console.log(JSON.stringify(issueEntries(undefined))) // []
+ * issueEntries(undefined) // => []
  * ```
  *
  * @category parsing
@@ -104,11 +104,11 @@ const emptyNode = (): PathNode => ({ messages: [], children: MutableHashMap.empt
  *
  * **Example** (Group a rejected key under its path)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Group a rejected key under its path"
  * import { issueTreeChildren } from "./format.ts"
  *
  * const children = issueTreeChildren([{ message: "unknown key", path: ["config", "extra"] }])
- * console.log(JSON.stringify(children)) // [{"label":"config","children":[{"label":"extra: unknown key"}]}]
+ * children // => [{"label":"config","children":[{"label":"extra: unknown key"}]}]
  * ```
  *
  * @category formatting
@@ -149,11 +149,11 @@ export const issueTreeChildren = (entries: ReadonlyArray<IssueEntry.Encoded>): R
  *
  * **Example** (Validate plain options)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Validate plain options"
  * import { IssueTreeNode } from "./format.ts"
  * import * as S from "effect/Schema"
  *
- * console.log(S.is(IssueTreeNode)({ label: "name" })) // true
+ * S.is(IssueTreeNode)({ label: "name" }) // => true
  * ```
  *
  * @category type-level
@@ -171,12 +171,12 @@ export class IssueTreeNode extends S.Opaque<IssueTreeNode, { readonly brand: uni
 /**
  * **Example** (Refer to the plain input)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Refer to the plain input"
  * import { IssueTreeNode } from "./format.ts"
  * import * as S from "effect/Schema"
  *
  * const plain: IssueTreeNode.Encoded = { label: "name" }
- * console.log(S.is(IssueTreeNode)(plain)) // true
+ * S.is(IssueTreeNode)(plain) // => true
  * ```
  *
  * @category type-level

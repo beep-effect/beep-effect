@@ -51,7 +51,7 @@ class InvalidExitCodeError extends S.TaggedError<InvalidExitCodeError, { readonl
  *
  * **Example** (Keep the highest findings exit code)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Keep the highest findings exit code"
  * import { CliExit } from "@beep/cli-kit/CliExit";
  * import * as Effect from "effect/Effect";
  * import * as MutableRef from "effect/MutableRef";
@@ -62,7 +62,7 @@ class InvalidExitCodeError extends S.TaggedError<InvalidExitCodeError, { readonl
  *   const exit = yield* CliExit;
  *   return MutableRef.get(exit.code);
  * }).pipe(Effect.provide(CliExit.layer));
- * console.log(Effect.runSync(program)); // 2
+ * Effect.runSync(program) // => 2
  * ```
  *
  * @category services
@@ -92,13 +92,13 @@ export class CliExit extends Context.Service<
    *
    * **Example** (Start a test with a clean exit cell)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Start a test with a clean exit cell"
    * import { CliExit } from "@beep/cli-kit/CliExit";
    * import * as Effect from "effect/Effect";
    * import * as MutableRef from "effect/MutableRef";
    *
    * const program = Effect.map(CliExit, (exit) => MutableRef.get(exit.code)).pipe(Effect.provide(CliExit.layer));
-   * console.log(Effect.runSync(program)); // 0
+   * Effect.runSync(program) // => 0
    * ```
    *
    * @category layers
@@ -125,7 +125,7 @@ export class CliExit extends Context.Service<
    *
    * **Example** (Preserve an earlier findings code)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Preserve an earlier findings code"
    * import { CliExit } from "@beep/cli-kit/CliExit";
    * import * as Effect from "effect/Effect";
    * import * as MutableRef from "effect/MutableRef";
@@ -136,7 +136,7 @@ export class CliExit extends Context.Service<
    *   const exit = yield* CliExit;
    *   return MutableRef.get(exit.code);
    * }).pipe(Effect.provide(CliExit.layer));
-   * console.log(Effect.runSync(program)); // 2
+   * Effect.runSync(program) // => 2
    * ```
    *
    * @category commands

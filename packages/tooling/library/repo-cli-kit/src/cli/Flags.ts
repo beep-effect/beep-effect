@@ -23,6 +23,9 @@ import { A, P, Text } from "@beep/utils"
  * output; the flag name and boolean type are fixed, so every command's JSON
  * switch is spelled the same way regardless of how it is described.
  *
+ * - `description` — Help text shown beside `--json`.
+ * - Result — A boolean `--json` flag defaulting to `false`.
+ *
  * **Example** (Describing the JSON output of one command)
  *
  * ```ts
@@ -34,11 +37,8 @@ import { A, P, Text } from "@beep/utils"
  * console.log(flag._tag) // "Single"
  * ```
  *
- * @param description - Help text shown beside `--json`.
- * @returns A boolean `--json` flag defaulting to `false`.
  * @see {@link jsonFlag} for the shared flag most commands should use.
  * @category configuration
- * @since 0.0.0
  */
 export const jsonFlagWith = (description: string) =>
   Flag.Boolean("json").pipe(Flag.withDefault(false), Flag.withDescription(description))
@@ -63,7 +63,6 @@ export const jsonFlagWith = (description: string) =>
  *
  * @see {@link jsonFlagWith} for a command that needs its own wording.
  * @category configuration
- * @since 0.0.0
  */
 export const jsonFlag = jsonFlagWith("Emit machine-readable JSON output")
 
@@ -81,6 +80,9 @@ export const jsonFlag = jsonFlagWith("Emit machine-readable JSON output")
  * This is a factory, not a flag. Unlike {@link jsonFlag} it must be called, and
  * calling it twice yields two independent flags rather than a shared one.
  *
+ * - `description` — Help text shown beside `--package`.
+ * - Result — A string `--package` flag with the `-p` alias.
+ *
  * **Example** (Taking the default wording and overriding it)
  *
  * ```ts
@@ -93,10 +95,7 @@ export const jsonFlag = jsonFlagWith("Emit machine-readable JSON output")
  * console.log(narrowed.kind) // "flag"
  * ```
  *
- * @param description - Help text shown beside `--package`.
- * @returns A string `--package` flag with the `-p` alias.
  * @category configuration
- * @since 0.0.0
  */
 export const packageFlag = (description = "Target a workspace package by name or repo-relative path") =>
   Flag.String("package").pipe(Flag.withAlias("p"), Flag.withDescription(description))
@@ -110,6 +109,9 @@ export const packageFlag = (description = "Target a workspace package by name or
  * path is created, overwritten, or refused is the command's decision — pair it
  * with {@link forceFlag} when overwriting an existing file needs consent.
  *
+ * - `description` — Help text shown beside `--output`.
+ * - Result — A string `--output` flag with the `-o` alias.
+ *
  * **Example** (Naming an output path for a report command)
  *
  * ```ts
@@ -120,11 +122,8 @@ export const packageFlag = (description = "Target a workspace package by name or
  * console.log(flag.kind) // "flag"
  * ```
  *
- * @param description - Help text shown beside `--output`.
- * @returns A string `--output` flag with the `-o` alias.
  * @see {@link forceFlag} for the companion flag that permits overwriting.
  * @category configuration
- * @since 0.0.0
  */
 export const outputFlag = (description = "Write output to a specific file path") =>
   Flag.String("output").pipe(Flag.withAlias("o"), Flag.withDescription(description))
@@ -139,6 +138,9 @@ export const outputFlag = (description = "Write output to a specific file path")
  * it. Diagnostics belong on stderr so that `--verbose` stays composable with
  * {@link jsonFlag} rather than corrupting machine-readable output.
  *
+ * - `description` — Help text shown beside `--verbose`.
+ * - Result — A boolean `--verbose` flag defaulting to `false`.
+ *
  * **Example** (Adding diagnostics to a long-running command)
  *
  * ```ts
@@ -149,10 +151,7 @@ export const outputFlag = (description = "Write output to a specific file path")
  * console.log(flag.kind) // "flag"
  * ```
  *
- * @param description - Help text shown beside `--verbose`.
- * @returns A boolean `--verbose` flag defaulting to `false`.
  * @category configuration
- * @since 0.0.0
  */
 export const verboseFlag = (description = "Print additional diagnostic output") =>
   Flag.Boolean("verbose").pipe(Flag.withDefault(false), Flag.withDescription(description))
@@ -172,6 +171,9 @@ export const verboseFlag = (description = "Print additional diagnostic output") 
  * command is responsible for actually suppressing its own writes, and for
  * defaulting the flag in the direction that makes an unspecified run safe.
  *
+ * - `description` — Help text shown beside `--dry-run`.
+ * - Result — A boolean `--dry-run` flag defaulting to `false`.
+ *
  * **Example** (Previewing a destructive command)
  *
  * ```ts
@@ -182,10 +184,7 @@ export const verboseFlag = (description = "Print additional diagnostic output") 
  * console.log(flag.kind) // "flag"
  * ```
  *
- * @param description - Help text shown beside `--dry-run`.
- * @returns A boolean `--dry-run` flag defaulting to `false`.
  * @category configuration
- * @since 0.0.0
  */
 export const dryRunFlag = (description = "Preview changes without writing files") =>
   Flag.Boolean("dry-run").pipe(Flag.withDefault(false), Flag.withDescription(description))
@@ -206,6 +205,9 @@ export const dryRunFlag = (description = "Preview changes without writing files"
  * both should preview rather than destroy. Deciding that precedence is the
  * command's job; neither flag encodes it.
  *
+ * - `description` — Help text shown beside `--force`.
+ * - Result — A boolean `--force` flag defaulting to `false`.
+ *
  * **Example** (Consenting to replace an existing bundle)
  *
  * ```ts
@@ -216,10 +218,7 @@ export const dryRunFlag = (description = "Preview changes without writing files"
  * console.log(flag.kind) // "flag"
  * ```
  *
- * @param description - Help text shown beside `--force`.
- * @returns A boolean `--force` flag defaulting to `false`.
  * @category configuration
- * @since 0.0.0
  */
 export const forceFlag = (description = "Overwrite existing output") =>
   Flag.Boolean("force").pipe(Flag.withDefault(false), Flag.withDescription(description))
@@ -248,7 +247,6 @@ export const forceFlag = (description = "Overwrite existing output") =>
  * ```
  *
  * @category normalization
- * @since 0.0.0
  */
 export const csvValues: (value: string) => ReadonlyArray<string> = Text.splitCommaSeparatedTrimmed
 
@@ -281,6 +279,5 @@ export const csvValues: (value: string) => ReadonlyArray<string> = Text.splitCom
  * ```
  *
  * @category normalization
- * @since 0.0.0
  */
 export const variadicStrings: (values: ReadonlyArray<unknown>) => ReadonlyArray<string> = A.filter(P.isString)

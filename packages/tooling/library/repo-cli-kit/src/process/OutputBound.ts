@@ -37,7 +37,6 @@ const $I = $RepoCliKitId.create("process/OutputBound")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const OutputRetention = LiteralKit(["head", "head-tail"]).pipe(
   $I.annoteSchema("OutputRetention", { description: "Retain the leading output or both bounded edges." })
@@ -45,7 +44,6 @@ export const OutputRetention = LiteralKit(["head", "head-tail"]).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type OutputRetention = typeof OutputRetention.Type
 
@@ -65,7 +63,6 @@ export type OutputRetention = typeof OutputRetention.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class OutputBound extends S.Opaque<OutputBound, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -93,7 +90,6 @@ export class OutputBound extends S.Opaque<OutputBound, { readonly brand: unique 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class BoundedOutput extends S.Opaque<BoundedOutput, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -118,7 +114,6 @@ export class BoundedOutput extends S.Opaque<BoundedOutput, { readonly brand: uni
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const emptyBoundedOutput = BoundedOutput.make({
   text: "",
@@ -135,6 +130,9 @@ export const emptyBoundedOutput = BoundedOutput.make({
  * budget over the latest output, preserving final diagnostics without growing
  * the retained text. An empty chunk does not truncate head-tail output.
  *
+ * - `bound` — Character cap and truncation notice to enforce.
+ * - Result — A fold step over `(state, chunk)`.
+ *
  * **Example** (Overflow a four-character bound)
  *
  * ```ts
@@ -144,10 +142,7 @@ export const emptyBoundedOutput = BoundedOutput.make({
  * console.log(step(emptyBoundedOutput, "abcdef"))
  * ```
  *
- * @param bound - Character cap and truncation notice to enforce.
- * @returns A fold step over `(state, chunk)`.
  * @category folding
- * @since 0.0.0
  */
 export const boundedChunkReducer = (bound: OutputBound) => {
   if (bound.retention === OutputRetention.Enum["head-tail"]) {

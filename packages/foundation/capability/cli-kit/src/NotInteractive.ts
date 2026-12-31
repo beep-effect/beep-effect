@@ -23,10 +23,10 @@ const $I = $CliKitId.create("NotInteractive")
  *
  * **Example** (Construct a missing-terminal error)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Construct a missing-terminal error"
  * import { NotInteractive } from "@beep/cli-kit/NotInteractive"
  *
- * console.log(NotInteractive.make({})._tag) // NotInteractive
+ * NotInteractive.make({})._tag // => "NotInteractive"
  * ```
  *
  * @category errors
@@ -51,10 +51,10 @@ export class NotInteractive extends S.TaggedError<NotInteractive, { readonly bra
    *
    * **Example** (Read the fixed guidance)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Read the fixed guidance"
    * import { NotInteractive } from "@beep/cli-kit/NotInteractive"
    *
-   * console.log(NotInteractive.make({}).message) // not interactive: run in a terminal or pass the flag
+   * NotInteractive.make({}).message // => "not interactive: run in a terminal or pass the flag"
    * ```
    *
    * @category getters
@@ -75,11 +75,11 @@ export class NotInteractive extends S.TaggedError<NotInteractive, { readonly bra
    *
    * **Example** (Read the usage exit code)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Read the usage exit code"
    * import { NotInteractive } from "@beep/cli-kit/NotInteractive"
    * import * as Runtime from "effect/Runtime"
    *
-   * console.log(NotInteractive.make({})[Runtime.errorExitCode]) // 64
+   * NotInteractive.make({})[Runtime.errorExitCode] // => 64
    * ```
    *
    * @category getters

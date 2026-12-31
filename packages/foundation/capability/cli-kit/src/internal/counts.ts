@@ -15,7 +15,7 @@ import { Fmt } from "../Fmt.ts"
  *
  * **Example** (Read singular and denominator labels)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Read singular and denominator labels"
  * import { counterLabel } from "./counts.ts"
  * import type { Counter } from "@beep/cli-kit/Doc"
  *
@@ -23,8 +23,8 @@ import { Fmt } from "../Fmt.ts"
  *   key: "repos", label: { one: "repo", other: "repos" }, n: 1,
  *   status: { name: "ok", def: { glyph: "+", ascii: "+", token: "success", rank: 0 } },
  * }
- * console.log(counterLabel(counter)) // repo
- * console.log(counterLabel(counter, 3)) // repos
+ * counterLabel(counter) // => "repo"
+ * counterLabel(counter, 3) // => "repos"
  * ```
  *
  * @category formatting
@@ -44,7 +44,7 @@ export const counterLabel: {
  *
  * **Example** (Head a column with the plural label)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Head a column with the plural label"
  * import { columnLabel } from "./counts.ts"
  * import type { Counter } from "@beep/cli-kit/Doc"
  *
@@ -52,7 +52,7 @@ export const counterLabel: {
  *   key: "repos", label: { one: "repo", other: "repos" }, n: 1,
  *   status: { name: "ok", def: { glyph: "+", ascii: "+", token: "success", rank: 0 } },
  * }
- * console.log(columnLabel(counter)) // repos
+ * columnLabel(counter) // => "repos"
  * ```
  *
  * @category formatting
@@ -70,10 +70,10 @@ export const columnLabel = (counter: Counter.Encoded): string =>
  *
  * **Example** (Sum counter values)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Sum counter values"
  * import { totalOf } from "./counts.ts"
  *
- * console.log(totalOf({ _tag: "Counts", layout: "inline", counters: [] })) // 0
+ * totalOf({ _tag: "Counts", layout: "inline", counters: [] }) // => 0
  * ```
  *
  * @category folding
@@ -89,7 +89,7 @@ export const totalOf = (block: BlockOf<"Counts">): number =>
  *
  * **Example** (Hide a zero count unless requested)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Hide a zero count unless requested"
  * import { visibleCountersOf } from "./counts.ts"
  * import { Counter } from "@beep/cli-kit/Doc"
  * import type { BlockOf } from "@beep/cli-kit/Doc"
@@ -101,8 +101,8 @@ export const totalOf = (block: BlockOf<"Counts">): number =>
  * const block: BlockOf<"Counts"> = {
  *   _tag: "Counts", layout: "inline", counters: [Counter.make({ ...counter, n: 0 })],
  * }
- * console.log(visibleCountersOf(block).length) // 0
- * console.log(visibleCountersOf({ ...block, counters: [Counter.make({ ...counter, n: 0, showZero: true })] }).length) // 1
+ * visibleCountersOf(block).length // => 0
+ * visibleCountersOf({ ...block, counters: [Counter.make({ ...counter, n: 0, showZero: true })] }).length // => 1
  * ```
  *
  * @category filtering
@@ -122,11 +122,11 @@ export const visibleCountersOf = (block: BlockOf<"Counts">): ReadonlyArray<Count
  *
  * **Example** (Build the columns of an empty table)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Build the columns of an empty table"
  * import { countsTableOf } from "./counts.ts"
  *
  * const table = countsTableOf({ _tag: "CountsTable", rows: [] })
- * console.log(table.columns.length) // 1
+ * table.columns.length // => 1
  * ```
  *
  * @category formatting

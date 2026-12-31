@@ -7,7 +7,6 @@
  * lane retirement, eval sandboxes) name the entry by this one constant, so a
  * move of the bin edits a single line.
  *
- * @internal
  * @packageDocumentation
  * @since 0.0.0
  */
@@ -24,6 +23,5 @@
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const REPO_CLI_ENTRY_PATH = "packages/tooling/tool/cli/src/bin.ts"

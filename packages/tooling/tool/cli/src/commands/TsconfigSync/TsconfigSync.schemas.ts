@@ -1303,7 +1303,7 @@ export const byPlannedChangeAscending: {
 } = dual(2, Order.combine(plannedChangeFileOrder, plannedChangeSectionOrder))
 
 /**
- * Internal schema helpers consumed by tsconfig-sync planner modules.
+ * Legacy test-kit mappings retained for callers. The planner reads package exports directly.
  *
  * **Example** (Use tsconfig-sync schemas)
  *

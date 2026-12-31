@@ -62,7 +62,6 @@ const $I = $RepoCliKitId.create("package-scripts/PackageScriptsPolicy")
  * console.log(PackageScriptsPolicyError.make({ message: "Invalid manifest", cause: "invalid JSON" }).message)
  * ```
  * @category errors
- * @since 0.0.0
  */
 export class PackageScriptsPolicyError extends S.TaggedError<
   PackageScriptsPolicyError,
@@ -93,7 +92,6 @@ export class PackageScriptsPolicyError extends S.TaggedError<
  * console.log(HashSet.size(evidence.doctestOwners)) // 0
  * ```
  * @category models
- * @since 0.0.0
  */
 export class DerivationEvidence extends S.Opaque<DerivationEvidence, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -116,7 +114,6 @@ export class DerivationEvidence extends S.Opaque<DerivationEvidence, { readonly 
 /**
  * Pure block evaluation and effectful workspace policy operations.
  * @category ports
- * @since 0.0.0
  */
 export interface PackageScriptsPolicyShape {
   readonly check: (repoRoot: string) => Effect.Effect<PackageScriptsReport, PackageScriptsPolicyError>
@@ -423,7 +420,6 @@ const implementationDrift = (actual: ScriptsBlock, keepsOwnSourceCheck: boolean)
  * console.log(Effect.isEffect(PackageScriptsPolicy.make("/repo"))) // true
  * ```
  * @category services
- * @since 0.0.0
  */
 export class PackageScriptsPolicy extends Context.Service<PackageScriptsPolicy, PackageScriptsPolicyShape>()(
   $I`PackageScriptsPolicy`,

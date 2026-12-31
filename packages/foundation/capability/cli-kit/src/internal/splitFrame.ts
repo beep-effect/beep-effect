@@ -51,11 +51,11 @@ const wrappedFrame = (text: string): { readonly fn: string; readonly location: s
  *
  * **Example** (Extract a stack frame location)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Extract a stack frame location"
  * import { splitFrame } from "./splitFrame.ts"
  * const frame = splitFrame("  at main (src/main.ts:4:2)  ")
- * console.log(frame.fn) // main
- * console.log(frame.location) // src/main.ts:4:2
+ * frame.fn // => "main"
+ * frame.location // => "src/main.ts:4:2"
  * ```
  *
  * @category parsing

@@ -5,7 +5,49 @@
   "exclude": ["./fixtures/**"],
   "compilerOptions": {
     "paths": {
-      "@beep/repo-cli/commands/*": ["../src/commands/*.ts", "../src/commands/*/index.ts"],
+      "@beep/repo-cli/commands/Cache/Cache.fingerprint": ["../src/commands/Cache/Cache.fingerprint.ts"],
+      "@beep/repo-cli/commands/Cache/Cache.runtime": ["../src/commands/Cache/Cache.runtime.ts"],
+      "@beep/repo-cli/commands/Ci/Ci.errors": ["../src/commands/Ci/Ci.errors.ts"],
+      "@beep/repo-cli/commands/Ci/CiLptAssign": ["../src/commands/Ci/CiLptAssign.ts"],
+      "@beep/repo-cli/commands/Ci/internal/SummaryTable": ["../src/commands/Ci/internal/SummaryTable.ts"],
+      "@beep/repo-cli/commands/CreatePackage/internal/IdentityExportBlock": [
+        "../src/commands/CreatePackage/internal/IdentityExportBlock.ts"
+      ],
+      "@beep/repo-cli/commands/CreatePackage/internal/IdentityRegistration": [
+        "../src/commands/CreatePackage/internal/IdentityRegistration.ts"
+      ],
+      "@beep/repo-cli/commands/CreatePackage/internal/RetiredNameRegistry": [
+        "../src/commands/CreatePackage/internal/RetiredNameRegistry.ts"
+      ],
+      "@beep/repo-cli/commands/Git/PushGuard.hook.entry": ["../src/commands/Git/PushGuard.hook.entry.ts"],
+      "@beep/repo-cli/commands/IdiomHints/IdiomHints.hook.entry": [
+        "../src/commands/IdiomHints/IdiomHints.hook.entry.ts"
+      ],
+      "@beep/repo-cli/commands/Pr/internal/AsyncMerge": ["../src/commands/Pr/internal/AsyncMerge.ts"],
+      "@beep/repo-cli/commands/Pr/internal/BehindGate": ["../src/commands/Pr/internal/BehindGate.ts"],
+      "@beep/repo-cli/commands/Pr/internal/BodyFooter": ["../src/commands/Pr/internal/BodyFooter.ts"],
+      "@beep/repo-cli/commands/Pr/internal/FindingProvenance": ["../src/commands/Pr/internal/FindingProvenance.ts"],
+      "@beep/repo-cli/commands/Pr/internal/HeadMove": ["../src/commands/Pr/internal/HeadMove.ts"],
+      "@beep/repo-cli/commands/Pr/internal/HeadMove.schemas": ["../src/commands/Pr/internal/HeadMove.schemas.ts"],
+      "@beep/repo-cli/commands/Pr/internal/MergeDecision": ["../src/commands/Pr/internal/MergeDecision.ts"],
+      "@beep/repo-cli/commands/Pr/internal/MergeGate.schemas": ["../src/commands/Pr/internal/MergeGate.schemas.ts"],
+      "@beep/repo-cli/commands/Pr/internal/MergeRead": ["../src/commands/Pr/internal/MergeRead.ts"],
+      "@beep/repo-cli/commands/Pr/internal/MergeReservation": ["../src/commands/Pr/internal/MergeReservation.ts"],
+      "@beep/repo-cli/commands/Pr/internal/ModelGraph": ["../src/commands/Pr/internal/ModelGraph.ts"],
+      "@beep/repo-cli/commands/Pr/internal/ModelImpact": ["../src/commands/Pr/internal/ModelImpact.ts"],
+      "@beep/repo-cli/commands/Pr/internal/NightlyFinding": ["../src/commands/Pr/internal/NightlyFinding.ts"],
+      "@beep/repo-cli/commands/Pr/internal/NightlyGate": ["../src/commands/Pr/internal/NightlyGate.ts"],
+      "@beep/repo-cli/commands/Pr/internal/PatchIdentity": ["../src/commands/Pr/internal/PatchIdentity.ts"],
+      "@beep/repo-cli/commands/Pr/internal/PullRequest": ["../src/commands/Pr/internal/PullRequest.ts"],
+      "@beep/repo-cli/commands/Pr/internal/RepairRun": ["../src/commands/Pr/internal/RepairRun.ts"],
+      "@beep/repo-cli/commands/Pr/internal/ReviewThreadState": ["../src/commands/Pr/internal/ReviewThreadState.ts"],
+      "@beep/repo-cli/commands/Pr/internal/ReviewThreads": ["../src/commands/Pr/internal/ReviewThreads.ts"],
+      "@beep/repo-cli/commands/Pr/internal/ReviewWindow": ["../src/commands/Pr/internal/ReviewWindow.ts"],
+      "@beep/repo-cli/commands/Pr/internal/SquashCommitlint": ["../src/commands/Pr/internal/SquashCommitlint.ts"],
+      "@beep/repo-cli/commands/Pr/internal/SuiteShadow": ["../src/commands/Pr/internal/SuiteShadow.ts"],
+      "@beep/repo-cli/commands/Runners/Runners.errors": ["../src/commands/Runners/Runners.errors.ts"],
+      "@beep/repo-cli/commands/Skills/Skills.errors": ["../src/commands/Skills/Skills.errors.ts"],
+      "@beep/repo-cli/commands/Worktree/Worktree.errors": ["../src/commands/Worktree/Worktree.errors.ts"],
       "@beep/repo-cli/internal/RepoCliId": ["../src/internal/RepoCliId.ts"]
     },
     "composite": false,
