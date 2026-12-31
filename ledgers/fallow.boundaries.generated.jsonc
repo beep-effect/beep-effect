@@ -795,12 +795,14 @@
         "allow": [
           "@beep/identity",
           "@beep/infra-turbo-cache",
-          "@beep/schema"
+          "@beep/schema",
+          "@beep/utils"
         ],
         "allowTypeOnly": [
           "@beep/identity",
           "@beep/infra-turbo-cache",
-          "@beep/schema"
+          "@beep/schema",
+          "@beep/utils"
         ]
       },
       {

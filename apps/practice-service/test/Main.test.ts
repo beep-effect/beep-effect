@@ -19,6 +19,11 @@ it.effect("reports a command failure once and skips suppressed failures and inte
     yield* report(Cause.fail({ [Runtime.errorReported]: false }))
     expect(levels).toEqual(["Error"])
     yield* report(Cause.interrupt())
+    const suppressed = { [Runtime.errorReported]: false }
+    yield* report(Cause.die(suppressed))
+    yield* report(Cause.combine(Cause.die(new Error("secondary")), Cause.fail(suppressed)))
     expect(levels).toEqual(["Error"])
+    yield* report(Cause.combine(Cause.die(suppressed), Cause.fail("visible")))
+    expect(levels).toEqual(["Error", "Error"])
   })
 )

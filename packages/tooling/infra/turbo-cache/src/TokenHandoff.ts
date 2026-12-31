@@ -21,6 +21,8 @@ import * as Stream from "effect/Stream"
 import * as ChildProcess from "effect/process/ChildProcess"
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
 
+import { firstFailureOrDefect } from "@beep/utils/Errors"
+
 import { CachePolicy, PrincipalName, TeamSlug, tokenHolders } from "./CachePolicy.ts"
 import { foundationId, tokenId, workerId } from "./TurboCache.ts"
 import { $InfraTurboCacheId } from "./internal/InfraTurboCacheId.ts"
@@ -228,8 +230,7 @@ const SourceFailure = S.Struct({
  * @category constructors
  */
 export const stateReadFailure = (cause: Cause.Cause<unknown>): TokenHandoffError => {
-  const source = Cause.findErrorOption(cause).pipe(
-    O.orElse(() => O.getSuccess(Cause.findDefect(cause))),
+  const source = firstFailureOrDefect(cause).pipe(
     O.orElseSome(() => ({
       name: "Error",
       message: Cause.hasInterruptsOnly(cause) ? "All fibers interrupted without error" : "Empty cause"

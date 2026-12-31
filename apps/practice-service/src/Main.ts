@@ -7,12 +7,13 @@
 
 import * as BunCrypto from "@effect/platform-bun/BunCrypto"
 import * as BunServices from "@effect/platform-bun/BunServices"
-import * as Cause from "effect/Cause"
+import type * as Cause from "effect/Cause"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
 import * as Logger from "effect/Logger"
-import * as Runtime from "effect/Runtime"
 import * as Command from "effect/cli/Command"
+
+import * as Err from "@beep/utils/Errors"
 
 import { makeCommand } from "./Commands.ts"
 import { liveWiring } from "./Wiring.ts"
@@ -28,14 +29,12 @@ import { liveWiring } from "./Wiring.ts"
  * import * as Effect from "effect/Effect"
  *
  * const command = Effect.fail("missing settings").pipe(Effect.tapCause(reportCommandFailure))
+ * console.log(Effect.runSyncExit(command)._tag) // => "Failure"
  * ```
  *
  * @category utilities
  */
-export const reportCommandFailure = (cause: Cause.Cause<unknown>): Effect.Effect<void> =>
-  Cause.hasInterruptsOnly(cause) || !Runtime.getErrorReported(Cause.squash(cause))
-    ? Effect.void
-    : Effect.logError(cause)
+export const reportCommandFailure: (cause: Cause.Cause<unknown>) => Effect.Effect<void> = Err.reportCommandFailure
 
 /**
  * The whole program: parse the command line and run the chosen command. Logs

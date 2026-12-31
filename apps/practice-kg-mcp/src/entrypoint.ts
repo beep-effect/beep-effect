@@ -6,16 +6,11 @@
  */
 import { BunRuntime } from "@effect/platform-bun"
 import * as BunServices from "@effect/platform-bun/BunServices"
-import * as Cause from "effect/Cause"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
 import * as O from "effect/Option"
-import * as Runtime from "effect/Runtime"
 
-const reportFailure = (cause: Cause.Cause<unknown>): Effect.Effect<void> =>
-  Cause.hasInterruptsOnly(cause) || !cause.pipe(Cause.squash, Runtime.getErrorReported)
-    ? Effect.void
-    : Effect.logError(cause)
+import { reportCommandFailure } from "@beep/utils/Errors"
 
 const scopedMain = <A, E>(
   program: Effect.Effect<A, E, BunServices.BunServices>,
@@ -57,7 +52,7 @@ export const runEntrypoint = <A, E>(input: {
       onNone: () => BunRuntime.runMain(scopedMain(input.program, BunServices.layer)),
       onSome: (logger) =>
         BunRuntime.runMain(
-          scopedMain(input.program.pipe(Effect.tapCause(reportFailure)), Layer.merge(BunServices.layer, logger)),
+          scopedMain(input.program.pipe(Effect.tapCause(reportCommandFailure)), Layer.merge(BunServices.layer, logger)),
           { disableErrorReporting: true }
         )
     })
