@@ -762,7 +762,7 @@ export class WorkspaceDiscovery extends Context.Service<WorkspaceDiscovery, Work
         const packages = [rootPackage, ...members]
 
         yield* Effect.logDebug("Workspace packages discovered").pipe(
-          Effect.annotateLogs({ "workspace.root": root, "workspace.packages.count": packages.length })
+          Effect.annotateLogs("workspace.packages.count", packages.length)
         )
 
         return { info: WorkspaceInfo.make({ root, patterns }), packages }
