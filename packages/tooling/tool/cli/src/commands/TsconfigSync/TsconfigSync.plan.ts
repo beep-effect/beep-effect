@@ -8,7 +8,7 @@
 import * as Console from "effect/Console"
 import * as Effect from "effect/Effect"
 import * as FileSystem from "effect/FileSystem"
-import { constTrue, flow, pipe } from "effect/Function"
+import { flow, pipe } from "effect/Function"
 import * as HashMap from "effect/HashMap"
 import * as HashSet from "effect/HashSet"
 import * as Order from "effect/Order"
@@ -24,11 +24,8 @@ import { DomainError, collectTsConfigPaths, jsonStringifyPretty, topologicalSort
 import {
   RootAliasTarget,
   buildCanonicalAliasTargets,
-  deriveWildcardAliasTargetFromExport,
-  isFileStemWildcardExportTarget,
   resolveRootExportTarget,
-  resolveSubpathExportTarget,
-  resolveWildcardExportTarget
+  resolveSubpathExportTarget
 } from "@beep/repo-utils/schemas/TsconfigAliasTargets"
 import { WorkspacePatterns } from "@beep/repo-workspaces/WorkspacePatterns"
 import { normalizePath } from "@beep/schema"
@@ -42,7 +39,6 @@ import {
   JsonObject,
   PlannedFileChange,
   TsconfigSyncChange,
-  TsconfigSyncSchemaInternals,
   WorkspaceDescriptor,
   byPlannedChangeAscending,
   byStringAscending,
@@ -53,8 +49,11 @@ import {
 } from "./TsconfigSync.schemas.ts"
 
 const decodeJsonEffect = S.decodeEffect(S.fromJsonString(S.Unknown))
+const ExportFields = S.Struct({
+  exports: S.optionalKey(S.Union([S.String, S.Array(S.Json), S.Record(S.String, S.Json), S.Null]))
+})
 const decodePackageExports = S.decodeUnknownEffect(
-  S.Struct({ exports: S.optionalKey(S.Union([S.String, S.Array(S.Json), S.Record(S.String, S.Json), S.Null])) })
+  S.Struct({ ...ExportFields.fields, publishConfig: S.optionalKey(ExportFields) })
 )
 const decodeRootAliasTarget = S.decodeUnknownEffect(RootAliasTarget)
 
@@ -160,6 +159,19 @@ const workspaceContainsPath = (workspace: WorkspaceDescriptor, targetPath: strin
   return Str.equivalence(normalizedTarget, workspaceDir) || Str.startsWith(`${workspaceDir}/`)(normalizedTarget)
 }
 
+const wildcardPaths = (value: unknown, field: string): ReadonlyArray<string> => {
+  if (A.isArray(value)) {
+    return A.flatMap(value, (entry, index) => wildcardPaths(entry, `${field}[${index}]`))
+  }
+  if (isReadonlyUnknownRecord(value)) {
+    return A.flatMap(R.toEntries(value), ([key, target]) => {
+      const path = `${field}[${key}]`
+      return target !== null && Str.includes("*")(key) ? [path] : wildcardPaths(target, path)
+    })
+  }
+  return P.isString(value) && Str.includes("*")(value) ? [field] : []
+}
+
 const buildWorkspaceDescriptors = Effect.fn(function* (rootDir: string) {
   const path = yield* Path.Path
 
@@ -195,31 +207,22 @@ const buildWorkspaceDescriptors = Effect.fn(function* (rootDir: string) {
       ),
       Effect.transposeOption
     )
-    const aliasTargets = O.map(rootExportTarget, (target) => buildCanonicalAliasTargets(relativeDir, target))
-    const wildcardExportTarget = pipe(O.fromUndefinedOr(packageJson.exports), O.flatMap(resolveWildcardExportTarget))
-    const packageSubpathAliasTargets = buildPackageSubpathAliasTargets(packageName, relativeDir, packageJson.exports)
-    const scopedWildcardAliasTargets = buildScopedWildcardAliasTargets(packageName, relativeDir, packageJson.exports)
-    const sourceOnlySubpathAliasTargets = TsconfigSyncSchemaInternals.buildSourceOnlySubpathAliasTargets(
-      packageName,
-      relativeDir
-    )
-    const subpathAliasTargets = {
-      ...packageSubpathAliasTargets,
-      ...scopedWildcardAliasTargets,
-      ...sourceOnlySubpathAliasTargets
+    const patterns = [
+      ...wildcardPaths(packageJson.exports, "exports"),
+      ...wildcardPaths(packageJson.publishConfig?.exports, "publishConfig.exports")
+    ]
+    if (A.isReadonlyArrayNonEmpty(patterns)) {
+      return yield* DomainError.make({
+        message: `${relativeDir}/package.json: name public exports explicitly or deny them with null. Wildcards in ${A.join(patterns, ", ")}`
+      })
     }
+    const aliasTargets = O.map(rootExportTarget, (target) => buildCanonicalAliasTargets(relativeDir, target))
+    const subpathAliasTargets = buildPackageSubpathAliasTargets(packageName, relativeDir, packageJson.exports)
     const rootAliasTargets = O.getOrUndefined(aliasTargets)
     const aliasTargetFields = {
       ...(P.isNotUndefined(rootAliasTargets)
         ? {
-            rootAliasTarget: rootAliasTargets.rootAliasTarget,
-            ...pipe(
-              wildcardExportTarget,
-              O.map((exportTarget) => ({
-                wildcardAliasTarget: deriveWildcardAliasTargetFromExport(relativeDir, exportTarget)
-              })),
-              O.getOrElse(() => ({}))
-            )
+            rootAliasTarget: rootAliasTargets.rootAliasTarget
           }
         : {}),
       ...(!R.isEmptyReadonlyRecord(subpathAliasTargets) ? { subpathAliasTargets } : {})
@@ -303,13 +306,10 @@ const packageSubpathAlias = (packageName: string, exportKey: string): string =>
 const sourceAliasTarget = (packageRelativePath: string, exportTarget: string): string =>
   `./${packageRelativePath}/${Str.replace(/^\.\//, Str.empty)(exportTarget)}`
 
-const buildAliasTargetsFromExports = (
+const buildPackageSubpathAliasTargets = (
   packageName: string,
   packageRelativePath: string,
-  exportsField: unknown,
-  includesExportKey: (exportKey: string) => boolean,
-  includesExportTarget: (exportTarget: string) => boolean,
-  deriveAliasTarget: (packageRelativePath: string, exportTarget: string) => string
+  exportsField: unknown
 ): Readonly<Record<string, string>> => {
   if (!isReadonlyUnknownRecord(exportsField)) {
     return R.empty()
@@ -318,12 +318,12 @@ const buildAliasTargetsFromExports = (
   return pipe(
     exportsField,
     R.keys,
-    A.filter(includesExportKey),
+    A.filter(isConcretePackageSubpathExport),
     A.flatMap((exportKey) =>
-      O.match(pipe(resolveSubpathExportTarget(exportsField, exportKey), O.filter(includesExportTarget)), {
+      O.match(resolveSubpathExportTarget(exportsField, exportKey), {
         onNone: () => [],
         onSome: (exportTarget) => [
-          [packageSubpathAlias(packageName, exportKey), deriveAliasTarget(packageRelativePath, exportTarget)] as const
+          [packageSubpathAlias(packageName, exportKey), sourceAliasTarget(packageRelativePath, exportTarget)] as const
         ]
       })
     ),
@@ -331,52 +331,15 @@ const buildAliasTargetsFromExports = (
   )
 }
 
-const buildPackageSubpathAliasTargets = (
-  packageName: string,
-  packageRelativePath: string,
-  exportsField: unknown
-): Readonly<Record<string, string>> =>
-  buildAliasTargetsFromExports(
-    packageName,
-    packageRelativePath,
-    exportsField,
-    isConcretePackageSubpathExport,
-    constTrue,
-    sourceAliasTarget
-  )
-
-const isScopedWildcardExportKey = (exportKey: string): boolean =>
-  Str.startsWith("./")(exportKey) &&
-  exportKey !== "./*" &&
-  Str.endsWith("/*")(exportKey) &&
-  !Str.includes("*")(Str.slice(0, Str.length(exportKey) - 2)(exportKey))
-
-const buildScopedWildcardAliasTargets = (
-  packageName: string,
-  packageRelativePath: string,
-  exportsField: unknown
-): Readonly<Record<string, string>> =>
-  buildAliasTargetsFromExports(
-    packageName,
-    packageRelativePath,
-    exportsField,
-    isScopedWildcardExportKey,
-    isFileStemWildcardExportTarget,
-    deriveWildcardAliasTargetFromExport
-  )
-
 const canonicalAliasEntriesForWorkspace = (
   workspace: WorkspaceDescriptor
 ): ReadonlyArray<readonly [string, ReadonlyArray<string>]> => {
-  if (!isBeepScopedPackageName(workspace.packageName) || workspace.rootAliasTarget === undefined) {
+  if (!isBeepScopedPackageName(workspace.packageName)) {
     return A.empty()
   }
 
   return [
-    [workspace.packageName, [workspace.rootAliasTarget]],
-    ...(workspace.wildcardAliasTarget === undefined
-      ? A.empty<readonly [string, ReadonlyArray<string>]>()
-      : ([[`${workspace.packageName}/*`, [workspace.wildcardAliasTarget]]] as const)),
+    ...(workspace.rootAliasTarget === undefined ? [] : [[workspace.packageName, [workspace.rootAliasTarget]] as const]),
     ...pipe(
       workspace.subpathAliasTargets ?? R.empty(),
       R.toEntries,
@@ -425,12 +388,7 @@ const planRootAliasSync = Effect.fn(function* (rootDir: string, workspaces: Read
 
   const currentPaths = parsed.compilerOptions?.paths ?? {}
 
-  let expectedAliases = HashMap.empty<string, ReadonlyArray<string>>()
-  for (const workspace of workspaces) {
-    for (const [aliasKey, aliasValue] of canonicalAliasEntriesForWorkspace(workspace)) {
-      expectedAliases = HashMap.set(expectedAliases, aliasKey, aliasValue)
-    }
-  }
+  const expectedAliases = HashMap.fromIterable(A.flatMap(workspaces, canonicalAliasEntriesForWorkspace))
 
   const currentCanonicalKeys = uniqueSorted(A.filter(R.keys(currentPaths), isCanonicalAliasKey))
   const expectedCanonicalKeys = uniqueSorted([...HashMap.keys(expectedAliases)])
@@ -646,11 +604,10 @@ const canonicalizeExistingRefTarget = Effect.fn(function* (
   if (
     O.isSome(targetWorkspace) &&
     O.isSome(ownerWorkspace) &&
-    !Str.equivalence(targetWorkspace.value.packageName, ownerWorkspace.value.packageName)
+    !Str.equivalence(targetWorkspace.value.packageName, ownerWorkspace.value.packageName) &&
+    targetWorkspace.value.ownerTsconfigPath !== undefined
   ) {
-    if (targetWorkspace.value.ownerTsconfigPath !== undefined) {
-      return O.some(targetWorkspace.value.ownerTsconfigPath)
-    }
+    return O.some(targetWorkspace.value.ownerTsconfigPath)
   }
 
   const stat = yield* fs.stat(resolvedTarget).pipe(Effect.orElseSucceed(thunkUndefined))
