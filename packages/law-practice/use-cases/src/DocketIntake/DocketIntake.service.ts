@@ -45,7 +45,12 @@ import type { DocketMessage, DocketSourceDocument } from "@beep/intake-domain/Do
 import { DocketSourceFolder } from "@beep/intake-domain/Docket/values/DocketMessage.value"
 import type { DocketReminderRung } from "@beep/intake-domain/Docket/values/DocketReminderLadder.value"
 import type { DocketResponsePeriod } from "@beep/intake-domain/Docket/values/DocketResponsePeriod.value"
+import { MatterLookupResult } from "@beep/intake-domain/Docket/values/MatterLookupResult.value"
 import type { DocketEntryFlag } from "@beep/intake-domain/Docket/values/QuestionContext.value"
+import type { ReviewField, ReviewFinding } from "@beep/intake-domain/Docket/values/ReviewFinding.value"
+import { ReviewFindingTrace } from "@beep/intake-domain/Docket/values/ReviewFinding.value"
+import type { DocketCandidateDateSource, TrackedDate } from "@beep/intake-domain/Docket/values/TrackedDate.value"
+import { DocketCandidateDate, TrackedDateType } from "@beep/intake-domain/Docket/values/TrackedDate.value"
 import { extractDocketReferences } from "@beep/matters-domain"
 import { LiteralKit } from "@beep/schema"
 import type { LocalDate } from "@beep/schema/LocalDate"
@@ -78,14 +83,8 @@ import {
   DocketSecretary,
   DocketTrackedDates
 } from "./DocketIntake.ports.ts"
-import type {
-  DocketCandidateDateSource,
-  ParalegalDocketEntry,
-  ReviewRound,
-  TrackedDate
-} from "./DocketIntake.schemas.ts"
+import type { ParalegalDocketEntry, ReviewRound } from "./DocketIntake.schemas.ts"
 import {
-  DocketCandidateDate,
   DocketEntered,
   DocketIntakeOutcome,
   DocketIntakeState,
@@ -94,11 +93,9 @@ import {
   DocketNeedsReviewReason,
   DocketReviewProgress,
   IntakeFailed,
-  MatterLookupResult,
   NotDocketItem,
   ParalegalEntry,
-  SecretaryReview,
-  TrackedDateType
+  SecretaryReview
 } from "./DocketIntake.schemas.ts"
 import {
   RereadMerge,
@@ -118,14 +115,11 @@ import type {
   ExtractorFieldAction,
   ExtractorFieldResponse,
   FieldAgreement,
-  ReviewField,
-  ReviewFinding,
   ReviewTerminalStatus
 } from "./DocketReview.schemas.ts"
 import {
   DeterministicCheckResult,
   DocketReviewConfig,
-  ReviewFindingTrace,
   ReviewRoundTrace,
   ReviewSourceText,
   ReviewVerdict

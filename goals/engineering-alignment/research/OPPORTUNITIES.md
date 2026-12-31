@@ -486,6 +486,14 @@ to an unpatched branch. Comparing the installed Query declaration to the
 archive exposed the mismatch. Reinstall the affected dependency in isolation
 and compare the emitted files before relying on a negative control.
 
+### Checking schema helpers after a move
+
+The five Intake lookup JSON Schema documents matched even when the practice
+suites failed at import with `MatterLookupResult.match is not a function`.
+Annotating the union after adding tagged helpers removed the matcher.
+Exercise the public helpers alongside wire comparisons when moving schemas.
+The Intake lookup result test now dispatches every variant.
+
 ### Moving the last marked example between packages
 
 On #4278, moving the scope example to Matters left law practice with no

@@ -26,3 +26,22 @@ export {
   DocketSourceDocument
 } from "./Docket/values/DocketMessage.value.ts"
 export { DocketEntryKind, DocketCalendarEntry, DocketWrittenEntry } from "./Docket/values/DocketCalendarEntry.value.ts"
+export {
+  TrackedDateType,
+  TrackedDate,
+  DocketCandidateDateSource,
+  DocketCandidateDate
+} from "./Docket/values/TrackedDate.value.ts"
+export {
+  MatterUnique,
+  MatterAmbiguous,
+  MatterSuggested,
+  MatterNotFound,
+  MatterLookupResult
+} from "./Docket/values/MatterLookupResult.value.ts"
+export {
+  ReviewField,
+  ReviewFindingSeverity,
+  ReviewFinding,
+  ReviewFindingTrace
+} from "./Docket/values/ReviewFinding.value.ts"

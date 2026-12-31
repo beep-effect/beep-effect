@@ -17,19 +17,15 @@ import type {
   DocketWrittenEntry
 } from "@beep/intake-domain/Docket/values/DocketCalendarEntry.value"
 import type { DocketMessage, DocketSourceDocument } from "@beep/intake-domain/Docket/values/DocketMessage.value"
+import type { MatterLookupResult } from "@beep/intake-domain/Docket/values/MatterLookupResult.value"
+import type { ReviewField, ReviewFinding } from "@beep/intake-domain/Docket/values/ReviewFinding.value"
+import type { TrackedDate } from "@beep/intake-domain/Docket/values/TrackedDate.value"
 import { LiteralKit } from "@beep/schema"
 
 import { $LawPracticeUseCasesId } from "../internal/LawPracticeUseCasesId.ts"
-import type {
-  DocketIntakeState,
-  MatterLookupResult,
-  ParalegalEntry,
-  ParalegalRevision,
-  SecretaryReview,
-  TrackedDate
-} from "./DocketIntake.schemas.ts"
+import type { DocketIntakeState, ParalegalEntry, ParalegalRevision, SecretaryReview } from "./DocketIntake.schemas.ts"
 import { DocketIntakeStage } from "./DocketIntake.schemas.ts"
-import type { ExtractorFieldResponse, ReviewDispute, ReviewField, ReviewFinding } from "./DocketReview.schemas.ts"
+import type { ExtractorFieldResponse, ReviewDispute } from "./DocketReview.schemas.ts"
 
 const $I = $LawPracticeUseCasesId.create("DocketIntake/DocketIntake.ports")
 

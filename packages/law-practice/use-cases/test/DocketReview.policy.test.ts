@@ -21,7 +21,9 @@ import * as Str from "effect/String"
 import * as Digest from "effect/crypto/Digest"
 
 import { DocketResponsePeriod } from "@beep/intake-domain/Docket/values/DocketResponsePeriod.value"
-import type { DeterministicCheckResult, ParalegalEntry, ReviewField } from "@beep/law-practice-use-cases/DocketIntake"
+import type { ReviewField } from "@beep/intake-domain/Docket/values/ReviewFinding.value"
+import { ReviewFinding } from "@beep/intake-domain/Docket/values/ReviewFinding.value"
+import type { DeterministicCheckResult, ParalegalEntry } from "@beep/law-practice-use-cases/DocketIntake"
 import {
   DeterministicCheck,
   DeterministicCheckFailed,
@@ -36,7 +38,6 @@ import {
   ReviewDecisionInput,
   ReviewDispute,
   ReviewEvidence,
-  ReviewFinding,
   ReviewRound,
   ReviewRoundDraft,
   ReviewSourceText,

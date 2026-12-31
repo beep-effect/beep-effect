@@ -3,7 +3,16 @@ import { flow } from "effect/Function"
 import * as Result from "effect/Result"
 import * as S from "effect/Schema"
 
-import { DocketAttachmentRef, DocketMessage, DocketSourceDocument, DocketSourceFolder } from "@beep/intake-domain"
+import {
+  DocketAttachmentRef,
+  DocketCandidateDate,
+  DocketCandidateDateSource,
+  DocketMessage,
+  DocketSourceDocument,
+  DocketSourceFolder,
+  TrackedDate,
+  TrackedDateType
+} from "@beep/intake-domain"
 import { it } from "@beep/test-runner"
 
 const receipt = {
@@ -62,6 +71,10 @@ it("retains source bytes without adding a file name or extracted text", () => {
 })
 
 for (const [name, schema] of [
+  ["TrackedDate", TrackedDate],
+  ["TrackedDateType", TrackedDateType],
+  ["DocketCandidateDate", DocketCandidateDate],
+  ["DocketCandidateDateSource", DocketCandidateDateSource],
   ["DocketMessage", DocketMessage],
   ["DocketAttachmentRef", DocketAttachmentRef],
   ["DocketSourceDocument", DocketSourceDocument],
