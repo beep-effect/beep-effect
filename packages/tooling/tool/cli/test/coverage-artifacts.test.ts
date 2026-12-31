@@ -2253,6 +2253,21 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
             ]
           },
           {
+            file: "RevisionStep.search.test.ts",
+            search: {
+              index: 0,
+              evidence: {
+                model: "RevisionStep",
+                engine: "enumeration",
+                items: ["x", "y"],
+                revisions: [1, 2, 9007199254740990, 9007199254740991],
+                depth: 3,
+                histories: 512
+              }
+            },
+            titles: ["checks revision maxima and exhaustion across three observations"]
+          },
+          {
             file: "Question.search.test.ts",
             search: {
               index: 0,
@@ -2425,6 +2440,10 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
             title: "checks locks and verdicts across five commands",
             counts: { ...bounds, sequences: 8590, states: 7114 }
           },
+          RevisionStep: {
+            title: "checks revision maxima and exhaustion across four observations",
+            counts: { depth: 4, histories: 4096 }
+          },
           Question: {
             title: "checks every choice at both timestamps in four-step histories",
             counts: { depth: 4, histories: 368928 }
@@ -2474,7 +2493,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
         }
         yield* write("intake", [docket])
         const accepted = yield* verify
-        expect(accepted).toHaveLength(12)
+        expect(accepted).toHaveLength(13)
       })
     )
     for (const { owner, files } of modelReports) {
@@ -2534,6 +2553,8 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
               Str.replace('"outcome":"BatchAlreadyLocked"', '"outcome":["VerdictRecorded"]'),
               Str.replace('"standing":"broken"', '"standing":"proved"'),
               Str.replace('"proved":false', '"proved":true'),
+              Str.replace('"histories":512', '"histories":511'),
+              Str.replace("9007199254740990,9007199254740991", "3,4"),
               Str.replace('"schema":"Proved"', '"schema":"Unknown"')
             ]) {
               const altered = yield* check(undefined, undefined, alter)

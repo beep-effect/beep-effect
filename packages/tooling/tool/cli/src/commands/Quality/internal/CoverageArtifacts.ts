@@ -110,6 +110,14 @@ const AuthorizeSearch = S.Struct({
   staffingPairs: S.tag(16),
   reads: S.tag(576)
 })
+const RevisionStepSearch = S.Struct({
+  model: S.Literal("RevisionStep"),
+  engine: S.Literal("enumeration"),
+  items: S.Tuple([S.Literal("x"), S.Literal("y")]),
+  revisions: S.Tuple([S.Literal(1), S.Literal(2), S.Literal(9007199254740990), S.Literal(9007199254740991)]),
+  depth: S.Literal(3),
+  histories: S.Literal(512)
+})
 const QuestionSearch = S.Struct({
   model: S.tag("Question"),
   engine: S.tag("enumeration"),
@@ -302,6 +310,24 @@ const modelObligations = [
                   states: S.Literal(7114)
                 })
               )
+            })
+          )
+        }
+      }
+    ]
+  },
+  {
+    owner: "@beep/review-domain",
+    file: "packages/review/domain/test/RevisionStep.search.test.ts",
+    checks: [
+      {
+        title: "checks revision maxima and exhaustion across three observations",
+        decodeEvidence: strictEvidence(S.Struct({ modelSearch: RevisionStepSearch })),
+        nightly: {
+          title: "checks revision maxima and exhaustion across four observations",
+          decodeEvidence: strictEvidence(
+            S.Struct({
+              modelSearch: RevisionStepSearch.pipe(S.fieldsAssign({ depth: S.Literal(4), histories: S.Literal(4096) }))
             })
           )
         }
