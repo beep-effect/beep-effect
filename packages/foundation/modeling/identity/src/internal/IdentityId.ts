@@ -19,6 +19,5 @@ import { $BeepId } from "../Root.ts"
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $IdentityId = /*#__PURE__*/ $BeepId.create("identity")
