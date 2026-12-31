@@ -24,6 +24,9 @@ const decodeUnknownRecordOption = S.decodeUnknownOption(S.Record(S.String, S.Unk
 /**
  * Type guard narrowing an unknown value to a readonly, non-array record.
  *
+ * - `value` — The unknown value to test.
+ * - Result — `true` when `value` is a non-null, non-array object.
+ *
  * **Example** (Object true array false)
  *
  * ```ts
@@ -33,10 +36,7 @@ const decodeUnknownRecordOption = S.decodeUnknownOption(S.Record(S.String, S.Unk
  * console.log(isUnknownRecord([1, 2]))
  * ```
  *
- * @param value - The unknown value to test.
- * @returns `true` when `value` is a non-null, non-array object.
  * @category guards
- * @since 0.0.0
  */
 export const isUnknownRecord = (value: unknown): value is Readonly<Record<string, unknown>> => P.isObject(value)
 
@@ -55,7 +55,6 @@ export const isUnknownRecord = (value: unknown): value is Readonly<Record<string
  * ```
  *
  * @category getters
- * @since 0.0.0
  */
 export const unknownRecordProperty: {
   (value: unknown, key: string): O.Option<unknown>
@@ -75,6 +74,9 @@ export const unknownRecordProperty: {
  * List the sorted string keys of an unknown record, treating arrays and
  * non-objects as empty.
  *
+ * - `value` — The unknown value whose keys are read.
+ * - Result — The ascending-sorted own string keys, or an empty array.
+ *
  * **Example** (Sorted keys empty arrays)
  *
  * ```ts
@@ -84,10 +86,7 @@ export const unknownRecordProperty: {
  * console.log(unknownRecordKeys([1, 2]))
  * ```
  *
- * @param value - The unknown value whose keys are read.
- * @returns The ascending-sorted own string keys, or an empty array.
  * @category getters
- * @since 0.0.0
  */
 export const unknownRecordKeys = (value: unknown): ReadonlyArray<string> =>
   A.isArray(value)

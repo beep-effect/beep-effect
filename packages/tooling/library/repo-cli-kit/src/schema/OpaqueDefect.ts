@@ -1,7 +1,6 @@
 /**
  * Opaque defect schema shared by repo-cli error causes.
  *
- * @internal
  * @packageDocumentation
  * @since 0.0.0
  */
@@ -38,7 +37,6 @@ import { SchemaUtils } from "@beep/schema"
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const OpaqueDefect = S.Defect({ includeStack: true })
   .pipe(S.overrideToEquivalence(SchemaUtils.alwaysEquivalent))

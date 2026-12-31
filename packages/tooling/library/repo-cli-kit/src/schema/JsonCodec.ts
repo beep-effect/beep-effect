@@ -13,7 +13,6 @@
  * The `effect/Schema` codec functions operate on already parsed values, not
  * JSON text, so this module is the JSON-string owner.
  *
- * @internal
  * @packageDocumentation
  * @since 0.0.0
  */
@@ -25,29 +24,23 @@ import * as S from "effect/Schema"
 /**
  * Effect codecs for a schema's JSON-string boundary.
  *
- * @typeParam Sch - Schema whose decoded type crosses the JSON boundary.
+ * - `Sch` — Schema whose decoded type crosses the JSON boundary.
+ *
  * @category models
- * @since 0.0.0
  */
 export interface JsonStringCodec<Sch extends S.Codec<unknown, unknown>> {
   /**
    * Decode JSON text into the schema type, failing with a `SchemaError` on
    * malformed JSON or a schema mismatch.
-   *
-   * @since 0.0.0
    */
   readonly decode: (text: string) => Effect.Effect<Sch["Type"], S.SchemaError>
   /**
    * Decode JSON text into an `Option`, yielding `None` on any failure. Use at
    * soft boundaries where a malformed line is dropped rather than raised.
-   *
-   * @since 0.0.0
    */
   readonly decodeOption: (text: string) => O.Option<Sch["Type"]>
   /**
    * Encode the schema type into compact JSON text.
-   *
-   * @since 0.0.0
    */
   readonly encode: (value: Sch["Type"]) => Effect.Effect<string, S.SchemaError>
 }
@@ -55,6 +48,9 @@ export interface JsonStringCodec<Sch extends S.Codec<unknown, unknown>> {
 /**
  * Build the {@link JsonStringCodec} for a schema, collapsing the
  * decode/encode-through-`fromJsonString` pair into one value.
+ *
+ * - `schema` — Schema whose JSON-string boundary is declared.
+ * - Result — Decode (`Effect`/`Option`) and encode helpers over JSON text.
  *
  * **Example** (Round-trip encode and decode)
  *
@@ -69,10 +65,7 @@ export interface JsonStringCodec<Sch extends S.Codec<unknown, unknown>> {
  * console.log(Effect.runSync(roundTrip))
  * ```
  *
- * @param schema - Schema whose JSON-string boundary is declared.
- * @returns Decode (`Effect`/`Option`) and encode helpers over JSON text.
  * @category constructors
- * @since 0.0.0
  */
 export const JsonStringCodec = <Sch extends S.Codec<unknown, unknown>>(schema: Sch): JsonStringCodec<Sch> => {
   const json = S.fromJsonString(schema)
@@ -94,6 +87,10 @@ type JsonTextDecoder<Sch extends S.Codec<unknown, unknown>, E> = (text: string) 
  * Dual: data-first `decodeOrFail(schema, toError)` or data-last
  * `decodeOrFail(toError)(schema)`.
  *
+ * - `schema` — Schema to decode the JSON text into.
+ * - `toError` — Maps a JSON/schema decode failure into the domain error.
+ * - Result — A decoder from JSON text to the schema type in the caller's error channel.
+ *
  * **Example** (Decode JSON with domain error)
  *
  * ```ts
@@ -106,11 +103,7 @@ type JsonTextDecoder<Sch extends S.Codec<unknown, unknown>, E> = (text: string) 
  * console.log(Effect.runSync(decode('{ "port": 8080 }')))
  * ```
  *
- * @param schema - Schema to decode the JSON text into.
- * @param toError - Maps a JSON/schema decode failure into the domain error.
- * @returns A decoder from JSON text to the schema type in the caller's error channel.
  * @category combinators
- * @since 0.0.0
  */
 export const decodeOrFail: {
   <Sch extends S.Codec<unknown, unknown>, E>(

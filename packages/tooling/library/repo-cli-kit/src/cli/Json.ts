@@ -1,7 +1,5 @@
 /**
  * Shared JSON rendering helpers for repo-cli command adapters.
- *
- * @since 0.0.0
  */
 
 import * as Context from "effect/Context"
@@ -70,7 +68,6 @@ const writeCommandJsonStdout = (text: string): Effect.Effect<void> =>
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const DEFAULT_JSON_FORMATTING_OPTIONS: FormattingOptions = {
   tabSize: 2,
@@ -97,7 +94,6 @@ export const DEFAULT_JSON_FORMATTING_OPTIONS: FormattingOptions = {
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const DEFAULT_JSON_PRETTY_MAX_LENGTH = 500_000
 
@@ -130,7 +126,6 @@ export const DEFAULT_JSON_PRETTY_MAX_LENGTH = 500_000
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export const CommandJsonOutput: Context.Reference<(text: string) => Effect.Effect<void>> = Context.Reference(
   $I`CommandJsonOutput`,
@@ -153,7 +148,6 @@ export const CommandJsonOutput: Context.Reference<(text: string) => Effect.Effec
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class CliJsonError extends S.TaggedError<CliJsonError, { readonly brand: unique symbol }>($I`CliJsonError`)(
   "CliJsonError",
@@ -204,7 +198,6 @@ type RenderPrettyCommandJsonOptions = {
  * ```
  *
  * @category formatting
- * @since 0.0.0
  */
 export const renderPrettyCommandJson: {
   (options?: RenderPrettyCommandJsonOptions): (encoded: string) => string
@@ -244,6 +237,9 @@ export const renderPrettyCommandJson: {
  * pretty document call {@link renderPrettyCommandJson} with an explicit
  * `maxLength` instead.
  *
+ * - `value` — A value the JSON codec can encode.
+ * - Result — Two-space indented JSON text ending in a newline.
+ *
  * **Example** (Render a canonical lock-file body)
  *
  * ```ts
@@ -254,10 +250,7 @@ export const renderPrettyCommandJson: {
  * console.log(text === `{\n  "ok": true\n}\n`) // true
  * ```
  *
- * @param value - A value the JSON codec can encode.
- * @returns Two-space indented JSON text ending in a newline.
  * @category formatting
- * @since 0.0.0
  */
 export const formatJsonValue = (value: unknown): string =>
   encodeJsonResult(value).pipe(Result.getOrThrow, renderPrettyCommandJson)
@@ -283,7 +276,6 @@ export const formatJsonValue = (value: unknown): string =>
  * ```
  *
  * @category formatting
- * @since 0.0.0
  */
 export const printCommandJson = Effect.fn("RepoCli.Json.printCommandJson")(function* (
   value: unknown
