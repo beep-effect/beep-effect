@@ -1,0 +1,61 @@
+# Access through the Linux practice extension
+
+On 2026-12-31 at `2bfebff47f7`, Bun 1.5.0 on Linux x64 built the MCPB
+from the existing installation. The only difference from `0a0907c738f`
+was a Review journal test. The archive SHA-256 was
+`e872affb51d74d03ac476dd9f88886a77a5d158758cfba5e222e83450199929c`.
+
+## Reproduction
+
+1. Disable networking in a fresh user and network namespace. In
+   `apps/practice-kg-mcp` run `bun run package:mcpb:linux`. Unzip the
+   archive into an empty directory and compare with `.mcpb/linux-x64`
+   using `diff -qr`. The trees matched.
+2. Build a one-document corpus with
+   [makePracticeKgSmokeBundle](../../../apps/practice-kg-mcp/src/smoke.ts)
+   in a fresh directory with version `smoke`. Launch the extracted
+   manifest command from outside the repository. Substitute the extracted
+   directory, bundle and corpus paths in the manifest environment.
+3. Set `BEEP_LAW_PRACTICE_MATTER_AUTHORITY` to the JSON below. Start a
+   fresh process with `BEEP_LAW_PRACTICE_PRINCIPAL` unset, then with
+   values `8` and `7`. Pass no other inherited settings.
+
+```json
+{
+  "scopes": [
+    {"matter": 1, "scopeRefs": ["matter:offline"], "familyKeys": ["fixture-client.20001"], "mailFolders": []}
+  ],
+  "grants": [{"principal": 7, "matters": [1]}]
+}
+```
+
+Use the smoke client's discovery metadata for protocol `2026-07-28`.
+Send one JSON-RPC frame at a time over stdio, awaiting each reply.
+Check discovery and compare the tool names from `tools/list` with the
+manifest and the ten distinct names below. Call each via `tools/call`.
+Use the fixture digest (`sha256:` followed by 64 lowercase a characters).
+
+| Tool | Input | Granted rows | Unset or ungranted rows |
+| --- | --- | ---: | ---: |
+| kg_clients | empty object | 1 | 0 |
+| kg_docket_family | family 20001 as a string | 1 | 0 |
+| kg_application_lookup | docket 20001US01 | 0 | 0 |
+| kg_find | query fixture | 3 | 0 |
+| corpus_search_text | query smoke | 1 | 0 |
+| corpus_get_document | organized_path dockets/20001/20001US01/fixture.txt | 1 | 0 |
+| email_search | query fixture | 0 | 0 |
+| kg_provenance | empty object | 1 | 1 |
+| kg_matter_lookup | reference 20001US01 | 1 | 0 |
+| kg_correspondent_lookup | address probe@example.invalid | 0 | 0 |
+| kg_provenance | digest | 1 | 0 |
+
+All 33 calls returned success. Each decoded text payload equaled its
+structured result. The two denied sessions produced byte-identical stdout.
+Unkeyed provenance exposed only bundle metadata, as specified by the
+[handler](../../../packages/law-practice/server/src/PracticeKg.tool-handlers.ts).
+Neither denied transcript contained the fixture client, docket, filename,
+document text, digest or probe address.
+
+Empty results for all three callers do not demonstrate positive access for
+application, mail or correspondent lookups. This run excludes Windows,
+desktop installation, live data and a clean dependency installation.
