@@ -35,7 +35,6 @@ const grantedDocument = (scope: PracticeKgReadScope, alias: string): string =>
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const PracticeKgQueries = {
   application: (scope: PracticeKgReadScope): string => `

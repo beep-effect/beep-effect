@@ -55,7 +55,6 @@ const $I = $LawPracticeServerId.create("PracticeKg.matter-lookup")
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const PracticeKgMatterLookupLive = Layer.effect(
   PracticeKgMatterLookup,
@@ -81,7 +80,6 @@ export const PracticeKgMatterLookupLive = Layer.effect(
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class DocketKgBundleError extends S.TaggedError<DocketKgBundleError, { readonly brand: unique symbol }>(
   $I`DocketKgBundleError`
@@ -106,7 +104,6 @@ export class DocketKgBundleError extends S.TaggedError<DocketKgBundleError, { re
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DocketKgBundleOptions extends S.Opaque<DocketKgBundleOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -144,7 +141,6 @@ const bundleError = (message: string) => (cause: unknown) => DocketKgBundleError
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DocketKgBundle extends S.Opaque<DocketKgBundle, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -177,7 +173,6 @@ export class DocketKgBundle extends S.Opaque<DocketKgBundle, { readonly brand: u
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const openDocketKgBundle = Effect.fn("DocketMatterLookup.openBundle")(function* (
   options: DocketKgBundleOptions
@@ -239,7 +234,6 @@ export const openDocketKgBundle = Effect.fn("DocketMatterLookup.openBundle")(fun
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const makePracticeKgMatterLookupLayer = (
   options: DocketKgBundleOptions

@@ -33,7 +33,6 @@ const $I = $LawPracticeUseCasesId.create("DailyNotice/DailyNotice.schemas")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class NoticeMessage extends S.Opaque<NoticeMessage, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -69,7 +68,6 @@ const DailyNoticeStatus = LiteralKit(["sent", "nothing-waiting", "already-sent"]
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const DailyNoticeOutcome = DailyNoticeStatus.toTaggedUnion("status")({
   sent: {
@@ -90,6 +88,5 @@ export const DailyNoticeOutcome = DailyNoticeStatus.toTaggedUnion("status")({
 /**
  * @see {@link DailyNoticeOutcome} for the statuses.
  * @category models
- * @since 0.0.0
  */
 export type DailyNoticeOutcome = typeof DailyNoticeOutcome.Type

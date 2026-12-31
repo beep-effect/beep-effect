@@ -35,7 +35,6 @@ const $I = $LawPracticeDomainId.create("values/KgNodeKind")
  *
  * @see {@link KgEdgePredicate} for the predicates admitted between these nodes.
  * @category schemas
- * @since 0.0.0
  */
 export const KgNodeKind = LiteralKit([
   "client",
@@ -63,6 +62,5 @@ export const KgNodeKind = LiteralKit([
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type KgNodeKind = typeof KgNodeKind.Type

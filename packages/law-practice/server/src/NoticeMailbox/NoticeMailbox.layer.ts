@@ -61,7 +61,6 @@ const hasDotSegment = flow(Str.split(/[\\/]+/u), A.some(S.is(WindowsDotSegment))
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const NoticeClaudeFolder = WindowsDrivePath.check(
   S.makeFilterGroup(
@@ -115,7 +114,6 @@ export const NoticeClaudeFolder = WindowsDrivePath.check(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type NoticeClaudeFolder = typeof NoticeClaudeFolder.Type
 
@@ -145,7 +143,6 @@ const CLAUDE_LINK_PROMPT_MAX_LENGTH = 5_000
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class NoticeClaudeLink extends S.Opaque<NoticeClaudeLink, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -208,7 +205,6 @@ export class NoticeClaudeLink extends S.Opaque<NoticeClaudeLink, { readonly bran
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class NoticeMailboxConfig extends S.Opaque<NoticeMailboxConfig, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -357,7 +353,6 @@ const makeNoticeMailbox = (
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const makeNoticeMailboxLayer = (
   config: NoticeMailboxConfig

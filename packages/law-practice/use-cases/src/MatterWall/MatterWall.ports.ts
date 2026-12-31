@@ -32,7 +32,6 @@ const $I = $LawPracticeUseCasesId.create("MatterWall/MatterWall.ports")
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export class LawPrincipal extends Context.Service<LawPrincipal, { readonly principal: Shared.UserId }>()(
   $I`LawPrincipal`
@@ -59,7 +58,6 @@ export class LawPrincipal extends Context.Service<LawPrincipal, { readonly princ
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export interface MatterAuthorityShape {
   /** Answer whether the principal may take the access on the scope reference. */
@@ -90,6 +88,5 @@ export interface MatterAuthorityShape {
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export class MatterAuthority extends Context.Service<MatterAuthority, MatterAuthorityShape>()($I`MatterAuthority`) {}

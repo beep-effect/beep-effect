@@ -41,7 +41,6 @@ const $I = $LawPracticeServerId.create("DocketIntake/DocketIntake.trackedDates")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DocketTrackedDatesCsvOptions extends S.Opaque<
   DocketTrackedDatesCsvOptions,
@@ -207,7 +206,6 @@ const sameModified = O.makeEquivalence(Num.Equivalence)
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const makeDocketTrackedDatesCsvLayer = (
   options: DocketTrackedDatesCsvOptions

@@ -56,7 +56,6 @@ const $I = $LawPracticeServerId.create("PracticeKgHost/PracticeKgHost.selfCheck"
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PracticeKgSelfCheckReport extends S.Opaque<PracticeKgSelfCheckReport, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -95,7 +94,6 @@ export class PracticeKgSelfCheckReport extends S.Opaque<PracticeKgSelfCheckRepor
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PracticeKgSelfCheckRefusal extends S.Opaque<
   PracticeKgSelfCheckRefusal,
@@ -157,6 +155,8 @@ const causeLine = (cause: unknown): O.Option<string> =>
  * line, with line breaks collapsed and no stack trace; it is omitted when the
  * chain has no message.
  *
+ * - `error` — Host failure the self-check stopped on.
+ *
  * **Example** (Refuse a missing bundle)
  *
  * ```ts
@@ -168,9 +168,7 @@ const causeLine = (cause: unknown): O.Option<string> =>
  * console.log(refusal.cause) // "ENOENT: no such file"
  * ```
  *
- * @param error - Host failure the self-check stopped on.
  * @category constructors
- * @since 0.0.0
  */
 export const makePracticeKgSelfCheckRefusal = (error: PracticeKgHostError): PracticeKgSelfCheckRefusal =>
   PracticeKgSelfCheckRefusal.make({
@@ -295,6 +293,8 @@ const requireStore = Effect.fn("PracticeKgSelfCheck.requireStore")(function* (bu
  * returned. The stores are the ones `makePracticeKgHostResourcesLayer` hands
  * a host, so a passing report covers the files the host reads.
  *
+ * - `input` — Host version to report, the bundle directory and an optional corpus root.
+ *
  * **Example** (Check a bundle folder)
  *
  * ```ts
@@ -305,9 +305,7 @@ const requireStore = Effect.fn("PracticeKgSelfCheck.requireStore")(function* (bu
  * console.log(Effect.isEffect(check)) // true
  * ```
  *
- * @param input - Host version to report, the bundle directory and an optional corpus root.
  * @category use-cases
- * @since 0.0.0
  */
 export const runPracticeKgSelfCheck = Effect.fn("PracticeKgSelfCheck.run")(function* (input: {
   readonly extensionVersion: string

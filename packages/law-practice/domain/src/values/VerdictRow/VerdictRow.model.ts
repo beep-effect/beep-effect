@@ -35,7 +35,6 @@ const $I = $LawPracticeDomainId.create("values/VerdictRow/VerdictRow.model")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const Verdict = LiteralKit(["right", "wrong", "partly", "withdrawn"]).pipe(
   $I.annoteSchema("Verdict", {
@@ -47,7 +46,6 @@ export const Verdict = LiteralKit(["right", "wrong", "partly", "withdrawn"]).pip
 /**
  * @see {@link Verdict} for the literal domain.
  * @category models
- * @since 0.0.0
  */
 export type Verdict = typeof Verdict.Type
 
@@ -71,7 +69,6 @@ export type Verdict = typeof Verdict.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const ReviewBatchId = S.NonEmptyString.check(S.isTrimmed()).pipe(
   $I.annoteSchema("ReviewBatchId", {
@@ -82,7 +79,6 @@ export const ReviewBatchId = S.NonEmptyString.check(S.isTrimmed()).pipe(
 /**
  * @see {@link ReviewBatchId} for the batch semantics.
  * @category models
- * @since 0.0.0
  */
 export type ReviewBatchId = typeof ReviewBatchId.Type
 
@@ -126,7 +122,6 @@ export type ReviewBatchId = typeof ReviewBatchId.Type
  * ```
  *
  * @category value-objects
- * @since 0.0.0
  */
 export class VerdictRow extends S.Opaque<VerdictRow, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -177,7 +172,6 @@ export class VerdictRow extends S.Opaque<VerdictRow, { readonly brand: unique sy
  * ```
  *
  * @category value-objects
- * @since 0.0.0
  */
 export declare namespace VerdictRow {
   /**
@@ -192,7 +186,6 @@ export declare namespace VerdictRow {
    * ```
    *
    * @category value-objects
-   * @since 0.0.0
    */
   export type Encoded = typeof VerdictRow.Encoded
 }

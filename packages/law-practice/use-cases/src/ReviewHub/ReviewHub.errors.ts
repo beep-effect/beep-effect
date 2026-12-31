@@ -41,7 +41,6 @@ const ReviewHubErrorCodeBase = LiteralKit([
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export const ReviewHubErrorCode = ReviewHubErrorCodeBase.pipe(
   $I.annoteSchema("ReviewHubErrorCode", {
@@ -54,7 +53,6 @@ export const ReviewHubErrorCode = ReviewHubErrorCodeBase.pipe(
 /**
  * @see {@link ReviewHubErrorCode} for the codes.
  * @category errors
- * @since 0.0.0
  */
 export type ReviewHubErrorCode = typeof ReviewHubErrorCode.Type
 
@@ -78,7 +76,6 @@ export type ReviewHubErrorCode = typeof ReviewHubErrorCode.Type
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class ReviewHubToolError extends S.Opaque<ReviewHubToolError, { readonly brand: unique symbol }>()(
   S.Struct({
