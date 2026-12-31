@@ -36,6 +36,7 @@ import {
   NameStatusEntry,
   NonFastForwardError,
   NotARepositoryError,
+  NotStubbedError,
   RefEntry,
   StashEntry,
   StatusEntry,
@@ -4042,7 +4043,8 @@ describe("Git — remaining tiers (round 2)", () => {
       const recording = Layer.succeed(
         ChildProcessSpawner.ChildProcessSpawner,
         ChildProcessSpawner.make((command) => {
-          if (!ChildProcess.isStandardCommand(command)) return Effect.die("piped commands not scripted")
+          if (!ChildProcess.isStandardCommand(command))
+            return Effect.die(NotStubbedError.make({ message: "piped commands not scripted" }))
           const args = commandArgs(command)
           seen.push({ args, options: command.options })
           const probe = isSshProbe(args)
@@ -4282,7 +4284,8 @@ describe("Git — remaining tiers (round 2)", () => {
         const recording = Layer.succeed(
           ChildProcessSpawner.ChildProcessSpawner,
           ChildProcessSpawner.make((command) => {
-            if (!ChildProcess.isStandardCommand(command)) return Effect.die("piped commands not scripted")
+            if (!ChildProcess.isStandardCommand(command))
+              return Effect.die(NotStubbedError.make({ message: "piped commands not scripted" }))
             captured = command.options
             const code = ChildProcessSpawner.ExitCode(isSshProbeCommand(command) ? 1 : 0)
             return Effect.succeed(
@@ -4354,7 +4357,8 @@ describe("Git — remaining tiers (round 2)", () => {
           const recording = Layer.succeed(
             ChildProcessSpawner.ChildProcessSpawner,
             ChildProcessSpawner.make((command) => {
-              if (!ChildProcess.isStandardCommand(command)) return Effect.die("piped commands not scripted")
+              if (!ChildProcess.isStandardCommand(command))
+                return Effect.die(NotStubbedError.make({ message: "piped commands not scripted" }))
               seen.push({ args: commandArgs(command), options: command.options })
               const code = ChildProcessSpawner.ExitCode(isSshProbeCommand(command) ? 1 : 0)
               return Effect.succeed(

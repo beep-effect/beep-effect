@@ -1332,6 +1332,7 @@
         "@beep/identity": "workspace:^",
         "@beep/schema": "workspace:^",
         "@beep/utils": "workspace:^",
+        "mdast-util-from-markdown": "catalog:",
       },
       "devDependencies": {
         "@beep/test-runner": "workspace:^",

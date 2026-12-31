@@ -410,6 +410,9 @@ describe("oxlint rules in process", () => {
         }
       }).visit(program)
       expect(reports).toHaveLength(count)
+      if (count === 1 && Str.startsWith(source, "/**")) {
+        expect(reports[0]).toMatchObject({ loc: { start: { column: O.getOrThrow(Str.indexOf(source, "switch")) } } })
+      }
     }
   })
   it("checks UI component and screen names and local props", () => checkProgram("component-names"))

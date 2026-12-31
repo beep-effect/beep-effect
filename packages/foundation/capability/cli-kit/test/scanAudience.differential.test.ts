@@ -19,6 +19,8 @@ import { scanAudience, tallyAudience } from "@beep/cli-kit/internal/scanAudience
 import { AudienceKind } from "@beep/runtime-env/Audience"
 import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem"
 
+import { fixtureDefect, fixtureTerminal } from "./helpers/cliFixture.ts"
+
 const Json = S.fromJsonString(S.Unknown)
 
 const audienceFlags = {
@@ -92,20 +94,10 @@ const parserServices = Layer.mergeAll(
   MemoryFileSystem.layer,
   Path.layer,
   Stdio.layerTest({}),
-  Layer.succeed(
-    Terminal.Terminal,
-    Terminal.make({
-      columns: Effect.succeed(80),
-      rows: Effect.succeed(24),
-      size: Effect.die("unused"),
-      readInput: Effect.die("unused"),
-      readLine: Effect.die("unused"),
-      display: () => Effect.void
-    })
-  ),
+  Layer.succeed(Terminal.Terminal, fixtureTerminal()),
   Layer.succeed(
     ChildProcessSpawner.ChildProcessSpawner,
-    ChildProcessSpawner.make(() => Effect.die("unused"))
+    ChildProcessSpawner.make(() => fixtureDefect("unexpected child process"))
   )
 )
 it.layer(parserServices, { timeout: "30 seconds" })(

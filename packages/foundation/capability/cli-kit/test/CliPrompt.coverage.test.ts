@@ -8,6 +8,8 @@ import * as GlobalFlag from "effect/cli/GlobalFlag"
 import { CliInteractive } from "@beep/cli-kit/CliInteractive"
 import { CliPrompt } from "@beep/cli-kit/CliPrompt"
 
+import { fixtureTerminal } from "./helpers/cliFixture.ts"
+
 it.effect("the wizard gate leaves a consumer config without Wizard untouched", () =>
   Effect.gen(function* () {
     const config = CliConfig.make({ builtIns: [GlobalFlag.Help] })
@@ -21,14 +23,7 @@ it.effect("the wizard gate leaves a consumer config without Wizard untouched", (
   })
 )
 
-const real = Terminal.make({
-  columns: Effect.succeed(80),
-  rows: Effect.succeed(24),
-  size: Effect.die("unused size queue"),
-  readInput: Effect.die("unused input queue"),
-  readLine: Effect.succeed("person answered"),
-  display: () => Effect.void
-})
+const real = fixtureTerminal({ readLine: Effect.succeed("person answered") })
 
 it.layer(CliPrompt.gateTerminal.pipe(Layer.provide(Layer.succeed(Terminal.Terminal, real))), { timeout: "30 seconds" })(
   (it) => {
