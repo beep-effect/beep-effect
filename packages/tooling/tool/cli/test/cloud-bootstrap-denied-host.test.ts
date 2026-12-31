@@ -24,6 +24,12 @@ if [ "$FIXTURE_HANG_OPTIONAL" = 1 ]; then
       shift 2; exec "$real" --kill-after=1s 0.3s "$@" ;;
   esac
 fi
+if [ "$FIXTURE_LOSE_TERM" = 1 ]; then
+  case "$*" in
+    "--kill-after=5s 60s bun add -g portless")
+      shift 2; exec setsid sh -c 'trap "exit 143" TERM; "$@" & wait' sh "$@" ;;
+  esac
+fi
 exec "$real" "$@"
 `
 
@@ -248,6 +254,7 @@ type Scenario = {
   readonly tool404?: string
   readonly timeoutKind?: string
   readonly hangOptional?: "1" | "term"
+  readonly loseTerm?: "1"
   readonly bunFail?: "install" | "prepare"
   readonly installFail?: "dir" | "copy"
   readonly mvFail?: "typos" | "term"
@@ -277,6 +284,7 @@ const scenarioEnvKeys: { readonly [K in keyof Scenario]-?: string } = {
   tool404: "FIXTURE_TOOL_404",
   timeoutKind: "FIXTURE_TIMEOUT_KIND",
   hangOptional: "FIXTURE_HANG_OPTIONAL",
+  loseTerm: "FIXTURE_LOSE_TERM",
   bunFail: "FIXTURE_BUN_FAIL",
   installFail: "FIXTURE_INSTALL_FAIL",
   mvFail: "FIXTURE_MV_FAIL",
@@ -643,27 +651,32 @@ for pid in $(cat optional.pids); do
   if [ "/proc/$pid/fd/9" -ef optional.lock ]; then kill -KILL "$pid"; fi
 done`
 
-  it.effect("stops an optional command and its child when TERM cancels the bootstrap", () =>
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem
-      const path = yield* Path.Path
-      const fixture = yield* prepareFixture()
-      yield* Effect.addFinalizer(() => Effect.ignore(optionalStepShell(fixture.root, killLockHolders)))
-      const result = yield* runBootstrap(
-        fixture,
-        { bun: "pinned", node: "pinned", hangOptional: "term" },
-        { reportStatus: true }
-      )
-      expect(result.stderr).toContain("bootstrap-status=143")
-      const pids = yield* fs.readFileString(path.join(fixture.root, "optional.pids"))
-      expect(pids).toMatch(/^\d+ \d+$/)
-      const lockReleased = yield* optionalStepShell(fixture.root, "flock --timeout 5 optional.lock true")
-      expect(lockReleased, "the command and its child each hold the lock until they exit").toBe(0)
-      expect(result.stdout).not.toContain("ready: bun")
-      const runDirectories = yield* fs.readDirectory(path.join(fixture.root, "cache/beep/cloud-bootstrap"))
-      expect(runDirectories).toEqual([])
-    })
-  )
+  for (const [suffix, scenario] of [
+    ["", {}],
+    [" and timeout exits without forwarding it", { loseTerm: "1" }]
+  ] as const) {
+    it.effect(`stops an optional command and its child when TERM cancels the bootstrap${suffix}`, () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem
+        const path = yield* Path.Path
+        const fixture = yield* prepareFixture()
+        yield* Effect.addFinalizer(() => Effect.ignore(optionalStepShell(fixture.root, killLockHolders)))
+        const result = yield* runBootstrap(
+          fixture,
+          { bun: "pinned", node: "pinned", hangOptional: "term", ...scenario },
+          { reportStatus: true }
+        )
+        expect(result.stderr).toContain("bootstrap-status=143")
+        const pids = yield* fs.readFileString(path.join(fixture.root, "optional.pids"))
+        expect(pids).toMatch(/^\d+ \d+$/)
+        const lockReleased = yield* optionalStepShell(fixture.root, "flock --timeout 5 optional.lock true")
+        expect(lockReleased, "the command and its child each hold the lock until they exit").toBe(0)
+        expect(result.stdout).not.toContain("ready: bun")
+        const runDirectories = yield* fs.readDirectory(path.join(fixture.root, "cache/beep/cloud-bootstrap"))
+        expect(runDirectories).toEqual([])
+      })
+    )
+  }
 
   for (const [step, input, redone] of [
     ["install", "bun.lock", ["bun-install", "bun-run-prepare"]],

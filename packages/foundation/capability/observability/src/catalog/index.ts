@@ -31,3 +31,4 @@ export * from "./Catalog.models.ts"
  * @category identifiers
  */
 export * from "./Catalog.names.ts"
+export * from "./MetricLabels.ts"
