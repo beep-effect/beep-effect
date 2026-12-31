@@ -15,7 +15,7 @@ import * as ChildProcess from "effect/process/ChildProcess"
 import * as Reactivity from "effect/reactivity/Reactivity"
 import * as SqlClient from "effect/sql/SqlClient"
 
-import { LockBatch } from "@beep/review-domain"
+import { Judgment, LockBatch, RecordVerdict } from "@beep/review-domain"
 import { openVerdictWriter, readVerdictSnapshot, resumeVerdictImport, sealVerdictJournal } from "@beep/review-host"
 
 import { action, frozen, twoRows } from "./Writer.fixture.ts"
@@ -305,6 +305,83 @@ it.layer(Layer.mergeAll(NodeServices.layer, Reactivity.layer, Digest.layerWebCry
           expect(restart).toMatchObject({ reason: "Fenced" })
           const repeated = yield* seal
           expect(repeated).toEqual(output)
+        }),
+      30000
+    )
+  }
+
+  it.effect(
+    "replays a lost empty-batch rejection after the batch gains a judgment",
+    () =>
+      Effect.gen(function* () {
+        const { dir, filename, input } = yield* prepare()
+        yield* stopWriter(dir, "after-rejection")
+        const sql = yield* connect(filename)
+        const open = openVerdictWriter(input).pipe(Effect.provideService(SqlClient.SqlClient, sql))
+        const writer = yield* open
+        const before = yield* sql`SELECT attempts, position FROM review_writer`
+        expect(before).toEqual([{ attempts: 1, position: 1 }])
+        const command = RecordVerdict.make({
+          judgment: Judgment.make({ ...action.judgment, batchId: "B", itemId: "y", verdict: "right" })
+        })
+        const recorded = yield* writer.send("populate", command)
+        expect(recorded).toMatchObject({ _tag: "Accepted", position: 2 })
+        const restarted = yield* open
+        const lock = LockBatch.make({ batchId: "B", lockedAt: 300 })
+        const replayed = yield* restarted.send("empty", lock)
+        expect(replayed).toMatchObject({ _tag: "Rejected", error: { _tag: "BatchEmpty" } })
+        const fresh = yield* restarted.send("fresh", lock)
+        expect(fresh).toMatchObject({ _tag: "Accepted", position: 3, event: { _tag: "BatchLocked", lockedAt: 300 } })
+        const after = yield* sql`SELECT attempts, position FROM review_writer`
+        expect(after).toEqual([{ attempts: 3, position: 3 }])
+      }),
+    30000
+  )
+
+  for (const phase of ["before-lock", "after-lock"]) {
+    it.effect(
+      `recovers one batch lock after a ${phase} crash without changing the current judgment`,
+      () =>
+        Effect.gen(function* () {
+          const { dir, filename, input, open } = yield* prepare()
+          const previous = yield* open
+          yield* stopWriter(dir, phase)
+          const stale = yield* Effect.flip(previous.send("stale", action))
+          expect(stale).toMatchObject({ reason: "Fenced" })
+          const sql = yield* connect(filename)
+          const read = readVerdictSnapshot({ ...input, items: [{ itemId: "x", kind: "drawing" }] }).pipe(
+            Effect.provideService(SqlClient.SqlClient, sql)
+          )
+          const initial = yield* read
+          const committed = phase === "after-lock"
+          expect(initial.log).toHaveLength(committed ? 2 : 1)
+          const writer = yield* openVerdictWriter(input).pipe(Effect.provideService(SqlClient.SqlClient, sql))
+          const refusal = { _tag: "Rejected", error: { _tag: "BatchAlreadyLocked", lockedAt: 300 } }
+          const late = writer.send("late", action)
+          if (committed) {
+            const denied = yield* late
+            expect(denied).toMatchObject(refusal)
+          }
+          const lock = writer.send("lock", LockBatch.make({ batchId: "A", lockedAt: 300 }))
+          const receipt = yield* lock
+          expect(receipt).toMatchObject({
+            _tag: "Accepted",
+            position: 2,
+            event: { _tag: "BatchLocked", revision: 8, lockedAt: 300 }
+          })
+          const duplicate = yield* lock
+          expect(duplicate).toEqual(receipt)
+          const rejected = yield* late
+          expect(rejected).toMatchObject(refusal)
+          const recovered = yield* read
+          expect(recovered.log).toHaveLength(2)
+          expect(recovered.open).toEqual([])
+          expect(HashMap.get(recovered.latest, "x")).toMatchObject(
+            O.some({ revision: 7, judgment: { verdict: "right", recordedAt: 200 } })
+          )
+          if (committed) expect(recovered).toEqual(initial)
+          const counts = yield* sql`SELECT attempts, position FROM review_writer`
+          expect(counts).toEqual([{ attempts: 2, position: 2 }])
         }),
       30000
     )
