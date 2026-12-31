@@ -88,8 +88,9 @@ verdict guard produced a confirmed violation. Both searches found the same
 three commands in order, RecordVerdict, LockBatch, RecordVerdict.
 
 These [synthetic fixtures](../../../packages/review/domain/test/fixtures/Batch.aggregate.ts)
-qualify the tools only. Verification of the actual Review model, concurrent
-writes, history recovery and other platforms remains open. Follow the
+qualify the tools only. The next rehearsal covers the actual Review model
+on Linux x64. Other platforms remain unverified. Concurrent writes and
+history recovery have separate [storage tests](practice-storage.md). Follow the
 [pin reversal constraints](../../../decisions/2026-12-29-alchemy-vendored-from-one-commit.md)
 for state store format 2.
 
