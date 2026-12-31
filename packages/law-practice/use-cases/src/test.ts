@@ -27,7 +27,6 @@
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 /**
  * In-memory answer-log store for question-queue tests: an append-only chunk
@@ -48,7 +47,6 @@
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 /**
  * In-memory review-item store for review hub and producer tests: the latest
@@ -67,7 +65,6 @@
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 export {
   AnswerLogMemory,

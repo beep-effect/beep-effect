@@ -36,7 +36,6 @@ const PracticeServiceFailureKind = LiteralKit(["failed", "refused", "stopped", "
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type PracticeServiceFailureKind = typeof PracticeServiceFailureKind.Type
 
@@ -53,7 +52,6 @@ export type PracticeServiceFailureKind = typeof PracticeServiceFailureKind.Type
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const practiceServiceExitCode: (kind: PracticeServiceFailureKind) => number = PracticeServiceFailureKind.match({
   failed: () => 1,
@@ -75,7 +73,6 @@ export const practiceServiceExitCode: (kind: PracticeServiceFailureKind) => numb
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class PracticeServiceCommandError extends S.TaggedError<
   PracticeServiceCommandError,
@@ -96,7 +93,6 @@ export class PracticeServiceCommandError extends S.TaggedError<
    * The exit code the process ends with for this failure.
    *
    * @category getters
-   * @since 0.0.0
    */
   override get [Runtime.errorExitCode](): number {
     return practiceServiceExitCode(this.kind)
@@ -107,7 +103,6 @@ export class PracticeServiceCommandError extends S.TaggedError<
    * nothing switched on.
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly refused = (message: string): PracticeServiceCommandError =>
     PracticeServiceCommandError.make({ kind: "refused", message })
@@ -116,7 +111,6 @@ export class PracticeServiceCommandError extends S.TaggedError<
    * A failure that is not a pipeline error, such as an unknown run id.
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly failed = (message: string): PracticeServiceCommandError =>
     PracticeServiceCommandError.make({ kind: "failed", message })
@@ -125,7 +119,6 @@ export class PracticeServiceCommandError extends S.TaggedError<
    * The end of `serve` after every loop that is switched on has stopped.
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly stopped = (message: string): PracticeServiceCommandError =>
     PracticeServiceCommandError.make({ kind: "stopped", message })
@@ -134,7 +127,6 @@ export class PracticeServiceCommandError extends S.TaggedError<
    * A pipeline or adapter failure; `throttled` when Graph refused with a rate limit.
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly fromIntake = (error: DocketIntakeError): PracticeServiceCommandError =>
     PracticeServiceCommandError.make({
@@ -146,7 +138,6 @@ export class PracticeServiceCommandError extends S.TaggedError<
    * A model that refused the key or could not be reached before the cycle.
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly fromModelAccess = (error: DocketModelAccessError): PracticeServiceCommandError =>
     PracticeServiceCommandError.make({ kind: "failed", message: `model ${error.problem}: ${error.cause}` })

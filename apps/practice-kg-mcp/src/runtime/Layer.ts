@@ -19,6 +19,8 @@ import { makePracticeKgPgliteLayer } from "@beep/law-practice-server/PracticeKgH
  * inside a scope so the PGlite store is closed once the build settles, which is
  * how `practice-kg-build` drives it.
  *
+ * - `dataDir` — Directory the bundle's PGlite files are created in.
+ *
  * **Example** (Scoped build layer program)
  *
  * ```ts
@@ -49,9 +51,7 @@ import { makePracticeKgPgliteLayer } from "@beep/law-practice-server/PracticeKgH
  * Effect.runPromise(program).then((summary) => console.log(summary.counts.nodes))
  * ```
  *
- * @param dataDir - Directory the bundle's PGlite files are created in.
  * @category layers
- * @since 0.0.0
  */
 export const makePracticeKgBuildLayer = (dataDir: string) =>
   PracticeKgProjectionsLive.pipe(Layer.provide(makePracticeKgPgliteLayer(dataDir)))

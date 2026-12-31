@@ -38,7 +38,6 @@ const $I = $LawPracticeDomainId.create("values/AnswerRow/AnswerRow.model")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const AnswerState = LiteralKit(["decided", "pending-on-client", "keep-reminding", "withdrawn"]).pipe(
   $I.annoteSchema("AnswerState", {
@@ -49,7 +48,6 @@ export const AnswerState = LiteralKit(["decided", "pending-on-client", "keep-rem
 /**
  * @see {@link AnswerState} for the literal domain.
  * @category models
- * @since 0.0.0
  */
 export type AnswerState = typeof AnswerState.Type
 
@@ -123,7 +121,6 @@ const AnswerRowDefinition = AnswerState.toTaggedUnion("state")({
  * ```
  *
  * @category value-objects
- * @since 0.0.0
  */
 export const AnswerRow = AnswerRowDefinition.pipe(
   $I.annoteSchema("AnswerRow", {
@@ -135,7 +132,6 @@ export const AnswerRow = AnswerRowDefinition.pipe(
 /**
  * @see {@link AnswerRow} for the tagged-union schema and its states.
  * @category value-objects
- * @since 0.0.0
  */
 export type AnswerRow = typeof AnswerRow.Type
 
@@ -150,7 +146,6 @@ export type AnswerRow = typeof AnswerRow.Type
  * ```
  *
  * @category value-objects
- * @since 0.0.0
  */
 export declare namespace AnswerRow {
   /**
@@ -165,7 +160,6 @@ export declare namespace AnswerRow {
    * ```
    *
    * @category value-objects
-   * @since 0.0.0
    */
   export type Encoded = typeof AnswerRow.Encoded
 }

@@ -36,7 +36,6 @@ const profileUrls = (content: OipSiteContent): ReadonlyArray<string> =>
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const makeJsonLdGraph = (content: OipSiteContent) => ({
   "@context": "https://schema.org",
@@ -93,7 +92,6 @@ export const makeJsonLdGraph = (content: OipSiteContent) => ({
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const oipTwitterHandle = (content: OipSiteContent): string | undefined =>
   pipe(
@@ -117,7 +115,6 @@ export const oipTwitterHandle = (content: OipSiteContent): string | undefined =>
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const makeLlmsText = (content: OipSiteContent): string => {
   const practiceLines = A.map(content.practices, (practice) => `- ${practice.title}: ${practice.body}`)

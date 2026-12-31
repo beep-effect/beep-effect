@@ -37,7 +37,6 @@ const $I = $OipWebId.create("stack/OipWebConfig")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const LiveStage = LiteralKit(["prod", "staging"]).pipe(
   $I.annoteSchema("LiveStage", {
@@ -49,7 +48,6 @@ export const LiveStage = LiteralKit(["prod", "staging"]).pipe(
  * Type-level member of {@link LiveStage}.
  *
  * @category models
- * @since 0.0.0
  */
 export type LiveStage = typeof LiveStage.Type
 
@@ -80,7 +78,6 @@ type OipHostname = typeof OipHostname.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const OipZone = LiteralKit(["oip.law", "opip.law"]).pipe(
   $I.annoteSchema("OipZone", {
@@ -92,7 +89,6 @@ export const OipZone = LiteralKit(["oip.law", "opip.law"]).pipe(
  * Type-level member of {@link OipZone}.
  *
  * @category models
- * @since 0.0.0
  */
 export type OipZone = typeof OipZone.Type
 
@@ -109,7 +105,6 @@ export type OipZone = typeof OipZone.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const OipRecordType = LiteralKit(["A", "CNAME"]).pipe(
   $I.annoteSchema("OipRecordType", {
@@ -137,7 +132,6 @@ type OipRedirectStatus = typeof OipRedirectStatus.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const LiveProjectName = LiteralKit(["oip-web", "oip-web-staging"]).pipe(
   $I.annoteSchema("LiveProjectName", {
@@ -158,7 +152,6 @@ export const LiveProjectName = LiteralKit(["oip-web", "oip-web-staging"]).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const ReservedBucketName = LiteralKit([
   "oip-law-web-assets-prod",
@@ -176,7 +169,6 @@ export const ReservedBucketName = LiteralKit([
  * is not secret; the deploy workflow names it too.
  *
  * @category constants
- * @since 0.0.0
  */
 export const vercelTeamId = "team_0UZv1AlMu4u7ClZIEX4tpwy2"
 
@@ -184,7 +176,6 @@ export const vercelTeamId = "team_0UZv1AlMu4u7ClZIEX4tpwy2"
  * Cloudflare zone id of each {@link OipZone}. Zone ids are not secret.
  *
  * @category constants
- * @since 0.0.0
  */
 export const zoneIds: HashMap.HashMap<OipZone, string> = HashMap.make(
   [OipZone.Enum["oip.law"], "144f81bdbe12b3a7530cdcc8d56b13cc"],
@@ -212,7 +203,6 @@ export const zoneIds: HashMap.HashMap<OipZone, string> = HashMap.make(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class OipDomain extends S.Opaque<OipDomain, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -285,7 +275,6 @@ const isLive = (config: { readonly live: boolean }) => config.live
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class OipWebStackConfig extends S.Opaque<OipWebStackConfig, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -368,7 +357,6 @@ const redirecting = (domain: OipDomainInput, to: OipHostname, status: OipRedirec
  * replaces and confirmed against the live census of 2026-11-14.
  *
  * @category constants
- * @since 0.0.0
  */
 export const liveStageConfig = {
   prod: {
@@ -431,6 +419,11 @@ const personalStageConfig = (stage: string) => ({
  *
  * The HubSpot token is resolved by op run locally or the deploy environment in CI and sent only to Vercel; Alchemy state retains its config key name and digest.
  *
+ * **Details**
+ *
+ * - `stage` — The Alchemy stage.
+ * - Result — The decoded configuration, or a schema error naming the broken rule.
+ *
  * **Example** (Decode the production stage)
  *
  * ```ts
@@ -441,10 +434,7 @@ const personalStageConfig = (stage: string) => ({
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
- * @param stage - The Alchemy stage.
- * @returns The decoded configuration, or a schema error naming the broken rule.
  * @category constructors
- * @since 0.0.0
  */
 export const configForStage = Effect.fn("OipWeb.configForStage")(function* (stage: string) {
   const raw = S.is(LiveStage)(stage) ? liveStageConfig[stage] : personalStageConfig(stage)
@@ -454,6 +444,11 @@ export const configForStage = Effect.fn("OipWeb.configForStage")(function* (stag
 /**
  * Zone id of a domain's Cloudflare zone.
  *
+ * **Details**
+ *
+ * - `domain` — The domain whose record is written.
+ * - Result — The zone id.
+ *
  * **Example** (Look up the apex zone)
  *
  * ```ts
@@ -462,10 +457,7 @@ export const configForStage = Effect.fn("OipWeb.configForStage")(function* (stag
  * console.log(zoneIdOf({ name: "oip.law", zone: "oip.law", record: "A" }))
  * ```
  *
- * @param domain - The domain whose record is written.
- * @returns The zone id.
  * @category constructors
- * @since 0.0.0
  */
 export const zoneIdOf = (domain: Pick<OipDomain, "zone">): string =>
   pipe(

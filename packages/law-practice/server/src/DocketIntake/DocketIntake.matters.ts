@@ -52,7 +52,6 @@ import { matterLookupForms } from "@beep/matters-domain"
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const DocketMatterLookupUnavailableLive: Layer.Layer<DocketMatterLookup> = Layer.succeed(
   DocketMatterLookup,
@@ -240,7 +239,6 @@ const makeLookup = (kg: typeof PracticeKgMatterLookup.Service) => {
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const DocketMatterLookupPracticeKg: Layer.Layer<DocketMatterLookup, never, PracticeKgMatterLookup> =
   Layer.effect(

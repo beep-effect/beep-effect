@@ -135,7 +135,6 @@ const makeQuestionQueue = (log: AnswerLogShape, writeLock: Semaphore.Semaphore):
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const QuestionQueueLive: Layer.Layer<QuestionQueue, never, AnswerLog> = Layer.effect(
   QuestionQueue,

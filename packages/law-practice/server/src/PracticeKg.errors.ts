@@ -44,7 +44,6 @@ const $I = $LawPracticeServerId.create("PracticeKg.errors")
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class PracticeKgProjectionError extends S.TaggedError<
   PracticeKgProjectionError,
@@ -81,7 +80,6 @@ export class PracticeKgProjectionError extends S.TaggedError<
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly new: {
     (cause: unknown, message: string): PracticeKgProjectionError
@@ -114,7 +112,6 @@ export class PracticeKgProjectionError extends S.TaggedError<
    * ```
    *
    * @category error-handling
-   * @since 0.0.0
    */
   static readonly mapError = Err.mapToError(this.new)
 }

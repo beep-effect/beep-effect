@@ -41,7 +41,6 @@ const $I = $PracticeServiceId.create("docket/Undo")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const DocketRunSelector = S.Union([S.Literal("latest"), DocketRunId]).pipe(
   $I.annoteSchema("DocketRunSelector", {
@@ -60,7 +59,6 @@ export const DocketRunSelector = S.Union([S.Literal("latest"), DocketRunId]).pip
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type DocketRunSelector = typeof DocketRunSelector.Type
 
@@ -96,7 +94,6 @@ const planRun = Effect.fnUntraced(function* (config: DocketIntakeAppConfig, sele
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const undoDryRun = Effect.fn("DocketIntakeApp.undoDryRun")(function* (
   config: DocketIntakeAppConfig,
@@ -119,7 +116,6 @@ export const undoDryRun = Effect.fn("DocketIntakeApp.undoDryRun")(function* (
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const undoRun = Effect.fn("DocketIntakeApp.undoRun")(function* (
   config: DocketIntakeAppConfig,
@@ -149,7 +145,6 @@ export const undoRun = Effect.fn("DocketIntakeApp.undoRun")(function* (
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const listRuns = Effect.fn("DocketIntakeApp.listRuns")(function* (config: DocketIntakeAppConfig) {
   const readDocketJournal1 = yield* readDocketJournal(config.stateDirectory)

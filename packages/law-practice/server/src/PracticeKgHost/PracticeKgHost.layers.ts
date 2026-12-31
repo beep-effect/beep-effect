@@ -24,6 +24,10 @@ import { PracticeKgBundle } from "../PracticeKg.host.ts"
  * must keep the `@duckdb/node-bindings-*` addons external and ship them next
  * to the executable, as the practice-kg-mcp packaging script does.
  *
+ * **Details**
+ *
+ * - `databasePath` — Path to the bundle's `practice.duckdb` file.
+ *
  * **Example** (Create practice DuckDB layer)
  *
  * ```ts
@@ -34,9 +38,7 @@ import { PracticeKgBundle } from "../PracticeKg.host.ts"
  * console.log(Layer.isLayer(layer)) // true
  * ```
  *
- * @param databasePath - Path to the bundle's `practice.duckdb` file.
  * @category layers
- * @since 0.0.0
  */
 export const makePracticeKgDuckDbLayer = (databasePath: string) =>
   DuckDb.makeNodeLayer(DuckDbConnectionOptions.make({ databasePath }))
@@ -52,6 +54,10 @@ export const makePracticeKgDuckDbLayer = (databasePath: string) =>
  * directory rather than a shared application database. A compiled host embeds
  * the PGlite wasm and data assets itself; this layer does not import them.
  *
+ * **Details**
+ *
+ * - `dataDir` — Directory the bundle's PGlite files live in.
+ *
  * **Example** (Provision PGlite store layer)
  *
  * ```ts
@@ -62,9 +68,7 @@ export const makePracticeKgDuckDbLayer = (databasePath: string) =>
  * console.log(Layer.isLayer(store)) // true
  * ```
  *
- * @param dataDir - Directory the bundle's PGlite files live in.
  * @category layers
- * @since 0.0.0
  */
 export const makePracticeKgPgliteLayer = (dataDir: string) => Pglite.makeLayer({ dataDir, relaxedDurability: true })
 
@@ -78,6 +82,8 @@ export const makePracticeKgPgliteLayer = (dataDir: string) => Pglite.makeLayer({
  * under `PracticeKgToolkitLayer` (or `makePracticeKgServerLayer`) to satisfy
  * their `DuckDb`, `SqlClient` and `PracticeKgBundle` requirements.
  *
+ * - `context` — Validated bundle paths and manifest metadata.
+ *
  * **Example** (Mount the toolkit over a bundle)
  *
  * ```ts
@@ -90,9 +96,7 @@ export const makePracticeKgPgliteLayer = (dataDir: string) => Pglite.makeLayer({
  * console.log(typeof mount) // "function"
  * ```
  *
- * @param context - Validated bundle paths and manifest metadata.
  * @category layers
- * @since 0.0.0
  */
 export const makePracticeKgHostResourcesLayer = (context: PracticeKgBundleContext) =>
   Path.Path.pipe(

@@ -58,7 +58,6 @@ const stringList = (description: string) =>
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DocketAttachmentRef extends S.Opaque<DocketAttachmentRef, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -86,7 +85,6 @@ export class DocketAttachmentRef extends S.Opaque<DocketAttachmentRef, { readonl
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const DocketSourceFolder = LiteralKit(["mailbox", "junk", "deleted"]).pipe(
   $I.annoteSchema("DocketSourceFolder", { description: "Where in the mailbox a message was found." })
@@ -103,7 +101,6 @@ export const DocketSourceFolder = LiteralKit(["mailbox", "junk", "deleted"]).pip
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type DocketSourceFolder = typeof DocketSourceFolder.Type
 
@@ -126,7 +123,6 @@ const docketMessageSourceFolderDefault: DocketSourceFolder = "mailbox"
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DocketMessage extends S.Opaque<DocketMessage, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -167,7 +163,6 @@ export class DocketMessage extends S.Opaque<DocketMessage, { readonly brand: uni
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DocketSourceDocument extends S.Opaque<DocketSourceDocument, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -190,7 +185,6 @@ export class DocketSourceDocument extends S.Opaque<DocketSourceDocument, { reado
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ParalegalNotDocketItem extends S.Opaque<ParalegalNotDocketItem, { readonly brand: unique symbol }>()(
   S.TaggedStruct("ParalegalNotDocketItem", {
@@ -217,7 +211,6 @@ export class ParalegalNotDocketItem extends S.Opaque<ParalegalNotDocketItem, { r
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ParalegalDocketEntry extends S.Opaque<ParalegalDocketEntry, { readonly brand: unique symbol }>()(
   S.TaggedStruct("ParalegalDocketEntry", {
@@ -244,7 +237,6 @@ export class ParalegalDocketEntry extends S.Opaque<ParalegalDocketEntry, { reado
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const ParalegalEntry = S.Union([ParalegalNotDocketItem, ParalegalDocketEntry]).pipe(
   S.toTaggedUnion("_tag"),
@@ -262,7 +254,6 @@ export const ParalegalEntry = S.Union([ParalegalNotDocketItem, ParalegalDocketEn
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type ParalegalEntry = typeof ParalegalEntry.Type
 
@@ -290,7 +281,6 @@ export type ParalegalEntry = typeof ParalegalEntry.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class SecretaryReview extends S.Opaque<SecretaryReview, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -328,7 +318,6 @@ export class SecretaryReview extends S.Opaque<SecretaryReview, { readonly brand:
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ParalegalRevision extends S.Opaque<ParalegalRevision, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -355,7 +344,6 @@ export class ParalegalRevision extends S.Opaque<ParalegalRevision, { readonly br
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ReviewRound extends S.Opaque<ReviewRound, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -385,7 +373,6 @@ export class ReviewRound extends S.Opaque<ReviewRound, { readonly brand: unique 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DocketReviewProgress extends S.Opaque<DocketReviewProgress, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -407,7 +394,6 @@ export class DocketReviewProgress extends S.Opaque<DocketReviewProgress, { reado
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class MatterUnique extends S.Opaque<MatterUnique, { readonly brand: unique symbol }>()(
   S.TaggedStruct("MatterUnique", {
@@ -436,7 +422,6 @@ export class MatterUnique extends S.Opaque<MatterUnique, { readonly brand: uniqu
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class MatterAmbiguous extends S.Opaque<MatterAmbiguous, { readonly brand: unique symbol }>()(
   S.TaggedStruct("MatterAmbiguous", {
@@ -465,7 +450,6 @@ export class MatterAmbiguous extends S.Opaque<MatterAmbiguous, { readonly brand:
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class MatterSuggested extends S.Opaque<MatterSuggested, { readonly brand: unique symbol }>()(
   S.TaggedStruct("MatterSuggested", {
@@ -490,7 +474,6 @@ export class MatterSuggested extends S.Opaque<MatterSuggested, { readonly brand:
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class MatterNotFound extends S.Opaque<MatterNotFound, { readonly brand: unique symbol }>()(
   S.TaggedStruct("MatterNotFound", {}).pipe($I.annoteSchema("MatterNotFound", { description: "No matter was found." }))
@@ -507,7 +490,6 @@ export class MatterNotFound extends S.Opaque<MatterNotFound, { readonly brand: u
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const MatterLookupResult = S.Union([MatterUnique, MatterAmbiguous, MatterSuggested, MatterNotFound]).pipe(
   S.toTaggedUnion("_tag"),
@@ -525,7 +507,6 @@ export const MatterLookupResult = S.Union([MatterUnique, MatterAmbiguous, Matter
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type MatterLookupResult = typeof MatterLookupResult.Type
 
@@ -541,7 +522,6 @@ export type MatterLookupResult = typeof MatterLookupResult.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const DocketEntryFlag = LiteralKit([
   "dates-differ",
@@ -570,7 +550,6 @@ export const DocketEntryFlag = LiteralKit([
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type DocketEntryFlag = typeof DocketEntryFlag.Type
 
@@ -584,7 +563,6 @@ export type DocketEntryFlag = typeof DocketEntryFlag.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const DocketEntryKind = LiteralKit(["due", "reminder", "needs-review", "digest"]).pipe(
   $I.annoteSchema("DocketEntryKind", { description: "Kind of calendar entry the docket intake pipeline writes." })
@@ -601,7 +579,6 @@ export const DocketEntryKind = LiteralKit(["due", "reminder", "needs-review", "d
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type DocketEntryKind = typeof DocketEntryKind.Type
 
@@ -625,7 +602,6 @@ export type DocketEntryKind = typeof DocketEntryKind.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DocketCalendarEntry extends S.Opaque<DocketCalendarEntry, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -651,7 +627,6 @@ export class DocketCalendarEntry extends S.Opaque<DocketCalendarEntry, { readonl
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DocketWrittenEntry extends S.Opaque<DocketWrittenEntry, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -677,7 +652,6 @@ export class DocketWrittenEntry extends S.Opaque<DocketWrittenEntry, { readonly 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const DocketNeedsReviewReason = LiteralKit([
   "no-usable-date",
@@ -700,7 +674,6 @@ export const DocketNeedsReviewReason = LiteralKit([
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type DocketNeedsReviewReason = typeof DocketNeedsReviewReason.Type
 
@@ -716,7 +689,6 @@ export type DocketNeedsReviewReason = typeof DocketNeedsReviewReason.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const DocketIntakeStage = LiteralKit([
   "mailbox",
@@ -739,7 +711,6 @@ export const DocketIntakeStage = LiteralKit([
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type DocketIntakeStage = typeof DocketIntakeStage.Type
 
@@ -759,7 +730,6 @@ export type DocketIntakeStage = typeof DocketIntakeStage.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const TrackedDateType = LiteralKit(["due-date", "reminder", "final-date", "other"]).pipe(
   $I.annoteSchema("TrackedDateType", { description: "Kind of a tracked date on the attorney's docket sheet." })
@@ -776,7 +746,6 @@ export const TrackedDateType = LiteralKit(["due-date", "reminder", "final-date",
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type TrackedDateType = typeof TrackedDateType.Type
 
@@ -797,7 +766,6 @@ export type TrackedDateType = typeof TrackedDateType.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class TrackedDate extends S.Opaque<TrackedDate, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -828,7 +796,6 @@ export class TrackedDate extends S.Opaque<TrackedDate, { readonly brand: unique 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const DocketCandidateDateSource = LiteralKit(["stated", "computed", "extractor", "reviewer", "tracked"]).pipe(
   $I.annoteSchema("DocketCandidateDateSource", {
@@ -839,7 +806,6 @@ export const DocketCandidateDateSource = LiteralKit(["stated", "computed", "extr
 /**
  * @see {@link DocketCandidateDateSource} for the sources.
  * @category models
- * @since 0.0.0
  */
 export type DocketCandidateDateSource = typeof DocketCandidateDateSource.Type
 
@@ -855,7 +821,6 @@ export type DocketCandidateDateSource = typeof DocketCandidateDateSource.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DocketCandidateDate extends S.Opaque<DocketCandidateDate, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -880,7 +845,6 @@ export class DocketCandidateDate extends S.Opaque<DocketCandidateDate, { readonl
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class NotDocketItem extends S.Opaque<NotDocketItem, { readonly brand: unique symbol }>()(
   S.TaggedStruct("NotDocketItem", {
@@ -901,7 +865,6 @@ export class NotDocketItem extends S.Opaque<NotDocketItem, { readonly brand: uni
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DocketEntered extends S.Opaque<DocketEntered, { readonly brand: unique symbol }>()(
   S.TaggedStruct("DocketEntered", {
@@ -938,7 +901,6 @@ export class DocketEntered extends S.Opaque<DocketEntered, { readonly brand: uni
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DocketNeedsReview extends S.Opaque<DocketNeedsReview, { readonly brand: unique symbol }>()(
   S.TaggedStruct("DocketNeedsReview", {
@@ -979,7 +941,6 @@ export class DocketNeedsReview extends S.Opaque<DocketNeedsReview, { readonly br
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class IntakeFailed extends S.Opaque<IntakeFailed, { readonly brand: unique symbol }>()(
   S.TaggedStruct("IntakeFailed", {
@@ -1001,7 +962,6 @@ export class IntakeFailed extends S.Opaque<IntakeFailed, { readonly brand: uniqu
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const DocketIntakeOutcome = S.Union([NotDocketItem, DocketEntered, DocketNeedsReview, IntakeFailed]).pipe(
   S.toTaggedUnion("_tag"),
@@ -1019,7 +979,6 @@ export const DocketIntakeOutcome = S.Union([NotDocketItem, DocketEntered, Docket
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type DocketIntakeOutcome = typeof DocketIntakeOutcome.Type
 
@@ -1054,7 +1013,6 @@ export type DocketIntakeOutcome = typeof DocketIntakeOutcome.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DocketLedgerRecord extends S.Opaque<DocketLedgerRecord, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -1079,7 +1037,6 @@ export class DocketLedgerRecord extends S.Opaque<DocketLedgerRecord, { readonly 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DocketIntakeState extends S.Opaque<DocketIntakeState, { readonly brand: unique symbol }>()(
   S.Struct({

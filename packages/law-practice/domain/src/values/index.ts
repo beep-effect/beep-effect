@@ -14,7 +14,6 @@
  * ```
  *
  * @category value-objects
- * @since 0.0.0
  */
 export * from "./AnswerRow/index.ts"
 /**
@@ -25,7 +24,6 @@ export * from "./AnswerRow/index.ts"
  * ```
  *
  * @category value-objects
- * @since 0.0.0
  */
 export { CalendarDate } from "@beep/shared-domain"
 /**
@@ -38,49 +36,42 @@ export { CalendarDate } from "@beep/shared-domain"
  * ```
  *
  * @category value-objects
- * @since 0.0.0
  */
 export * from "./DocketDeadline/index.ts"
 /**
  * Practice knowledge-graph attribution-source exports.
  *
  * @category value-objects
- * @since 0.0.0
  */
 export * from "./KgAttributionSource/index.ts"
 /**
  * Practice knowledge-graph edge-predicate exports.
  *
  * @category value-objects
- * @since 0.0.0
  */
 export * from "./KgEdgePredicate/index.ts"
 /**
  * Practice knowledge-graph node-kind exports.
  *
  * @category value-objects
- * @since 0.0.0
  */
 export * from "./KgNodeKind/index.ts"
 /**
  * Matter scope bindings and staffing grants.
  *
  * @category value-objects
- * @since 0.0.0
  */
 export * from "./MatterScope/index.ts"
 /**
  * Practice knowledge-graph epistemic-status exports.
  *
  * @category value-objects
- * @since 0.0.0
  */
 export * from "./PracticeKgEpistemicStatus/index.ts"
 /**
  * Practice knowledge-graph provenance-kind exports.
  *
  * @category value-objects
- * @since 0.0.0
  */
 export * from "./PracticeKgProvenanceKind/index.ts"
 /**
@@ -91,7 +82,6 @@ export * from "./PracticeKgProvenanceKind/index.ts"
  * ```
  *
  * @category value-objects
- * @since 0.0.0
  */
 export * from "./Question/index.ts"
 /**
@@ -102,7 +92,6 @@ export * from "./Question/index.ts"
  * ```
  *
  * @category value-objects
- * @since 0.0.0
  */
 export * from "./ReviewItem/index.ts"
 /**
@@ -115,7 +104,6 @@ export * from "./ReviewItem/index.ts"
  * ```
  *
  * @category value-objects
- * @since 0.0.0
  */
 export * from "./SourceRef/index.ts"
 /**
@@ -126,6 +114,5 @@ export * from "./SourceRef/index.ts"
  * ```
  *
  * @category value-objects
- * @since 0.0.0
  */
 export * from "./VerdictRow/index.ts"

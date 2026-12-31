@@ -10,6 +10,7 @@ import { describe, expect } from "@effect/vitest"
 import { assertTrue } from "@effect/vitest/utils"
 import * as Arbitrary from "effect/Arbitrary"
 import * as A from "effect/Array"
+import * as Clock from "effect/Clock"
 import * as Context from "effect/Context"
 import * as DateTime from "effect/DateTime"
 import * as Effect from "effect/Effect"
@@ -169,7 +170,7 @@ describe("@beep/law-practice-server ReviewFiles", () => {
           }).pipe(oneRun)
           const contents = yield* fs.readFileString(file)
           expect(Str.startsWith(original)(contents)).toBe(true)
-        })
+        }).pipe(Effect.provideServiceEffect(Clock.Clock, TestClock.make()))
       )
     )
 
@@ -234,7 +235,7 @@ describe("@beep/law-practice-server ReviewFiles", () => {
           const initial = yield* Effect.forEach(lines, (line) => decodeVerdict(line), { concurrency: 1 })
           const history = yield* queue.readLog
           expect(history).toStrictEqual([...initial, appended, lock])
-        })
+        }).pipe(Effect.provideServiceEffect(Clock.Clock, TestClock.make()))
       )
     )
 

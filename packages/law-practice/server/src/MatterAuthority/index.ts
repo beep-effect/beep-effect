@@ -10,6 +10,5 @@
  * The configured matter authority and the matter wall of a single-user host.
  *
  * @category layers
- * @since 0.0.0
  */
 export * from "./MatterAuthority.layer.ts"

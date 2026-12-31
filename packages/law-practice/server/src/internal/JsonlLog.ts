@@ -13,7 +13,6 @@
  * It is private to `@beep/law-practice-server`.
  *
  * @packageDocumentation
- * @internal
  * @category utilities
  * @since 0.0.0
  */
@@ -53,6 +52,11 @@ const checkTail = Effect.fnUntraced(function* (handle: FileSystem.File) {
 /**
  * Open one JSONL log file.
  *
+ * **Details**
+ *
+ * - `options` — The file, its row schema, and the failure for a read or an append given a diagnostic and a cause.
+ * - Result — The file's rows, an append, and a runner that serializes an effect with the appends.
+ *
  * **Example** (Open a log of strings)
  *
  * ```ts
@@ -69,11 +73,7 @@ const checkTail = Effect.fnUntraced(function* (handle: FileSystem.File) {
  * console.log(Effect.isEffect(log)) // true
  * ```
  *
- * @internal
- * @param options - The file, its row schema, and the failure for a read or an append given a diagnostic and a cause.
- * @returns The file's rows, an append, and a runner that serializes an effect with the appends.
  * @category constructors
- * @since 0.0.0
  */
 export const makeJsonlLog = Effect.fnUntraced(function* <
   Row extends S.Top & { readonly DecodingServices: never; readonly EncodingServices: never },

@@ -18,6 +18,10 @@ import { PRACTICE_KG_EXTENSION_VERSION } from "../Version.ts"
  * Compose the stdio server with app-owned PGlite and DuckDB resources and the
  * host's matter wall.
  *
+ * **Details**
+ *
+ * - `context` — Validated bundle paths and manifest metadata.
+ *
  * **Example** (Compose the server)
  *
  * ```ts
@@ -28,9 +32,7 @@ import { PRACTICE_KG_EXTENSION_VERSION } from "../Version.ts"
  * console.log(typeof compose)
  * ```
  *
- * @param context - Validated bundle paths and manifest metadata.
  * @category layers
- * @since 0.0.0
  */
 export const makePracticeKgHostLayer = (context: PracticeKgBundleContext) =>
   makePracticeKgServerLayer(

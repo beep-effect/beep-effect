@@ -51,7 +51,6 @@ const safeJsonScript = (value: unknown) => Str.replaceAll("<", "\\u003c")(encode
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const instant = false
 
@@ -68,7 +67,6 @@ export const instant = false
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export function generateMetadata(): Promise<Metadata> {
   return connection()
@@ -119,7 +117,6 @@ export function generateMetadata(): Promise<Metadata> {
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export default function Home({ searchParams }: HomeProps) {
   return connection()

@@ -20,7 +20,6 @@ const $I = $LawPracticeUseCasesId.create("QuestionQueue/QuestionQueue.schemas")
  * The `question` member of `ReviewItem`, the only kind the question queue answers.
  *
  * @category models
- * @since 0.0.0
  */
 export type QuestionReviewItem = (typeof ReviewItem.cases)["question"]["Type"]
 
@@ -53,7 +52,6 @@ const submittedFields = <Fields extends Readonly<Record<"state" | "revision" | "
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const RecordAnswerInput = AnswerState.toTaggedUnion("state")({
   decided: submittedFields(AnswerRow.cases.decided.fields),
@@ -70,7 +68,6 @@ export const RecordAnswerInput = AnswerState.toTaggedUnion("state")({
 /**
  * @see {@link RecordAnswerInput} for the tagged-union schema.
  * @category models
- * @since 0.0.0
  */
 export type RecordAnswerInput = typeof RecordAnswerInput.Type
 
@@ -85,7 +82,6 @@ export type RecordAnswerInput = typeof RecordAnswerInput.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export declare namespace RecordAnswerInput {
   /**
@@ -100,7 +96,6 @@ export declare namespace RecordAnswerInput {
    * ```
    *
    * @category models
-   * @since 0.0.0
    */
   export type Encoded = typeof RecordAnswerInput.Encoded
 }
@@ -118,7 +113,6 @@ export declare namespace RecordAnswerInput {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DigestSelection extends S.Opaque<DigestSelection, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -146,7 +140,6 @@ export class DigestSelection extends S.Opaque<DigestSelection, { readonly brand:
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export declare namespace DigestSelection {
   /**
@@ -161,7 +154,6 @@ export declare namespace DigestSelection {
    * ```
    *
    * @category models
-   * @since 0.0.0
    */
   export type Encoded = typeof DigestSelection.Encoded
 }

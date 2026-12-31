@@ -32,7 +32,6 @@ const $I = $LawPracticeServerId.create("PracticeKg.contacts")
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class PracticeKgContactEmail extends S.Opaque<PracticeKgContactEmail, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -68,7 +67,6 @@ export class PracticeKgContactEmail extends S.Opaque<PracticeKgContactEmail, { r
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class PracticeKgContactLink extends S.Opaque<PracticeKgContactLink, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -94,7 +92,6 @@ export class PracticeKgContactLink extends S.Opaque<PracticeKgContactLink, { rea
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const PracticeKgContactOrigin = LiteralKit(["csv", "vcf"]).pipe(
   $I.annoteSchema("PracticeKgContactOrigin", { description: "File format a contact row was read from." })
@@ -111,7 +108,6 @@ export const PracticeKgContactOrigin = LiteralKit(["csv", "vcf"]).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type PracticeKgContactOrigin = typeof PracticeKgContactOrigin.Type
 
@@ -141,7 +137,6 @@ export type PracticeKgContactOrigin = typeof PracticeKgContactOrigin.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class PracticeKgContact extends S.Opaque<PracticeKgContact, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -181,7 +176,6 @@ export class PracticeKgContact extends S.Opaque<PracticeKgContact, { readonly br
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class PracticeKgContactsError extends S.TaggedError<PracticeKgContactsError, { readonly brand: unique symbol }>(
   $I`PracticeKgContactsError`
@@ -245,6 +239,10 @@ const lineFailure = (path: string, lineNumber: number, cause: unknown) => (unkno
  * line number, and with the offending value when the failure is an unknown
  * link source. Rows come back in file order.
  *
+ * - `path` — JSONL file with one contact per line.
+ * - Result — Decoded contacts in file order.
+ * - Effects — Reads the file through the ambient filesystem.
+ *
  * **Example** (Read a contacts file)
  *
  * ```ts
@@ -255,11 +253,7 @@ const lineFailure = (path: string, lineNumber: number, cause: unknown) => (unkno
  * console.log(Effect.isEffect(contacts)) // true
  * ```
  *
- * @param path - JSONL file with one contact per line.
- * @returns Decoded contacts in file order.
- * @effects Reads the file through the ambient filesystem.
  * @category use-cases
- * @since 0.0.0
  */
 export const readPracticeKgContacts = Effect.fn("PracticeKg.readContacts")(function* (
   path: string

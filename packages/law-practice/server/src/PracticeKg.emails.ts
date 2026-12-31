@@ -167,6 +167,10 @@ const readEmailArchiveRows = Effect.fn("PracticeKg.readEmailArchiveRows")(functi
  * bodies are never opened — only headers — which is what keeps the pass cheap
  * and its output stable across reruns.
  *
+ * - `childrenRoot` — Extract children directory containing artifact export trees.
+ * - Result — Rows ordered by archive digest, folder path, and message ordinal.
+ * - Effects — Reads only `OutlookHeaders.txt` and `Recipients.txt` files.
+ *
  * **Example** (Usage)
  * ```ts
  * import * as BunServices from "@effect/platform-bun/BunServices"
@@ -182,11 +186,7 @@ const readEmailArchiveRows = Effect.fn("PracticeKg.readEmailArchiveRows")(functi
  * Effect.runPromise(subjects).then((lines) => console.log(lines.length))
  * ```
  *
- * @param childrenRoot - Extract children directory containing artifact export trees.
- * @returns Rows ordered by archive digest, folder path, and message ordinal.
- * @effects Reads only `OutlookHeaders.txt` and `Recipients.txt` files.
  * @category use-cases
- * @since 0.0.0
  */
 export const readEmailRows = Effect.fn("PracticeKg.readEmailRows")(function* (
   childrenRoot: string

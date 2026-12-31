@@ -72,7 +72,6 @@ const OipContactHttpApiAppLayer = makeOipContactHttpApiAppLayer(submitContact)
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const makeOipContactHttpApiWebHandlerWithSubmit = (
   submit: SubmitContact
@@ -92,7 +91,6 @@ export const makeOipContactHttpApiWebHandlerWithSubmit = (
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const oipContactHttpApiWebHandler: (request: Request) => Promise<Response> = HttpRouter.toWebHandler(
   OipContactHttpApiAppLayer,

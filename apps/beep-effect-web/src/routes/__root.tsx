@@ -22,7 +22,6 @@ import appCss from "../styles/globals.css?url"
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const Route = createRootRoute({
   head: () => ({

@@ -44,7 +44,6 @@ import { $LawPracticeServerId } from "./internal/LawPracticeServerId.ts"
  * ```
  *
  * @category tools
- * @since 0.0.0
  */
 /**
  * Literal cause class of a failed practice KG tool call, re-exported so hosts
@@ -60,7 +59,6 @@ import { $LawPracticeServerId } from "./internal/LawPracticeServerId.ts"
  * ```
  *
  * @category tools
- * @since 0.0.0
  */
 export { PracticeKgToolFailureReason, PracticeKgToolkit } from "@beep/law-practice-use-cases/server"
 
@@ -78,7 +76,6 @@ const $I = $LawPracticeServerId.create("Tools")
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const PracticeKgSourceAuthRegistration = SourceAuthRegistration.make({
   envVar: "PRACTICE_KG_BUNDLE_DIR",
@@ -99,7 +96,6 @@ export const PracticeKgSourceAuthRegistration = SourceAuthRegistration.make({
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PracticeKgMcpServerConfig extends S.Opaque<PracticeKgMcpServerConfig, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -124,7 +120,6 @@ export class PracticeKgMcpServerConfig extends S.Opaque<PracticeKgMcpServerConfi
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const PracticeKgToolkitLayer = composeGatedLayers(
   gatedLayer(
@@ -158,7 +153,6 @@ export const PracticeKgToolkitLayer = composeGatedLayers(
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const practiceKgMcpProtocols: Arr.NonEmptyReadonlyArray<McpProtocol.ProtocolAdapter> = handshakeMcpProtocols
 
@@ -175,7 +169,6 @@ export const practiceKgMcpProtocols: Arr.NonEmptyReadonlyArray<McpProtocol.Proto
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const PRACTICE_KG_MCP_INSTRUCTIONS =
   "Local practice knowledge graph over a pre-built bundle: look up clients, docket families and applications, search corpus text and emails, read documents by digest and trace provenance. Bundle lookup results name their bundle_version. Clients may open with an initialize handshake or call tools directly; both work."
@@ -205,7 +198,6 @@ export const PRACTICE_KG_MCP_INSTRUCTIONS =
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const makePracticeKgServerLayer = (
   config: PracticeKgMcpServerConfig

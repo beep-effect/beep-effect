@@ -4,7 +4,6 @@
  * verdict is final, which revision comes next, and whether a verdict batch is
  * locked.
  *
- * @internal
  * @packageDocumentation
  * @since 0.0.0
  */
@@ -54,9 +53,7 @@ const revisionAfter = (rows: ReadonlyArray<LogRow>): number =>
  * console.log(HashMap.size(latestRowByItem([]))) // 0
  * ```
  *
- * @internal
  * @category reading
- * @since 0.0.0
  */
 export const latestRowByItem = <Row extends LogRow>(rows: ReadonlyArray<Row>): HashMap.HashMap<ReviewItemId, Row> =>
   A.reduce(rows, HashMap.empty<ReviewItemId, Row>(), (latest, row) =>
@@ -83,9 +80,7 @@ export const latestRowByItem = <Row extends LogRow>(rows: ReadonlyArray<Row>): H
  * console.log(nextItemRevision([], "question:1")) // 1
  * ```
  *
- * @internal
  * @category reading
- * @since 0.0.0
  */
 export const nextItemRevision: {
   (itemId: ReviewItemId): (rows: ReadonlyArray<LogRow>) => number
@@ -114,9 +109,7 @@ export const nextItemRevision: {
  * console.log(HashMap.size(latestVerdictByItem([]))) // 0
  * ```
  *
- * @internal
  * @category reading
- * @since 0.0.0
  */
 export const latestVerdictByItem = (rows: ReadonlyArray<VerdictRow>): HashMap.HashMap<ReviewItemId, VerdictRow> =>
   latestRowByItem(A.filter(rows, isJudgementRow))
@@ -133,9 +126,7 @@ export const latestVerdictByItem = (rows: ReadonlyArray<VerdictRow>): HashMap.Ha
  * console.log(typeof isFinalVerdict) // "function"
  * ```
  *
- * @internal
  * @category reading
- * @since 0.0.0
  */
 export const isFinalVerdict = (row: VerdictRow): boolean =>
   Verdict.is.right(row.verdict) || Verdict.is.wrong(row.verdict)
@@ -152,9 +143,7 @@ export const isFinalVerdict = (row: VerdictRow): boolean =>
  * console.log(latestBatchRow([], "sitting-1")._tag) // "None"
  * ```
  *
- * @internal
  * @category reading
- * @since 0.0.0
  */
 export const latestBatchRow: {
   (batchId: ReviewBatchId): (rows: ReadonlyArray<VerdictRow>) => O.Option<VerdictRow>
@@ -181,9 +170,7 @@ export const latestBatchRow: {
  * console.log(nextRevision([], "claim-finding:1", "sitting-1")) // 1
  * ```
  *
- * @internal
  * @category reading
- * @since 0.0.0
  */
 export const nextRevision: {
   (itemId: ReviewItemId, batchId: ReviewBatchId): (rows: ReadonlyArray<VerdictRow>) => number
@@ -204,9 +191,7 @@ export const nextRevision: {
  * console.log(batchLockedAt([], "sitting-1")._tag) // "None"
  * ```
  *
- * @internal
  * @category reading
- * @since 0.0.0
  */
 export const batchLockedAt: {
   (batchId: ReviewBatchId): (rows: ReadonlyArray<VerdictRow>) => O.Option<DateTime.Utc>

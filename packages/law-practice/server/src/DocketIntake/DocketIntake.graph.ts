@@ -99,7 +99,6 @@ const docketGraphConfigMaxTotalDocumentBytesDefault = 20_000_000
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DocketGraphConfig extends S.Opaque<DocketGraphConfig, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -188,7 +187,6 @@ const masterCategories = A.map(DocketCategory.literals, (displayName) =>
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const withDocketCategory: {
   (category: DocketCategory): (existing: ReadonlyArray<string>) => ReadonlyArray<string>
@@ -370,7 +368,6 @@ const isStaleWrite = (error: M365Error): boolean =>
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const rewriteMessageCategories: (input: {
   readonly edit: (existing: ReadonlyArray<string>) => ReadonlyArray<string>
@@ -616,7 +613,6 @@ const portsLayer = (mailbox: DocketMailboxShape, calendar: DocketCalendarShape) 
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const makeDocketGraphLayer = (
   config: DocketGraphConfig
@@ -668,7 +664,6 @@ const refuseWrite: BeforeWrite = Effect.fnUntraced(function* (stage: DocketIntak
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const makeDocketGraphReadOnlyLayer = (
   config: DocketGraphConfig

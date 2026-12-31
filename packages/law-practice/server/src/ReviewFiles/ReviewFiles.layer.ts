@@ -44,7 +44,6 @@ const $I = $LawPracticeServerId.create("ReviewFiles/ReviewFiles.layer")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ReviewFilesConfig extends S.Opaque<ReviewFilesConfig, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -176,7 +175,6 @@ const reviewItemStore = (file: string) =>
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const makeReviewFilesLayer = (
   config: ReviewFilesConfig

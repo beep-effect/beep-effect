@@ -41,7 +41,6 @@ const DIGEST_DIRECTORY = "digests"
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DocketFileStoreOptions extends S.Opaque<DocketFileStoreOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -260,7 +259,6 @@ const acquireLock = Effect.fnUntraced(function* (
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const makeDocketFileStoreLayer = (
   options: DocketFileStoreOptions
@@ -306,7 +304,6 @@ export const makeDocketFileStoreLayer = (
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const writeDigestFile: (input: {
   readonly day: LocalDate
@@ -345,7 +342,6 @@ export const writeDigestFile: (input: {
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const readDocketStateFile: (
   directory: string
