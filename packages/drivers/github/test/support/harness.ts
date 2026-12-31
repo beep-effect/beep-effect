@@ -21,7 +21,8 @@ export interface Harness {
 /**
  * A live client over scripted HTTP, plus a repository.
  *
- * @remarks
+ * **Details**
+ *
  * Resource tests drive the **real** client — real route interpolation, real
  * classification, real pagination — rather than a double of it. A stubbed client
  * would let a resource request the wrong route, send the wrong body or

@@ -5,7 +5,7 @@ import * as R from "effect/Record"
 
 import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem"
 
-/** A fixture file tree: absolute file path -> file contents. */
+/** A fixture file tree: absolute file paths mapped to their contents. */
 export type FixtureTree = Readonly<Record<string, string>>
 
 /** Build a fixture tree from `[absolutePath, contents]` pairs (forward-slash keys). */

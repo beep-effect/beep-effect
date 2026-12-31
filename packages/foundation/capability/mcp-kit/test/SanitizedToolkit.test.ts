@@ -5,8 +5,6 @@
  * in `SanitizedSpan.test.ts` — including when dispatch happens later, outside
  * the effect that registered the toolkit (mirrors how a real stdio transport
  * loop invokes `callTool` from its own, separately-scoped request handling).
- *
- * @since 0.0.0
  */
 
 import { assert, describe } from "@effect/vitest"

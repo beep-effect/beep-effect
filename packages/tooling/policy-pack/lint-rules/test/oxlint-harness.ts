@@ -40,7 +40,6 @@ const pluginModuleResolutionRoot = NodeURL.fileURLToPath(new URL("../", import.m
  * Path of the root oxlint config.
  *
  * @category testing
- * @since 0.0.0
  */
 export const rootConfigPath = NodeURL.fileURLToPath(new URL("../../../../../oxlint.config.ts", import.meta.url))
 
@@ -73,7 +72,6 @@ export const OXLINT_RULES = [
  * An oxlint rule slug exercised by this harness.
  *
  * @category models
- * @since 0.1.0
  */
 export type OxlintRule = (typeof OXLINT_RULES)[number] | DocsRuleId
 
@@ -88,7 +86,6 @@ const ReportLine = S.Int.check(S.isGreaterThanOrEqualTo(1))
  * One fixture: the source to lint, the one rule that lints it, and the path it lands on.
  *
  * @category models
- * @since 0.1.0
  */
 export type OxlintFixture = {
   readonly id: string
@@ -122,7 +119,8 @@ const oneRulePerFolderConfig = (fixtures: ReadonlyArray<OxlintFixture>) => ({
 /**
  * Lenient schema over the subset of oxlint's `--format=json` report the harness reads.
  *
- * @example
+ * **Example** (Decode an empty diagnostic report)
+ *
  * ```ts
  * import { strictEqual } from "node:assert/strict"
  * import { OxlintReport } from "./oxlint-harness.ts"
@@ -133,7 +131,6 @@ const oneRulePerFolderConfig = (fixtures: ReadonlyArray<OxlintFixture>) => ({
  * strictEqual(report.diagnostics?.length, 0)
  * ```
  * @category models
- * @since 0.0.0
  */
 export const OxlintReport = S.Struct({
   diagnostics: S.Array(
@@ -222,10 +219,12 @@ const ruleIdOf = (code: string | undefined): O.Option<string> =>
  * A run that lints fewer files than it was given, or reports on another file, is a defect:
  * a silent fixture must mean the rule was silent.
  *
- * @param fixtures - The fixtures to lint.
- * @returns Each fixture's findings as `{ ruleId, line }` pairs, keyed by fixture id.
+ * **Details**
+ *
+ * - `fixtures` — The fixtures to lint.
+ * - Result — Each fixture's findings as `{ ruleId, line }` pairs, keyed by fixture id.
+ *
  * @category utilities
- * @since 0.1.0
  */
 export const lintOxlintFixtures = Effect.fn("oxlintHarness.lintFixtures")(function* (
   fixtures: ReadonlyArray<OxlintFixture>
@@ -258,10 +257,12 @@ export const lintOxlintFixtures = Effect.fn("oxlintHarness.lintFixtures")(functi
 /**
  * Apply the normal fixes of each fixture's own rule in one oxlint run.
  *
- * @param fixtures - The fixtures to fix.
- * @returns Each fixture's fixed source, including the harness-added trailing newline, keyed by fixture id.
+ * **Details**
+ *
+ * - `fixtures` — The fixtures to fix.
+ * - Result — Each fixture's fixed source, including the harness-added trailing newline, keyed by fixture id.
+ *
  * @category utilities
- * @since 0.1.0
  */
 export const fixOxlintFixtures = Effect.fn("oxlintHarness.fixFixtures")(function* (
   fixtures: ReadonlyArray<OxlintFixture>
@@ -279,10 +280,12 @@ export const fixOxlintFixtures = Effect.fn("oxlintHarness.fixFixtures")(function
 /**
  * Lint planted files with the repository's own `oxlint.config.ts`, overrides and severities included.
  *
- * @param files - Each file's path under a throwaway root, and its source.
- * @returns The sorted `<path>:<line> <rule> <severity>` rows oxlint reported.
+ * **Details**
+ *
+ * - `files` — Each file's path under a throwaway root, and its source.
+ * - Result — The sorted `<path>:<line> <rule> <severity>` rows oxlint reported.
+ *
  * @category utilities
- * @since 0.1.0
  */
 export const lintWithRootConfig = Effect.fn("oxlintHarness.lintWithRootConfig")(function* (
   files: ReadonlyArray<readonly [path: string, source: string]>

@@ -187,8 +187,8 @@ export const recordedReplay: BaseMergeReplay = {
  * The commits of the gitlink recording, made 2026-11-14 with git 2.56.1 in a
  * second scratch repository whose `.gitmodules` sets `ignore = all` for
  * `vendor/lib`. The pull request commit `B` only moves the gitlink from `P0`
- * to `P1`; `M` moves it to `P1` too and edits `README.md`, so `H` (`git merge
- * main` on `B`) is clean and the PR's whole patch is absorbed. Under that
+ * to `P1`; `M` moves it to `P1` too and edits `README.md`, so `H` (
+ * `git merge main` on `B`) is clean and the PR's whole patch is absorbed. Under that
  * `.gitmodules`, `diff-tree` without `--ignore-submodules=none` printed no
  * entry for either range, so the patch looked unchanged.
  */

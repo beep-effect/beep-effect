@@ -34,7 +34,6 @@ const assignEnvironment = (values: EnvironmentValues): void => {
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 export const holdEnvironment = Effect.fn("ProcessEnvironment.holdEnvironment")(function* (values: EnvironmentValues) {
   yield* Effect.acquireRelease(

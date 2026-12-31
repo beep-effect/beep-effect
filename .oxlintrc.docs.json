@@ -20,15 +20,7 @@
     "**/node_modules/**",
     "**/.turbo/**",
     "**/*.d.ts",
-    "**/*.test.ts",
-    "**/*.test.tsx",
-    "**/*.spec.ts",
-    "**/*.spec.tsx",
     "**/*.stories.tsx",
-    "**/test/**/*",
-    "!packages/foundation/*/*/src/test/**/*.test-kit.ts",
-    "!packages/tooling/test-kit/test-runner/src/test/**/*.test-kit.ts",
-    "**/tests/**",
     "packages/tooling/*/*/scripts/**",
     "packages/tooling/*/*/src/internal/**",
     "!packages/tooling/*/*/src/internal/*Id.ts",
@@ -86,7 +78,9 @@
         "packages/drivers/anthropic/src/**/*.{ts,tsx}",
         "packages/drivers/libpff/src/**/*.{ts,tsx}",
         "packages/drivers/uspto/src/**/*.{ts,tsx}",
-        "packages/shared/domain/src/**/*.{ts,tsx}"
+        "packages/shared/domain/src/**/*.{ts,tsx}",
+        "{apps,packages}/**/{test,tests}/**/*.{ts,tsx}",
+        "{apps,packages}/**/*.{test,spec}.{ts,tsx}"
       ],
       "rules": {
         "beep/declaration-tags": "error"

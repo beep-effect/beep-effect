@@ -23,7 +23,6 @@ export const encodeConfig: (input: unknown) => string = flow(
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class JsonReportError extends S.TaggedError<JsonReportError, { readonly brand: unique symbol }>()(
   "JsonReportError",
@@ -49,7 +48,6 @@ export class JsonReportError extends S.TaggedError<JsonReportError, { readonly b
  * ```
  *
  * @category decoding
- * @since 0.0.0
  */
 export const jsonReportParser: {
   <Report extends S.Top>(
@@ -81,7 +79,6 @@ export const jsonReportParser: {
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class LinterProcessError extends S.TaggedError<LinterProcessError, { readonly brand: unique symbol }>()(
   "LinterProcessError",
@@ -111,7 +108,6 @@ const isLintExit = S.is(S.Literals([0, 1]))
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const validateLinterProcess = (result: Bun.SyncSubprocess<"pipe", "pipe">) => {
   const signal = O.map(O.fromNullishOr(result.signalCode), String)

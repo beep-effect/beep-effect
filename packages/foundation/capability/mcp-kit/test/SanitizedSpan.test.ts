@@ -2,8 +2,6 @@
  * Proof: with the sanitized-span wrapper, raw tool `parameters` do not
  * appear in span attributes, even though upstream `Toolkit.ts:263-265`
  * annotates the current span with them unconditionally.
- *
- * @since 0.0.0
  */
 
 import { describe, expect } from "@effect/vitest"

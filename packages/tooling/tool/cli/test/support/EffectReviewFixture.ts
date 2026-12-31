@@ -88,7 +88,6 @@ export const writeFixtureFile = Effect.fn("EffectReviewFixture.write")(function*
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 export const effectReviewRepository = Effect.fn("EffectReviewFixture.repository")(function* (root: string) {
   const fs = yield* FileSystem.FileSystem

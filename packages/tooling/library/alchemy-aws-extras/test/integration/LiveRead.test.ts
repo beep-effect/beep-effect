@@ -2,8 +2,7 @@
  * Opt-in, read-only live check of the account singletons.
  *
  * Runs only with `BEEP_ALCHEMY_AWS_EXTRAS_LIVE=1` and AWS credentials in the
- * environment (for example `eval "$(aws configure export-credentials
- * --profile elpresidank-vault --format env)"`). It calls `read` only: it never
+ * environment. It calls `read` only: it never
  * reconciles or deletes, so it cannot change the live account settings.
  * `beep:test` excludes `test/integration`, so hosted CI never runs it.
  */

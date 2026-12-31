@@ -47,7 +47,6 @@ const state = AWS.state({
  * ```
  *
  * @category resources
- * @since 0.0.0
  */
 export default Alchemy.Stack(
   "OipWebRehearsal",
