@@ -16,8 +16,8 @@ import * as Order from "effect/Order"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { KgAttributionSource } from "@beep/law-practice-domain/values"
 import { extractPracticeKgPathEvidence } from "@beep/law-practice-use-cases/server"
+import { KgAttributionSource } from "@beep/shared-domain"
 import * as O from "@beep/utils/Option"
 
 import { PracticeKgDocketRegisterRow, practiceKgRegisterDocketClients } from "./PracticeKg.register.ts"

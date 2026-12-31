@@ -9,7 +9,6 @@ import * as Str from "effect/String"
 import type * as Tool from "effect/ai/Tool"
 
 import { AnswerRow, VerdictRow } from "@beep/law-practice-domain"
-import { PracticeKgEpistemicStatus } from "@beep/law-practice-domain/values"
 import { RecordVerdictInput } from "@beep/law-practice-use-cases/ReviewQueue"
 import {
   ApplicationLookupParams,
@@ -40,6 +39,7 @@ import {
   ReviewHub,
   SearchTextParams
 } from "@beep/law-practice-use-cases/server"
+import { PracticeKgEpistemicStatus } from "@beep/shared-domain"
 import { it } from "@beep/test-runner"
 import { fcRuns } from "@beep/test-runner/FastCheckRuns"
 

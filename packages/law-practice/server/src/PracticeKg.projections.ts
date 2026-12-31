@@ -22,7 +22,8 @@ import * as SqlClient from "effect/sql/SqlClient"
 
 import { DuckDb, DuckDbConnectionOptions } from "@beep/duckdb"
 import { mint } from "@beep/identity/Registry"
-import type { KgAttributionSource, KgEdgePredicate, KgNodeKind } from "@beep/law-practice-domain/values"
+import type { KgEdgePredicate, KgNodeKind } from "@beep/law-practice-domain/values"
+import type { KgAttributionSource } from "@beep/shared-domain"
 import * as O from "@beep/utils/Option"
 
 import type { PracticeKgContact } from "./PracticeKg.contacts.ts"

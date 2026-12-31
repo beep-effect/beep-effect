@@ -14,12 +14,7 @@ import * as Effect from "effect/Effect"
 import * as S from "effect/Schema"
 import * as Tool from "effect/ai/Tool"
 
-import {
-  KgAttributionSource,
-  KgNodeKind,
-  PracticeKgEpistemicStatus,
-  PracticeKgProvenanceKind
-} from "@beep/law-practice-domain/values"
+import { KgNodeKind, PracticeKgProvenanceKind } from "@beep/law-practice-domain/values"
 import { PracticeKgMatterMatchedOn, PracticeKgMatterResolution } from "@beep/matters-contract"
 import {
   ColumnarEnvelope,
@@ -29,6 +24,7 @@ import {
   defineFieldTiers
 } from "@beep/mcp-kit"
 import { LiteralKit } from "@beep/schema"
+import { KgAttributionSource, PracticeKgEpistemicStatus } from "@beep/shared-domain"
 
 import { PracticeKgCorrespondentRowResolution } from "./PracticeKg.correspondent-lookup.ts"
 import { $LawPracticeUseCasesId } from "./internal/LawPracticeUseCasesId.ts"

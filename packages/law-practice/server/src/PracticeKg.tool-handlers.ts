@@ -17,7 +17,6 @@ import type * as SqlClient from "effect/sql/SqlClient"
 import { SqlClient as SqlClientService } from "effect/sql/SqlClient"
 
 import { DuckDb } from "@beep/duckdb"
-import { PracticeKgEpistemicStatus } from "@beep/law-practice-domain/values"
 import { LawPrincipal, MatterAuthority } from "@beep/law-practice-use-cases/MatterWall"
 import type {
   PracticeKgCorrespondentLink,
@@ -44,6 +43,7 @@ import {
 import { PracticeKgMatterLookupRequest } from "@beep/matters-contract"
 import type { FieldTierSet } from "@beep/mcp-kit"
 import { FieldTierName, estimateJsonSize, projectFieldTier, toColumnarEnvelope } from "@beep/mcp-kit"
+import { PracticeKgEpistemicStatus } from "@beep/shared-domain"
 import { thunkEffectVoid } from "@beep/utils"
 import * as O from "@beep/utils/Option"
 

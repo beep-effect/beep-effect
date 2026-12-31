@@ -39,12 +39,6 @@ export { CalendarDate } from "@beep/shared-domain"
  */
 export * from "./DocketDeadline/index.ts"
 /**
- * Practice knowledge-graph attribution-source exports.
- *
- * @category value-objects
- */
-export * from "./KgAttributionSource/index.ts"
-/**
  * Practice knowledge-graph edge-predicate exports.
  *
  * @category value-objects
@@ -62,12 +56,6 @@ export * from "./KgNodeKind/index.ts"
  * @category value-objects
  */
 export * from "./MatterScope/index.ts"
-/**
- * Practice knowledge-graph epistemic-status exports.
- *
- * @category value-objects
- */
-export * from "./PracticeKgEpistemicStatus/index.ts"
 /**
  * Practice knowledge-graph provenance-kind exports.
  *

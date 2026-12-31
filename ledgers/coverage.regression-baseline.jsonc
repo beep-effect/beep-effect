@@ -3397,6 +3397,18 @@
             "functions": 0
           }
         },
+        "packages/law-practice/domain/src/internal/identity.ts": {
+          "lines": 100,
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "uncovered": {
+            "lines": 0,
+            "statements": 0,
+            "branches": 0,
+            "functions": 0
+          }
+        },
         "packages/law-practice/domain/src/values/AnswerRow/AnswerRow.model.ts": {
           "lines": 100,
           "statements": 100,
@@ -3434,30 +3446,6 @@
           }
         },
         "packages/law-practice/domain/src/values/DocketDeadline/index.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/law-practice/domain/src/values/KgAttributionSource/KgAttributionSource.model.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/law-practice/domain/src/values/KgAttributionSource/index.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -3530,30 +3518,6 @@
           }
         },
         "packages/law-practice/domain/src/values/MatterScope/index.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/law-practice/domain/src/values/PracticeKgEpistemicStatus/PracticeKgEpistemicStatus.model.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/law-practice/domain/src/values/PracticeKgEpistemicStatus/index.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
