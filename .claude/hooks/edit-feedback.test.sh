@@ -89,6 +89,39 @@ echo '{"diagnostics":[],"number_of_files":1}'
 LINT
 chmod +x node_modules/.bin/oxlint
 post=$(jq -cn --arg file "$file" '{hook_event_name:"PostToolUse",tool_name:"apply_patch",tool_input:{patch:("*** Begin Patch\n*** Update File: "+$file+"\n*** End Patch")}}')
+created=packages/example/src/Created.ts
+proposal=$(jq --arg file "$created" '.tool_input.file_path=$file' <<<"$pre" | "$hook")
+jq -ej '.hookSpecificOutput.updatedInput.content' <<<"$proposal" > candidate
+submitted=$(jq -c --argjson proposal "$proposal" \
+  '.hook_event_name="PostToolUse" | .tool_input=$proposal.hookSpecificOutput.updatedInput' <<<"$pre")
+printf 'competing\n' > competitor
+ln -T competitor "$created"
+if ln -T candidate "$created" 2>/dev/null; then exit 1; fi
+[[ $created -ef competitor && $(cat "$created") == competing ]]
+rm "$created"
+for late in edit replace delete; do
+  ln -T candidate "$created"
+  rm candidate
+  [[ -z $(mode=clean "$hook" <<<"$submitted") ]]
+  case "$late" in
+    edit) printf 'newer\n' > "$created" ;;
+    replace) mv competitor "$created" ;;
+    delete) rm "$created" ;;
+  esac
+  mode=clean "$hook" <<<"$submitted" | jq -es 'length == 1 and (.[0].hookSpecificOutput |
+    (.additionalContext | startswith("Edit feedback stale.")) and (has("updatedInput") | not))' >/dev/null
+  case "$late" in
+    edit) [[ $(cat "$created") == newer ]] ;;
+    replace) [[ $(cat "$created") == competing ]] ;;
+    delete) [[ ! -e $created && ! -L $created ]] ;;
+  esac
+  [[ $(git write-tree) == "$index" && $(cat sibling) == unrelated ]]
+  if [[ $late != delete ]]; then
+    rm "$created"
+    jq -ej '.tool_input.content' <<<"$submitted" > candidate
+  fi
+done
+echo 'Exclusive creation and post-write revision checks passed.'
 [[ -z $(mode=clean "$hook" <<<"$post") ]]
 mode=violation "$hook" <<<"$post" | grep -q 'Example.ts:2:4 rule violation repair'
 for mode in fail skip wrong-file missing-location multiple; do

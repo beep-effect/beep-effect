@@ -182,3 +182,16 @@ peaked at 225386496 bytes in the scope with zero skipped checks.
 | --- | ---: | ---: | ---: |
 | Docket.test.ts | 0.52 s | 0.54 s | 236348 KiB |
 | Quality.command.ts | 0.51 s | 0.65 s | 262028 KiB |
+
+## Write boundary in the synthetic client
+
+The fixture requests formatting for an absent path. A competing process
+creates the destination after the reply. The client's exclusive link
+operation fails and preserves the competing inode and bytes. A successful
+exclusive create then serves as a control for each post-write test. The
+hook accepts the submitted bytes and reports stale input after an edit,
+replacement or deletion. The index and sibling remain unchanged.
+
+This tests create-if-absent on a local filesystem. It proves neither a
+conditional replacement of an existing file nor how a live editor applies
+a pending Write. The hook itself never opens the target for writing.
