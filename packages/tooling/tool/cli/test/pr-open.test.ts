@@ -29,7 +29,8 @@ const CREATE = "gh pr create --base main --head feat/x --title feat: add x --bod
 const encodeComparison = S.encodeEffect(S.fromJsonString(S.Unknown))
 const WORKFLOW =
   "gh api repos/beep-effect/beep-effect/contents/.github/workflows/queue-owner-hold.yml?ref=main --jq .sha"
-const HOLD_FILE = { status: "added", filename: ".github/workflows/queue-owner-hold.yml", sha: OLD }
+const LAB_WORKFLOW = "5c84b7cb67cb80dcf47ac32158dc5ec02f034c99"
+const HOLD_FILE = { status: "added", filename: ".github/workflows/queue-owner-hold.yml", sha: LAB_WORKFLOW }
 const COMPARE = "gh api repos/beep-effect/beep-effect/compare/queue-lab...queue-lab-entry-proof"
 const LAB_CREATE =
   "gh pr create --repo beep-effect/beep-effect --base queue-lab --head queue-lab-entry-proof --title feat: add x --body-file -"
@@ -48,7 +49,7 @@ const HELD = `${CREATE} --label owner-merge-hold`
 type Answers = Readonly<Record<string, ScriptResult.Encoded>>
 
 const ACCEPTING: Answers = {
-  [WORKFLOW]: { stdout: OLD },
+  [WORKFLOW]: { stdout: LAB_WORKFLOW },
   [BRANCH]: { stdout: "feat/x\n" },
   "git rev-parse --show-toplevel": { stdout: "/work/repo\n" },
   [COMMITLINT]: {},
@@ -137,6 +138,17 @@ it.layer(NodeTestLayer, { timeout: "60 seconds" })("beep pr open", (it) => {
       const create = A.findFirst(spawner.spawns, (spawn) => spawn.args[0] === "pr")
       const body = yield* stdinOf(O.getOrThrow(create))
       expect(body).toBe(`Adds x.\n\n${OPEN_FOOTER}`)
+    })
+  )
+
+  it.effect("refuses matching main and marker workflows that only withdraw from main", () =>
+    Effect.gen(function* () {
+      const sha = "56f78721f9d7c8a8540963bfaeb5b45358bbb66a"
+      const stdout = yield* encodeComparison({ ...LAB, files: [{ ...HOLD_FILE, sha }, FILE] })
+      const spawner = programsWith({ [WORKFLOW]: { stdout: sha }, [COMPARE]: { stdout } })
+      const failure = yield* Effect.flip(open(spawner, "Adds x.", LAB_FLAGS))
+      expect(failure.message).toContain("reviewed queue-lab withdrawal workflow")
+      expect(writesOf(spawner)).toEqual([WORKFLOW])
     })
   )
 

@@ -35,7 +35,7 @@ export const labEntryFlag = Flag.String("queue-lab-entry").pipe(
 
 const repository = "beep-effect/beep-effect"
 const workflow = ".github/workflows/queue-owner-hold.yml"
-const isBlobId = S.is(S.String.check(S.isPattern(/^[0-9a-f]{40}$/u)))
+const isLabWorkflow = S.is(S.Literal("5c84b7cb67cb80dcf47ac32158dc5ec02f034c99"))
 
 /**
  * Checks the lab marker and main withdrawal workflow against the current remote tip and optionally a reviewed pull request.
@@ -65,7 +65,8 @@ export const labSource = Effect.fn("Pr.labSource")(function* (
     return yield* PrError.make({ message: "The pull request does not match the isolated queue-lab entry." })
   }
   const blob = yield* gh(cwd, ["api", `repos/${repository}/contents/${workflow}?ref=main`, "--jq", ".sha"], "")
-  if (!isBlobId(blob)) return yield* PrError.make({ message: "Cannot identify the withdrawal workflow on main." })
+  if (!isLabWorkflow(blob))
+    return yield* PrError.make({ message: "Expected the reviewed queue-lab withdrawal workflow from main." })
   const hold = S.Struct({ status: S.Literal("added"), filename: S.Literal(workflow), sha: S.Literal(blob) })
   const file = S.Struct({ status: S.Literal("added"), filename: S.Literal(`.queue-lab/entries/${entry}.txt`) })
   const comparison = yield* gh(cwd, ["api", `repos/${repository}/compare/queue-lab...${branch}`], "")

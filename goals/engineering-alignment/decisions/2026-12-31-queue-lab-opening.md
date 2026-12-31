@@ -10,6 +10,8 @@ an older gate. Keep the current CLI checkout and let the owner name a marker wit
 in beep-effect/beep-effect. Require one single-parent commit ahead, none behind, and one
 new marker at `.queue-lab/entries/<id>.txt`. The only other addition must be
 `.github/workflows/queue-owner-hold.yml` with the exact blob ID read from main.
+Pin the reviewed workflow from #4288 as well. A matching copy of the older main-only
+workflow would ignore the hold on queue-lab. Recheck the pin before each admission.
 The isolated base lacks that file and pull request events use the merge commit.
 Keep title validation and the provenance footer.
 
