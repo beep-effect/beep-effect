@@ -1,19 +1,14 @@
 import * as Effect from "effect/Effect"
 import * as S from "effect/Schema"
 
-import { LiteralKit } from "@beep/schema/LiteralKit"
-import { CalendarDate } from "@beep/shared-domain"
+import { AnswerState, CalendarDate, QuestionOptionId } from "@beep/shared-domain"
 
-const AnswerState = LiteralKit(["decided", "pending-on-client", "keep-reminding", "withdrawn"])
+export { QuestionOptionId }
+
 const fields = {
   itemId: S.NonEmptyString,
   note: S.NonEmptyString.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone))
 }
-
-/** Stable lowercase identifier scoped to one question.
- * @category identifiers
- */
-export const QuestionOptionId = S.NonEmptyString.check(S.isPattern(/^[a-z0-9]+(?:-[a-z0-9]+)*$/u))
 
 /** Submit one answer without allocating a revision or recording time.
  *

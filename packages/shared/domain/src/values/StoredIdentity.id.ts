@@ -272,3 +272,21 @@ export const StoredLedgerIdentity = {
   ReviewRound: stored("law-practice-use-cases/DocketIntake/DocketIntake.schemas", "ReviewRound"),
   SecretaryReview: stored("law-practice-use-cases/DocketIntake/DocketIntake.schemas", "SecretaryReview")
 } as const
+
+/**
+ * Schema identities used by existing practice questions and their answer log.
+ *
+ * **Example** (Read the answer state title)
+ *
+ * ```ts
+ * import { StoredQuestionIdentity } from "@beep/shared-domain/identity/StoredIdentity"
+ *
+ * console.log(StoredQuestionIdentity.AnswerState.title) // "AnswerState"
+ * ```
+ *
+ * @category constants
+ */
+export const StoredQuestionIdentity = {
+  AnswerState: stored("law-practice-domain/values/AnswerRow/AnswerRow.model", "AnswerState"),
+  QuestionOptionId: stored("law-practice-domain/values/Question/Question.model", "QuestionOptionId")
+} as const
