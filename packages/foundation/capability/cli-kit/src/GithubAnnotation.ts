@@ -16,10 +16,10 @@ const $I = $CliKitId.create("GithubAnnotation")
 /**
  * **Example** (Read the annotation severity vocabulary)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Read the annotation severity vocabulary"
  * import { AnnotationLevel } from "@beep/cli-kit/GithubAnnotation"
  *
- * console.log(AnnotationLevel.literals) // ["error", "warning", "notice"]
+ * AnnotationLevel.literals // => ["error", "warning", "notice"]
  * ```
  *
  * @category schemas
@@ -39,11 +39,11 @@ export type AnnotationLevel = typeof AnnotationLevel.Type
  *
  * **Example** (Validate annotation properties)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Validate annotation properties"
  * import { GithubAnnotationProperties } from "@beep/cli-kit/GithubAnnotation"
  * import * as S from "effect/Schema"
  *
- * console.log(S.is(GithubAnnotationProperties)({ level: "notice", title: "Build" })) // true
+ * S.is(GithubAnnotationProperties)({ level: "notice", title: "Build" }) // => true
  * ```
  *
  * @category schemas
@@ -92,12 +92,12 @@ export class GithubAnnotationProperties extends S.Opaque<
 /**
  * **Example** (Refer to the plain input)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Refer to the plain input"
  * import { GithubAnnotationProperties } from "@beep/cli-kit/GithubAnnotation"
  * import * as S from "effect/Schema"
  *
  * const plain: GithubAnnotationProperties.Encoded = { level: "error", title: "Lint", file: "src/a.ts", line: 3 }
- * console.log(S.is(GithubAnnotationProperties)(plain)) // true
+ * S.is(GithubAnnotationProperties)(plain) // => true
  * ```
  *
  * @category type-level

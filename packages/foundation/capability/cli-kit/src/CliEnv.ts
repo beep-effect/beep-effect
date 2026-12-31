@@ -53,11 +53,11 @@ const CliEnvOptionsStderrIsTerminal = S.declare<Effect.Effect<boolean>>((value):
  *
  * **Example** (Validate plain options)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Validate plain options"
  * import { CliEnvOptions } from "@beep/cli-kit/CliEnv"
  * import * as S from "effect/Schema"
  *
- * console.log(S.is(CliEnvOptions)({ audienceEnvVar: "TOOL_AUDIENCE" })) // true
+ * S.is(CliEnvOptions)({ audienceEnvVar: "TOOL_AUDIENCE" }) // => true
  * ```
  *
  * @category configuration
@@ -177,12 +177,12 @@ export class CliEnvOptions extends S.Opaque<CliEnvOptions, { readonly brand: uni
 /**
  * **Example** (Refer to the plain input)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Refer to the plain input"
  * import { CliEnvOptions } from "@beep/cli-kit/CliEnv"
  * import * as S from "effect/Schema"
  *
  * const plain: CliEnvOptions.Encoded = { audienceEnvVar: "TOOL_AUDIENCE" }
- * console.log(S.is(CliEnvOptions)(plain)) // true
+ * S.is(CliEnvOptions)(plain) // => true
  * ```
  *
  * @category type-level
@@ -206,11 +206,11 @@ export type CliEnvServices = CurrentRuntimeEnv | TerminalEnv | Audience | CliThe
  *
  * **Example** (Fix terminal answers for a test)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Fix terminal answers for a test"
  * import { CliEnvTestOptions } from "@beep/cli-kit/CliEnv";
  * import * as S from "effect/Schema";
  *
- * console.log(S.is(CliEnvTestOptions)({ tty: true, columns: 80, audience: "human" })) // true
+ * S.is(CliEnvTestOptions)({ tty: true, columns: 80, audience: "human" }) // => true
  * ```
  *
  * @category configuration
@@ -256,12 +256,12 @@ export class CliEnvTestOptions extends S.Opaque<CliEnvTestOptions, { readonly br
 /**
  * **Example** (Refer to the plain input)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Refer to the plain input"
  * import { CliEnvTestOptions } from "@beep/cli-kit/CliEnv"
  * import * as S from "effect/Schema"
  *
  * const plain: CliEnvTestOptions.Encoded = { audience: "agent", columns: 80 }
- * console.log(S.is(CliEnvTestOptions)(plain)) // true
+ * S.is(CliEnvTestOptions)(plain) // => true
  * ```
  *
  * @category type-level
@@ -306,12 +306,12 @@ export type CliEnvTestServices = TerminalEnv | Audience | CliTheme
  *
  * **Example** (Build the CLI environment once)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Build the CLI environment once"
  * import { CliEnv } from "@beep/cli-kit/CliEnv";
  * import * as Layer from "effect/Layer";
  *
  * const environment = CliEnv.layer({ audienceEnvVar: "TOOL_AUDIENCE" });
- * console.log(Layer.isLayer(environment)); // true
+ * Layer.isLayer(environment) // => true
  * ```
  *
  * @category utilities
@@ -330,12 +330,12 @@ export class CliEnv {
    *
    * **Example** (Construct the terminal environment layer)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Construct the terminal environment layer"
    * import { CliEnv } from "@beep/cli-kit/CliEnv";
    * import * as Layer from "effect/Layer";
    *
    * const environment = CliEnv.layer();
-   * console.log(Layer.isLayer(environment)); // true
+   * Layer.isLayer(environment) // => true
    * ```
    *
    * @category layers
@@ -382,14 +382,14 @@ export class CliEnv {
    *
    * **Example** (Fix a noninteractive test environment)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Fix a noninteractive test environment"
    * import { CliEnv } from "@beep/cli-kit/CliEnv";
    * import { CliInteractive } from "@beep/cli-kit/CliInteractive";
    * import * as Effect from "effect/Effect";
    *
    * const environment = CliEnv.layerTest();
    * const program = Effect.provide(CliInteractive, environment);
-   * console.log(Effect.runSync(program)); // false
+   * Effect.runSync(program) // => false
    * ```
    *
    * @category layers

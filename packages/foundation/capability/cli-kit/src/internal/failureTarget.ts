@@ -34,10 +34,10 @@ const $I = $CliKitId.create("internal/failureTarget")
  *
  * **Example** (Inspect the schema)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Inspect the schema"
  * import { FailureTarget } from "./failureTarget.ts"
  *
- * console.log(typeof FailureTarget.make) // function
+ * typeof FailureTarget.make // => "function"
  * ```
  *
  * @category type-level
@@ -71,11 +71,11 @@ export class FailureTarget extends S.Opaque<FailureTarget, { readonly brand: uni
 /**
  * **Example** (Refer to the plain input)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Refer to the plain input"
  * import type { FailureTarget } from "./failureTarget.ts"
  *
  * const accepts = (_value: FailureTarget.Encoded) => true
- * console.log(typeof accepts) // function
+ * typeof accepts // => "function"
  * ```
  *
  * @category type-level
@@ -92,11 +92,11 @@ export declare namespace FailureTarget {
  *
  * **Example** (Validate plain options)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Validate plain options"
  * import { FailureSettings } from "./failureTarget.ts"
  * import * as S from "effect/Schema"
  *
- * console.log(S.is(FailureSettings)({ spans: "off" })) // true
+ * S.is(FailureSettings)({ spans: "off" }) // => true
  * ```
  *
  * @category type-level
@@ -124,12 +124,12 @@ export class FailureSettings extends S.Opaque<FailureSettings, { readonly brand:
 /**
  * **Example** (Refer to the plain input)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Refer to the plain input"
  * import { FailureSettings } from "./failureTarget.ts"
  * import * as S from "effect/Schema"
  *
  * const plain: FailureSettings.Encoded = { spans: "off" }
- * console.log(S.is(FailureSettings)(plain)) // true
+ * S.is(FailureSettings)(plain) // => true
  * ```
  *
  * @category type-level
@@ -153,11 +153,11 @@ export declare namespace FailureSettings {
  *
  * **Example** (Read a missing failure target cell)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Read a missing failure target cell"
  * import { FailureTargetCell } from "./failureTarget.ts"
  * import * as Effect from "effect/Effect"
  *
- * console.log(Effect.runSync(FailureTargetCell)) // undefined
+ * Effect.runSync(FailureTargetCell) // => undefined
  * ```
  *
  * @category configuration
@@ -171,11 +171,11 @@ export const FailureTargetCell = Context.Reference<
  *
  * **Example** (Inspect the plain fallback policy)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Inspect the plain fallback policy"
  * import { fallbackTarget } from "./failureTarget.ts"
  *
- * console.log(fallbackTarget.format) // plain
- * console.log(fallbackTarget.ctx.neutralizeWorkflowCommands) // true
+ * fallbackTarget.format // => "plain"
+ * fallbackTarget.ctx.neutralizeWorkflowCommands // => true
  * ```
  *
  * @category constants
@@ -228,11 +228,11 @@ const build = Effect.fn("FailureTarget.build")(function* (
  *
  * **Example** (Refresh without a reporting cell)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Refresh without a reporting cell"
  * import { refreshFailureTarget } from "./failureTarget.ts"
  * import * as Effect from "effect/Effect"
  *
- * console.log(Effect.runSync(refreshFailureTarget())) // undefined
+ * Effect.runSync(refreshFailureTarget()) // => undefined
  * ```
  *
  * @category utilities
@@ -266,11 +266,11 @@ export const refreshFailureTarget: {
  *
  * **Example** (Read the fallback without services)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Read the fallback without services"
  * import { currentTarget } from "./failureTarget.ts"
  * import * as Effect from "effect/Effect"
  *
- * console.log(Effect.runSync(currentTarget).format) // plain
+ * Effect.runSync(currentTarget).format // => "plain"
  * ```
  *
  * @category getters
@@ -300,12 +300,12 @@ const withoutStatus = (doc: Document): Document =>
  *
  * **Example** (Render an empty cause)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Render an empty cause"
  * import { linesOf } from "./failureTarget.ts"
  * import * as Cause from "effect/Cause"
  * import { fallbackTarget } from "./failureTarget.ts"
  *
- * console.log(JSON.stringify(linesOf(Cause.empty, fallbackTarget))) // []
+ * linesOf(Cause.empty, fallbackTarget) // => []
  * ```
  *
  * @category formatting
@@ -356,11 +356,11 @@ export const linesOf: {
  *
  * **Example** (Split consumer output into safe lines)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Split consumer output into safe lines"
  * import { guardConsumerLines } from "./failureTarget.ts"
  * import * as Effect from "effect/Effect"
  *
- * console.log(JSON.stringify(Effect.runSync(guardConsumerLines(["first\nsecond"])))) // ["first","second"]
+ * Effect.runSync(guardConsumerLines(["first\nsecond"])) // => ["first","second"]
  * ```
  *
  * @category formatting
@@ -379,11 +379,11 @@ export const guardConsumerLines = (lines: ReadonlyArray<string>): Effect.Effect<
  *
  * **Example** (Render an empty cause without services)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Render an empty cause without services"
  * import { plainFailureLines } from "./failureTarget.ts"
  * import * as Cause from "effect/Cause"
  *
- * console.log(JSON.stringify(plainFailureLines(Cause.empty))) // []
+ * plainFailureLines(Cause.empty) // => []
  * ```
  *
  * @category formatting
@@ -410,11 +410,11 @@ const isSpanSetting = S.is(SpanSetting)
  *
  * **Example** (Prefer the explicit span setting)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Prefer the explicit span setting"
  * import { readSpans } from "./failureTarget.ts"
  * import * as Effect from "effect/Effect"
  *
- * console.log(Effect.runSync(readSpans("off", undefined)).spans) // off
+ * Effect.runSync(readSpans("off", undefined)).spans // => "off"
  * ```
  *
  * @category configuration

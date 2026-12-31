@@ -118,10 +118,10 @@ const isRenderedUserError = (u: unknown): u is CliError.UserError =>
  *
  * **Example** (Inspect the schema)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Inspect the schema"
  * import { FailureDetails } from "@beep/cli-kit/CliRuntime"
  *
- * console.log(typeof FailureDetails.make) // function
+ * typeof FailureDetails.make // => "function"
  * ```
  *
  * @category models
@@ -189,7 +189,7 @@ export class FailureDetails extends S.Opaque<FailureDetails, { readonly brand: u
      *
      * **Example** (Prefix the first rendered failure line)
      *
-     * ```ts
+     * ```ts import.meta.vitest name="Prefix the first rendered failure line"
      * import type { FailureDetails } from "@beep/cli-kit/CliRuntime"
      * import * as Cause from "effect/Cause"
      *
@@ -203,7 +203,7 @@ export class FailureDetails extends S.Opaque<FailureDetails, { readonly brand: u
      *   defaultLines: ["[FAIL] invalid configuration"],
      *   lines: () => ["invalid configuration"],
      * }
-     * console.log(render(new Error("invalid configuration"), details)[0]) // prog: invalid configuration
+     * render(new Error("invalid configuration"), details)[0] // => "prog: invalid configuration"
      * ```
      *
      * @category utilities
@@ -216,11 +216,11 @@ export class FailureDetails extends S.Opaque<FailureDetails, { readonly brand: u
 /**
  * **Example** (Refer to the plain input)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Refer to the plain input"
  * import type { FailureDetails } from "@beep/cli-kit/CliRuntime"
  *
  * const accepts = (_value: FailureDetails.Encoded) => true
- * console.log(typeof accepts) // function
+ * typeof accepts // => "function"
  * ```
  *
  * @category type-level
@@ -237,11 +237,11 @@ export declare namespace FailureDetails {
  *
  * **Example** (Validate plain options)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Validate plain options"
  * import { ReportFailuresOptions } from "@beep/cli-kit/CliRuntime"
  * import * as S from "effect/Schema"
  *
- * console.log(S.is(ReportFailuresOptions)({ exitCode: 2 })) // true
+ * S.is(ReportFailuresOptions)({ exitCode: 2 }) // => true
  * ```
  *
  * @category models
@@ -312,12 +312,12 @@ export class ReportFailuresOptions extends S.Opaque<ReportFailuresOptions, { rea
 /**
  * **Example** (Refer to the plain input)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Refer to the plain input"
  * import { ReportFailuresOptions } from "@beep/cli-kit/CliRuntime"
  * import * as S from "effect/Schema"
  *
  * const plain: ReportFailuresOptions.Encoded = { exitCode: 2 }
- * console.log(S.is(ReportFailuresOptions)(plain)) // true
+ * S.is(ReportFailuresOptions)(plain) // => true
  * ```
  *
  * @category type-level
@@ -523,7 +523,7 @@ const validateRunExit = Effect.gen(function* () {
  *
  * **Example** (Report program failures through the configured logger)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Report program failures through the configured logger"
  * import { CliRuntime } from "@beep/cli-kit/CliRuntime"
  * import * as Effect from "effect/Effect"
  * import { CliLogger } from "@beep/cli-kit/CliLogger"
@@ -531,7 +531,7 @@ const validateRunExit = Effect.gen(function* () {
  *   CliRuntime.reportFailures(),
  *   Effect.provide(CliLogger.layer()),
  * )
- * console.log(Effect.isEffect(program)) // true
+ * Effect.isEffect(program) // => true
  * ```
  *
  * @category services
@@ -558,7 +558,7 @@ export abstract class CliRuntime {
    *
    * **Example** (Delegate failures outside a custom error type)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Delegate failures outside a custom error type"
    * import { CliRuntime } from "@beep/cli-kit/CliRuntime"
    * import type { FailureDetails } from "@beep/cli-kit/CliRuntime"
    * import * as Cause from "effect/Cause"
@@ -571,7 +571,7 @@ export abstract class CliRuntime {
    *   cause: Cause.fail(new MyError("invalid configuration")),
    *   isDefect: false,
    * })
-   * console.log(lines[0]) // invalid configuration
+   * lines[0] // => "invalid configuration"
    * ```
    *
    * @category formatting
@@ -604,12 +604,12 @@ export abstract class CliRuntime {
    *
    * **Example** (Construct a failure-reporting program)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Construct a failure-reporting program"
    * import { CliRuntime } from "@beep/cli-kit/CliRuntime"
    * import * as Effect from "effect/Effect"
    *
    * const program = Effect.fail(new Error("invalid configuration")).pipe(CliRuntime.reportFailures({ exitCode: 3 }))
-   * console.log(Effect.isEffect(program)) // true
+   * Effect.isEffect(program) // => true
    * ```
    *
    * @category error-handling
@@ -831,11 +831,11 @@ export abstract class CliRuntime {
    *
    * **Example** (Preserve a reported error instance)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Preserve a reported error instance"
    * import { CliRuntime } from "@beep/cli-kit/CliRuntime"
    *
    * const error = new Error("invalid configuration")
-   * console.log(CliRuntime.reported(error, 3) === error) // true
+   * CliRuntime.reported(error, 3) === error // => true
    * ```
    *
    * @category constructors
