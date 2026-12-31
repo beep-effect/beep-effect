@@ -9,10 +9,10 @@
 import * as Effect from "effect/Effect"
 import * as S from "effect/Schema"
 
-import { $LawPracticeUseCasesId } from "@beep/identity/packages"
 import { SourceRef } from "@beep/law-practice-domain"
 import { CalendarDate } from "@beep/shared-domain"
 
+import { $LawPracticeUseCasesId } from "../internal/LawPracticeUseCasesId.ts"
 import { DocketCandidateDate, DocketIntakeOutcome } from "./DocketIntake.schemas.ts"
 
 const $I = $LawPracticeUseCasesId.create("DocketIntake/DocketQuestions.schemas")

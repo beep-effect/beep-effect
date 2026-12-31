@@ -23,7 +23,7 @@ const validSource = S.is(source)
  * **Example** (Prepare a provenance check)
  *
  * ```ts
- * import { verifyFindingSource } from "@beep/repo-cli/commands/Pr/internal/FindingProvenance"
+ * import { verifyFindingSource } from "./FindingProvenance.ts"
  * import * as Effect from "effect/Effect"
  * import * as Str from "effect/String"
  *

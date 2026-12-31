@@ -8,9 +8,7 @@
 import { dual } from "effect/Function"
 import * as S from "effect/Schema"
 
-import { $ChalkId } from "@beep/identity/packages"
-
-import type { ColorSupportLevel } from "./ChalkSchema.ts"
+import { $ChalkId } from "./ChalkId.ts"
 
 const $I = $ChalkId.create("Domain")
 
@@ -68,76 +66,6 @@ class ChalkConstructorOptionsModel extends S.Opaque<ChalkConstructorOptionsModel
 ) {}
 
 /**
- * Method and property surface shared by Chalk instances.
- *
- * **Example** (Type chalk instance surface)
- *
- * ```ts
- * import type { ChalkInstanceSurface } from "@beep/chalk/Chalk"
- *
- * const render = (chalk: ChalkInstanceSurface) => chalk.red.bold("error")
- * console.log(render)
- * ```
- *
- * @category models
- */
-export declare abstract class ChalkInstanceSurface {
-  ansi256(index: number): this
-  bgAnsi256(index: number): this
-  readonly bgBlack: this
-  readonly bgBlackBright: this
-  readonly bgBlue: this
-  readonly bgBlueBright: this
-  readonly bgCyan: this
-  readonly bgCyanBright: this
-  readonly bgGray: this
-  readonly bgGreen: this
-  readonly bgGreenBright: this
-  readonly bgGrey: this
-  bgHex(color: string): this
-  readonly bgMagenta: this
-  readonly bgMagentaBright: this
-  readonly bgRed: this
-  readonly bgRedBright: this
-  bgRgb(red: number, green: number, blue: number): this
-  readonly bgWhite: this
-  readonly bgWhiteBright: this
-  readonly bgYellow: this
-  readonly bgYellowBright: this
-  readonly black: this
-  readonly blackBright: this
-  readonly blue: this
-  readonly blueBright: this
-  readonly bold: this
-  readonly cyan: this
-  readonly cyanBright: this
-  readonly dim: this
-  readonly gray: this
-  readonly green: this
-  readonly greenBright: this
-  readonly grey: this
-  hex(color: string): this
-  readonly hidden: this
-  readonly inverse: this
-  readonly italic: this
-  level: ColorSupportLevel
-  readonly magenta: this
-  readonly magentaBright: this
-  readonly overline: this
-  readonly red: this
-  readonly redBright: this
-  readonly reset: this
-  rgb(red: number, green: number, blue: number): this
-  readonly strikethrough: this
-  readonly underline: this
-  readonly visible: this
-  readonly white: this
-  readonly whiteBright: this
-  readonly yellow: this
-  readonly yellowBright: this
-}
-
-/**
  * Schema for options accepted by Chalk constructors.
  *
  * **Example** (Decode constructor options)
@@ -181,7 +109,7 @@ export type ChalkConstructorOptions = typeof ChalkConstructorOptions.Encoded
  * **Example** (Assign constructor base class)
  *
  * ```ts
- * import type { ChalkConstructorBase } from "@beep/chalk/Chalk"
+ * import type { ChalkConstructorBase } from "./PublicSurface.ts"
  *
  * const Base: ChalkConstructorBase = class {}
  * console.log(Base)
@@ -201,7 +129,7 @@ type ChalkConstructorFor<Base extends ChalkConstructorBase> = new (
  * **Example** (Type chalk creator function)
  *
  * ```ts
- * import type { ChalkCreator } from "@beep/chalk/Chalk"
+ * import type { ChalkCreator } from "./PublicSurface.ts"
  *
  * const create: ChalkCreator = () => ({})
  * console.log(create)
@@ -217,7 +145,7 @@ export type ChalkCreator = (options?: ChalkConstructorOptions) => object
  * **Example** (Wrap constructor with creator)
  *
  * ```ts
- * import { makeChalkConstructor } from "@beep/chalk/Chalk"
+ * import { makeChalkConstructor } from "./PublicSurface.ts"
  *
  * const Base = class {}
  * const Chalk = makeChalkConstructor(Base, () => ({}))

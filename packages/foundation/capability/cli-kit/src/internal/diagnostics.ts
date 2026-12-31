@@ -15,7 +15,7 @@ const $I = $CliKitId.create("internal/diagnostics")
  * **Example** (Read the default diagnostics threshold)
  *
  * ```ts
- * import { Level } from "@beep/cli-kit/internal/diagnostics"
+ * import { Level } from "./diagnostics.ts"
  * import * as Effect from "effect/Effect"
  *
  * console.log(Effect.runSync(Level)) // None
@@ -36,7 +36,7 @@ export const Level: Context.Reference<LogLevel.LogLevel> = Context.Reference<Log
  * **Example** (Filter an informational record at the default level)
  *
  * ```ts
- * import { passes } from "@beep/cli-kit/internal/diagnostics"
+ * import { passes } from "./diagnostics.ts"
  * import * as Effect from "effect/Effect"
  * import * as Cause from "effect/Cause"
  * import type * as Logger from "effect/Logger"
@@ -68,7 +68,7 @@ export const passes: {
  * **Example** (Serialize the diagnostic message)
  *
  * ```ts
- * import { formatNdjson } from "@beep/cli-kit/internal/diagnostics"
+ * import { formatNdjson } from "./diagnostics.ts"
  * import * as Effect from "effect/Effect"
  * import * as Cause from "effect/Cause"
  * import type * as Logger from "effect/Logger"

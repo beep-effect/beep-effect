@@ -7,9 +7,10 @@
 
 import * as S from "effect/Schema"
 
-import { $CorpusRestoreId } from "@beep/identity/packages"
 import { JsonStringCodec } from "@beep/repo-cli-kit/schema/JsonCodec"
 import { LiteralKit, Sha256Hex } from "@beep/schema"
+
+import { $CorpusRestoreId } from "./CorpusRestoreId.ts"
 
 const $I = $CorpusRestoreId.create("internal/Salvage.schemas")
 
@@ -45,7 +46,6 @@ const CorpusCopyMode = LiteralKit(["copied", "provenance-only"]).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CorpusProvenanceRecord extends S.Opaque<CorpusProvenanceRecord, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -92,7 +92,6 @@ export class CorpusProvenanceRecord extends S.Opaque<CorpusProvenanceRecord, { r
  * ```
  *
  * @category codecs
- * @since 0.0.0
  */
 export const decodeCorpusProvenanceRecordJson = JsonStringCodec(CorpusProvenanceRecord).decode
 
@@ -123,6 +122,5 @@ export const decodeCorpusProvenanceRecordJson = JsonStringCodec(CorpusProvenance
  * ```
  *
  * @category codecs
- * @since 0.0.0
  */
 export const encodeCorpusProvenanceRecordJson = JsonStringCodec(CorpusProvenanceRecord).encode

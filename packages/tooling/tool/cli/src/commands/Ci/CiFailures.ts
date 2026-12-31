@@ -54,13 +54,13 @@ import { ItemKey } from "@beep/gate-report/ItemKey"
 import type { RunOutcome } from "@beep/gate-report/Vocabulary"
 import { GitHubClient } from "@beep/github/GitHubClient"
 import { Repo } from "@beep/github/Repo"
-import { $RepoCliId } from "@beep/identity/packages"
 import type { CliReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError"
 import { RecordTarget, recordLocation } from "@beep/repo-gate-record/GatePaths"
 import { GateRecordStore } from "@beep/repo-gate-record/GateRecordStore"
 import { ConsoleRequest, ConsoleSettings, agentBudget, makeGateConsole } from "@beep/repo-gate-run/GateConsole"
 import { findRepoRoot } from "@beep/repo-utils"
 
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import {
   GH_LOGIN_IDENTITY,
   GithubClientRequest,

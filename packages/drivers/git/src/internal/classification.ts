@@ -266,7 +266,7 @@ const classify: {
  * ```ts import.meta.vitest name="Construct a classified repository query"
  * import { GitOptions } from "@beep/git/Git"
  * import { GitCommand } from "@beep/git/GitCommand"
- * import { runClassified } from "@beep/git/internal/classification"
+ * import { runClassified } from "./classification.ts"
  * import * as Effect from "effect/Effect"
  *
  * const program = runClassified(GitCommand.revParse("HEAD"), "/repo", "generic", {}, GitOptions.make({}))

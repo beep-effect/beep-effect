@@ -19,11 +19,11 @@
 import * as Effect from "effect/Effect"
 import * as S from "effect/Schema"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import { Dpi, InkCoverage, PageNumber, PdfRect } from "@beep/pdf-tools"
 import { LiteralKit, SchemaUtils, Sha256Hex } from "@beep/schema"
 import { A, O } from "@beep/utils"
 
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import { DrawingQaLens, QaFindingOrdinal, QaSeverity, RoundNumber } from "./Drawings.inventory.schemas.ts"
 
 const $I = $RepoCliId.create("commands/Drawings/Drawings.review.schemas")

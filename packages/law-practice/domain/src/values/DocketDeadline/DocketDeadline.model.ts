@@ -17,7 +17,6 @@ import { dual, pipe } from "effect/Function"
 import * as O from "effect/Option"
 import * as S from "effect/Schema"
 
-import { $LawPracticeDomainId } from "@beep/identity"
 import { LiteralKit } from "@beep/schema"
 import type { LocalDate } from "@beep/schema/LocalDate"
 import {
@@ -28,6 +27,8 @@ import {
   isBefore,
   equals as isSameDate
 } from "@beep/schema/LocalDate"
+
+import { $LawPracticeDomainId } from "../../internal/identity.ts"
 
 const $I = $LawPracticeDomainId.create("values/DocketDeadline/DocketDeadline.model")
 

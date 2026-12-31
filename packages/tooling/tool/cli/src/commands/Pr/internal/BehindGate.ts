@@ -15,7 +15,7 @@ import * as Str from "effect/String"
  * **Example** (Read the name)
  *
  * ```ts
- * import { GATE_CHECK } from "@beep/repo-cli/commands/Pr/internal/BehindGate"
+ * import { GATE_CHECK } from "./BehindGate.ts"
  *
  * console.log(GATE_CHECK) // "Gate"
  * ```
@@ -36,7 +36,7 @@ export const GATE_CHECK = "Gate"
  * **Example** (Ask whether Gate judges a check)
  *
  * ```ts
- * import { BEHIND_GATE } from "@beep/repo-cli/commands/Pr/internal/BehindGate"
+ * import { BEHIND_GATE } from "./BehindGate.ts"
  *
  * console.log(BEHIND_GATE.includes("Lint")) // true
  * ```
@@ -73,7 +73,7 @@ export const BEHIND_GATE: ReadonlyArray<string> = [
  * **Example** (List every check a merge needs)
  *
  * ```ts
- * import { withChecksBehindGate } from "@beep/repo-cli/commands/Pr/internal/BehindGate"
+ * import { withChecksBehindGate } from "./BehindGate.ts"
  *
  * console.log(withChecksBehindGate(["Gate", "Security"], []).includes("Lint")) // true
  * console.log(withChecksBehindGate(["Security"], [])) // ["Security"]

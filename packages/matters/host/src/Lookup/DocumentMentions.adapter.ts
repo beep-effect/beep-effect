@@ -3,9 +3,10 @@ import * as Effect from "effect/Effect"
 import * as S from "effect/Schema"
 
 import type { DuckDbShape } from "@beep/duckdb"
-import { $MattersHostId } from "@beep/identity/packages"
 import type { PracticeKgMatterLookupRequest } from "@beep/matters-contract"
 import { PracticeKgMatterLookupError } from "@beep/matters-contract"
+
+import { $MattersHostId } from "../internal/identity.ts"
 
 const $I = $MattersHostId.create("Lookup/DocumentMentions.adapter")
 

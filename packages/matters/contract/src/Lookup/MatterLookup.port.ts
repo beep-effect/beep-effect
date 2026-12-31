@@ -2,13 +2,11 @@ import * as Context from "effect/Context"
 import type * as Effect from "effect/Effect"
 import * as S from "effect/Schema"
 
-import { $LawPracticeUseCasesId } from "@beep/identity/packages"
 import { SchemaUtils } from "@beep/schema"
+import { StoredMatterIdentity } from "@beep/shared-domain/identity/StoredIdentity"
 
 import type { PracticeKgMatterLookupRequest } from "./MatterLookup.payload.ts"
 import type { PracticeKgMatterLookupResult } from "./MatterLookup.read.ts"
-
-const $I = $LawPracticeUseCasesId.create("PracticeKg.matter-lookup")
 
 /**
  * Failure reading the bundle's matter tables.
@@ -27,15 +25,16 @@ const $I = $LawPracticeUseCasesId.create("PracticeKg.matter-lookup")
 export class PracticeKgMatterLookupError extends S.TaggedError<
   PracticeKgMatterLookupError,
   { readonly brand: unique symbol }
->($I`PracticeKgMatterLookupError`)(
+>(StoredMatterIdentity.PracticeKgMatterLookupError.identifier)(
   "PracticeKgMatterLookupError",
   {
     cause: S.optionalKey(S.Defect({ includeStack: true }).pipe(S.overrideToEquivalence(SchemaUtils.alwaysEquivalent))),
     message: S.NonEmptyString
   },
-  $I.annoteError<PracticeKgMatterLookupError>("PracticeKgMatterLookupError", {
-    description: "Failure while resolving a matter reference against the bundle."
-  })
+  {
+    description: "Failure while resolving a matter reference against the bundle.",
+    ...StoredMatterIdentity.PracticeKgMatterLookupError
+  }
 ) {}
 
 /**
@@ -82,4 +81,4 @@ export class PracticeKgMatterLookup extends Context.Service<
       request: PracticeKgMatterLookupRequest
     ) => Effect.Effect<ReadonlyArray<string>, PracticeKgMatterLookupError>
   }
->()($I`PracticeKgMatterLookup`) {}
+>()(StoredMatterIdentity.PracticeKgMatterLookup) {}

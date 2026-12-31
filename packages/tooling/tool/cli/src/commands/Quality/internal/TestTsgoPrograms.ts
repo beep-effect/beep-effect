@@ -15,10 +15,10 @@ import * as R from "effect/Record"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import { jsonStringifyPretty } from "@beep/repo-utils"
 import { thunkFalse } from "@beep/utils"
 
+import { $RepoCliId } from "../../../internal/RepoCliId.ts"
 import { QualityScriptCommandError } from "../Quality.errors.ts"
 import { collectFiles } from "./QualityArtifactSupport.ts"
 import { testTsgoSyntheticConfigTemplate } from "./TestTsgoSyntheticConfig.ts"

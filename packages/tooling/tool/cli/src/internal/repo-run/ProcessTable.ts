@@ -21,8 +21,9 @@ import * as O from "effect/Option"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
+
+import { $RepoCliId } from "../RepoCliId.ts"
 
 const $I = $RepoCliId.create("internal/repo-run/ProcessTable")
 

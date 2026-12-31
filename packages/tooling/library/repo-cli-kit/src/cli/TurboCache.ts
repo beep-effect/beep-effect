@@ -27,9 +27,10 @@ import * as Match from "effect/Match"
 import * as S from "effect/Schema"
 import * as Tuple from "effect/Tuple"
 
-import { $RepoCliKitId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 import { A, O, Str } from "@beep/utils"
+
+import { $RepoCliKitId } from "../internal/RepoCliKitId.ts"
 
 const $I = $RepoCliKitId.create("cli/TurboCache")
 

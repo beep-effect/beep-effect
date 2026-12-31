@@ -26,7 +26,6 @@ import type * as AiError from "effect/ai/AiError"
 import * as LanguageModel from "effect/ai/LanguageModel"
 import type * as Prompt from "effect/ai/Prompt"
 
-import { $LawPracticeServerId } from "@beep/identity/packages"
 import type {
   DocketIntakeStage,
   DocketMessage,
@@ -49,6 +48,8 @@ import {
 import { LiteralKit } from "@beep/schema"
 import { isUnitInterval } from "@beep/schema/UnitInterval"
 import { O } from "@beep/utils"
+
+import { $LawPracticeServerId } from "../internal/LawPracticeServerId.ts"
 
 const $I = $LawPracticeServerId.create("DocketIntake/DocketIntake.agents")
 

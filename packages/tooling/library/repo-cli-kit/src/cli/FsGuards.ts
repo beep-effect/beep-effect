@@ -29,10 +29,10 @@ import * as Hex from "effect/encoding/Hex"
 import { sha256 } from "@noble/hashes/sha2.js"
 
 import { isResolvedPathWithinRoot } from "@beep/file-processing/PathSafety"
-import { $RepoCliKitId } from "@beep/identity/packages"
 import { LiteralKit, Sha256Hex } from "@beep/schema"
 import { A, Str } from "@beep/utils"
 
+import { $RepoCliKitId } from "../internal/RepoCliKitId.ts"
 import { OpaqueDefect } from "../schema/OpaqueDefect.ts"
 
 const $I = $RepoCliKitId.create("cli/FsGuards")

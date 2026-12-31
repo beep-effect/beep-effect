@@ -15,7 +15,7 @@ import { Sanity, SanityConfigInput, SanityQueryRequest } from "@beep/sanity"
 import { LiteralKit } from "@beep/schema"
 import { O } from "@beep/utils"
 
-import { $OipWebId } from "../internal/OipWebId.ts"
+import { $OipWebId } from "../internal/identity.ts"
 import { makeRedactedConfigOptionReader, makeTextConfigOptionReader } from "../runtime/OipRuntimeConfig.ts"
 import { oipSiteContent } from "./OipContent.data.ts"
 import type { OipSiteContent } from "./OipContent.model.ts"

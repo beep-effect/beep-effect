@@ -8,6 +8,7 @@ import * as Str from "effect/String"
 
 import * as ImportGraph from "@beep/test-runner/ImportGraph"
 
+import { cliIdentitySource } from "./support/CliImportGraph.ts"
 import { NodeTestLayer } from "./support/CommandTest.ts"
 
 const MOST_SOURCE_LINES = 8000
@@ -26,16 +27,20 @@ const sourcesIn = Effect.fnUntraced(function* (folder: string) {
 
 it.layer(NodeTestLayer, { timeout: "30 seconds" })("the commands/Pr folder", (it) => {
   it.effect(
-    "reaches no module of the CLI outside itself and internal/github, so none of Ci, Quality, Worktree and Goals",
+    "reaches only PR modules, GitHub support and the private CLI identity",
     Effect.fnUntraced(function* () {
+      const identity = yield* cliIdentitySource
       const own = yield* sourcesIn("commands/Pr")
       const github = yield* sourcesIn("internal/github")
-      const sources = HashMap.fromIterable([...own, ...github])
+      const sources = HashMap.fromIterable([...own, ...github, identity])
       const closures = yield* Effect.forEach(own, ([entry]) => ImportGraph.closure({ sources, entry }), {
         concurrency: 1
       })
       const packages = A.flatMap(closures, (closure) => closure.packages)
       expect(packages).toContain("@beep/git/Git")
+      expect(packages).toContain("@beep/identity/Root")
+      expect(packages).not.toContain("@beep/identity/packages")
+      expect(packages).not.toContain("@beep/identity")
       expect(A.filter(packages, (name) => /^@beep\/repo-cli(?:\/|$)/u.test(name))).toEqual([])
     })
   )

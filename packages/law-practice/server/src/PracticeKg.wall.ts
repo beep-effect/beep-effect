@@ -11,10 +11,10 @@ import { dual } from "effect/Function"
 import * as Order from "effect/Order"
 import * as S from "effect/Schema"
 
-import { $LawPracticeServerId } from "@beep/identity/packages"
 import { MailFolderBinding, PracticeKgFamilyKey } from "@beep/law-practice-domain/values/MatterScope"
 import type { GrantedScopes } from "@beep/law-practice-use-cases/MatterWall"
 
+import { $LawPracticeServerId } from "./internal/LawPracticeServerId.ts"
 import { sqlStringLiteral } from "./internal/Sql.ts"
 
 const $I = $LawPracticeServerId.create("PracticeKg.wall")

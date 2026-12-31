@@ -10,7 +10,6 @@ import * as Effect from "effect/Effect"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $PracticeServiceId } from "@beep/identity/packages"
 import { DocketReviewConfig, ReviewMaxRounds } from "@beep/law-practice-use-cases/DocketIntake"
 import type { M365EnvError } from "@beep/m365"
 import { M365AppOnlyConfigInput, loadM365AppOnlyEnv } from "@beep/m365"
@@ -18,6 +17,7 @@ import { UnitInterval } from "@beep/schema/UnitInterval"
 import { XdgBase } from "@beep/xdg/XdgBase"
 
 import { ReviewHubDataDirectoryFromEnv } from "../Settings.ts"
+import { $PracticeServiceId } from "../internal/identity.ts"
 
 const $I = $PracticeServiceId.create("docket/Config")
 

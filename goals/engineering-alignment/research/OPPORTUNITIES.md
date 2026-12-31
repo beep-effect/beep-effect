@@ -9,6 +9,15 @@ fixture now uses a scoped temporary directory and absolute file paths. Both
 suites passed together. Show this pattern alongside the working-directory
 helper so new tests reserve process isolation for commands that need it.
 
+## 2026-12-30 · Internal examples missing from the CLI type check
+
+Removing the internal path exclusions locally and running
+`bun run beep docgen doctest types --filter=@beep/repo-cli` exposed 171 faults
+in 2,051 examples. Of those, 125 were missing module diagnostics. For example,
+the SummaryTable example imports a private command through a package subpath.
+Use relative imports for private siblings and check those examples in the same
+compiler pass so export changes cannot silently invalidate them.
+
 ## 2026-12-29 · `S.is` on a transformation tests the decoded side
 
 The Alchemy check used `S.is(RegistryAddress)` to recognise build addresses
@@ -41,6 +50,7 @@ before it writes. Two `@beep/infra-github` tests expected a ruleset `PUT` on
 every deploy, so they failed although no guard changed. The type check
 passed; only the consumer test suites found it. A repin is qualified by the
 consumers' tests, not by their type checks alone.
+
 ## 2026-12-29 · Missing declarations in a reused checkout
 
 Running the lint rules package build after switching branches reported TS6305
@@ -57,12 +67,28 @@ coverage comparison against the base in the rename checklist. Regenerate the
 affected package with `bun run coverage -- --filter=@beep/ui --write-baseline`
 and review the generated diff for unrelated changes before staging it.
 
+## 2026-12-30 · Internal example coverage
+
+The Corpus Restore doctest still counted 25 examples after 42 internal
+examples were added. The DoctestTypes file filter skips internal modules
+even when the package barrel exports their schemas. Compiling the examples
+next to their modules caught use of the global console. Include opted-in
+internal trees in type checks and report a count by tree.
+
 ## 2026-12-29 · Missing compiler diagnostics
 
 On #4076 the check and build reports showed zero units and one error.
 Running `bun run beep:check` in the lint rules package exposed three TS2345
 diagnostics. Include the failed task name and its first compiler diagnostic
 in the gate summary when the report parser collects no units.
+
+## Tooling identity headers escaped documentation checks
+
+Oxlint reported "No files found to lint" for the AI Sync identity module.
+Running the same documentation configuration with `--no-ignore` exposed
+`tsdoc-characters-after-block-tag` on its package name. Include tooling
+identity modules when checking documentation so new composers get the
+same syntax checks as application identities.
 
 ## Generated Alchemy checksums
 
@@ -191,6 +217,7 @@ Removing the default TanStack header exposed TS6196 for the generated
 `createStart` import in `bun run beep:check` and a generated `as any` in
 Oxlint. Exercise regeneration, type checking and lint together when changing
 router versions. A build alone succeeded with the unused import.
+
 ## Runtime calls hidden in pipelines
 
 A search for runner references found five pipeline steps in domain and CI
@@ -204,6 +231,7 @@ Running `beep ci lane test-unit --plan-partitions --affected` locally required
 a workflow run and attempt. Integration planning failed at `GITHUB_OUTPUT`.
 Separate owner selection from artifact identity and exercise a console preview
 with both workflow inputs absent. Keep the hosted output mandatory.
+
 ## Affected checks on a moving base
 
 The integration planner and worker in `check.yml` both used a remote branch
@@ -256,3 +284,75 @@ when a writable client set `PRAGMA query_only` before inspection. Both drivers
 start writable transactions with `BEGIN IMMEDIATE`. Open the file again with
 `readonly: true` to test inspection in a deferred transaction and prove the
 seal survives a new connection.
+
+### Theme coverage scope
+
+The UI coverage text report showed only the URL helper, although the
+package ran 40 tests. The shared config merges file patterns and the
+text summary hides fully covered files. Check the per-file entries in
+`coverage/coverage-summary.json` before changing the package include list.
+### Cost controls declaration paths
+
+While checking provider exports, the cost controls manifest pointed at
+`dist/index.js` while its TypeScript root includes stack entry points and
+puts declarations under `dist/src`. Resolve the publish map against emitted
+declarations in a separate consumer before accepting an export change.
+## Verify public paths against emitted declarations
+
+A consumer of `@beep/infra-github/Config` reported TS2307 after a successful
+package build. The old publish map expected `dist/Config.js`. TypeScript
+emits `dist/src/Config.d.ts` because the stack also has root entry points.
+Test the publish map with an isolated consumer of the actual declarations.
+A fixture that invents the files named by the map misses this mismatch.
+## Checking CLI subpaths before narrowing the source map
+
+Removing the CLI command wildcard in a local probe produced 276 TS2307
+diagnostics in package verification and 57 Fallow findings. A scan of
+runtime imports alone misses documentation examples and test aliases.
+Compare the doctest resolver, test project and dead-code report against
+the proposed map before changing command visibility.
+
+## Coverage can drift while package tests stay green
+
+At `af0154a773f`, package-local `bun run coverage` passed but Chalk branch
+coverage was 80.88% against 82.71%. Runtime Env function coverage was 99.43%
+against 99.44% and statement coverage was 99.71% against 99.72%. Compare
+the four summary percentages with the committed ledger before opening a
+migration PR. Exercising grayscale hex conversion and both public call forms
+of `ColorLevel.fromEnv` brought those metrics above their floors.
+
+## Checking identity placement in slice layers
+
+The domain naming rule rejected `LawPracticeDomainId.ts`, while
+`lint identity-registry` rejected `internal/identity.ts`. A fixture with a
+nested domain workspace now checks the accepted location, an alternate
+filename and a foreign slug. Include a nested workspace when testing new
+package layout rules.
+
+### Service template and app identity migration
+
+Running the create-package service fixture with the proposed app identity
+rule produced `lint identity-registry: violations found`. The template wrote
+`FreshSvcId.ts` while the rule recognized only `identity.ts`. Run the
+generated workspace fixture alongside the lint fixtures whenever a private
+identity location changes. Each branch had passed independently.
+
+## Scoped names in generated documentation
+
+Package verification passed while Laws reported `tsdoc-characters-after-block-tag`
+in six identity headers. Service templates also put scoped names in prose.
+Check rendered documentation with `lint:jsdoc` and reserve the scoped spelling
+for code spans and fenced examples.
+
+### CLI boundary checks
+
+On #4226 both Laws and Repo Sanity reported the same unresolved enforcer
+after a test title changed. Run `bun run lint:decisions` when renaming a
+boundary test. Redirecting the source-only CiBinaryPin key to CiBinaryClosure
+also passed all three export tests. Verify each command key against its path
+before checking file existence.
+
+Adding the source-only command assertion inside the file check on #4226
+raised cognitive complexity to 10. Fallow health and audit caught this
+even though the fixture passed. Keep the mapping assertion independent of
+filesystem setup and run both checks on the changed test.

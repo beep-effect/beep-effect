@@ -7,8 +7,9 @@
 
 import * as S from "effect/Schema"
 
-import { $LawPracticeServerId } from "@beep/identity/packages"
 import { SchemaUtils } from "@beep/schema"
+
+import { $LawPracticeServerId } from "../internal/LawPracticeServerId.ts"
 
 const $I = $LawPracticeServerId.create("PracticeKgHost/PracticeKgHost.errors")
 

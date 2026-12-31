@@ -11,8 +11,9 @@ import { dual } from "effect/Function"
 import * as S from "effect/Schema"
 
 import { GateRecord } from "@beep/gate-report/GateRecord"
-import { $RepoGateRecordId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
+
+import { $RepoGateRecordId } from "./internal/RepoGateRecordId.ts"
 
 const $I = $RepoGateRecordId.create("GateRecordFile")
 

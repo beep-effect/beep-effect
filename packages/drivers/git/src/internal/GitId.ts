@@ -13,9 +13,9 @@ import { $BeepId } from "@beep/identity/Root"
  * **Example** (Identify BranchEntry)
  *
  * ```ts
- * import { $BeepId } from "@beep/identity/Root"
+ * import { $GitId } from "./GitId.ts"
  *
- * const id = $BeepId.create("git").create("Git")
+ * const id = $GitId.create("Git")
  * console.log(id.make("BranchEntry"))
  * // "@beep/git/Git/BranchEntry"
  * ```

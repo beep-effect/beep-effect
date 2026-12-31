@@ -11,10 +11,10 @@ import * as Context from "effect/Context"
 import * as Effect from "effect/Effect"
 import * as Command from "effect/cli/Command"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import { failWithReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError"
 import { findRepoRoot } from "@beep/repo-utils/Root"
 
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import { readDeadDocReferences } from "./DocsLinks.ts"
 
 const $I = $RepoCliId.create("commands/Docs/Docs.command")

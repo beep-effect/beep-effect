@@ -33,9 +33,9 @@ import * as Str from "effect/String"
 
 import parseSpdx from "spdx-expression-parse"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import type { GithubApiReply } from "./CiGovernance.ts"
 import { GithubPolicyClient } from "./CiGovernance.ts"
 import type {

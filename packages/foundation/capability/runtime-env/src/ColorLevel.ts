@@ -13,9 +13,9 @@
 
 import { dual } from "effect/Function"
 
-import { $RuntimeEnvId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
 
+import { $RuntimeEnvId } from "./internal/RuntimeEnvId.ts"
 import { colorDepth } from "./internal/colorDepth.ts"
 import type { Env } from "./internal/types.ts"
 
