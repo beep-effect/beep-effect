@@ -3,8 +3,7 @@ import * as HashSet from "effect/HashSet"
 import * as P from "effect/Predicate"
 import * as S from "effect/Schema"
 
-import { $RepoWorkspacesId } from "@beep/identity/packages"
-
+import { $RepoWorkspacesId } from "./RepoWorkspacesId.ts"
 import { MAX_ENUMERATION_ENTRIES, PRUNED_DIRECTORIES } from "./limits.ts"
 
 const $I = $RepoWorkspacesId.create("internal/traverse")

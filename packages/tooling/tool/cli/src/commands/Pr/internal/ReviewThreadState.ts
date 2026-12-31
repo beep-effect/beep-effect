@@ -40,9 +40,9 @@ import * as O from "effect/Option"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 
+import { $RepoCliId } from "../../../internal/RepoCliId.ts"
 import { GhActor } from "../../../internal/github/GhSchema.ts"
 
 const $I = $RepoCliId.create("commands/Pr/internal/ReviewThreadState")

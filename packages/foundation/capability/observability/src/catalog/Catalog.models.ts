@@ -19,8 +19,7 @@ import * as O from "effect/Option"
 import * as R from "effect/Record"
 import * as S from "effect/Schema"
 
-import { $ObservabilityId } from "@beep/identity/packages"
-
+import { $ObservabilityId } from "../internal/ObservabilityId.ts"
 import type { CatalogConflict } from "./Catalog.errors.ts"
 import {
   DuplicateAttributeKey,

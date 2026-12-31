@@ -24,9 +24,9 @@ import * as Toml from "effect/encoding/Toml"
 import { ts } from "ts-morph"
 
 import { Git } from "@beep/git/Git"
-import { $RepoCliId } from "@beep/identity/packages"
 import { DomainError, findRepoRoot } from "@beep/repo-utils"
 
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import type { DecisionFrontmatterReader } from "../../internal/decisions/DecisionFile.ts"
 import {
   DecisionDate,

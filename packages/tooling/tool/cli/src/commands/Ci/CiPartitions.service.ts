@@ -24,8 +24,8 @@ import * as Str from "effect/String"
 
 import type { GitHubClient } from "@beep/github/GitHubClient"
 import type { Repo } from "@beep/github/Repo"
-import { $RepoCliId } from "@beep/identity/packages"
 
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import { CiCommandError } from "./Ci.errors.ts"
 import { CiLanePartitionId } from "./CiLanePartitions.ts"
 import {

@@ -11,10 +11,10 @@ import { pipe } from "effect/Function"
 import * as Order from "effect/Order"
 import * as S from "effect/Schema"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import { JsonStringCodec } from "@beep/repo-cli-kit/schema/JsonCodec"
 import { A } from "@beep/utils"
 
+import { $RepoCliId } from "../../../internal/RepoCliId.ts"
 import { QualityTaskConfigurationError } from "../Quality.errors.ts"
 
 const $I = $RepoCliId.create("commands/Quality/internal/LintPolicyTargets")

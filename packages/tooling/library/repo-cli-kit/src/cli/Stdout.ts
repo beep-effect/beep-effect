@@ -12,9 +12,10 @@ import * as O from "effect/Option"
 import * as Result from "effect/Result"
 import * as S from "effect/Schema"
 
-import { $RepoCliKitId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 import { A, P } from "@beep/utils"
+
+import { $RepoCliKitId } from "../internal/RepoCliKitId.ts"
 
 const $I = $RepoCliKitId.create("cli/Stdout")
 

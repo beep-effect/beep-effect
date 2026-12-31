@@ -19,11 +19,11 @@ import * as GitHub from "@alchemy.run/github"
 import { adopt } from "alchemy/AdoptPolicy"
 import { protect, retain } from "alchemy/RemovalPolicy"
 
-import { $InfraGithubId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
 
 import type { EnvironmentSpec, LabelSpec, RequiredCheck, StackConfig, VariableSpec } from "./Config.ts"
 import { requiredChecks } from "./Config.ts"
+import { $InfraGithubId } from "./internal/InfraGithubId.ts"
 
 const $I = $InfraGithubId.create("Stack")
 

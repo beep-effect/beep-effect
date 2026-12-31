@@ -14,7 +14,7 @@ import * as Stream from "effect/Stream"
 import { sha256 } from "@noble/hashes/sha2.js"
 import { bytesToHex } from "@noble/hashes/utils.js"
 
-import { $RepoCliId } from "@beep/identity/packages"
+import { $RepoCliId } from "../../../internal/RepoCliId.ts"
 
 const $I = $RepoCliId.create("commands/Pr/internal/PatchIdentity")
 

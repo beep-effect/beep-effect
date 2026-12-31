@@ -12,8 +12,9 @@
 
 import * as S from "effect/Schema"
 
-import { $SharedDomainId } from "@beep/identity"
 import { LiteralKit, SchemaUtils } from "@beep/schema"
+
+import { $SharedDomainId } from "../internal/identity.ts"
 
 const $I = $SharedDomainId.create("values/ClaimLifecycle/ClaimLifecycle.model")
 const ClaimLifecycleBase = LiteralKit(["candidate", "shape_valid", "consistency_checked", "admitted"])

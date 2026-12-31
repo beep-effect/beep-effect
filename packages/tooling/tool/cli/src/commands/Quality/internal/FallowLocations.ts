@@ -14,8 +14,7 @@ import * as R from "effect/Record"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $RepoCliId } from "@beep/identity/packages"
-
+import { $RepoCliId } from "../../../internal/RepoCliId.ts"
 import type { FallowFeature } from "./FallowEnvelope.schema.ts"
 import { FallowFeatureFamily } from "./FallowEnvelope.schema.ts"
 

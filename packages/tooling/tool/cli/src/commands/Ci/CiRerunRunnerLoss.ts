@@ -30,10 +30,10 @@ import { ActionOutputs } from "@beep/github-actions/ActionOutputs"
 import { CommandNeutralizer } from "@beep/github-commands/CommandNeutralizer"
 import { GitHubClient } from "@beep/github/GitHubClient"
 import { Repo } from "@beep/github/Repo"
-import { $RepoCliId } from "@beep/identity/packages"
 import { findRepoRoot } from "@beep/repo-utils"
 import { BoolKeyDefaultFalse } from "@beep/schema/SchemaUtils/withKeyDefaults"
 
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import { CiCommandError, reportCiCommandError } from "./Ci.errors.ts"
 import { CiRunnerOutputsLive } from "./CiRunnerOutputs.ts"
 import {

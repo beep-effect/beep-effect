@@ -11,8 +11,9 @@ import { dual } from "effect/Function"
 import * as P from "effect/Predicate"
 import * as S from "effect/Schema"
 
-import { $RepoUtilsId } from "@beep/identity/packages"
 import { SchemaUtils } from "@beep/schema"
+
+import { $RepoUtilsId } from "../internal/RepoUtilsId.ts"
 
 const $I = $RepoUtilsId.create("errors/DomainError")
 

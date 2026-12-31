@@ -15,8 +15,9 @@ import * as S from "effect/Schema"
 import * as SchemaTransformation from "effect/SchemaTransformation"
 import * as Str from "effect/String"
 
-import { $InfraCostControlsId } from "@beep/identity/packages"
 import { EmailString, LiteralKit } from "@beep/schema"
+
+import { $InfraCostControlsId } from "./internal/InfraCostControlsId.ts"
 
 const $I = $InfraCostControlsId.create("Config")
 

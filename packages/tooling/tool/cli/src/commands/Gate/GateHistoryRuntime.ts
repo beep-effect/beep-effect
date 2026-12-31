@@ -35,7 +35,6 @@ import * as Digest from "effect/crypto/Digest"
 import type { GateReport } from "@beep/gate-report/GateReport"
 import { GateHistoryError, HistoryConfig } from "@beep/gate-report/History"
 import { Git } from "@beep/git/Git"
-import { $RepoCliId } from "@beep/identity/packages"
 import {
   STORE_DIRECTORY,
   repositoryKeyFromCommonDir,
@@ -47,6 +46,8 @@ import { GateHistorySqliteOptions, layerSqlite } from "@beep/repo-gate-run/GateH
 import { GateHistoryStore } from "@beep/repo-gate-run/GateHistoryStore"
 import { AppDirs } from "@beep/xdg/AppDirs"
 import { Xdg } from "@beep/xdg/Xdg"
+
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 
 const $I = $RepoCliId.create("commands/Gate/GateHistoryRuntime")
 

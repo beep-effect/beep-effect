@@ -7,9 +7,8 @@
 
 import * as S from "effect/Schema"
 
-import { $CodegenKitId } from "@beep/identity/packages"
-
 import { DriftReport } from "./CodegenKit.models.ts"
+import { $CodegenKitId } from "./internal/CodegenKitId.ts"
 
 const $I = $CodegenKitId.create("CodegenKit.errors")
 const FailureFields = {

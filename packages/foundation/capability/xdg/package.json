@@ -21,16 +21,24 @@
   "sideEffects": [],
   "exports": {
     ".": "./src/index.ts",
-    "./*": "./src/*.ts",
-    "./internal/*": "./src/internal/*.ts",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./Absolute": "./src/Absolute.ts",
+    "./AppDirs": "./src/AppDirs.ts",
+    "./NativeDirs": "./src/NativeDirs.ts",
+    "./Xdg": "./src/Xdg.ts",
+    "./XdgBase": "./src/XdgBase.ts",
+    "./index": "./src/index.ts"
   },
   "publishConfig": {
     "exports": {
       ".": "./dist/index.js",
-      "./*": "./dist/*.js",
-      "./internal/*": "./dist/internal/*.js",
-      "./package.json": "./package.json"
+      "./package.json": "./package.json",
+      "./Absolute": "./dist/Absolute.js",
+      "./AppDirs": "./dist/AppDirs.js",
+      "./NativeDirs": "./dist/NativeDirs.js",
+      "./Xdg": "./dist/Xdg.js",
+      "./XdgBase": "./dist/XdgBase.js",
+      "./index": "./dist/index.js"
     },
     "access": "public",
     "provenance": true

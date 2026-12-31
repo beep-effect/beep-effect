@@ -10,10 +10,9 @@ import * as Match from "effect/Match"
 import * as Runtime from "effect/Runtime"
 import * as S from "effect/Schema"
 
-import { $AiSyncId } from "@beep/identity/packages"
-
 import { checkGeneratedArtifacts, checkStrictDrift } from "../src/drift.ts"
 import { AiSyncHttpLayer, generateAiSyncArtifacts } from "../src/generator.ts"
+import { $AiSyncId } from "../src/internal/AiSyncId.ts"
 import { defaultRepoRoot, validateCurrentCheckoutDogfoodConfigs, validateRepoConfig } from "../src/validation.ts"
 
 const runtimeLayer = Layer.mergeAll(NodeServices.layer, AiSyncHttpLayer)
