@@ -23,7 +23,6 @@
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const PACKAGE_CHECK_GATE_COMMAND = "beep-cli gate run check"
 
@@ -40,6 +39,5 @@ export const PACKAGE_CHECK_GATE_COMMAND = "beep-cli gate run check"
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const PACKAGE_CHECK_GATE_SCRIPT = "beep:check"

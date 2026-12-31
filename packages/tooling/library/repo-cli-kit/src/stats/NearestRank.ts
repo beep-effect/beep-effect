@@ -21,6 +21,10 @@ import * as Order from "effect/Order"
  * sample has no percentile.
  * `quantile` is a fraction: `0.5` is the median, `0.95` the p95.
  *
+ * - `values` — The sample, in any order.
+ * - `quantile` — The percentile as a fraction in `(0, 1]`.
+ * - Result — The nearest-rank value, or none for an empty sample.
+ *
  * **Example** (Read the median and p95)
  *
  * ```ts
@@ -32,11 +36,7 @@ import * as Order from "effect/Order"
  * console.log(O.isNone(nearestRank([], 0.5))) // true
  * ```
  *
- * @param values - The sample, in any order.
- * @param quantile - The percentile as a fraction in `(0, 1]`.
- * @returns The nearest-rank value, or none for an empty sample.
  * @category utilities
- * @since 0.0.0
  */
 export const nearestRank: {
   (quantile: number): (values: ReadonlyArray<number>) => O.Option<number>

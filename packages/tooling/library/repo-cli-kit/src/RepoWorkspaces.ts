@@ -26,7 +26,6 @@
  * repo-utils reader did, so a member reached through a link inside the
  * checkout keeps the identity every caller compares against.
  *
- * @internal
  * @packageDocumentation
  * @since 0.0.0
  */
@@ -68,7 +67,6 @@ const $I = $RepoCliKitId.create("RepoWorkspaces")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const UnsafeWorkspacePatternReason = LiteralKit(["empty", "absolute", "parentSegment"]).pipe(
   $I.annoteSchema("UnsafeWorkspacePatternReason", {
@@ -78,7 +76,6 @@ export const UnsafeWorkspacePatternReason = LiteralKit(["empty", "absolute", "pa
 
 /**
  * @category type-level
- * @since 0.0.0
  */
 export type UnsafeWorkspacePatternReason = typeof UnsafeWorkspacePatternReason.Type
 
@@ -103,7 +100,6 @@ export type UnsafeWorkspacePatternReason = typeof UnsafeWorkspacePatternReason.T
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class UnsafeWorkspacePatternError extends S.TaggedError<
   UnsafeWorkspacePatternError,
@@ -123,12 +119,12 @@ export class UnsafeWorkspacePatternError extends S.TaggedError<
   /**
    * Builds the refusal for `pattern`, rendering its one-line message.
    *
-   * @param root - The repository root the pattern was declared in.
-   * @param pattern - The refused pattern, verbatim.
-   * @param reason - Why the pattern was refused.
-   * @returns The refusal.
+   * - `root` — The repository root the pattern was declared in.
+   * - `pattern` — The refused pattern, verbatim.
+   * - `reason` — Why the pattern was refused.
+   * - Result — The refusal.
+   *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly refuse = (
     root: string,
@@ -149,7 +145,6 @@ export class UnsafeWorkspacePatternError extends S.TaggedError<
  * enumerate, or a root pattern refused as unsafe.
  *
  * @category errors
- * @since 0.0.0
  */
 export type RepoWorkspacesError = WorkspaceDiscoveryError | WorkspacePatternError | UnsafeWorkspacePatternError
 
@@ -211,6 +206,9 @@ const guardRoot = Effect.fn("RepoWorkspaces.guardRoot")(function* (
  * discovery failure. Discovery stops at `repoRoot`, so a `repoRoot` without a
  * workspace marker yields no packages rather than an ancestor checkout's.
  *
+ * - `repoRoot` — Absolute repository root.
+ * - Result — The root package and every member.
+ *
  * **Example** (Compose workspace discovery without reading files)
  *
  * ```ts
@@ -221,10 +219,7 @@ const guardRoot = Effect.fn("RepoWorkspaces.guardRoot")(function* (
  * console.log(Effect.isEffect(discovery)) // true
  * ```
  *
- * @param repoRoot - Absolute repository root.
- * @returns The root package and every member.
  * @category utilities
- * @since 0.0.0
  */
 export const workspacePackages = Effect.fn("RepoWorkspaces.workspacePackages")(function* (
   repoRoot: string
@@ -247,6 +242,9 @@ export const workspacePackages = Effect.fn("RepoWorkspaces.workspacePackages")(f
  * The workspace members beneath `repoRoot`: {@link workspacePackages} without
  * the root package.
  *
+ * - `repoRoot` — Absolute repository root.
+ * - Result — The non-root workspace packages.
+ *
  * **Example** (Compose workspace discovery without reading files)
  *
  * ```ts
@@ -257,10 +255,7 @@ export const workspacePackages = Effect.fn("RepoWorkspaces.workspacePackages")(f
  * console.log(Effect.isEffect(discovery)) // true
  * ```
  *
- * @param repoRoot - Absolute repository root.
- * @returns The non-root workspace packages.
  * @category utilities
- * @since 0.0.0
  */
 export const workspaceMembers = Effect.fn("RepoWorkspaces.workspaceMembers")(function* (
   repoRoot: string
@@ -276,6 +271,9 @@ export const workspaceMembers = Effect.fn("RepoWorkspaces.workspaceMembers")(fun
  *
  * A later member with an earlier member's name replaces it.
  *
+ * - `repoRoot` — Absolute repository root.
+ * - Result — The member real paths by package name.
+ *
  * **Example** (Compose workspace discovery without reading files)
  *
  * ```ts
@@ -286,10 +284,7 @@ export const workspaceMembers = Effect.fn("RepoWorkspaces.workspaceMembers")(fun
  * console.log(Effect.isEffect(discovery)) // true
  * ```
  *
- * @param repoRoot - Absolute repository root.
- * @returns The member real paths by package name.
  * @category utilities
- * @since 0.0.0
  */
 export const workspaceDirectories = Effect.fn("RepoWorkspaces.workspaceDirectories")(function* (
   repoRoot: string
@@ -324,7 +319,6 @@ export const workspaceDirectories = Effect.fn("RepoWorkspaces.workspaceDirectori
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DecodedWorkspaceMember extends S.Opaque<DecodedWorkspaceMember, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -347,6 +341,9 @@ export class DecodedWorkspaceMember extends S.Opaque<DecodedWorkspaceMember, { r
  * strict repo-utils `package.json` model; no file is read twice. A malformed
  * manifest fails with `S.SchemaError`.
  *
+ * - `repoRoot` — Absolute repository root.
+ * - Result — The decoded members by package name.
+ *
  * **Example** (Compose workspace discovery without reading files)
  *
  * ```ts
@@ -357,10 +354,7 @@ export class DecodedWorkspaceMember extends S.Opaque<DecodedWorkspaceMember, { r
  * console.log(Effect.isEffect(discovery)) // true
  * ```
  *
- * @param repoRoot - Absolute repository root.
- * @returns The decoded members by package name.
  * @category utilities
- * @since 0.0.0
  */
 export const workspaceManifests = Effect.fn("RepoWorkspaces.workspaceManifests")(function* (
   repoRoot: string
@@ -392,6 +386,9 @@ export const workspaceManifests = Effect.fn("RepoWorkspaces.workspaceManifests")
  * root package are not nodes. A member that lists itself gets no edge (the
  * kit drops self-edges), so a self-dependency does not read as a cycle.
  *
+ * - `repoRoot` — Absolute repository root.
+ * - Result — The members' dependency graph.
+ *
  * **Example** (Compose workspace discovery without reading files)
  *
  * ```ts
@@ -402,10 +399,7 @@ export const workspaceManifests = Effect.fn("RepoWorkspaces.workspaceManifests")
  * console.log(Effect.isEffect(discovery)) // true
  * ```
  *
- * @param repoRoot - Absolute repository root.
- * @returns The members' dependency graph.
  * @category utilities
- * @since 0.0.0
  */
 export const workspaceDependencyGraph = Effect.fn("RepoWorkspaces.workspaceDependencyGraph")(function* (
   repoRoot: string

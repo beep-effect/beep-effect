@@ -25,6 +25,11 @@ import { SystemdBunCandidate } from "./SystemdUnit.schemas.ts"
  * no shell is involved to expand either. `resolve` is the platform's
  * `Path.resolve`, so a relative input is anchored at the working directory.
  *
+ * - `input` — The path as the operator typed it; the data-last form takes it alone.
+ * - `home` — The operator home directory a leading `~/` expands to.
+ * - `resolve` — The platform path resolver applied to the expanded input.
+ * - Result — The absolute path systemd can run.
+ *
  * **Example** (Expand a home-relative pin)
  *
  * ```ts
@@ -34,12 +39,7 @@ import { SystemdBunCandidate } from "./SystemdUnit.schemas.ts"
  * console.log(pipe("/usr/bin/bun", resolveOperatorPath("/home/op", (input) => input))) // /usr/bin/bun
  * ```
  *
- * @param input - The path as the operator typed it; the data-last form takes it alone.
- * @param home - The operator home directory a leading `~/` expands to.
- * @param resolve - The platform path resolver applied to the expanded input.
- * @returns The absolute path systemd can run.
  * @category utilities
- * @since 0.0.0
  */
 export const resolveOperatorPath: {
   (input: string, home: string, resolve: (input: string) => string): string
@@ -64,6 +64,9 @@ export const resolveOperatorPath: {
  * one version's binary, and a unit pinned to it keeps running that version
  * after a bump, or fails outright once the version is pruned.
  *
+ * - `home` — The operator home directory the candidates are probed under.
+ * - Result — The absolute path of the Bun executable the unit should run.
+ *
  * **Example** (Prepare a resolution under an operator home)
  *
  * ```ts
@@ -73,10 +76,7 @@ export const resolveOperatorPath: {
  * console.log(Effect.isEffect(resolveSystemdBunPath("/home/op"))) // true
  * ```
  *
- * @param home - The operator home directory the candidates are probed under.
- * @returns The absolute path of the Bun executable the unit should run.
  * @category utilities
- * @since 0.0.0
  */
 export const resolveSystemdBunPath = Effect.fn("SystemdUnit.resolveBunPath")(function* (home: string) {
   const fs = yield* FileSystem.FileSystem
@@ -102,6 +102,9 @@ export const resolveSystemdBunPath = Effect.fn("SystemdUnit.resolveBunPath")(fun
  * {@link resolveSystemdBunPath} so a Bun bump never strands the unit. Both
  * timer installers call this, so their `--bun-path` flags behave identically.
  *
+ * - `options` — The operator home and the optional `--bun-path` pin.
+ * - Result — The absolute path of the Bun executable the unit should run.
+ *
  * **Example** (Prepare a pinned resolution)
  *
  * ```ts
@@ -112,10 +115,7 @@ export const resolveSystemdBunPath = Effect.fn("SystemdUnit.resolveBunPath")(fun
  * console.log(Effect.isEffect(resolveUnitBunPath({ home: "/home/op", pinned: O.some("~/tools/bun") }))) // true
  * ```
  *
- * @param options - The operator home and the optional `--bun-path` pin.
- * @returns The absolute path of the Bun executable the unit should run.
  * @category utilities
- * @since 0.0.0
  */
 export const resolveUnitBunPath = Effect.fn("SystemdUnit.resolveUnitBunPath")(function* (options: {
   readonly home: string
@@ -131,6 +131,10 @@ export const resolveUnitBunPath = Effect.fn("SystemdUnit.resolveUnitBunPath")(fu
 /**
  * The directory systemd reads this user's units from.
  *
+ * - `path` — The platform path service; the data-last form takes it alone.
+ * - `home` — The operator home directory.
+ * - Result — The absolute user unit directory.
+ *
  * **Example** (Locate the user unit directory)
  *
  * ```ts
@@ -142,11 +146,7 @@ export const resolveUnitBunPath = Effect.fn("SystemdUnit.resolveUnitBunPath")(fu
  * console.log(Effect.runSync(Effect.provide(program, NodePath.layer))) // /home/op/.config/systemd/user
  * ```
  *
- * @param path - The platform path service; the data-last form takes it alone.
- * @param home - The operator home directory.
- * @returns The absolute user unit directory.
  * @category utilities
- * @since 0.0.0
  */
 export const systemdUserUnitDir: {
   (path: Path.Path, home: string): string

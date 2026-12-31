@@ -9,7 +9,6 @@
  * `SchemaError` a schema codec would raise. Workflow files, docker-compose
  * files, reflection frontmatter, and Codex config all cross this boundary.
  *
- * @internal
  * @packageDocumentation
  * @since 0.0.0
  */
@@ -45,6 +44,9 @@ const parseTomlText = (text: string): Effect.Effect<unknown, S.SchemaError> =>
  * Malformed YAML fails with a `SchemaError` whose message starts with
  * `Invalid YAML input`. Pass a module-scoped `S.decodeUnknownEffect(Target)`.
  *
+ * - `decode` — Decoder the parsed YAML value must satisfy.
+ * - Result — A function from YAML text to the decoded value.
+ *
  * **Example** (Decode a YAML document)
  *
  * ```ts
@@ -56,10 +58,7 @@ const parseTomlText = (text: string): Effect.Effect<unknown, S.SchemaError> =>
  * console.log(Effect.runSync(decode("name: ci")).name) // ci
  * ```
  *
- * @param decode - Decoder the parsed YAML value must satisfy.
- * @returns A function from YAML text to the decoded value.
  * @category constructors
- * @since 0.0.0
  */
 export const decodeYamlTextWith =
   <A, E, R>(decode: (input: unknown) => Effect.Effect<A, E, R>) =>
@@ -75,6 +74,9 @@ export const decodeYamlTextWith =
  * Malformed TOML fails with a `SchemaError` whose message starts with
  * `Invalid TOML input`. Pass a module-scoped `S.decodeUnknownEffect(Target)`.
  *
+ * - `decode` — Decoder the parsed TOML value must satisfy.
+ * - Result — A function from TOML text to the decoded value.
+ *
  * **Example** (Decode a TOML document)
  *
  * ```ts
@@ -86,10 +88,7 @@ export const decodeYamlTextWith =
  * console.log(Effect.runSync(decode("model = \"o3\"")).model) // o3
  * ```
  *
- * @param decode - Decoder the parsed TOML value must satisfy.
- * @returns A function from TOML text to the decoded value.
  * @category constructors
- * @since 0.0.0
  */
 export const decodeTomlTextWith =
   <A, E, R>(decode: (input: unknown) => Effect.Effect<A, E, R>) =>
@@ -99,6 +98,9 @@ export const decodeTomlTextWith =
 /**
  * Decode a JSONC document with comments and trailing commas. Syntax errors
  * carry the location without retaining the source text.
+ *
+ * - `schema` — Schema for the parsed document.
+ * - Result — A decoder for JSONC text.
  *
  * **Example** (Decode a configuration)
  *
@@ -111,10 +113,7 @@ export const decodeTomlTextWith =
  * console.log(Effect.runSync(decode('{"enabled": true,}')).enabled) // true
  * ```
  *
- * @param schema - Schema for the parsed document.
- * @returns A decoder for JSONC text.
  * @category constructors
- * @since 0.0.0
  */
 export const decodeJsoncText = <Schema extends S.Top>(schema: Schema) => {
   const decode = S.decodeUnknownEffect(schema)
