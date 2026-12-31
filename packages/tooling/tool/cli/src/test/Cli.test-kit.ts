@@ -1,8 +1,5 @@
 /**
  * Source-only test kit for repo-cli shared CLI adapter internals.
- *
- * @internal
- * @since 0.0.0
  */
 
 export * from "@beep/repo-cli-kit/cli/Bytes"
