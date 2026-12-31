@@ -22,6 +22,8 @@ import { P, Str } from "@beep/utils"
 /**
  * Current wall-clock instant formatted as an ISO-8601 string.
  *
+ * - Result — The current instant in ISO-8601 form.
+ *
  * **Example** (ISO string ends with Z)
  *
  * ```ts
@@ -30,14 +32,15 @@ import { P, Str } from "@beep/utils"
  * console.log(timestampIso().endsWith("Z"))
  * ```
  *
- * @returns The current instant in ISO-8601 form.
  * @category utilities
- * @since 0.0.0
  */
 export const timestampIso = (): string => DateTime.formatIso(DateTime.nowUnsafe())
 
 /**
  * Milliseconds elapsed since a high-resolution start mark, floored at zero.
+ *
+ * - `startedAtMs` — A prior `globalThis.performance.now()` reading.
+ * - Result — The non-negative rounded elapsed milliseconds.
  *
  * **Example** (Non-negative elapsed milliseconds)
  *
@@ -47,16 +50,16 @@ export const timestampIso = (): string => DateTime.formatIso(DateTime.nowUnsafe(
  * console.log(durationMsSince(globalThis.performance.now()) >= 0)
  * ```
  *
- * @param startedAtMs - A prior `globalThis.performance.now()` reading.
- * @returns The non-negative rounded elapsed milliseconds.
  * @category utilities
- * @since 0.0.0
  */
 export const durationMsSince = (startedAtMs: number): number =>
   Math.max(0, Math.round(globalThis.performance.now() - startedAtMs))
 
 /**
  * First physical line of a multi-line value, trimmed of surrounding whitespace.
+ *
+ * - `value` — The text whose first line is extracted.
+ * - Result — The trimmed first line, or the trimmed whole value when unsplit.
  *
  * **Example** (Trimmed first line extraction)
  *
@@ -66,10 +69,7 @@ export const durationMsSince = (startedAtMs: number): number =>
  * console.log(firstLine("  export const x = 1\nconst y = 2"))
  * ```
  *
- * @param value - The text whose first line is extracted.
- * @returns The trimmed first line, or the trimmed whole value when unsplit.
  * @category formatting
- * @since 0.0.0
  */
 export const firstLine = (value: string): string => {
   const [line] = Str.split(/\r?\n/)(value)
@@ -78,6 +78,10 @@ export const firstLine = (value: string): string => {
 
 /**
  * Truncate text to a maximum length, appending an ellipsis when it overflows.
+ *
+ * - `value` — The text to bound.
+ * - `maxLength` — The inclusive maximum output length.
+ * - Result — The original value when within bounds, otherwise an ellipsized slice.
  *
  * **Example** (Truncate text with ellipsis)
  *
@@ -88,11 +92,7 @@ export const firstLine = (value: string): string => {
  * console.log(boundedText(6)("abcdefghij"))
  * ```
  *
- * @param value - The text to bound.
- * @param maxLength - The inclusive maximum output length.
- * @returns The original value when within bounds, otherwise an ellipsized slice.
  * @category formatting
- * @since 0.0.0
  */
 export const boundedText: {
   (value: string, maxLength: number): string
@@ -105,6 +105,10 @@ export const boundedText: {
  * Extract a human-readable message from an unknown error, falling back to a
  * caller-supplied default when no `message` string is present.
  *
+ * - `error` — The caught unknown value.
+ * - `fallback` — The message used when `error` has no string `message`.
+ * - Result — The error's `message` when available, otherwise `fallback`.
+ *
  * **Example** (Error message with fallback)
  *
  * ```ts
@@ -114,11 +118,7 @@ export const boundedText: {
  * console.log(errorMessage("Unknown failure.")(42))
  * ```
  *
- * @param error - The caught unknown value.
- * @param fallback - The message used when `error` has no string `message`.
- * @returns The error's `message` when available, otherwise `fallback`.
  * @category errors
- * @since 0.0.0
  */
 export const errorMessage: {
   (error: unknown, fallback: string): string

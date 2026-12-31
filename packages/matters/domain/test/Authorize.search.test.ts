@@ -74,3 +74,47 @@ it.effect(
       })
     })
 )
+
+it.effect("proves grant union and principal isolation for every two-matter grant triple", ({ task }) =>
+  Effect.gen(function* () {
+    let policies = 0
+    let reads = 0
+    for (const [[before, after], other] of A.cartesian(A.cartesian(pairs, pairs), pairs)) {
+      const wall = yield* openMatterWall(
+        WallPolicy.make({
+          scopes: [["same", first]],
+          families: [["same", second]],
+          grants: [
+            { principal: alice, matters: HashSet.fromIterable(before) },
+            { principal: bob, matters: HashSet.fromIterable(other) },
+            { principal: alice, matters: HashSet.fromIterable(after) }
+          ]
+        })
+      )
+      for (const { principal, staffed } of [
+        { principal: alice, staffed: A.dedupe([...before, ...after]) },
+        { principal: bob, staffed: other }
+      ]) {
+        checkStaffing(wall.staffedOn(principal), staffed)
+        const scope = yield* wall.authorize({ principal, target: Target.cases.Scope.make({ key: "same" }) })
+        const family = yield* wall.authorize({ principal, target: Target.cases.Family.make({ key: "same" }) })
+        expect(scope).toEqual(expected(first, staffed))
+        expect(family).toEqual(expected(second, staffed))
+        reads += 2
+      }
+      policies++
+    }
+    expect(policies).toBe(64)
+    expect(reads).toBe(256)
+    Object.assign(task.meta, {
+      modelProof: {
+        model: "Authorize",
+        engine: "finite-table",
+        rule: "IsolatedGrantUnion",
+        policies,
+        reads,
+        proved: true
+      }
+    })
+  })
+)
