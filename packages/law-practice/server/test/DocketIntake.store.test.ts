@@ -24,6 +24,12 @@ import * as Scope from "effect/Scope"
 import * as Str from "effect/String"
 
 import {
+  DocketIntakeState,
+  DocketLedgerRecord,
+  IntakeFailed,
+  NotDocketItem
+} from "@beep/intake-domain/Docket/values/DocketLedger.value"
+import {
   DocketFileStoreOptions,
   DocketMatterLookupUnavailableLive,
   makeDocketFileStoreLayer,
@@ -31,14 +37,7 @@ import {
   writeDigestFile
 } from "@beep/law-practice-server/DocketIntake"
 import type { DocketIntakeError } from "@beep/law-practice-use-cases/DocketIntake"
-import {
-  DocketIntakeState,
-  DocketIntakeStore,
-  DocketLedgerRecord,
-  DocketMatterLookup,
-  IntakeFailed,
-  NotDocketItem
-} from "@beep/law-practice-use-cases/DocketIntake"
+import { DocketIntakeStore, DocketMatterLookup } from "@beep/law-practice-use-cases/DocketIntake"
 import { LocalDate, addDays, equals as sameDate } from "@beep/schema/LocalDate"
 import { it } from "@beep/test-runner"
 import { fcRuns } from "@beep/test-runner/FastCheckRuns"

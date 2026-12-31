@@ -26,20 +26,14 @@ import * as LanguageModel from "effect/ai/LanguageModel"
 import type * as Prompt from "effect/ai/Prompt"
 import * as Response from "effect/ai/Response"
 
+import { ParalegalDocketEntry, ParalegalNotDocketItem } from "@beep/intake-domain/Docket/values/DocketLedger.value"
 import { DocketMessage, DocketSourceDocument } from "@beep/intake-domain/Docket/values/DocketMessage.value"
 import { DocketResponsePeriod } from "@beep/intake-domain/Docket/values/DocketResponsePeriod.value"
+import { ExtractorFieldResponse, ReviewDispute } from "@beep/intake-domain/Docket/values/DocketReview.value"
 import { ReviewFinding } from "@beep/intake-domain/Docket/values/ReviewFinding.value"
 import { DocketAgentsOptions, makeDocketAgentsLayer } from "@beep/law-practice-server/DocketIntake"
 import type { DocketIntakeError } from "@beep/law-practice-use-cases/DocketIntake"
-import {
-  DocketModelAccess,
-  DocketParalegal,
-  DocketSecretary,
-  ExtractorFieldResponse,
-  ParalegalDocketEntry,
-  ParalegalNotDocketItem,
-  ReviewDispute
-} from "@beep/law-practice-use-cases/DocketIntake"
+import { DocketModelAccess, DocketParalegal, DocketSecretary } from "@beep/law-practice-use-cases/DocketIntake"
 import { LocalDate } from "@beep/schema/LocalDate"
 import { UnitInterval } from "@beep/schema/UnitInterval"
 import { it } from "@beep/test-runner"

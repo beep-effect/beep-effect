@@ -8,26 +8,24 @@
 import * as Effect from "effect/Effect"
 import * as S from "effect/Schema"
 
-import { DocketWrittenEntry } from "@beep/intake-domain/Docket/values/DocketCalendarEntry.value"
-import { DocketDueDate } from "@beep/intake-domain/Docket/values/DocketDueDate.value"
-import { DocketResponsePeriod } from "@beep/intake-domain/Docket/values/DocketResponsePeriod.value"
-import { DocketEntryFlag } from "@beep/intake-domain/Docket/values/QuestionContext.value"
-import { ReviewFinding } from "@beep/intake-domain/Docket/values/ReviewFinding.value"
-import { DocketCandidateDate } from "@beep/intake-domain/Docket/values/TrackedDate.value"
-import { LiteralKit } from "@beep/schema"
+import { LiteralKit } from "@beep/schema/LiteralKit"
 import { LocalDateFromString } from "@beep/schema/LocalDate"
 import { UnitInterval } from "@beep/schema/UnitInterval"
 import { CalendarDate } from "@beep/shared-domain"
+import { StoredLedgerIdentity } from "@beep/shared-domain/identity/StoredIdentity"
 
-import { $LawPracticeUseCasesId } from "../internal/LawPracticeUseCasesId.ts"
+import { DocketWrittenEntry } from "./DocketCalendarEntry.value.ts"
+import { DocketDueDate } from "./DocketDueDate.value.ts"
+import { DocketResponsePeriod } from "./DocketResponsePeriod.value.ts"
 import {
   ExtractorFieldResponse,
   FieldAgreement,
   ReviewVerdict,
   StoredDeterministicCheck
-} from "./DocketReview.schemas.ts"
-
-const $I = $LawPracticeUseCasesId.create("DocketIntake/DocketIntake.schemas")
+} from "./DocketReview.value.ts"
+import { DocketEntryFlag } from "./QuestionContext.value.ts"
+import { ReviewFinding } from "./ReviewFinding.value.ts"
+import { DocketCandidateDate } from "./TrackedDate.value.ts"
 
 const opt = <Sch extends S.Top>(schema: Sch, description: string) =>
   schema.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone), S.annotateKey({ description }))
@@ -50,17 +48,17 @@ const stringList = emptyListField(S.String)
  * **Example** (Make a not-a-docket-item entry)
  *
  * ```ts
- * import { ParalegalNotDocketItem } from "@beep/law-practice-use-cases/DocketIntake";
+ * import { ParalegalNotDocketItem } from "@beep/intake-domain";
  *
  * console.log(ParalegalNotDocketItem.make({ rationale: "Newsletter." })._tag);
  * ```
  *
- * @category models
+ * @category value-objects
  */
 export class ParalegalNotDocketItem extends S.Opaque<ParalegalNotDocketItem, { readonly brand: unique symbol }>()(
   S.TaggedStruct("ParalegalNotDocketItem", {
     rationale: S.String.annotateKey({ description: "One sentence on why nothing needs docketing." })
-  }).pipe($I.annoteSchema("ParalegalNotDocketItem", { description: "Agent 1 found nothing to docket." }))
+  }).annotate({ description: "Agent 1 found nothing to docket.", ...StoredLedgerIdentity.ParalegalNotDocketItem })
 ) {}
 
 /**
@@ -75,13 +73,13 @@ export class ParalegalNotDocketItem extends S.Opaque<ParalegalNotDocketItem, { r
  * **Example** (Make a docket entry)
  *
  * ```ts
- * import { ParalegalDocketEntry } from "@beep/law-practice-use-cases/DocketIntake";
+ * import { ParalegalDocketEntry } from "@beep/intake-domain";
  *
  * const entry = ParalegalDocketEntry.make({ rationale: "States a response period.", title: "Response due" });
  * console.log(entry.title);
  * ```
  *
- * @category models
+ * @category value-objects
  */
 export class ParalegalDocketEntry extends S.Opaque<ParalegalDocketEntry, { readonly brand: unique symbol }>()(
   S.TaggedStruct("ParalegalDocketEntry", {
@@ -92,7 +90,10 @@ export class ParalegalDocketEntry extends S.Opaque<ParalegalDocketEntry, { reado
     responsePeriod: opt(DocketResponsePeriod, "Response period the message states."),
     statedDueDate: opt(LocalDateFromString, "Due date the message states outright."),
     title: S.NonEmptyString.annotateKey({ description: "Short calendar title for the item." })
-  }).pipe($I.annoteSchema("ParalegalDocketEntry", { description: "Agent 1 entered the message as a docket item." }))
+  }).annotate({
+    description: "Agent 1 entered the message as a docket item.",
+    ...StoredLedgerIdentity.ParalegalDocketEntry
+  })
 ) {}
 
 /**
@@ -101,30 +102,29 @@ export class ParalegalDocketEntry extends S.Opaque<ParalegalDocketEntry, { reado
  * **Example** (Read the entry tag)
  *
  * ```ts
- * import type { ParalegalEntry } from "@beep/law-practice-use-cases/DocketIntake";
+ * import type { ParalegalEntry } from "@beep/intake-domain";
  *
  * const tag = (entry: ParalegalEntry) => entry._tag;
  * console.log(tag);
  * ```
  *
- * @category models
+ * @category value-objects
  */
-export const ParalegalEntry = S.Union([ParalegalNotDocketItem, ParalegalDocketEntry]).pipe(
-  S.toTaggedUnion("_tag"),
-  $I.annoteSchema("ParalegalEntry", { description: "Agent 1 result for one message." })
-)
+export const ParalegalEntry = S.Union([ParalegalNotDocketItem, ParalegalDocketEntry])
+  .annotate({ description: "Agent 1 result for one message.", ...StoredLedgerIdentity.ParalegalEntry })
+  .pipe(S.toTaggedUnion("_tag"))
 
 /**
  * **Example** (Type an entry)
  *
  * ```ts
- * import type { ParalegalEntry } from "@beep/law-practice-use-cases/DocketIntake";
+ * import type { ParalegalEntry } from "@beep/intake-domain";
  *
  * const isEntry = (entry: ParalegalEntry) => entry._tag === "ParalegalDocketEntry";
  * console.log(isEntry);
  * ```
  *
- * @category models
+ * @category value-objects
  */
 export type ParalegalEntry = typeof ParalegalEntry.Type
 
@@ -145,13 +145,13 @@ export type ParalegalEntry = typeof ParalegalEntry.Type
  * **Example** (Make a review)
  *
  * ```ts
- * import { SecretaryReview } from "@beep/law-practice-use-cases/DocketIntake";
+ * import { SecretaryReview } from "@beep/intake-domain";
  *
  * const review = SecretaryReview.make({ isDocketItem: true, notes: "Read from the attached action." });
  * console.log(review.isDocketItem);
  * ```
  *
- * @category models
+ * @category value-objects
  */
 export class SecretaryReview extends S.Opaque<SecretaryReview, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -167,7 +167,7 @@ export class SecretaryReview extends S.Opaque<SecretaryReview, { readonly brand:
     ),
     responsePeriod: opt(DocketResponsePeriod, "Response period the reviewer read for itself."),
     statedDueDate: opt(LocalDateFromString, "Due date the source states outright, read by the reviewer for itself.")
-  }).pipe($I.annoteSchema("SecretaryReview", { description: "Agent 2 review of one entry." }))
+  }).annotate({ description: "Agent 2 review of one entry.", ...StoredLedgerIdentity.SecretaryReview })
 ) {}
 
 /**
@@ -182,20 +182,20 @@ export class SecretaryReview extends S.Opaque<SecretaryReview, { readonly brand:
  * **Example** (Make a revision)
  *
  * ```ts
- * import { ParalegalNotDocketItem, ParalegalRevision } from "@beep/law-practice-use-cases/DocketIntake";
+ * import { ParalegalNotDocketItem, ParalegalRevision } from "@beep/intake-domain";
  *
  * const revision = ParalegalRevision.make({ entry: ParalegalNotDocketItem.make({ rationale: "Newsletter." }) });
  * console.log(revision.responses.length);
  * ```
  *
- * @category models
+ * @category value-objects
  */
 export class ParalegalRevision extends S.Opaque<ParalegalRevision, { readonly brand: unique symbol }>()(
   S.Struct({
     entry: ParalegalEntry.annotateKey({ description: "The entry after the revision." }),
     responses: extractorFieldResponses("What the extractor did with each disputed field."),
     selfReportedConfidence: opt(UnitInterval, "The model's own confidence; recorded, never scored.")
-  }).pipe($I.annoteSchema("ParalegalRevision", { description: "Agent 1 answer to a set of disputed fields." }))
+  }).annotate({ description: "Agent 1 answer to a set of disputed fields.", ...StoredLedgerIdentity.ParalegalRevision })
 ) {}
 
 /**
@@ -208,13 +208,13 @@ export class ParalegalRevision extends S.Opaque<ParalegalRevision, { readonly br
  * **Example** (Read a round's index)
  *
  * ```ts
- * import type { ReviewRound } from "@beep/law-practice-use-cases/DocketIntake";
+ * import type { ReviewRound } from "@beep/intake-domain";
  *
  * const index = (round: ReviewRound) => round.index;
  * console.log(index);
  * ```
  *
- * @category models
+ * @category value-objects
  */
 export class ReviewRound extends S.Opaque<ReviewRound, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -231,26 +231,27 @@ export class ReviewRound extends S.Opaque<ReviewRound, { readonly brand: unique 
     index: S.Int.check(S.isGreaterThan(0)).annotateKey({ description: "1-based number of the round." }),
     reading: SecretaryReview.annotateKey({ description: "The critic's own reading for this round." }),
     score: UnitInterval.annotateKey({ description: "Confidence score of the round." })
-  }).pipe($I.annoteSchema("ReviewRound", { description: "One completed round of the docket review loop." }))
+  }).annotate({ description: "One completed round of the docket review loop.", ...StoredLedgerIdentity.ReviewRound })
 ) {}
 
 /**
  * **Example** (Make empty progress)
  *
  * ```ts
- * import { DocketReviewProgress } from "@beep/law-practice-use-cases/DocketIntake";
+ * import { DocketReviewProgress } from "@beep/intake-domain";
  *
  * console.log(DocketReviewProgress.make({ rounds: [] }).rounds.length);
  * ```
  *
- * @category models
+ * @category value-objects
  */
 export class DocketReviewProgress extends S.Opaque<DocketReviewProgress, { readonly brand: unique symbol }>()(
   S.Struct({
     rounds: S.Array(ReviewRound).annotateKey({ description: "Completed rounds, oldest first." })
-  }).pipe(
-    $I.annoteSchema("DocketReviewProgress", { description: "The rounds of a docket review that has not settled yet." })
-  )
+  }).annotate({
+    description: "The rounds of a docket review that has not settled yet.",
+    ...StoredLedgerIdentity.DocketReviewProgress
+  })
 ) {}
 
 /**
@@ -264,12 +265,12 @@ export class DocketReviewProgress extends S.Opaque<DocketReviewProgress, { reado
  * **Example** (Guard a reason)
  *
  * ```ts
- * import { DocketNeedsReviewReason } from "@beep/law-practice-use-cases/DocketIntake";
+ * import { DocketNeedsReviewReason } from "@beep/intake-domain";
  *
  * console.log(DocketNeedsReviewReason.is["no-usable-date"]("no-usable-date")); // true
  * ```
  *
- * @category models
+ * @category value-objects
  */
 export const DocketNeedsReviewReason = LiteralKit([
   "no-usable-date",
@@ -279,19 +280,22 @@ export const DocketNeedsReviewReason = LiteralKit([
   "flagged-low-confidence",
   "flagged-max-rounds",
   "deterministic-failure"
-]).pipe($I.annoteSchema("DocketNeedsReviewReason", { description: "Why a docket item needs the attorney's review." }))
+]).annotate({
+  description: "Why a docket item needs the attorney's review.",
+  ...StoredLedgerIdentity.DocketNeedsReviewReason
+})
 
 /**
  * **Example** (Type a reason)
  *
  * ```ts
- * import type { DocketNeedsReviewReason } from "@beep/law-practice-use-cases/DocketIntake";
+ * import type { DocketNeedsReviewReason } from "@beep/intake-domain";
  *
  * const reason: DocketNeedsReviewReason = "agents-disagree";
  * console.log(reason);
  * ```
  *
- * @category models
+ * @category value-objects
  */
 export type DocketNeedsReviewReason = typeof DocketNeedsReviewReason.Type
 
@@ -301,12 +305,12 @@ export type DocketNeedsReviewReason = typeof DocketNeedsReviewReason.Type
  * **Example** (Guard a stage)
  *
  * ```ts
- * import { DocketIntakeStage } from "@beep/law-practice-use-cases/DocketIntake";
+ * import { DocketIntakeStage } from "@beep/intake-domain";
  *
  * console.log(DocketIntakeStage.is.review("review")); // true
  * ```
  *
- * @category models
+ * @category value-objects
  */
 export const DocketIntakeStage = LiteralKit([
   "mailbox",
@@ -316,19 +320,19 @@ export const DocketIntakeStage = LiteralKit([
   "tracked-dates",
   "calendar",
   "store"
-]).pipe($I.annoteSchema("DocketIntakeStage", { description: "Docket intake pipeline stage." }))
+]).annotate({ description: "Docket intake pipeline stage.", ...StoredLedgerIdentity.DocketIntakeStage })
 
 /**
  * **Example** (Type a stage)
  *
  * ```ts
- * import type { DocketIntakeStage } from "@beep/law-practice-use-cases/DocketIntake";
+ * import type { DocketIntakeStage } from "@beep/intake-domain";
  *
  * const stage: DocketIntakeStage = "calendar";
  * console.log(stage);
  * ```
  *
- * @category models
+ * @category value-objects
  */
 export type DocketIntakeStage = typeof DocketIntakeStage.Type
 
@@ -338,17 +342,17 @@ export type DocketIntakeStage = typeof DocketIntakeStage.Type
  * **Example** (Make the outcome)
  *
  * ```ts
- * import { NotDocketItem } from "@beep/law-practice-use-cases/DocketIntake";
+ * import { NotDocketItem } from "@beep/intake-domain";
  *
  * console.log(NotDocketItem.make({ messageId: "message-1" })._tag);
  * ```
  *
- * @category models
+ * @category value-objects
  */
 export class NotDocketItem extends S.Opaque<NotDocketItem, { readonly brand: unique symbol }>()(
   S.TaggedStruct("NotDocketItem", {
     messageId: S.NonEmptyString.annotateKey({ description: "Provider id of the message." })
-  }).pipe($I.annoteSchema("NotDocketItem", { description: "The message needs no docket entry." }))
+  }).annotate({ description: "The message needs no docket entry.", ...StoredLedgerIdentity.NotDocketItem })
 ) {}
 
 /**
@@ -357,13 +361,13 @@ export class NotDocketItem extends S.Opaque<NotDocketItem, { readonly brand: uni
  * **Example** (Read the outcome tag)
  *
  * ```ts
- * import type { DocketEntered } from "@beep/law-practice-use-cases/DocketIntake";
+ * import type { DocketEntered } from "@beep/intake-domain";
  *
  * const tag = (outcome: DocketEntered) => outcome._tag;
  * console.log(tag);
  * ```
  *
- * @category models
+ * @category value-objects
  */
 export class DocketEntered extends S.Opaque<DocketEntered, { readonly brand: unique symbol }>()(
   S.TaggedStruct("DocketEntered", {
@@ -373,7 +377,7 @@ export class DocketEntered extends S.Opaque<DocketEntered, { readonly brand: uni
     messageId: S.NonEmptyString.annotateKey({ description: "Provider id of the message." }),
     reminders: S.Array(DocketWrittenEntry).annotateKey({ description: "The reminder entries." }),
     review: opt(ReviewVerdict, "Verdict of the review that accepted the item.")
-  }).pipe($I.annoteSchema("DocketEntered", { description: "A dated tentative docket entry exists." }))
+  }).annotate({ description: "A dated tentative docket entry exists.", ...StoredLedgerIdentity.DocketEntered })
 ) {}
 
 /**
@@ -393,13 +397,13 @@ export class DocketEntered extends S.Opaque<DocketEntered, { readonly brand: uni
  * **Example** (Read the outcome tag)
  *
  * ```ts
- * import type { DocketNeedsReview } from "@beep/law-practice-use-cases/DocketIntake";
+ * import type { DocketNeedsReview } from "@beep/intake-domain";
  *
  * const tag = (outcome: DocketNeedsReview) => outcome._tag;
  * console.log(tag);
  * ```
  *
- * @category models
+ * @category value-objects
  */
 export class DocketNeedsReview extends S.Opaque<DocketNeedsReview, { readonly brand: unique symbol }>()(
   S.TaggedStruct("DocketNeedsReview", {
@@ -424,7 +428,7 @@ export class DocketNeedsReview extends S.Opaque<DocketNeedsReview, { readonly br
       S.NonEmptyString,
       "Title of the docket item, without the needs-review prefix: the calendar title a chosen date writes (never logged)."
     )
-  }).pipe($I.annoteSchema("DocketNeedsReview", { description: "A docket item needs the attorney's review." }))
+  }).annotate({ description: "A docket item needs the attorney's review.", ...StoredLedgerIdentity.DocketNeedsReview })
 ) {}
 
 /**
@@ -434,18 +438,18 @@ export class DocketNeedsReview extends S.Opaque<DocketNeedsReview, { readonly br
  * **Example** (Make the outcome)
  *
  * ```ts
- * import { IntakeFailed } from "@beep/law-practice-use-cases/DocketIntake";
+ * import { IntakeFailed } from "@beep/intake-domain";
  *
  * console.log(IntakeFailed.make({ messageId: "message-1", stage: "review" }).stage);
  * ```
  *
- * @category models
+ * @category value-objects
  */
 export class IntakeFailed extends S.Opaque<IntakeFailed, { readonly brand: unique symbol }>()(
   S.TaggedStruct("IntakeFailed", {
     messageId: S.NonEmptyString.annotateKey({ description: "Provider id of the message." }),
     stage: DocketIntakeStage.annotateKey({ description: "Stage that failed." })
-  }).pipe($I.annoteSchema("IntakeFailed", { description: "A pipeline step failed for the message." }))
+  }).annotate({ description: "A pipeline step failed for the message.", ...StoredLedgerIdentity.IntakeFailed })
 ) {}
 
 /**
@@ -454,30 +458,29 @@ export class IntakeFailed extends S.Opaque<IntakeFailed, { readonly brand: uniqu
  * **Example** (Read the outcome tag)
  *
  * ```ts
- * import type { DocketIntakeOutcome } from "@beep/law-practice-use-cases/DocketIntake";
+ * import type { DocketIntakeOutcome } from "@beep/intake-domain";
  *
  * const tag = (outcome: DocketIntakeOutcome) => outcome._tag;
  * console.log(tag);
  * ```
  *
- * @category models
+ * @category value-objects
  */
-export const DocketIntakeOutcome = S.Union([NotDocketItem, DocketEntered, DocketNeedsReview, IntakeFailed]).pipe(
-  S.toTaggedUnion("_tag"),
-  $I.annoteSchema("DocketIntakeOutcome", { description: "Typed outcome of processing one message." })
-)
+export const DocketIntakeOutcome = S.Union([NotDocketItem, DocketEntered, DocketNeedsReview, IntakeFailed])
+  .annotate({ description: "Typed outcome of processing one message.", ...StoredLedgerIdentity.DocketIntakeOutcome })
+  .pipe(S.toTaggedUnion("_tag"))
 
 /**
  * **Example** (Type an outcome)
  *
  * ```ts
- * import type { DocketIntakeOutcome } from "@beep/law-practice-use-cases/DocketIntake";
+ * import type { DocketIntakeOutcome } from "@beep/intake-domain";
  *
  * const failed = (outcome: DocketIntakeOutcome) => outcome._tag === "IntakeFailed";
  * console.log(failed);
  * ```
  *
- * @category models
+ * @category value-objects
  */
 export type DocketIntakeOutcome = typeof DocketIntakeOutcome.Type
 
@@ -499,7 +502,7 @@ export type DocketIntakeOutcome = typeof DocketIntakeOutcome.Type
  * **Example** (Make a ledger record)
  *
  * ```ts
- * import { DocketLedgerRecord, NotDocketItem } from "@beep/law-practice-use-cases/DocketIntake";
+ * import { DocketLedgerRecord, NotDocketItem } from "@beep/intake-domain";
  * import { LocalDate } from "@beep/schema/LocalDate";
  *
  * const record = DocketLedgerRecord.make({
@@ -511,7 +514,7 @@ export type DocketIntakeOutcome = typeof DocketIntakeOutcome.Type
  * console.log(record.attempts);
  * ```
  *
- * @category models
+ * @category value-objects
  */
 export class DocketLedgerRecord extends S.Opaque<DocketLedgerRecord, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -520,7 +523,7 @@ export class DocketLedgerRecord extends S.Opaque<DocketLedgerRecord, { readonly 
     processedOn: LocalDateFromString.annotateKey({ description: "Day of the latest attempt." }),
     receivedAt: S.NonEmptyString.annotateKey({ description: "UTC receipt timestamp of the message." }),
     review: opt(DocketReviewProgress, "Completed rounds of a review that has not settled yet.")
-  }).pipe($I.annoteSchema("DocketLedgerRecord", { description: "Ledger record of one processed message." }))
+  }).annotate({ description: "Ledger record of one processed message.", ...StoredLedgerIdentity.DocketLedgerRecord })
 ) {}
 
 /**
@@ -530,12 +533,12 @@ export class DocketLedgerRecord extends S.Opaque<DocketLedgerRecord, { readonly 
  * **Example** (Make empty state)
  *
  * ```ts
- * import { DocketIntakeState } from "@beep/law-practice-use-cases/DocketIntake";
+ * import { DocketIntakeState } from "@beep/intake-domain";
  *
  * console.log(DocketIntakeState.make({}).ledger);
  * ```
  *
- * @category models
+ * @category value-objects
  */
 export class DocketIntakeState extends S.Opaque<DocketIntakeState, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -546,5 +549,5 @@ export class DocketIntakeState extends S.Opaque<DocketIntakeState, { readonly br
       S.annotateKey({ description: "Ledger records keyed by message id." }),
       S.withDecodingDefaultTypeKey(Effect.succeed({}))
     )
-  }).pipe($I.annoteSchema("DocketIntakeState", { description: "Durable state of the docket intake service." }))
+  }).annotate({ description: "Durable state of the docket intake service.", ...StoredLedgerIdentity.DocketIntakeState })
 ) {}

@@ -12,13 +12,11 @@ import * as O from "effect/Option"
 import * as S from "effect/Schema"
 import * as SchemaGetter from "effect/SchemaGetter"
 
-import { ReviewField, ReviewFinding, ReviewFindingTrace } from "@beep/intake-domain/Docket/values/ReviewFinding.value"
-import { LiteralKit } from "@beep/schema"
+import { LiteralKit } from "@beep/schema/LiteralKit"
 import { UnitInterval } from "@beep/schema/UnitInterval"
+import { StoredAssessmentIdentity } from "@beep/shared-domain/identity/StoredIdentity"
 
-import { $LawPracticeUseCasesId } from "../internal/LawPracticeUseCasesId.ts"
-
-const $I = $LawPracticeUseCasesId.create("DocketIntake/DocketReview.schemas")
+import { ReviewField, ReviewFinding, ReviewFindingTrace } from "./ReviewFinding.value.ts"
 
 const opt = <Sch extends S.Top>(schema: Sch, description: string) =>
   schema.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone), S.annotateKey({ description }))
@@ -29,33 +27,34 @@ const opt = <Sch extends S.Top>(schema: Sch, description: string) =>
  * **Example** (Guard a check name)
  *
  * ```ts
- * import { DeterministicCheckName } from "@beep/law-practice-use-cases/DocketIntake";
+ * import { DeterministicCheckName } from "@beep/intake-domain";
  *
  * console.log(DeterministicCheckName.is["cited-span-exists"]("cited-span-exists")); // true
  * ```
  *
- * @category models
+ * @category value-objects
  */
 export const DeterministicCheckName = LiteralKit([
   "due-equals-mail-plus-period",
   "due-not-before-mail",
   "values-appear-in-cited-text",
   "cited-span-exists"
-]).pipe(
-  $I.annoteSchema("DeterministicCheckName", { description: "Name of a deterministic check on an extractor entry." })
-)
+]).annotate({
+  description: "Name of a deterministic check on an extractor entry.",
+  ...StoredAssessmentIdentity.DeterministicCheckName
+})
 
 /**
  * **Example** (Type a check name)
  *
  * ```ts
- * import type { DeterministicCheckName } from "@beep/law-practice-use-cases/DocketIntake";
+ * import type { DeterministicCheckName } from "@beep/intake-domain";
  *
  * const check: DeterministicCheckName = "due-not-before-mail";
  * console.log(check);
  * ```
  *
- * @category models
+ * @category value-objects
  */
 export type DeterministicCheckName = typeof DeterministicCheckName.Type
 
@@ -63,28 +62,29 @@ export type DeterministicCheckName = typeof DeterministicCheckName.Type
  * **Example** (Guard a side)
  *
  * ```ts
- * import { ReviewSide } from "@beep/law-practice-use-cases/DocketIntake";
+ * import { ReviewSide } from "@beep/intake-domain";
  *
  * console.log(ReviewSide.is.critic("critic")); // true
  * ```
  *
- * @category models
+ * @category value-objects
  */
-export const ReviewSide = LiteralKit(["extractor", "critic"]).pipe(
-  $I.annoteSchema("ReviewSide", { description: "Whose reading a deterministic check was run on." })
-)
+export const ReviewSide = LiteralKit(["extractor", "critic"]).annotate({
+  description: "Whose reading a deterministic check was run on.",
+  ...StoredAssessmentIdentity.ReviewSide
+})
 
 /**
  * **Example** (Type a side)
  *
  * ```ts
- * import type { ReviewSide } from "@beep/law-practice-use-cases/DocketIntake";
+ * import type { ReviewSide } from "@beep/intake-domain";
  *
  * const side: ReviewSide = "extractor";
  * console.log(side);
  * ```
  *
- * @category models
+ * @category value-objects
  */
 export type ReviewSide = typeof ReviewSide.Type
 
@@ -92,31 +92,30 @@ export type ReviewSide = typeof ReviewSide.Type
  * **Example** (Read the unknown reasons)
  *
  * ```ts
- * import { DeterministicCheckUnknownReason } from "@beep/law-practice-use-cases/DocketIntake";
+ * import { DeterministicCheckUnknownReason } from "@beep/intake-domain";
  *
  * console.log(DeterministicCheckUnknownReason.literals); // ["document-text-unavailable"]
  * ```
  *
- * @category models
+ * @category value-objects
  */
-export const DeterministicCheckUnknownReason = LiteralKit(["document-text-unavailable"]).pipe(
-  $I.annoteSchema("DeterministicCheckUnknownReason", {
-    description:
-      "Why a deterministic check could not be decided: the cited passage is not in the message and an attached document's text is unavailable."
-  })
-)
+export const DeterministicCheckUnknownReason = LiteralKit(["document-text-unavailable"]).annotate({
+  description:
+    "Why a deterministic check could not be decided: the cited passage is not in the message and an attached document's text is unavailable.",
+  ...StoredAssessmentIdentity.DeterministicCheckUnknownReason
+})
 
 /**
  * **Example** (Type an unknown reason)
  *
  * ```ts
- * import type { DeterministicCheckUnknownReason } from "@beep/law-practice-use-cases/DocketIntake";
+ * import type { DeterministicCheckUnknownReason } from "@beep/intake-domain";
  *
  * const reason: DeterministicCheckUnknownReason = "document-text-unavailable";
  * console.log(reason);
  * ```
  *
- * @category models
+ * @category value-objects
  */
 export type DeterministicCheckUnknownReason = typeof DeterministicCheckUnknownReason.Type
 
@@ -126,17 +125,18 @@ export type DeterministicCheckUnknownReason = typeof DeterministicCheckUnknownRe
  * **Example** (Make a passed result)
  *
  * ```ts
- * import { DeterministicCheckPassed } from "@beep/law-practice-use-cases/DocketIntake";
+ * import { DeterministicCheckPassed } from "@beep/intake-domain";
  *
  * console.log(DeterministicCheckPassed.make({})._tag); // "Passed"
  * ```
  *
- * @category models
+ * @category value-objects
  */
 export class DeterministicCheckPassed extends S.Opaque<DeterministicCheckPassed, { readonly brand: unique symbol }>()(
-  S.TaggedStruct("Passed", {}).pipe(
-    $I.annoteSchema("DeterministicCheckPassed", { description: "The reading passed the check." })
-  )
+  S.TaggedStruct("Passed", {}).annotate({
+    description: "The reading passed the check.",
+    ...StoredAssessmentIdentity.DeterministicCheckPassed
+  })
 ) {}
 
 /**
@@ -145,19 +145,18 @@ export class DeterministicCheckPassed extends S.Opaque<DeterministicCheckPassed,
  * **Example** (Make a failed result)
  *
  * ```ts
- * import { DeterministicCheckFailed } from "@beep/law-practice-use-cases/DocketIntake";
+ * import { DeterministicCheckFailed } from "@beep/intake-domain";
  *
  * console.log(DeterministicCheckFailed.make({})._tag); // "Failed"
  * ```
  *
- * @category models
+ * @category value-objects
  */
 export class DeterministicCheckFailed extends S.Opaque<DeterministicCheckFailed, { readonly brand: unique symbol }>()(
-  S.TaggedStruct("Failed", {}).pipe(
-    $I.annoteSchema("DeterministicCheckFailed", {
-      description: "The reading failed the check against text that was all available."
-    })
-  )
+  S.TaggedStruct("Failed", {}).annotate({
+    description: "The reading failed the check against text that was all available.",
+    ...StoredAssessmentIdentity.DeterministicCheckFailed
+  })
 ) {}
 
 /**
@@ -166,21 +165,20 @@ export class DeterministicCheckFailed extends S.Opaque<DeterministicCheckFailed,
  * **Example** (Make an unknown result)
  *
  * ```ts
- * import { DeterministicCheckUnknown } from "@beep/law-practice-use-cases/DocketIntake";
+ * import { DeterministicCheckUnknown } from "@beep/intake-domain";
  *
  * console.log(DeterministicCheckUnknown.make({ reason: "document-text-unavailable" }).reason);
  * ```
  *
- * @category models
+ * @category value-objects
  */
 export class DeterministicCheckUnknown extends S.Opaque<DeterministicCheckUnknown, { readonly brand: unique symbol }>()(
   S.TaggedStruct("Unknown", {
     reason: DeterministicCheckUnknownReason.annotateKey({ description: "Why the check could not be decided." })
-  }).pipe(
-    $I.annoteSchema("DeterministicCheckUnknown", {
-      description: "The check could not be decided from the text that was available."
-    })
-  )
+  }).annotate({
+    description: "The check could not be decided from the text that was available.",
+    ...StoredAssessmentIdentity.DeterministicCheckUnknown
+  })
 ) {}
 
 /**
@@ -195,34 +193,36 @@ export class DeterministicCheckUnknown extends S.Opaque<DeterministicCheckUnknow
  * **Example** (Match a result)
  *
  * ```ts
- * import { DeterministicCheckResult, DeterministicCheckUnknown } from "@beep/law-practice-use-cases/DocketIntake";
+ * import { DeterministicCheckResult, DeterministicCheckUnknown } from "@beep/intake-domain";
  *
  * const result = DeterministicCheckUnknown.make({ reason: "document-text-unavailable" });
  * console.log(DeterministicCheckResult.guards.Unknown(result)); // true
  * ```
  *
- * @category models
+ * @category value-objects
  */
 export const DeterministicCheckResult = S.Union([
   DeterministicCheckPassed,
   DeterministicCheckFailed,
   DeterministicCheckUnknown
-]).pipe(
-  S.toTaggedUnion("_tag"),
-  $I.annoteSchema("DeterministicCheckResult", { description: "Three-valued result of one deterministic check." })
-)
+])
+  .annotate({
+    description: "Three-valued result of one deterministic check.",
+    ...StoredAssessmentIdentity.DeterministicCheckResult
+  })
+  .pipe(S.toTaggedUnion("_tag"))
 
 /**
  * **Example** (Type a result)
  *
  * ```ts
- * import type { DeterministicCheckResult } from "@beep/law-practice-use-cases/DocketIntake";
+ * import type { DeterministicCheckResult } from "@beep/intake-domain";
  *
  * const passed = (result: DeterministicCheckResult) => result._tag === "Passed";
  * console.log(passed);
  * ```
  *
- * @category models
+ * @category value-objects
  */
 export type DeterministicCheckResult = typeof DeterministicCheckResult.Type
 
@@ -233,30 +233,29 @@ export type DeterministicCheckResult = typeof DeterministicCheckResult.Type
  * **Example** (Guard a provenance)
  *
  * ```ts
- * import { DeterministicCheckProvenance } from "@beep/law-practice-use-cases/DocketIntake";
+ * import { DeterministicCheckProvenance } from "@beep/intake-domain";
  *
  * console.log(DeterministicCheckProvenance.is.current("current")); // true
  * ```
  *
- * @category models
+ * @category value-objects
  */
-export const DeterministicCheckProvenance = LiteralKit(["current", "docket-check/v1"]).pipe(
-  $I.annoteSchema("DeterministicCheckProvenance", {
-    description: "Whether a check result was run now or read back from a historical docket-check/v1 Boolean."
-  })
-)
+export const DeterministicCheckProvenance = LiteralKit(["current", "docket-check/v1"]).annotate({
+  description: "Whether a check result was run now or read back from a historical docket-check/v1 Boolean.",
+  ...StoredAssessmentIdentity.DeterministicCheckProvenance
+})
 
 /**
  * **Example** (Type a provenance)
  *
  * ```ts
- * import type { DeterministicCheckProvenance } from "@beep/law-practice-use-cases/DocketIntake";
+ * import type { DeterministicCheckProvenance } from "@beep/intake-domain";
  *
  * const provenance: DeterministicCheckProvenance = "docket-check/v1";
  * console.log(provenance);
  * ```
  *
- * @category models
+ * @category value-objects
  */
 export type DeterministicCheckProvenance = typeof DeterministicCheckProvenance.Type
 
@@ -276,12 +275,12 @@ const deterministicCheckProvenanceDefault: DeterministicCheckProvenance = "curre
  * **Example** (Make a check result)
  *
  * ```ts
- * import { DeterministicCheck, DeterministicCheckPassed } from "@beep/law-practice-use-cases/DocketIntake";
+ * import { DeterministicCheck, DeterministicCheckPassed } from "@beep/intake-domain";
  *
  * console.log(DeterministicCheck.make({ check: "cited-span-exists", result: DeterministicCheckPassed.make({}) }).result._tag);
  * ```
  *
- * @category models
+ * @category value-objects
  */
 export class DeterministicCheck extends S.Opaque<DeterministicCheck, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -298,7 +297,10 @@ export class DeterministicCheck extends S.Opaque<DeterministicCheck, { readonly 
       S.annotateKey({ description: "Whose reading was checked; the extractor's unless stated." }),
       S.withDecodingDefaultTypeKey(Effect.succeed(deterministicCheckSideDefault))
     )
-  }).pipe($I.annoteSchema("DeterministicCheck", { description: "Result of one deterministic check on a reading." }))
+  }).annotate({
+    description: "Result of one deterministic check on a reading.",
+    ...StoredAssessmentIdentity.DeterministicCheck
+  })
 ) {}
 
 const DeterministicCheckV1 = S.Struct({
@@ -306,11 +308,10 @@ const DeterministicCheckV1 = S.Struct({
   field: S.optionalKey(ReviewField),
   passed: S.Boolean,
   side: S.optionalKey(ReviewSide)
-}).pipe(
-  $I.annoteSchema("DeterministicCheckV1", {
-    description: "A deterministic check as docket-check/v1 stored it, with a Boolean passed."
-  })
-)
+}).annotate({
+  description: "A deterministic check as docket-check/v1 stored it, with a Boolean passed.",
+  ...StoredAssessmentIdentity.DeterministicCheckV1
+})
 
 const DeterministicCheckFromV1 = DeterministicCheckV1.pipe(
   S.decodeTo(S.toType(DeterministicCheck), {
@@ -324,11 +325,11 @@ const DeterministicCheckFromV1 = DeterministicCheckV1.pipe(
       })
     ),
     encode: SchemaGetter.forbidden(() => "docket-check/v1 is read only")
-  }),
-  $I.annoteSchema("DeterministicCheckFromV1", {
-    description: "Read-only projection of a docket-check/v1 Boolean row to a historical check that never passes a gate."
   })
-)
+).annotate({
+  description: "Read-only projection of a docket-check/v1 Boolean row to a historical check that never passes a gate.",
+  ...StoredAssessmentIdentity.DeterministicCheckFromV1
+})
 
 /**
  * Reads a stored deterministic check: a current row as stored, or a
@@ -344,32 +345,31 @@ const DeterministicCheckFromV1 = DeterministicCheckV1.pipe(
  * **Example** (Read a v1 row as history)
  *
  * ```ts
- * import { StoredDeterministicCheck } from "@beep/law-practice-use-cases/DocketIntake";
+ * import { StoredDeterministicCheck } from "@beep/intake-domain";
  * import * as S from "effect/Schema";
  *
  * const check = S.decodeUnknownSync(StoredDeterministicCheck)({ check: "cited-span-exists", passed: true });
  * console.log(check.provenance, check.result._tag); // "docket-check/v1" "Passed"
  * ```
  *
- * @category models
+ * @category value-objects
  */
-export const StoredDeterministicCheck = S.Union([DeterministicCheck, DeterministicCheckFromV1]).pipe(
-  $I.annoteSchema("StoredDeterministicCheck", {
-    description: "A stored deterministic check: current, or a docket-check/v1 Boolean read as history."
-  })
-)
+export const StoredDeterministicCheck = S.Union([DeterministicCheck, DeterministicCheckFromV1]).annotate({
+  description: "A stored deterministic check: current, or a docket-check/v1 Boolean read as history.",
+  ...StoredAssessmentIdentity.StoredDeterministicCheck
+})
 
 /**
  * **Example** (Type a stored check)
  *
  * ```ts
- * import type { StoredDeterministicCheck } from "@beep/law-practice-use-cases/DocketIntake";
+ * import type { StoredDeterministicCheck } from "@beep/intake-domain";
  *
  * const read = (check: StoredDeterministicCheck) => check.result._tag;
  * console.log(typeof read);
  * ```
  *
- * @category models
+ * @category value-objects
  */
 export type StoredDeterministicCheck = typeof StoredDeterministicCheck.Type
 
@@ -377,20 +377,21 @@ export type StoredDeterministicCheck = typeof StoredDeterministicCheck.Type
  * **Example** (Make a field agreement)
  *
  * ```ts
- * import { FieldAgreement } from "@beep/law-practice-use-cases/DocketIntake";
+ * import { FieldAgreement } from "@beep/intake-domain";
  *
  * console.log(FieldAgreement.make({ agreed: false, field: "mail-date" }).agreed);
  * ```
  *
- * @category models
+ * @category value-objects
  */
 export class FieldAgreement extends S.Opaque<FieldAgreement, { readonly brand: unique symbol }>()(
   S.Struct({
     agreed: S.Boolean.annotateKey({ description: "Whether the extractor and the critic read the same value." }),
     field: ReviewField.annotateKey({ description: "The compared field." })
-  }).pipe(
-    $I.annoteSchema("FieldAgreement", { description: "Whether the two independent readings agree on one field." })
-  )
+  }).annotate({
+    description: "Whether the two independent readings agree on one field.",
+    ...StoredAssessmentIdentity.FieldAgreement
+  })
 ) {}
 
 /**
@@ -399,28 +400,29 @@ export class FieldAgreement extends S.Opaque<FieldAgreement, { readonly brand: u
  * **Example** (Guard an action)
  *
  * ```ts
- * import { ExtractorFieldAction } from "@beep/law-practice-use-cases/DocketIntake";
+ * import { ExtractorFieldAction } from "@beep/intake-domain";
  *
  * console.log(ExtractorFieldAction.is.defended("defended")); // true
  * ```
  *
- * @category models
+ * @category value-objects
  */
-export const ExtractorFieldAction = LiteralKit(["revised", "defended"]).pipe(
-  $I.annoteSchema("ExtractorFieldAction", { description: "Whether the extractor changed a disputed field or kept it." })
-)
+export const ExtractorFieldAction = LiteralKit(["revised", "defended"]).annotate({
+  description: "Whether the extractor changed a disputed field or kept it.",
+  ...StoredAssessmentIdentity.ExtractorFieldAction
+})
 
 /**
  * **Example** (Type an action)
  *
  * ```ts
- * import type { ExtractorFieldAction } from "@beep/law-practice-use-cases/DocketIntake";
+ * import type { ExtractorFieldAction } from "@beep/intake-domain";
  *
  * const action: ExtractorFieldAction = "revised";
  * console.log(action);
  * ```
  *
- * @category models
+ * @category value-objects
  */
 export type ExtractorFieldAction = typeof ExtractorFieldAction.Type
 
@@ -431,19 +433,22 @@ export type ExtractorFieldAction = typeof ExtractorFieldAction.Type
  * **Example** (Make a field response)
  *
  * ```ts
- * import { ExtractorFieldResponse } from "@beep/law-practice-use-cases/DocketIntake";
+ * import { ExtractorFieldResponse } from "@beep/intake-domain";
  *
  * console.log(ExtractorFieldResponse.make({ action: "defended", field: "mail-date" }).action);
  * ```
  *
- * @category models
+ * @category value-objects
  */
 export class ExtractorFieldResponse extends S.Opaque<ExtractorFieldResponse, { readonly brand: unique symbol }>()(
   S.Struct({
     action: ExtractorFieldAction.annotateKey({ description: "Whether the field was revised or defended." }),
     citedText: opt(S.String, "Exact source text the extractor relies on for this field (never logged)."),
     field: ReviewField.annotateKey({ description: "The disputed field." })
-  }).pipe($I.annoteSchema("ExtractorFieldResponse", { description: "The extractor's answer for one disputed field." }))
+  }).annotate({
+    description: "The extractor's answer for one disputed field.",
+    ...StoredAssessmentIdentity.ExtractorFieldResponse
+  })
 ) {}
 
 /**
@@ -458,19 +463,22 @@ export class ExtractorFieldResponse extends S.Opaque<ExtractorFieldResponse, { r
  * **Example** (Make a dispute)
  *
  * ```ts
- * import { ReviewDispute } from "@beep/law-practice-use-cases/DocketIntake";
+ * import { ReviewDispute } from "@beep/intake-domain";
  *
  * const dispute = ReviewDispute.make({ field: "mail-date", reasons: ["The two readings differ."] });
  * console.log(dispute.reasons.length);
  * ```
  *
- * @category models
+ * @category value-objects
  */
 export class ReviewDispute extends S.Opaque<ReviewDispute, { readonly brand: unique symbol }>()(
   S.Struct({
     field: ReviewField.annotateKey({ description: "The disputed field." }),
     reasons: S.Array(S.String).annotateKey({ description: "Why the field is disputed; never the critic's value." })
-  }).pipe($I.annoteSchema("ReviewDispute", { description: "One field the extractor must revise or defend." }))
+  }).annotate({
+    description: "One field the extractor must revise or defend.",
+    ...StoredAssessmentIdentity.ReviewDispute
+  })
 ) {}
 
 /**
@@ -484,12 +492,12 @@ export class ReviewDispute extends S.Opaque<ReviewDispute, { readonly brand: uni
  * **Example** (Make a source text)
  *
  * ```ts
- * import { ReviewSourceText } from "@beep/law-practice-use-cases/DocketIntake";
+ * import { ReviewSourceText } from "@beep/intake-domain";
  *
  * console.log(ReviewSourceText.make({ messageText: "Fixture body." }).hasDocuments); // false
  * ```
  *
- * @category models
+ * @category value-objects
  */
 export class ReviewSourceText extends S.Opaque<ReviewSourceText, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -500,7 +508,7 @@ export class ReviewSourceText extends S.Opaque<ReviewSourceText, { readonly bran
       S.withDecodingDefaultTypeKey(Effect.succeed(false))
     ),
     messageText: S.String.annotateKey({ description: "Subject and body of the message (never logged)." })
-  }).pipe($I.annoteSchema("ReviewSourceText", { description: "The text a citation is checked against." }))
+  }).annotate({ description: "The text a citation is checked against.", ...StoredAssessmentIdentity.ReviewSourceText })
 ) {}
 
 /**
@@ -510,19 +518,19 @@ export class ReviewSourceText extends S.Opaque<ReviewSourceText, { readonly bran
  * **Example** (Make empty evidence)
  *
  * ```ts
- * import { ReviewEvidence } from "@beep/law-practice-use-cases/DocketIntake";
+ * import { ReviewEvidence } from "@beep/intake-domain";
  *
  * console.log(ReviewEvidence.make({ agreement: [], checks: [], findings: [] }).findings.length);
  * ```
  *
- * @category models
+ * @category value-objects
  */
 export class ReviewEvidence extends S.Opaque<ReviewEvidence, { readonly brand: unique symbol }>()(
   S.Struct({
     agreement: S.Array(FieldAgreement).annotateKey({ description: "Agreement per compared field." }),
     checks: S.Array(DeterministicCheck).annotateKey({ description: "Results of the deterministic checks." }),
     findings: S.Array(ReviewFinding).annotateKey({ description: "The critic's findings." })
-  }).pipe($I.annoteSchema("ReviewEvidence", { description: "What one review round measured." }))
+  }).annotate({ description: "What one review round measured.", ...StoredAssessmentIdentity.ReviewEvidence })
 ) {}
 
 /**
@@ -539,31 +547,31 @@ export class ReviewEvidence extends S.Opaque<ReviewEvidence, { readonly brand: u
  * **Example** (Guard a status)
  *
  * ```ts
- * import { ReviewTerminalStatus } from "@beep/law-practice-use-cases/DocketIntake";
+ * import { ReviewTerminalStatus } from "@beep/intake-domain";
  *
  * console.log(ReviewTerminalStatus.is.accepted("accepted")); // true
  * ```
  *
- * @category models
+ * @category value-objects
  */
 export const ReviewTerminalStatus = LiteralKit([
   "accepted",
   "flagged-low-confidence",
   "flagged-max-rounds",
   "deterministic-failure"
-]).pipe($I.annoteSchema("ReviewTerminalStatus", { description: "How a docket review ended." }))
+]).annotate({ description: "How a docket review ended.", ...StoredAssessmentIdentity.ReviewTerminalStatus })
 
 /**
  * **Example** (Type a status)
  *
  * ```ts
- * import type { ReviewTerminalStatus } from "@beep/law-practice-use-cases/DocketIntake";
+ * import type { ReviewTerminalStatus } from "@beep/intake-domain";
  *
  * const status: ReviewTerminalStatus = "flagged-max-rounds";
  * console.log(status);
  * ```
  *
- * @category models
+ * @category value-objects
  */
 export type ReviewTerminalStatus = typeof ReviewTerminalStatus.Type
 
@@ -571,29 +579,30 @@ export type ReviewTerminalStatus = typeof ReviewTerminalStatus.Type
  * **Example** (Guard a round limit)
  *
  * ```ts
- * import { ReviewMaxRounds } from "@beep/law-practice-use-cases/DocketIntake";
+ * import { ReviewMaxRounds } from "@beep/intake-domain";
  * import * as S from "effect/Schema";
  *
  * console.log(S.is(ReviewMaxRounds)(11)); // false
  * ```
  *
- * @category models
+ * @category value-objects
  */
-export const ReviewMaxRounds = S.Int.check(S.isBetween({ maximum: 10, minimum: 1 })).pipe(
-  $I.annoteSchema("ReviewMaxRounds", { description: "Number of rounds a docket review may run, from 1 to 10." })
-)
+export const ReviewMaxRounds = S.Int.check(S.isBetween({ maximum: 10, minimum: 1 })).annotate({
+  description: "Number of rounds a docket review may run, from 1 to 10.",
+  ...StoredAssessmentIdentity.ReviewMaxRounds
+})
 
 /**
  * **Example** (Type a round limit)
  *
  * ```ts
- * import type { ReviewMaxRounds } from "@beep/law-practice-use-cases/DocketIntake";
+ * import type { ReviewMaxRounds } from "@beep/intake-domain";
  *
  * const rounds: ReviewMaxRounds = 3;
  * console.log(rounds);
  * ```
  *
- * @category models
+ * @category value-objects
  */
 export type ReviewMaxRounds = typeof ReviewMaxRounds.Type
 
@@ -621,7 +630,7 @@ const fieldList = (description: string) =>
  * **Example** (Make a round trace)
  *
  * ```ts
- * import { ReviewRoundTrace } from "@beep/law-practice-use-cases/DocketIntake";
+ * import { ReviewRoundTrace } from "@beep/intake-domain";
  * import { UnitInterval } from "@beep/schema/UnitInterval";
  *
  * const trace = ReviewRoundTrace.make({
@@ -636,7 +645,7 @@ const fieldList = (description: string) =>
  * console.log(trace.disagreedFields.length);
  * ```
  *
- * @category models
+ * @category value-objects
  */
 export class ReviewRoundTrace extends S.Opaque<ReviewRoundTrace, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -655,9 +664,10 @@ export class ReviewRoundTrace extends S.Opaque<ReviewRoundTrace, { readonly bran
     index: S.Int.check(S.isGreaterThan(0)).annotateKey({ description: "1-based number of the round." }),
     revisedFields: fieldList("Disputed fields the extractor changed this round."),
     score: UnitInterval.annotateKey({ description: "Confidence score of the round." })
-  }).pipe(
-    $I.annoteSchema("ReviewRoundTrace", { description: "What each side decided in one review round, without text." })
-  )
+  }).annotate({
+    description: "What each side decided in one review round, without text.",
+    ...StoredAssessmentIdentity.ReviewRoundTrace
+  })
 ) {}
 
 const emptyTrace: ReadonlyArray<ReviewRoundTrace> = []
@@ -668,7 +678,7 @@ const emptyTrace: ReadonlyArray<ReviewRoundTrace> = []
  * **Example** (Make a verdict)
  *
  * ```ts
- * import { ReviewVerdict } from "@beep/law-practice-use-cases/DocketIntake";
+ * import { ReviewVerdict } from "@beep/intake-domain";
  * import { UnitInterval } from "@beep/schema/UnitInterval";
  *
  * const verdict = ReviewVerdict.make({
@@ -681,7 +691,7 @@ const emptyTrace: ReadonlyArray<ReviewRoundTrace> = []
  * console.log(verdict.status);
  * ```
  *
- * @category models
+ * @category value-objects
  */
 export class ReviewVerdict extends S.Opaque<ReviewVerdict, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -695,7 +705,7 @@ export class ReviewVerdict extends S.Opaque<ReviewVerdict, { readonly brand: uni
       S.annotateKey({ description: "Every round, oldest first, in ids and enums only; empty in older records." }),
       S.withDecodingDefaultTypeKey(Effect.succeed(emptyTrace))
     )
-  }).pipe($I.annoteSchema("ReviewVerdict", { description: "The result of a finished docket review." }))
+  }).annotate({ description: "The result of a finished docket review.", ...StoredAssessmentIdentity.ReviewVerdict })
 ) {}
 
 const docketReviewConfigMaxRoundsDefault = 3
@@ -705,13 +715,13 @@ const docketReviewConfigAcceptThresholdDefault = UnitInterval.make(0.85)
  * **Example** (Read the defaults)
  *
  * ```ts
- * import { DocketReviewConfig } from "@beep/law-practice-use-cases/DocketIntake";
+ * import { DocketReviewConfig } from "@beep/intake-domain";
  *
  * const config = DocketReviewConfig.make({});
  * console.log(config.maxRounds, config.acceptThreshold); // 3 0.85
  * ```
  *
- * @category models
+ * @category value-objects
  */
 export class DocketReviewConfig extends S.Opaque<DocketReviewConfig, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -725,5 +735,5 @@ export class DocketReviewConfig extends S.Opaque<DocketReviewConfig, { readonly 
       S.annotateKey({ description: "Rounds after which an item that was not accepted is flagged; 3 by default." }),
       S.withDecodingDefaultTypeKey(Effect.succeed(docketReviewConfigMaxRoundsDefault))
     )
-  }).pipe($I.annoteSchema("DocketReviewConfig", { description: "Settings of the docket review loop." }))
+  }).annotate({ description: "Settings of the docket review loop.", ...StoredAssessmentIdentity.DocketReviewConfig })
 ) {}

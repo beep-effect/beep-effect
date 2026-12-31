@@ -18,10 +18,11 @@ import * as Str from "effect/String"
 import type * as Digest from "effect/crypto/Digest"
 
 import { DeadlineReview, QuestionContext, ReviewRequested, ReviewSubmission, submitReviews } from "@beep/intake-domain"
+import type { DocketIntakeState, DocketLedgerRecord } from "@beep/intake-domain/Docket/values/DocketLedger.value"
+import { DocketIntakeOutcome } from "@beep/intake-domain/Docket/values/DocketLedger.value"
 import { reviewSubmissionLayer } from "@beep/intake-host"
 import { ReviewItem } from "@beep/law-practice-domain"
-import type { DocketIntakeState, DocketLedgerRecord } from "@beep/law-practice-use-cases/DocketIntake"
-import { DocketIntakeOutcome, DocketQuestionInput } from "@beep/law-practice-use-cases/DocketIntake"
+import { DocketQuestionInput } from "@beep/law-practice-use-cases/DocketIntake"
 import { ReviewItemStore } from "@beep/law-practice-use-cases/ReviewItemStore"
 import {
   QuestionReceipt,
@@ -131,7 +132,7 @@ export class DocketQuestionPublisher extends Context.Service<
  * **Example** (Map a record that raises no question)
  *
  * ```ts
- * import { DocketLedgerRecord, NotDocketItem } from "@beep/law-practice-use-cases/DocketIntake"
+ * import { DocketLedgerRecord, NotDocketItem } from "@beep/intake-domain/Docket/values/DocketLedger.value"
  * import { LocalDate } from "@beep/schema/LocalDate"
  * import { questionInput } from "@/docket/Questions"
  *
