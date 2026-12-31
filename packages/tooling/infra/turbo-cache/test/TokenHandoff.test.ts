@@ -109,6 +109,23 @@ it.effect.prop(
     })
 )
 
+it("prefers the first state failure even when a defect precedes it", () => {
+  const defect = Cause.die({ message: token })
+  const failure = Cause.fail({ _tag: "StateStoreError", message: "missing bucket", cause: { token } })
+  const combined = Cause.combine(Cause.combine(defect, failure), Cause.fail({ message: token }))
+  const diagnostic = stateReadFailure(combined)
+  expect(diagnostic.message).toContain("StateStoreError: missing bucket")
+  expect(diagnostic.message).not.toContain(token)
+  const opaque = stateReadFailure(Cause.combine(defect, Cause.fail({ token })))
+  expect(opaque.message).toContain("UnknownFailure: No tagged source message is available.")
+  expect(opaque.message).not.toContain(token)
+})
+
+it("keeps interruption and empty state diagnostics distinct", () => {
+  expect(stateReadFailure(Cause.interrupt(1)).message).toContain("Error: All fibers interrupted without error")
+  expect(stateReadFailure(Cause.empty).message).toContain("Error: Empty cause")
+})
+
 const records = (fqn: string) =>
   Effect.succeed(
     fqn === "Example"
