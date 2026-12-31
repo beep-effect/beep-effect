@@ -5,8 +5,7 @@ import * as Redacted from "effect/Redacted"
 import * as S from "effect/Schema"
 
 import { Credential, Route, artifactHandler, operationOf, routeFor } from "@beep/infra-turbo-cache/Protocol"
-
-import { unexpectedAccess } from "./CacheFixture.ts"
+import { fixtureDefect } from "@beep/test-runner/Fixture"
 
 const bunTimingSafeEqualStub = (left: ArrayBuffer, right: ArrayBuffer): boolean => {
   const a = new Uint8Array(left)
@@ -46,7 +45,7 @@ const credentials: ReadonlyArray<Credential> = [
   })
 ]
 
-const untouched = () => unexpectedAccess("storage must not be reached")
+const untouched = () => fixtureDefect("storage must not be reached")
 const handle = artifactHandler({ bucket: { get: untouched, head: untouched, put: untouched }, credentials })
 
 const ErrorBody = S.Struct({ error: S.Struct({ code: S.String, message: S.String }) })
