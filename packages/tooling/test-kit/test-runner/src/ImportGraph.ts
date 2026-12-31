@@ -33,6 +33,9 @@ import * as Str from "effect/String"
  * would open a phantom block comment if blocks went first, and the stripper
  * would then delete every import up to the close of the next doc comment.
  *
+ * - `source` — Module text to clean.
+ * - Result — The text with whole-line `//` comments and all block comments removed (trailing `//` comments are kept).
+ *
  * **Example** (Strip a commented-out import)
  *
  * ```ts
@@ -42,10 +45,7 @@ import * as Str from "effect/String"
  * console.log(code.includes("gone")) // false
  * ```
  *
- * @param source - Module text to clean.
- * @returns The text with whole-line `//` comments and all block comments removed (trailing `//` comments are kept).
  * @category testing
- * @since 0.0.0
  */
 export const stripComments = (source: string): string =>
   pipe(source, Str.replace(/(^|\n)\s*\/\/.*/g, "$1"), Str.replace(/\/\*[\s\S]*?\*\//g, ""))
@@ -67,6 +67,9 @@ const edgeOf = (match: RegExpMatchArray): ReadonlyArray<string> =>
  * statement still loads the module. Comments are stripped first with
  * {@link stripComments}.
  *
+ * - `source` — Module text to scan.
+ * - Result — The runtime import specifiers, in source order.
+ *
  * **Example** (Read the runtime edges of a module)
  *
  * ```ts
@@ -78,10 +81,7 @@ const edgeOf = (match: RegExpMatchArray): ReadonlyArray<string> =>
  * console.log(edges) // ["effect/Array", "./x.ts"]
  * ```
  *
- * @param source - Module text to scan.
- * @returns The runtime import specifiers, in source order.
  * @category testing
- * @since 0.0.0
  */
 export const runtimeImportsOf = (source: string): ReadonlyArray<string> =>
   A.flatMap(A.fromIterable(Str.matchAll(EDGE)(stripComments(source))), edgeOf)
@@ -90,7 +90,6 @@ export const runtimeImportsOf = (source: string): ReadonlyArray<string> =>
  * Module texts keyed by module id: what {@link closure} walks.
  *
  * @category models
- * @since 0.0.0
  */
 export type Sources = HashMap.HashMap<string, string>
 
@@ -122,7 +121,6 @@ interface FromGlobOptions {
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const fromGlob: {
   (options: FromGlobOptions): (glob: Readonly<Record<string, string>>) => Sources
@@ -147,7 +145,6 @@ export const fromGlob: {
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class ImportGraphMissingSourceError extends S.TaggedError<
   ImportGraphMissingSourceError,
@@ -186,7 +183,6 @@ export class ImportGraphMissingSourceError extends S.TaggedError<
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 export const moduleImportsOf: {
   (module: string): (sources: Sources) => Effect.Effect<ReadonlyArray<string>, ImportGraphMissingSourceError>
@@ -212,7 +208,6 @@ export const moduleImportsOf: {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ImportClosure extends S.Opaque<ImportClosure, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -282,7 +277,6 @@ const sorted = (values: HashSet.HashSet<string>): ReadonlyArray<string> => A.sor
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 export const closure = Effect.fn("ImportGraph.closure")(function* (options: ClosureOptions) {
   const enter = options.enter ?? enterNothing
