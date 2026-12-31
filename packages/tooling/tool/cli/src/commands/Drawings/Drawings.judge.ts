@@ -17,12 +17,12 @@ import * as Path from "effect/Path"
 import * as R from "effect/Record"
 import * as S from "effect/Schema"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import { PdfTools, PngRequest } from "@beep/pdf-tools"
 import { findRepoRoot } from "@beep/repo-utils/Root"
 import { RenderManifest } from "@beep/technical-drawing"
 import { A, O, Str } from "@beep/utils"
 
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import { DrawingsCommandError } from "./Drawings.errors.ts"
 import {
   DRAWING_JUDGE_PROMPT_TEMPLATE,

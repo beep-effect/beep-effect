@@ -23,7 +23,6 @@ import * as Base64 from "effect/encoding/Base64"
 import * as TestConsole from "effect/testing/TestConsole"
 
 import { DuckDb, DuckDbConnectionOptions } from "@beep/duckdb"
-import { $PracticeKgMcpId } from "@beep/identity/packages"
 import {
   PracticeKgBundle,
   PracticeKgBundleManifest,
@@ -44,6 +43,7 @@ import { it, provideScopedLayer } from "@beep/test-runner"
 import { SelfCheckFailure } from "../src/PracticeKgMcp.errors.ts"
 import { PRACTICE_KG_EXTENSION_VERSION } from "../src/Version.ts"
 import { buildCommand } from "../src/build.ts"
+import { $PracticeKgMcpId } from "../src/internal/identity.ts"
 import { makePracticeKgHostLayer } from "../src/runtime/Host.ts"
 import { printPracticeKgSelfCheck, runPracticeKgMcpSelfCheck } from "../src/runtime/SelfCheck.ts"
 import { layerShapeOnlyStderr, shapeOnlyLogLine } from "../src/runtime/Stderr.ts"

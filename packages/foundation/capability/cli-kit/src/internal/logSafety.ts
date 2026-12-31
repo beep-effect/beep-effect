@@ -24,7 +24,7 @@ const $I = $CliKitId.create("internal/logSafety")
  * **Example** (Read the default log trust flag)
  *
  * ```ts
- * import { TrustedLine } from "@beep/cli-kit/internal/logSafety"
+ * import { TrustedLine } from "./logSafety.ts"
  * import * as Effect from "effect/Effect"
  *
  * console.log(Effect.runSync(TrustedLine)) // false
@@ -41,7 +41,7 @@ export const TrustedLine = Context.Reference<boolean>($I`TrustedLine`, { default
  * **Example** (Inspect a fiber without environment services)
  *
  * ```ts
- * import { underActionsIn } from "@beep/cli-kit/internal/logSafety"
+ * import { underActionsIn } from "./logSafety.ts"
  * import * as Effect from "effect/Effect"
  *
  * const program = Effect.withFiber((fiber) => Effect.succeed(underActionsIn(fiber)))
@@ -64,7 +64,7 @@ export const underActionsIn = (fiber: Fiber.Fiber<unknown, unknown>): boolean =>
  * **Example** (Remove escapes from string message parts)
  *
  * ```ts
- * import { sanitizeParts } from "@beep/cli-kit/internal/logSafety"
+ * import { sanitizeParts } from "./logSafety.ts"
  *
  * console.log(JSON.stringify(sanitizeParts(["\u001b[31mred\u001b[39m", 42]))) // ["red",42]
  * ```
@@ -84,7 +84,7 @@ export const sanitizeParts = (message: unknown): unknown => {
  * **Example** (Preserve decoded text while escaping a runner command)
  *
  * ```ts
- * import { neutralizeJson } from "@beep/cli-kit/internal/logSafety"
+ * import { neutralizeJson } from "./logSafety.ts"
  *
  * const line = neutralizeJson('{"message":"##[warning]"}')
  * console.log(line.includes("##[")) // false

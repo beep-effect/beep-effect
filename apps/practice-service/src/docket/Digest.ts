@@ -9,8 +9,9 @@ import { dual } from "effect/Function"
 import * as O from "effect/Option"
 import * as S from "effect/Schema"
 
-import { $PracticeServiceId } from "@beep/identity/packages"
 import { LocalDate, addDays, isAfter } from "@beep/schema/LocalDate"
+
+import { $PracticeServiceId } from "../internal/identity.ts"
 
 const $I = $PracticeServiceId.create("docket/Digest")
 

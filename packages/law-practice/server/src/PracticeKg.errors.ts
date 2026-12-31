@@ -8,9 +8,10 @@
 import { dual } from "effect/Function"
 import * as S from "effect/Schema"
 
-import { $LawPracticeServerId } from "@beep/identity/packages"
 import { SchemaUtils } from "@beep/schema"
 import { Err } from "@beep/utils"
+
+import { $LawPracticeServerId } from "./internal/LawPracticeServerId.ts"
 
 const $I = $LawPracticeServerId.create("PracticeKg.errors")
 

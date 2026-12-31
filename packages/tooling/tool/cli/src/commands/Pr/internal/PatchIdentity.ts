@@ -14,7 +14,7 @@ import * as Stream from "effect/Stream"
 import { sha256 } from "@noble/hashes/sha2.js"
 import { bytesToHex } from "@noble/hashes/utils.js"
 
-import { $RepoCliId } from "@beep/identity/packages"
+import { $RepoCliId } from "../../../internal/RepoCliId.ts"
 
 const $I = $RepoCliId.create("commands/Pr/internal/PatchIdentity")
 
@@ -84,7 +84,7 @@ const classifyLine: (line: LinePrefix) => LineVerdict = Match.type<LinePrefix>()
  * **Example** (Digest a streamed diff)
  *
  * ```ts
- * import { finalCheckPatchIdentityDigest } from "@beep/repo-cli/commands/Pr/internal/PatchIdentity"
+ * import { finalCheckPatchIdentityDigest } from "./PatchIdentity.ts"
  * import * as Effect from "effect/Effect"
  * import * as Stream from "effect/Stream"
  *
@@ -184,7 +184,7 @@ export const finalCheckPatchIdentityDigest = <E, R>(
  * **Example** (Read one path's patch identity)
  *
  * ```ts
- * import { PATCH_IDENTITY_DIFF_FLAGS } from "@beep/repo-cli/commands/Pr/internal/PatchIdentity"
+ * import { PATCH_IDENTITY_DIFF_FLAGS } from "./PatchIdentity.ts"
  * console.log(PATCH_IDENTITY_DIFF_FLAGS.includes("--no-textconv")) // true
  * ```
  *

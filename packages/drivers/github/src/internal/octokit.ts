@@ -54,7 +54,7 @@ import type { PageSource } from "./paginate.ts"
  * **Example** (Read a complete rate-limit snapshot)
  *
  * ```ts
- * import { readRateLimitHeaders } from "@beep/github/internal/octokit";
+ * import { readRateLimitHeaders } from "./octokit.ts";
  * import * as O from "effect/Option";
  *
  * const snapshot = readRateLimitHeaders({
@@ -103,7 +103,7 @@ const RequestMethod = LiteralKit(["DELETE", "GET", "HEAD", "PATCH", "POST", "PUT
  * **Example** (Accept the global fetch)
  *
  * ```ts
- * import { FetchFunction } from "@beep/github/internal/octokit";
+ * import { FetchFunction } from "./octokit.ts";
  * import * as S from "effect/Schema";
  *
  * console.log(S.is(FetchFunction)(globalThis.fetch)) // true
@@ -126,7 +126,7 @@ export const FetchFunction = S.declare((u: unknown): u is typeof globalThis.fetc
  * **Example** (Accept the default policy)
  *
  * ```ts
- * import { RetryPolicySchema } from "@beep/github/internal/octokit";
+ * import { RetryPolicySchema } from "./octokit.ts";
  * import { RetryPolicy } from "@beep/github/Resilience";
  * import * as S from "effect/Schema";
  *
@@ -258,7 +258,7 @@ const makeOctokit = (options: typeof TransportOptions.Encoded): Octokit =>
  * **Example** (Read the initial rate-limit state without a request)
  *
  * ```ts
- * import { makeTransport } from "@beep/github/internal/octokit";
+ * import { makeTransport } from "./octokit.ts";
  * import { RetryPolicy } from "@beep/github/Resilience";
  * import * as Effect from "effect/Effect";
  * import * as O from "effect/Option";

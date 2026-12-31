@@ -13,9 +13,10 @@ import { identity } from "effect/Function"
 import * as S from "effect/Schema"
 
 import type { AudienceFlagInput } from "@beep/cli-kit/CliAudience"
-import { $RepoGateRunId } from "@beep/identity/packages"
 import { Audience, AudienceKind } from "@beep/runtime-env/Audience"
 import { LiteralKit } from "@beep/schema/LiteralKit"
+
+import { $RepoGateRunId } from "./internal/RepoGateRunId.ts"
 
 const $I = $RepoGateRunId.create("GateAudience")
 

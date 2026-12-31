@@ -30,7 +30,6 @@ import * as Digest from "effect/crypto/Digest"
 import * as Hex from "effect/encoding/Hex"
 
 import type { Git } from "@beep/git/Git"
-import { $RepoCliId } from "@beep/identity/packages"
 import { Line } from "@beep/jsonl/Line"
 import { REPO_CLI_ENTRY_PATH } from "@beep/repo-cli-kit/cli/EntryPath"
 import {
@@ -64,6 +63,7 @@ import { LiteralKit } from "@beep/schema/LiteralKit"
 import { A, Str, thunkFalse } from "@beep/utils"
 import * as O from "@beep/utils/Option"
 
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import { withCheckoutMoveReport } from "./internal/CheckoutMove.ts"
 import { CoverageDiagnostic } from "./internal/CoverageDiagnostic.schemas.ts"
 import { reportCoverageDiagnostics } from "./internal/CoverageDiagnostics.service.ts"

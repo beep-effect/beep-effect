@@ -11,7 +11,7 @@
 
 import * as S from "effect/Schema"
 
-import { $RuntimeEnvId } from "@beep/identity/packages"
+import { $RuntimeEnvId } from "./RuntimeEnvId.ts"
 
 const $I = $RuntimeEnvId.create("internal/types")
 
@@ -19,7 +19,7 @@ const $I = $RuntimeEnvId.create("internal/types")
  * **Example** (Validate an environment record)
  *
  * ```ts
- * import { Env } from "@beep/runtime-env/internal/types";
+ * import { Env } from "./types.ts";
  * import * as S from "effect/Schema";
  *
  * console.log(S.is(Env)({ CI: "1", NO_COLOR: undefined })) // true

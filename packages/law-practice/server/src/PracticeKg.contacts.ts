@@ -13,11 +13,11 @@ import { pipe } from "effect/Function"
 import * as O from "effect/Option"
 import * as S from "effect/Schema"
 
-import { $LawPracticeServerId } from "@beep/identity/packages"
 import { PracticeKgContactLinkSource } from "@beep/law-practice-use-cases/server"
 import { LiteralKit, SchemaUtils } from "@beep/schema"
 
 import { readJsonlLines } from "./internal/Jsonl.ts"
+import { $LawPracticeServerId } from "./internal/LawPracticeServerId.ts"
 
 const $I = $LawPracticeServerId.create("PracticeKg.contacts")
 

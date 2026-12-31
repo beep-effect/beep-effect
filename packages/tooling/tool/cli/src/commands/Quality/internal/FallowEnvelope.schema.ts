@@ -13,8 +13,9 @@ import { dual } from "effect/Function"
 import * as S from "effect/Schema"
 import * as Tuple from "effect/Tuple"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
+
+import { $RepoCliId } from "../../../internal/RepoCliId.ts"
 
 const $I = $RepoCliId.create("commands/Quality/internal/FallowEnvelope")
 
@@ -52,7 +53,7 @@ export type FallowFeature = typeof FallowFeatureFamily.Type
  * **Example** (Resolve a check-mode envelope filename)
  *
  * ```ts
- * import { fallowEnvelopeFileName } from "@beep/repo-cli/commands/Quality/internal/FallowEnvelope.schema"
+ * import { fallowEnvelopeFileName } from "./FallowEnvelope.schema.ts"
  *
  * console.log(fallowEnvelopeFileName("audit", false))
  * // "audit.check.json"

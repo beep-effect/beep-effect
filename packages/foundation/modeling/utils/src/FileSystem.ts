@@ -15,7 +15,7 @@ import * as Effect from "effect/Effect"
 import * as Option from "effect/Option"
 import * as S from "effect/Schema"
 
-import { $UtilsId } from "@beep/identity/packages"
+import { $UtilsId } from "./internal/UtilsId.ts"
 
 const $I = $UtilsId.create("FileSystem")
 

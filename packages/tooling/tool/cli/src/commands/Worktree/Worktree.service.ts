@@ -61,13 +61,13 @@ import { GitCommand } from "@beep/git/GitCommand"
 import { PullRequest } from "@beep/github/PullRequest"
 import type { Repo } from "@beep/github/Repo"
 import { PageOptions } from "@beep/github/Rest"
-import { $RepoCliId } from "@beep/identity/packages"
 import { PosInt } from "@beep/repo-cli-kit/schema/PosInt"
 import { findRepoRoot } from "@beep/repo-utils"
 import { LiteralKit, Sha256Hex, Sha256HexFromBytes } from "@beep/schema"
 import { GitObjectId } from "@beep/schema/Conformance"
 import { A, O, Str } from "@beep/utils"
 
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import type { GithubIdentityError } from "../../internal/github/GithubIdentity.ts"
 import {
   GithubClientRequest,

@@ -43,7 +43,7 @@ export declare namespace Frame {
  * **Example** (Render an optional status)
  *
  * ```ts
- * import { framed } from "@beep/github-actions/internal/messageText";
+ * import { framed } from "./messageText.ts";
  *
  * const status = framed({ prefix: " with status " });
  * console.log(`refused${status(403)}`) // refused with status 403
@@ -64,7 +64,7 @@ export const framed =
  * **Example** (Render an optional detail)
  *
  * ```ts
- * import { detailText } from "@beep/github-actions/internal/messageText";
+ * import { detailText } from "./messageText.ts";
  *
  * console.log(`failed${detailText("disk full")}`) // failed: disk full
  * ```

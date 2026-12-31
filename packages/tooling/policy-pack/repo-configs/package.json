@@ -23,18 +23,14 @@
     "./package.json": "./package.json",
     ".": "./src/index.ts",
     "./cache": "./src/cache/index.ts",
-    "./cache/*": null,
-    "./*": "./src/*.ts",
-    "./internal/*": null
+    "./index": "./src/index.ts"
   },
   "publishConfig": {
     "exports": {
       "./package.json": "./package.json",
       ".": "./dist/index.js",
       "./cache": "./dist/cache/index.js",
-      "./cache/*": null,
-      "./*": "./dist/*.js",
-      "./internal/*": null
+      "./index": "./dist/index.js"
     },
     "access": "public",
     "provenance": true

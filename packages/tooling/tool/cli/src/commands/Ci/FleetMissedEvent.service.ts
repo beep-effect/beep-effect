@@ -21,8 +21,7 @@ import * as Ref from "effect/Ref"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $RepoCliId } from "@beep/identity/packages"
-
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import type { FleetDeliveryId } from "./FleetMissedEvent.schemas.ts"
 import {
   FleetCheckJob,

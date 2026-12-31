@@ -12,7 +12,7 @@ import type { NextConfig as NextConfigFromNext } from "next"
 
 import { LiteralKit } from "@beep/schema"
 
-import { $OipWebId } from "../../internal/OipWebId.ts"
+import { $OipWebId } from "../../internal/identity.ts"
 
 const $I = $OipWebId.create("next/models/Compiler.schema")
 

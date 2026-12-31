@@ -36,7 +36,6 @@ import { GateReport } from "@beep/gate-report/GateReport"
 import { fitDocument, projectLines } from "@beep/gate-report/PlainText"
 import { Count, DurationMs, Text } from "@beep/gate-report/Scalars"
 import { RunReason } from "@beep/gate-report/Vocabulary"
-import { $RepoGateRunId } from "@beep/identity/packages"
 import { AudienceKind } from "@beep/runtime-env/Audience"
 import { ColorLevel } from "@beep/runtime-env/ColorLevel"
 
@@ -44,6 +43,7 @@ import { foldFixesFor } from "./ConsoleDefaults.ts"
 import { ProjectionKind, projectionFor } from "./GateAudience.ts"
 import { Omission, omissionLines } from "./Omission.ts"
 import { repoPointerTable } from "./RepoPointers.ts"
+import { $RepoGateRunId } from "./internal/RepoGateRunId.ts"
 
 const $I = $RepoGateRunId.create("GateConsole")
 

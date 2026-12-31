@@ -13,9 +13,9 @@ import { $BeepId } from "@beep/identity/Root"
  * **Example** (Identify AppCredentials)
  *
  * ```ts
- * import { $BeepId } from "@beep/identity/Root"
+ * import { $GithubId } from "./GithubId.ts"
  *
- * const id = $BeepId.create("github").create("GitHubApp")
+ * const id = $GithubId.create("GitHubApp")
  * console.log(id.make("AppCredentials"))
  * // "@beep/github/GitHubApp/AppCredentials"
  * ```

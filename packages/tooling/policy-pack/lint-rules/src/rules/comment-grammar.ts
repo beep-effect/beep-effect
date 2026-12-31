@@ -20,8 +20,9 @@ import * as P from "effect/Predicate"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $LintRulesId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
+
+import { $LintRulesId } from "../internal/LintRulesId.ts"
 
 const $I = $LintRulesId.create("rules/comment-grammar")
 

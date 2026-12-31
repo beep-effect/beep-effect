@@ -18,11 +18,11 @@ import * as Command from "effect/cli/Command"
 import * as Flag from "effect/cli/Flag"
 
 import type { ActionOutputs } from "@beep/github-actions/ActionOutputs"
-import { $RepoCliId } from "@beep/identity/packages"
 import { formatDurationSeconds, makeTaggedLogger, printLines } from "@beep/repo-cli-kit/cli/Printer"
 import { findRepoRoot } from "@beep/repo-utils"
 import { A, Str, thunkFalse } from "@beep/utils"
 
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import { CiCommandError, reportCiCommandError } from "./Ci.errors.ts"
 import { ciBinaryClosureCommand } from "./CiBinaryClosure.ts"
 import { ciBinaryPinCommand } from "./CiBinaryPin.ts"

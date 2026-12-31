@@ -16,9 +16,9 @@ import * as S from "effect/Schema"
 import * as SchemaTransformation from "effect/SchemaTransformation"
 import * as Str from "effect/String"
 
-import { $RepoCliKitId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 
+import { $RepoCliKitId } from "../internal/RepoCliKitId.ts"
 import { PACKAGE_CHECK_GATE_COMMAND, PACKAGE_CHECK_GATE_SCRIPT } from "./CheckGate.ts"
 
 const $I = $RepoCliKitId.create("package-scripts/PackageScripts.schemas")

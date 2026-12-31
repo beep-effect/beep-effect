@@ -33,9 +33,9 @@ import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
 import { Git } from "@beep/git/Git"
 import { ActionOutputs } from "@beep/github-actions/ActionOutputs"
 import { WorkflowCommand } from "@beep/github-commands/WorkflowCommand"
-import { $RepoCliId } from "@beep/identity/packages"
 import { findRepoRoot } from "@beep/repo-utils/Root"
 
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import { CiCommandError } from "./Ci.errors.ts"
 import {
   CI_RELEVANCE_LANE_VALUES,

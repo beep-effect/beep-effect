@@ -13,10 +13,10 @@ import type * as SqlClient from "effect/sql/SqlClient"
 import { SqlClient as SqlClientService } from "effect/sql/SqlClient"
 
 import { DuckDb } from "@beep/duckdb"
-import { $LawPracticeServerId } from "@beep/identity/packages"
 
 import { PracticeKgProjectionError } from "./PracticeKg.errors.ts"
 import { decodePracticeKgGraphRows } from "./PracticeKg.rows.ts"
+import { $LawPracticeServerId } from "./internal/LawPracticeServerId.ts"
 
 const $I = $LawPracticeServerId.create("PracticeKg.verify")
 

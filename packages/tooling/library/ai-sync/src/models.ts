@@ -9,9 +9,10 @@ import * as Effect from "effect/Effect"
 import { dual } from "effect/Function"
 import * as S from "effect/Schema"
 
-import { $AiSyncId } from "@beep/identity/packages"
 import { Fn, LiteralKit, SchemaUtils } from "@beep/schema"
 import { Sha256Hex } from "@beep/schema/Sha256"
+
+import { $AiSyncId } from "./internal/AiSyncId.ts"
 
 const $I = $AiSyncId.create("models")
 

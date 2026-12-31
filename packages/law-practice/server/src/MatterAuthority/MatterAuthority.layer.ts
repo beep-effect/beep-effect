@@ -15,13 +15,14 @@ import * as O from "effect/Option"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $LawPracticeServerId } from "@beep/identity/packages"
 import type { MatterAccessKind, PracticeKgFamilyKey } from "@beep/law-practice-domain/values/MatterScope"
 import { LawPrincipalId, MatterGrant, MatterScope } from "@beep/law-practice-domain/values/MatterScope"
 import { GrantedScopes, LawPrincipal, MatterAccess, MatterAuthority } from "@beep/law-practice-use-cases/MatterWall"
 import { Target, WallPolicy, bindsOneMatterPerKey, openMatterWall } from "@beep/matters-domain"
 import type * as LawPractice from "@beep/shared-domain/identity/LawPractice"
 import type { UserId } from "@beep/shared-domain/identity/Shared"
+
+import { $LawPracticeServerId } from "../internal/LawPracticeServerId.ts"
 
 const $I = $LawPracticeServerId.create("MatterAuthority/MatterAuthority.layer")
 

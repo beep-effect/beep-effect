@@ -72,7 +72,7 @@ it.layer(PlatformLayer, { timeout: "30 seconds" })("documentation example types"
 
       const report = yield* checkExampleTypes(root, O.none())
 
-      expect(report).toMatchObject({ packages: 3, examples: 4 })
+      expect(report).toMatchObject({ packages: 3, examples: 6 })
       expect(report.faults).toEqual([
         {
           file: "apps/web/src/index.ts",
@@ -83,6 +83,18 @@ it.layer(PlatformLayer, { timeout: "30 seconds" })("documentation example types"
         {
           file: "packages/one/src/Broken.ts",
           line: 4,
+          code: "TS2322",
+          message: "Type 'string' is not assignable to type 'number'."
+        },
+        {
+          file: "packages/one/src/internal/Hidden.ts",
+          line: 3,
+          code: "TS2322",
+          message: "Type 'string' is not assignable to type 'number'."
+        },
+        {
+          file: "packages/tooling/tool/cli/src/commands/internal/Shut.ts",
+          line: 3,
           code: "TS2322",
           message: "Type 'string' is not assignable to type 'number'."
         }

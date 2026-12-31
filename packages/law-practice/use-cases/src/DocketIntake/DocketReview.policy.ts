@@ -22,7 +22,6 @@ import * as O from "effect/Option"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $LawPracticeUseCasesId } from "@beep/identity/packages"
 import {
   DocketResponsePeriod,
   DocketResponsePeriodUnit,
@@ -32,6 +31,7 @@ import type { LocalDate } from "@beep/schema/LocalDate"
 import { isBefore, equals as sameDate } from "@beep/schema/LocalDate"
 import { UnitInterval } from "@beep/schema/UnitInterval"
 
+import { $LawPracticeUseCasesId } from "../internal/LawPracticeUseCasesId.ts"
 import { ParalegalEntry, ReviewRound, SecretaryReview } from "./DocketIntake.schemas.ts"
 import type { ReviewFindingSeverity, ReviewTerminalStatus } from "./DocketReview.schemas.ts"
 import {

@@ -8,11 +8,11 @@
 import { dual } from "effect/Function"
 import * as S from "effect/Schema"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import { messageWithCause } from "@beep/repo-cli-kit/cli/CommandErrorFields"
 import { OpaqueDefect } from "@beep/repo-cli-kit/schema/OpaqueDefect"
 import { Err } from "@beep/utils"
 
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import { SkillFrontmatterIssue } from "./SkillFrontmatter.schemas.ts"
 
 const $I = $RepoCliId.create("commands/Skills/Skills.errors")

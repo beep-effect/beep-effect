@@ -10,9 +10,9 @@ import * as Context from "effect/Context"
 import type * as Effect from "effect/Effect"
 import type * as HashMap from "effect/HashMap"
 
-import { $LawPracticeUseCasesId } from "@beep/identity/packages"
 import type { AnswerRow, ReviewItemId } from "@beep/law-practice-domain"
 
+import { $LawPracticeUseCasesId } from "../internal/LawPracticeUseCasesId.ts"
 import type { AnswerLogError, QuestionNotFoundError, UnknownQuestionOptionError } from "./QuestionQueue.errors.ts"
 import type { DigestSelection, QuestionReviewItem, RecordAnswerInput } from "./QuestionQueue.schemas.ts"
 

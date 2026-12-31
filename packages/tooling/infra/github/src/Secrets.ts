@@ -22,11 +22,10 @@ import { adopt } from "alchemy/AdoptPolicy"
 import { retain } from "alchemy/RemovalPolicy"
 import { Stack } from "alchemy/Stack"
 
-import { $InfraGithubId } from "@beep/identity/packages"
-
 import type { SecretSpec, SecretsConfig } from "./Config.ts"
 import { productionSecretsConfig, productionStage } from "./Production.ts"
 import { idFragment } from "./Stack.ts"
+import { $InfraGithubId } from "./internal/InfraGithubId.ts"
 
 const $I = $InfraGithubId.create("Secrets")
 

@@ -21,7 +21,6 @@ import * as R from "effect/Record"
 import * as Ref from "effect/Ref"
 import * as S from "effect/Schema"
 
-import { $PracticeServiceId } from "@beep/identity/packages"
 import { DocketCategory } from "@beep/law-practice-domain/values/DocketDeadline"
 import { DocketRunId, makeDocketRunId, readDocketStateFile } from "@beep/law-practice-server/DocketIntake"
 import { docketDayInZone } from "@beep/law-practice-use-cases/DailyNotice"
@@ -44,6 +43,7 @@ import {
 } from "@beep/law-practice-use-cases/DocketIntake"
 import { LocalDateFromString } from "@beep/schema/LocalDate"
 
+import { $PracticeServiceId } from "../internal/identity.ts"
 import type { DocketIntakeAppConfig } from "./Config.ts"
 import { seedCursor } from "./Cycle.ts"
 

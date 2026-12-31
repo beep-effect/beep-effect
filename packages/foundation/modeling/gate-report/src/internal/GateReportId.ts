@@ -13,9 +13,9 @@ import { $BeepId } from "@beep/identity/Root"
  * **Example** (Identify CauseFoldRule)
  *
  * ```ts
- * import { $BeepId } from "@beep/identity/Root"
+ * import { $GateReportId } from "./GateReportId.ts"
  *
- * const id = $BeepId.create("gate-report").create("CauseFold")
+ * const id = $GateReportId.create("CauseFold")
  * console.log(id.make("CauseFoldRule"))
  * // "@beep/gate-report/CauseFold/CauseFoldRule"
  * ```

@@ -38,7 +38,7 @@ const encodeRegistryJson = S.encodeEffect(RetiredPackagesRegistryFromJsonString)
  * **Example** (Remove a sanctioned reused name)
  *
  * ```ts
- * import { removeRetiredPackageName } from "@beep/repo-cli/commands/CreatePackage/internal/RetiredNameRegistry"
+ * import { removeRetiredPackageName } from "./RetiredNameRegistry.ts"
  * import * as Effect from "effect/Effect";
  * const program = removeRetiredPackageName("/repo", "@beep/probe")
  * console.log(Effect.isEffect(program)) // true

@@ -13,8 +13,9 @@
 
 import * as Order from "effect/Order"
 
-import { $ObservabilityId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
+
+import { $ObservabilityId } from "../internal/ObservabilityId.ts"
 
 const $I = $ObservabilityId.create("catalog/Catalog.literals")
 

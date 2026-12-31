@@ -20,12 +20,12 @@ import * as Stream from "effect/Stream"
 import * as Str from "effect/String"
 
 import { Git } from "@beep/git/Git"
-import { $RepoCliId } from "@beep/identity/packages"
 import type { RunFoldedStdoutOptions } from "@beep/repo-cli-kit/process/StepExec"
 import { formatCommandLine, runFoldedStdout } from "@beep/repo-cli-kit/process/StepExec"
 import { guardLiteralArg } from "@beep/repo-utils"
 import { LiteralKit } from "@beep/schema"
 
+import { $RepoCliId } from "../../../internal/RepoCliId.ts"
 import { PrError } from "../Pr.errors.ts"
 import type { YeetBaseMerge, YeetHeadMove, YeetHeadMoveChange, YeetHeadMoveRequest } from "./HeadMove.schemas.ts"
 import {
@@ -319,7 +319,7 @@ const isPinnedCommit = S.is(S.String.check(S.isPattern(/^[0-9a-f]{40}$/u)))
  * **Example** (Prepare a comparison)
  *
  * ```ts
- * import { prospectivePaths } from "@beep/repo-cli/commands/Pr/internal/HeadMove"
+ * import { prospectivePaths } from "./HeadMove.ts"
  * import * as Effect from "effect/Effect"
  *
  * console.log(Effect.isEffect(prospectivePaths(".", "a".repeat(40), "b".repeat(40)))) // true
@@ -562,8 +562,8 @@ const unknownMove = (request: YeetHeadMoveRequest) =>
  * **Example** (Classify with deterministic evidence)
  *
  * ```ts
- * import { YeetHeadMoveClassifier, layerYeetHeadMoveClassifierTest } from "@beep/repo-cli/commands/Pr/internal/HeadMove"
- * import { YeetHeadMoveRequest, YeetHeadMoveUnknown } from "@beep/repo-cli/commands/Pr/internal/HeadMove.schemas"
+ * import { YeetHeadMoveClassifier, layerYeetHeadMoveClassifierTest } from "./HeadMove.ts"
+ * import { YeetHeadMoveRequest, YeetHeadMoveUnknown } from "./HeadMove.schemas.ts"
  * import * as Effect from "effect/Effect"
  * const layer = layerYeetHeadMoveClassifierTest((request) => YeetHeadMoveUnknown.make({ ...request, reason: "unavailable" }))
  * const verdict = YeetHeadMoveClassifier.use((classifier) => classifier.classify(YeetHeadMoveRequest.make({ before: "b", after: "a", base: "s" }))).pipe(Effect.provide(layer))
@@ -587,7 +587,7 @@ export class YeetHeadMoveClassifier extends Context.Service<
    * **Example** (Build a checkout classifier)
    *
    * ```ts
-   * import { YeetHeadMoveClassifier } from "@beep/repo-cli/commands/Pr/internal/HeadMove"
+   * import { YeetHeadMoveClassifier } from "./HeadMove.ts"
    * console.log(YeetHeadMoveClassifier.layer("/repo"))
    * ```
    * @param repoRoot - Checkout whose objects and identity supply the evidence.
@@ -673,8 +673,8 @@ const fixtureMissing =
  * **Example** (Return unreadable evidence)
  *
  * ```ts
- * import { layerYeetHeadMoveClassifierTest } from "@beep/repo-cli/commands/Pr/internal/HeadMove"
- * import { YeetHeadMoveUnknown } from "@beep/repo-cli/commands/Pr/internal/HeadMove.schemas"
+ * import { layerYeetHeadMoveClassifierTest } from "./HeadMove.ts"
+ * import { YeetHeadMoveUnknown } from "./HeadMove.schemas.ts"
  * console.log(layerYeetHeadMoveClassifierTest((request) => YeetHeadMoveUnknown.make({ ...request, reason: "fixture" })))
  * ```
  * @param lookup - Deterministic request-to-verdict function.
@@ -696,8 +696,8 @@ export const layerYeetHeadMoveClassifierTest = (lookup: (request: YeetHeadMoveRe
  * **Example** (Refuse every base merge)
  *
  * ```ts
- * import { layerYeetBaseMergeClassifierTest } from "@beep/repo-cli/commands/Pr/internal/HeadMove"
- * import { YeetHeadMoveChanged } from "@beep/repo-cli/commands/Pr/internal/HeadMove.schemas"
+ * import { layerYeetBaseMergeClassifierTest } from "./HeadMove.ts"
+ * import { YeetHeadMoveChanged } from "./HeadMove.schemas.ts"
  * const layer = layerYeetBaseMergeClassifierTest((request) =>
  *   YeetHeadMoveChanged.make({ ...request, change: "merge-conflict", detail: "fixture" })
  * )
@@ -716,7 +716,7 @@ export const layerYeetBaseMergeClassifierTest = (lookup: (request: YeetHeadMoveR
  *
  * **Example** (Build a provision function)
  * ```ts
- * import { provideYeetHeadMoveClassifier } from "@beep/repo-cli/commands/Pr/internal/HeadMove"
+ * import { provideYeetHeadMoveClassifier } from "./HeadMove.ts"
  * console.log(typeof provideYeetHeadMoveClassifier("/repo")) // "function"
  * ```
  * @param repoRoot - Checkout used when no classifier is already provided.

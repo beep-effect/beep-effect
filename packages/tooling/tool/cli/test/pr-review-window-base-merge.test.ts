@@ -18,9 +18,11 @@ import {
   layerYeetBaseMergeClassifierTest,
   layerYeetHeadMoveClassifierTest
 } from "@beep/repo-cli/commands/Pr/internal/HeadMove"
-import type { YeetBaseMerge } from "@beep/repo-cli/commands/Pr/internal/HeadMove.schemas"
 import {
+  YeetBaseMerge,
   YeetBaseMergeUnchanged,
+  YeetHeadMove,
+  YeetHeadMoveChange,
   YeetHeadMoveChanged,
   YeetHeadMoveRequest,
   YeetHeadMoveUnchanged,
@@ -66,6 +68,18 @@ const changeOf = (verdict: YeetBaseMerge): string =>
   verdict._tag === "changed" ? `${verdict.change}: ${verdict.detail}` : verdict._tag
 
 describe("base-merge proof replay", () => {
+  it("distinguishes a base merge from a replay even for the same heads", () => {
+    const heads = { before: sha.B, after: sha.H, base: sha.M }
+    const merge = YeetBaseMergeUnchanged.make({ ...heads, merged: sha.M })
+    const replay = YeetHeadMoveUnchanged.make({ ...heads, commits: 1 })
+    assertTrue(S.is(YeetBaseMerge)(merge))
+    assertFalse(S.is(YeetHeadMove)(merge))
+    assertTrue(S.is(YeetHeadMove)(replay))
+    assertFalse(S.is(YeetBaseMerge)(replay))
+    assertTrue(S.is(YeetHeadMoveChange)("not-base-merge"))
+    assertFalse(S.is(YeetHeadMoveChange)("unchanged"))
+  })
+
   it.effect("a clean merge of the base keeps the pull request's patch identity", () =>
     Effect.gen(function* () {
       const verdict = yield* classifyBaseMerge(recordedReplay, sha.B, sha.H, sha.M)

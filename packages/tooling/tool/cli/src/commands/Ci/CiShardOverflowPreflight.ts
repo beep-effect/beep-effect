@@ -45,10 +45,10 @@ import * as Flag from "effect/cli/Flag"
 
 import type { GitHubClient } from "@beep/github/GitHubClient"
 import { Repo } from "@beep/github/Repo"
-import { $RepoCliId } from "@beep/identity/packages"
 import { findRepoRoot } from "@beep/repo-utils"
 import { LiteralKit } from "@beep/schema"
 
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import { CiCommandError, reportCiCommandError } from "./Ci.errors.ts"
 import { SHARD_OVERFLOW_RUNNER_GROUP } from "./CiShardOverflow.ts"
 import { ghApiJson, withCiGithub } from "./WorkflowJobs.ts"
