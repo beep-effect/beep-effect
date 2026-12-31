@@ -1,6 +1,5 @@
 /**
- * Schema models of the docket intake pipeline: what a mailbox message looks
- * like to the pipeline, what each of the two agents returns, what a matter
+ * Schema models of the docket intake pipeline: what each of the two agents returns, what a matter
  * lookup answers, and the typed outcome every processed message ends in.
  *
  * @packageDocumentation
@@ -10,9 +9,10 @@
 import * as Effect from "effect/Effect"
 import * as S from "effect/Schema"
 
-import { DocketCategory } from "@beep/intake-domain/Docket/values/DocketCategory.value"
+import { DocketWrittenEntry } from "@beep/intake-domain/Docket/values/DocketCalendarEntry.value"
 import { DocketDueDate } from "@beep/intake-domain/Docket/values/DocketDueDate.value"
 import { DocketResponsePeriod } from "@beep/intake-domain/Docket/values/DocketResponsePeriod.value"
+import { DocketEntryFlag } from "@beep/intake-domain/Docket/values/QuestionContext.value"
 import { LiteralKit } from "@beep/schema"
 import { LocalDateFromString } from "@beep/schema/LocalDate"
 import { UnitInterval } from "@beep/schema/UnitInterval"
@@ -32,148 +32,17 @@ const $I = $LawPracticeUseCasesId.create("DocketIntake/DocketIntake.schemas")
 const opt = <Sch extends S.Top>(schema: Sch, description: string) =>
   schema.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone), S.annotateKey({ description }))
 
-const emptyStrings: ReadonlyArray<string> = []
-
-const extractorFieldResponses = (description: string) =>
-  S.Array(ExtractorFieldResponse).pipe(
-    S.withConstructorDefault(Effect.succeed([])),
-    S.annotateKey({ description }),
-    S.withDecodingDefaultTypeKey(Effect.succeed([]))
-  )
-
-const stringList = (description: string) =>
-  S.Array(S.String).pipe(
-    S.withConstructorDefault(Effect.succeed(emptyStrings)),
-    S.annotateKey({ description }),
-    S.withDecodingDefaultTypeKey(Effect.succeed(emptyStrings))
-  )
-
-/**
- * Reference to one attachment of a mailbox message (metadata only).
- *
- * **Example** (Make an attachment reference)
- *
- * ```ts
- * import { DocketAttachmentRef } from "@beep/law-practice-use-cases/DocketIntake";
- *
- * console.log(DocketAttachmentRef.make({ attachmentId: "attachment-1" }).attachmentId);
- * ```
- *
- * @category models
- */
-export class DocketAttachmentRef extends S.Opaque<DocketAttachmentRef, { readonly brand: unique symbol }>()(
-  S.Struct({
-    attachmentId: S.NonEmptyString.annotateKey({ description: "Provider id of the attachment." }),
-    contentType: opt(S.String, "MIME type reported by the mailbox."),
-    name: opt(S.String, "File name reported by the mailbox."),
-    sizeBytes: opt(S.Natural, "Size in bytes reported by the mailbox.")
-  }).pipe($I.annoteSchema("DocketAttachmentRef", { description: "Metadata reference to one message attachment." }))
-) {}
-
-/**
- * **Details**
- *
- * `mailbox` is anywhere a message normally sits. `junk` and `deleted` are the
- * Junk Email and Deleted Items folders: mail there is still processed, because
- * a deadline that a filter or a stray click put away is still a deadline, and
- * every entry written for it says where it was found.
- *
- * **Example** (Guard a source folder)
- *
- * ```ts
- * import { DocketSourceFolder } from "@beep/law-practice-use-cases/DocketIntake";
- *
- * console.log(DocketSourceFolder.is.junk("junk")); // true
- * ```
- *
- * @category models
- */
-export const DocketSourceFolder = LiteralKit(["mailbox", "junk", "deleted"]).pipe(
-  $I.annoteSchema("DocketSourceFolder", { description: "Where in the mailbox a message was found." })
-)
-
-/**
- * **Example** (Type a source folder)
- *
- * ```ts
- * import type { DocketSourceFolder } from "@beep/law-practice-use-cases/DocketIntake";
- *
- * const folder: DocketSourceFolder = "deleted";
- * console.log(folder);
- * ```
- *
- * @category models
- */
-export type DocketSourceFolder = typeof DocketSourceFolder.Type
-
-const docketMessageSourceFolderDefault: DocketSourceFolder = "mailbox"
-
-/**
- * **Example** (Make a message)
- *
- * ```ts
- * import { DocketMessage } from "@beep/law-practice-use-cases/DocketIntake";
- * import { LocalDate } from "@beep/schema/LocalDate";
- *
- * const message = DocketMessage.make({
- *   bodyText: "Fixture body.",
- *   messageId: "message-1",
- *   receivedAt: "2030-01-02T10:00:00Z",
- *   receivedDate: LocalDate.make({ year: 2030, month: 1, day: 2 })
- * });
- * console.log(message.messageId);
- * ```
- *
- * @category models
- */
-export class DocketMessage extends S.Opaque<DocketMessage, { readonly brand: unique symbol }>()(
-  S.Struct({
-    attachments: S.Array(DocketAttachmentRef).pipe(
+const emptyListField =
+  <Element extends S.Constraint>(element: Element) =>
+  (description: string) =>
+    S.Array(element).pipe(
       S.withConstructorDefault(Effect.succeed([])),
-      S.annotateKey({ description: "Attachment references, without bytes." }),
+      S.annotateKey({ description }),
       S.withDecodingDefaultTypeKey(Effect.succeed([]))
-    ),
-    bodyText: S.String.annotateKey({ description: "Plain-text body (never logged)." }),
-    conversationId: opt(S.NonEmptyString, "Provider thread id; dated entries share one identity per thread and date."),
-    internetMessageId: opt(S.NonEmptyString, "RFC 5322 message id; stable across folders."),
-    messageId: S.NonEmptyString.annotateKey({ description: "Provider id of the message." }),
-    receivedAt: S.NonEmptyString.annotateKey({ description: "UTC receipt timestamp in ISO-8601 form." }),
-    receivedDate: LocalDateFromString.annotateKey({
-      description: "Calendar day of receipt in the practice time zone."
-    }),
-    sender: opt(S.String, "Sender address (never logged)."),
-    sourceFolder: DocketSourceFolder.pipe(
-      S.withConstructorDefault(Effect.succeed(docketMessageSourceFolderDefault)),
-      S.annotateKey({ description: "Where in the mailbox the message was found; `mailbox` unless stated." }),
-      S.withDecodingDefaultTypeKey(Effect.succeed(docketMessageSourceFolderDefault))
-    ),
-    subject: opt(S.String, "Subject line (never logged)."),
-    webLink: opt(S.String, "Link that opens the message in Outlook.")
-  }).pipe($I.annoteSchema("DocketMessage", { description: "A mailbox message as the docket intake pipeline sees it." }))
-) {}
+    )
 
-/**
- * Bytes of a source document attached to a message, handed to the reviewer.
- *
- * **Example** (Make a source document)
- *
- * ```ts
- * import { DocketSourceDocument } from "@beep/law-practice-use-cases/DocketIntake";
- *
- * const document = DocketSourceDocument.make({ bytes: new Uint8Array([1]), contentType: "application/pdf" });
- * console.log(document.bytes.byteLength);
- * ```
- *
- * @category models
- */
-export class DocketSourceDocument extends S.Opaque<DocketSourceDocument, { readonly brand: unique symbol }>()(
-  S.Struct({
-    bytes: S.Uint8Array.annotateKey({ description: "Document bytes (never logged)." }),
-    contentType: S.String.annotateKey({ description: "MIME type of the document." }),
-    name: opt(S.String, "File name (never logged)."),
-    text: opt(S.String, "Text of the document, when the adapter can supply it (never logged).")
-  }).pipe($I.annoteSchema("DocketSourceDocument", { description: "A source document attached to a message." }))
-) {}
+const extractorFieldResponses = emptyListField(ExtractorFieldResponse)
+const stringList = emptyListField(S.String)
 
 /**
  * Agent 1 (paralegal role) found no deadline or required action in the message.
@@ -511,131 +380,6 @@ export const MatterLookupResult = S.Union([MatterUnique, MatterAmbiguous, Matter
  * @category models
  */
 export type MatterLookupResult = typeof MatterLookupResult.Type
-
-/**
- * Things the attorney should look at on a tentative entry.
- *
- * **Example** (Guard a flag)
- *
- * ```ts
- * import { DocketEntryFlag } from "@beep/law-practice-use-cases/DocketIntake";
- *
- * console.log(DocketEntryFlag.is["dates-differ"]("dates-differ")); // true
- * ```
- *
- * @category models
- */
-export const DocketEntryFlag = LiteralKit([
-  "dates-differ",
-  "matter-ambiguous",
-  "matter-suggested",
-  "matter-not-found",
-  "matter-unverified",
-  "matter-lookup-failed",
-  "ladder-truncated",
-  "source-document-missing",
-  "due-date-past",
-  "junk-folder",
-  "deleted-folder",
-  "tracked-date-differs",
-  "tracked-dates-unavailable"
-]).pipe($I.annoteSchema("DocketEntryFlag", { description: "A reason the attorney should check a tentative entry." }))
-
-/**
- * **Example** (Type a flag)
- *
- * ```ts
- * import type { DocketEntryFlag } from "@beep/law-practice-use-cases/DocketIntake";
- *
- * const flag: DocketEntryFlag = "dates-differ";
- * console.log(flag);
- * ```
- *
- * @category models
- */
-export type DocketEntryFlag = typeof DocketEntryFlag.Type
-
-/**
- * **Example** (Guard an entry kind)
- *
- * ```ts
- * import { DocketEntryKind } from "@beep/law-practice-use-cases/DocketIntake";
- *
- * console.log(DocketEntryKind.is.due("due")); // true
- * ```
- *
- * @category models
- */
-export const DocketEntryKind = LiteralKit(["due", "reminder", "needs-review", "digest"]).pipe(
-  $I.annoteSchema("DocketEntryKind", { description: "Kind of calendar entry the docket intake pipeline writes." })
-)
-
-/**
- * **Example** (Type an entry kind)
- *
- * ```ts
- * import type { DocketEntryKind } from "@beep/law-practice-use-cases/DocketIntake";
- *
- * const kind: DocketEntryKind = "due";
- * console.log(kind);
- * ```
- *
- * @category models
- */
-export type DocketEntryKind = typeof DocketEntryKind.Type
-
-/**
- * **Example** (Make a calendar entry)
- *
- * ```ts
- * import { DocketCalendarEntry } from "@beep/law-practice-use-cases/DocketIntake";
- * import { LocalDate } from "@beep/schema/LocalDate";
- *
- * const entry = DocketCalendarEntry.make({
- *   bodyText: "Fixture body.",
- *   category: "Docket - unverified",
- *   date: LocalDate.make({ year: 2030, month: 4, day: 15 }),
- *   key: "docket:0123456789abcdef",
- *   kind: "due",
- *   subject: "[UNVERIFIED] Response due",
- *   tentative: true
- * });
- * console.log(entry.kind);
- * ```
- *
- * @category models
- */
-export class DocketCalendarEntry extends S.Opaque<DocketCalendarEntry, { readonly brand: unique symbol }>()(
-  S.Struct({
-    bodyText: S.String.annotateKey({ description: "Plain-text body of the entry (never logged)." }),
-    category: DocketCategory.annotateKey({ description: "The one docket category the entry carries." }),
-    date: LocalDateFromString.annotateKey({ description: "The day the all-day entry falls on." }),
-    key: S.NonEmptyString.annotateKey({ description: "Idempotency key stored on the entry." }),
-    kind: DocketEntryKind.annotateKey({ description: "Kind of entry." }),
-    subject: S.NonEmptyString.annotateKey({ description: "Subject of the entry (never logged)." }),
-    tentative: S.Boolean.annotateKey({ description: "Shown as tentative when true, as free otherwise." })
-  }).pipe(
-    $I.annoteSchema("DocketCalendarEntry", { description: "One all-day calendar entry the pipeline wants to exist." })
-  )
-) {}
-
-/**
- * **Example** (Make a written entry)
- *
- * ```ts
- * import { DocketWrittenEntry } from "@beep/law-practice-use-cases/DocketIntake";
- *
- * console.log(DocketWrittenEntry.make({ eventId: "event-1" }).eventId);
- * ```
- *
- * @category models
- */
-export class DocketWrittenEntry extends S.Opaque<DocketWrittenEntry, { readonly brand: unique symbol }>()(
-  S.Struct({
-    eventId: S.NonEmptyString.annotateKey({ description: "Provider id of the calendar event." }),
-    webLink: opt(S.String, "Link that opens the event in Outlook.")
-  }).pipe($I.annoteSchema("DocketWrittenEntry", { description: "A calendar entry that exists in the mailbox." }))
-) {}
 
 /**
  * Why a docket item got a needs-review entry instead of a dated one.

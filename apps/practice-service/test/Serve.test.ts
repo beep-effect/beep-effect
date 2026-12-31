@@ -29,13 +29,13 @@ import * as ChildProcess from "effect/process/ChildProcess"
 import * as Reactivity from "effect/reactivity/Reactivity"
 import * as TestClock from "effect/testing/TestClock"
 
+import { DocketWrittenEntry } from "@beep/intake-domain/Docket/values/DocketCalendarEntry.value"
 import { isCurrentReviewItem } from "@beep/law-practice-domain/values/ReviewItem"
 import {
   DocketIntakeState,
   DocketLedgerRecord,
   DocketModelAccessError,
-  DocketNeedsReview,
-  DocketWrittenEntry
+  DocketNeedsReview
 } from "@beep/law-practice-use-cases/DocketIntake"
 import { OpenItems } from "@beep/law-practice-use-cases/ReviewHub"
 import { McpHttpProtocolOptions, connect, layerProtocolHttp } from "@beep/mcp-kit/client"

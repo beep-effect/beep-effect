@@ -28,6 +28,7 @@ import * as S from "effect/Schema"
 import * as Str from "effect/String"
 import * as TestConsole from "effect/testing/TestConsole"
 
+import { DocketWrittenEntry } from "@beep/intake-domain/Docket/values/DocketCalendarEntry.value"
 import { DocketRunId, makeDocketRunId, readDocketJournal } from "@beep/law-practice-server/DocketIntake"
 import type { DocketIntakeStore } from "@beep/law-practice-use-cases/DocketIntake"
 import {
@@ -35,7 +36,6 @@ import {
   DocketLedgerRecord,
   DocketModelAccessError,
   DocketNeedsReview,
-  DocketWrittenEntry,
   IntakeFailed,
   NotDocketItem
 } from "@beep/law-practice-use-cases/DocketIntake"

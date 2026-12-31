@@ -115,3 +115,27 @@ export const StoredDeadlineIdentity = {
   ),
   DocketCategory: stored("law-practice-domain/values/DocketDeadline/DocketDeadline.model", "DocketCategory")
 } as const
+
+/**
+ * Original annotation names for messages, attachments and calendar entries in Intake.
+ *
+ * **Example** (Read the stored message title)
+ *
+ * ```ts
+ * import { StoredMailboxIdentity } from "@beep/shared-domain/identity/StoredIdentity"
+ *
+ * console.log(StoredMailboxIdentity.DocketMessage.title) // "DocketMessage"
+ * ```
+ *
+ * @category constants
+ */
+export const StoredMailboxIdentity = {
+  DocketEntryFlag: stored("law-practice-use-cases/DocketIntake/DocketIntake.schemas", "DocketEntryFlag"),
+  DocketEntryKind: stored("law-practice-use-cases/DocketIntake/DocketIntake.schemas", "DocketEntryKind"),
+  DocketCalendarEntry: stored("law-practice-use-cases/DocketIntake/DocketIntake.schemas", "DocketCalendarEntry"),
+  DocketWrittenEntry: stored("law-practice-use-cases/DocketIntake/DocketIntake.schemas", "DocketWrittenEntry"),
+  DocketAttachmentRef: stored("law-practice-use-cases/DocketIntake/DocketIntake.schemas", "DocketAttachmentRef"),
+  DocketSourceFolder: stored("law-practice-use-cases/DocketIntake/DocketIntake.schemas", "DocketSourceFolder"),
+  DocketMessage: stored("law-practice-use-cases/DocketIntake/DocketIntake.schemas", "DocketMessage"),
+  DocketSourceDocument: stored("law-practice-use-cases/DocketIntake/DocketIntake.schemas", "DocketSourceDocument")
+} as const

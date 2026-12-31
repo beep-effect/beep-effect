@@ -2299,11 +2299,17 @@
       "@beep/intake-domain/Docket/values/DeadlineReview.value": [
         "./packages/intake/domain/src/Docket/values/DeadlineReview.value.ts"
       ],
+      "@beep/intake-domain/Docket/values/DocketCalendarEntry.value": [
+        "./packages/intake/domain/src/Docket/values/DocketCalendarEntry.value.ts"
+      ],
       "@beep/intake-domain/Docket/values/DocketCategory.value": [
         "./packages/intake/domain/src/Docket/values/DocketCategory.value.ts"
       ],
       "@beep/intake-domain/Docket/values/DocketDueDate.value": [
         "./packages/intake/domain/src/Docket/values/DocketDueDate.value.ts"
+      ],
+      "@beep/intake-domain/Docket/values/DocketMessage.value": [
+        "./packages/intake/domain/src/Docket/values/DocketMessage.value.ts"
       ],
       "@beep/intake-domain/Docket/values/DocketReminderLadder.value": [
         "./packages/intake/domain/src/Docket/values/DocketReminderLadder.value.ts"
