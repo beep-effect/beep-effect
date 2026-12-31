@@ -9,6 +9,8 @@ import * as Str from "effect/String"
 import { StepExec } from "@beep/repo-cli/test/PackageScripts"
 import { currentHostPlatform } from "@beep/utils"
 
+import { fixtureDefect } from "../support/RepoCliFixture.ts"
+
 const nativeNodeCandidate = Effect.fnUntraced(function* (candidate: string) {
   const fs = yield* FileSystem.FileSystem
   if (!(yield* fs.exists(candidate))) return O.none()
@@ -35,5 +37,5 @@ export const hostNodeExecutable = Effect.gen(function* () {
     const found = yield* nativeNodeCandidate(candidate)
     if (O.isSome(found)) return found.value
   }
-  return yield* Effect.die("Native Node is required for canonical runtime discovery proof.")
+  return yield* fixtureDefect("Native Node is required for canonical runtime discovery proof.")
 })

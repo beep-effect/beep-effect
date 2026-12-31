@@ -30,6 +30,7 @@ import { it } from "@beep/test-runner"
 import { A, O, R, Str } from "@beep/utils"
 
 import { spawnInotifyWatcher } from "./support/InotifyWatcher.ts"
+import { fixtureDefect } from "./support/RepoCliFixture.ts"
 
 const ownAttachments = (scan: O.Option<ReadonlyArray<ProcessAttachment>>): ReadonlyArray<ProcessAttachment> =>
   A.filter(O.getOrThrow(scan), (attachment) => attachment.pid === process.pid)
@@ -239,7 +240,7 @@ const spawnSleeperWith = Effect.fnUntraced(function* (env: Record<string, string
     })
   )
   if (!carriesExports(environ)) {
-    return yield* Effect.die(
+    return yield* fixtureDefect(
       `sleep (pid ${child.pid}) did not expose ${A.join(R.keys(env), ", ")} in /proc/${child.pid}/environ within ${SLEEPER_EXEC_LIMIT} of its spawn; the last read was ${Str.isEmpty(environ) ? "empty" : "missing them"}`
     )
   }

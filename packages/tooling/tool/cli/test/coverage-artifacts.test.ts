@@ -57,6 +57,7 @@ import { currentHostPlatform } from "@beep/utils"
 
 import { hostNodeExecutable } from "./helpers/native-node.ts"
 import { CoverageDiscoveryReplayLayer } from "./support/CoverageDiscoveryReplay.ts"
+import { fixtureDefect } from "./support/RepoCliFixture.ts"
 
 class CoverageArtifactsTestOperationError extends S.TaggedError<
   CoverageArtifactsTestOperationError,
@@ -187,7 +188,7 @@ const fixture = Effect.fnUntraced(function* () {
   instrumenter.instrumentSync(outputText, path.join(packageRoot, "src/choose.ts"))
   const raw = instrumenter.lastFileCoverage()
   if (raw === null || raw === undefined) {
-    return yield* Effect.die("Fixture instrumentation produced no coverage map")
+    return yield* fixtureDefect("Fixture instrumentation produced no coverage map")
   }
   runtimeVersions(process.versions.bun ?? "fixture-bun")
   const selection = (index: number) =>
@@ -314,7 +315,7 @@ const signedV8Fixture = Effect.fnUntraced(function* () {
   const first = converted[0]?.[0]
   const second = converted[1]?.[0]
   if (first === undefined || second === undefined) {
-    return yield* Effect.die("Expected real converter maps")
+    return yield* fixtureDefect("Expected real converter maps")
   }
   expect(first.b["0"]).toEqual([3, -2])
   expect(second.b["0"]).toEqual([0, 1])
@@ -393,7 +394,7 @@ const sealedFixture = Effect.fnUntraced(function* () {
   const manifest = yield* f.fs.readFileString(manifestPath).pipe(Effect.flatMap(decodeManifest))
   const entry = manifest.packages[0]
   if (entry === undefined) {
-    return yield* Effect.die("Expected sealed package")
+    return yield* fixtureDefect("Expected sealed package")
   }
   return { ...f, manifest, manifestPath, entry }
 })
@@ -1149,7 +1150,7 @@ it.layer(Layer.provideMerge(CoverageRepositoryTemplateLive, CoverageDiscoveryRep
             .pipe(Effect.flatMap(decodeManifest))
           const entry = manifest.packages[0]
           if (entry === undefined) {
-            return yield* Effect.die("Expected signed report")
+            return yield* fixtureDefect("Expected signed report")
           }
           const raw = yield* f.fs
             .readFileString(f.path.join(f.root, ".beep/signed-artifacts/shard-1", entry.reportPath))
@@ -1377,7 +1378,7 @@ it.layer(Layer.provideMerge(CoverageRepositoryTemplateLive, CoverageDiscoveryRep
           const snapshots = yield* collectCoverageProducerArtifacts(f.root, f.options)
           const first = snapshots[0]
           if (first === undefined) {
-            return yield* Effect.die("Expected validated snapshot")
+            return yield* fixtureDefect("Expected validated snapshot")
           }
           yield* f.fs.makeDirectory(f.path.join(f.root, "ledgers"))
           const baseline = CoverageRegressionBaseline.make({
@@ -1416,7 +1417,7 @@ it.layer(Layer.provideMerge(CoverageRepositoryTemplateLive, CoverageDiscoveryRep
           const snapshots = yield* collectCoverageProducerArtifacts(f.root, f.options)
           const first = snapshots[0]
           if (first === undefined) {
-            return yield* Effect.die("Expected validated snapshot")
+            return yield* fixtureDefect("Expected validated snapshot")
           }
           yield* f.fs.makeDirectory(f.path.join(f.root, "ledgers"))
           const argument14 = f.path.join(f.root, "ledgers/coverage.regression-baseline.jsonc")

@@ -80,6 +80,7 @@ import { FsUtilsLive, findRepoRoot } from "@beep/repo-utils"
 import { it } from "@beep/test-runner"
 import { A } from "@beep/utils"
 
+import { fixtureDefect } from "./support/RepoCliFixture.ts"
 import { parseWorkflowYaml, yamlAt } from "./support/WorkflowYaml.ts"
 import { commandArgs } from "./support/commandArgs.ts"
 
@@ -2167,7 +2168,7 @@ const fallowCiLayer = (probe: FallowLaneProbe, failingTask?: string, released = 
     ChildProcessSpawner.ChildProcessSpawner,
     ChildProcessSpawner.make((command) => {
       if (!ChildProcess.isStandardCommand(command)) {
-        return Effect.die("the Fallow lane test never spawns a piped command")
+        return fixtureDefect("the Fallow lane test never spawns a piped command")
       }
       const task = A.findFirst(commandArgs(command), Str.startsWith("fallow:"))
       if (O.isNone(task)) {

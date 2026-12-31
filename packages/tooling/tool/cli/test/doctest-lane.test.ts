@@ -25,6 +25,7 @@ import { FsUtils, FsUtilsLive, findRepoRoot, readPackageJsonFile, toSortedRecord
 
 import { currentCheckoutInventory, skipWhenCheckoutPruned } from "./support/CheckoutSkip.ts"
 import { NodeTestLayer } from "./support/CommandTest.ts"
+import { fixtureDefect } from "./support/RepoCliFixture.ts"
 
 import "vitest/config"
 
@@ -150,7 +151,7 @@ const resolvedConfig = Effect.fn("DoctestTest.resolvedConfig")(function* (direct
   const { configOf } = yield* DoctestResolutions
   const config = configOf(directory, active)
   if (config === undefined || P.isString(config)) {
-    return yield* Effect.die(`${directory}: doctest mode ${active}: ${config ?? "config was never resolved"}`)
+    return yield* fixtureDefect(`${directory}: doctest mode ${active}: ${config ?? "config was never resolved"}`)
   }
   return config
 })
