@@ -7,8 +7,7 @@
 
 import * as S from "effect/Schema"
 
-import { $RepoCliId } from "@beep/identity/packages"
-
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import { CiOperationalPatterns } from "./CiOperational.schemas.ts"
 
 const $I = $RepoCliId.create("commands/Ci/RoutePlanRegistry.schemas")

@@ -13,8 +13,7 @@ import * as O from "effect/Option"
 import * as P from "effect/Predicate"
 import * as S from "effect/Schema"
 
-import { $RepoCliId } from "@beep/identity/packages"
-
+import { $RepoCliId } from "../../../internal/RepoCliId.ts"
 import { GhActor, GhPageInfo } from "../../../internal/github/GhSchema.ts"
 import { gh } from "../Gh.ts"
 import { PrError } from "../Pr.errors.ts"

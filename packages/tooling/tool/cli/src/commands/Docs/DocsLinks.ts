@@ -29,9 +29,9 @@ import * as Str from "effect/String"
 import type * as Command from "effect/cli/Command"
 
 import { Git } from "@beep/git/Git"
-import { $RepoCliId } from "@beep/identity/packages"
 import { PosInt } from "@beep/repo-cli-kit/schema/PosInt"
 
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import type { MarkdownNode } from "../../internal/markdown/MarkdownNodes.ts"
 import { flattenNodes, markdownBlocks } from "../../internal/markdown/MarkdownNodes.ts"
 import { HELD_GOALS, goalStatusOf } from "../Goals/GoalFile.ts"

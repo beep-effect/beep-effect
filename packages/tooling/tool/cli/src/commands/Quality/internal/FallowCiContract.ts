@@ -218,7 +218,7 @@ export const fallowCiUploadDiagnosticsForTesting: {
  * **Example** (Diagnose an empty CI contract)
  *
  * ```ts
- * import { fallowCiContractDiagnostics } from "@beep/repo-cli/test/Quality"
+ * import { fallowCiContractDiagnostics } from "./FallowCiContract.ts"
  *
  * console.log(fallowCiContractDiagnostics({}, {
  *   expectLanes: "",

@@ -16,10 +16,11 @@ import * as R from "effect/Record"
 import * as S from "effect/Schema"
 import * as Command from "effect/cli/Command"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import { failWithReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError"
 import { normalizePath } from "@beep/schema"
 import { A, Str, thunkFalse } from "@beep/utils"
+
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 
 const $I = $RepoCliId.create("commands/Lint/SchemaTopology")
 

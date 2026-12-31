@@ -8,9 +8,9 @@
 
 import * as S from "effect/Schema"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import { CiWorkflowJob } from "./WorkflowJobs.ts"
 
 const $I = $RepoCliId.create("commands/Ci/JobBudget.schemas")

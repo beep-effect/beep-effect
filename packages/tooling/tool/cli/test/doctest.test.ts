@@ -43,6 +43,44 @@ describe("doctest analyzer", () => {
     if (verdict._tag === "impure") expect(verdict.reason).toBe(reason)
   })
 
+  it.effect("permits direct TypeScript siblings only for marked internal examples", () =>
+    Effect.gen(function* () {
+      const example = (extra: string, file = "packages/example/src/internal/index.ts", marked = true) =>
+        Effect.fromResult(
+          analyzeDoctestSourceForTesting(
+            file,
+            A.join(
+              [
+                "/**",
+                " * **Example** (Read value)",
+                marked ? ' * ```ts import.meta.vitest name="Read value"' : " * ```ts",
+                ' * import { value } from "./index.ts"',
+                ` * ${extra}`,
+                " * value // => 1",
+                " * ```",
+                " */",
+                "export const value = 1"
+              ],
+              "\n"
+            )
+          )
+        )
+      expect((yield* example('import { other } from "./other.ts"')).findings).toEqual([])
+      for (const extra of [
+        'import "./nested/other.ts"',
+        'import "./other.js"',
+        'import "../index.ts"',
+        'import "node:fs"',
+        'fetch("/")'
+      ]) {
+        expect((yield* example(extra)).findings[0]?.kind).toBe("marked-impure")
+      }
+      expect((yield* example("", "packages/example/src/index.ts")).findings[0]?.kind).toBe("marked-impure")
+      expect((yield* example("", "packages/example/src/internal/index.ts", false)).findings).toEqual([])
+      expect(classifyDoctestFence('import { value } from "./index.ts"', "ts")._tag).toBe("impure")
+    })
+  )
+
   it("keeps Effect runners pure and separates type-only examples", () => {
     expect(classifyDoctestFence("Effect.runSync(Effect.succeed(1))", "ts")._tag).toBe("pure")
     expect(classifyDoctestFence('import type * as A from "effect/Array"\ntype B = A', "ts")._tag).toBe("typeOnly")

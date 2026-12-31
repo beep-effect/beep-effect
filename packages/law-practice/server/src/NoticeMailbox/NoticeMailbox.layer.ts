@@ -18,7 +18,6 @@ import * as P from "effect/Predicate"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $LawPracticeServerId } from "@beep/identity/packages"
 import type { NoticeMailboxOperation, NoticeMessage } from "@beep/law-practice-use-cases/DailyNotice"
 import { NoticeMailbox, NoticeMailboxError } from "@beep/law-practice-use-cases/DailyNotice"
 import type { M365Shape } from "@beep/m365"
@@ -34,6 +33,8 @@ import {
 import { WindowsDotSegment, WindowsDrivePath } from "@beep/schema/FilePath"
 import type { LocalDate } from "@beep/schema/LocalDate"
 import { escapeHtml } from "@beep/utils/Html"
+
+import { $LawPracticeServerId } from "../internal/LawPracticeServerId.ts"
 
 const $I = $LawPracticeServerId.create("NoticeMailbox/NoticeMailbox.layer")
 

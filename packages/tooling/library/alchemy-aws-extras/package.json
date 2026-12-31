@@ -21,16 +21,30 @@
   "sideEffects": [],
   "exports": {
     ".": "./src/index.ts",
-    "./*": "./src/*.ts",
-    "./internal/*": null,
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./ComputeOptimizerEnrollment": "./src/ComputeOptimizerEnrollment.ts",
+    "./CostAllocationTag": "./src/CostAllocationTag.ts",
+    "./CostOptimizationHubEnrollment": "./src/CostOptimizationHubEnrollment.ts",
+    "./DeployTarget": "./src/DeployTarget.ts",
+    "./EnrollmentStatus": "./src/EnrollmentStatus.ts",
+    "./Errors": "./src/Errors.ts",
+    "./Providers": "./src/Providers.ts",
+    "./RunnerLaunchTemplate": "./src/RunnerLaunchTemplate.ts",
+    "./index": "./src/index.ts"
   },
   "publishConfig": {
     "exports": {
       ".": "./dist/index.js",
-      "./*": "./dist/*.js",
-      "./internal/*": null,
-      "./package.json": "./package.json"
+      "./package.json": "./package.json",
+      "./ComputeOptimizerEnrollment": "./dist/ComputeOptimizerEnrollment.js",
+      "./CostAllocationTag": "./dist/CostAllocationTag.js",
+      "./CostOptimizationHubEnrollment": "./dist/CostOptimizationHubEnrollment.js",
+      "./DeployTarget": "./dist/DeployTarget.js",
+      "./EnrollmentStatus": "./dist/EnrollmentStatus.js",
+      "./Errors": "./dist/Errors.js",
+      "./Providers": "./dist/Providers.js",
+      "./RunnerLaunchTemplate": "./dist/RunnerLaunchTemplate.js",
+      "./index": "./dist/index.js"
     },
     "access": "public",
     "provenance": true

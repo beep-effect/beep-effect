@@ -16,10 +16,10 @@ import * as Path from "effect/Path"
 import * as Runtime from "effect/Runtime"
 import * as S from "effect/Schema"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import { buildClosureCommand } from "@beep/repo-gate-run/ConsoleDefaults"
 import { thunkFalse } from "@beep/utils/thunk"
 
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import { Tsconfig } from "./Tsconfig.ts"
 
 const $I = $RepoCliId.create("commands/Quality/CheckProbe")

@@ -16,7 +16,7 @@ import { Fmt } from "../Fmt.ts"
  * **Example** (Read singular and denominator labels)
  *
  * ```ts
- * import { counterLabel } from "@beep/cli-kit/internal/counts"
+ * import { counterLabel } from "./counts.ts"
  * import type { Counter } from "@beep/cli-kit/Doc"
  *
  * const counter: Counter.Encoded = {
@@ -45,7 +45,7 @@ export const counterLabel: {
  * **Example** (Head a column with the plural label)
  *
  * ```ts
- * import { columnLabel } from "@beep/cli-kit/internal/counts"
+ * import { columnLabel } from "./counts.ts"
  * import type { Counter } from "@beep/cli-kit/Doc"
  *
  * const counter: Counter.Encoded = {
@@ -71,7 +71,7 @@ export const columnLabel = (counter: Counter.Encoded): string =>
  * **Example** (Sum counter values)
  *
  * ```ts
- * import { totalOf } from "@beep/cli-kit/internal/counts"
+ * import { totalOf } from "./counts.ts"
  *
  * console.log(totalOf({ _tag: "Counts", layout: "inline", counters: [] })) // 0
  * ```
@@ -90,8 +90,8 @@ export const totalOf = (block: BlockOf<"Counts">): number =>
  * **Example** (Hide a zero count unless requested)
  *
  * ```ts
- * import { visibleCountersOf } from "@beep/cli-kit/internal/counts"
- * import type { Counter } from "@beep/cli-kit/Doc"
+ * import { visibleCountersOf } from "./counts.ts"
+ * import { Counter } from "@beep/cli-kit/Doc"
  * import type { BlockOf } from "@beep/cli-kit/Doc"
  *
  * const counter: Counter.Encoded = {
@@ -99,10 +99,10 @@ export const totalOf = (block: BlockOf<"Counts">): number =>
  *   status: { name: "ok", def: { glyph: "+", ascii: "+", token: "success", rank: 0 } },
  * }
  * const block: BlockOf<"Counts"> = {
- *   _tag: "Counts", layout: "inline", counters: [{ ...counter, n: 0 }],
+ *   _tag: "Counts", layout: "inline", counters: [Counter.make({ ...counter, n: 0 })],
  * }
  * console.log(visibleCountersOf(block).length) // 0
- * console.log(visibleCountersOf({ ...block, counters: [{ ...counter, n: 0, showZero: true }] }).length) // 1
+ * console.log(visibleCountersOf({ ...block, counters: [Counter.make({ ...counter, n: 0, showZero: true })] }).length) // 1
  * ```
  *
  * @category filtering
@@ -123,7 +123,7 @@ export const visibleCountersOf = (block: BlockOf<"Counts">): ReadonlyArray<Count
  * **Example** (Build the columns of an empty table)
  *
  * ```ts
- * import { countsTableOf } from "@beep/cli-kit/internal/counts"
+ * import { countsTableOf } from "./counts.ts"
  *
  * const table = countsTableOf({ _tag: "CountsTable", rows: [] })
  * console.log(table.columns.length) // 1

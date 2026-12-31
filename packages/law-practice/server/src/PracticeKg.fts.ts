@@ -11,13 +11,13 @@ import * as S from "effect/Schema"
 
 import type { DuckDbShape } from "@beep/duckdb"
 import { DuckDb } from "@beep/duckdb"
-import { $LawPracticeServerId } from "@beep/identity/packages"
 
 import { PracticeKgProjectionError } from "./PracticeKg.errors.ts"
 import type { PracticeKgDocumentAttribution } from "./PracticeKg.families.ts"
 import { practiceKgDocumentKey } from "./PracticeKg.families.ts"
 import type { PracticeKgCatalogRow, PracticeKgEnrichmentRow } from "./PracticeKg.rows.ts"
 import type { PracticeKgEmailHeaderRow } from "./PracticeKg.schemas.ts"
+import { $LawPracticeServerId } from "./internal/LawPracticeServerId.ts"
 import { sqlStringLiteral } from "./internal/Sql.ts"
 
 const $I = $LawPracticeServerId.create("PracticeKg.fts")

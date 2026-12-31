@@ -27,10 +27,10 @@ import * as Str from "effect/String"
 import * as Command from "effect/cli/Command"
 import * as Flag from "effect/cli/Flag"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import { findRepoRoot } from "@beep/repo-utils/Root"
 import { Sha256Hex } from "@beep/schema/Sha256"
 
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import { CiCommandError, reportCiCommandError } from "./Ci.errors.ts"
 
 const $I = $RepoCliId.create("commands/Ci/CiBinaryPin")

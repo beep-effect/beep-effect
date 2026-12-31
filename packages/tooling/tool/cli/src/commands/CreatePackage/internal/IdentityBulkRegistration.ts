@@ -22,7 +22,7 @@ import { CreatePackageIdentityRegistration } from "./IdentityRegistration.ts"
  * **Example** (Register missing workspace packages)
  *
  * ```ts
- * import { registerMissingWorkspaceIdentityPackages } from "@beep/repo-cli/commands/CreatePackage/internal/IdentityBulkRegistration"
+ * import { registerMissingWorkspaceIdentityPackages } from "./IdentityBulkRegistration.ts"
  * import * as Effect from "effect/Effect";
  * const program = registerMissingWorkspaceIdentityPackages("/repo")
  * console.log(Effect.isEffect(program)) // true

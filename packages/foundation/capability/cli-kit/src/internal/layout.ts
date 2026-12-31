@@ -29,7 +29,7 @@ const $I = $CliKitId.create("internal/layout")
  * **Example** (Validate plain options)
  *
  * ```ts
- * import { Span } from "@beep/cli-kit/internal/layout"
+ * import { Span } from "./layout.ts"
  * import * as S from "effect/Schema"
  *
  * console.log(S.is(Span)({ text: "hello", token: "accent" })) // true
@@ -75,7 +75,7 @@ export class Span extends S.Opaque<Span, { readonly brand: unique symbol }>()(
  * **Example** (Refer to the plain input)
  *
  * ```ts
- * import { Span } from "@beep/cli-kit/internal/layout"
+ * import { Span } from "./layout.ts"
  * import * as S from "effect/Schema"
  *
  * const plain: Span.Encoded = { text: "hello", token: "accent" }
@@ -160,7 +160,7 @@ const spansOf: {
  * **Example** (Remove escapes while flattening text)
  *
  * ```ts
- * import { flatten } from "@beep/cli-kit/internal/layout"
+ * import { flatten } from "./layout.ts"
  * import { Render } from "@beep/cli-kit/Render"
  *
  * const spans = flatten([{ _tag: "Text", value: "\u001b[31mready\u001b[39m" }], Render.contextOf({ audience: "agent" }))
@@ -192,7 +192,7 @@ export const flatten: {
  * **Example** (Measure adjacent plain spans)
  *
  * ```ts
- * import { widthOf } from "@beep/cli-kit/internal/layout"
+ * import { widthOf } from "./layout.ts"
  *
  * console.log(widthOf([{ text: "界" }, { text: "ok" }])) // 4
  * ```
@@ -275,7 +275,7 @@ const appendEllipsis = (
  * **Example** (Reserve columns for the truncation marker)
  *
  * ```ts
- * import { truncateSpans } from "@beep/cli-kit/internal/layout"
+ * import { truncateSpans } from "./layout.ts"
  *
  * console.log(JSON.stringify(truncateSpans([{ text: "world" }], 4, "…"))) // [{"text":"wor…"}]
  * ```
@@ -311,7 +311,7 @@ export const truncateSpans: {
  * **Example** (Render spans without terminal colour)
  *
  * ```ts
- * import { paintSpans } from "@beep/cli-kit/internal/layout"
+ * import { paintSpans } from "./layout.ts"
  * import { Render } from "@beep/cli-kit/Render"
  *
  * console.log(paintSpans([{ text: "ready" }], Render.contextOf({ audience: "agent" }))) // ready
@@ -368,7 +368,7 @@ const wordRun = (cells: ReadonlyArray<Cell>, start: number) => {
  * **Example** (Validate plain options)
  *
  * ```ts
- * import { WrapOptions } from "@beep/cli-kit/internal/layout"
+ * import { WrapOptions } from "./layout.ts"
  * import * as S from "effect/Schema"
  *
  * console.log(S.is(WrapOptions)({ hardBreak: true })) // true
@@ -388,7 +388,7 @@ export class WrapOptions extends S.Opaque<WrapOptions, { readonly brand: unique 
  * **Example** (Refer to the plain input)
  *
  * ```ts
- * import { WrapOptions } from "@beep/cli-kit/internal/layout"
+ * import { WrapOptions } from "./layout.ts"
  * import * as S from "effect/Schema"
  *
  * const plain: WrapOptions.Encoded = { hardBreak: true }
@@ -420,7 +420,7 @@ export declare namespace WrapOptions {
  * **Example** (Wrap at the space between words)
  *
  * ```ts
- * import { wrapSpans } from "@beep/cli-kit/internal/layout"
+ * import { wrapSpans } from "./layout.ts"
  *
  * const lines = wrapSpans([{ text: "hello world" }], 5)
  * console.log(JSON.stringify(lines)) // [[{"text":"hello"}],[{"text":"world"}]]

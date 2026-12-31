@@ -8,8 +8,9 @@
 import * as Runtime from "effect/Runtime"
 import * as S from "effect/Schema"
 
-import { $PracticeKgMcpId } from "@beep/identity/packages"
 import { SchemaUtils } from "@beep/schema"
+
+import { $PracticeKgMcpId } from "./internal/identity.ts"
 
 const $I = $PracticeKgMcpId.create("PracticeKgMcp.errors")
 

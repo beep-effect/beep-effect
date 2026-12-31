@@ -154,7 +154,7 @@ const renderSchemasFile = (): string =>
   pipe(
     [
       ...generatedPrelude,
-      'import { $AiSyncId } from "@beep/identity/packages";',
+      'import { $AiSyncId } from "../internal/AiSyncId.ts";',
       'import { LiteralKit } from "@beep/schema";',
       'import * as S from "effect/Schema";',
       "",

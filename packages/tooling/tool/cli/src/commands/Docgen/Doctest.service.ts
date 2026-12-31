@@ -8,8 +8,7 @@
 import * as Context from "effect/Context"
 import type * as Effect from "effect/Effect"
 
-import { $RepoCliId } from "@beep/identity/packages"
-
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import type { DoctestAnalysisError, DoctestRewriteError } from "./Doctest.errors.ts"
 import type { DoctestCliConfig, DoctestReport, MarkPlan } from "./Doctest.schemas.ts"
 

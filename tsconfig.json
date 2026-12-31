@@ -193,9 +193,6 @@
       "@beep/repo-configs": [
         "./packages/tooling/policy-pack/repo-configs/src/index.ts"
       ],
-      "@beep/repo-configs/*": [
-        "./packages/tooling/policy-pack/repo-configs/src/*"
-      ],
       "@beep/chalk": [
         "./packages/foundation/capability/chalk/src/index.ts"
       ],
@@ -273,8 +270,50 @@
       "@beep/repo-cli/commands/Ci": [
         "./packages/tooling/tool/cli/src/commands/Ci/index.ts"
       ],
+      "@beep/repo-cli/commands/Ci/CiBinaryClosure": [
+        "./packages/tooling/tool/cli/src/commands/Ci/CiBinaryClosure.ts"
+      ],
+      "@beep/repo-cli/commands/Ci/CiBinaryPin": [
+        "./packages/tooling/tool/cli/src/commands/Ci/CiBinaryPin.ts"
+      ],
+      "@beep/repo-cli/commands/Ci/CiBinaryPinSync": [
+        "./packages/tooling/tool/cli/src/commands/Ci/CiBinaryPinSync.ts"
+      ],
+      "@beep/repo-cli/commands/Ci/CiCoverage": [
+        "./packages/tooling/tool/cli/src/commands/Ci/CiCoverage.ts"
+      ],
+      "@beep/repo-cli/commands/Ci/CiCoverage.reporter": [
+        "./packages/tooling/tool/cli/src/commands/Ci/CiCoverage.reporter.ts"
+      ],
+      "@beep/repo-cli/commands/Ci/CiCoverage.shardProvider": [
+        "./packages/tooling/tool/cli/src/commands/Ci/CiCoverage.shardProvider.ts"
+      ],
+      "@beep/repo-cli/commands/Ci/CiLaneJobs": [
+        "./packages/tooling/tool/cli/src/commands/Ci/CiLaneJobs.ts"
+      ],
+      "@beep/repo-cli/commands/Ci/PolicyFingerprintGraph.schemas": [
+        "./packages/tooling/tool/cli/src/commands/Ci/PolicyFingerprintGraph.schemas.ts"
+      ],
+      "@beep/repo-cli/commands/Ci/PolicySources": [
+        "./packages/tooling/tool/cli/src/commands/Ci/PolicySources.ts"
+      ],
+      "@beep/repo-cli/commands/Ci/RouteClassify": [
+        "./packages/tooling/tool/cli/src/commands/Ci/RouteClassify.ts"
+      ],
+      "@beep/repo-cli/commands/Ci/RoutePlanRegistry.schemas": [
+        "./packages/tooling/tool/cli/src/commands/Ci/RoutePlanRegistry.schemas.ts"
+      ],
+      "@beep/repo-cli/commands/Ci/RoutePlanRegistry.service": [
+        "./packages/tooling/tool/cli/src/commands/Ci/RoutePlanRegistry.service.ts"
+      ],
+      "@beep/repo-cli/commands/ContextLayout": [
+        "./packages/tooling/tool/cli/src/commands/ContextLayout.ts"
+      ],
       "@beep/repo-cli/commands/CreatePackage": [
         "./packages/tooling/tool/cli/src/commands/CreatePackage/index.ts"
+      ],
+      "@beep/repo-cli/commands/CreatePackage/TemplateService": [
+        "./packages/tooling/tool/cli/src/commands/CreatePackage/TemplateService.ts"
       ],
       "@beep/repo-cli/commands/Docgen": [
         "./packages/tooling/tool/cli/src/commands/Docgen/index.ts"
@@ -285,8 +324,71 @@
       "@beep/repo-cli/commands/Laws": [
         "./packages/tooling/tool/cli/src/commands/Laws/index.ts"
       ],
+      "@beep/repo-cli/commands/Laws/Laws.errors": [
+        "./packages/tooling/tool/cli/src/commands/Laws/Laws.errors.ts"
+      ],
+      "@beep/repo-cli/commands/Laws/PrivateHomePaths": [
+        "./packages/tooling/tool/cli/src/commands/Laws/PrivateHomePaths.ts"
+      ],
+      "@beep/repo-cli/commands/Laws/PrivateHomePaths.model": [
+        "./packages/tooling/tool/cli/src/commands/Laws/PrivateHomePaths.model.ts"
+      ],
       "@beep/repo-cli/commands/Lint": [
         "./packages/tooling/tool/cli/src/commands/Lint/index.ts"
+      ],
+      "@beep/repo-cli/commands/Lint/CoverageOwners": [
+        "./packages/tooling/tool/cli/src/commands/Lint/CoverageOwners.ts"
+      ],
+      "@beep/repo-cli/commands/Lint/Lint.errors": [
+        "./packages/tooling/tool/cli/src/commands/Lint/Lint.errors.ts"
+      ],
+      "@beep/repo-cli/commands/Lint/PackageTestTypecheck": [
+        "./packages/tooling/tool/cli/src/commands/Lint/PackageTestTypecheck.ts"
+      ],
+      "@beep/repo-cli/commands/Lint/TsconfigOverlay": [
+        "./packages/tooling/tool/cli/src/commands/Lint/TsconfigOverlay.ts"
+      ],
+      "@beep/repo-cli/commands/Orchestrator/Orchestrator.command": [
+        "./packages/tooling/tool/cli/src/commands/Orchestrator/Orchestrator.command.ts"
+      ],
+      "@beep/repo-cli/commands/Orchestrator/Orchestrator.errors": [
+        "./packages/tooling/tool/cli/src/commands/Orchestrator/Orchestrator.errors.ts"
+      ],
+      "@beep/repo-cli/commands/Pr/Body.command": [
+        "./packages/tooling/tool/cli/src/commands/Pr/Body.command.ts"
+      ],
+      "@beep/repo-cli/commands/Pr/Checkout": [
+        "./packages/tooling/tool/cli/src/commands/Pr/Checkout.ts"
+      ],
+      "@beep/repo-cli/commands/Pr/Gh": [
+        "./packages/tooling/tool/cli/src/commands/Pr/Gh.ts"
+      ],
+      "@beep/repo-cli/commands/Pr/List.command": [
+        "./packages/tooling/tool/cli/src/commands/Pr/List.command.ts"
+      ],
+      "@beep/repo-cli/commands/Pr/Merge.command": [
+        "./packages/tooling/tool/cli/src/commands/Pr/Merge.command.ts"
+      ],
+      "@beep/repo-cli/commands/Pr/Open.command": [
+        "./packages/tooling/tool/cli/src/commands/Pr/Open.command.ts"
+      ],
+      "@beep/repo-cli/commands/Pr/Pr.command": [
+        "./packages/tooling/tool/cli/src/commands/Pr/Pr.command.ts"
+      ],
+      "@beep/repo-cli/commands/Pr/Pr.errors": [
+        "./packages/tooling/tool/cli/src/commands/Pr/Pr.errors.ts"
+      ],
+      "@beep/repo-cli/commands/Pr/Push.command": [
+        "./packages/tooling/tool/cli/src/commands/Pr/Push.command.ts"
+      ],
+      "@beep/repo-cli/commands/Pr/Ready.command": [
+        "./packages/tooling/tool/cli/src/commands/Pr/Ready.command.ts"
+      ],
+      "@beep/repo-cli/commands/Pr/Reply.command": [
+        "./packages/tooling/tool/cli/src/commands/Pr/Reply.command.ts"
+      ],
+      "@beep/repo-cli/commands/Pr/Threads.command": [
+        "./packages/tooling/tool/cli/src/commands/Pr/Threads.command.ts"
       ],
       "@beep/repo-cli/commands/Purge": [
         "./packages/tooling/tool/cli/src/commands/Purge/index.ts"
@@ -294,17 +396,74 @@
       "@beep/repo-cli/commands/Quality": [
         "./packages/tooling/tool/cli/src/commands/Quality/index.ts"
       ],
+      "@beep/repo-cli/commands/Quality/CatalogUsage": [
+        "./packages/tooling/tool/cli/src/commands/Quality/CatalogUsage.ts"
+      ],
+      "@beep/repo-cli/commands/Quality/CatalogUsage.schemas": [
+        "./packages/tooling/tool/cli/src/commands/Quality/CatalogUsage.schemas.ts"
+      ],
+      "@beep/repo-cli/commands/Quality/CatalogUsage.service": [
+        "./packages/tooling/tool/cli/src/commands/Quality/CatalogUsage.service.ts"
+      ],
+      "@beep/repo-cli/commands/Quality/FallowQuality.command": [
+        "./packages/tooling/tool/cli/src/commands/Quality/FallowQuality.command.ts"
+      ],
+      "@beep/repo-cli/commands/Quality/Quality.command": [
+        "./packages/tooling/tool/cli/src/commands/Quality/Quality.command.ts"
+      ],
+      "@beep/repo-cli/commands/Quality/Quality.errors": [
+        "./packages/tooling/tool/cli/src/commands/Quality/Quality.errors.ts"
+      ],
+      "@beep/repo-cli/commands/Quality/Quality.osv-ignore": [
+        "./packages/tooling/tool/cli/src/commands/Quality/Quality.osv-ignore.ts"
+      ],
+      "@beep/repo-cli/commands/Quality/Quality.plan": [
+        "./packages/tooling/tool/cli/src/commands/Quality/Quality.plan.ts"
+      ],
+      "@beep/repo-cli/commands/Quality/Quality.schemas": [
+        "./packages/tooling/tool/cli/src/commands/Quality/Quality.schemas.ts"
+      ],
+      "@beep/repo-cli/commands/Quality/Tasks": [
+        "./packages/tooling/tool/cli/src/commands/Quality/Tasks.ts"
+      ],
       "@beep/repo-cli/commands/Root": [
         "./packages/tooling/tool/cli/src/commands/Root.ts"
       ],
       "@beep/repo-cli/commands/TsconfigSync": [
         "./packages/tooling/tool/cli/src/commands/TsconfigSync/index.ts"
       ],
+      "@beep/repo-cli/commands/TsconfigSync/TsconfigSync.errors": [
+        "./packages/tooling/tool/cli/src/commands/TsconfigSync/TsconfigSync.errors.ts"
+      ],
+      "@beep/repo-cli/commands/TsconfigSync/TsconfigSync.plan": [
+        "./packages/tooling/tool/cli/src/commands/TsconfigSync/TsconfigSync.plan.ts"
+      ],
+      "@beep/repo-cli/commands/TsconfigSync/TsconfigSync.render": [
+        "./packages/tooling/tool/cli/src/commands/TsconfigSync/TsconfigSync.render.ts"
+      ],
+      "@beep/repo-cli/commands/TsconfigSync/TsconfigSync.schemas": [
+        "./packages/tooling/tool/cli/src/commands/TsconfigSync/TsconfigSync.schemas.ts"
+      ],
       "@beep/repo-cli/commands/VersionSync": [
         "./packages/tooling/tool/cli/src/commands/VersionSync/index.ts"
       ],
+      "@beep/repo-cli/commands/VersionSync/VersionSync.errors": [
+        "./packages/tooling/tool/cli/src/commands/VersionSync/VersionSync.errors.ts"
+      ],
+      "@beep/repo-cli/commands/VersionSync/VersionSync.places": [
+        "./packages/tooling/tool/cli/src/commands/VersionSync/VersionSync.places.ts"
+      ],
+      "@beep/repo-cli/commands/VersionSync/VersionSync.task": [
+        "./packages/tooling/tool/cli/src/commands/VersionSync/VersionSync.task.ts"
+      ],
+      "@beep/repo-cli/commands/VersionSync/VersionSync.upstream": [
+        "./packages/tooling/tool/cli/src/commands/VersionSync/VersionSync.upstream.ts"
+      ],
       "@beep/repo-cli/test/CreatePackage": [
         "./packages/tooling/tool/cli/src/test/CreatePackage.test-kit.ts"
+      ],
+      "@beep/repo-cli/test/Dispatch": [
+        "./packages/tooling/tool/cli/src/test/Dispatch.test-kit.ts"
       ],
       "@beep/repo-cli/test/Docgen": [
         "./packages/tooling/tool/cli/src/test/Docgen.test-kit.ts"
@@ -312,8 +471,35 @@
       "@beep/repo-cli/test/Laws": [
         "./packages/tooling/tool/cli/src/test/Laws.test-kit.ts"
       ],
+      "@beep/repo-cli/test/Lint": [
+        "./packages/tooling/tool/cli/src/test/Lint.test-kit.ts"
+      ],
+      "@beep/repo-cli/test/PackageScripts": [
+        "./packages/tooling/tool/cli/src/test/PackageScripts.test-kit.ts"
+      ],
+      "@beep/repo-cli/test/Process": [
+        "./packages/tooling/tool/cli/src/test/Process.test-kit.ts"
+      ],
       "@beep/repo-cli/test/Quality": [
         "./packages/tooling/tool/cli/src/test/Quality.test-kit.ts"
+      ],
+      "@beep/repo-cli/test/Ratchet": [
+        "./packages/tooling/tool/cli/src/test/Ratchet.test-kit.ts"
+      ],
+      "@beep/repo-cli/test/RepoRun": [
+        "./packages/tooling/tool/cli/src/test/RepoRun.test-kit.ts"
+      ],
+      "@beep/repo-cli/test/SharedInternals": [
+        "./packages/tooling/tool/cli/src/test/SharedInternals.test-kit.ts"
+      ],
+      "@beep/repo-cli/test/Skills": [
+        "./packages/tooling/tool/cli/src/test/Skills.test-kit.ts"
+      ],
+      "@beep/repo-cli/test/Vendor": [
+        "./packages/tooling/tool/cli/src/test/Vendor.test-kit.ts"
+      ],
+      "@beep/repo-cli/test/Worktree": [
+        "./packages/tooling/tool/cli/src/test/Worktree.test-kit.ts"
       ],
       "@beep/schema/FilePath": [
         "./packages/foundation/modeling/schema/src/FilePath/index.ts"
@@ -391,8 +577,36 @@
         "./packages/foundation/modeling/schema/src/Slug.ts"
       ],
       "@beep/schema/URL": ["./packages/foundation/modeling/schema/src/URL.ts"],
-      "@beep/ai-sync": ["./packages/tooling/library/ai-sync/src/index.ts"],
-      "@beep/ai-sync/*": ["./packages/tooling/library/ai-sync/src/*"],
+      "@beep/ai-sync": [
+        "./packages/tooling/library/ai-sync/src/index.ts"
+      ],
+      "@beep/ai-sync/_generated/schemas.gen": [
+        "./packages/tooling/library/ai-sync/src/_generated/schemas.gen.ts"
+      ],
+      "@beep/ai-sync/_generated/source-metadata.gen": [
+        "./packages/tooling/library/ai-sync/src/_generated/source-metadata.gen.ts"
+      ],
+      "@beep/ai-sync/drift": [
+        "./packages/tooling/library/ai-sync/src/drift.ts"
+      ],
+      "@beep/ai-sync/generator": [
+        "./packages/tooling/library/ai-sync/src/generator.ts"
+      ],
+      "@beep/ai-sync/index": [
+        "./packages/tooling/library/ai-sync/src/index.ts"
+      ],
+      "@beep/ai-sync/models": [
+        "./packages/tooling/library/ai-sync/src/models.ts"
+      ],
+      "@beep/ai-sync/schemas": [
+        "./packages/tooling/library/ai-sync/src/schemas.ts"
+      ],
+      "@beep/ai-sync/source-map": [
+        "./packages/tooling/library/ai-sync/src/source-map.ts"
+      ],
+      "@beep/ai-sync/validation": [
+        "./packages/tooling/library/ai-sync/src/validation.ts"
+      ],
       "@beep/schema/test/Markdown": [
         "./packages/foundation/modeling/schema/src/internal/test/Markdown.test-kit.ts"
       ],
@@ -570,6 +784,9 @@
       "@beep/repo-cli/commands/Skills": [
         "./packages/tooling/tool/cli/src/commands/Skills/index.ts"
       ],
+      "@beep/repo-cli/commands/Skills/SkillsLock.schemas": [
+        "./packages/tooling/tool/cli/src/commands/Skills/SkillsLock.schemas.ts"
+      ],
       "@beep/mcp-kit": [
         "./packages/foundation/capability/mcp-kit/src/index.ts"
       ],
@@ -600,6 +817,18 @@
       "@beep/repo-cli/commands/Worktree": [
         "./packages/tooling/tool/cli/src/commands/Worktree/index.ts"
       ],
+      "@beep/repo-cli/test/Artifacts": [
+        "./packages/tooling/tool/cli/src/test/Artifacts.test-kit.ts"
+      ],
+      "@beep/repo-cli/test/BinCi": [
+        "./packages/tooling/tool/cli/src/test/BinCi.test-kit.ts"
+      ],
+      "@beep/repo-cli/test/Cache": [
+        "./packages/tooling/tool/cli/src/test/Cache.test-kit.ts"
+      ],
+      "@beep/repo-cli/test/Cli": [
+        "./packages/tooling/tool/cli/src/test/Cli.test-kit.ts"
+      ],
       "@beep/schema/Port": [
         "./packages/foundation/modeling/schema/src/Port.ts"
       ],
@@ -609,11 +838,11 @@
       "@beep/repo-cli/commands/Goals": [
         "./packages/tooling/tool/cli/src/commands/Goals/index.ts"
       ],
-      "@beep/repo-cli/commands/*": [
-        "./packages/tooling/tool/cli/src/commands/*"
-      ],
       "@beep/repo-cli/commands/Runners": [
         "./packages/tooling/tool/cli/src/commands/Runners/index.ts"
+      ],
+      "@beep/repo-cli/commands/Runners/Runners.service": [
+        "./packages/tooling/tool/cli/src/commands/Runners/Runners.service.ts"
       ],
       "@beep/skill-contract": [
         "./packages/foundation/modeling/skill-contract/src/index.ts"
@@ -642,6 +871,12 @@
       "@beep/repo-cli/commands/Cache": [
         "./packages/tooling/tool/cli/src/commands/Cache/index.ts"
       ],
+      "@beep/repo-cli/commands/Cache/Cache.census": [
+        "./packages/tooling/tool/cli/src/commands/Cache/Cache.census.ts"
+      ],
+      "@beep/repo-cli/commands/Cache/Cache.schemas": [
+        "./packages/tooling/tool/cli/src/commands/Cache/Cache.schemas.ts"
+      ],
       "@beep/schema/Conformance": [
         "./packages/foundation/modeling/schema/src/Conformance/index.ts"
       ],
@@ -650,6 +885,9 @@
       ],
       "@beep/repo-configs/cache": [
         "./packages/tooling/policy-pack/repo-configs/src/cache/index.ts"
+      ],
+      "@beep/repo-configs/index": [
+        "./packages/tooling/policy-pack/repo-configs/src/index.ts"
       ],
       "@beep/mcp-kit/client": [
         "./packages/foundation/capability/mcp-kit/src/client.ts"
@@ -1123,14 +1361,50 @@
       "@beep/alchemy-aws-extras": [
         "./packages/tooling/library/alchemy-aws-extras/src/index.ts"
       ],
-      "@beep/alchemy-aws-extras/*": [
-        "./packages/tooling/library/alchemy-aws-extras/src/*"
+      "@beep/alchemy-aws-extras/ComputeOptimizerEnrollment": [
+        "./packages/tooling/library/alchemy-aws-extras/src/ComputeOptimizerEnrollment.ts"
+      ],
+      "@beep/alchemy-aws-extras/CostAllocationTag": [
+        "./packages/tooling/library/alchemy-aws-extras/src/CostAllocationTag.ts"
+      ],
+      "@beep/alchemy-aws-extras/CostOptimizationHubEnrollment": [
+        "./packages/tooling/library/alchemy-aws-extras/src/CostOptimizationHubEnrollment.ts"
+      ],
+      "@beep/alchemy-aws-extras/DeployTarget": [
+        "./packages/tooling/library/alchemy-aws-extras/src/DeployTarget.ts"
+      ],
+      "@beep/alchemy-aws-extras/EnrollmentStatus": [
+        "./packages/tooling/library/alchemy-aws-extras/src/EnrollmentStatus.ts"
+      ],
+      "@beep/alchemy-aws-extras/Errors": [
+        "./packages/tooling/library/alchemy-aws-extras/src/Errors.ts"
+      ],
+      "@beep/alchemy-aws-extras/Providers": [
+        "./packages/tooling/library/alchemy-aws-extras/src/Providers.ts"
+      ],
+      "@beep/alchemy-aws-extras/RunnerLaunchTemplate": [
+        "./packages/tooling/library/alchemy-aws-extras/src/RunnerLaunchTemplate.ts"
+      ],
+      "@beep/alchemy-aws-extras/index": [
+        "./packages/tooling/library/alchemy-aws-extras/src/index.ts"
       ],
       "@beep/alchemy-vercel": [
         "./packages/tooling/library/alchemy-vercel/src/index.ts"
       ],
-      "@beep/alchemy-vercel/*": [
-        "./packages/tooling/library/alchemy-vercel/src/*"
+      "@beep/alchemy-vercel/Domain": [
+        "./packages/tooling/library/alchemy-vercel/src/Domain.ts"
+      ],
+      "@beep/alchemy-vercel/EnvVar": [
+        "./packages/tooling/library/alchemy-vercel/src/EnvVar.ts"
+      ],
+      "@beep/alchemy-vercel/Project": [
+        "./packages/tooling/library/alchemy-vercel/src/Project.ts"
+      ],
+      "@beep/alchemy-vercel/Providers": [
+        "./packages/tooling/library/alchemy-vercel/src/Providers.ts"
+      ],
+      "@beep/alchemy-vercel/index": [
+        "./packages/tooling/library/alchemy-vercel/src/index.ts"
       ],
       "@beep/infra-turbo-cache": [
         "./packages/tooling/infra/turbo-cache/src/index.ts"
@@ -1144,17 +1418,63 @@
       "@beep/intake-contract": [
         "./packages/intake/contract/src/index.ts"
       ],
-      "@beep/intake-contract/*": [
-        "./packages/intake/contract/src/*"
+      "@beep/intake-contract/Docket/IntakeStatus.read": [
+        "./packages/intake/contract/src/Docket/IntakeStatus.read.ts"
+      ],
+      "@beep/intake-contract/index": [
+        "./packages/intake/contract/src/index.ts"
       ],
       "@beep/infra-cost-controls": [
         "./packages/tooling/infra/cost-controls/src/index.ts"
       ],
-      "@beep/infra-cost-controls/*": [
-        "./packages/tooling/infra/cost-controls/src/*"
+      "@beep/infra-cost-controls/Config": [
+        "./packages/tooling/infra/cost-controls/src/Config.ts"
       ],
-      "@beep/infra-github": ["./packages/tooling/infra/github/src/index.ts"],
-      "@beep/infra-github/*": ["./packages/tooling/infra/github/src/*"],
+      "@beep/infra-cost-controls/CostControls": [
+        "./packages/tooling/infra/cost-controls/src/CostControls.ts"
+      ],
+      "@beep/infra-cost-controls/Guards": [
+        "./packages/tooling/infra/cost-controls/src/Guards.ts"
+      ],
+      "@beep/infra-cost-controls/PlanCheck": [
+        "./packages/tooling/infra/cost-controls/src/PlanCheck.ts"
+      ],
+      "@beep/infra-cost-controls/Providers": [
+        "./packages/tooling/infra/cost-controls/src/Providers.ts"
+      ],
+      "@beep/infra-cost-controls/index": [
+        "./packages/tooling/infra/cost-controls/src/index.ts"
+      ],
+      "@beep/infra-github": [
+        "./packages/tooling/infra/github/src/index.ts"
+      ],
+      "@beep/infra-github/Config": [
+        "./packages/tooling/infra/github/src/Config.ts"
+      ],
+      "@beep/infra-github/ProdWriteGuard": [
+        "./packages/tooling/infra/github/src/ProdWriteGuard.ts"
+      ],
+      "@beep/infra-github/Production": [
+        "./packages/tooling/infra/github/src/Production.ts"
+      ],
+      "@beep/infra-github/ReadOnlyProviders": [
+        "./packages/tooling/infra/github/src/ReadOnlyProviders.ts"
+      ],
+      "@beep/infra-github/RulesetGuard": [
+        "./packages/tooling/infra/github/src/RulesetGuard.ts"
+      ],
+      "@beep/infra-github/RulesetWriteGuard": [
+        "./packages/tooling/infra/github/src/RulesetWriteGuard.ts"
+      ],
+      "@beep/infra-github/Secrets": [
+        "./packages/tooling/infra/github/src/Secrets.ts"
+      ],
+      "@beep/infra-github/Stack": [
+        "./packages/tooling/infra/github/src/Stack.ts"
+      ],
+      "@beep/infra-github/index": [
+        "./packages/tooling/infra/github/src/index.ts"
+      ],
       "@beep/infra-ci-runners": [
         "./packages/tooling/infra/ci-runners/src/index.ts"
       ],
@@ -1306,6 +1626,15 @@
       "@beep/repo-cli/commands/Gate": [
         "./packages/tooling/tool/cli/src/commands/Gate/index.ts"
       ],
+      "@beep/repo-cli/commands/Gate/CheckProbe": [
+        "./packages/tooling/tool/cli/src/commands/Gate/CheckProbe.ts"
+      ],
+      "@beep/repo-cli/commands/Gate/Tsconfig": [
+        "./packages/tooling/tool/cli/src/commands/Gate/Tsconfig.ts"
+      ],
+      "@beep/repo-cli/commands/Gate/extendsTarget": [
+        "./packages/tooling/tool/cli/src/commands/Gate/extendsTarget.ts"
+      ],
       "@beep/repo-gate-vitest": [
         "./packages/tooling/test-kit/repo-gate-vitest/src/index.ts"
       ],
@@ -1326,6 +1655,18 @@
       ],
       "@beep/repo-cli/commands/Identity": [
         "./packages/tooling/tool/cli/src/commands/Identity/index.ts"
+      ],
+      "@beep/repo-cli/commands/Identity/Registry": [
+        "./packages/tooling/tool/cli/src/commands/Identity/Registry.ts"
+      ],
+      "@beep/repo-cli/commands/Identity/Registry.command": [
+        "./packages/tooling/tool/cli/src/commands/Identity/Registry.command.ts"
+      ],
+      "@beep/repo-cli/commands/Identity/RegistryBase": [
+        "./packages/tooling/tool/cli/src/commands/Identity/RegistryBase.ts"
+      ],
+      "@beep/repo-cli/commands/Identity/ShardEdit": [
+        "./packages/tooling/tool/cli/src/commands/Identity/ShardEdit.ts"
       ],
       "@beep/text": [
         "./packages/foundation/modeling/text/src/index.ts"
@@ -1381,8 +1722,35 @@
       "@beep/corpus-restore": [
         "./packages/tooling/tool/corpus-restore/src/index.ts"
       ],
-      "@beep/corpus-restore/*": [
-        "./packages/tooling/tool/corpus-restore/src/*"
+      "@beep/corpus-restore/CorpusRestore.command": [
+        "./packages/tooling/tool/corpus-restore/src/CorpusRestore.command.ts"
+      ],
+      "@beep/corpus-restore/CorpusRestore.errors": [
+        "./packages/tooling/tool/corpus-restore/src/CorpusRestore.errors.ts"
+      ],
+      "@beep/corpus-restore/CorpusRestore.flags": [
+        "./packages/tooling/tool/corpus-restore/src/CorpusRestore.flags.ts"
+      ],
+      "@beep/corpus-restore/CorpusRestore.launcher": [
+        "./packages/tooling/tool/corpus-restore/src/CorpusRestore.launcher.ts"
+      ],
+      "@beep/corpus-restore/CorpusRestore.main": [
+        "./packages/tooling/tool/corpus-restore/src/CorpusRestore.main.ts"
+      ],
+      "@beep/corpus-restore/CorpusRestore.recyclebin": [
+        "./packages/tooling/tool/corpus-restore/src/CorpusRestore.recyclebin.ts"
+      ],
+      "@beep/corpus-restore/CorpusRestore.schemas": [
+        "./packages/tooling/tool/corpus-restore/src/CorpusRestore.schemas.ts"
+      ],
+      "@beep/corpus-restore/CorpusRestore.service": [
+        "./packages/tooling/tool/corpus-restore/src/CorpusRestore.service.ts"
+      ],
+      "@beep/corpus-restore/bin": [
+        "./packages/tooling/tool/corpus-restore/src/bin.ts"
+      ],
+      "@beep/corpus-restore/index": [
+        "./packages/tooling/tool/corpus-restore/src/index.ts"
       ],
       "@beep/corpus-restore/test/CorpusRestore": [
         "./packages/tooling/tool/corpus-restore/src/test/CorpusRestore.test-kit.ts"
@@ -1422,6 +1790,9 @@
       ],
       "@beep/shared-domain/identity/Shared/index": [
         "./packages/shared/domain/src/identity/Shared/index.ts"
+      ],
+      "@beep/shared-domain/identity/StoredIdentity": [
+        "./packages/shared/domain/src/values/StoredIdentity.id.ts"
       ],
       "@beep/shared-domain/index": [
         "./packages/shared/domain/src/index.ts"
@@ -1531,20 +1902,65 @@
       "@beep/matters-contract": [
         "./packages/matters/contract/src/index.ts"
       ],
-      "@beep/matters-contract/*": [
-        "./packages/matters/contract/src/*"
+      "@beep/matters-contract/Lookup/MatterLookup.payload": [
+        "./packages/matters/contract/src/Lookup/MatterLookup.payload.ts"
+      ],
+      "@beep/matters-contract/Lookup/MatterLookup.port": [
+        "./packages/matters/contract/src/Lookup/MatterLookup.port.ts"
+      ],
+      "@beep/matters-contract/Lookup/MatterLookup.read": [
+        "./packages/matters/contract/src/Lookup/MatterLookup.read.ts"
+      ],
+      "@beep/matters-contract/index": [
+        "./packages/matters/contract/src/index.ts"
       ],
       "@beep/matters-domain": [
         "./packages/matters/domain/src/index.ts"
       ],
-      "@beep/matters-domain/*": [
-        "./packages/matters/domain/src/*"
+      "@beep/matters-domain/Access/Access.api": [
+        "./packages/matters/domain/src/Access/Access.api.ts"
+      ],
+      "@beep/matters-domain/Access/Authorize.query": [
+        "./packages/matters/domain/src/Access/Authorize.query.ts"
+      ],
+      "@beep/matters-domain/Access/MatterWall.rules": [
+        "./packages/matters/domain/src/Access/MatterWall.rules.ts"
+      ],
+      "@beep/matters-domain/Access/Matters.model": [
+        "./packages/matters/domain/src/Access/Matters.model.ts"
+      ],
+      "@beep/matters-domain/Access/values/MatterAccess.value": [
+        "./packages/matters/domain/src/Access/values/MatterAccess.value.ts"
+      ],
+      "@beep/matters-domain/Matters.model": [
+        "./packages/matters/domain/src/Matters.model.ts"
+      ],
+      "@beep/matters-domain/References/LookupReference.rules": [
+        "./packages/matters/domain/src/References/LookupReference.rules.ts"
+      ],
+      "@beep/matters-domain/References/MatchReferences.rules": [
+        "./packages/matters/domain/src/References/MatchReferences.rules.ts"
+      ],
+      "@beep/matters-domain/References/MatterReferences.rules": [
+        "./packages/matters/domain/src/References/MatterReferences.rules.ts"
+      ],
+      "@beep/matters-domain/References/values/PracticeKgMatterReferenceHit.value": [
+        "./packages/matters/domain/src/References/values/PracticeKgMatterReferenceHit.value.ts"
+      ],
+      "@beep/matters-domain/References/values/PracticeKgPathEvidence.value": [
+        "./packages/matters/domain/src/References/values/PracticeKgPathEvidence.value.ts"
+      ],
+      "@beep/matters-domain/index": [
+        "./packages/matters/domain/src/index.ts"
       ],
       "@beep/matters-host": [
         "./packages/matters/host/src/index.ts"
       ],
-      "@beep/matters-host/*": [
-        "./packages/matters/host/src/*"
+      "@beep/matters-host/Lookup/DocumentMentions.adapter": [
+        "./packages/matters/host/src/Lookup/DocumentMentions.adapter.ts"
+      ],
+      "@beep/matters-host/index": [
+        "./packages/matters/host/src/index.ts"
       ],
       "@beep/commands/Redaction": [
         "./packages/drivers/commands/src/Redaction.ts"

@@ -28,13 +28,13 @@ import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
 import { Git, GitOptions } from "@beep/git/Git"
 import type { GitInvocation } from "@beep/git/GitCommand"
 import { GitCommand } from "@beep/git/GitCommand"
-import { $RepoCliId } from "@beep/identity/packages"
 import { messageWithCause } from "@beep/repo-cli-kit/cli/CommandErrorFields"
 import { formatCommandLine } from "@beep/repo-cli-kit/process/StepExec"
 import { runCapturedStreams } from "@beep/repo-cli-kit/process/index"
 import { findRepoRoot, jsonStringifyPretty } from "@beep/repo-utils"
 import { Fn } from "@beep/schema"
 
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import { csvValues, extractJsonDocumentText, unknownRecordProperty } from "../../internal/quality/FallowInput.ts"
 import {
   ensureFallowAuditCacheRoot,

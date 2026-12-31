@@ -38,7 +38,7 @@ class LayerRootOptions extends S.Opaque<LayerRootOptions, { readonly brand: uniq
  * **Example** (Read a host directory)
  *
  * ```ts
- * import { cwdOf } from "@beep/repo-workspaces/internal/layerRoot";
+ * import { cwdOf } from "./layerRoot.ts";
  *
  * console.log(cwdOf({ cwd: () => "/repo" })); // Some("/repo")
  * console.log(cwdOf(undefined)); // None
@@ -67,7 +67,7 @@ const ambientCwd: Effect.Effect<string> = Effect.suspend(() =>
  * **Example** (Resolve an explicit starting directory)
  *
  * ```ts
- * import { findLayerRoot } from "@beep/repo-workspaces/internal/layerRoot";
+ * import { findLayerRoot } from "./layerRoot.ts";
  * import type { WorkspaceRootShape } from "@beep/repo-workspaces/WorkspaceRoot";
  * import * as Effect from "effect/Effect";
  * import { dual } from "effect/Function";

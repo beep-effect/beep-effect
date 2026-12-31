@@ -23,9 +23,9 @@ import * as Order from "effect/Order"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import { KnownFailedJobStepConclusion, YeetMonitorFlakeClass, classifyNormalizedLog } from "./FlakeClass.ts"
 import { detectGithubJobShapeClass, githubConclusion } from "./JobShape.ts"
 import { CiWorkflowJob, ciWorkflowJobShapeRecord } from "./WorkflowJobs.ts"

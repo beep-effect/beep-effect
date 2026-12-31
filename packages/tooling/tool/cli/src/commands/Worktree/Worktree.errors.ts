@@ -9,10 +9,10 @@ import { dual } from "effect/Function"
 import * as Runtime from "effect/Runtime"
 import * as S from "effect/Schema"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import { OpaqueDefect } from "@beep/repo-cli-kit/schema/OpaqueDefect"
 import { O } from "@beep/utils"
 
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import type { WorktreePreservationStep as WorktreePreservationStepType } from "./Worktree.schemas.ts"
 import { WorktreePreservationStep } from "./Worktree.schemas.ts"
 

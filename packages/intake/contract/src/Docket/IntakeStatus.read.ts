@@ -1,7 +1,8 @@
 import * as S from "effect/Schema"
 
-import { $IntakeContractId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
+
+import { $IntakeContractId } from "../internal/identity.ts"
 
 const $I = $IntakeContractId.create("Docket/IntakeStatus.read")
 

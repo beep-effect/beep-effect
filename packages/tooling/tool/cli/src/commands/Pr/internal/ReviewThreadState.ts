@@ -40,9 +40,9 @@ import * as O from "effect/Option"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 
+import { $RepoCliId } from "../../../internal/RepoCliId.ts"
 import { GhActor } from "../../../internal/github/GhSchema.ts"
 
 const $I = $RepoCliId.create("commands/Pr/internal/ReviewThreadState")
@@ -60,7 +60,7 @@ const $I = $RepoCliId.create("commands/Pr/internal/ReviewThreadState")
  * **Example** (Check an author kind)
  *
  * ```ts
- * import { YeetReviewCommentAuthorKind } from "@beep/repo-cli/commands/Pr/internal/ReviewThreadState"
+ * import { YeetReviewCommentAuthorKind } from "./ReviewThreadState.ts"
  *
  * console.log(YeetReviewCommentAuthorKind.is.bot("bot")) // true
  * ```
@@ -95,7 +95,7 @@ export type YeetReviewCommentAuthorKind = typeof YeetReviewCommentAuthorKind.Typ
  * **Example** (Classify a bot typename)
  *
  * ```ts
- * import { yeetReviewCommentAuthorKind } from "@beep/repo-cli/commands/Pr/internal/ReviewThreadState"
+ * import { yeetReviewCommentAuthorKind } from "./ReviewThreadState.ts"
  * import * as O from "effect/Option"
  *
  * console.log(yeetReviewCommentAuthorKind(O.some("Bot"))) // "bot"
@@ -124,7 +124,7 @@ export const yeetReviewCommentAuthorKind = (typename: O.Option<string>): YeetRev
  * **Example** (Make a bot's newest comment)
  *
  * ```ts
- * import { YeetReviewThreadNewestComment } from "@beep/repo-cli/commands/Pr/internal/ReviewThreadState"
+ * import { YeetReviewThreadNewestComment } from "./ReviewThreadState.ts"
  *
  * const comment = YeetReviewThreadNewestComment.make({ authorLogin: "coderabbitai", authorKind: "bot" })
  * console.log(comment.authorKind)
@@ -161,7 +161,7 @@ export class YeetReviewThreadNewestComment extends S.Opaque<
  * **Example** (Describe an unresolved thread)
  *
  * ```ts
- * import { YeetReviewThreadStateInput } from "@beep/repo-cli/commands/Pr/internal/ReviewThreadState"
+ * import { YeetReviewThreadStateInput } from "./ReviewThreadState.ts"
  *
  * const input = YeetReviewThreadStateInput.make({
  *   threadId: "PRRT_1",
@@ -213,7 +213,7 @@ export class YeetReviewThreadStateInput extends S.Opaque<
  * ```ts
  * import { strictEqual } from "node:assert"
  * import * as S from "effect/Schema"
- * import { YeetReviewThreadStateSource } from "@beep/repo-cli/commands/Pr/internal/ReviewThreadState"
+ * import { YeetReviewThreadStateSource } from "./ReviewThreadState.ts"
  *
  * const thread = { id: "PRRT_1", isResolved: false, isOutdated: false, path: "src/a.ts", line: 3 }
  * strictEqual(S.is(YeetReviewThreadStateSource)(thread), true)
@@ -254,10 +254,10 @@ export class YeetReviewThreadStateSource extends S.Opaque<
  * ```ts
  * import { strictEqual } from "node:assert"
  * import * as O from "effect/Option"
- * import { yeetReviewThreadStateInput } from "@beep/repo-cli/commands/Pr/internal/ReviewThreadState"
+ * import { YeetReviewThreadStateSource, yeetReviewThreadStateInput } from "./ReviewThreadState.ts"
  *
  * const input = yeetReviewThreadStateInput(
- *   { id: "PRRT_1", isResolved: false, isOutdated: false, path: "src/a.ts", line: 3 },
+ *   YeetReviewThreadStateSource.make({ id: "PRRT_1", isResolved: false, isOutdated: false, path: "src/a.ts", line: 3 }),
  *   O.some("octocat"),
  *   O.none()
  * )
@@ -410,7 +410,7 @@ export class ThreadResolvedAcknowledged extends S.Opaque<
  * **Example** (Decode an unresolved thread state)
  *
  * ```ts
- * import { YeetReviewThreadState } from "@beep/repo-cli/commands/Pr/internal/ReviewThreadState"
+ * import { YeetReviewThreadState } from "./ReviewThreadState.ts"
  * import * as S from "effect/Schema"
  *
  * const decoded = S.decodeUnknownOption(YeetReviewThreadState)({
@@ -456,7 +456,7 @@ export type YeetReviewThreadState = typeof YeetReviewThreadState.Type
  * **Example** (Recognise a gating tag)
  *
  * ```ts
- * import { YeetReviewThreadStateTag } from "@beep/repo-cli/commands/Pr/internal/ReviewThreadState"
+ * import { YeetReviewThreadStateTag } from "./ReviewThreadState.ts"
  *
  * console.log(YeetReviewThreadStateTag.is["resolved-follow-up"]("resolved-follow-up")) // true
  * ```
@@ -492,7 +492,7 @@ const isThreadResolvedAcknowledged = S.is(ThreadResolvedAcknowledged)
  * **Example** (Read an empty tally)
  *
  * ```ts
- * import { YeetReviewThreadStateCounts } from "@beep/repo-cli/commands/Pr/internal/ReviewThreadState"
+ * import { YeetReviewThreadStateCounts } from "./ReviewThreadState.ts"
  *
  * const counts = YeetReviewThreadStateCounts.make({ unresolved: 0, followUp: 0, acknowledged: 0, answered: 0 })
  * console.log(counts.followUp)
@@ -544,7 +544,7 @@ export class YeetReviewThreadStateCounts extends S.Opaque<
  * **Example** (A reviewer's last word on a thread the author resolved)
  *
  * ```ts
- * import { deriveYeetReviewThreadState, YeetReviewThreadNewestComment, YeetReviewThreadStateInput } from "@beep/repo-cli/commands/Pr/internal/ReviewThreadState"
+ * import { deriveYeetReviewThreadState, YeetReviewThreadNewestComment, YeetReviewThreadStateInput } from "./ReviewThreadState.ts"
  * import * as O from "effect/Option"
  *
  * const state = deriveYeetReviewThreadState(
@@ -617,7 +617,7 @@ export const deriveYeetReviewThreadState = (input: YeetReviewThreadStateInput): 
  * **Example** (An acknowledgement owes nothing)
  *
  * ```ts
- * import { ThreadUnresolved, yeetReviewThreadStateOutstanding } from "@beep/repo-cli/commands/Pr/internal/ReviewThreadState"
+ * import { ThreadUnresolved, yeetReviewThreadStateOutstanding } from "./ReviewThreadState.ts"
  *
  * const unresolved = ThreadUnresolved.make({ state: "unresolved", threadId: "PRRT_1", isOutdated: false })
  * console.log(yeetReviewThreadStateOutstanding(unresolved)) // true
@@ -637,7 +637,7 @@ export const yeetReviewThreadStateOutstanding = (state: YeetReviewThreadState): 
  * **Example** (Tally a single unresolved thread)
  *
  * ```ts
- * import { ThreadUnresolved, summarizeYeetReviewThreadStates } from "@beep/repo-cli/commands/Pr/internal/ReviewThreadState"
+ * import { ThreadUnresolved, summarizeYeetReviewThreadStates } from "./ReviewThreadState.ts"
  *
  * const counts = summarizeYeetReviewThreadStates([
  *   ThreadUnresolved.make({ state: "unresolved", threadId: "PRRT_1", isOutdated: false }),

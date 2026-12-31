@@ -21,7 +21,7 @@ const $I = $CliKitId.create("internal/declared")
  * **Example** (Accept an unbounded width)
  *
  * ```ts
- * import { AnyNumber } from "@beep/cli-kit/internal/declared"
+ * import { AnyNumber } from "./declared.ts"
  * import * as S from "effect/Schema"
  *
  * console.log(S.is(AnyNumber)(Number.POSITIVE_INFINITY)) // true
@@ -39,7 +39,7 @@ export const AnyNumber = S.declare<number>(P.isNumber).pipe(
  * **Example** (Accept a path display callback)
  *
  * ```ts
- * import { DisplayPath } from "@beep/cli-kit/internal/declared"
+ * import { DisplayPath } from "./declared.ts"
  * import * as S from "effect/Schema"
  *
  * console.log(S.is(DisplayPath)((absolute: string) => absolute)) // true
@@ -55,7 +55,7 @@ export const DisplayPath = S.declare<(absolute: string) => string>((value): valu
  * **Example** (Reject a record without a target function)
  *
  * ```ts
- * import { LinksService } from "@beep/cli-kit/internal/declared"
+ * import { LinksService } from "./declared.ts"
  * import * as S from "effect/Schema"
  *
  * console.log(S.is(LinksService)({ mode: "off" })) // false
