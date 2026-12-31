@@ -550,7 +550,15 @@ const packageVerifyStepPlan = (
         }),
         packageStep
       ]
-    : [packageStep]
+    : [
+        packageStep,
+        QualityTaskStep.make({
+          label: "lint:oxlint",
+          command: "bun",
+          args: ["run", "lint:oxlint", workspace.dir],
+          cwd: repoRoot
+        })
+      ]
 }
 
 const runPackageVerifyStepPlan = Effect.fn("PackageVerify.runPackageVerifyStepPlan")(function* (
@@ -683,7 +691,8 @@ const runPackageVerifyAtRoot = Effect.fn("PackageVerify.runPackageVerifyAtRoot")
  *
  * **Details**
  *
- * Full verification first runs the package's existing `beep:lint` when available.
+ * When the package provides `beep:lint`, both modes run it and then run
+ * the repository's `lint:oxlint` on that workspace, including its tests.
  * A failed preflight skips the audit and the examples; a passing or unavailable
  * preflight retains the complete audit, including its final lint, followed by the
  * type check of the package's documentation examples.
@@ -865,8 +874,8 @@ export const packageVerifyStepSpecsForTesting = packageVerifyStepSpecs
  * Audit invokes the repository's composed audit command with the selected
  * workspace filter. That command owns build, check, test and lint ordering.
  * Check refreshes the upstream Turbo build closure before the package script.
- * The examples step type-checks the package's documentation examples. Lint remains a direct package
- * script invocation.
+ * The examples step type-checks the package's documentation examples.
+ * Lint runs the package script before applying the root Oxlint rules to that package.
  *
  * **Example** (Inspect an audit plan)
  *
