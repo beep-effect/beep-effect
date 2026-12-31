@@ -62,8 +62,7 @@ import {
   structuralFindings
 } from "@beep/technical-drawing"
 import { it } from "@beep/test-runner"
-
-import { fixtureDefect } from "./support/RepoCliFixture.ts"
+import { fixtureDefect } from "@beep/test-runner/Fixture"
 
 const runDrawings = Command.runWith(drawingsCommand, { version: "0.0.0" })
 const TestLayer = Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, TestConsole.layer)

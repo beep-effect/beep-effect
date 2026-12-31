@@ -47,8 +47,8 @@ import { findRepoRoot } from "@beep/repo-utils/Root"
 import { Sha256Hex } from "@beep/schema"
 import { it } from "@beep/test-runner"
 import { fcRuns } from "@beep/test-runner/FastCheckRuns"
+import { fixtureDefect } from "@beep/test-runner/Fixture"
 
-import { fixtureDefect } from "./support/RepoCliFixture.ts"
 import { provideSpawner } from "./support/ScriptedProcess.ts"
 
 const decodeBakeConfig = S.decodeEffect(BakeConfig)

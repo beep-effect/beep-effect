@@ -8,9 +8,9 @@ import * as ChildProcess from "effect/process/ChildProcess"
 
 import { EffectSuggestion } from "@beep/repo-cli/commands/EffectIdioms"
 import { findRepoRoot } from "@beep/repo-utils"
+import { fixtureDefect } from "@beep/test-runner/Fixture"
 
 import { FIXTURE_GIT_ENV, gitFixture } from "./CommandTest.ts"
-import { fixtureDefect } from "./RepoCliFixture.ts"
 
 export const DEMO_FILE = "packages/demo/src/Demo.ts"
 

@@ -26,15 +26,9 @@ import { VerdictRows } from "@beep/review-domain/ReviewBatch/VerdictRows.port"
 import { openVerdictWriter, resumeVerdictImport, sealVerdictJournal } from "@beep/review-host"
 import { replayVerdictJournal } from "@beep/review-host/VerdictWriter.host"
 import { make } from "@beep/sqlite"
+import { fixtureDefect } from "@beep/test-runner/Fixture"
 
 import { action, frozen, twoRows } from "./Writer.fixture.ts"
-
-class WriterFixtureError extends S.TaggedError<WriterFixtureError, { readonly brand: unique symbol }>()(
-  "WriterFixtureError",
-  { message: S.String }
-) {}
-
-const fixtureDefect = (message: string) => Effect.die(WriterFixtureError.make({ message }))
 
 const pause = (marker: string) =>
   Console.log(marker).pipe(

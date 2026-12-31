@@ -50,9 +50,8 @@ import {
 } from "@beep/repo-cli/commands/Drawings"
 import { Sha256HexFromBytes } from "@beep/schema/Sha256"
 import { it } from "@beep/test-runner"
+import { fixtureDefect } from "@beep/test-runner/Fixture"
 import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem"
-
-import { fixtureDefect } from "./support/RepoCliFixture.ts"
 
 const MAILBOX = "drawings@example.test"
 const CONVERSATION = "AAQkConv1"

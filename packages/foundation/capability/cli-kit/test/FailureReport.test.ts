@@ -20,9 +20,9 @@ import type { AudienceKind } from "@beep/runtime-env"
 import { Audience, TerminalEnv } from "@beep/runtime-env"
 import { AudienceShape } from "@beep/runtime-env/Audience"
 import { StreamEnv, TerminalSnapshot } from "@beep/runtime-env/TerminalEnv"
+import { fixtureTerminal } from "@beep/test-runner/Fixture"
 
 import { deliberatelyInvalid } from "./deliberatelyInvalid.ts"
-import { fixtureTerminal } from "./helpers/cliFixture.ts"
 import { commandLines } from "./helpers/runnerCommands.ts"
 
 const Json = S.fromJsonString(S.Unknown)

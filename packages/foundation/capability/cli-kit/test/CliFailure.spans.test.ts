@@ -18,9 +18,8 @@ import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
 
 import type { CliFailureOptions, CliLogOptions, FailureDetails } from "@beep/cli-kit"
 import { CliFailure, CliRuntime, Render } from "@beep/cli-kit"
+import { fixtureTerminal } from "@beep/test-runner/Fixture"
 import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem"
-
-import { fixtureTerminal } from "./helpers/cliFixture.ts"
 
 const platformServices = Layer.mergeAll(
   Layer.mock(ChildProcessSpawner.ChildProcessSpawner, {}),

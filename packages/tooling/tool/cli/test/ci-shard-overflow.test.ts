@@ -34,9 +34,9 @@ import {
   shardOverflowQueueOf
 } from "@beep/repo-cli/commands/Ci"
 import { it } from "@beep/test-runner"
+import { fixtureTerminal } from "@beep/test-runner/Fixture"
 import { A } from "@beep/utils"
 
-import { fixtureTerminal } from "./support/RepoCliFixture.ts"
 import { provideSpawner } from "./support/ScriptedProcess.ts"
 import { parseWorkflowYaml, yamlAt } from "./support/WorkflowYaml.ts"
 
@@ -254,7 +254,7 @@ const CommandLayer = Layer.mergeAll(
   FileSystem.layerNoop({}),
   Path.layer,
   Stdio.layerTest({ stdinIsTerminal: Effect.succeed(false), stdoutIsTerminal: Effect.succeed(false) }),
-  Layer.succeed(Terminal.Terminal, fixtureTerminal("unused"))
+  Layer.succeed(Terminal.Terminal, fixtureTerminal({ message: "unused" }))
 )
 
 it.layer(CommandLayer, { timeout: "30 seconds" })("ci shard-overflow", (it) => {

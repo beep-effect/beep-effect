@@ -10,7 +10,7 @@ import * as Str from "effect/String"
 import * as ChildProcess from "effect/process/ChildProcess"
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
 
-import { fixtureDefect } from "./RepoCliFixture.ts"
+import { fixtureDefect } from "@beep/test-runner/Fixture"
 
 const textStream = (text: string) => (Str.isEmpty(text) ? Stream.empty : Stream.make(new TextEncoder().encode(text)))
 

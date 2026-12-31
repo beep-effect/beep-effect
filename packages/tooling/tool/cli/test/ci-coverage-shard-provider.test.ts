@@ -17,9 +17,9 @@ import { createVitest } from "vitest/node"
 
 import shardCoverageModule, { ShardCoverageProvider } from "@beep/repo-cli/commands/Ci/CiCoverage.shardProvider"
 import { CoverageRawFile } from "@beep/repo-cli/test/Quality"
+import { fixtureDefect } from "@beep/test-runner/Fixture"
 
 import { hostNodeExecutable } from "./helpers/native-node.ts"
-import { fixtureDefect } from "./support/RepoCliFixture.ts"
 
 const encode = S.encodeEffect(S.fromJsonString(S.Unknown))
 const decodeReport = S.decodeUnknownEffect(S.fromJsonString(S.Record(S.String, CoverageRawFile)))

@@ -26,9 +26,9 @@ import { provideBuilt } from "@beep/cli-kit/internal/provideBuilt"
 import type { AudienceKind } from "@beep/runtime-env"
 import { Audience, CurrentRuntimeEnv, RuntimeEnv, TerminalEnv } from "@beep/runtime-env"
 import { AudienceShape } from "@beep/runtime-env/Audience"
+import { fixtureTerminal } from "@beep/test-runner/Fixture"
 import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem"
 
-import { fixtureTerminal } from "./helpers/cliFixture.ts"
 import { LINE_BREAK, isCommand } from "./helpers/runnerCommands.ts"
 
 const decodeLogRecord = S.decodeResult(

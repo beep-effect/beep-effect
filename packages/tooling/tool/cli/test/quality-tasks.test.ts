@@ -216,6 +216,7 @@ import { AgentEnvKey } from "@beep/runtime-env/RuntimeEnv"
 import { Percentage } from "@beep/schema/Percentage"
 import { it } from "@beep/test-runner"
 import { fcRuns } from "@beep/test-runner/FastCheckRuns"
+import { fixtureDefect } from "@beep/test-runner/Fixture"
 import { A, Str } from "@beep/utils"
 
 import { currentCheckoutInventory, skipWhenCheckoutPruned } from "./support/CheckoutSkip.ts"
@@ -228,7 +229,6 @@ import {
   vitestCoverageMetrics
 } from "./support/CoverageBaselines.ts"
 import { runGit } from "./support/Git.ts"
-import { fixtureDefect } from "./support/RepoCliFixture.ts"
 import { provideSpawner } from "./support/ScriptedProcess.ts"
 
 const PosInt = S.Int.check(S.isGreaterThan(0, { message: "Expected a positive integer" }))
