@@ -90,7 +90,7 @@ it.effect(
       expect(histories).toBe(nightly ? 368928 : 20672)
       Object.assign(task.meta, { modelSearch: { model: "Question", engine: "enumeration", sizes, depth, histories } })
     }),
-  120000
+  { concurrent: false, timeout: 120000 }
 )
 
 it.layer(NodeServices.layer)("Question safety", (it) => {
