@@ -25,7 +25,6 @@ import { GrantedScopes } from "./values/MatterScope.value.ts"
  * ```
  *
  * @category rules
- * @since 0.0.0
  */
 export const selectGrantedScopes: {
   (matters: HashSet.HashSet<MatterId>): (scopes: ReadonlyArray<MatterScope>) => GrantedScopes
