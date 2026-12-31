@@ -1,11 +1,15 @@
-# Workspace changes through #4186
+# Workspace changes through #4268
 
-At `da1a6479295`, all 65 [baseline workspaces](inventory/workspaces.tsv)
+At `7fb7929f000`, all 65 [baseline workspaces](inventory/workspaces.tsv)
 from `f5b5c814efa` still have the same manifest names and directories.
 Nine additional workspaces bring the total to 74. The 235 original
-non-development dependency pairs remain. The [37 additions](workspace-changes.tsv)
-bring the total to 272. These counts describe declarations. They cannot
+non-development dependency pairs remain. The [35 additions](workspace-changes.tsv)
+bring the total to 270. These counts describe declarations. They cannot
 establish that a consumer has switched implementations.
+
+The earlier census at `da1a6479295` counted 272 pairs. In #4229, Matters
+Contract and Matters Domain each removed their direct dependency on
+`@beep/identity`. Both pairs were additions since the baseline.
 
 ## Direct consumers of the nine additions
 
@@ -40,8 +44,29 @@ In Practice Service, `src/hub/Layer.ts` routes `review_record_verdict` and
 law-practice use cases, `ReviewHub.service.ts` forwards both operations to
 the queue. Both commands in `ReviewQueue.service.ts` read the existing rows
 and append through the same `VerdictLog`. The service caches its store
-layer in `Serve.ts`. This shares a store within the process and provides
-no evidence of fencing across processes.
+layer in `Serve.ts`. The file writer also opens
+`verdicts.jsonl.lock` exclusively before comparing history and appending
+under the same claim. A competing writer cannot append while the claim
+exists. A crash can leave the claim in place and block further writes.
+
+## Synthetic writer checks
+
+At `7fb7929f000`, run these commands from the repository root.
+
+```sh
+(cd packages/law-practice/server && bun run beep:test test/ReviewFiles.test.ts)
+(cd apps/practice-service && bun run beep:test test/VerdictRollback.test.ts)
+```
+
+All 18 file-store tests and nine rollback tests passed. The file-store
+suite rejects stale judgments and locks and checks that a failed claim
+removal preserves the synced verdict. The rollback suite interrupts a
+separate process at the partial, before and after checkpoints. It checks
+that neither writer can proceed during recovery and that the original
+queue can read the sealed export and resume numbering. These tests use
+synthetic histories. The service still selects the file queue by default.
+
+## Intake and Matters bindings
 
 Intake Domain uses the Intake contract in `Docket/MessageStatus.query.ts`
 and `Docket/Docket.state.ts`. Practice Service provides the Review
