@@ -14,6 +14,7 @@ import modelFileFolder from "./model-file-folder.ts"
 import modelRoleExports from "./model-role-exports.ts"
 import modelRoleImports from "./model-role-imports.ts"
 import namespaceNodeImports from "./namespace-node-imports.ts"
+import noCauseSquash from "./no-cause-squash.ts"
 import noComments from "./no-comments.ts"
 import noDirectEffectGenReturn from "./no-direct-effect-gen-return.ts"
 import { noDirectProcessIo } from "./no-direct-process-io.ts"
@@ -100,6 +101,7 @@ export default definePlugin({
     "no-exported-data-type-in-domain": noExportedDataTypeInDomain,
     "no-global-process-runtime": noGlobalProcessRuntime,
     "no-inline-schema-compile": noInlineSchemaCompile,
+    "no-cause-squash": noCauseSquash,
     "no-string-defect": noStringDefect,
     "no-switch": noSwitch,
     "no-inline-suppression": noInlineSuppression,

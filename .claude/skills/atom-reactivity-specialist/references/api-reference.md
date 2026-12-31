@@ -208,7 +208,7 @@ const transform = (n: number) => n + 1;
 const fallback = 0;
 AsyncResult.match(result, {
   onInitial: (r) => "loading...",
-  onFailure: (r) => `error: ${Cause.squash(r.cause)}`,
+  onFailure: (r) => `error: ${Cause.pretty(r.cause)}`,
   onSuccess: (r) => `data: ${r.value}`
 })
 
