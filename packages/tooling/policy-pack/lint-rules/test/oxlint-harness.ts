@@ -29,6 +29,7 @@ import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
 import { DocsRuleId } from "@beep/lint-rules/oxlint-docs"
+import { fixtureDefect } from "@beep/test-runner/Fixture"
 
 import { encodeConfig, jsonReportParser, validateLinterProcess } from "./codec.ts"
 
@@ -241,7 +242,7 @@ export const lintOxlintFixtures = Effect.fn("oxlintHarness.lintFixtures")(functi
     report.number_of_files !== A.length(fixtures) ||
     !A.every(diagnostics, ({ filename }) => A.some(sourcePaths, (sourcePath) => sourcePath === filename))
   )
-    return yield* Effect.die(`oxlint did not lint exactly the ${A.length(fixtures)} fixtures: ${stdout}`)
+    return yield* fixtureDefect(`oxlint did not lint exactly the ${A.length(fixtures)} fixtures: ${stdout}`)
   return HashMap.fromIterable(
     A.map(A.zip(fixtures, sourcePaths), ([fixture, sourcePath]) => [
       fixture.id,
@@ -313,7 +314,7 @@ export const lintWithRootConfig = Effect.fn("oxlintHarness.lintWithRootConfig")(
   yield* fs.writeFileString(configPath, encodeConfig({ ...source, jsPlugins }))
   const report = yield* spawnOxlint("--format=json", configPath, sourcePaths).pipe(Effect.flatMap(parseReport))
   if (report.number_of_files !== A.length(files))
-    return yield* Effect.die(`oxlint did not lint exactly the ${A.length(files)} planted files`)
+    return yield* fixtureDefect(`oxlint did not lint exactly the ${A.length(files)} planted files`)
   return A.sort(
     A.map(
       report.diagnostics ?? [],

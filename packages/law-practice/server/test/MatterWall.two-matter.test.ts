@@ -40,6 +40,7 @@ import {
 import * as Pglite from "@beep/pglite"
 import * as LawPractice from "@beep/shared-domain/identity/LawPractice"
 import { fcRuns, it, provideScopedLayer } from "@beep/test-runner"
+import { fixtureDefect } from "@beep/test-runner/Fixture"
 
 const matterA = LawPractice.MatterId.make(1)
 const matterB = LawPractice.MatterId.make(2)
@@ -323,12 +324,12 @@ const stubMcpClient = McpServerClient.of({
   protocolVersion: "2025-06-18",
   clientCapabilities: {},
   clientInfo: stubClientInfo,
-  getClient: Effect.die("the fixture client is never dereferenced") as never,
+  getClient: fixtureDefect("the fixture client is never dereferenced"),
   initializePayload: {
     capabilities: {},
     clientInfo: stubClientInfo,
     protocolVersion: "2025-06-18"
-  } as never
+  }
 })
 
 const callToolText = Effect.fn("TwoMatterTest.callToolText")(function* (

@@ -38,6 +38,7 @@ import { ReviewItemStore, ReviewItemStoreError } from "@beep/law-practice-use-ca
 import { LocalDate } from "@beep/schema/LocalDate"
 import { UnitInterval } from "@beep/schema/UnitInterval"
 import { it } from "@beep/test-runner"
+import { fixtureDefect } from "@beep/test-runner/Fixture"
 
 import { pollCycle } from "@/docket/Cycle"
 import {
@@ -160,7 +161,7 @@ describe("@beep/practice-service docket review hub questions", () => {
         const batches = yield* Ref.make<ReadonlyArray<ReadonlyArray<ReviewItem>>>([])
         const store = ReviewItemStore.of({
           list: Effect.succeed([]),
-          repair: Effect.fn("test.unexpectedRepair")(() => Effect.die("Unexpected repair")),
+          repair: Effect.fn("test.unexpectedRepair")(() => fixtureDefect("Unexpected repair")),
           upsert: Effect.fn("test.captureBatch")((items) => Ref.update(batches, A.append(items)).pipe(Effect.as([])))
         })
         const services = yield* Layer.build(

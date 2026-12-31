@@ -16,6 +16,7 @@ import * as TestConsole from "effect/testing/TestConsole"
 
 import { CodegenKit, GeneratedModule } from "@beep/codegen-kit"
 import { it } from "@beep/test-runner"
+import { fixtureDefect } from "@beep/test-runner/Fixture"
 
 const readonlyCheckFileSystem = Layer.effect(
   FileSystem.FileSystem,
@@ -31,8 +32,8 @@ const readonlyCheckFileSystem = Layer.effect(
       writeFile: (path, data, options) =>
         MutableHashSet.has(staged, path)
           ? fs.writeFile(path, data, options)
-          : Effect.die(`A generated-file check attempted to write bytes to ${path}`),
-      makeDirectory: (path) => Effect.die(`A generated-file check attempted to create the directory ${path}`)
+          : fixtureDefect(`A generated-file check attempted to write bytes to ${path}`),
+      makeDirectory: (path) => fixtureDefect(`A generated-file check attempted to create the directory ${path}`)
     })
   })
 )

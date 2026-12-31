@@ -19,6 +19,7 @@ import { DocketCalendarEntry, DocketWrittenEntry } from "@beep/intake-domain/Doc
 import { DocketCalendar, DocketIntakeError, DocketMailbox } from "@beep/law-practice-use-cases/DocketIntake"
 import { LocalDate } from "@beep/schema/LocalDate"
 import { it } from "@beep/test-runner"
+import { fixtureDefect } from "@beep/test-runner/Fixture"
 
 import { DocketDryRunPortsLive, DocketDryRunRecorder, prepareDryRun } from "@/docket/DryRun"
 
@@ -39,7 +40,7 @@ const entry = DocketCalendarEntry.make({
 
 const existing = DocketWrittenEntry.make({ eventId: "event-existing" })
 
-const refuseWrite = () => Effect.die("a dry run wrote through to the ports below it")
+const refuseWrite = () => fixtureDefect("a dry run wrote through to the ports below it")
 
 const BelowLayer = Layer.merge(
   Layer.succeed(

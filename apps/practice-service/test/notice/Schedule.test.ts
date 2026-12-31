@@ -13,6 +13,7 @@ import * as Ref from "effect/Ref"
 import * as TestClock from "effect/testing/TestClock"
 
 import { it } from "@beep/test-runner"
+import { fixtureDefect } from "@beep/test-runner/Fixture"
 
 import { attemptDaily } from "@/notice/Schedule"
 
@@ -115,7 +116,7 @@ describe("@beep/practice-service daily notice schedule", () => {
       Effect.fnUntraced(function* () {
         const logs = yield* CapturedLogs
         const attempts = yield* startAt("2030-01-09T14:00:00Z", (made) =>
-          made === 1 ? Effect.fail("fixture failure") : Effect.die("fixture defect")
+          made === 1 ? Effect.fail("fixture failure") : fixtureDefect("fixture defect")
         )
         yield* TestClock.adjust("12 hours")
         const firstDay = yield* Ref.get(attempts)

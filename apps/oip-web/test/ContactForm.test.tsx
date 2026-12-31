@@ -8,6 +8,7 @@ import { vi } from "vitest"
 
 import { EmailString } from "@beep/schema"
 import { it } from "@beep/test-runner"
+import { fixtureDefect } from "@beep/test-runner/Fixture"
 
 import { ContactForm } from "@/components/ContactForm.component"
 import { OipAtomProvider } from "@/runtime/OipAtomProvider.component"
@@ -27,7 +28,7 @@ describe("Contact form submissions", { concurrent: false }, () => {
         </OipAtomProvider>
       )
       const form = container.querySelector("form")
-      if (form === null) return yield* Effect.die("Contact form missing")
+      if (form === null) return yield* fixtureDefect("Contact form missing")
       expect(form.getAttribute("action")).toBe("/api/contact")
       expect(form.method).toBe("post")
       const trap = form.querySelector<HTMLInputElement>('[name="website"]')
@@ -63,7 +64,7 @@ describe("Contact form submissions", { concurrent: false }, () => {
       const container = document.body.appendChild(document.createElement("div"))
       container.innerHTML = renderToString(view)
       const form = container.querySelector("form")
-      if (form === null) return yield* Effect.die("Missing server form")
+      if (form === null) return yield* fixtureDefect("Missing server form")
       const name = screen.getByLabelText<HTMLInputElement>("Name")
       name.focus()
       name.value = "Early visitor"

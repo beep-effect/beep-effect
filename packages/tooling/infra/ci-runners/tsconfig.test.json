@@ -29,6 +29,9 @@
     },
     {
       "path": "../../library/alchemy-github-runners/tsconfig.json"
+    },
+    {
+      "path": "../../test-kit/test-runner/tsconfig.json"
     }
   ]
 }

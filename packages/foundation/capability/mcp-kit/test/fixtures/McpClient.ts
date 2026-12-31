@@ -8,8 +8,9 @@
  */
 
 import { McpServerClient } from "effect/ai/McpSchema";
-import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+
+import { fixtureDefect } from "@beep/test-runner/Fixture";
 
 const fixtureClientInfo = { name: "mcp-kit-test-client", version: "0.0.0" };
 
@@ -22,12 +23,12 @@ export const makeStubMcpClient = (clientId: number) =>
     protocolVersion: "2025-06-18",
     clientCapabilities: {},
     clientInfo: fixtureClientInfo,
-    getClient: Effect.die("the fixture client is never dereferenced") as never,
+    getClient: fixtureDefect("the fixture client is never dereferenced"),
     initializePayload: {
       capabilities: {},
       clientInfo: fixtureClientInfo,
       protocolVersion: "2025-06-18",
-    } as never,
+    },
   });
 
 /**

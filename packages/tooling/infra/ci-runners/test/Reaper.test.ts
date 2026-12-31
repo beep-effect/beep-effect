@@ -10,6 +10,7 @@ import { Ec2Fleet } from "@beep/alchemy-github-runners/Ec2Fleet.service"
 import { AwsApiError } from "@beep/alchemy-github-runners/RunnerFleet.errors"
 import { RunnerInstance } from "@beep/alchemy-github-runners/RunnerInstance.models"
 import { ReaperRuntimeConfig, isExpired, reapExpiredRunners } from "@beep/infra-ci-runners/Reaper"
+import { fixtureDefect } from "@beep/test-runner/Fixture"
 
 const minute = Duration.toMillis(Duration.minutes(1))
 
@@ -22,7 +23,7 @@ const runner = (instanceId: string, launchedAtMinute: O.Option<number>) =>
     githubRunnerId: O.none()
   })
 
-const unusedCall = () => Effect.die("unused in the reaper tests")
+const unusedCall = () => fixtureDefect("unused in the reaper tests")
 
 const fleetOf = (input: {
   readonly byEnvironment: Readonly<Record<string, ReadonlyArray<RunnerInstance>>>
