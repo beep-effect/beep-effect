@@ -12,8 +12,7 @@ import * as Order from "effect/Order"
 import * as Result from "effect/Result"
 
 import type { CatalogConflict } from "./Catalog.errors.ts"
-import type { SignalKind } from "./Catalog.literals.ts"
-import { TelemetryTier, isStricterTier, stricterTier } from "./Catalog.literals.ts"
+import { CardinalityClass, SignalKind, TelemetryTier, isStricterTier, stricterTier } from "./Catalog.literals.ts"
 import type { AttributeKey, InstrumentDeclarations, SpanInstrument } from "./Catalog.models.ts"
 import { EmitterContext, Instrument, InstrumentCatalog, catalogConflicts, instrumentSignal } from "./Catalog.models.ts"
 import type { AttributeKeyName } from "./Catalog.names.ts"
@@ -93,7 +92,7 @@ export const mergeDeclarations: {
  * **Details**
  *
  * A key is allowed when its `signals` include the signal and the tier is no
- * stricter than the key's `minTier`.
+ * stricter than the key's `minTier`. Metrics also require static or bounded cardinality.
  *
  * **Example** (Read the shape-only span allowlist)
  *
@@ -115,7 +114,10 @@ export const allowedAttributes: {
     A.map(
       A.filter(
         catalog.attributes,
-        (attribute) => A.contains(attribute.signals, signal) && !isStricterTier(tier, attribute.minTier)
+        (attribute) =>
+          A.contains(attribute.signals, signal) &&
+          !isStricterTier(tier, attribute.minTier) &&
+          !(SignalKind.is.metric(signal) && CardinalityClass.is.unbounded(attribute.cardinality))
       ),
       (attribute) => attribute.key
     )
