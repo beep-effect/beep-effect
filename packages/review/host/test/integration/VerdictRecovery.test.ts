@@ -97,6 +97,21 @@ const compete = Effect.fn("test.compete")(function* (phase: string) {
   return { filename, input, writer, original }
 })
 
+const pendingWrites = [
+  {
+    phase: "hold-lock",
+    id: "lock",
+    command: LockBatch.make({ batchId: "A", lockedAt: 300 }),
+    event: { _tag: "BatchLocked", judgment: { ...action.judgment, verdict: "right" }, lockedAt: 300, revision: 8 }
+  },
+  {
+    phase: "hold-withdraw",
+    id: "withdraw",
+    command: action,
+    event: { _tag: "VerdictRecorded", judgment: action.judgment, revision: 8 }
+  }
+]
+
 it.layer(Layer.mergeAll(NodeServices.layer, Reactivity.layer, Digest.layerWebCrypto))("process recovery", (it) => {
   for (const phase of ["during-import", "after-import"]) {
     it.effect(
@@ -127,18 +142,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, Reactivity.layer, Digest.layerWebCry
     )
   }
 
-  for (const phase of ["hold-lock", "hold-withdraw"]) {
-    const id = phase === "hold-lock" ? "lock" : "withdraw"
-    const command = phase === "hold-lock" ? LockBatch.make({ batchId: "A", lockedAt: 300 }) : action
-    const event =
-      phase === "hold-lock"
-        ? {
-            _tag: "BatchLocked",
-            judgment: { ...action.judgment, verdict: "right" },
-            lockedAt: 300,
-            revision: 8
-          }
-        : { _tag: "VerdictRecorded", judgment: action.judgment, revision: 8 }
+  for (const { phase, id, command, event } of pendingWrites) {
     const competingLock = LockBatch.make({ batchId: "A", lockedAt: 301 })
     for (const attempt of [
       { name: "judgment", key: "concurrent", value: action },
