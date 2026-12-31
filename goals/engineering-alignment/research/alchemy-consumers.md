@@ -252,3 +252,24 @@ The tree matched `f75768382ff1305e3edc8e7e24897c1781683d86` and the frozen
 offline install and archive check passed. For an actual rollback, restore
 the saved complete pin and lockfile together. Regenerating the same archives
 alone does not reproduce the dependency graph.
+
+## Core domain evidence at 0713810b8b9
+
+The 33 concepts below have different scopes. A model declaration shows
+ownership. A test shows the behavior it exercises. Neither establishes
+that every application entry point runs the same policy.
+
+| Concepts | Evidence and remaining checks |
+| --- | --- |
+| Model, Aggregate, Key | [ReviewBatch](../../../packages/review/domain/src/ReviewBatch/ReviewBatch.aggregate.ts) keys both commands by batch. [Review](../../../packages/review/domain/src/Review.model.ts) also owns Question. [Intake](../../../packages/intake/domain/src/Intake.model.ts) owns Docket. [Matters](../../../packages/matters/domain/src/Access/Matters.model.ts) exposes only the Authorize query. |
+| Command, Event, Rejection, CommandIdReused | [Docket](../../../packages/intake/domain/test/Docket.test.ts), [Question](../../../packages/review/domain/test/Question.test.ts) and [ReviewBatch](../../../packages/review/domain/test/ReviewBatch.test.ts) exercise retries with matching and changed payloads. Check refusal tags again at each host boundary. |
+| ImportOutOfOrder, UnexpectedVersion | [Batch import](../../../packages/review/domain/test/Batch.import.test.ts) asserts the offending index and the expected and observed versions on a fixture. Check real import content against the frozen source independently of the returned version. |
+| Api, InMemory, protocolInProcess | [Open items](../../../packages/review/domain/test/OpenItems.test.ts) uses an in-process client. ReviewMemory supplies the in-memory platform. Durability requires the separate [storage tests](practice-storage.md). |
+| Projection, Query, Read | The open-items tests check timestamp ties and redelivery. [Question tests](../../../packages/review/domain/test/Question.test.ts) check return-day ordering. [Authorize](../../../packages/matters/domain/test/Authorize.search.test.ts) covers access decisions over bounded staffing inputs. |
+| Prove, Explore | ReviewBatch and Docket run symbolic proofs and bounded exploration. Check the bounds and opaque helpers in the [profile results](#three-domain-suites-at-fc597d13fc0) before interpreting a pass. |
+| Native, Verify, DefinitionError | [Native qualification](../../../packages/review/domain/test/Batch.prove.test.ts) checks valid and broken fixtures. Still require evidence for missing handlers and every real model obligation before claiming model-wide verification. |
+| Story | Compare allowed, rejected and no-op paths against each command and event. The retry tests alone cannot establish complete coverage. |
+| Annotations | [Stored identity tests](../../../packages/matters/domain/test/StoredIdentity.test.ts) cover Matters names. Check each migrated schema against its persisted identifier. |
+| CatchUp, DefaultConsistency, ConsistencyTimeout, WaitTimeout | Exercise a delayed dependent read, check its freshness after delivery and verify both timeout paths. Ordered results alone leave these cases open. |
+| Middleware, RequestContext, setExpiry, Telemetry | Verify access before disclosure, expiry during a live read and redaction of diagnostics for each served operation. A standalone access query covers only the decision. |
+| ReceiptKey, SecretReceiptKey, ReceiptKeyError | Exercise verification across a restart with synthetic keys and reject an invalid receipt. Reusing a command ID tests a separate guarantee. |
