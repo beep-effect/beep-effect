@@ -54,7 +54,9 @@
   "overrides": [
     {
       "files": [
-        "apps/*/src/**/*.{ts,tsx}",
+        "apps/*/**/*.{ts,tsx}",
+        "packages/**/vitest*.ts",
+        "packages/foundation/*/*/scripts/**/*.{ts,tsx}",
         "packages/drivers/*/src/**/*.{ts,tsx}",
         "packages/foundation/*/*/src/**/*.{ts,tsx}",
         "packages/shared/domain/src/**/*.{ts,tsx}",

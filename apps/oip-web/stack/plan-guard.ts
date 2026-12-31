@@ -30,7 +30,6 @@ import { checkPlan } from "./PlanGuard.ts"
  * ```
  *
  * @category commands
- * @since 0.0.0
  */
 export const planGuardCommand = Command.make(
   "plan-guard",
