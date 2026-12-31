@@ -14,7 +14,7 @@ import * as S from "effect/Schema"
 import { DocsRuleId, DocsRuleSet } from "@beep/lint-rules/oxlint-docs"
 import { it } from "@beep/test-runner"
 
-import { lintOxlintFixtures } from "./oxlint-harness.ts"
+import { lintOxlintFixtures, lintWithRootConfig } from "./oxlint-harness.ts"
 
 const example = " * **Example** (Read size)\n * ```ts\n * console.log(size)\n * ```\n"
 const valid =
@@ -286,6 +286,31 @@ class DocsFindings extends Context.Service<DocsFindings, Effect.Success<ReturnTy
 }
 
 describe("documentation rules through oxlint", { concurrent: false }, () => {
+  it.layer(Layer.mergeAll(NodeFileSystem.layer, NodePath.layer), { timeout: "60 seconds" })((it) =>
+    it.effect("enforces declaration tags in new workspaces through the documentation config", () =>
+      Effect.gen(function* () {
+        const invalid = "/** @internal */\nexport const value = 1"
+        const rows = yield* lintWithRootConfig(
+          [
+            ["apps/new/test/view.test.tsx", invalid],
+            ["packages/new/domain/src/docs/internal/test/Probe.test-kit.ts", invalid],
+            ["packages/new/domain/src/public.d.ts", "/** @internal */\nexport declare const value: number"],
+            ["packages/new/domain/src/valid.ts", "/** @category models */\nexport const value = 1"],
+            ["packages/tooling/library/new/scripts/probe.ts", invalid],
+            ["tools/new/entry.mjs", invalid]
+          ],
+          "docs"
+        )
+        expect(rows).toEqual([
+          "apps/new/test/view.test.tsx:1 beep(declaration-tags) error",
+          "packages/new/domain/src/docs/internal/test/Probe.test-kit.ts:1 beep(declaration-tags) error",
+          "packages/new/domain/src/public.d.ts:1 beep(declaration-tags) error",
+          "packages/tooling/library/new/scripts/probe.ts:1 beep(declaration-tags) error",
+          "tools/new/entry.mjs:1 beep(declaration-tags) error"
+        ])
+      })
+    )
+  )
   it("accepts existing rule sets and validates an explicit example severity", () => {
     const rules = Record.map(DocsRuleId.omit(["examples-last"]).Enum, () => "error")
     const decode = S.decodeUnknownResult(DocsRuleSet)

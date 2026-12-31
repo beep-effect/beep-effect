@@ -11,90 +11,14 @@
     "nursery": "off"
   },
   "jsPlugins": ["./packages/tooling/policy-pack/lint-rules/src/rules/docs.index.ts"],
-  "ignorePatterns": [
-    "**/.next/**",
-    ".repos/**",
-    "**/coverage/**",
-    "**/dist/**",
-    "**/docs/**",
-    "**/node_modules/**",
-    "**/.turbo/**",
-    "**/*.d.ts",
-    "**/*.stories.tsx",
-    "packages/tooling/*/*/scripts/**",
-    "packages/tooling/*/*/src/internal/**",
-    "!packages/tooling/*/*/src/internal/*Id.ts",
-    "!packages/tooling/infra/turbo-cache/src/internal/**",
-    "!packages/tooling/test-kit/test-runner/src/internal/**",
-    "!packages/tooling/test-kit/repo-gate-vitest/src/internal/**",
-    "!packages/tooling/infra/ci-runners/src/internal/**",
-    "!packages/tooling/library/alchemy-aws-extras/src/internal/**",
-    "!packages/tooling/library/alchemy-github-runners/src/internal/**",
-    "!packages/tooling/library/codegen-kit/src/internal/**",
-    "!packages/tooling/library/mcpb-kit/src/internal/**",
-    "!packages/tooling/library/repo-gate-record/src/internal/**",
-    "!packages/tooling/library/repo-utils/src/internal/**",
-    "!packages/tooling/library/repo-cli-kit/src/internal/**",
-    "!packages/tooling/library/repo-gate-run/src/internal/**",
-    "!packages/tooling/tool/cli/src/test/**/*.test-kit.ts",
-    "!packages/tooling/tool/cli/src/internal/**",
-    "!packages/tooling/tool/corpus-restore/src/test/**/*.test-kit.ts",
-    "!packages/tooling/tool/corpus-restore/src/internal/**",
-    "!packages/tooling/library/repo-workspaces/src/internal/**"
-  ],
+  "ignorePatterns": ["**/.next/**", ".repos/**", "**/coverage/**", "**/dist/**", "**/node_modules/**", "**/.turbo/**"],
   "rules": {},
   "overrides": [
     {
-      "files": [
-        "packages/drivers/github/src/**/*.{ts,tsx}",
-        "packages/drivers/hubspot/src/**/*.{ts,tsx}",
-        "packages/drivers/m365/src/**/*.{ts,tsx}",
-        "packages/drivers/pglite/src/**/*.{ts,tsx}",
-        "packages/drivers/sanity/src/**/*.{ts,tsx}",
-        "packages/drivers/sqlite/src/**/*.{ts,tsx}",
-        "packages/foundation/capability/chalk/src/**/*.{ts,tsx}",
-        "packages/foundation/capability/cli-kit/src/**/*.{ts,tsx}",
-        "packages/foundation/capability/file-processing/src/**/*.{ts,tsx}",
-        "packages/foundation/capability/mcp-kit/src/**/*.{ts,tsx}",
-        "packages/foundation/capability/observability/src/**/*.{ts,tsx}",
-        "packages/foundation/capability/technical-drawing/src/**/*.{ts,tsx}",
-        "packages/foundation/capability/runtime-env/src/**/*.{ts,tsx}",
-        "packages/foundation/capability/xdg/src/**/*.{ts,tsx}",
-        "packages/foundation/modeling/gate-report/src/**/*.{ts,tsx}",
-        "packages/foundation/modeling/jsonc/src/**/*.{ts,tsx}",
-        "packages/drivers/commands/src/**/*.{ts,tsx}",
-        "packages/drivers/git/src/**/*.{ts,tsx}",
-        "packages/drivers/github-actions/src/**/*.{ts,tsx}",
-        "packages/foundation/modeling/github-commands/src/**/*.{ts,tsx}",
-        "packages/foundation/modeling/identity/src/**/*.{ts,tsx}",
-        "packages/foundation/modeling/jsonl/src/**/*.{ts,tsx}",
-        "packages/foundation/modeling/schema/src/**/*.{ts,tsx}",
-        "packages/foundation/modeling/skill-contract/src/**/*.{ts,tsx}",
-        "packages/foundation/modeling/text/src/**/*.{ts,tsx}",
-        "packages/foundation/modeling/utils/src/**/*.{ts,tsx}",
-        "packages/drivers/duckdb/src/**/*.{ts,tsx}",
-        "packages/drivers/m365-mcp/src/**/*.{ts,tsx}",
-        "packages/drivers/occt/src/**/*.{ts,tsx}",
-        "packages/drivers/pdf-tools/src/**/*.{ts,tsx}",
-        "packages/foundation/primitive/types/src/**/*.{ts,tsx}",
-        "packages/foundation/ui-system/ui/src/**/*.{ts,tsx}",
-        "packages/drivers/anthropic/src/**/*.{ts,tsx}",
-        "packages/drivers/libpff/src/**/*.{ts,tsx}",
-        "packages/drivers/uspto/src/**/*.{ts,tsx}",
-        "packages/shared/domain/src/**/*.{ts,tsx}",
-        "{apps,packages}/**/{test,tests}/**/*.{ts,tsx}",
-        "{apps,packages}/**/*.{test,spec}.{ts,tsx}"
-      ],
-      "rules": {
-        "beep/declaration-tags": "error"
-      }
+      "files": ["{apps,packages,tools}/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}"],
+      "rules": { "beep/declaration-tags": "error" }
     },
-    {
-      "files": ["apps/**/*.{ts,tsx}", "packages/**/*.{ts,tsx}"],
-      "rules": {
-        "beep/tsdoc-syntax": "warn"
-      }
-    },
+    { "files": ["apps/**/*.{ts,tsx}", "packages/**/*.{ts,tsx}"], "rules": { "beep/tsdoc-syntax": "warn" } },
     {
       "files": ["packages/tooling/*/*/src/**/*.ts"],
       "rules": {
@@ -105,40 +29,10 @@
         "beep/check-param-names": "error",
         "beep/require-category-tag": "warn",
         "beep/require-description": "warn",
-        "beep/require-param": "warn",
         "beep/require-param-description": "warn",
-        "beep/require-returns": "warn",
         "beep/require-returns-description": "warn",
         "beep/match-description": "warn",
         "beep/require-file-overview": "warn"
-      }
-    },
-    {
-      "files": [
-        "packages/tooling/test-kit/test-runner/src/**/*.{ts,tsx}",
-        "packages/tooling/test-kit/repo-gate-vitest/src/**/*.{ts,tsx}",
-        "packages/tooling/infra/ci-runners/src/**/*.{ts,tsx}",
-        "packages/tooling/infra/ci-runners/{deploy-role-policy,fleet-pool-caps,plan-check}.ts",
-        "packages/tooling/tool/cli/src/commands/Ci/FleetPoolCaps.generated.ts",
-        "packages/tooling/library/alchemy-aws-extras/src/**/*.{ts,tsx}",
-        "packages/tooling/library/alchemy-github-runners/src/**/*.{ts,tsx}",
-        "packages/tooling/library/codegen-kit/src/**/*.{ts,tsx}",
-        "packages/tooling/library/mcpb-kit/src/**/*.{ts,tsx}",
-        "packages/tooling/library/repo-gate-record/src/**/*.{ts,tsx}",
-        "packages/tooling/library/repo-utils/src/**/*.{ts,tsx}",
-        "packages/tooling/library/repo-cli-kit/src/**/*.{ts,tsx}",
-        "packages/tooling/library/repo-gate-run/src/**/*.{ts,tsx}",
-        "packages/tooling/tool/cli/src/*.ts",
-        "packages/tooling/tool/cli/src/test/**/*.test-kit.ts",
-        "packages/tooling/tool/cli/src/internal/**/*.{ts,tsx}",
-        "packages/tooling/tool/corpus-restore/src/**/*.{ts,tsx}",
-        "packages/tooling/infra/turbo-cache/src/**/*.{ts,tsx}",
-        "packages/tooling/library/repo-workspaces/src/**/*.{ts,tsx}"
-      ],
-      "rules": {
-        "beep/require-param": "off",
-        "beep/require-returns": "off",
-        "beep/declaration-tags": "error"
       }
     }
   ]
