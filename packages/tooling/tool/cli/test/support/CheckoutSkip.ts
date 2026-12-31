@@ -59,7 +59,6 @@ export const skipWhenCheckoutPruned: {
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const skipWhenCheckoutPathsPruned: {
   (inventory: CheckoutInventory, paths: ReadonlyArray<string>): (ctx: Skippable) => void

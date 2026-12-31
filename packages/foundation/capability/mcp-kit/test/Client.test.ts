@@ -1,8 +1,6 @@
 /**
  * `@beep/mcp-kit/client`: wire helpers, the event-stream unwrap, and the two
  * protocol layers driven against the fixture host over HTTP and stdio.
- *
- * @since 0.0.0
  */
 
 import { assert, describe, expect } from "@effect/vitest"

@@ -2,8 +2,6 @@
  * Dispatch anchor semantics: absent by default, carried unchanged when host
  * composition provides it for a dispatch, never captured from the layer-build
  * context.
- *
- * @since 0.0.0
  */
 
 import { assert, describe } from "@effect/vitest"

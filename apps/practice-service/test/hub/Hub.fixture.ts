@@ -1,8 +1,6 @@
 /**
  * Platform services of the hub tests: the real file system and paths, since
  * the stores under test are files in a temporary directory.
- *
- * @since 0.0.0
  */
 
 import * as BunFileSystem from "@effect/platform-bun/BunFileSystem"

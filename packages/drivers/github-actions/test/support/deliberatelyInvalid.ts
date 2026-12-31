@@ -8,6 +8,5 @@
  * is named and every such site can be found by searching for the helper.
  *
  * @category testing
- * @since 0.0.0
  */
 export const deliberatelyInvalid = <T>(value: unknown): T => value as T

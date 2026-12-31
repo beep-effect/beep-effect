@@ -11,7 +11,8 @@ const UnknownJson = S.fromJsonString(S.Unknown)
 /**
  * A scripted `fetch` for driving the REAL request path.
  *
- * @remarks
+ * **Details**
+ *
  * octokit accepts a replacement `fetch` as a documented option, so a test can
  * exercise the whole live client — classification, header capture, retry,
  * pagination — against canned HTTP responses. That is strictly more than a
@@ -34,7 +35,8 @@ export interface Recorded {
   /**
    * The path, percent-decoded.
    *
-   * @remarks
+   * **Details**
+   *
    * octokit encodes every path parameter with `encodeURIComponent`, so a ref
    * like `heads/main` goes on the wire as `heads%2Fmain` — which GitHub accepts,
    * and which octokit's own resource methods send too, but which makes a raw-URL
@@ -213,7 +215,7 @@ const repositoryCoreFixture = () => ({
   has_pages: false
 })
 
-/** A complete GET /repos/{owner}/{repo} response with caller-selected test fields. */
+/** A complete GET `/repos/{owner}/{repo}` response with caller-selected test fields. */
 export const repositoryFixture = (
   overrides: Partial<Rest.Data<"GET /repos/{owner}/{repo}">> = {}
 ): Rest.Data<"GET /repos/{owner}/{repo}"> => ({
@@ -237,7 +239,7 @@ export const repositoryFixture = (
   ...overrides
 })
 
-/** A complete GET /users/{username} response with caller-selected test fields. */
+/** A complete GET `/users/{username}` response with caller-selected test fields. */
 export const userFixture = (
   overrides: Partial<Rest.Data<"GET /users/{username}">> = {}
 ): Rest.Data<"GET /users/{username}"> => ({
@@ -284,7 +286,7 @@ const pullRepositoryFixture = (): Rest.Item<"GET /repos/{owner}/{repo}/pulls">["
   watchers: 0
 })
 
-/** A complete GET /repos/{owner}/{repo}/pulls response with caller-selected test fields. */
+/** A complete GET `/repos/{owner}/{repo}/pulls` response with caller-selected test fields. */
 export const pullFixture = (
   overrides: Partial<Rest.Item<"GET /repos/{owner}/{repo}/pulls">> = {}
 ): Rest.Item<"GET /repos/{owner}/{repo}/pulls"> => ({

@@ -25,8 +25,7 @@ export const firstCitation = anchoredOn({ source: citationSource, text: citation
 export const secondCitation = anchoredOn({ source: citationSource, text: citationText, start: 13, end: 21 })
 
 /**
- * `["occurrence/v1","matter:example","source:example","documents/source.txt","sha256:aaaa…(64)",
- * "sha256:8de1…515f","utf8","1","1","utf16-code-unit",3,11,"1 U.S. 1"]`, and the same with 13, 21.
+ * `["occurrence/v1","matter:example","source:example","documents/source.txt","sha256:aaaa…(64)","sha256:8de1…515f","utf8","1","1","utf16-code-unit",3,11,"1 U.S. 1"]`, and the same with 13, 21.
  *
  * Every golden hash of the P2 design (sections 1.4 and 6) in this module was recomputed by hand: a plain SHA-256
  * over the hand-written RFC 8785 JSON of `[domainTag, ...preimage]`, independently of the minting code.
@@ -56,6 +55,5 @@ export const memoryNote = anchoredOn({
   end: 10
 })
 
-/** `["occurrence/v1","memory","notes","notes/decisions.md","sha256:e3b0…b855","sha256:e3b0…b855","markdown","1","1",
- * "utf16-code-unit",6,10,"fact"]`, the golden of section 6. */
+/** `["occurrence/v1","memory","notes","notes/decisions.md","sha256:e3b0…b855","sha256:e3b0…b855","markdown","1","1","utf16-code-unit",6,10,"fact"]`, the golden of section 6. */
 export const memoryNoteId = OccurrenceId.make("sha256:654d949fc9259fd7b3b3d90ef96c270b444cfece9feb03f15dfe29013001a06d")

@@ -15,7 +15,6 @@ import * as ChildProcess from "effect/process/ChildProcess"
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 export const runGit = Effect.fn("Git.runGit")(function* (repoRoot: string, args: ReadonlyArray<string>) {
   const handle = yield* ChildProcess.make("git", ["-c", "commit.gpgSign=false", ...args], {

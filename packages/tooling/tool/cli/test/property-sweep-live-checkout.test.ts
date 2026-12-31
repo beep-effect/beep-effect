@@ -157,6 +157,12 @@ describe("property sweep over the live checkout", () => {
           deepStrictEqual(yamlAt(searches, [0, "env"]), { BEEP_MODEL_NIGHTLY: "true" })
           const script = yamlAt(searches, [0, "run"])
           assertTrue(typeof script === "string" && Str.includes("bun run beep quality nightly-models")(script))
+          assertTrue(
+            typeof script === "string" &&
+              Str.includes(
+                'git rev-parse HEAD:package.json HEAD:patches HEAD:vitest.solver.setup.ts > "$evidence/verifier-inputs.txt"'
+              )(script)
+          )
           const confirmation = byName("Forward only a reproduced violation on main")
           deepStrictEqual(confirmation.length, 1)
           deepStrictEqual(yamlAt(confirmation, [0, "id"]), "confirmed")

@@ -29,7 +29,6 @@ import * as Path from "effect/Path"
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 export const cliIdentitySource = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem
