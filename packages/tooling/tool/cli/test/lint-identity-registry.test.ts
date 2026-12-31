@@ -496,6 +496,9 @@ it.layer(testLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
                 'void import(("@beep/identity/packages" as const));',
                 '(require)("@beep/identity" satisfies string);',
                 'require((<string>"@beep/identity/packages")!);',
+                'export * from "@beep/identity/index";',
+                'void import("@beep/identity/index");',
+                'import type { IdentityComposer } from "@beep/identity/index";',
                 'void import(other as "@beep/identity/packages");',
                 'require("other", ("@beep/identity" as const));',
                 'export type { IdentityComposer } from "@beep/identity";',
@@ -507,12 +510,12 @@ it.layer(testLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
             const exit = yield* Effect.exit(runLintCommand(["identity-registry"]))
             expectReportedExit(exit)
             const errors = yield* TestConsole.errorLines
-            expect(errors).toContain("[lint:identity-registry] found 12 violation(s).")
+            expect(errors).toContain("[lint:identity-registry] found 14 violation(s).")
             for (const line of [1, 2]) {
               const prefix = `packages/widget/Tool.ts:${line} [leaf-package-registry-import]`
               expect(A.some(errors, (error) => P.isString(error) && Str.startsWith(prefix)(error))).toBe(true)
             }
-            for (const line of A.range(1, 10)) {
+            for (const line of A.range(1, 12)) {
               const prefix = `packages/widget/src/Widget.ts:${line} [leaf-package-registry-import]`
               expect(A.some(errors, (error) => P.isString(error) && Str.startsWith(prefix)(error))).toBe(true)
             }

@@ -8,6 +8,7 @@ A missing private composer must not exempt a workspace from the registry
 boundary. Check literal module loads in scanned TypeScript files outside the
 identity package, including re-exports and deferred imports. Keep the existing
 diagnostic name so consumers can still group reports by rule.
+The explicit `@beep/identity/index` export loads the same barrel as the package root.
 
 Declaration-level type imports and exports disappear during emit. Inline type
 specifiers can leave an empty runtime import under verbatim module syntax.

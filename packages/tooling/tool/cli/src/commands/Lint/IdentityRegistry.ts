@@ -174,7 +174,7 @@ const isIdentityRootModuleSpecifier = (specifier: string): boolean =>
   (specifier === IDENTITY_PACKAGE_NAME || Str.startsWith(IDENTITY_MODULE_PREFIX)(specifier))
 
 const isRegistryLoadingModuleSpecifier = (specifier: string): boolean =>
-  specifier === IDENTITY_PACKAGES_MODULE || specifier === IDENTITY_PACKAGE_NAME
+  specifier === IDENTITY_PACKAGES_MODULE || specifier === IDENTITY_PACKAGE_NAME || specifier === "@beep/identity/index"
 
 const importsRuntimeBinding = (declaration: ImportDeclaration): boolean =>
   !declaration.isTypeOnly() &&
