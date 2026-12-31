@@ -394,6 +394,24 @@ describe("oxlint rules in process", () => {
     }
   }
 
+  it("reports statements in code and executable example fences", () => {
+    const cases = OXLINT_SOURCES["no-switch"]
+    for (const { source, count } of [...cases.invalid, ...cases.valid]) {
+      const reports: Array<unknown> = []
+      const { program, comments } = parseSync("fixture.ts", source)
+      const rule = createRule("no-switch", "fixture.ts", reports, singleQuoted, importingModule, {
+        getAllComments: () => A.map(comments, (c) => ({ ...c, range: [c.start, c.end] })),
+        getLocFromIndex: (column: number) => ({ line: 1, column })
+      })
+      rule.Program?.(program as never)
+      new Visitor({
+        SwitchStatement(node) {
+          rule.SwitchStatement?.(node as never)
+        }
+      }).visit(program)
+      expect(reports).toHaveLength(count)
+    }
+  })
   it("checks UI component and screen names and local props", () => checkProgram("component-names"))
   it("limits unchecked construction to the decode property of a schema call", () => {
     const program = { type: "Program" }

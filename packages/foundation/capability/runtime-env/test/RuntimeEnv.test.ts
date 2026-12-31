@@ -6,6 +6,7 @@ import * as Context from "effect/Context"
 import * as Effect from "effect/Effect"
 import { identity } from "effect/Function"
 import * as Layer from "effect/Layer"
+import * as Match from "effect/Match"
 import * as O from "effect/Option"
 import * as Result from "effect/Result"
 import * as S from "effect/Schema"
@@ -274,18 +275,12 @@ describe("RuntimeEnv", () => {
     const describeCi = (ci: RuntimeEnv["ci"]): string =>
       O.match(ci, {
         onNone: () => "none",
-        onSome: (name) => {
-          switch (name) {
-            case "github-actions":
-              return "gha"
-            case "generic":
-              return "ci"
-            default: {
-              const unhandledCiName: never = name
-              return unhandledCiName
-            }
-          }
-        }
+        onSome: (name) =>
+          Match.value(name).pipe(
+            Match.when("github-actions", () => "gha"),
+            Match.when("generic", () => "ci"),
+            Match.exhaustive
+          )
       })
     assert.strictEqual(describeCi(O.some("github-actions")), "gha")
     assert.strictEqual(describeCi(O.some("generic")), "ci")

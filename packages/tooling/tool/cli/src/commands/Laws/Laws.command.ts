@@ -22,6 +22,7 @@ import { flattenNodes, markdownBlocks, mdxBlocks } from "../../internal/markdown
 import { ConflictMarkersExecutionError } from "./Laws.errors.ts"
 import { PrivateHomePathsOptions } from "./PrivateHomePaths.model.ts"
 import { formatPrivateHomePathFinding, runPrivateHomePaths } from "./PrivateHomePaths.ts"
+import { discardedNestedEffects } from "./internal/DiscardedNestedEffect.ts"
 import { messageGitErrorAdapter, scanTrackedTextFiles } from "./internal/TrackedTextFiles.ts"
 
 const lawCheckFlags = (checkDescription: string) => ({
@@ -98,6 +99,31 @@ const scanMarkers = (file: string, content: string): ReadonlyArray<typeof Marker
   return findings
 }
 
+const discardedCommand = Command.make(
+  "discarded-nested-effect",
+  lawCheckFlags("Fail when a sync thunk constructs work that as or asVoid immediately discards"),
+  Effect.fn(function* ({ check, json }) {
+    const result = yield* discardedNestedEffects(process.cwd())
+    const strictFailure = check && result.findings.length > 0
+    yield* reportLawSummary({
+      prefix: "discarded-nested-effect",
+      check,
+      json,
+      summary: { ...result, strictFailure },
+      counters: [
+        ["scanned_files", result.scannedFiles],
+        ["typed_files", result.typedFiles]
+      ],
+      findings: A.map(
+        result.findings,
+        ({ file, line, column, endLine, endColumn }) =>
+          `${file}:${line}:${column}-${endLine}:${endColumn} no-discarded-nested-effect  Compose the inner Effect directly or use Effect.suspend instead of Effect.sync.`
+      )
+    })
+    if (strictFailure) return yield* failWithReportedExit("discarded-nested-effect: check failed.")
+  })
+).pipe(Command.withDescription("Find immediately discarded Effect.sync work"))
+
 const lawsConflictMarkersCommand = Command.make(
   "conflict-markers",
   lawCheckFlags("Fail on unresolved merge markers in tracked text outside Markdown code fences"),
@@ -173,10 +199,11 @@ const lawsPrivateHomePathsCommand = Command.make(
 export const lawsCommand = Command.make("laws", {}, () =>
   printLines([
     "Effect governance commands:",
+    "- bun run beep laws discarded-nested-effect --check",
     "- bun run beep laws conflict-markers --check",
     "- bun run beep laws private-home-paths --check"
   ])
 ).pipe(
   Command.withDescription("Effect governance validation and migration commands"),
-  Command.withSubcommands([lawsConflictMarkersCommand, lawsPrivateHomePathsCommand])
+  Command.withSubcommands([discardedCommand, lawsConflictMarkersCommand, lawsPrivateHomePathsCommand])
 ) as Command.Command<"laws", {}, {}, never, never>

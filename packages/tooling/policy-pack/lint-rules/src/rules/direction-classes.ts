@@ -1,4 +1,5 @@
 import * as A from "effect/Array"
+import * as Match from "effect/Match"
 import * as O from "effect/Option"
 import * as P from "effect/Predicate"
 import * as Str from "effect/String"
@@ -30,20 +31,22 @@ const physical = (value: string) =>
 
 const classKey = (key: string) => /(?:class(?:names?|es)?|styles?|variants?)$/iu.test(key)
 
-const classContainer = (node: ESTree.Node) => {
-  switch (node.type) {
-    case "JSXAttribute":
-      return node.name.type === "JSXIdentifier" && classKey(node.name.name)
-    case "VariableDeclarator":
-      return node.id.type === "Identifier" && classKey(node.id.name)
-    case "Property":
-      return O.exists(getPropertyName(node.key), classKey)
-    case "CallExpression":
-      return O.exists(getPropertyName(node.callee), (name) => /^(?:cn|clsx|classNames|cva|twMerge|cx)$/u.test(name))
-    default:
-      return false
-  }
-}
+const classContainer = (node: ESTree.Node) =>
+  Match.value(node).pipe(
+    Match.discriminator("type")(
+      "JSXAttribute",
+      (node) => node.name.type === "JSXIdentifier" && classKey(node.name.name)
+    ),
+    Match.discriminator("type")(
+      "VariableDeclarator",
+      (node) => node.id.type === "Identifier" && classKey(node.id.name)
+    ),
+    Match.discriminator("type")("Property", (node) => O.exists(getPropertyName(node.key), classKey)),
+    Match.discriminator("type")("CallExpression", (node) =>
+      O.exists(getPropertyName(node.callee), (name) => /^(?:cn|clsx|classNames|cva|twMerge|cx)$/u.test(name))
+    ),
+    Match.orElse(() => false)
+  )
 
 /**
  * Require logical inline directions so controls follow the document's writing direction.

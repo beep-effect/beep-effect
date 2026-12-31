@@ -84,3 +84,39 @@ export class ConflictMarkersExecutionError extends S.TaggedError<
     ConflictMarkersExecutionError.new(messageWithCause(message, cause))
   )
 }
+
+/**
+ * Failure to inspect a candidate for discarded work.
+ *
+ * **Example** (Identify the missing project)
+ *
+ * ```ts
+ * import { DiscardedNestedEffectError } from "@beep/repo-cli/commands/Laws/Laws.errors"
+ *
+ * const error = DiscardedNestedEffectError.new("No project for test/example.ts")
+ * console.log(error.message)
+ * ```
+ *
+ * @category errors
+ */
+export class DiscardedNestedEffectError extends S.TaggedError<
+  DiscardedNestedEffectError,
+  { readonly brand: unique symbol }
+>($I`DiscardedNestedEffectError`)(
+  "DiscardedNestedEffectError",
+  {
+    message: S.String
+  },
+  $I.annoteError<DiscardedNestedEffectError>("DiscardedNestedEffectError", {
+    description: "The discarded Effect check could not read or type a tracked file."
+  })
+) {
+  static readonly new = (message: string): DiscardedNestedEffectError => DiscardedNestedEffectError.make({ message })
+
+  static readonly fromCause = (cause: unknown, message: string) =>
+    DiscardedNestedEffectError.new(messageWithCause(message, cause))
+
+  static readonly mapError = Err.mapCauseError<DiscardedNestedEffectError, [message: string]>(
+    DiscardedNestedEffectError.fromCause
+  )
+}

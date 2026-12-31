@@ -190,6 +190,10 @@ to the step summary.
 
 ## Maintenance safeguards
 
+- Run `bun run beep laws discarded-nested-effect --check` to reproduce the Repo Sanity
+  check for `Effect.sync` thunks that return an Effect immediately discarded by
+  `Effect.asVoid` or `Effect.as`. Compose the inner Effect directly or defer it
+  with `Effect.suspend`. Use `--json` for source ranges and scan counts.
 - Run `bun run beep laws conflict-markers --check` to reproduce the Repo Sanity
   scan of tracked files. Omit `--check` to report locations without failing.
   The scan recognizes markers seven or more characters wide. A wider separator
