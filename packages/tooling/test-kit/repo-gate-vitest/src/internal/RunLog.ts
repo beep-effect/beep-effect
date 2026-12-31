@@ -5,6 +5,7 @@
  * failed item in full (message, diff and stack), which the console prints
  * only in part.
  *
+ * @packageDocumentation
  * @since 0.0.0
  */
 
@@ -28,7 +29,7 @@ const MAX_CONSOLE_CHARS = 1_048_576
 /**
  * The console lines of the current run, held in bounded memory.
  *
- * @since 0.0.0
+ * @category models
  */
 export type ConsoleLogBuffer = {
   /** Keep one console line, or count it once the bound is reached. */
@@ -49,7 +50,7 @@ export type ConsoleLogBuffer = {
  * holds an unbroken start of the run's output and one closing line with the
  * number of lines and characters it does not hold.
  *
- * @since 0.0.0
+ * @category constructors
  */
 export const makeConsoleLogBuffer = (maxChars: number = MAX_CONSOLE_CHARS): ConsoleLogBuffer => {
   const state = { lines: A.empty<string>(), chars: 0, droppedLines: 0, droppedChars: 0 }
@@ -98,7 +99,7 @@ const itemBlock = (item: Item): string =>
  * The log text of one run: its console text, then its failed items in
  * full. A green run with no console output has an empty log.
  *
- * @since 0.0.0
+ * @category utilities
  */
 export const runLogText: {
   (consoleText: string): (report: GateReport) => string
