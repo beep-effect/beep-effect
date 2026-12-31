@@ -27,10 +27,24 @@ an ambiguous error, check queue membership before trying again.
    Gate runs even when a dependency fails. Secret Scanning runs unconditionally.
    The full group profile selects Security, including dependency review.
    Run the gate, event-base and runner-security tests before rollout.
-4. Target only `refs/heads/main` with the separate rule. Use squash, ALLGREEN,
+4. Rehearse entry, withdrawal and landing on `queue-lab` first. GitHub runs
+   [pull_request workflows](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request)
+   from the PR merge commit. Verify that it contains the reviewed
+   `queue-owner-hold.yml` from main, including the `labeled` and `enqueued`
+   triggers. The isolated branch has its own history. A copy on main alone
+   cannot run this test. Leave the public repository's Actions policy intact.
+   Apply the hold during a slow group check. Require a successful withdrawal
+   job with the matching entry ID in its log, an absent queue entry and an
+   open PR before removing the hold and readmitting the same head. Record
+   the resulting lab merge. A skipped job or successful no-op proves nothing.
+5. Target only `refs/heads/main` with the separate rule. Use squash, ALLGREEN,
    one build and one entry per merge, zero batching delay and a 60-minute
    check timeout. Save its ID and disabled request body privately. Verify
    that the applied rules add only the queue.
+
+The withdrawal job requests only pull request write access and skips forks,
+whose token is read-only. For forks rely on the independent main merge-group
+Gate hold check. Do not assume automatic withdrawal for them.
 
 ### Verify and reverse
 

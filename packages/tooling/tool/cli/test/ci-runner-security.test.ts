@@ -2403,19 +2403,19 @@ ${scan}`
     })
   )
 
-  it.effect("withdraws a held queue member from trusted workflow code without checking out the pull request", () =>
+  it.effect("limits withdrawal to same-repository pull requests and verifies removal without checkout", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem
       const root = yield* findRepoRoot()
       const text = yield* fs.readFileString(`${root}/.github/workflows/queue-owner-hold.yml`)
       const workflow = parseWorkflowYaml(text)
       expect(yamlAt(workflow, ["on"])).toEqual({
-        pull_request_target: { branches: ["main", "queue-lab"], types: ["labeled", "enqueued"] }
+        pull_request: { branches: ["main", "queue-lab"], types: ["labeled", "enqueued"] }
       })
       expect(yamlAt(workflow, ["permissions"])).toEqual({})
       expect(yamlAt(workflow, ["jobs", "withdraw", "permissions"])).toEqual({ "pull-requests": "write" })
       expect(yamlAt(workflow, ["jobs", "withdraw", "if"])).toBe(
-        "github.event.action == 'enqueued' || github.event.label.name == 'owner-merge-hold'"
+        "github.event.pull_request.head.repo.full_name == github.repository && (github.event.action == 'enqueued' || github.event.label.name == 'owner-merge-hold')"
       )
       const jobs = yield* workflowJobs(workflow)
       const steps = jobSteps(jobs, "withdraw")
@@ -2433,7 +2433,7 @@ ${scan}`
           `
         import assert from "node:assert/strict"
         const context = { repo: { owner: "org", repo: "repo" }, payload: { pull_request: { number: 42, base: { ref: "main" } } } }
-        const withdraw = async github => { ${script} }
+        const withdraw = async (github, core) => { ${script} }
         const exercise = async (held, queued, baseRefName, stuck = false, eventBase = baseRefName) => {
           context.payload.pull_request.base.ref = eventBase
           let mutations = 0
@@ -2455,7 +2455,9 @@ ${scan}`
               return { repository: { pullRequest: { id: "PR_42", baseRefName, mergeQueueEntry: queued ? { id: "MQE_1" } : null } } }
             }
           }
-          await withdraw(github)
+          const receipts = []
+          await withdraw(github, { info: line => receipts.push(line) })
+          assert.deepEqual(receipts, mutations === 1 ? ["Verified withdrawal of #42 from " + baseRefName + " (entry MQE_1)"] : [])
           return mutations
         }
         assert.equal(await exercise(true, true, "main"), 1)

@@ -524,3 +524,11 @@ InfraGithub compares its managed rule set with its declaration. A queue
 added directly to that declaration's live counterpart would cause drift.
 Compare both views before and after activation. The hosted CI runbook now
 covers the separate queue rule and its reversal.
+
+## 2026-12-31 · Prove queue withdrawal with a hosted run
+
+The scripted withdrawal test passed while GitHub restricted the
+`pull_request_target` trigger on this public repository. A parsed workflow
+and a mocked mutation cannot prove event delivery or token permissions.
+Require a successful job that records the removed entry, then independently
+check that the same PR is open and no longer queued before rollout.
