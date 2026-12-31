@@ -53,6 +53,18 @@ describe("resolveRootExportTarget", () => {
     expect(O.getOrUndefined(nested)).toBe("./dist/index.js")
   })
 
+  it("keeps a selected denial distinct from an absent condition", () => {
+    assertNone(resolveRootExportTarget({ import: null, default: "./private.js" }))
+    assertNone(resolveRootExportTarget({ ".": { import: { default: null }, default: "./private.js" } }))
+    assertNone(resolveRootExportTarget({ import: [null], default: "./private.js" }))
+    assertNone(resolveSubpathExportTarget({ "./blocked": { types: null, import: "./private.js" } }, "./blocked"))
+  })
+
+  it("continues past denied alternatives inside a fallback array", () => {
+    const target = resolveRootExportTarget([null, { import: null, default: "./private.js" }, "./public.js"])
+    expect(O.getOrUndefined(target)).toBe("./public.js")
+  })
+
   it("skips prioritized conditions whose values are not ./-relative", () => {
     const target = resolveRootExportTarget({
       ".": { types: "dist/index.d.ts", import: "./src/index.ts" }
