@@ -1,7 +1,9 @@
 import { NodeCrypto, NodeServices } from "@effect/platform-node"
 import { expect, it } from "@effect/vitest"
 import * as A from "effect/Array"
+import * as Cause from "effect/Cause"
 import * as Effect from "effect/Effect"
+import * as Exit from "effect/Exit"
 import * as FileSystem from "effect/FileSystem"
 import * as Layer from "effect/Layer"
 import * as Path from "effect/Path"
@@ -128,5 +130,17 @@ it.effect("reports a platform failure before starting a command", () =>
     }).pipe(Effect.flip)
     expect(error.message).toBe("Restore platform failed")
     expect(Runtime.getErrorExitCode(error)).toBe(1)
+  })
+)
+
+it.effect("preserves empty and interrupted platform causes after reporting", () =>
+  Effect.gen(function* () {
+    for (const cause of [Cause.empty, Cause.interrupt()]) {
+      const exit = yield* corpusRestoreMain({
+        argv: ["--help"],
+        platform: Layer.effectContext(Effect.failCause(cause))
+      }).pipe(Effect.exit)
+      expect(exit).toEqual(Exit.failCause(cause))
+    }
   })
 )

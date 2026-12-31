@@ -227,3 +227,11 @@ it.effect("reports the original mixed cause and respects suppressed defects and 
     expect(logged).toEqual([mixed])
   })
 )
+
+it("renders even an undefined defect and distinguishes absent payloads", () => {
+  const render = (payload: unknown) => `payload ${String(payload)}`
+  expect(Err.renderCauseMessage(render)(Cause.die(undefined))).toBe("payload undefined")
+  expect(Err.renderCauseMessage(render)(Cause.fail("missing"))).toBe("payload missing")
+  expect(Err.renderCauseMessage(render)(Cause.empty)).toBe("Empty cause")
+  expect(Err.renderCauseMessage(render)(Cause.interrupt())).toBe("All fibers interrupted without error")
+})

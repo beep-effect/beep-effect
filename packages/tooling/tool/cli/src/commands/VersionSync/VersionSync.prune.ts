@@ -19,7 +19,6 @@
  * @since 0.0.0
  */
 
-import * as Cause from "effect/Cause"
 import * as Console from "effect/Console"
 import * as Effect from "effect/Effect"
 import * as FileSystem from "effect/FileSystem"
@@ -28,7 +27,7 @@ import * as Inspectable from "effect/Inspectable"
 import * as Num from "effect/Number"
 import * as Path from "effect/Path"
 
-import { A, O, P, Str } from "@beep/utils"
+import { A, Err, O, P, Str } from "@beep/utils"
 
 const LOG_PREFIX = "[prune-tsgo-backups]"
 
@@ -60,7 +59,7 @@ const packageDirectories = Effect.fnUntraced(function* (root: string, ...segment
   )
 })
 
-const causeMessage = flow(Cause.squash, (error: unknown) =>
+const causeMessage = Err.renderCauseMessage((error) =>
   P.isError(error) ? error.message : Inspectable.toStringUnknown(error)
 )
 

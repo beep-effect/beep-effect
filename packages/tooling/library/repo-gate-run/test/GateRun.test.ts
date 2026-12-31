@@ -1,6 +1,7 @@
 import * as NodeServices from "@effect/platform-node/NodeServices"
 import { assert, describe, it } from "@effect/vitest"
 import * as A from "effect/Array"
+import * as Cause from "effect/Cause"
 import * as Context from "effect/Context"
 import * as DateTime from "effect/DateTime"
 import * as Duration from "effect/Duration"
@@ -133,6 +134,22 @@ describe("runGate", () => {
   const recorderOf = (record: GateRecorderShape["record"]) => Layer.succeed(GateRecorder, GateRecorder.of({ record }))
   const notWritten = (lines: A.NonEmptyReadonlyArray<string>) =>
     O.getOrThrow(A.findFirst(lines, Str.startsWith("record and raw log unavailable: ")))
+
+  for (const [cause, message] of [
+    [Cause.empty, "Empty cause"],
+    [Cause.interrupt(), "All fibers interrupted without error"]
+  ] as const) {
+    const recorder = recorderOf(() => Effect.failCause(cause))
+    it.layer(services(GateHistory.layerNone, recorder))(`recorder stopped: ${message}`, (it) => {
+      it.effect("keeps the gate verdict and reports the missing payload", () =>
+        Effect.gen(function* () {
+          const result = yield* runGate(red, log)
+          assert.strictEqual(result.exitCode, 1)
+          assert.strictEqual(notWritten(linesOf(result.output.text)), `record and raw log unavailable: ${message}`)
+        })
+      )
+    })
+  }
 
   it.layer(
     services(
