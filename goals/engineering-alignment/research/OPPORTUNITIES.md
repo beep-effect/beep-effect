@@ -15,6 +15,14 @@ Comparing CLI declaration files with and without `--stripInternal` showed
 that the root and Runners barrels named seven missing exports. Check each
 entry point with the TypeScript resolver after emission. A file comparison
 alone misses a broken reference that exists on both sides.
+## 2026-12-30 · Numeric prefixes in doctest observations
+
+Running `docgen doctest mark --filter=@beep/cli-kit --include=src/Fmt.ts`
+failed upstream transform validation. The parser recovered a number from
+`2 tests` and `1m 3s`, and the planner emitted the whole phrase as code.
+Require a single complete expression without syntax errors before rewriting
+and quote expected display strings in executable examples.
+
 ## 2026-12-30 · Internal examples missing from the CLI type check
 
 Removing the internal path exclusions locally and running
@@ -32,6 +40,14 @@ tested the struct side and reported every valid address as "not a build
 address". Only the fixture tests caught it, because the type check passes.
 Decoding with `S.decodeUnknownOption` fixed it. A lint hint on `S.is` applied
 to a schema whose encoded and decoded types differ would have caught it.
+
+## 2026-12-30 · Private test imports reopened by one alias
+
+A synthetic `@beep/example/*` path resolved a future internal module in the
+shared Vitest converter. The shared config probe in
+`quality-host-budget.test.ts` failed with "Missing expected exception".
+Reject patterns in both keys and targets when converting paths, and keep
+a positive fixture with literal punctuation next to the denials.
 
 ## 2026-12-29 · Bun keeps a stale hash for a local archive
 
@@ -72,6 +88,13 @@ even though the replacement covered all four metrics fully. Include a scoped
 coverage comparison against the base in the rename checklist. Regenerate the
 affected package with `bun run coverage -- --filter=@beep/ui --write-baseline`
 and review the generated diff for unrelated changes before staging it.
+
+## 2026-12-30 · Test paths and executable examples
+
+On #4245 CLI Kit's unit tests passed, but `bun run beep:doctest` failed
+seven examples with errors such as `Cannot find package '@/Fmt'`.
+The tests use private package paths while the examples use a local source
+prefix. Exercise both config modes when changing a package's aliases.
 
 ## 2026-12-30 · Internal example coverage
 
@@ -291,6 +314,37 @@ start writable transactions with `BEGIN IMMEDIATE`. Open the file again with
 `readonly: true` to test inspection in a deferred transaction and prove the
 seal survives a new connection.
 
+### Documentation checks across migrations
+
+Running `bun run lint:jsdoc` on the combined CLI and Turbo cache changes
+reported three version tags in a newly shared helper and eleven requests
+for tags the cache migration had removed. Include private modules in each
+migrated package and run the declaration policy on the combined tree. A
+temporary copy of the private state reader with two declaration version
+tags produced both expected errors. The clean package passed afterward.
+
+### Turbo cache integration output
+
+Both local Worker suites passed all four tests under `bun run test:integration`
+in the Turbo cache package. The Worker also logged `OTLP collector rejected
+spans` with HTTP 404. Distinguish a local trace receiver failure from a cache
+request failure in the test harness and check telemetry separately before
+claiming that spans arrived.
+
+### Cache state helper visibility
+
+After closing the cache package wildcard, `bun run fallow:dead-code:json`
+reported `readOnlyStateLayer` in StateReader.ts. Only the state reader
+itself builds this layer. Checking the export graph with the proposed
+manifest before writing the public map would reveal local helpers earlier.
+
+### Theme coverage scope
+
+The UI coverage text report showed only the URL helper, although the
+package ran 40 tests. The shared config merges file patterns and the
+text summary hides fully covered files. Check the per-file entries in
+`coverage/coverage-summary.json` before changing the package include list.
+
 ### Cost controls declaration paths
 
 While checking provider exports, the cost controls manifest pointed at
@@ -343,6 +397,19 @@ Package verification passed while Laws reported `tsdoc-characters-after-block-ta
 in six identity headers. Service templates also put scoped names in prose.
 Check rendered documentation with `lint:jsdoc` and reserve the scoped spelling
 for code spans and fenced examples.
+
+### Test kit export checks
+
+On #4240, Laws and Repo Sanity both rejected the inline type import in
+`seed.property.test.ts` even though package verification passed. Running
+`bun run lint:oxlint` on the edited test reproduced the error. Include
+changed tests in the package lint check to catch this before CI.
+
+Removing wildcard exports exposed six findings in the test kits under
+`bun run fallow:dead-code:json`. The schema round trip alone did not
+exercise the public type companion of `MemoryFileSystemSeedEntry`.
+Checking a mixed seed against the public type in the root-normalization
+test distinguishes a consumer contract from an unused internal alias.
 
 ### CLI boundary checks
 

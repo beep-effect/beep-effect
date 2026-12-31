@@ -21,14 +21,30 @@
   "sideEffects": [],
   "exports": {
     ".": "./src/index.ts",
-    "./*": "./src/*.ts",
+    "./AnswerSnapshot.host": "./src/AnswerSnapshot.host.ts",
+    "./LegacyAnswer.adapter": "./src/LegacyAnswer.adapter.ts",
+    "./LegacyVerdict.adapter": "./src/LegacyVerdict.adapter.ts",
+    "./VerdictImport.host": "./src/VerdictImport.host.ts",
+    "./VerdictJournal.host": "./src/VerdictJournal.host.ts",
+    "./VerdictPlan.host": "./src/VerdictPlan.host.ts",
+    "./VerdictSnapshot.host": "./src/VerdictSnapshot.host.ts",
+    "./VerdictWriter.host": "./src/VerdictWriter.host.ts",
+    "./index": "./src/index.ts",
     "./internal/*": null,
     "./package.json": "./package.json"
   },
   "publishConfig": {
     "exports": {
       ".": "./dist/index.js",
-      "./*": "./dist/*.js",
+      "./AnswerSnapshot.host": "./dist/AnswerSnapshot.host.js",
+      "./LegacyAnswer.adapter": "./dist/LegacyAnswer.adapter.js",
+      "./LegacyVerdict.adapter": "./dist/LegacyVerdict.adapter.js",
+      "./VerdictImport.host": "./dist/VerdictImport.host.js",
+      "./VerdictJournal.host": "./dist/VerdictJournal.host.js",
+      "./VerdictPlan.host": "./dist/VerdictPlan.host.js",
+      "./VerdictSnapshot.host": "./dist/VerdictSnapshot.host.js",
+      "./VerdictWriter.host": "./dist/VerdictWriter.host.js",
+      "./index": "./dist/index.js",
       "./internal/*": null,
       "./package.json": "./package.json"
     },

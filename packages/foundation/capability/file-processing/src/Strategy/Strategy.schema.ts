@@ -7,8 +7,9 @@
 
 import * as S from "effect/Schema"
 
-import { $FileProcessingId } from "@beep/identity"
 import { LiteralKit } from "@beep/schema"
+
+import { $FileProcessingId } from "../internal/FileProcessingId.ts"
 
 const $I = $FileProcessingId.create("Strategy")
 

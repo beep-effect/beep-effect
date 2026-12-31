@@ -576,12 +576,12 @@ const blockMd: {
  *
  * **Example** (Render a paragraph)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Render a paragraph"
  * import { renderMarkdown } from "./renderMarkdown.ts"
- * import { Doc } from "../Doc.ts"
- * import { Render } from "../Render.ts"
+ * import { Doc } from "@beep/cli-kit/Doc"
+ * import { Render } from "@beep/cli-kit/Render"
  * const ctx = Render.contextOf({ audience: "human", color: "none" })
- * console.log(renderMarkdown([Doc.paragraph("Ready")], ctx)) // Ready
+ * renderMarkdown([Doc.paragraph("Ready")], ctx) // => "Ready"
  * ```
  *
  * @category formatting

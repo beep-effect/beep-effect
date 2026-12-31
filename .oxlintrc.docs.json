@@ -32,6 +32,7 @@
     "packages/tooling/*/*/src/internal/**",
     "!packages/tooling/tool/cli/src/internal/**",
     "!packages/tooling/*/*/src/internal/*Id.ts",
+    "!packages/tooling/infra/turbo-cache/src/internal/**",
     "!packages/tooling/library/codegen-kit/src/internal/**",
     "!packages/tooling/library/mcpb-kit/src/internal/**",
     "!packages/tooling/library/repo-gate-record/src/internal/**",
@@ -118,6 +119,7 @@
         "packages/tooling/library/repo-utils/src/**/*.{ts,tsx}",
         "packages/tooling/library/repo-gate-run/src/**/*.{ts,tsx}",
         "packages/tooling/tool/corpus-restore/src/internal/**/*.{ts,tsx}",
+        "packages/tooling/infra/turbo-cache/src/**/*.{ts,tsx}",
         "packages/tooling/library/repo-workspaces/src/**/*.{ts,tsx}"
       ],
       "rules": {

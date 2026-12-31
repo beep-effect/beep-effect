@@ -41,11 +41,11 @@ class UnknownStatusError extends S.TaggedError<UnknownStatusError, { readonly br
  *
  * **Example** (Validate a status definition)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Validate a status definition"
  * import { StatusDef, Status } from "@beep/cli-kit/Status"
  * import * as S from "effect/Schema"
  *
- * console.log(S.is(StatusDef)(Status.core.def("success"))) // true
+ * S.is(StatusDef)(Status.core.def("success")) // => true
  * ```
  *
  * @category schemas
@@ -75,12 +75,12 @@ export class StatusDef extends S.Opaque<StatusDef, { readonly brand: unique symb
 /**
  * **Example** (Refer to the plain input)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Refer to the plain input"
  * import { StatusDef } from "@beep/cli-kit/Status"
  * import * as S from "effect/Schema"
  *
  * const plain: StatusDef.Encoded = { glyph: "⧖", ascii: "[time]", token: "warning", rank: 85 }
- * console.log(S.is(StatusDef)(plain)) // true
+ * S.is(StatusDef)(plain) // => true
  * ```
  *
  * @category type-level
@@ -95,11 +95,11 @@ export declare namespace StatusDef {
 /**
  * **Example** (Validate a built-in status)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Validate a built-in status"
  * import { CoreStatusName } from "@beep/cli-kit/Status"
  * import * as S from "effect/Schema"
  *
- * console.log(S.is(CoreStatusName)("success")) // true
+ * S.is(CoreStatusName)("success") // => true
  * ```
  *
  * @category schemas
@@ -122,14 +122,14 @@ export type CoreStatusName = typeof CoreStatusName.Type
  *
  * **Example** (Extend statuses and select the most severe)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Extend statuses and select the most severe"
  * import { Status } from "@beep/cli-kit/Status"
  *
  * const vocab = Status.extend({
  * 	timeout: { glyph: "⏱", ascii: "[time]", token: "warning", rank: 85 },
  * })
  * const worst = vocab.worst(["success", "timeout"])
- * console.log(worst) // timeout
+ * worst // => "timeout"
  * ```
  *
  * @category models
@@ -146,10 +146,10 @@ export class Status<Names extends string> {
    *
    * **Example** (Inspect the built-in failure rank)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Inspect the built-in failure rank"
    * import { Status } from "@beep/cli-kit/Status"
    *
-   * console.log(Status.core.def("failure").rank) // 90
+   * Status.core.def("failure").rank // => 90
    * ```
    *
    * @category constants
@@ -170,11 +170,11 @@ export class Status<Names extends string> {
    *
    * **Example** (Extend the core vocabulary)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Extend the core vocabulary"
    * import { Status } from "@beep/cli-kit/Status"
    *
    * const vocab = Status.extend({ timeout: { glyph: "⏱", ascii: "[time]", token: "warning", rank: 85 } })
-   * console.log(vocab.worst(["success", "timeout"])) // timeout
+   * vocab.worst(["success", "timeout"]) // => "timeout"
    * ```
    *
    * @category constructors
@@ -190,11 +190,11 @@ export class Status<Names extends string> {
    *
    * **Example** (Override a vocabulary entry)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Override a vocabulary entry"
    * import { Status } from "@beep/cli-kit/Status"
    *
    * const vocab = Status.core.extend({ warning: { glyph: "?", ascii: "[warn]", token: "warning", rank: 5 } })
-   * console.log(vocab.def("warning").rank) // 5
+   * vocab.def("warning").rank // => 5
    * ```
    *
    * @category combinators
@@ -215,10 +215,10 @@ export class Status<Names extends string> {
    *
    * **Example** (Read a status definition)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Read a status definition"
    * import { Status } from "@beep/cli-kit/Status"
    *
-   * console.log(Status.core.def("success").ascii) // [ok]
+   * Status.core.def("success").ascii // => "[ok]"
    * ```
    *
    * @category getters
@@ -246,11 +246,11 @@ export class Status<Names extends string> {
    *
    * **Example** (Store a copied definition)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Store a copied definition"
    * import { Status } from "@beep/cli-kit/Status"
    *
    * const snapshot = Status.core.resolve("success")
-   * console.log(snapshot === Status.core.def("success")) // false
+   * snapshot === Status.core.def("success") // => false
    * ```
    *
    * @category getters
@@ -274,12 +274,12 @@ export class Status<Names extends string> {
    *
    * **Example** (Choose an ASCII status glyph)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Choose an ASCII status glyph"
    * import { Status } from "@beep/cli-kit/Status"
    *
    * import { Glyphs } from "@beep/cli-kit/Glyphs"
    *
-   * console.log(Status.core.glyph("success", Glyphs.ascii)) // [ok]
+   * Status.core.glyph("success", Glyphs.ascii) // => "[ok]"
    * ```
    *
    * @category formatting
@@ -306,11 +306,11 @@ export class Status<Names extends string> {
    *
    * **Example** (Compare severity and preserve tie order)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Compare severity and preserve tie order"
    * import { Status } from "@beep/cli-kit/Status"
    *
-   * console.log(Status.core.worst(["success", "skip"])) // skip
-   * console.log(Status.core.worst(["warning", "warning"])) // warning
+   * Status.core.worst(["success", "skip"]) // => "skip"
+   * Status.core.worst(["warning", "warning"]) // => "warning"
    * ```
    *
    * @category folding
@@ -332,13 +332,13 @@ export class Status<Names extends string> {
    *
    * **Example** (Handle an empty status list)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Handle an empty status list"
    * import { Status } from "@beep/cli-kit/Status"
    *
    * import * as O from "effect/Option"
    *
-   * console.log(O.isNone(Status.core.worstOption([]))) // true
-   * console.log(O.getOrElse(Status.core.worstOption(["success", "failure"]), () => "empty")) // failure
+   * O.isNone(Status.core.worstOption([])) // => true
+   * O.getOrElse(Status.core.worstOption(["success", "failure"]), () => "empty") // => "failure"
    * ```
    *
    * @category folding

@@ -8,8 +8,9 @@
 import * as O from "effect/Option"
 import * as S from "effect/Schema"
 
-import { $FileProcessingId } from "@beep/identity"
 import { LiteralKit, SchemaUtils } from "@beep/schema"
+
+import { $FileProcessingId } from "../internal/FileProcessingId.ts"
 
 const $I = $FileProcessingId.create("PathSafety")
 

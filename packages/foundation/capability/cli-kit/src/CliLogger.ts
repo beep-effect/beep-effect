@@ -35,11 +35,11 @@ const CliLoggerOptionsRender = S.declare<(message: unknown) => string>((value): 
  *
  * **Example** (Validate plain options)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Validate plain options"
  * import { CliLoggerOptions } from "@beep/cli-kit/CliLogger"
  * import * as S from "effect/Schema"
  *
- * console.log(S.is(CliLoggerOptions)({ render: String })) // true
+ * S.is(CliLoggerOptions)({ render: String }) // => true
  * ```
  *
  * @category models
@@ -86,12 +86,12 @@ export class CliLoggerOptions extends S.Opaque<CliLoggerOptions, { readonly bran
 /**
  * **Example** (Refer to the plain input)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Refer to the plain input"
  * import { CliLoggerOptions } from "@beep/cli-kit/CliLogger"
  * import * as S from "effect/Schema"
  *
  * const plain: CliLoggerOptions.Encoded = { render: String }
- * console.log(S.is(CliLoggerOptions)(plain)) // true
+ * S.is(CliLoggerOptions)(plain) // => true
  * ```
  *
  * @category type-level
@@ -135,7 +135,7 @@ const defaultRender = (message: unknown): string =>
  *
  * **Example** (Separate diagnostics from program output)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Separate diagnostics from program output"
  * import { CliLogger } from "@beep/cli-kit/CliLogger"
  * import * as Console from "effect/Console"
  * import * as Effect from "effect/Effect"
@@ -145,7 +145,7 @@ const defaultRender = (message: unknown): string =>
  *   yield* Console.log("3 repos synced")   // stdout — the program's actual output
  *   yield* Effect.logError("one failed")   // stderr
  * }).pipe(Effect.provide(CliLogger.layer()))
- * console.log(Effect.isEffect(program)) // true
+ * Effect.isEffect(program) // => true
  * ```
  *
  * @category services
@@ -161,13 +161,13 @@ export abstract class CliLogger {
    *
    * **Example** (Compose a CLI logger into a logger set)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Compose a CLI logger into a logger set"
    * import { CliLogger } from "@beep/cli-kit/CliLogger"
    * import * as Layer from "effect/Layer"
    * import * as Logger from "effect/Logger"
    *
    * const live = Logger.layer([CliLogger.make({ stderrFrom: "Error" })])
-   * console.log(Layer.isLayer(live)) // true
+   * Layer.isLayer(live) // => true
    * ```
    *
    * @category constructors
@@ -188,12 +188,12 @@ export abstract class CliLogger {
    *
    * **Example** (Install plain CLI logging)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Install plain CLI logging"
    * import { CliLogger } from "@beep/cli-kit/CliLogger"
    * import * as Layer from "effect/Layer"
    *
    * const live = CliLogger.layer()
-   * console.log(Layer.isLayer(live)) // true
+   * Layer.isLayer(live) // => true
    * ```
    *
    * @category layers
@@ -209,13 +209,13 @@ export abstract class CliLogger {
  *
  * **Example** (Compose a neutralized CLI logger)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Compose a neutralized CLI logger"
  * import { makeCliLogger } from "@/CliLogger"
  * import * as Layer from "effect/Layer"
  * import * as Logger from "effect/Logger"
  *
  * const live = Logger.layer([makeCliLogger({ stderrFrom: "All" }, () => true)])
- * console.log(Layer.isLayer(live)) // true
+ * Layer.isLayer(live) // => true
  * ```
  *
  * @category constructors

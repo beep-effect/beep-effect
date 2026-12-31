@@ -20,12 +20,30 @@ function ModeButton() {
 
 afterEach(() => {
   cleanup()
+  window.localStorage.removeItem("mui-mode")
   vi.unstubAllGlobals()
 })
 
 describe("Theme public entry points", { concurrent: false }, () => {
   it("passes the app storage key through to the first paint script", () => {
     expect(renderToStaticMarkup(<AppThemeInitScript modeStorageKey="test-preference" />)).toContain("test-preference")
+  })
+
+  it("reads a saved mode over the system preference and restores a toggle after remount", () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: false, addListener: vi.fn(), removeListener: vi.fn() }))
+    window.localStorage.setItem("mui-mode", "dark")
+    const tree = (
+      <AppThemeProvider>
+        <ModeButton />
+      </AppThemeProvider>
+    )
+    const first = render(tree)
+    fireEvent.click(screen.getByRole("button", { name: "dark" }))
+    expect(window.localStorage.getItem("mui-mode")).toBe("light")
+    first.unmount()
+    vi.stubGlobal("matchMedia", () => ({ matches: true, addListener: vi.fn(), removeListener: vi.fn() }))
+    render(tree)
+    expect(screen.getByRole("button", { name: "light" })).toBeDefined()
   })
 
   it("resolves the system preference and toggles both ways with persistence disabled", () => {
