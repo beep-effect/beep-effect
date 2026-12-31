@@ -5,6 +5,38 @@ are relative to the configured directories. The first candidate writer
 change covers verdicts alone. Keep every original file intact and use only
 synthetic directories for the [reversal proof](../decisions/2026-12-29-review-history.md).
 
+## File writer across a service upgrade and rollback
+
+The [service entry point](../../../apps/practice-service/src/bin.ts) kept
+both batches readable across the introduction of the optional verdict log
+in #4286. All three processes used the default writer. Each launch ran
+`bun --no-env-file run apps/practice-service/src/bin.ts serve` with Bun
+1.5.0, a fresh port and the same temporary home and Review directory.
+Only the hub ran. Each launch rejected a wrong bearer token and a wrong
+login with HTTP 403 before the authenticated MCP calls.
+
+1. At `01622643236`, seed a right verdict for `kg-answer:1` in batch A
+   at revision 7 and time 200. Create a synthetic `verdicts.jsonl.lock`.
+   A withdrawal returned `store-unavailable` and preserved both files.
+   Remove the synthetic claim, withdraw the verdict and lock A. Send
+   SIGKILL after the lock response and wait for exit.
+2. At `577e2e7f845`, repeat the withdrawal on A. It returned `locked`.
+   Record a right verdict for the same item in batch B and stop with SIGTERM.
+3. Return to `01622643236`. A still refused the withdrawal as `locked`.
+   Lock batch B and stop with SIGTERM.
+
+| Process | Rows in file order by batch and revision |
+| --- | --- |
+| Before upgrade | A7, A8 (withdrawn), A9 (locked) |
+| After upgrade | A7, A8, A9, B1 (right) |
+| After rollback | A7, A8, A9, B1, B2 (locked) |
+
+After each exit the previous bytes were an exact prefix of the new file
+and the claim was absent. The older reader accepted the newer writer's
+judgment and continued its revision sequence. The runs shared installed
+dependencies. This check leaves clean installation, service manager
+behavior and migration to a different storage engine unverified.
+
 ## Docket state directory
 
 The [service commands](../../../apps/practice-service/src/Commands.ts)
