@@ -1255,6 +1255,21 @@ export const createPackageCommand = Command.make(
   })
 ).pipe(Command.withDescription("Create a new package or app workspace following Effect v4 conventions"))
 
+const packageEntryPoints = {
+  exports: {
+    "./package.json": "./package.json",
+    ".": "./src/index.ts"
+  },
+  publishConfig: {
+    access: "public",
+    provenance: true,
+    exports: {
+      "./package.json": "./package.json",
+      ".": "./dist/index.js"
+    }
+  }
+}
+
 const generateEcosystemPackageJson = Effect.fn("CreatePackage.generateEcosystemPackageJson")(function* <
   const BaseManifest extends object,
   const Scripts extends object
@@ -1269,19 +1284,8 @@ const generateEcosystemPackageJson = Effect.fn("CreatePackage.generateEcosystemP
     ...baseManifest,
     beep: metadata,
     sideEffects: false,
-    exports: {
-      "./package.json": "./package.json",
-      ".": "./src/index.ts"
-    },
+    ...packageEntryPoints,
     files: ["dist/**/*.js", "dist/**/*.js.map", "dist/**/*.d.ts", "dist/**/*.d.ts.map"],
-    publishConfig: {
-      access: "public",
-      provenance: true,
-      exports: {
-        "./package.json": "./package.json",
-        ".": "./dist/index.js"
-      }
-    },
     scripts,
     peerDependencies: {
       effect: effectPeerVersion.value
@@ -1477,23 +1481,8 @@ const generatePackageJson: (
           }
         : {}),
       sideEffects: [],
-      exports: {
-        "./package.json": "./package.json",
-        ".": "./src/index.ts",
-        "./*": "./src/*.ts",
-        "./internal/*": null
-      },
+      ...packageEntryPoints,
       files: ["src/**/*.ts", "dist/**/*.js", "dist/**/*.js.map", "dist/**/*.d.ts", "dist/**/*.d.ts.map"],
-      publishConfig: {
-        access: "public",
-        provenance: true,
-        exports: {
-          "./package.json": "./package.json",
-          ".": "./dist/index.js",
-          "./*": "./dist/*.js",
-          "./internal/*": null
-        }
-      },
       scripts,
       dependencies: packageDependencies(type),
       devDependencies: {
