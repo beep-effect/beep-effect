@@ -536,6 +536,9 @@ const imported = (scope: Scope | null, name: string, source: string, member: O.O
 
 const directMember = (node: ESTree.MemberExpression) => !node.optional && !node.computed
 
+const memberReceiver = (node: ESTree.MemberExpression, access: "direct" | "static") =>
+  access === "direct" ? node.object : O.getOrUndefined(unwrapExpression(node.object))
+
 /**
  * Match named and namespace imports using the binding visible at each call.
  *
@@ -553,11 +556,12 @@ const directMember = (node: ESTree.MemberExpression) => !node.optional && !node.
  */
 export const importedCallTarget =
   (getScope: (node: ESTree.Node) => Scope) =>
-  (source: string, member: string, access: "direct" | "static" = "direct") =>
+  (source: string, member?: string, access: "direct" | "static" = "direct") =>
   (node: ESTree.Node): boolean => {
-    if (node.type === "Identifier") return imported(getScope(node), node.name, source, O.some(member))
+    if (node.type === "Identifier") return imported(getScope(node), node.name, source, O.fromNullishOr(member))
+    if (member === undefined) return false
     if (node.type !== "MemberExpression" || (access === "direct" && !directMember(node))) return false
     if (!O.contains(getPropertyName(staticProperty(node)), member)) return false
-    const receiver = access === "direct" ? node.object : O.getOrUndefined(unwrapExpression(node.object))
+    const receiver = memberReceiver(node, access)
     return receiver?.type === "Identifier" && imported(getScope(receiver), receiver.name, source, O.none())
   }

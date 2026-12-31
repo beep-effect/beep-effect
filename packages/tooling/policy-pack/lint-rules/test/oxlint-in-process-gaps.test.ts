@@ -353,8 +353,8 @@ describe("oxlint rules in process", () => {
     expect(reports).toHaveLength(1)
   })
 
-  it("reports imported record counts and string defects in source and examples", () => {
-    for (const name of ["no-record-key-count", "no-string-defect"] as const) {
+  it("reports imported cause squashing, record counts and string defects", () => {
+    for (const name of ["no-cause-squash", "no-record-key-count", "no-string-defect"] as const) {
       for (const { source, count } of OXLINT_SOURCES[name].invalid) {
         const { program: ast, comments } = parseSync("fixture.ts", source)
         const reports: Array<unknown> = []
@@ -372,6 +372,17 @@ describe("oxlint rules in process", () => {
         })
         rule.Program?.(ast as never)
         new Visitor({
+          ExportNamedDeclaration: (node) => rule.ExportNamedDeclaration?.(node as never),
+          ImportDeclaration: (node) => rule.ImportDeclaration?.(node as never),
+          VariableDeclarator: (parent) => {
+            if (parent.id.type === "ObjectPattern") rule.ObjectPattern?.({ ...parent.id, parent } as never)
+          },
+          AssignmentExpression: (parent) => {
+            if (parent.left.type === "ObjectPattern") rule.ObjectPattern?.({ ...parent.left, parent } as never)
+          },
+          AssignmentPattern: (parent) => {
+            if (parent.left.type === "ObjectPattern") rule.ObjectPattern?.({ ...parent.left, parent } as never)
+          },
           MemberExpression: (node) => rule.MemberExpression?.({ ...node, parent: statement } as never),
           CallExpression: (node) => rule.CallExpression?.(node as never)
         }).visit(ast)
