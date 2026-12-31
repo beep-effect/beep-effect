@@ -4,7 +4,6 @@
  * @packageDocumentation
  * @since 0.0.0
  */
-import * as O from "effect/Option"
 import * as Str from "effect/String"
 
 import { defineRule } from "@oxlint/plugins"
@@ -12,18 +11,36 @@ import { Visitor, parseSync } from "oxc-parser"
 
 const message = "Use effect/Match for branching. Use Match.exhaustive for a closed set of cases."
 
-const exampleSwitches = function* (value: string) {
+const openingFence = (line: string, raw: string, offset: number) => {
+  const marker = /^(`{3,}|~{3,})/u.exec(line)?.[0]
+  return marker === undefined
+    ? undefined
+    : { marker, info: Str.trim(Str.slice(line, marker.length)), start: offset, quoted: /^[ \t]*>/u.test(raw) }
+}
+
+const fences = function* (value: string) {
   const text = Str.replace(value, /^([ \t]*)\*/gmu, "$1 ")
-  for (const fence of Str.matchAll(
-    text,
-    /^[ \t>]*((`|~)\2{2,})[ \t]*([^\r\n]*)\r?\n([\s\S]*?)^[ \t>]*\1\2*[ \t]*\r?$/gmu
-  )) {
-    const info = O.getOrThrow(O.fromUndefinedOr(fence[3]))
-    const body = O.getOrThrow(O.fromUndefinedOr(fence[4]))
-    const code = /^[ \t]*>/u.test(fence[0]) ? Str.replace(body, /(?<=^[ \t>]*)>/gmu, " ") : body
+  let open: ReturnType<typeof openingFence>
+  let offset = 0
+  for (const raw of Str.split(text, "\n")) {
+    const start = offset
+    offset += raw.length + 1
+    const line = Str.trim(Str.replace(raw, /^[ \t>]*/u, ""))
+    if (open === undefined) {
+      open = openingFence(line, raw, offset)
+    } else if (Str.startsWith(line, open.marker) && /^(`+|~+)$/u.test(line)) {
+      yield { ...open, body: Str.slice(text, open.start, start) }
+      open = undefined
+    }
+  }
+  if (open !== undefined) yield { ...open, body: Str.slice(text, open.start) }
+}
+
+const exampleSwitches = function* (value: string) {
+  for (const { body, info, start, quoted } of fences(value)) {
+    const code = quoted ? Str.replace(body, /(?<=^[ \t>]*)>/gmu, " ") : body
     if (!/^(?:(?:[jt]sx?|javascript|typescript)(?:\s|$)|$)/iu.test(info) || !Str.includes(code, "switch")) continue
     const offsets: Array<number> = []
-    const start = O.getOrThrow(O.fromUndefinedOr(fence.index)) + Str.indexOf(fence[0], "\n").pipe(O.getOrThrow) + 1
     new Visitor({
       SwitchStatement(node) {
         offsets.push(start + node.start)
