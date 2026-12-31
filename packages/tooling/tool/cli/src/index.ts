@@ -16,14 +16,12 @@
  * Turbo cache command group.
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export {
   /**
    * Turbo cache command group.
    *
    * @category cli-commands
-   * @since 0.0.0
    */
   cacheCommand
 } from "./commands/Cache/index.ts"
@@ -31,14 +29,12 @@ export {
  * CI helper command group.
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export {
   /**
    * CI helper command group.
    *
    * @category cli-commands
-   * @since 0.0.0
    */
   ciCommand
 } from "./commands/Ci/index.ts"
@@ -46,14 +42,12 @@ export {
  * Package scaffolding command for creating new workspace packages.
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export {
   /**
    * Package scaffolding command for creating new workspace packages.
    *
    * @category cli-commands
-   * @since 0.0.0
    */
   createPackageCommand
 } from "./commands/CreatePackage/index.ts"
@@ -61,14 +55,12 @@ export {
  * Commands for the examples in JSDoc comments.
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export {
   /**
    * Commands for the examples in JSDoc comments.
    *
    * @category cli-commands
-   * @since 0.0.0
    */
   docgenCommand
 } from "./commands/Docgen/index.ts"
@@ -76,14 +68,12 @@ export {
  * Command-first docs discovery command tree.
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export {
   /**
    * Command-first docs discovery command tree.
    *
    * @category cli-commands
-   * @since 0.0.0
    */
   docsCommand
 } from "./commands/Docs/index.ts"
@@ -91,14 +81,12 @@ export {
  * Design-figure drawings command group.
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export {
   /**
    * Design-figure drawings command group.
    *
    * @category cli-commands
-   * @since 0.0.0
    */
   drawingsCommand
 } from "./commands/Drawings/index.ts"
@@ -106,14 +94,12 @@ export {
  * Fallow quality-tooling command group.
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export {
   /**
    * Fallow quality-tooling command group.
    *
    * @category cli-commands
-   * @since 0.0.0
    */
   fallowCommand
 } from "./commands/Fallow/index.ts"
@@ -121,14 +107,12 @@ export {
  * Effect laws command group.
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export {
   /**
    * Effect laws command group.
    *
    * @category cli-commands
-   * @since 0.0.0
    */
   lawsCommand
 } from "./commands/Laws/index.ts"
@@ -136,14 +120,12 @@ export {
  * Lint policy command group.
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export {
   /**
    * Lint policy command group.
    *
    * @category cli-commands
-   * @since 0.0.0
    */
   lintCommand
 } from "./commands/Lint/index.ts"
@@ -151,14 +133,12 @@ export {
  * Purge command for removing root/workspace build artifacts.
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export {
   /**
    * Purge command for removing root/workspace build artifacts.
    *
    * @category cli-commands
-   * @since 0.0.0
    */
   purgeCommand
 } from "./commands/Purge/index.ts"
@@ -166,14 +146,12 @@ export {
  * Repository operational quality command group.
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export {
   /**
    * Repository operational quality command group.
    *
    * @category cli-commands
-   * @since 0.0.0
    */
   qualityCommand
 } from "./commands/Quality/index.ts"
@@ -181,14 +159,12 @@ export {
  * Root CLI command that composes subcommands.
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export {
   /**
    * Root CLI command that composes subcommands.
    *
    * @category cli-commands
-   * @since 0.0.0
    */
   rootCommand
 } from "./commands/Root.ts"
@@ -196,21 +172,18 @@ export {
  * Runner AMI command group.
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export { runnersCommand } from "./commands/Runners/index.ts"
 /**
  * Tsconfig sync command for workspace tsconfig references and root aliases.
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export {
   /**
    * Tsconfig sync command for workspace tsconfig references and root aliases.
    *
    * @category cli-commands
-   * @since 0.0.0
    */
   tsconfigSyncCommand
 } from "./commands/TsconfigSync/index.ts"
@@ -218,14 +191,12 @@ export {
  * Version sync command for detecting and fixing version drift.
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export {
   /**
    * Version sync command for detecting and fixing version drift.
    *
    * @category cli-commands
-   * @since 0.0.0
    */
   versionSyncCommand
 } from "./commands/VersionSync/index.ts"
@@ -233,14 +204,12 @@ export {
  * Sibling git-worktree management command.
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export {
   /**
    * Sibling git-worktree management command.
    *
    * @category cli-commands
-   * @since 0.0.0
    */
   worktreeCommand
 } from "./commands/Worktree/index.ts"

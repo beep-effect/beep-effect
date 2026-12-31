@@ -46,7 +46,6 @@ const PID_SCAN_CONCURRENCY = 8
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const ProcessHandleKind = LiteralKit(["cwd", "descriptor"]).pipe(
   $I.annoteSchema("ProcessHandleKind", {
@@ -57,7 +56,6 @@ export const ProcessHandleKind = LiteralKit(["cwd", "descriptor"]).pipe(
 
 /**
  * @category type-level
- * @since 0.0.0
  */
 export type ProcessHandleKind = typeof ProcessHandleKind.Type
 
@@ -81,7 +79,6 @@ export type ProcessHandleKind = typeof ProcessHandleKind.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const ProcessAttachmentKind = LiteralKit([...ProcessHandleKind.literals, "watch"]).pipe(
   $I.annoteSchema("ProcessAttachmentKind", {
@@ -94,7 +91,6 @@ export const ProcessAttachmentKind = LiteralKit([...ProcessHandleKind.literals, 
  * Attachment kind recognized by the `/proc` scan.
  *
  * @category type-level
- * @since 0.0.0
  */
 export type ProcessAttachmentKind = typeof ProcessAttachmentKind.Type
 
@@ -111,7 +107,6 @@ export type ProcessAttachmentKind = typeof ProcessAttachmentKind.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ProcessAttachment extends S.Opaque<ProcessAttachment, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -183,6 +178,10 @@ const parseMountRow = (line: string): O.Option<MountRow> =>
  * anonymous device there, while the watch carries the filesystem's. `None`
  * when no row covers the path.
  *
+ * - `mountinfo` — The mountinfo document content; the data-last form takes it alone.
+ * - `path` — An absolute, fully resolved path.
+ * - Result — The kernel device of the covering mount, or `None`.
+ *
  * **Example** (Find the device under a home directory)
  *
  * ```ts
@@ -194,11 +193,7 @@ const parseMountRow = (line: string): O.Option<MountRow> =>
  * console.log(O.getOrUndefined(superblockDeviceOf("/var/lib")(mountinfo))) // 36n
  * ```
  *
- * @param mountinfo - The mountinfo document content; the data-last form takes it alone.
- * @param path - An absolute, fully resolved path.
- * @returns The kernel device of the covering mount, or `None`.
  * @category utilities
- * @since 0.0.0
  */
 export const superblockDeviceOf: {
   (mountinfo: string, path: string): O.Option<bigint>
@@ -223,6 +218,9 @@ export const superblockDeviceOf: {
  * {@link superblockDeviceOf} over `/proc/self/mountinfo`. `None` when either
  * cannot be read.
  *
+ * - `directory` — The directory to identify.
+ * - Result — The device and inode a watch on it carries, or `None`.
+ *
  * **Example** (Build the identity effect)
  *
  * ```ts
@@ -232,10 +230,7 @@ export const superblockDeviceOf: {
  * console.log(Effect.isEffect(inotifyWatchTarget(process.cwd()))) // true
  * ```
  *
- * @param directory - The directory to identify.
- * @returns The device and inode a watch on it carries, or `None`.
  * @category utilities
- * @since 0.0.0
  */
 export const inotifyWatchTarget = Effect.fnUntraced(function* (
   directory: string
@@ -337,6 +332,9 @@ const pidAttachments = (
  * The table is read through the `ProcessTable` reference, so a test can
  * substitute a scripted one.
  *
+ * - `request` — Directory tree to inspect and the `/proc` link families to read.
+ * - Result — Every attachment found, or `None` when the scan could not be completed.
+ *
  * **Example** (Find the invoking process through its cwd)
  *
  * ```ts
@@ -347,10 +345,7 @@ const pidAttachments = (
  * console.log(Effect.isEffect(scan)) // true
  * ```
  *
- * @param request - Directory tree to inspect and the `/proc` link families to read.
- * @returns Every attachment found, or `None` when the scan could not be completed.
  * @category utilities
- * @since 0.0.0
  */
 export const scanProcessAttachments = Effect.fnUntraced(function* (
   request: ProcessAttachmentScan
@@ -388,6 +383,9 @@ const parentPidOf = (status: string): O.Option<number> =>
  * starts with the pid it was given. A status file that cannot be read ends
  * it early, so the chain names fewer processes, never more.
  *
+ * - `pid` — The process whose ancestry is walked.
+ * - Result — That process followed by its ancestors, parent before grandparent.
+ *
  * **Example** (Build the chain effect for a pid)
  *
  * ```ts
@@ -396,10 +394,7 @@ const parentPidOf = (status: string): O.Option<number> =>
  * console.log(Effect.isEffect(ancestryChainOf(process.pid))) // true
  * ```
  *
- * @param pid - The process whose ancestry is walked.
- * @returns That process followed by its ancestors, parent before grandparent.
  * @category utilities
- * @since 0.0.0
  */
 export const ancestryChainOf = Effect.fnUntraced(function* (
   pid: number
@@ -430,6 +425,9 @@ export const ancestryChainOf = Effect.fnUntraced(function* (
  * (`invokerAncestryPids`) and whether a holder descends from the session
  * process a request proved.
  *
+ * - `pid` — The process whose ancestry is walked.
+ * - Result — The pid set of that process and its ancestors.
+ *
  * **Example** (Build the ancestry effect for a pid)
  *
  * ```ts
@@ -438,10 +436,7 @@ export const ancestryChainOf = Effect.fnUntraced(function* (
  * console.log(Effect.isEffect(ancestryPidsOf(process.pid))) // true
  * ```
  *
- * @param pid - The process whose ancestry is walked.
- * @returns The pid set of that process and its ancestors.
  * @category utilities
- * @since 0.0.0
  */
 export const ancestryPidsOf = (pid: number): Effect.Effect<HashSet.HashSet<number>, never, FileSystem.FileSystem> =>
   Effect.map(ancestryChainOf(pid), HashSet.fromIterable)
@@ -461,6 +456,8 @@ export const ancestryPidsOf = (pid: number): Effect.Effect<HashSet.HashSet<numbe
  * carrying the harness marker, so membership in
  * this set alone (init is always a member) never names a session.
  *
+ * - Result — The pid set of the current process and its ancestors.
+ *
  * **Example** (Build the ancestry effect)
  *
  * ```ts
@@ -469,9 +466,7 @@ export const ancestryPidsOf = (pid: number): Effect.Effect<HashSet.HashSet<numbe
  * console.log(Effect.isEffect(invokerAncestryPids())) // true
  * ```
  *
- * @returns The pid set of the current process and its ancestors.
  * @category utilities
- * @since 0.0.0
  */
 export const invokerAncestryPids = Effect.fnUntraced(function* (): Effect.fn.Return<
   HashSet.HashSet<number>,
@@ -491,6 +486,9 @@ export const invokerAncestryPids = Effect.fnUntraced(function* (): Effect.fn.Ret
  * of a lane to close or move. `None` when the entry cannot be read: the
  * process exited, or it belongs to a uid the caller may not inspect.
  *
+ * - `pid` — The process to name.
+ * - Result — The trimmed command name, or `None` when it cannot be read.
+ *
  * **Example** (Read this process's own name)
  *
  * ```ts
@@ -499,10 +497,7 @@ export const invokerAncestryPids = Effect.fnUntraced(function* (): Effect.fn.Ret
  * console.log(Effect.isEffect(processName(process.pid))) // true
  * ```
  *
- * @param pid - The process to name.
- * @returns The trimmed command name, or `None` when it cannot be read.
  * @category utilities
- * @since 0.0.0
  */
 export const processName = Effect.fnUntraced(function* (
   pid: number
@@ -522,6 +517,10 @@ export const processName = Effect.fnUntraced(function* (
  * changed. `None` when the entry cannot be read (the process exited, or it
  * belongs to a uid the caller may not inspect) or the variable is absent.
  *
+ * - `pid` — The process whose initial environment is read.
+ * - `name` — The variable to look up.
+ * - Result — The variable's value, or `None`.
+ *
  * **Example** (Read this process's own HOME)
  *
  * ```ts
@@ -530,11 +529,7 @@ export const processName = Effect.fnUntraced(function* (
  * console.log(Effect.isEffect(processEnvironmentValue(process.pid, "HOME"))) // true
  * ```
  *
- * @param pid - The process whose initial environment is read.
- * @param name - The variable to look up.
- * @returns The variable's value, or `None`.
  * @category utilities
- * @since 0.0.0
  */
 export const processEnvironmentValue = Effect.fnUntraced(function* (
   pid: number,
@@ -562,6 +557,10 @@ export const processEnvironmentValue = Effect.fnUntraced(function* (
  * a pid copied from another shell is not on the path at all. `None` in each
  * of those cases, and when the marker names the invoker itself.
  *
+ * - `invoker` — The process asking, usually this one.
+ * - `marker` — The variable the harness exports and the pid it claims to name.
+ * - Result — The proven session pid, or `None`.
+ *
  * **Example** (Build the proof effect)
  *
  * ```ts
@@ -570,11 +569,7 @@ export const processEnvironmentValue = Effect.fnUntraced(function* (
  * console.log(Effect.isEffect(sessionRootOf(process.pid, { name: "CLAUDE_PID", pid: 1 }))) // true
  * ```
  *
- * @param invoker - The process asking, usually this one.
- * @param marker - The variable the harness exports and the pid it claims to name.
- * @returns The proven session pid, or `None`.
  * @category utilities
- * @since 0.0.0
  */
 export const sessionRootOf = Effect.fnUntraced(function* (
   invoker: number,

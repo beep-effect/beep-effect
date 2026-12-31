@@ -48,6 +48,9 @@
     "!packages/tooling/library/repo-utils/src/internal/**",
     "!packages/tooling/library/repo-cli-kit/src/internal/**",
     "!packages/tooling/library/repo-gate-run/src/internal/**",
+    "!packages/tooling/tool/cli/src/test/**/*.test-kit.ts",
+    "!packages/tooling/tool/cli/src/internal/**",
+    "!packages/tooling/tool/corpus-restore/src/test/**/*.test-kit.ts",
     "!packages/tooling/tool/corpus-restore/src/internal/**",
     "!packages/tooling/library/repo-workspaces/src/internal/**"
   ],
@@ -140,7 +143,10 @@
         "packages/tooling/library/repo-utils/src/**/*.{ts,tsx}",
         "packages/tooling/library/repo-cli-kit/src/**/*.{ts,tsx}",
         "packages/tooling/library/repo-gate-run/src/**/*.{ts,tsx}",
-        "packages/tooling/tool/corpus-restore/src/internal/**/*.{ts,tsx}",
+        "packages/tooling/tool/cli/src/*.ts",
+        "packages/tooling/tool/cli/src/test/**/*.test-kit.ts",
+        "packages/tooling/tool/cli/src/internal/**/*.{ts,tsx}",
+        "packages/tooling/tool/corpus-restore/src/**/*.{ts,tsx}",
         "packages/tooling/infra/turbo-cache/src/**/*.{ts,tsx}",
         "packages/tooling/library/repo-workspaces/src/**/*.{ts,tsx}"
       ],

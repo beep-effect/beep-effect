@@ -40,7 +40,6 @@ const $I = $RepoCliId.create("internal/repo-run/FallowAuditCache")
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const FALLOW_AUDIT_CACHE_ROOT_ENV = "BEEP_FALLOW_CACHE_ROOT" as const
 
@@ -56,7 +55,6 @@ export const FALLOW_AUDIT_CACHE_ROOT_ENV = "BEEP_FALLOW_CACHE_ROOT" as const
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const FALLOW_AUDIT_CACHE_MAX_AGE_ENV = "FALLOW_AUDIT_CACHE_MAX_AGE_DAYS" as const
 
@@ -72,7 +70,6 @@ export const FALLOW_AUDIT_CACHE_MAX_AGE_ENV = "FALLOW_AUDIT_CACHE_MAX_AGE_DAYS" 
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const FALLOW_AUDIT_CACHE_SEGMENTS: ReadonlyArray<string> = ["beep", "fallow"]
 
@@ -88,7 +85,6 @@ export const FALLOW_AUDIT_CACHE_SEGMENTS: ReadonlyArray<string> = ["beep", "fall
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const DEFAULT_FALLOW_AUDIT_CACHE_MAX_AGE_DAYS = 2
 
@@ -114,7 +110,6 @@ export const DEFAULT_FALLOW_AUDIT_CACHE_MAX_AGE_DAYS = 2
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class FallowAuditCacheSettings extends S.Opaque<FallowAuditCacheSettings, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -139,6 +134,8 @@ const isCacheMaxAgeDays = S.is(FallowAuditCacheSettings.fields.maxAgeDays)
  * `XDG_CACHE_HOME`, then `$HOME/.cache`. `FALLOW_AUDIT_CACHE_MAX_AGE_DAYS`
  * overrides the default GC age when it parses as a non-negative integer.
  *
+ * - Result — The resolved cache settings.
+ *
  * **Example** (Build the resolution effect)
  *
  * ```ts
@@ -147,9 +144,7 @@ const isCacheMaxAgeDays = S.is(FallowAuditCacheSettings.fields.maxAgeDays)
  * console.log(Effect.isEffect(resolveFallowAuditCacheSettings())) // true
  * ```
  *
- * @returns The resolved cache settings.
  * @category configuration
- * @since 0.0.0
  */
 export const resolveFallowAuditCacheSettings = Effect.fn("FallowAuditCache.resolveFallowAuditCacheSettings")(
   function* (): Effect.fn.Return<FallowAuditCacheSettings, never, Path.Path> {
@@ -178,6 +173,9 @@ export const resolveFallowAuditCacheSettings = Effect.fn("FallowAuditCache.resol
 /**
  * Create the Fallow audit cache root so Fallow can place snapshots inside it.
  *
+ * - `settings` — Resolved cache settings.
+ * - Result — The settings, once the root directory exists.
+ *
  * **Example** (Build the ensure effect)
  *
  * ```ts
@@ -187,10 +185,7 @@ export const resolveFallowAuditCacheSettings = Effect.fn("FallowAuditCache.resol
  * console.log(Effect.isEffect(ensureFallowAuditCacheRoot(settings))) // true
  * ```
  *
- * @param settings - Resolved cache settings.
- * @returns The settings, once the root directory exists.
  * @category configuration
- * @since 0.0.0
  */
 export const ensureFallowAuditCacheRoot = Effect.fn("FallowAuditCache.ensureFallowAuditCacheRoot")(function* (
   settings: FallowAuditCacheSettings
@@ -208,6 +203,9 @@ export const ensureFallowAuditCacheRoot = Effect.fn("FallowAuditCache.ensureFall
  * Fallow derives its cache root from `TMPDIR`, so the root is exported under
  * that name for the child only; the parent's `TMPDIR` is untouched.
  *
+ * - `settings` — Resolved cache settings.
+ * - Result — Environment entries to merge into the Fallow child process.
+ *
  * **Example** (Project the child environment)
  *
  * ```ts
@@ -217,10 +215,7 @@ export const ensureFallowAuditCacheRoot = Effect.fn("FallowAuditCache.ensureFall
  * console.log(env.TMPDIR, env.FALLOW_AUDIT_CACHE_MAX_AGE_DAYS) // "/cache/beep/fallow" "2"
  * ```
  *
- * @param settings - Resolved cache settings.
- * @returns Environment entries to merge into the Fallow child process.
  * @category configuration
- * @since 0.0.0
  */
 export const fallowAuditCacheEnv = (settings: FallowAuditCacheSettings): Record<string, string> => ({
   TMPDIR: settings.root,
@@ -229,6 +224,9 @@ export const fallowAuditCacheEnv = (settings: FallowAuditCacheSettings): Record<
 
 /**
  * Bun argv that deletes the audit caches one project root owns.
+ *
+ * - `projectRoot` — Absolute project root whose snapshot should go.
+ * - Result — Ordered Bun argv for `fallow audit-cache remove`.
  *
  * **Example** (Build the removal argv)
  *
@@ -239,10 +237,7 @@ export const fallowAuditCacheEnv = (settings: FallowAuditCacheSettings): Record<
  * console.log(args.includes("audit-cache"), args[args.length - 1]) // true "--yes"
  * ```
  *
- * @param projectRoot - Absolute project root whose snapshot should go.
- * @returns Ordered Bun argv for `fallow audit-cache remove`.
  * @category configuration
- * @since 0.0.0
  */
 export const fallowAuditCacheRemoveArgs = (projectRoot: string): ReadonlyArray<string> => [
   "run",

@@ -20,7 +20,6 @@
  * composition app by rewriting the import
  * specifiers alone.
  *
- * @internal
  * @packageDocumentation
  * @since 0.0.0
  */
@@ -42,9 +41,7 @@ import { CommandGroupHelp } from "./Dispatch.schemas.ts"
 /**
  * Services every route runs with: the platform base Layer plus the program scope.
  *
- * @internal
  * @category models
- * @since 0.0.0
  */
 export type BaseServices =
   | BunServices
@@ -80,9 +77,16 @@ const groupRoute =
 /**
  * Every top-level group in `beep --help` order.
  *
- * @internal
+ * **Example** (Find CI in the root help)
+ *
+ * ```ts
+ * import * as A from "effect/Array"
+ * import { commandGroupRoutes } from "@beep/repo-cli/test/Dispatch"
+ *
+ * console.log(A.some(commandGroupRoutes, ({ help }) => help.name === "ci")) // true
+ * ```
+ *
  * @category configuration
- * @since 0.0.0
  */
 export const commandGroupRoutes: ReadonlyArray<CommandGroupRoute> = [
   groupRoute({ name: "cache", description: "Turbo cache task execution, remote-read and R2 operations" }, ["fs-utils"])(
@@ -215,17 +219,30 @@ export const commandGroupRoutes: ReadonlyArray<CommandGroupRoute> = [
  * Root quality-task names (`beep build`, `beep check`, ...) parsed by
  * `commands/Quality/Tasks.ts` before any command group loads.
  *
- * @internal
+ * **Example** (Recognize a root task)
+ *
+ * ```ts
+ * import * as A from "effect/Array"
+ * import { QUALITY_TASK_NAMES } from "@beep/repo-cli/test/Dispatch"
+ *
+ * console.log(A.contains(QUALITY_TASK_NAMES, "build")) // true
+ * ```
+ *
  * @category configuration
- * @since 0.0.0
  */
 export const QUALITY_TASK_NAMES: ReadonlyArray<string> = ["build", "check", "test", "lint", "audit", "coverage"]
 
 /**
  * Loader for the quality-task route: argv parsing and the task program, on the platform base alone.
  *
- * @internal
+ * **Example** (Load the task manifest reader)
+ *
+ * ```ts
+ * import { loadQualityTasks } from "@beep/repo-cli/test/Dispatch"
+ *
+ * console.log(typeof (await loadQualityTasks()).readQualityTaskManifest) // "function"
+ * ```
+ *
  * @category configuration
- * @since 0.0.0
  */
 export const loadQualityTasks = () => import("../../commands/Quality/Tasks.ts")

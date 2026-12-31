@@ -1,8 +1,5 @@
 /**
  * Source-only cache command test kit.
- *
- * @internal
- * @since 0.0.0
  */
 
 export * as CacheRuntimeFileGuards from "@beep/repo-cli-kit/cli/FsGuards"

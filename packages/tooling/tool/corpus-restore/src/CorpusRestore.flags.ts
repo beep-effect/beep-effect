@@ -22,7 +22,6 @@ import * as Flag from "effect/cli/Flag"
  * ```
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export const corpusRootFlag = Flag.Directory("corpus-root", { mustExist: true }).pipe(
   Flag.withFallbackConfig(Config.String("BEEP_OPPOLD_CORPUS_ROOT")),
@@ -45,7 +44,6 @@ export const corpusRootFlag = Flag.Directory("corpus-root", { mustExist: true })
  * ```
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export const tikaJarFlag = Flag.File("tika-jar", { mustExist: true }).pipe(
   Flag.withDescription("Apache tika-app jar used for text and metadata extraction")
@@ -65,7 +63,6 @@ export const tikaJarFlag = Flag.File("tika-jar", { mustExist: true }).pipe(
  * ```
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export const pffexportFlag = Flag.String("pffexport").pipe(
   Flag.withDescription("pffexport binary used for PST archive export"),
@@ -86,7 +83,6 @@ export const pffexportFlag = Flag.String("pffexport").pipe(
  * ```
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export const javaFlag = Flag.String("java").pipe(
   Flag.withDescription("java binary used to run the tika-app jar"),

@@ -26,7 +26,6 @@ const $I = $CorpusRestoreId.create("CorpusRestore.errors")
  * ```
  *
  * @category error-handling
- * @since 0.0.0
  */
 export class CorpusCommandError extends S.TaggedError<CorpusCommandError, { readonly brand: unique symbol }>(
   $I`CorpusCommandError`
