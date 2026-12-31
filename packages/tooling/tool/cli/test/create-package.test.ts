@@ -860,6 +860,11 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
             ])
 
             const packageDir = path.join(rootDir, "apps", "marketing-web")
+            const ambientTypes = yield* fs.readFileString(path.join(packageDir, "next-env.d.ts"))
+            expect(Str.split(Str.trim(ambientTypes), /\r?\n/u)).toEqual([
+              '/// <reference types="next" />',
+              '/// <reference types="next/image-types/global" />'
+            ])
             const entries = yield* fs.readDirectory(packageDir)
             expect(entries).toContain("README.md")
             expect(entries).not.toContain("AGENTS.md")

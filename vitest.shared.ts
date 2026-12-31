@@ -71,7 +71,6 @@ const configStringEqualsSync = (name: string, expected: string): boolean =>
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const vitestDoctestActive = configStringEqualsSync("BEEP_VITEST_DOCTEST", "1")
 export const vitestCoverageReportOnly = configStringEqualsSync("VITEST_COVERAGE_REPORT_ONLY", "1")
@@ -99,7 +98,6 @@ export const vitestCoverageReportOnly = configStringEqualsSync("VITEST_COVERAGE_
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const vitestCoverageRunActive =
   vitestCoverageReportOnly ||
@@ -126,7 +124,6 @@ const parsedFcNumRuns = readEnv("BEEP_FC_NUM_RUNS").pipe(
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const fcDeepSweepActive = Number.isInteger(parsedFcNumRuns) && parsedFcNumRuns > 0
 
@@ -160,7 +157,7 @@ const hostBudgetVitestMaxWorkers: O.Option<number> =
 const releaseNativeVitestMaxWorkersOverride = (): boolean => Reflect.deleteProperty(process.env, VITEST_MAX_WORKERS_ENV)
 releaseNativeVitestMaxWorkersOverride()
 /**
- * Bound a package or mode worker cap by the host budget's Vitest worker count.
+ * Return the package or mode worker cap, reduced to the host budget when that budget is lower.
  *
  * **Details**
  *
@@ -188,10 +185,7 @@ releaseNativeVitestMaxWorkersOverride()
  * const maxWorkers = boundVitestMaxWorkers(8)
  * ```
  *
- * @param cap - The package or mode cap.
- * @returns The cap, lowered to the host budget when one is set.
  * @category configuration
- * @since 0.0.0
  */
 export const boundVitestMaxWorkers = (cap: number): number =>
   O.match(hostBudgetVitestMaxWorkers, {
@@ -329,7 +323,6 @@ const propertySweepSelection = O.match(propertySelectionModule, {
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const propertySweepInclude: ReadonlyArray<string> = propertySweepSelection.include
 const propertySweepRunner = new URL("./vitest.property-runner.ts", import.meta.url)
@@ -433,7 +426,6 @@ const gateReporterActive = !vitestDoctestActive && !fcDeepSweepActive
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 const config: ViteUserConfig = {
   plugins: [
