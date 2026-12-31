@@ -8,26 +8,10 @@
 import * as A from "effect/Array"
 import * as O from "effect/Option"
 
-import type { ESTree, Scope } from "@oxlint/plugins"
+import type { ESTree } from "@oxlint/plugins"
 import { defineRule } from "@oxlint/plugins"
 
-import { getPropertyName } from "./utils.ts"
-
-const imported = (scope: Scope | null, name: string, source: string, member: O.Option<string>): boolean => {
-  if (scope === null) return false
-  const binding = scope.set.get(name)
-  if (binding === undefined) return imported(scope.upper, name, source, member)
-  return A.some(binding.defs, ({ node, parent }) => {
-    if (parent?.type !== "ImportDeclaration" || parent.importKind === "type" || parent.source.value !== source)
-      return false
-    if (O.isNone(member)) return node.type === "ImportNamespaceSpecifier"
-    return (
-      node.type === "ImportSpecifier" &&
-      node.importKind !== "type" &&
-      O.contains(getPropertyName(node.imported), member.value)
-    )
-  })
-}
+import { getPropertyName, importedCallTarget } from "./utils.ts"
 
 const isWrite = (node: ESTree.MemberExpression): boolean => {
   const parent = node.parent
@@ -66,20 +50,7 @@ export default defineRule({
       )
     )
       return {}
-    const api =
-      (source: string, member: string) =>
-      (node: ESTree.Node): boolean => {
-        if (node.type === "Identifier")
-          return imported(context.sourceCode.getScope(node), node.name, source, O.some(member))
-        return (
-          node.type === "MemberExpression" &&
-          !node.optional &&
-          !node.computed &&
-          node.object.type === "Identifier" &&
-          O.contains(getPropertyName(node.property), member) &&
-          imported(context.sourceCode.getScope(node.object), node.object.name, source, O.none())
-        )
-      }
+    const api = importedCallTarget((node) => context.sourceCode.getScope(node))
     const keys = api("effect/Record", "keys")
     const length = api("effect/Array", "length")
     const pipe = api("effect/Function", "pipe")

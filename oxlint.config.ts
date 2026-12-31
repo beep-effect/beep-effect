@@ -315,6 +315,7 @@ const config: OxlintConfig = {
       ],
       rules: {
         "beep/no-direct-effect-gen-return": "error",
+        "beep/no-unguarded-scope": "error",
         "no-restricted-globals": [
           "error",
           {
@@ -377,6 +378,7 @@ const config: OxlintConfig = {
         "beep/no-direct-process-io": "off",
         "beep/no-inline-schema-compile": "off",
         "beep/no-direct-effect-gen-return": "off",
+        "beep/no-unguarded-scope": "off",
         "beep/no-record-key-count": "off",
         "no-restricted-globals": "off",
         "no-restricted-properties": "off"

@@ -1501,6 +1501,79 @@ export const OXLINT_SOURCES: {
     ]
   },
 
+  "no-unguarded-scope": {
+    invalid: [
+      { count: 1, source: 'import * as S from "effect/Scope"; import * as E from "effect/Effect"; S.make()' },
+      { count: 1, source: "import {make as create} from 'effect/Scope'; create()" },
+      {
+        count: 1,
+        source:
+          'import * as S from "effect/Scope"; import * as E from "effect/Effect"; function* f(){const s=yield* S.make(); yield* S.close(s, exit)}'
+      },
+      {
+        count: 1,
+        source:
+          'import * as S from "effect/Scope"; import * as E from "effect/Effect"; function* f(){const a=yield* S.make();const b=yield* S.make();yield* E.ensuring(work,S.close(a, exit))}'
+      },
+      {
+        count: 1,
+        source:
+          'import * as S from "effect/Scope"; import * as E from "effect/Effect"; function* f(){const s=yield* S.make(); yield* E.onExit((s)=>S.close(s,exit))}'
+      },
+      {
+        count: 1,
+        source:
+          'import * as S from "effect/Scope"; import * as E from "effect/Effect"; E.acquireUseRelease(S.make(),s=>S.close(s,exit),()=>E.void)'
+      },
+      {
+        count: 1,
+        source:
+          'import * as S from "effect/Scope"; import * as E from "effect/Effect"; function* f(){const s=yield* S.make(); yield* E.ensuring(S.close(s,exit),other)}'
+      },
+      {
+        count: 1,
+        source:
+          'import * as S from "effect/Scope"; import * as E from "effect/Effect"; function* f(){const s=yield* S.make(); yield* other.ensuring(S.close(s,exit))}'
+      }
+    ],
+    valid: [
+      { count: 0, source: 'import * as S from "effect/Scope"; import * as E from "effect/Effect"; S.fork(parent)' },
+      {
+        count: 0,
+        source: 'import * as S from "effect/Scope"; import * as E from "effect/Effect"; function f(S){S.make()}'
+      },
+      { count: 0, source: "import * as Scope from './local'; Scope.make()" },
+      {
+        count: 0,
+        source: 'import * as S from "effect/Scope"; import * as E from "effect/Effect"; Target.cases.Scope.make({key})'
+      },
+      {
+        count: 0,
+        source:
+          'import * as S from "effect/Scope"; import * as E from "effect/Effect"; E.acquireRelease(S.make(), (s,exit)=>S.close(s,exit))'
+      },
+      {
+        count: 0,
+        source:
+          'import * as S from "effect/Scope"; import * as E from "effect/Effect"; E.acquireUseRelease(S.make(),use,(s,exit)=>S.close(s,exit))'
+      },
+      {
+        count: 0,
+        source:
+          'import * as S from "effect/Scope"; import * as E from "effect/Effect"; function* f(){const s=yield* S.make();yield* E.ensuring(work,S.close(s,exit))}'
+      },
+      {
+        count: 0,
+        source:
+          'import * as S from "effect/Scope"; import * as E from "effect/Effect"; function* f(){const s=yield* S.make();yield* work.pipe(E.onExit(exit=>S.close(s,exit)))}'
+      },
+      {
+        count: 0,
+        source:
+          'import * as S from "effect/Scope"; import * as E from "effect/Effect"; function* f(){const s=yield* S.make();yield* work.pipe(E.onError(cause=>S.close(s,exit)))}'
+      }
+    ]
+  },
   "no-record-key-count": {
     invalid: [
       { count: 1, source: 'import * as R from "effect/Record"; R.keys(row).length' },

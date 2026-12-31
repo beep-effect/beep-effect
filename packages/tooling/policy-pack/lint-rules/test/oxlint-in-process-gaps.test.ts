@@ -5,6 +5,7 @@ import { describe, expect } from "@effect/vitest"
 import * as A from "effect/Array"
 import * as Effect from "effect/Effect"
 import * as FileSystem from "effect/FileSystem"
+import * as O from "effect/Option"
 import * as Path from "effect/Path"
 import * as P from "effect/Predicate"
 import * as Str from "effect/String"
@@ -226,6 +227,62 @@ const manualRuntimeReports = (
 const processExit = () => call(member(identifier("process"), "exit"))
 
 describe("oxlint rules in process", () => {
+  it("pairs each manual scope with its own release or guarded close", () => {
+    const ast = parseSync("fixture.ts", 'import * as S from "effect/Scope";import * as E from "effect/Effect"').program
+    const id = identifier("s")
+    const imports = A.flatMap(ast.body, (parent) =>
+      parent.type === "ImportDeclaration" ? A.map(parent.specifiers, (node) => ({ node, parent })) : []
+    )
+    const outer = {
+      upper: null,
+      set: {
+        get: (name: string) =>
+          name === "s"
+            ? { identifiers: [id] }
+            : A.findFirst(imports, ({ node }) => node.local.name === name).pipe(
+                O.map((def) => ({ defs: [def] })),
+                O.getOrUndefined
+              )
+      }
+    }
+    const call = (module: string, name: string, args: ReadonlyArray<unknown> = []) => ({
+      ...registeredBy(member(identifier(module), name)),
+      arguments: args,
+      parent: ast
+    })
+    const check = (owner: object, arg: object = id, guard = "onExit") => {
+      const reports: Array<unknown> = []
+      const rule = createRule("no-unguarded-scope", "fixture.ts", reports, singleQuoted, scopeWhere(undefined, outer), {
+        ast
+      })
+      const make = { ...call("S", "make"), parent: owner }
+      if ("arguments" in owner)
+        Object.assign(owner, { arguments: [make, ...A.drop((owner as ReturnType<typeof call>).arguments, 1)] })
+      const close = call("S", "close", [arg])
+      Object.assign(close, { parent: call("E", guard, [close]) })
+      rule.CallExpression?.(make as never)
+      rule.CallExpression?.(close as never)
+      rule["Program:exit"]?.(ast as never)
+      return reports.length
+    }
+    const bound = { type: "YieldExpression", parent: { type: "VariableDeclarator", id } }
+    expect(check(bound)).toBe(0)
+    expect(check(bound, id, "map")).toBe(1)
+    expect(check(bound, identifier("missing"))).toBe(1)
+    expect(check(bound, literal("invalid"))).toBe(1)
+    expect(check(ast)).toBe(1)
+    const release = { type: "ArrowFunctionExpression", params: [id] }
+    expect(check(call("E", "acquireRelease", [null, release]))).toBe(0)
+    expect(check(call("E", "acquireUseRelease", [null, null, { ...release, type: "FunctionExpression" }]))).toBe(0)
+    expect(check(call("E", "acquireRelease", [null, identifier("unknown")]))).toBe(1)
+    expect(check(call("E", "map", [null, release]))).toBe(1)
+    expect(
+      createRule("no-unguarded-scope", "fixture.ts", [], singleQuoted, outer, {
+        ast: parseSync("fixture.ts", "").program
+      })
+    ).toEqual({})
+  })
+
   it("ignores writes, shadowed imports and unrelated calls when counting record keys", () => {
     const reports: Array<unknown> = []
     const ast = parseSync("fixture.ts", 'import * as R from "effect/Record"').program

@@ -548,6 +548,20 @@ describe("root oxlint config", () => {
       })
     )
 
+    it.effect("requires scope guards in maintained source outside tests", () =>
+      Effect.gen(function* () {
+        const source = 'import * as Scope from "effect/Scope";\nexport const task = Scope.make()'
+        const rows = yield* lintWithRootConfig([
+          ["packages/x/src/open.ts", source],
+          ["apps/x/src/open.ts", source],
+          ["packages/x/test/open.ts", source]
+        ])
+        expect(rows).toEqual([
+          "apps/x/src/open.ts:2 beep(no-unguarded-scope) error",
+          "packages/x/src/open.ts:2 beep(no-unguarded-scope) error"
+        ])
+      })
+    )
     it.effect("requires Record.size for key counts in maintained source and tests", () =>
       Effect.gen(function* () {
         const planted = 'import * as R from "effect/Record";\nexport const count = R.keys({ slot: 1 }).length'
