@@ -14,8 +14,23 @@ import * as Exit from "effect/Exit"
 import * as O from "effect/Option"
 import * as S from "effect/Schema"
 
+import {
+  ReviewDecisionInput,
+  ReviewRoundDraft,
+  assessReviewRound,
+  reviewDisputes,
+  reviewGatePassed,
+  runCriticChecks,
+  runDeterministicChecks,
+  terminalStatus
+} from "@beep/intake-domain/Docket/Assessment.rules"
+import {
+  ParalegalDocketEntry,
+  ReviewRound,
+  SecretaryReview
+} from "@beep/intake-domain/Docket/values/DocketLedger.value"
 import { DocketResponsePeriod } from "@beep/intake-domain/Docket/values/DocketResponsePeriod.value"
-import type { DeterministicCheckName } from "@beep/law-practice-use-cases/DocketIntake"
+import type { DeterministicCheckName } from "@beep/intake-domain/Docket/values/DocketReview.value"
 import {
   DeterministicCheck,
   DeterministicCheckFailed,
@@ -23,21 +38,10 @@ import {
   DeterministicCheckUnknown,
   DocketReviewConfig,
   ExtractorFieldResponse,
-  ParalegalDocketEntry,
-  ReviewDecisionInput,
-  ReviewRound,
-  ReviewRoundDraft,
   ReviewRoundTrace,
   ReviewSourceText,
-  SecretaryReview,
-  StoredDeterministicCheck,
-  assessReviewRound,
-  reviewDisputes,
-  reviewGatePassed,
-  runCriticChecks,
-  runDeterministicChecks,
-  terminalStatus
-} from "@beep/law-practice-use-cases/DocketIntake"
+  StoredDeterministicCheck
+} from "@beep/intake-domain/Docket/values/DocketReview.value"
 import { LocalDate } from "@beep/schema/LocalDate"
 import { UnitInterval } from "@beep/schema/UnitInterval"
 import { it } from "@beep/test-runner"
@@ -100,7 +104,7 @@ const check = (name: DeterministicCheckName, result: DeterministicCheck["result"
 
 const UNKNOWN = DeterministicCheckUnknown.make({ reason: "document-text-unavailable" })
 
-describe("@beep/law-practice-use-cases docket checks with unavailable document text", () => {
+describe("@beep/intake-domain docket checks with unavailable document text", () => {
   it("leaves an extractor citation missing from the message unknown, never failed", () => {
     const checks = runDeterministicChecks(entryCiting(`Mailed January 8, 2030.\n${ATTACHED_ONLY}`), unavailable)
     assertSome(citedSpanOf(checks), UNKNOWN)

@@ -29,16 +29,16 @@ import * as Str from "effect/String"
 import * as TestConsole from "effect/testing/TestConsole"
 
 import { DocketWrittenEntry } from "@beep/intake-domain/Docket/values/DocketCalendarEntry.value"
-import { DocketRunId, makeDocketRunId, readDocketJournal } from "@beep/law-practice-server/DocketIntake"
-import type { DocketIntakeStore } from "@beep/law-practice-use-cases/DocketIntake"
 import {
   DocketIntakeState,
   DocketLedgerRecord,
-  DocketModelAccessError,
   DocketNeedsReview,
   IntakeFailed,
   NotDocketItem
-} from "@beep/law-practice-use-cases/DocketIntake"
+} from "@beep/intake-domain/Docket/values/DocketLedger.value"
+import { DocketRunId, makeDocketRunId, readDocketJournal } from "@beep/law-practice-server/DocketIntake"
+import type { DocketIntakeStore } from "@beep/law-practice-use-cases/DocketIntake"
+import { DocketModelAccessError } from "@beep/law-practice-use-cases/DocketIntake"
 import { LocalDate } from "@beep/schema/LocalDate"
 import { it } from "@beep/test-runner"
 import { fcRuns } from "@beep/test-runner/FastCheckRuns"

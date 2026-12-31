@@ -171,3 +171,104 @@ export const StoredFindingIdentity = {
   ReviewFinding: stored("law-practice-use-cases/DocketIntake/DocketReview.schemas", "ReviewFinding"),
   ReviewFindingTrace: stored("law-practice-use-cases/DocketIntake/DocketReview.schemas", "ReviewFindingTrace")
 } as const
+
+/**
+ * Stored identities for docket checks, review rounds and verdicts.
+ *
+ * **Example** (Identify a historical check)
+ *
+ * ```ts
+ * import { StoredAssessmentIdentity } from "@beep/shared-domain/identity/StoredIdentity"
+ *
+ * console.log(StoredAssessmentIdentity.DeterministicCheckV1.title) // "DeterministicCheckV1"
+ * ```
+ *
+ * @category constants
+ */
+export const StoredAssessmentIdentity = {
+  ReviewRoundDraft: stored("law-practice-use-cases/DocketIntake/DocketReview.policy", "ReviewRoundDraft"),
+  ReviewDecisionInput: stored("law-practice-use-cases/DocketIntake/DocketReview.policy", "ReviewDecisionInput"),
+  RereadMerge: stored("law-practice-use-cases/DocketIntake/DocketReview.policy", "RereadMerge"),
+  DeterministicCheckName: stored("law-practice-use-cases/DocketIntake/DocketReview.schemas", "DeterministicCheckName"),
+  ReviewSide: stored("law-practice-use-cases/DocketIntake/DocketReview.schemas", "ReviewSide"),
+  DeterministicCheckUnknownReason: stored(
+    "law-practice-use-cases/DocketIntake/DocketReview.schemas",
+    "DeterministicCheckUnknownReason"
+  ),
+  DeterministicCheckPassed: stored(
+    "law-practice-use-cases/DocketIntake/DocketReview.schemas",
+    "DeterministicCheckPassed"
+  ),
+  DeterministicCheckFailed: stored(
+    "law-practice-use-cases/DocketIntake/DocketReview.schemas",
+    "DeterministicCheckFailed"
+  ),
+  DeterministicCheckUnknown: stored(
+    "law-practice-use-cases/DocketIntake/DocketReview.schemas",
+    "DeterministicCheckUnknown"
+  ),
+  DeterministicCheckResult: stored(
+    "law-practice-use-cases/DocketIntake/DocketReview.schemas",
+    "DeterministicCheckResult"
+  ),
+  DeterministicCheckProvenance: stored(
+    "law-practice-use-cases/DocketIntake/DocketReview.schemas",
+    "DeterministicCheckProvenance"
+  ),
+  DeterministicCheck: stored("law-practice-use-cases/DocketIntake/DocketReview.schemas", "DeterministicCheck"),
+  DeterministicCheckV1: stored("law-practice-use-cases/DocketIntake/DocketReview.schemas", "DeterministicCheckV1"),
+  DeterministicCheckFromV1: stored(
+    "law-practice-use-cases/DocketIntake/DocketReview.schemas",
+    "DeterministicCheckFromV1"
+  ),
+  StoredDeterministicCheck: stored(
+    "law-practice-use-cases/DocketIntake/DocketReview.schemas",
+    "StoredDeterministicCheck"
+  ),
+  FieldAgreement: stored("law-practice-use-cases/DocketIntake/DocketReview.schemas", "FieldAgreement"),
+  ExtractorFieldAction: stored("law-practice-use-cases/DocketIntake/DocketReview.schemas", "ExtractorFieldAction"),
+  ExtractorFieldResponse: stored("law-practice-use-cases/DocketIntake/DocketReview.schemas", "ExtractorFieldResponse"),
+  ReviewDispute: stored("law-practice-use-cases/DocketIntake/DocketReview.schemas", "ReviewDispute"),
+  ReviewSourceText: stored("law-practice-use-cases/DocketIntake/DocketReview.schemas", "ReviewSourceText"),
+  ReviewEvidence: stored("law-practice-use-cases/DocketIntake/DocketReview.schemas", "ReviewEvidence"),
+  ReviewTerminalStatus: stored("law-practice-use-cases/DocketIntake/DocketReview.schemas", "ReviewTerminalStatus"),
+  ReviewMaxRounds: stored("law-practice-use-cases/DocketIntake/DocketReview.schemas", "ReviewMaxRounds"),
+  ReviewRoundTrace: stored("law-practice-use-cases/DocketIntake/DocketReview.schemas", "ReviewRoundTrace"),
+  ReviewVerdict: stored("law-practice-use-cases/DocketIntake/DocketReview.schemas", "ReviewVerdict"),
+  DocketReviewConfig: stored("law-practice-use-cases/DocketIntake/DocketReview.schemas", "DocketReviewConfig")
+} as const
+
+/**
+ * Stored identities for docket readings, outcomes and resumable ledger records.
+ *
+ * **Example** (Identify a saved review round)
+ *
+ * ```ts
+ * import { StoredLedgerIdentity } from "@beep/shared-domain/identity/StoredIdentity"
+ *
+ * console.log(StoredLedgerIdentity.ReviewRound.title) // "ReviewRound"
+ * ```
+ *
+ * @category constants
+ */
+export const StoredLedgerIdentity = {
+  DocketEntered: stored("law-practice-use-cases/DocketIntake/DocketIntake.schemas", "DocketEntered"),
+  DocketIntakeOutcome: stored("law-practice-use-cases/DocketIntake/DocketIntake.schemas", "DocketIntakeOutcome"),
+  DocketIntakeStage: stored("law-practice-use-cases/DocketIntake/DocketIntake.schemas", "DocketIntakeStage"),
+  DocketIntakeState: stored("law-practice-use-cases/DocketIntake/DocketIntake.schemas", "DocketIntakeState"),
+  DocketLedgerRecord: stored("law-practice-use-cases/DocketIntake/DocketIntake.schemas", "DocketLedgerRecord"),
+  DocketNeedsReview: stored("law-practice-use-cases/DocketIntake/DocketIntake.schemas", "DocketNeedsReview"),
+  DocketNeedsReviewReason: stored(
+    "law-practice-use-cases/DocketIntake/DocketIntake.schemas",
+    "DocketNeedsReviewReason"
+  ),
+  DocketReviewProgress: stored("law-practice-use-cases/DocketIntake/DocketIntake.schemas", "DocketReviewProgress"),
+  IntakeFailed: stored("law-practice-use-cases/DocketIntake/DocketIntake.schemas", "IntakeFailed"),
+  NotDocketItem: stored("law-practice-use-cases/DocketIntake/DocketIntake.schemas", "NotDocketItem"),
+  ParalegalDocketEntry: stored("law-practice-use-cases/DocketIntake/DocketIntake.schemas", "ParalegalDocketEntry"),
+  ParalegalEntry: stored("law-practice-use-cases/DocketIntake/DocketIntake.schemas", "ParalegalEntry"),
+  ParalegalNotDocketItem: stored("law-practice-use-cases/DocketIntake/DocketIntake.schemas", "ParalegalNotDocketItem"),
+  ParalegalRevision: stored("law-practice-use-cases/DocketIntake/DocketIntake.schemas", "ParalegalRevision"),
+  ReviewRound: stored("law-practice-use-cases/DocketIntake/DocketIntake.schemas", "ReviewRound"),
+  SecretaryReview: stored("law-practice-use-cases/DocketIntake/DocketIntake.schemas", "SecretaryReview")
+} as const

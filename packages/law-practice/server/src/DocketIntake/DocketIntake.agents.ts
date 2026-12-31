@@ -26,22 +26,21 @@ import type * as AiError from "effect/ai/AiError"
 import * as LanguageModel from "effect/ai/LanguageModel"
 import type * as Prompt from "effect/ai/Prompt"
 
+import type { DocketIntakeStage } from "@beep/intake-domain/Docket/values/DocketLedger.value"
+import {
+  ParalegalEntry,
+  ParalegalRevision,
+  SecretaryReview
+} from "@beep/intake-domain/Docket/values/DocketLedger.value"
 import type { DocketMessage, DocketSourceDocument } from "@beep/intake-domain/Docket/values/DocketMessage.value"
+import type { ExtractorFieldResponse, ReviewDispute } from "@beep/intake-domain/Docket/values/DocketReview.value"
 import { ReviewField, ReviewFinding } from "@beep/intake-domain/Docket/values/ReviewFinding.value"
-import type {
-  DocketIntakeStage,
-  ExtractorFieldResponse,
-  ReviewDispute
-} from "@beep/law-practice-use-cases/DocketIntake"
 import {
   DocketIntakeError,
   DocketModelAccess,
   DocketModelAccessError,
   DocketParalegal,
-  DocketSecretary,
-  ParalegalEntry,
-  ParalegalRevision,
-  SecretaryReview
+  DocketSecretary
 } from "@beep/law-practice-use-cases/DocketIntake"
 import { LiteralKit } from "@beep/schema"
 import { isUnitInterval } from "@beep/schema/UnitInterval"

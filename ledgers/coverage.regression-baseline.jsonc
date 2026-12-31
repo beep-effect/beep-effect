@@ -3247,6 +3247,18 @@
         "functions": 0
       },
       "files": {
+        "packages/intake/domain/src/Docket/Assessment.rules.ts": {
+          "lines": 100,
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "uncovered": {
+            "lines": 0,
+            "statements": 0,
+            "branches": 0,
+            "functions": 0
+          }
+        },
         "packages/intake/domain/src/Docket/Docket.aggregate.ts": {
           "lines": 100,
           "statements": 100,
@@ -3415,6 +3427,18 @@
             "functions": 0
           }
         },
+        "packages/intake/domain/src/Docket/values/DocketLedger.value.ts": {
+          "lines": 100,
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "uncovered": {
+            "lines": 0,
+            "statements": 0,
+            "branches": 0,
+            "functions": 0
+          }
+        },
         "packages/intake/domain/src/Docket/values/DocketReminderLadder.value.ts": {
           "lines": 100,
           "statements": 100,
@@ -3428,6 +3452,18 @@
           }
         },
         "packages/intake/domain/src/Docket/values/DocketResponsePeriod.value.ts": {
+          "lines": 100,
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "uncovered": {
+            "lines": 0,
+            "statements": 0,
+            "branches": 0,
+            "functions": 0
+          }
+        },
+        "packages/intake/domain/src/Docket/values/DocketReview.value.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,
@@ -4354,18 +4390,6 @@
             "functions": 0
           }
         },
-        "packages/law-practice/use-cases/src/DocketIntake/DocketIntake.schemas.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/law-practice/use-cases/src/DocketIntake/DocketIntake.service.ts": {
           "lines": 100,
           "statements": 100,
@@ -4400,30 +4424,6 @@
             "statements": 15,
             "branches": 0,
             "functions": 15
-          }
-        },
-        "packages/law-practice/use-cases/src/DocketIntake/DocketReview.policy.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/law-practice/use-cases/src/DocketIntake/DocketReview.schemas.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
           }
         },
         "packages/law-practice/use-cases/src/DocketIntake/index.ts": {

@@ -21,6 +21,15 @@ import * as Str from "effect/String"
 
 import { DocketWrittenEntry } from "@beep/intake-domain/Docket/values/DocketCalendarEntry.value"
 import { DocketDueDate } from "@beep/intake-domain/Docket/values/DocketDueDate.value"
+import type { DocketIntakeOutcome } from "@beep/intake-domain/Docket/values/DocketLedger.value"
+import {
+  DocketEntered,
+  DocketIntakeState,
+  DocketLedgerRecord,
+  DocketNeedsReview,
+  IntakeFailed,
+  NotDocketItem
+} from "@beep/intake-domain/Docket/values/DocketLedger.value"
 import {
   DocketFileStoreOptions,
   DocketIntakeJournal,
@@ -34,16 +43,7 @@ import {
   planDocketUndo,
   readDocketJournal
 } from "@beep/law-practice-server/DocketIntake"
-import type { DocketIntakeOutcome } from "@beep/law-practice-use-cases/DocketIntake"
-import {
-  DocketEntered,
-  DocketIntakeState,
-  DocketIntakeStore,
-  DocketLedgerRecord,
-  DocketNeedsReview,
-  IntakeFailed,
-  NotDocketItem
-} from "@beep/law-practice-use-cases/DocketIntake"
+import { DocketIntakeStore } from "@beep/law-practice-use-cases/DocketIntake"
 import { GraphEvent } from "@beep/m365"
 import { LocalDate } from "@beep/schema/LocalDate"
 import { it } from "@beep/test-runner"

@@ -21,6 +21,7 @@ import type * as Schedule from "effect/Schedule"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
+import { DocketIntakeState } from "@beep/intake-domain/Docket/values/DocketLedger.value"
 import {
   DocketIntakeJournal,
   DocketRunId,
@@ -31,7 +32,6 @@ import { docketDayInZone } from "@beep/law-practice-use-cases/DailyNotice"
 import {
   DocketIntake,
   DocketIntakeError,
-  DocketIntakeState,
   DocketIntakeStore,
   DocketModelAccess,
   DocketModelAccessError,

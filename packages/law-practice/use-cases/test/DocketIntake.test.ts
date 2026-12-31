@@ -23,11 +23,37 @@ import * as S from "effect/Schema"
 import * as Str from "effect/String"
 import * as Digest from "effect/crypto/Digest"
 
+import { compareReadings } from "@beep/intake-domain/Docket/Assessment.rules"
 import type { DocketCalendarEntry } from "@beep/intake-domain/Docket/values/DocketCalendarEntry.value"
 import { DocketWrittenEntry } from "@beep/intake-domain/Docket/values/DocketCalendarEntry.value"
+import type {
+  DocketIntakeStage,
+  DocketNeedsReviewReason,
+  ParalegalEntry
+} from "@beep/intake-domain/Docket/values/DocketLedger.value"
+import {
+  DocketIntakeOutcome,
+  DocketIntakeState,
+  DocketLedgerRecord,
+  DocketNeedsReview,
+  DocketReviewProgress,
+  IntakeFailed,
+  NotDocketItem,
+  ParalegalDocketEntry,
+  ParalegalNotDocketItem,
+  ParalegalRevision,
+  ReviewRound,
+  SecretaryReview
+} from "@beep/intake-domain/Docket/values/DocketLedger.value"
 import type { DocketSourceFolder } from "@beep/intake-domain/Docket/values/DocketMessage.value"
 import { DocketMessage, DocketSourceDocument } from "@beep/intake-domain/Docket/values/DocketMessage.value"
 import { DocketResponsePeriod } from "@beep/intake-domain/Docket/values/DocketResponsePeriod.value"
+import type { ReviewRoundTrace } from "@beep/intake-domain/Docket/values/DocketReview.value"
+import {
+  DocketReviewConfig,
+  ExtractorFieldResponse,
+  StoredDeterministicCheck
+} from "@beep/intake-domain/Docket/values/DocketReview.value"
 import type { MatterLookupResult } from "@beep/intake-domain/Docket/values/MatterLookupResult.value"
 import {
   MatterAmbiguous,
@@ -37,42 +63,19 @@ import {
 } from "@beep/intake-domain/Docket/values/MatterLookupResult.value"
 import { ReviewFinding } from "@beep/intake-domain/Docket/values/ReviewFinding.value"
 import { TrackedDate } from "@beep/intake-domain/Docket/values/TrackedDate.value"
-import type {
-  DocketIntakeStage,
-  DocketNeedsReviewReason,
-  DocketParalegalShape,
-  DocketSecretaryShape,
-  ParalegalEntry,
-  ReviewRoundTrace
-} from "@beep/law-practice-use-cases/DocketIntake"
+import type { DocketParalegalShape, DocketSecretaryShape } from "@beep/law-practice-use-cases/DocketIntake"
 import {
   DocketCalendar,
   DocketIntake,
   DocketIntakeConfig,
   DocketIntakeError,
-  DocketIntakeOutcome,
-  DocketIntakeState,
   DocketIntakeStore,
-  DocketLedgerRecord,
   DocketMailbox,
   DocketMatterLookup,
-  DocketNeedsReview,
   DocketParalegal,
   DocketPollOptions,
-  DocketReviewConfig,
-  DocketReviewProgress,
   DocketSecretary,
   DocketTrackedDates,
-  ExtractorFieldResponse,
-  IntakeFailed,
-  NotDocketItem,
-  ParalegalDocketEntry,
-  ParalegalNotDocketItem,
-  ParalegalRevision,
-  ReviewRound,
-  SecretaryReview,
-  StoredDeterministicCheck,
-  compareReadings,
   makeDocketIntakeLayer
 } from "@beep/law-practice-use-cases/DocketIntake"
 import { LocalDate, addDays, isAfter, equals as sameDate } from "@beep/schema/LocalDate"
