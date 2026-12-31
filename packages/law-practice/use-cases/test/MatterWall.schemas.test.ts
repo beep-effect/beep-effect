@@ -6,8 +6,8 @@ import * as Exit from "effect/Exit"
 import * as HashSet from "effect/HashSet"
 import * as S from "effect/Schema"
 
-import { LawPrincipalId } from "@beep/law-practice-domain/values/MatterScope"
 import { GrantedScopes, LawPrincipal, MatterAccess, MatterDenialReason } from "@beep/law-practice-use-cases/MatterWall"
+import { LawPrincipalId } from "@beep/matters-domain/Access/values/MatterScope.value"
 import { it } from "@beep/test-runner"
 import { fcRuns } from "@beep/test-runner/FastCheckRuns"
 

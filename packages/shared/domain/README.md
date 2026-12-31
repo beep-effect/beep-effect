@@ -53,7 +53,8 @@ console.log(program)
 - **Date promoted:** 2026-08-13
 - **Shared product semantics:** One canonical identity for a user, a matter and a
   candidate claim, so no two packages define the same id differently.
-- **Current consumers:** `@beep/law-practice-domain` (`MatterScope`, `ReviewItem`),
+- **Current consumers:** `@beep/matters-domain` (`MatterScope`),
+  `@beep/law-practice-domain` (`ReviewItem`),
   `@beep/law-practice-use-cases` and `@beep/law-practice-server` (matter wall and
   matter authority).
 - **Rejected homes:**

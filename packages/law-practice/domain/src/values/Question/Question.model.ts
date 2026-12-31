@@ -26,12 +26,12 @@ const $I = $LawPracticeDomainId.create("values/Question/Question.model")
  *
  * **Example** (Check option ids)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Check option ids"
  * import { QuestionOptionId } from "@beep/law-practice-domain"
  * import * as S from "effect/Schema"
  *
- * console.log(S.is(QuestionOptionId)("keep-date")) // true
- * console.log(S.is(QuestionOptionId)("Keep Date")) // false
+ * S.is(QuestionOptionId)("keep-date") // => true
+ * S.is(QuestionOptionId)("Keep Date") // => false
  * ```
  *
  * @category models

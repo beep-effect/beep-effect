@@ -27,7 +27,6 @@
     "./values/VerdictRow": "./src/values/VerdictRow/index.ts",
     "./values/AnswerRow": "./src/values/AnswerRow/index.ts",
     "./values/Question": "./src/values/Question/index.ts",
-    "./values/MatterScope": "./src/values/MatterScope/index.ts",
     "./package.json": "./package.json"
   },
   "scripts": {

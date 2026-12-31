@@ -28,11 +28,8 @@ import { CanonicalHashSet } from "@beep/schema/CanonicalHashSet"
 import { EntityIdValue } from "@beep/shared-domain/entity/EntityId"
 import * as LawPractice from "@beep/shared-domain/identity/LawPractice"
 import * as Shared from "@beep/shared-domain/identity/Shared"
+import { StoredMatterIdentity } from "@beep/shared-domain/identity/StoredIdentity"
 import { SourceTextIdentity } from "@beep/text/SourceTextIdentity"
-
-import { $LawPracticeDomainId } from "../../internal/identity.ts"
-
-const $I = $LawPracticeDomainId.create("values/MatterScope/MatterScope.model")
 
 /**
  * The capture scope reference bound to a matter.
@@ -40,7 +37,7 @@ const $I = $LawPracticeDomainId.create("values/MatterScope/MatterScope.model")
  * **Example** (Check a scope reference)
  *
  * ```ts
- * import { ScopeRef } from "@beep/law-practice-domain/values/MatterScope"
+ * import { ScopeRef } from "@beep/matters-domain/Access/values/MatterScope.value"
  * import * as S from "effect/Schema"
  *
  * console.log(S.is(ScopeRef)("matter:example")) // true
@@ -65,7 +62,7 @@ export type ScopeRef = typeof ScopeRef.Type
  * **Example** (Brand a principal)
  *
  * ```ts
- * import { LawPrincipalId } from "@beep/law-practice-domain/values/MatterScope"
+ * import { LawPrincipalId } from "@beep/matters-domain/Access/values/MatterScope.value"
  *
  * console.log(LawPrincipalId.make(7)) // 7
  * ```
@@ -74,7 +71,7 @@ export type ScopeRef = typeof ScopeRef.Type
  */
 export const LawPrincipalId = EntityIdValue.pipe(
   S.brand("SharedUserId"),
-  $I.annoteSchema("LawPrincipalId", { description: "The shared user id of a matter principal." })
+  S.annotate({ ...StoredMatterIdentity.LawPrincipalId, description: "The shared user id of a matter principal." })
 )
 
 /**
@@ -86,7 +83,7 @@ export type LawPrincipalId = typeof LawPrincipalId.Type
  * **Example** (Check an access kind)
  *
  * ```ts import.meta.vitest name="Check an access kind"
- * import { MatterAccessKind } from "@beep/law-practice-domain/values/MatterScope"
+ * import { MatterAccessKind } from "@beep/matters-domain/Access/values/MatterScope.value"
  *
  * MatterAccessKind.is["graph-query"]("graph-query") // => true
  * ```
@@ -100,7 +97,9 @@ export const MatterAccessKind = LiteralKit([
   "search",
   "cache-lookup",
   "draft-assembly"
-]).pipe($I.annoteSchema("MatterAccessKind", { description: "The kind of access a walled path asks for." }))
+]).pipe(
+  S.annotate({ ...StoredMatterIdentity.MatterAccessKind, description: "The kind of access a walled path asks for." })
+)
 
 /**
  * @category value-objects
@@ -129,7 +128,7 @@ const FamilyKeyFields = S.Struct({
  * **Example** (Decode a family key)
  *
  * ```ts
- * import { PracticeKgFamilyKey } from "@beep/law-practice-domain/values/MatterScope"
+ * import { PracticeKgFamilyKey } from "@beep/matters-domain/Access/values/MatterScope.value"
  * import * as S from "effect/Schema"
  *
  * const key = S.decodeUnknownSync(PracticeKgFamilyKey)("acme.US-2024-001")
@@ -151,7 +150,8 @@ export class PracticeKgFamilyKey extends S.Opaque<PracticeKgFamilyKey, { readonl
         encode: (key: typeof FamilyKeyFields.Type): string => `${key.client}.${key.family}`
       })
     ),
-    $I.annoteSchema("PracticeKgFamilyKey", {
+    S.annotate({
+      ...StoredMatterIdentity.PracticeKgFamilyKey,
       description: "Client-qualified Practice KG family key, spelled client.family."
     })
   )
@@ -169,7 +169,7 @@ const MailFolderBindingFields = S.Struct({
  * **Example** (Build a binding)
  *
  * ```ts
- * import { MailFolderBinding } from "@beep/law-practice-domain/values/MatterScope"
+ * import { MailFolderBinding } from "@beep/matters-domain/Access/values/MatterScope.value"
  *
  * const binding = MailFolderBinding.make({ archive: "sha256-archive", folderPrefix: "Matters/A" })
  * console.log(binding.folderPrefix) // "Matters/A"
@@ -179,7 +179,8 @@ const MailFolderBindingFields = S.Struct({
  */
 export class MailFolderBinding extends S.Opaque<MailFolderBinding, { readonly brand: unique symbol }>()(
   MailFolderBindingFields.pipe(
-    $I.annoteSchema("MailFolderBinding", {
+    S.annotate({
+      ...StoredMatterIdentity.MailFolderBinding,
       description: "Binds the messages of one mail archive under one folder prefix to a matter."
     })
   )
@@ -205,7 +206,8 @@ const orderedHashSet = <Item extends S.Top>(item: Item, order: Order.Order<Item[
   )
 
 const MailFolderBindings = orderedHashSet(MailFolderBinding, mailFolderOrder).pipe(
-  $I.annoteSchema("MailFolderBindings", {
+  S.annotate({
+    ...StoredMatterIdentity.MailFolderBindings,
     description: "A set of mail folder bindings encoded sorted by archive, then folder prefix."
   })
 )
@@ -227,7 +229,7 @@ const MatterScopeFields = S.Struct({
  *
  * ```ts
  * import * as HashSet from "effect/HashSet"
- * import { MatterScope } from "@beep/law-practice-domain/values/MatterScope"
+ * import { MatterScope } from "@beep/matters-domain/Access/values/MatterScope.value"
  * import * as LawPractice from "@beep/shared-domain/identity/LawPractice"
  *
  * const scope = MatterScope.make({
@@ -247,13 +249,14 @@ export class MatterScope extends S.Opaque<MatterScope, { readonly brand: unique 
     S.makeFilter(
       (scope: typeof MatterScopeFields.Type) =>
         HashSet.size(scope.scopeRefs) + HashSet.size(scope.familyKeys) + HashSet.size(scope.mailFolders) > 0,
-      $I.annote("MatterScopeBindsAKey", {
+      {
+        ...StoredMatterIdentity.MatterScopeBindsAKey,
         title: "Matter Scope Binds A Key",
         description: "A matter scope binds at least one scope reference, family key or mail folder.",
         message: "Expected at least one scope reference, family key or mail folder binding"
-      })
+      }
     )
-  ).pipe($I.annoteSchema("MatterScope", { description: "The scope keys bound to one matter." }))
+  ).pipe(S.annotate({ ...StoredMatterIdentity.MatterScope, description: "The scope keys bound to one matter." }))
 ) {}
 
 /**
@@ -261,7 +264,7 @@ export class MatterScope extends S.Opaque<MatterScope, { readonly brand: unique 
  *
  * ```ts
  * import * as HashSet from "effect/HashSet"
- * import { MatterGrant } from "@beep/law-practice-domain/values/MatterScope"
+ * import { MatterGrant } from "@beep/matters-domain/Access/values/MatterScope.value"
  * import * as LawPractice from "@beep/shared-domain/identity/LawPractice"
  * import * as Shared from "@beep/shared-domain/identity/Shared"
  *
@@ -281,5 +284,5 @@ export class MatterGrant extends S.Opaque<MatterGrant, { readonly brand: unique 
     matters: orderedHashSet(LawPractice.MatterId, Order.Number).annotateKey({
       description: "Matters the principal is staffed on."
     })
-  }).pipe($I.annoteSchema("MatterGrant", { description: "The matters one principal is staffed on." }))
+  }).pipe(S.annotate({ ...StoredMatterIdentity.MatterGrant, description: "The matters one principal is staffed on." }))
 ) {}

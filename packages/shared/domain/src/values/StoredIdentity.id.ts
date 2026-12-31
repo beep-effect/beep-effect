@@ -48,6 +48,14 @@ export const StoredIdentity = {
  * @category constants
  */
 export const StoredMatterIdentity = {
+  LawPrincipalId: stored("law-practice-domain/values/MatterScope/MatterScope.model", "LawPrincipalId"),
+  MatterAccessKind: stored("law-practice-domain/values/MatterScope/MatterScope.model", "MatterAccessKind"),
+  PracticeKgFamilyKey: stored("law-practice-domain/values/MatterScope/MatterScope.model", "PracticeKgFamilyKey"),
+  MailFolderBinding: stored("law-practice-domain/values/MatterScope/MatterScope.model", "MailFolderBinding"),
+  MailFolderBindings: stored("law-practice-domain/values/MatterScope/MatterScope.model", "MailFolderBindings"),
+  MatterScope: stored("law-practice-domain/values/MatterScope/MatterScope.model", "MatterScope"),
+  MatterGrant: stored("law-practice-domain/values/MatterScope/MatterScope.model", "MatterGrant"),
+  MatterScopeBindsAKey: stored("law-practice-domain/values/MatterScope/MatterScope.model", "MatterScopeBindsAKey"),
   PracticeKgProvenanceKind: stored("law-practice-domain/values/PracticeKgProvenanceKind", "PracticeKgProvenanceKind"),
   KgNodeKind: stored("law-practice-domain/values/KgNodeKind", "KgNodeKind"),
   KgEdgePredicate: stored("law-practice-domain/values/KgEdgePredicate", "KgEdgePredicate"),

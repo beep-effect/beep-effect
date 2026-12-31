@@ -13,7 +13,7 @@ import {
   MatterGrant,
   MatterScope,
   PracticeKgFamilyKey
-} from "@beep/law-practice-domain/values/MatterScope"
+} from "@beep/matters-domain/Access/values/MatterScope.value"
 import * as LawPractice from "@beep/shared-domain/identity/LawPractice"
 import { it } from "@beep/test-runner"
 import { fcRuns } from "@beep/test-runner/FastCheckRuns"
@@ -86,7 +86,14 @@ describe("MatterScope", () => {
   it("binds a mail folder and names the six access kinds", () => {
     const binding = MailFolderBinding.make({ archive: "a", folderPrefix: "Matters/A" })
     expect(binding.folderPrefix).toBe("Matters/A")
-    expect(MatterAccessKind.literals.length).toBe(6)
+    expect(MatterAccessKind.literals).toEqual([
+      "source-retrieval",
+      "anchor-resolution",
+      "graph-query",
+      "search",
+      "cache-lookup",
+      "draft-assembly"
+    ])
   })
 })
 
@@ -116,3 +123,23 @@ describe("MatterScope schema-derived values", () => {
     { arbitrary: fcRuns(25) }
   )
 })
+
+for (const [name, schema] of [
+  ["LawPrincipalId", LawPrincipalId],
+  ["MailFolderBinding", MailFolderBinding],
+  ["MatterAccessKind", MatterAccessKind],
+  ["MatterGrant", MatterGrant],
+  ["MatterScope", MatterScope],
+  ["PracticeKgFamilyKey", PracticeKgFamilyKey]
+] as const) {
+  it(`preserves the stored identity of ${name}`, () => {
+    const path = `law-practice-domain/values/MatterScope/MatterScope.model/${name}`
+    expect(S.resolveAnnotations(schema)).toMatchObject({
+      identifier: `@beep/${path}`,
+      schemaId: Symbol.for(`@beep/${path}`),
+      iri: `https://beep-effect.com/ns/${path}`,
+      curie: `beep:${path}`,
+      title: name
+    })
+  })
+}

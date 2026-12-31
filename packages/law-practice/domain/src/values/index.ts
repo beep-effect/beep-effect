@@ -33,12 +33,6 @@ export { CalendarDate } from "@beep/shared-domain"
  */
 export * from "./KgAttributionSource/index.ts"
 /**
- * Matter scope bindings and staffing grants.
- *
- * @category value-objects
- */
-export * from "./MatterScope/index.ts"
-/**
  * Practice knowledge-graph epistemic-status exports.
  *
  * @category value-objects
