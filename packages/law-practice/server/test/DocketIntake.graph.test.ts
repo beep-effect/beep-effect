@@ -26,6 +26,7 @@ import * as HttpClientError from "effect/http/HttpClientError"
 import * as HttpClientRequest from "effect/http/HttpClientRequest"
 import * as HttpClientResponse from "effect/http/HttpClientResponse"
 
+import { DocketCalendarEntry } from "@beep/intake-domain/Docket/values/DocketCalendarEntry.value"
 import { DocketCategory } from "@beep/intake-domain/Docket/values/DocketCategory.value"
 import { DocketMessage } from "@beep/intake-domain/Docket/values/DocketMessage.value"
 import {
@@ -35,7 +36,7 @@ import {
   withDocketCategory
 } from "@beep/law-practice-server/DocketIntake"
 import type { DocketIntakeError } from "@beep/law-practice-use-cases/DocketIntake"
-import { DocketCalendar, DocketCalendarEntry, DocketMailbox } from "@beep/law-practice-use-cases/DocketIntake"
+import { DocketCalendar, DocketMailbox } from "@beep/law-practice-use-cases/DocketIntake"
 import type { M365ErrorReason } from "@beep/m365"
 import {
   M365,

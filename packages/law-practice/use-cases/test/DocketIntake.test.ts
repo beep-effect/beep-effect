@@ -23,11 +23,12 @@ import * as S from "effect/Schema"
 import * as Str from "effect/String"
 import * as Digest from "effect/crypto/Digest"
 
+import type { DocketCalendarEntry } from "@beep/intake-domain/Docket/values/DocketCalendarEntry.value"
+import { DocketWrittenEntry } from "@beep/intake-domain/Docket/values/DocketCalendarEntry.value"
 import type { DocketSourceFolder } from "@beep/intake-domain/Docket/values/DocketMessage.value"
 import { DocketMessage, DocketSourceDocument } from "@beep/intake-domain/Docket/values/DocketMessage.value"
 import { DocketResponsePeriod } from "@beep/intake-domain/Docket/values/DocketResponsePeriod.value"
 import type {
-  DocketCalendarEntry,
   DocketIntakeStage,
   DocketNeedsReviewReason,
   DocketParalegalShape,
@@ -54,7 +55,6 @@ import {
   DocketReviewProgress,
   DocketSecretary,
   DocketTrackedDates,
-  DocketWrittenEntry,
   ExtractorFieldResponse,
   IntakeFailed,
   MatterAmbiguous,

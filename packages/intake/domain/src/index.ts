@@ -25,3 +25,4 @@ export {
   DocketMessage,
   DocketSourceDocument
 } from "./Docket/values/DocketMessage.value.ts"
+export { DocketEntryKind, DocketCalendarEntry, DocketWrittenEntry } from "./Docket/values/DocketCalendarEntry.value.ts"

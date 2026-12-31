@@ -19,6 +19,7 @@ import * as R from "effect/Record"
 import * as Ref from "effect/Ref"
 import * as Str from "effect/String"
 
+import { DocketWrittenEntry } from "@beep/intake-domain/Docket/values/DocketCalendarEntry.value"
 import { DocketDueDate } from "@beep/intake-domain/Docket/values/DocketDueDate.value"
 import {
   DocketFileStoreOptions,
@@ -40,7 +41,6 @@ import {
   DocketIntakeStore,
   DocketLedgerRecord,
   DocketNeedsReview,
-  DocketWrittenEntry,
   IntakeFailed,
   NotDocketItem
 } from "@beep/law-practice-use-cases/DocketIntake"

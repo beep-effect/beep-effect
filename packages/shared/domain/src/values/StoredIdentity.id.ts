@@ -106,7 +106,7 @@ export const StoredDeadlineIdentity = {
 } as const
 
 /**
- * Original annotation names for messages and their attachments in Intake.
+ * Original annotation names for messages, attachments and calendar entries in Intake.
  *
  * **Example** (Read the stored message title)
  *
@@ -119,6 +119,9 @@ export const StoredDeadlineIdentity = {
  * @category constants
  */
 export const StoredMailboxIdentity = {
+  DocketEntryKind: stored("law-practice-use-cases/DocketIntake/DocketIntake.schemas", "DocketEntryKind"),
+  DocketCalendarEntry: stored("law-practice-use-cases/DocketIntake/DocketIntake.schemas", "DocketCalendarEntry"),
+  DocketWrittenEntry: stored("law-practice-use-cases/DocketIntake/DocketIntake.schemas", "DocketWrittenEntry"),
   DocketAttachmentRef: stored("law-practice-use-cases/DocketIntake/DocketIntake.schemas", "DocketAttachmentRef"),
   DocketSourceFolder: stored("law-practice-use-cases/DocketIntake/DocketIntake.schemas", "DocketSourceFolder"),
   DocketMessage: stored("law-practice-use-cases/DocketIntake/DocketIntake.schemas", "DocketMessage"),

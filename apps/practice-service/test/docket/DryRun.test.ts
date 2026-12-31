@@ -15,13 +15,8 @@ import * as Path from "effect/Path"
 import * as PlatformError from "effect/PlatformError"
 import * as S from "effect/Schema"
 
-import {
-  DocketCalendar,
-  DocketCalendarEntry,
-  DocketIntakeError,
-  DocketMailbox,
-  DocketWrittenEntry
-} from "@beep/law-practice-use-cases/DocketIntake"
+import { DocketCalendarEntry, DocketWrittenEntry } from "@beep/intake-domain/Docket/values/DocketCalendarEntry.value"
+import { DocketCalendar, DocketIntakeError, DocketMailbox } from "@beep/law-practice-use-cases/DocketIntake"
 import { LocalDate } from "@beep/schema/LocalDate"
 import { it } from "@beep/test-runner"
 

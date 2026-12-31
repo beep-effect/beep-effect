@@ -16,6 +16,8 @@ import * as Path from "effect/Path"
 import * as Ref from "effect/Ref"
 import * as S from "effect/Schema"
 
+import type { DocketCalendarEntry } from "@beep/intake-domain/Docket/values/DocketCalendarEntry.value"
+import { DocketWrittenEntry } from "@beep/intake-domain/Docket/values/DocketCalendarEntry.value"
 import { DocketMessage } from "@beep/intake-domain/Docket/values/DocketMessage.value"
 import { DocketResponsePeriod } from "@beep/intake-domain/Docket/values/DocketResponsePeriod.value"
 import {
@@ -25,7 +27,7 @@ import {
   makeDocketFileJournalLayer,
   makeDocketFileStoreLayer
 } from "@beep/law-practice-server/DocketIntake"
-import type { DocketCalendarEntry, DocketModelAccessError } from "@beep/law-practice-use-cases/DocketIntake"
+import type { DocketModelAccessError } from "@beep/law-practice-use-cases/DocketIntake"
 import {
   DocketCalendar,
   DocketIntakeConfig,
@@ -36,7 +38,6 @@ import {
   DocketModelAccess,
   DocketParalegal,
   DocketSecretary,
-  DocketWrittenEntry,
   ParalegalDocketEntry,
   ParalegalRevision,
   SecretaryReview,

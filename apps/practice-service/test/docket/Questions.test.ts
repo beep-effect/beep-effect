@@ -20,6 +20,7 @@ import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
 import { ReviewSubmission, SubmissionFailed, SubmissionReceipt } from "@beep/intake-domain"
+import { DocketWrittenEntry } from "@beep/intake-domain/Docket/values/DocketCalendarEntry.value"
 import { ReviewItem, ReviewItemId, isCurrentReviewItem } from "@beep/law-practice-domain"
 import { ReviewFilesConfig, makeReviewFilesLayer } from "@beep/law-practice-server/ReviewFiles"
 import {
@@ -32,7 +33,6 @@ import {
   DocketNeedsReviewReason,
   DocketQuestions,
   DocketQuestionsLive,
-  DocketWrittenEntry,
   IntakeFailed
 } from "@beep/law-practice-use-cases/DocketIntake"
 import type { ReviewItemStoreShape } from "@beep/law-practice-use-cases/ReviewItemStore"

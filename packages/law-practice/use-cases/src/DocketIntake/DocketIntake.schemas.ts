@@ -9,7 +9,7 @@
 import * as Effect from "effect/Effect"
 import * as S from "effect/Schema"
 
-import { DocketCategory } from "@beep/intake-domain/Docket/values/DocketCategory.value"
+import { DocketWrittenEntry } from "@beep/intake-domain/Docket/values/DocketCalendarEntry.value"
 import { DocketDueDate } from "@beep/intake-domain/Docket/values/DocketDueDate.value"
 import { DocketResponsePeriod } from "@beep/intake-domain/Docket/values/DocketResponsePeriod.value"
 import { LiteralKit } from "@beep/schema"
@@ -426,88 +426,6 @@ export const DocketEntryFlag = LiteralKit([
  * @category models
  */
 export type DocketEntryFlag = typeof DocketEntryFlag.Type
-
-/**
- * **Example** (Guard an entry kind)
- *
- * ```ts
- * import { DocketEntryKind } from "@beep/law-practice-use-cases/DocketIntake";
- *
- * console.log(DocketEntryKind.is.due("due")); // true
- * ```
- *
- * @category models
- */
-export const DocketEntryKind = LiteralKit(["due", "reminder", "needs-review", "digest"]).pipe(
-  $I.annoteSchema("DocketEntryKind", { description: "Kind of calendar entry the docket intake pipeline writes." })
-)
-
-/**
- * **Example** (Type an entry kind)
- *
- * ```ts
- * import type { DocketEntryKind } from "@beep/law-practice-use-cases/DocketIntake";
- *
- * const kind: DocketEntryKind = "due";
- * console.log(kind);
- * ```
- *
- * @category models
- */
-export type DocketEntryKind = typeof DocketEntryKind.Type
-
-/**
- * **Example** (Make a calendar entry)
- *
- * ```ts
- * import { DocketCalendarEntry } from "@beep/law-practice-use-cases/DocketIntake";
- * import { LocalDate } from "@beep/schema/LocalDate";
- *
- * const entry = DocketCalendarEntry.make({
- *   bodyText: "Fixture body.",
- *   category: "Docket - unverified",
- *   date: LocalDate.make({ year: 2030, month: 4, day: 15 }),
- *   key: "docket:0123456789abcdef",
- *   kind: "due",
- *   subject: "[UNVERIFIED] Response due",
- *   tentative: true
- * });
- * console.log(entry.kind);
- * ```
- *
- * @category models
- */
-export class DocketCalendarEntry extends S.Opaque<DocketCalendarEntry, { readonly brand: unique symbol }>()(
-  S.Struct({
-    bodyText: S.String.annotateKey({ description: "Plain-text body of the entry (never logged)." }),
-    category: DocketCategory.annotateKey({ description: "The one docket category the entry carries." }),
-    date: LocalDateFromString.annotateKey({ description: "The day the all-day entry falls on." }),
-    key: S.NonEmptyString.annotateKey({ description: "Idempotency key stored on the entry." }),
-    kind: DocketEntryKind.annotateKey({ description: "Kind of entry." }),
-    subject: S.NonEmptyString.annotateKey({ description: "Subject of the entry (never logged)." }),
-    tentative: S.Boolean.annotateKey({ description: "Shown as tentative when true, as free otherwise." })
-  }).pipe(
-    $I.annoteSchema("DocketCalendarEntry", { description: "One all-day calendar entry the pipeline wants to exist." })
-  )
-) {}
-
-/**
- * **Example** (Make a written entry)
- *
- * ```ts
- * import { DocketWrittenEntry } from "@beep/law-practice-use-cases/DocketIntake";
- *
- * console.log(DocketWrittenEntry.make({ eventId: "event-1" }).eventId);
- * ```
- *
- * @category models
- */
-export class DocketWrittenEntry extends S.Opaque<DocketWrittenEntry, { readonly brand: unique symbol }>()(
-  S.Struct({
-    eventId: S.NonEmptyString.annotateKey({ description: "Provider id of the calendar event." }),
-    webLink: opt(S.String, "Link that opens the event in Outlook.")
-  }).pipe($I.annoteSchema("DocketWrittenEntry", { description: "A calendar entry that exists in the mailbox." }))
-) {}
 
 /**
  * Why a docket item got a needs-review entry instead of a dated one.

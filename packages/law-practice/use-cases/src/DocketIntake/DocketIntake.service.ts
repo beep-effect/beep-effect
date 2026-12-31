@@ -38,6 +38,8 @@ import {
   docketReminderLadder,
   resolveDocketDueDate
 } from "@beep/intake-domain/Docket/DocketDeadline.rules"
+import type { DocketEntryKind } from "@beep/intake-domain/Docket/values/DocketCalendarEntry.value"
+import { DocketCalendarEntry, DocketWrittenEntry } from "@beep/intake-domain/Docket/values/DocketCalendarEntry.value"
 import { DocketDueDate, DocketDueDateCandidates } from "@beep/intake-domain/Docket/values/DocketDueDate.value"
 import type { DocketMessage, DocketSourceDocument } from "@beep/intake-domain/Docket/values/DocketMessage.value"
 import { DocketSourceFolder } from "@beep/intake-domain/Docket/values/DocketMessage.value"
@@ -78,13 +80,11 @@ import {
 import type {
   DocketCandidateDateSource,
   DocketEntryFlag,
-  DocketEntryKind,
   ParalegalDocketEntry,
   ReviewRound,
   TrackedDate
 } from "./DocketIntake.schemas.ts"
 import {
-  DocketCalendarEntry,
   DocketCandidateDate,
   DocketEntered,
   DocketIntakeOutcome,
@@ -93,7 +93,6 @@ import {
   DocketNeedsReview,
   DocketNeedsReviewReason,
   DocketReviewProgress,
-  DocketWrittenEntry,
   IntakeFailed,
   MatterLookupResult,
   NotDocketItem,

@@ -12,14 +12,16 @@ import * as Effect from "effect/Effect"
 import type * as O from "effect/Option"
 import * as S from "effect/Schema"
 
+import type {
+  DocketCalendarEntry,
+  DocketWrittenEntry
+} from "@beep/intake-domain/Docket/values/DocketCalendarEntry.value"
 import type { DocketMessage, DocketSourceDocument } from "@beep/intake-domain/Docket/values/DocketMessage.value"
 import { LiteralKit } from "@beep/schema"
 
 import { $LawPracticeUseCasesId } from "../internal/LawPracticeUseCasesId.ts"
 import type {
-  DocketCalendarEntry,
   DocketIntakeState,
-  DocketWrittenEntry,
   MatterLookupResult,
   ParalegalEntry,
   ParalegalRevision,

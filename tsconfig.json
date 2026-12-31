@@ -2302,6 +2302,9 @@
       "@beep/intake-domain/Docket/values/DeadlineReview.value": [
         "./packages/intake/domain/src/Docket/values/DeadlineReview.value.ts"
       ],
+      "@beep/intake-domain/Docket/values/DocketCalendarEntry.value": [
+        "./packages/intake/domain/src/Docket/values/DocketCalendarEntry.value.ts"
+      ],
       "@beep/intake-domain/Docket/values/DocketCategory.value": [
         "./packages/intake/domain/src/Docket/values/DocketCategory.value.ts"
       ],
