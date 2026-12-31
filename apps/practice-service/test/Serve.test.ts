@@ -274,7 +274,7 @@ describe("@beep/practice-service serve", () => {
   it.layer(Layer.mergeAll(serveLayer(hubEnv), Platform, Reactivity.layer, Digest.layerWebCrypto), {
     timeout: "20 seconds"
   })((it) => {
-    it.effect("routes authenticated verdicts to the candidate and refuses writes after sealing", () =>
+    it.effect("keeps the selected verdict writer across hub retry and refuses fallback after sealing", () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem
         const path = yield* Path.Path
@@ -286,14 +286,19 @@ describe("@beep/practice-service serve", () => {
         const input = yield* snapshot(new TextEncoder().encode(history))
         yield* Effect.gen(function* () {
           yield* resumeVerdictImport({ ...input, limit: 1 })
-          const candidate = yield* hubJournal(input)
-          const hub = (config: ReviewHubConfig) => hubOnTestServer(config).pipe(Layer.provide(candidate))
+          const verdictLog = yield* hubJournal(input)
+          const starts = yield* Ref.make(0)
+          const hub = retryingHub(starts)
           const env = ConfigProvider.fromUnknown({ ...hubEnv, PRACTICE_REVIEW_HUB_DATA_DIR: dir })
-          const service = yield* serve({ ...serveOptions, wiring: { ...wiring, hub } }).pipe(
+          const service = yield* serve({ ...serveOptions, wiring: { ...wiring, hub, verdictLog } }).pipe(
             Effect.provideService(ConfigProvider.ConfigProvider, env),
             Effect.forkChild
           )
-          yield* TestClock.setTime(400)
+          yield* asleepUntil(HALF_A_MINUTE)
+          yield* TestClock.adjust("30 seconds")
+          const attempts = yield* Ref.get(starts)
+          expect(attempts).toBe(2)
+          yield* TestClock.setTime(30400)
           const { rpc } = yield* connectHub
           const record = (batchId: string) =>
             rpc["tools/call"]({
@@ -308,7 +313,7 @@ describe("@beep/practice-service serve", () => {
           expect(locked).toStrictEqual({ code: "locked", message: "Review batch A is locked." })
           const sealed = yield* sealVerdictJournal(input)
           expect(new TextDecoder().decode(sealed)).toBe(
-            `${history}{"itemId":"kg-answer:1","batchId":"A","verdict":"withdrawn","recordedAt":400,"revision":8}\n{"itemId":"kg-answer:1","batchId":"A","verdict":"withdrawn","recordedAt":400,"revision":9,"lockedAt":400}\n`
+            `${history}{"itemId":"kg-answer:1","batchId":"A","verdict":"withdrawn","recordedAt":30400,"revision":8}\n{"itemId":"kg-answer:1","batchId":"A","verdict":"withdrawn","recordedAt":30400,"revision":9,"lockedAt":30400}\n`
           )
           yield* fs.remove(`${file}.lock`)
           const refused = yield* record("B")
