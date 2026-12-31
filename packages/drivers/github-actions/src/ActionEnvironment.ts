@@ -445,7 +445,7 @@ const make = Effect.fn("make")(function* (base: Readonly<Record<string, string |
           ActionEnvironmentError.make({
             reason: "malformed",
             variable: "GITHUB_EVENT_PATH",
-            detail: `could not read "${path}": ${String(cause)}`
+            detail: `could not read "${path}": ${cause.name}: ${cause.message}`
           })
         )
       )
@@ -454,7 +454,7 @@ const make = Effect.fn("make")(function* (base: Readonly<Record<string, string |
           ActionEnvironmentError.make({
             reason: "malformed",
             variable: "GITHUB_EVENT_PATH",
-            detail: `not valid JSON: ${String(cause)}`
+            detail: `not valid JSON: ${cause.name}(${cause.message})`
           })
         )
       )

@@ -322,6 +322,7 @@ describe("ActionEnvironment", () => {
           const error = yield* (yield* ActionEnvironment).payload.pipe(Effect.asVoid, Effect.flip)
           assert.strictEqual(error.reason, "malformed")
           assert.strictEqual(error.variable, "GITHUB_EVENT_PATH")
+          assert.strictEqual(error.detail, "not valid JSON: SchemaError(Expected a valid JSON string)")
         })
       )
     })
@@ -554,6 +555,10 @@ describe("ActionEnvironment", () => {
           const error = yield* (yield* ActionEnvironment).payload.pipe(Effect.asVoid, Effect.flip)
           assert.strictEqual(error.reason, "malformed")
           assert.strictEqual(error.variable, "GITHUB_EVENT_PATH")
+          assert.strictEqual(
+            error.detail,
+            'could not read "/event.json": PlatformError: NotFound: FileSystem.readFile (/event.json)'
+          )
         })
       )
     })
