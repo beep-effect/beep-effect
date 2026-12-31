@@ -34,26 +34,17 @@ and explicit outcomes. Avoid assertions of type, `any`, declarations without
 implementations and empty generators. Fix an example that fails to compile.
 
 Use only `@category`, `@see`, `@deprecated` and `@default` on declarations.
-The `beep/declaration-tags` override in the
-[documentation lint config](../../.oxlintrc.docs.json) lists the packages
-that enforce this rule. Explain parameters, results and failure cases in prose and
-examples. A leading `@packageDocumentation` block may retain module metadata.
+The [documentation lint config](../../.oxlintrc.docs.json) applies
+`beep/declaration-tags` to source, tests, scripts and configuration files
+without requiring each new workspace to register. Explain parameters,
+results and failure cases in prose and examples. Keep types in the signature.
+
+Use `@deprecated` with a replacement, `@default` for a meaningful default
+and `@see` with a reason to follow the reference. End with the most specific
+`@category`. A leading `@packageDocumentation` block may retain module
+metadata, including `@since`. Keep verified release history in release records.
 Before removing visibility tags, enforce the package boundary and compare
-emitted declarations. Keep verified release history in release records.
-
-The following order applies to packages still awaiting migration.
-
-Use the following tag order. Omit tags that add nothing beyond the signature.
-End with a canonical `@category` and `@since 0.0.0`.
-
-- `@typeParam`, `@param`, `@returns`, `@throws`, `@effects`
-- `@precondition`, `@postcondition`, `@invariant`
-- `@deprecated` with a replacement, `@defaultValue`, `@see` with a purpose
-- Visibility or stability tags, then category and version
-
-Keep types in the signature. Use a dash after parameter names only.
-Use titled examples and prose sections in place of legacy example and
-remarks tags. Avoid module and template tags.
+emitted declarations.
 
 ## Comments and decisions
 
