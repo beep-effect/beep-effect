@@ -274,8 +274,10 @@ cleanup_run_dir() {
   trap '' INT TERM HUP
   # Only active jobs owned by this shell are timeout supervisors. TERM cancels
   # their process groups; their kill-after grace handles unresponsive children.
+  # Signal the group as well as the supervisor: GNU timeout exits without
+  # forwarding a TERM that arrives before it has recorded its child's PID.
   for pid in $(jobs -pr); do
-    kill -TERM "${pid}" 2>/dev/null || true
+    kill -TERM -- "-${pid}" "${pid}" 2>/dev/null || true
   done
   # Bare wait also joins a worker interrupted between launch and PID recording.
   wait || true
