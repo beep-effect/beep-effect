@@ -91,8 +91,8 @@ export const formatJsonc = Effect.fn("ArtifactIo.formatJsonc")(function* (value:
  * const program = readArtifact({
  *   path: "/repo/standards/example.jsonc",
  *   schema: Doc,
- *   onReadError: (cause) => new ReadError(String(cause)),
- *   onDecodeError: (cause) => new ReadError(String(cause))
+ *   onReadError: (cause) => new ReadError("Failed to read artifact", { cause }),
+ *   onDecodeError: (cause) => new ReadError("Failed to decode artifact", { cause })
  * })
  * console.log(Effect.isEffect(program))
  * ```
@@ -134,7 +134,7 @@ export const readArtifact = Effect.fn("ArtifactIo.readArtifact")(function* <Sche
  *   path: "/repo/standards/example.jsonc",
  *   header: "// Do not edit by hand.\n",
  *   body: `{\n  "schema_version": 1\n}\n`,
- *   onError: (cause) => new WriteError(String(cause))
+ *   onError: (cause) => new WriteError("Failed to write artifact", { cause })
  * })
  * console.log(Effect.isEffect(program))
  * ```

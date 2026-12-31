@@ -14,8 +14,9 @@
 
 import { pipe } from "effect/Function"
 import * as O from "effect/Option"
-import * as P from "effect/Predicate"
 import type { SqlError } from "effect/sql/SqlError"
+
+import { nativeMessage } from "./classify.ts"
 
 const ABORTED_TRANSACTION_PATTERN = /Current transaction is aborted/
 
@@ -39,13 +40,6 @@ const ABORTED_TRANSACTION_PATTERN = /Current transaction is aborted/
  * @category utilities
  */
 export const ABORT_PROBE_SQL = "SELECT 1 AS effect_sql_abort_probe"
-
-const causeMessage = (cause: unknown): O.Option<string> =>
-  P.isString(cause)
-    ? O.some(cause)
-    : P.hasProperty(cause, "message") && P.isString(cause.message)
-      ? O.some(cause.message)
-      : O.none()
 
 /**
  * Returns `true` when a `SqlError` reports that DuckDB aborted the open
@@ -74,6 +68,6 @@ const causeMessage = (cause: unknown): O.Option<string> =>
  */
 export const isAbortedTransactionError = (error: SqlError): boolean =>
   pipe(
-    causeMessage(error.reason.cause),
+    nativeMessage(error.reason.cause),
     O.exists((message) => ABORTED_TRANSACTION_PATTERN.test(message))
   )

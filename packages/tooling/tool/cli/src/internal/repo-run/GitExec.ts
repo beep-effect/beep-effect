@@ -39,11 +39,13 @@ import { formatCommandLine } from "@beep/repo-cli-kit/process/StepExec"
  * import type { GitCommandErrorAdapter } from "@beep/repo-cli/test/RepoRun"
  *
  * const adapter: GitCommandErrorAdapter<Error> = {
- *   onSpawnFailure: (commandLine) => (cause) => new Error(`spawn ${commandLine}: ${String(cause)}`),
+ *   onSpawnFailure: (commandLine) => (cause) => new Error(`Failed to start ${commandLine}`, { cause }),
  *   onNonZeroExit: ({ commandLine, exitCode }) => new Error(`${commandLine} exit ${exitCode}`),
  *   onTruncated: O.none()
  * }
  *
+ * const failure = new Error("Git unavailable")
+ * console.log(adapter.onSpawnFailure("git status")(failure).cause === failure) // true
  * console.log(O.isNone(adapter.onTruncated)) // true
  * ```
  *
@@ -281,7 +283,7 @@ export const resolveGitMergeBase = Effect.fn("GitExec.resolveGitMergeBase")(func
  * import * as O from "effect/Option"
  *
  * const untracked = collectUntrackedPaths(process.cwd(), {
- *   onSpawnFailure: (commandLine) => (cause) => new Error(`${commandLine}: ${String(cause)}`),
+ *   onSpawnFailure: (commandLine) => (cause) => new Error(`Failed to start ${commandLine}`, { cause }),
  *   onNonZeroExit: ({ commandLine, exitCode }) => new Error(`${commandLine} exit ${exitCode}`),
  *   onTruncated: O.none()
  * })
@@ -333,7 +335,7 @@ export type CurrentBranchRef = "abbrev-ref" | "show-current"
  * import * as O from "effect/Option"
  *
  * const branch = currentBranch(process.cwd(), {
- *   onSpawnFailure: (commandLine) => (cause) => new Error(`${commandLine}: ${String(cause)}`),
+ *   onSpawnFailure: (commandLine) => (cause) => new Error(`Failed to start ${commandLine}`, { cause }),
  *   onNonZeroExit: ({ commandLine, exitCode }) => new Error(`${commandLine} exit ${exitCode}`),
  *   onTruncated: O.none()
  * })
@@ -387,7 +389,7 @@ const ORIGIN_MAIN_REFSPEC = "main:refs/remotes/origin/main"
  * import * as O from "effect/Option"
  *
  * const refreshed = ensureOriginMain(process.cwd(), {
- *   onSpawnFailure: (commandLine) => (cause) => new Error(`${commandLine}: ${String(cause)}`),
+ *   onSpawnFailure: (commandLine) => (cause) => new Error(`Failed to start ${commandLine}`, { cause }),
  *   onNonZeroExit: ({ commandLine, exitCode }) => new Error(`${commandLine} exit ${exitCode}`),
  *   onTruncated: O.none()
  * })
