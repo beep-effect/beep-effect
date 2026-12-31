@@ -33,6 +33,7 @@
     "!packages/tooling/*/*/src/internal/*Id.ts",
     "!packages/tooling/infra/turbo-cache/src/internal/**",
     "!packages/tooling/library/alchemy-vercel/src/internal/**",
+    "!packages/tooling/policy-pack/*/src/internal/**",
     "!packages/tooling/library/ai-sync/src/internal/**",
     "!packages/tooling/infra/{cost-controls,github}/src/internal/**",
     "!packages/tooling/infra/ci-runners/src/internal/**",
@@ -119,6 +120,7 @@
     {
       "files": [
         "packages/tooling/library/alchemy-vercel/src/**/*.{ts,tsx}",
+        "packages/tooling/policy-pack/*/src/**/*.{ts,tsx}",
         "packages/tooling/library/ai-sync/src/**/*.{ts,tsx}",
         "packages/tooling/infra/{cost-controls,github}/src/**/*.{ts,tsx}",
         "packages/tooling/infra/{cost-controls,github}/*.ts",
