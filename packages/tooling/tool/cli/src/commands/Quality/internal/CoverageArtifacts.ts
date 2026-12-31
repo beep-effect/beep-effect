@@ -1264,7 +1264,7 @@ const modelInputs = Effect.fn("CoverageArtifacts.modelInputs")(function* (
   if (!A.some(runs, (run) => A.isReadonlyArrayNonEmpty(run.modelResults))) return []
   const git = yield* Git
   return yield* Effect.forEach(
-    ["packages", "bun.lock", "vendor/alchemy"],
+    ["packages", "bun.lock", "vendor/alchemy", "package.json", "patches", "vitest.solver.setup.ts"],
     Effect.fnUntraced(function* (path) {
       const objectId = yield* git
         .revParse(repoRoot, `${identity.executionSha}:${path}`, { quiet: true })
