@@ -6,7 +6,6 @@
  */
 
 import * as A from "effect/Array"
-import * as Cause from "effect/Cause"
 import * as DateTime from "effect/DateTime"
 import * as Effect from "effect/Effect"
 import type * as FileSystem from "effect/FileSystem"
@@ -353,7 +352,7 @@ export const pollOnSchedule = Effect.fn("DocketIntakeApp.pollOnSchedule")(functi
   // decision: docket-outage-never-stops-the-loop
   yield* cycle.pipe(
     Effect.catchDefect((defect) =>
-      Effect.logError("docket intake cycle died", Cause.die(defect)).pipe(
+      Effect.logError("docket intake cycle died").pipe(
         Effect.andThen(Effect.fail(DocketCycleDefect.make({ cause: defect })))
       )
     ),

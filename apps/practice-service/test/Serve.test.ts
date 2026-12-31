@@ -706,7 +706,9 @@ describe("@beep/practice-service serve", () => {
 
         expect([startsBefore, startsAfter]).toStrictEqual([1, 2])
         expect(items).toStrictEqual([])
-        expect(A.map(ended, ({ level }) => level)).toStrictEqual(["Error"])
+        expect(ended).toStrictEqual([
+          { level: "Error", parts: ["review hub server ended; it starts again in 30 seconds"] }
+        ])
         expect(stopped).toStrictEqual([])
       })
     )

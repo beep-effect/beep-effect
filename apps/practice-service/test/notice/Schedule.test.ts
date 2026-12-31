@@ -128,7 +128,10 @@ describe("@beep/practice-service daily notice schedule", () => {
         expect(firstDay).toStrictEqual(["2030-01-09T14:30:00.000Z"])
         expect(linesFirstDay).toStrictEqual([{ level: "Error", parts: [FAILED] }])
         expect(secondDay).toStrictEqual(["2030-01-09T14:30:00.000Z", "2030-01-10T14:30:00.000Z"])
-        expect(lines).toHaveLength(2)
+        expect(lines).toStrictEqual([
+          { level: "Error", parts: [FAILED] },
+          { level: "Error", parts: [FAILED] }
+        ])
       })
     )
   })

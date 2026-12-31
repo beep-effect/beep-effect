@@ -49,8 +49,8 @@ export const attemptDaily = Effect.fn("ReviewNotice.attemptDaily")(function* <E,
   readonly timeZone: DateTime.TimeZone
 }) {
   const lastAttempt = yield* Ref.make(O.none<string>())
-  const attempt = Effect.catchCause(options.attempt, (cause) =>
-    Effect.logError("daily notice failed; the next attempt is tomorrow", cause)
+  const attempt = Effect.catchCause(options.attempt, () =>
+    Effect.logError("daily notice failed; the next attempt is tomorrow")
   )
 
   const look = Effect.gen(function* () {

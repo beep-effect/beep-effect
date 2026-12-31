@@ -10,6 +10,7 @@ import * as Logger from "effect/Logger"
 
 type LogLine = {
   readonly level: LogLevel
+  readonly hasCause?: true
 
   readonly parts: ReadonlyArray<unknown>
 }
@@ -35,8 +36,12 @@ export const CapturedLogsLayer = Layer.unwrap(
         })
       ),
       Logger.layer([
-        Logger.make(({ logLevel, message }) => {
-          lines.push({ level: logLevel, parts: A.ensure(message) })
+        Logger.make(({ logLevel, message, cause }) => {
+          lines.push({
+            level: logLevel,
+            parts: A.ensure(message),
+            ...(A.isReadonlyArrayNonEmpty(cause.reasons) ? { hasCause: true } : {})
+          })
         })
       ])
     )

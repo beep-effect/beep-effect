@@ -32,7 +32,7 @@ type ServeOptions<E1, R1, E2, R2, E3, R3, E4, R4> = {
 }
 
 const supervised = <E, R>(loop: string, program: Effect.Effect<void, E, R>) =>
-  Effect.catchCause(program, (cause) => Effect.logError("practice service loop stopped", { loop }, cause))
+  Effect.catchCause(program, () => Effect.logError("practice service loop stopped", { loop }))
 
 const runLoops = Effect.fnUntraced(function* <E1, R1, E2, R2, E3, R3, E4, R4>(
   { intervalMinutes, since, wiring }: ServeOptions<E1, R1, E2, R2, E3, R3, E4, R4>,
@@ -54,7 +54,7 @@ const runLoops = Effect.fnUntraced(function* <E1, R1, E2, R2, E3, R3, E4, R4>(
     const stores = yield* reviewStores
     return yield* Layer.launch(wiring.hub(config)).pipe(
       Effect.provide(stores),
-      Effect.catchCause((cause) => Effect.logError("review hub server ended; it starts again in 30 seconds", cause)),
+      Effect.catchCause(() => Effect.logError("review hub server ended; it starts again in 30 seconds")),
       Effect.andThen(Effect.sleep(HUB_RETRY_DELAY)),
       Effect.forever
     )
