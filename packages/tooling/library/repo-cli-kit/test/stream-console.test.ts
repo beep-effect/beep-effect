@@ -427,10 +427,13 @@ describe("stream console", () => {
       [{ toString: null }, "Unknown stream write failure"]
     ] as const) {
       resetProcessStreamStateForTesting()
+      const drains: Array<O.Option<StreamWriteFailure>> = []
       const { stderr } = captureStreams(
         () => {
           streamConsole.log("aborted")
-          drainProcessStreams(() => undefined)
+          drainProcessStreams((result) => {
+            drains.push(result)
+          })
         },
         {
           stdoutWrite: () => {
@@ -439,6 +442,7 @@ describe("stream console", () => {
         }
       )
       expect(stderr).toEqual([`[beep-cli] stdout write failed: ${message}; later stdout lines are dropped\n`])
+      expect(drains).toEqual([O.some(StreamWriteFailure.make({ stream: "stdout", message, droppedLines: 1 }))])
     }
   })
 
