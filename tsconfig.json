@@ -193,9 +193,6 @@
       "@beep/repo-configs": [
         "./packages/tooling/policy-pack/repo-configs/src/index.ts"
       ],
-      "@beep/repo-configs/*": [
-        "./packages/tooling/policy-pack/repo-configs/src/*"
-      ],
       "@beep/chalk": [
         "./packages/foundation/capability/chalk/src/index.ts"
       ],
@@ -889,6 +886,9 @@
       "@beep/repo-configs/cache": [
         "./packages/tooling/policy-pack/repo-configs/src/cache/index.ts"
       ],
+      "@beep/repo-configs/index": [
+        "./packages/tooling/policy-pack/repo-configs/src/index.ts"
+      ],
       "@beep/mcp-kit/client": [
         "./packages/foundation/capability/mcp-kit/src/client.ts"
       ],
@@ -1391,8 +1391,20 @@
       "@beep/alchemy-vercel": [
         "./packages/tooling/library/alchemy-vercel/src/index.ts"
       ],
-      "@beep/alchemy-vercel/*": [
-        "./packages/tooling/library/alchemy-vercel/src/*"
+      "@beep/alchemy-vercel/Domain": [
+        "./packages/tooling/library/alchemy-vercel/src/Domain.ts"
+      ],
+      "@beep/alchemy-vercel/EnvVar": [
+        "./packages/tooling/library/alchemy-vercel/src/EnvVar.ts"
+      ],
+      "@beep/alchemy-vercel/Project": [
+        "./packages/tooling/library/alchemy-vercel/src/Project.ts"
+      ],
+      "@beep/alchemy-vercel/Providers": [
+        "./packages/tooling/library/alchemy-vercel/src/Providers.ts"
+      ],
+      "@beep/alchemy-vercel/index": [
+        "./packages/tooling/library/alchemy-vercel/src/index.ts"
       ],
       "@beep/infra-turbo-cache": [
         "./packages/tooling/infra/turbo-cache/src/index.ts"
@@ -1415,8 +1427,23 @@
       "@beep/infra-cost-controls": [
         "./packages/tooling/infra/cost-controls/src/index.ts"
       ],
-      "@beep/infra-cost-controls/*": [
-        "./packages/tooling/infra/cost-controls/src/*"
+      "@beep/infra-cost-controls/Config": [
+        "./packages/tooling/infra/cost-controls/src/Config.ts"
+      ],
+      "@beep/infra-cost-controls/CostControls": [
+        "./packages/tooling/infra/cost-controls/src/CostControls.ts"
+      ],
+      "@beep/infra-cost-controls/Guards": [
+        "./packages/tooling/infra/cost-controls/src/Guards.ts"
+      ],
+      "@beep/infra-cost-controls/PlanCheck": [
+        "./packages/tooling/infra/cost-controls/src/PlanCheck.ts"
+      ],
+      "@beep/infra-cost-controls/Providers": [
+        "./packages/tooling/infra/cost-controls/src/Providers.ts"
+      ],
+      "@beep/infra-cost-controls/index": [
+        "./packages/tooling/infra/cost-controls/src/index.ts"
       ],
       "@beep/infra-github": [
         "./packages/tooling/infra/github/src/index.ts"
