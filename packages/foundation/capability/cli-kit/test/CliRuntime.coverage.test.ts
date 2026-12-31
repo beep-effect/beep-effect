@@ -12,6 +12,8 @@ import * as S from "effect/Schema"
 import { CliDoc } from "@beep/cli-kit/CliFailure"
 import { CliRuntime } from "@beep/cli-kit/CliRuntime"
 
+import { fixtureDefect } from "./helpers/cliFixture.ts"
+
 it.effect("an unprintable failure still produces a safe last-resort diagnostic", () =>
   Effect.gen(function* () {
     const unprintable = new Error("unprintable")
@@ -82,14 +84,14 @@ for (const channel of ["failure", "defect"] as const) {
               )
             )
           )
-          if (!Exit.isFailure(exit)) return yield* Effect.die("expected a failed exit")
+          if (!Exit.isFailure(exit)) return yield* fixtureDefect("expected a failed exit")
 
           assertExitFailure(exit, exit.cause)
           assert.isTrue(Cause.hasFails(exit.cause))
           assert.isFalse(Cause.hasDies(exit.cause))
           const failure = Cause.squash(exit.cause)
           assert.isTrue(failure instanceof Error)
-          if (!(failure instanceof Error)) return yield* Effect.die("expected an Error wrapper")
+          if (!(failure instanceof Error)) return yield* fixtureDefect("expected an Error wrapper")
           assert.notStrictEqual(failure, original)
           assert.strictEqual(failure.cause, original)
           assert.strictEqual(failure.message, "original")

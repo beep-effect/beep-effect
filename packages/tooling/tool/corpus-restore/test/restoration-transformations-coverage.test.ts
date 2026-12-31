@@ -47,6 +47,8 @@ import { ArchiveExportResult } from "@beep/file-processing/Extraction"
 import { FileProcessingOperationError } from "@beep/file-processing/Operation"
 import { PosixPath, Sha256Hex } from "@beep/schema"
 
+import { fixtureDefect } from "./fixtureDefect.ts"
+
 const PosInt = S.Int.check(S.isGreaterThan(0, { message: "Expected a positive integer" }))
 
 const encodeCollectorManifestRecordJson = S.encodeEffect(S.fromJsonString(CollectorManifestRecord))
@@ -685,7 +687,7 @@ layer(testLayer, { timeout: 30_000 })("restoration transformation semantic helpe
       const groups = RT.groupRecycleEntries(RT.recycleEntries(path, archiveRoot, [metadataRecord, contentRecord]))
       const pair = RT.sortedRecyclePairs(groups)[0]
       if (pair === undefined) {
-        return yield* Effect.die("Expected one deterministic recycle pair.")
+        return yield* fixtureDefect("Expected one deterministic recycle pair.")
       }
 
       const decoded = yield* RT.readRecycleMetadata(pair.metadata)
@@ -1955,7 +1957,7 @@ else exit 92; fi
         outputRoot: path.join(root, "output"),
         runRoot: root
       }
-      const fresh = yield* RT.resumeFamilyCandidates(runContext, ["candidate"], 7, () => Effect.die("unreachable"))
+      const fresh = yield* RT.resumeFamilyCandidates(runContext, ["candidate"], 7, () => fixtureDefect("unreachable"))
       expect(fresh).toEqual({
         candidates: ["candidate"],
         counters: { exceptionCount: 0, inputBytes: 0, outputBytes: 7, passCount: 0, unapprovedCount: 0 }
@@ -3462,7 +3464,7 @@ printf '%%PDF-1.4 synthetic attachment' > "$item/Attachment00001/report.bin"
         const recycleLines = argument13(Str.trimEnd(readFileString7))
         const lastRecycleLine = recycleLines.at(-1)
         if (lastRecycleLine === undefined) {
-          return yield* Effect.die("Recycle ledger was unexpectedly empty.")
+          return yield* fixtureDefect("Recycle ledger was unexpectedly empty.")
         }
         expect((yield* decodeTransformationLedgerRecordJson(lastRecycleLine)).recordType).toBe("family-acceptance-pass")
         yield* fs.writeFileString(recycleLedgerPath, `${A.join(recycleLines.slice(0, -1), "\n")}\n`)
@@ -3480,7 +3482,7 @@ printf '%%PDF-1.4 synthetic attachment' > "$item/Attachment00001/report.bin"
         const legacyLines = argument14(Str.trimEnd(readFileString8))
         const lastLegacyLine = legacyLines.at(-1)
         if (lastLegacyLine === undefined) {
-          return yield* Effect.die("Legacy ledger was unexpectedly empty.")
+          return yield* fixtureDefect("Legacy ledger was unexpectedly empty.")
         }
         expect((yield* decodeTransformationLedgerRecordJson(lastLegacyLine)).recordType).toBe("family-acceptance-pass")
         yield* fs.writeFileString(legacyLedgerPath, `${A.join(legacyLines.slice(0, -1), "\n")}\n`)
