@@ -26,6 +26,8 @@ import { restorationArchiveTesting as RA, withRestorationWriterClaim } from "@be
 import { Sha256Hex } from "@beep/schema"
 import { it } from "@beep/test-runner"
 
+import { fixtureDefect } from "./fixtureDefect.ts"
+
 const PosInt = S.Int.check(S.isGreaterThan(0, { message: "Expected a positive integer" }))
 
 const corpusLayer = CorpusRestoreServiceLive.pipe(
@@ -668,7 +670,7 @@ describe("restoration archive boundary helpers", () => {
         const bootId = yield* RA.currentBootId()
         const procStart = yield* RA.processStartTime(process.pid)
         if (O.isNone(procStart)) {
-          return yield* Effect.die("Expected the current process identity.")
+          return yield* fixtureDefect("Expected the current process identity.")
         }
         const claimText = `${yield* RA.encodeRestorationWriterClaim({
           bootId,
@@ -772,7 +774,7 @@ describe("restoration archive boundary helpers", () => {
         const reportDirectory = path.join(reportRoot, "verification")
         const reportName = (yield* fs.readDirectory(reportDirectory))[0]
         if (reportName === undefined) {
-          return yield* Effect.die("Expected a verification report.")
+          return yield* fixtureDefect("Expected a verification report.")
         }
         const reportPath = path.join(reportDirectory, reportName)
         yield* fs.writeFileString(reportPath, "drift")
@@ -837,7 +839,7 @@ describe("restoration archive boundary helpers", () => {
         const bootId = yield* RA.currentBootId()
         const procStart = yield* RA.processStartTime(process.pid)
         if (O.isNone(procStart)) {
-          return yield* Effect.die("Expected the current process identity.")
+          return yield* fixtureDefect("Expected the current process identity.")
         }
         const claim = (token: string, claimBootId = bootId) =>
           RA.encodeRestorationWriterClaim({
