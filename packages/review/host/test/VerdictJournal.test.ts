@@ -267,6 +267,51 @@ journal("SQLite writer recovery", (it) => {
       expect(counts).toEqual([{ attempts: 1, position: 4 }])
     })
   )
+  for (const lockFirst of [true, false]) {
+    it.effect(`recovers a concurrent verdict and lock with the ${lockFirst ? "lock" : "verdict"} submitted first`, () =>
+      Effect.gen(function* () {
+        const filename = yield* journalFile
+        const judgment = Judgment.make({ batchId: "A", itemId: "x", verdict: "wrong", recordedAt: 300, note: O.none() })
+        const verdict = RecordVerdict.make({ judgment })
+        const [closed, recorded] = yield* Effect.gen(function* () {
+          const connection = yield* setup(filename)
+          yield* connection.resume(3)
+          const writer = yield* connection.open
+          const close = writer.send("close", lock)
+          const record = writer.send("record", verdict)
+          const leading = yield* Effect.forkChild(lockFirst ? close : record, { startImmediately: true })
+          const trailing = yield* Effect.forkChild(lockFirst ? record : close, { startImmediately: true })
+          return yield* Fiber.joinAll(lockFirst ? [leading, trailing] : [trailing, leading])
+        }).pipe(Effect.scoped)
+        expect(closed).toMatchObject({
+          _tag: "Accepted",
+          event: {
+            _tag: "BatchLocked",
+            revision: lockFirst ? 8 : 9,
+            judgment: { verdict: lockFirst ? "right" : "wrong" }
+          }
+        })
+        expect(recorded).toMatchObject(
+          lockFirst
+            ? { _tag: "Rejected", error: { _tag: "BatchAlreadyLocked" } }
+            : { _tag: "Accepted", event: { _tag: "VerdictRecorded", judgment, revision: 8 } }
+        )
+        const recovered = yield* setup(filename)
+        const writer = yield* recovered.open
+        const retryVerdict = yield* writer.send("record", verdict)
+        const retryLock = yield* writer.send("close", lock)
+        const late = yield* writer.send("late", verdict)
+        expect(retryVerdict).toEqual(recorded)
+        expect(retryLock).toEqual(closed)
+        expect(late).toMatchObject({
+          _tag: "Rejected",
+          error: { _tag: "BatchAlreadyLocked" }
+        })
+        const counts = yield* recovered.sql`SELECT attempts,position FROM review_writer`
+        expect(counts).toEqual([{ attempts: 3, position: lockFirst ? 4 : 5 }])
+      })
+    )
+  }
   it.effect("detects a valid request substituted under a stored outcome", () =>
     Effect.gen(function* () {
       const { resume, open, sql } = yield* setup()
