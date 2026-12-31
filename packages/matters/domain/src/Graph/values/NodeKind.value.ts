@@ -6,10 +6,7 @@
  */
 
 import { LiteralKit } from "@beep/schema"
-
-import { $LawPracticeDomainId } from "../../internal/identity.ts"
-
-const $I = $LawPracticeDomainId.create("values/KgNodeKind")
+import { StoredMatterIdentity } from "@beep/shared-domain/identity/StoredIdentity"
 
 /**
  * Node kinds admitted to the deterministic practice knowledge-graph spine.
@@ -23,7 +20,7 @@ const $I = $LawPracticeDomainId.create("values/KgNodeKind")
  * **Example** (Decode and guard node kinds)
  *
  * ```ts
- * import { KgNodeKind } from "@beep/law-practice-domain/values"
+ * import { KgNodeKind } from "@beep/matters-domain/Graph/values/NodeKind.value"
  * import * as S from "effect/Schema"
  *
  * const kind = S.decodeUnknownSync(KgNodeKind)("docket_family")
@@ -44,17 +41,16 @@ export const KgNodeKind = LiteralKit([
   "patent",
   "document",
   "email_archive"
-]).pipe(
-  $I.annoteSchema("KgNodeKind", {
-    description: "Closed node-kind domain for practice knowledge-graph projections."
-  })
-)
+]).annotate({
+  description: "Closed node-kind domain for practice knowledge-graph projections.",
+  ...StoredMatterIdentity.KgNodeKind
+})
 
 /**
  * **Example** (Type prosecution spine kinds)
  *
  * ```ts
- * import type { KgNodeKind } from "@beep/law-practice-domain/values"
+ * import type { KgNodeKind } from "@beep/matters-domain/Graph/values/NodeKind.value"
  *
  * const prosecutionSpine: ReadonlyArray<KgNodeKind> = ["docket_family", "docket", "application", "patent"]
  * const kind: KgNodeKind = "document"

@@ -989,9 +989,6 @@
   "@beep/test-runner/throwInTest": [
     "./packages/tooling/test-kit/test-runner/src/throwInTest.ts"
   ],
-  "@beep/law-practice-domain/values/DocketDeadline": [
-    "./packages/law-practice/domain/src/values/DocketDeadline/index.ts"
-  ],
   "@beep/law-practice-use-cases/DocketIntake": [
     "./packages/law-practice/use-cases/src/DocketIntake/index.ts"
   ],
@@ -2249,6 +2246,9 @@
   "@beep/intake-domain/Docket/Docket.state": [
     "./packages/intake/domain/src/Docket/Docket.state.ts"
   ],
+  "@beep/intake-domain/Docket/DocketDeadline.rules": [
+    "./packages/intake/domain/src/Docket/DocketDeadline.rules.ts"
+  ],
   "@beep/intake-domain/Docket/MessageSettled.rejection": [
     "./packages/intake/domain/src/Docket/MessageSettled.rejection.ts"
   ],
@@ -2275,6 +2275,21 @@
   ],
   "@beep/intake-domain/Docket/values/DeadlineReview.value": [
     "./packages/intake/domain/src/Docket/values/DeadlineReview.value.ts"
+  ],
+  "@beep/intake-domain/Docket/values/DocketCategory.value": [
+    "./packages/intake/domain/src/Docket/values/DocketCategory.value.ts"
+  ],
+  "@beep/intake-domain/Docket/values/DocketDueDate.value": [
+    "./packages/intake/domain/src/Docket/values/DocketDueDate.value.ts"
+  ],
+  "@beep/intake-domain/Docket/values/DocketReminderLadder.value": [
+    "./packages/intake/domain/src/Docket/values/DocketReminderLadder.value.ts"
+  ],
+  "@beep/intake-domain/Docket/values/DocketResponsePeriod.value": [
+    "./packages/intake/domain/src/Docket/values/DocketResponsePeriod.value.ts"
+  ],
+  "@beep/intake-domain/Docket/values/PositiveCount.value": [
+    "./packages/intake/domain/src/Docket/values/PositiveCount.value.ts"
   ],
   "@beep/intake-domain/Docket/values/QuestionContext.value": [
     "./packages/intake/domain/src/Docket/values/QuestionContext.value.ts"
@@ -2329,6 +2344,15 @@
   ],
   "@beep/matters-domain/Access/values/MatterAccess.value": [
     "./packages/matters/domain/src/Access/values/MatterAccess.value.ts"
+  ],
+  "@beep/matters-domain/Graph/values/EdgePredicate.value": [
+    "./packages/matters/domain/src/Graph/values/EdgePredicate.value.ts"
+  ],
+  "@beep/matters-domain/Graph/values/NodeKind.value": [
+    "./packages/matters/domain/src/Graph/values/NodeKind.value.ts"
+  ],
+  "@beep/matters-domain/Graph/values/ProvenanceKind.value": [
+    "./packages/matters/domain/src/Graph/values/ProvenanceKind.value.ts"
   ],
   "@beep/matters-domain/Matters.model": [
     "./packages/matters/domain/src/Matters.model.ts"

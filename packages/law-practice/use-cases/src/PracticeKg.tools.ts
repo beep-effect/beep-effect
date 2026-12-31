@@ -14,8 +14,9 @@ import * as Effect from "effect/Effect"
 import * as S from "effect/Schema"
 import * as Tool from "effect/ai/Tool"
 
-import { KgNodeKind, PracticeKgProvenanceKind } from "@beep/law-practice-domain/values"
 import { PracticeKgMatterMatchedOn, PracticeKgMatterResolution } from "@beep/matters-contract"
+import { KgNodeKind } from "@beep/matters-domain/Graph/values/NodeKind.value"
+import { PracticeKgProvenanceKind } from "@beep/matters-domain/Graph/values/ProvenanceKind.value"
 import {
   ColumnarEnvelope,
   FieldTierName,

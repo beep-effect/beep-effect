@@ -27,41 +27,11 @@ export * from "./AnswerRow/index.ts"
  */
 export { CalendarDate } from "@beep/shared-domain"
 /**
- * Docket deadline value-object and date-policy exports.
- *
- * **Example** (Import the docket deadline values)
- *
- * ```ts
- * import { DocketResponsePeriod } from "@beep/law-practice-domain/values";
- * ```
- *
- * @category value-objects
- */
-export * from "./DocketDeadline/index.ts"
-/**
- * Practice knowledge-graph edge-predicate exports.
- *
- * @category value-objects
- */
-export * from "./KgEdgePredicate/index.ts"
-/**
- * Practice knowledge-graph node-kind exports.
- *
- * @category value-objects
- */
-export * from "./KgNodeKind/index.ts"
-/**
  * Matter scope bindings and staffing grants.
  *
  * @category value-objects
  */
 export * from "./MatterScope/index.ts"
-/**
- * Practice knowledge-graph provenance-kind exports.
- *
- * @category value-objects
- */
-export * from "./PracticeKgProvenanceKind/index.ts"
 /**
  * **Example** (Import the question value objects)
  *

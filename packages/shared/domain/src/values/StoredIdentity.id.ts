@@ -48,6 +48,9 @@ export const StoredIdentity = {
  * @category constants
  */
 export const StoredMatterIdentity = {
+  PracticeKgProvenanceKind: stored("law-practice-domain/values/PracticeKgProvenanceKind", "PracticeKgProvenanceKind"),
+  KgNodeKind: stored("law-practice-domain/values/KgNodeKind", "KgNodeKind"),
+  KgEdgePredicate: stored("law-practice-domain/values/KgEdgePredicate", "KgEdgePredicate"),
   MatterDenialReason: stored("law-practice-use-cases/MatterWall/MatterWall.values", "MatterDenialReason"),
   MatterAccess: stored("law-practice-use-cases/MatterWall/MatterWall.values", "MatterAccess"),
   PracticeKgMatterReferenceHit: stored("law-practice-server/PracticeKg.matters", "PracticeKgMatterReferenceHit"),
@@ -66,4 +69,41 @@ export const StoredMatterIdentity = {
     "PracticeKgMatterLookupResult"
   ),
   PracticeKgMatterLookup: "@beep/law-practice-use-cases/PracticeKg.matter-lookup/PracticeKgMatterLookup"
+} as const
+
+/**
+ * Identifiers retained by Intake when decoding existing docket records.
+ *
+ * **Example** (Read the original deadline name)
+ *
+ * ```ts
+ * import { StoredDeadlineIdentity } from "@beep/shared-domain/identity/StoredIdentity"
+ *
+ * console.log(StoredDeadlineIdentity.DocketDueDate.title) // "DocketDueDate"
+ * ```
+ *
+ * @category constants
+ */
+export const StoredDeadlineIdentity = {
+  PositiveCount: stored("law-practice-domain/values/DocketDeadline/DocketDeadline.model", "PositiveCount"),
+  DocketResponsePeriodUnit: stored(
+    "law-practice-domain/values/DocketDeadline/DocketDeadline.model",
+    "DocketResponsePeriodUnit"
+  ),
+  DocketResponsePeriod: stored(
+    "law-practice-domain/values/DocketDeadline/DocketDeadline.model",
+    "DocketResponsePeriod"
+  ),
+  DocketDueDateBasis: stored("law-practice-domain/values/DocketDeadline/DocketDeadline.model", "DocketDueDateBasis"),
+  DocketDueDate: stored("law-practice-domain/values/DocketDeadline/DocketDeadline.model", "DocketDueDate"),
+  DocketDueDateCandidates: stored(
+    "law-practice-domain/values/DocketDeadline/DocketDeadline.model",
+    "DocketDueDateCandidates"
+  ),
+  DocketReminderRung: stored("law-practice-domain/values/DocketDeadline/DocketDeadline.model", "DocketReminderRung"),
+  DocketReminderLadder: stored(
+    "law-practice-domain/values/DocketDeadline/DocketDeadline.model",
+    "DocketReminderLadder"
+  ),
+  DocketCategory: stored("law-practice-domain/values/DocketDeadline/DocketDeadline.model", "DocketCategory")
 } as const

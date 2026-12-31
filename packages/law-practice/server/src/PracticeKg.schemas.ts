@@ -13,7 +13,9 @@ import type * as Path from "effect/Path"
 import * as S from "effect/Schema"
 import type * as AST from "effect/SchemaAST"
 
-import { KgEdgePredicate, KgNodeKind, PracticeKgProvenanceKind } from "@beep/law-practice-domain/values"
+import { KgEdgePredicate } from "@beep/matters-domain/Graph/values/EdgePredicate.value"
+import { KgNodeKind } from "@beep/matters-domain/Graph/values/NodeKind.value"
+import { PracticeKgProvenanceKind } from "@beep/matters-domain/Graph/values/ProvenanceKind.value"
 import { LiteralKit, SchemaUtils } from "@beep/schema"
 import { KgAttributionSource, PracticeKgEpistemicStatus } from "@beep/shared-domain"
 
@@ -29,7 +31,7 @@ const settledStatusDefaultForDeterministicSpineOnlyWrites = PracticeKgEpistemicS
 )
 
 /**
- * Attribution, evidence status and provenance labels for practice graph rows.
+ * Shared attribution and authority labels and the Matters provenance vocabulary.
  *
  * @category schemas
  */

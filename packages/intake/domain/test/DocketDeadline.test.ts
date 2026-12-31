@@ -16,7 +16,7 @@ import {
   docketDatesDiffer,
   docketReminderLadder,
   resolveDocketDueDate
-} from "@beep/law-practice-domain/values/DocketDeadline"
+} from "@beep/intake-domain"
 import {
   LocalDate,
   addDays,
@@ -41,7 +41,7 @@ const dateAt = (offset: number): LocalDate => addDays(EPOCH, offset)
 const monthIndex = (date: LocalDate): number => date.year * 12 + date.month
 const notAfter = (left: LocalDate, right: LocalDate): boolean => !isAfter(left, right)
 
-describe("@beep/law-practice-domain DocketDeadline", () => {
+describe("@beep/intake-domain DocketDeadline", () => {
   it("clamps month arithmetic to the end of a shorter month", () => {
     const threeMonths = DocketResponsePeriod.make({ amount: 3, unit: "months" })
     const due = (year: number, month: number, day: number) =>
