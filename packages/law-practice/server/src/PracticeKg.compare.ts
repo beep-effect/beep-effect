@@ -13,10 +13,9 @@ import * as O from "effect/Option"
 import * as Order from "effect/Order"
 import * as S from "effect/Schema"
 
-import { $LawPracticeServerId } from "@beep/identity/packages"
-
 import type { PracticeKgMatterDocketRow } from "./PracticeKg.matters.ts"
 import { PracticeKgMatterTables } from "./PracticeKg.matters.ts"
+import { $LawPracticeServerId } from "./internal/LawPracticeServerId.ts"
 
 const $I = $LawPracticeServerId.create("PracticeKg.compare")
 

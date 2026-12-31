@@ -1,8 +1,6 @@
 import * as S from "effect/Schema"
 
-import { $LawPracticeUseCasesId } from "@beep/identity/packages"
-
-const $I = $LawPracticeUseCasesId.create("PracticeKg.matter-references")
+import { StoredMatterIdentity } from "@beep/shared-domain/identity/StoredIdentity"
 
 /**
  * Matter evidence read from a file path in the attorney's working folders.
@@ -46,9 +44,8 @@ export class PracticeKgPathEvidence extends S.Opaque<PracticeKgPathEvidence, { r
     clientNumber: S.NullOr(S.String),
     dockets: S.Array(S.String),
     familyKeys: S.Array(S.String)
-  }).pipe(
-    $I.annoteSchema("PracticeKgPathEvidence", {
-      description: "Client number, dockets, matter keys, and attorney matter numbers read from a file path."
-    })
-  )
+  }).annotate({
+    description: "Client number, dockets, matter keys, and attorney matter numbers read from a file path.",
+    ...StoredMatterIdentity.PracticeKgPathEvidence
+  })
 ) {}

@@ -7,8 +7,9 @@
 
 import * as S from "effect/Schema"
 
-import { $LawPracticeUseCasesId } from "@beep/identity/packages"
 import { LiteralKit, SchemaUtils } from "@beep/schema"
+
+import { $LawPracticeUseCasesId } from "../internal/LawPracticeUseCasesId.ts"
 
 const $I = $LawPracticeUseCasesId.create("ReviewHub/ReviewHub.errors")
 

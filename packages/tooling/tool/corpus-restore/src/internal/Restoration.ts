@@ -380,11 +380,22 @@ const validateCanonicalArchivePaths = Effect.fn("CorpusRestoration.validateCanon
 /**
  * Durably flush a restoration directory after an atomic filesystem boundary.
  *
- * @param directory - Directory whose metadata must reach stable storage.
- * @returns An effect that completes after the directory handle is synced.
- * @effects Opens and syncs the directory through the platform filesystem.
+ * - `directory` — Directory whose metadata must reach stable storage.
+ * - Result — An effect that completes after the directory handle is synced.
+ * - Opens and syncs the directory through the platform filesystem.
+ *
+ * **Example** (Prepare sync restoration directory)
+ *
+ * ```ts
+ * import { strictEqual } from "node:assert"
+ * import * as Effect from "effect/Effect"
+ * import { syncRestorationDirectory } from "./Restoration.ts"
+ *
+ * const plan = syncRestorationDirectory("fixture")
+ * strictEqual(Effect.isEffect(plan), true)
+ * ```
+ *
  * @category utilities
- * @since 0.0.0
  */
 export const syncRestorationDirectory = Effect.fn("CorpusRestoration.syncDirectory")(function* (
   directory: string
@@ -773,6 +784,12 @@ const releaseArchiveWriterClaim = Effect.fn("CorpusRestoration.releaseWriterClai
  * reclaim only the exact bytes of a decodable dead-owner generation; live,
  * unreadable, or ambiguous ownership fails closed.
  *
+ * - `claimDirectory` — Existing canonical directory containing only writer claims.
+ * - `claimName` — Safe basename unique to the protected writer scope.
+ * - `use` — Effect to run while the exact claim generation is owned.
+ * - Result — The protected effect's result after exact claim release.
+ * - Creates, syncs, reclaims, and removes private machine-local claim files.
+ *
  * **Example** (Serialize one restoration writer)
  *
  * ```ts
@@ -783,13 +800,7 @@ const releaseArchiveWriterClaim = Effect.fn("CorpusRestoration.releaseWriterClai
  * console.log(Effect.isEffect(guarded))
  * ```
  *
- * @param claimDirectory - Existing canonical directory containing only writer claims.
- * @param claimName - Safe basename unique to the protected writer scope.
- * @param use - Effect to run while the exact claim generation is owned.
- * @returns The protected effect's result after exact claim release.
- * @effects Creates, syncs, reclaims, and removes private machine-local claim files.
  * @category resource-management
- * @since 0.0.0
  */
 export const withRestorationWriterClaim = Effect.fn("CorpusRestoration.withWriterClaim")(function* <A, E, R>(
   claimDirectory: string,
@@ -806,12 +817,23 @@ export const withRestorationWriterClaim = Effect.fn("CorpusRestoration.withWrite
 /**
  * Remove only the incomplete final row left by an interrupted JSONL append.
  *
- * @param filePath - Canonical JSONL path protected by its owning writer claim.
- * @returns Whether a non-newline tail was durably truncated.
- * @effects Opens an existing regular file without following aliases, truncates
- * only bytes after its final newline, then syncs the file and parent directory.
+ * - `filePath` — Canonical JSONL path protected by its owning writer claim.
+ * - Result — Whether a non-newline tail was durably truncated.
+ * - Opens an existing regular file without following aliases, truncates
+ *   only bytes after its final newline, then syncs the file and parent directory.
+ *
+ * **Example** (Prepare repair restoration jsonl tail)
+ *
+ * ```ts
+ * import { strictEqual } from "node:assert"
+ * import * as Effect from "effect/Effect"
+ * import { repairRestorationJsonlTail } from "./Restoration.ts"
+ *
+ * const plan = repairRestorationJsonlTail("fixture/events.jsonl")
+ * strictEqual(Effect.isEffect(plan), true)
+ * ```
+ *
  * @category utilities
- * @since 0.0.0
  */
 export const repairRestorationJsonlTail = Effect.fn("CorpusRestoration.repairJsonlTail")(function* (
   filePath: string
@@ -876,12 +898,23 @@ export const repairRestorationJsonlTail = Effect.fn("CorpusRestoration.repairJso
 /**
  * Append text to a restoration ledger and durably sync both file and parent directory.
  *
- * @param filePath - Ledger path outside the repository.
- * @param text - Already encoded ledger text to append.
- * @returns An effect that completes only after the append is durable.
- * @effects Creates the parent directory, appends and syncs the file, then syncs its directory.
+ * - `filePath` — Ledger path outside the repository.
+ * - `text` — Already encoded ledger text to append.
+ * - Result — An effect that completes only after the append is durable.
+ * - Creates the parent directory, appends and syncs the file, then syncs its directory.
+ *
+ * **Example** (Prepare append restoration text durably)
+ *
+ * ```ts
+ * import { strictEqual } from "node:assert"
+ * import * as Effect from "effect/Effect"
+ * import { appendRestorationTextDurably } from "./Restoration.ts"
+ *
+ * const plan = appendRestorationTextDurably("fixture/events.jsonl", "{}\n")
+ * strictEqual(Effect.isEffect(plan), true)
+ * ```
+ *
  * @category utilities
- * @since 0.0.0
  */
 export const appendRestorationTextDurably = Effect.fn("CorpusRestoration.appendTextDurably")(function* (
   filePath: string,
@@ -973,12 +1006,23 @@ const hashOpenedRestorationFile = Effect.fn("CorpusRestoration.hashOpenedFile")(
 /**
  * Compute a SHA-256 digest and byte count with bounded streaming reads.
  *
- * @param filePath - File to hash without loading it into memory.
- * @param chunkSize - Positive maximum bytes requested for each read.
- * @returns The complete byte count and SHA-256 digest.
- * @effects Opens and reads the file through the platform filesystem.
+ * - `filePath` — File to hash without loading it into memory.
+ * - `chunkSize` — Positive maximum bytes requested for each read.
+ * - Result — The complete byte count and SHA-256 digest.
+ * - Opens and reads the file through the platform filesystem.
+ *
+ * **Example** (Prepare hash restoration file streaming)
+ *
+ * ```ts
+ * import { strictEqual } from "node:assert"
+ * import * as Effect from "effect/Effect"
+ * import { hashRestorationFileStreaming } from "./Restoration.ts"
+ *
+ * const plan = hashRestorationFileStreaming("fixture/sample.txt", 4096)
+ * strictEqual(Effect.isEffect(plan), true)
+ * ```
+ *
  * @category utilities
- * @since 0.0.0
  */
 export const hashRestorationFileStreaming = Effect.fn("CorpusRestoration.hashFileStreaming")(function* (
   filePath: string,
@@ -1208,11 +1252,22 @@ const validateArchiveInventoryDenominators = Effect.fn("CorpusRestoration.valida
 /**
  * Probe the destination filesystem's currently available bytes.
  *
- * @param targetPath - Existing path on the destination filesystem.
- * @returns The available byte count reported by the host filesystem.
- * @effects Runs a bounded, read-only filesystem-capacity probe.
+ * - `targetPath` — Existing path on the destination filesystem.
+ * - Result — The available byte count reported by the host filesystem.
+ * - Runs a bounded, read-only filesystem-capacity probe.
+ *
+ * **Example** (Prepare available restoration bytes at)
+ *
+ * ```ts
+ * import { strictEqual } from "node:assert"
+ * import * as Effect from "effect/Effect"
+ * import { availableRestorationBytesAt } from "./Restoration.ts"
+ *
+ * const plan = availableRestorationBytesAt("fixture")
+ * strictEqual(Effect.isEffect(plan), true)
+ * ```
+ *
  * @category utilities
- * @since 0.0.0
  */
 export const availableRestorationBytesAt = Effect.fn("CorpusRestoration.availableBytesAt")(function* (
   targetPath: string
@@ -2235,11 +2290,43 @@ const writePreservationArchive = Effect.fn("CorpusRestoration.writeArchive")(fun
 /**
  * Preserve the ratified current corpus state through a bounded, resumable archive run.
  *
- * @param options - Explicit source locations, frozen denominators, and approved capacity policy.
- * @returns Aggregate preservation counts and byte/time measurements.
- * @effects Reads the source estate and collector ledger, writes only the out-of-repo corpus archive and append-only ledgers, and fails before payload writes when capacity or opening evidence drifts.
+ * - `options` — Explicit source locations, frozen denominators, and approved capacity policy.
+ * - Result — Aggregate preservation counts and byte/time measurements.
+ * - Reads the source estate and collector ledger, writes only the out-of-repo corpus archive and append-only ledgers, and fails before payload writes when capacity or opening evidence drifts.
+ *
+ * **Example** (Prepare preserve restoration archive)
+ *
+ * ```ts
+ * import { strictEqual } from "node:assert"
+ * import * as Effect from "effect/Effect"
+ * import { preserveRestorationArchiveImpl } from "./Restoration.ts"
+ * import * as S from "effect/Schema"
+ * import { RestorationPreserveOptions } from "@beep/corpus-restore"
+ *
+ * const PosInt = S.Int.check(S.isGreaterThan(0))
+ *
+ * const options = RestorationPreserveOptions.make({
+ *   absentRecycleTreePath: "fixture/absent-recycle-tree",
+ *   capacityCeilingBytes: PosInt.make(1024),
+ *   corpusRoot: "fixture/corpus",
+ *   expectedCollectorRowCount: S.Natural.make(28508),
+ *   expectedMissingRecyclePayloadCount: S.Natural.make(13),
+ *   expectedMutatedDestinationCount: S.Natural.make(1021),
+ *   expectedRootArchiveBytes: S.Natural.make(147731138560),
+ *   expectedSourceDirectoryCount: S.Natural.make(755),
+ *   expectedSourceFileCount: S.Natural.make(12156),
+ *   expectedSourceTreeBytes: S.Natural.make(207772579526),
+ *   minimumFreeAfterBytes: S.Natural.make(128),
+ *   rootArchivePath: "fixture/archive.zip",
+ *   sourceManifestPath: "fixture/salvage/_meta/manifest.jsonl",
+ *   sourceRoot: "fixture/salvage"
+ * })
+ *
+ * const plan = preserveRestorationArchiveImpl(options)
+ * strictEqual(Effect.isEffect(plan), true)
+ * ```
+ *
  * @category use-cases
- * @since 0.0.0
  */
 export const preserveRestorationArchiveImpl = Effect.fn("CorpusRestoration.preserveArchive")(function* (
   options: RestorationPreserveOptions
@@ -2737,6 +2824,15 @@ const resolveVerificationArchiveRoot = Effect.fn("CorpusRestoration.resolveVerif
 /**
  * Test-only semantic probes for preservation identity and path invariants.
  *
+ * **Example** (Locate the archiveInventorySignature test hook)
+ *
+ * ```ts
+ * import { strictEqual } from "node:assert"
+ * import { restorationArchiveTesting } from "@beep/corpus-restore/test/CorpusRestore"
+ *
+ * strictEqual(typeof restorationArchiveTesting.archiveInventorySignature, "function")
+ * ```
+ *
  * @category testing
  */
 export const restorationArchiveTesting = {
@@ -2809,11 +2905,25 @@ export const restorationArchiveTesting = {
 /**
  * Independently reparse and verify a sealed preservation manifest against destination bytes.
  *
- * @param options - Corpus root and immutable preservation run label.
- * @returns Aggregate verification counts and byte measurements.
- * @effects Reads the sealed out-of-repo manifest and streams every terminal destination object; it writes no payload bytes.
+ * - `options` — Corpus root and immutable preservation run label.
+ * - Result — Aggregate verification counts and byte measurements.
+ * - Reads the sealed out-of-repo manifest and streams every terminal destination object; it writes no payload bytes.
+ *
+ * **Example** (Prepare verify restoration archive)
+ *
+ * ```ts
+ * import { strictEqual } from "node:assert"
+ * import * as Effect from "effect/Effect"
+ * import { verifyRestorationArchiveImpl } from "./Restoration.ts"
+ * import { RestorationVerifyOptions } from "@beep/corpus-restore"
+ *
+ * const options = RestorationVerifyOptions.make({ corpusRoot: "fixture/corpus" })
+ *
+ * const plan = verifyRestorationArchiveImpl(options)
+ * strictEqual(Effect.isEffect(plan), true)
+ * ```
+ *
  * @category use-cases
- * @since 0.0.0
  */
 export const verifyRestorationArchiveImpl = Effect.fn("CorpusRestoration.verifyArchive")(function* (
   options: RestorationVerifyOptions

@@ -8,11 +8,8 @@
 
 import * as S from "effect/Schema"
 
-import { $LawPracticeDomainId } from "@beep/identity/packages"
-
 import { EntityIdValue } from "./EntityIdValue.id.ts"
-
-const $I = $LawPracticeDomainId.create("identity/LawPractice")
+import { StoredIdentity } from "./StoredIdentity.id.ts"
 
 /**
  * Matter entity identifier.
@@ -27,12 +24,10 @@ const $I = $LawPracticeDomainId.create("identity/LawPractice")
  *
  * @category entity-ids
  */
-export const MatterId = EntityIdValue.pipe(
-  S.brand("LawPracticeMatterId"),
-  $I.annoteSchema("LawPracticeMatterId", {
-    description: "Identifier for a law-practice matter entity."
-  })
-)
+export const MatterId = EntityIdValue.pipe(S.brand("LawPracticeMatterId")).annotate({
+  description: "Identifier for a law-practice matter entity.",
+  ...StoredIdentity.MatterId
+})
 
 /**
  * Runtime type for {@link MatterId}.

@@ -1,8 +1,6 @@
 import * as S from "effect/Schema"
 
-import { $LawPracticeUseCasesId } from "@beep/identity/packages"
-
-const $I = $LawPracticeUseCasesId.create("PracticeKg.matter-lookup")
+import { StoredMatterIdentity } from "@beep/shared-domain/identity/StoredIdentity"
 
 /**
  * One reference to resolve against the bundle.
@@ -34,9 +32,8 @@ export class PracticeKgMatterLookupRequest extends S.Opaque<
     reference: S.NonEmptyString.annotateKey({
       description: "One docket, family, application, patent, or client identifier to resolve."
     })
-  }).pipe(
-    $I.annoteSchema("PracticeKgMatterLookupRequest", {
-      description: "Single reference to resolve to practice matters."
-    })
-  )
+  }).annotate({
+    description: "Single reference to resolve to practice matters.",
+    ...StoredMatterIdentity.PracticeKgMatterLookupRequest
+  })
 ) {}

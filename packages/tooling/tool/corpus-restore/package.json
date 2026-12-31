@@ -25,10 +25,18 @@
   "sideEffects": [],
   "exports": {
     ".": "./src/index.ts",
-    "./test/*": "./src/test/*.test-kit.ts",
-    "./*": "./src/*.ts",
-    "./internal/*": null,
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./test/CorpusRestore": "./src/test/CorpusRestore.test-kit.ts",
+    "./CorpusRestore.command": "./src/CorpusRestore.command.ts",
+    "./CorpusRestore.errors": "./src/CorpusRestore.errors.ts",
+    "./CorpusRestore.flags": "./src/CorpusRestore.flags.ts",
+    "./CorpusRestore.launcher": "./src/CorpusRestore.launcher.ts",
+    "./CorpusRestore.main": "./src/CorpusRestore.main.ts",
+    "./CorpusRestore.recyclebin": "./src/CorpusRestore.recyclebin.ts",
+    "./CorpusRestore.schemas": "./src/CorpusRestore.schemas.ts",
+    "./CorpusRestore.service": "./src/CorpusRestore.service.ts",
+    "./bin": "./src/bin.ts",
+    "./index": "./src/index.ts"
   },
   "publishConfig": {
     "bin": {
@@ -36,10 +44,17 @@
     },
     "exports": {
       ".": "./dist/index.js",
-      "./test/*": null,
-      "./*": "./dist/*.js",
-      "./internal/*": null,
-      "./package.json": "./package.json"
+      "./package.json": "./package.json",
+      "./CorpusRestore.command": "./dist/CorpusRestore.command.js",
+      "./CorpusRestore.errors": "./dist/CorpusRestore.errors.js",
+      "./CorpusRestore.flags": "./dist/CorpusRestore.flags.js",
+      "./CorpusRestore.launcher": "./dist/CorpusRestore.launcher.js",
+      "./CorpusRestore.main": "./dist/CorpusRestore.main.js",
+      "./CorpusRestore.recyclebin": "./dist/CorpusRestore.recyclebin.js",
+      "./CorpusRestore.schemas": "./dist/CorpusRestore.schemas.js",
+      "./CorpusRestore.service": "./dist/CorpusRestore.service.js",
+      "./bin": "./dist/bin.js",
+      "./index": "./dist/index.js"
     },
     "access": "public",
     "provenance": true
