@@ -1040,13 +1040,15 @@
           "@beep/matters-contract",
           "@beep/matters-domain",
           "@beep/schema",
-          "@beep/shared-domain"
+          "@beep/shared-domain",
+          "@beep/text"
         ],
         "allowTypeOnly": [
           "@beep/matters-contract",
           "@beep/matters-domain",
           "@beep/schema",
-          "@beep/shared-domain"
+          "@beep/shared-domain",
+          "@beep/text"
         ]
       },
       {

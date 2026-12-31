@@ -1919,9 +1919,6 @@
   "@beep/text/index": [
     "./packages/foundation/modeling/text/src/index.ts"
   ],
-  "@beep/law-practice-domain/values/MatterScope": [
-    "./packages/law-practice/domain/src/values/MatterScope/index.ts"
-  ],
   "@beep/law-practice-server/MatterAuthority": [
     "./packages/law-practice/server/src/MatterAuthority/index.ts"
   ],
@@ -2329,6 +2326,9 @@
   ],
   "@beep/matters-domain/Access/values/MatterAccess.value": [
     "./packages/matters/domain/src/Access/values/MatterAccess.value.ts"
+  ],
+  "@beep/matters-domain/Access/values/MatterScope.value": [
+    "./packages/matters/domain/src/Access/values/MatterScope.value.ts"
   ],
   "@beep/matters-domain/Matters.model": [
     "./packages/matters/domain/src/Matters.model.ts"

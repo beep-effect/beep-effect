@@ -9,7 +9,11 @@
 import * as Context from "effect/Context"
 import type * as Effect from "effect/Effect"
 
-import type { MatterAccessKind, PracticeKgFamilyKey, ScopeRef } from "@beep/law-practice-domain/values/MatterScope"
+import type {
+  MatterAccessKind,
+  PracticeKgFamilyKey,
+  ScopeRef
+} from "@beep/matters-domain/Access/values/MatterScope.value"
 import type * as Shared from "@beep/shared-domain/identity/Shared"
 
 import { $LawPracticeUseCasesId } from "../internal/LawPracticeUseCasesId.ts"

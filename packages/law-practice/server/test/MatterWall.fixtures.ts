@@ -5,9 +5,9 @@ import * as HashSet from "effect/HashSet"
 import * as Layer from "effect/Layer"
 import * as S from "effect/Schema"
 
-import { LawPrincipalId } from "@beep/law-practice-domain/values/MatterScope"
 import { MatterAuthorityConfig, MatterWallLive } from "@beep/law-practice-server/MatterAuthority"
 import { GrantedScopes, LawPrincipal, MatterAccess, MatterAuthority } from "@beep/law-practice-use-cases/MatterWall"
+import { LawPrincipalId } from "@beep/matters-domain/Access/values/MatterScope.value"
 import * as LawPractice from "@beep/shared-domain/identity/LawPractice"
 
 export const fixturePrincipal = LawPrincipalId.make(7)

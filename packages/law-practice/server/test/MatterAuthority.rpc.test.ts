@@ -8,10 +8,10 @@ import { RpcClientDefect, RpcClientError } from "effect/rpc/RpcClientError"
 
 import { vi } from "vitest"
 
-import { PracticeKgFamilyKey } from "@beep/law-practice-domain/values/MatterScope"
 import { EmptyMatterAuthorityConfig } from "@beep/law-practice-server/MatterAuthority"
 import { MatterAuthority } from "@beep/law-practice-use-cases/MatterWall"
 import * as MattersDomain from "@beep/matters-domain"
+import { PracticeKgFamilyKey } from "@beep/matters-domain/Access/values/MatterScope.value"
 import type { MatterId } from "@beep/shared-domain/identity/LawPractice"
 import { it } from "@beep/test-runner"
 

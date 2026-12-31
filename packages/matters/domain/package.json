@@ -26,6 +26,7 @@
     "./Access/MatterWall.rules": "./src/Access/MatterWall.rules.ts",
     "./Access/Matters.model": "./src/Access/Matters.model.ts",
     "./Access/values/MatterAccess.value": "./src/Access/values/MatterAccess.value.ts",
+    "./Access/values/MatterScope.value": "./src/Access/values/MatterScope.value.ts",
     "./Matters.model": "./src/Matters.model.ts",
     "./References/LookupReference.rules": "./src/References/LookupReference.rules.ts",
     "./References/MatchReferences.rules": "./src/References/MatchReferences.rules.ts",
@@ -43,6 +44,7 @@
       "./Access/MatterWall.rules": "./dist/Access/MatterWall.rules.js",
       "./Access/Matters.model": "./dist/Access/Matters.model.js",
       "./Access/values/MatterAccess.value": "./dist/Access/values/MatterAccess.value.js",
+      "./Access/values/MatterScope.value": "./dist/Access/values/MatterScope.value.js",
       "./Matters.model": "./dist/Matters.model.js",
       "./References/LookupReference.rules": "./dist/References/LookupReference.rules.js",
       "./References/MatchReferences.rules": "./dist/References/MatchReferences.rules.js",
@@ -78,6 +80,7 @@
     "@beep/matters-contract": "workspace:^",
     "@beep/schema": "workspace:^",
     "@beep/shared-domain": "workspace:^",
+    "@beep/text": "workspace:^",
     "effect": "catalog:"
   },
   "devDependencies": {
