@@ -1516,6 +1516,32 @@ export const OXLINT_SOURCES: {
         source: lines(
           "/**",
           " * ~~~ts",
+          ' * import * as E from "effect/Effect";',
+          ' * (E?.die)("bad")',
+          " * ~~~",
+          " */",
+          "export const x = 1"
+        ),
+        count: 1
+      },
+      {
+        source: lines(
+          "/**",
+          " * ~~~ts",
+          ' * import * as E from "effect/Effect";',
+          ' * namespace Helpers { export const E = custom; E.die("local") }',
+          ' * namespace Nested { { var E = custom } E.die("local") }',
+          ' * E.die("bad")',
+          " * ~~~",
+          " */",
+          "export const x = 1"
+        ),
+        count: 1
+      },
+      {
+        source: lines(
+          "/**",
+          " * ~~~ts",
           ' * import { die } from "effect/Effect"',
           ' * { die("local"); function die() {} }',
           ' * { class die {} die("local") }',
