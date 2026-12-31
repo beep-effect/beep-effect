@@ -24,6 +24,9 @@ type RepoTsMorphProjectInput = {
  * entries are ignored and only the `sourceFileGlobs` matches are loaded. No
  * parent directory of a matched file is registered with the project.
  *
+ * - `input` — The tsconfig path and the source globs to load.
+ * - Result — A ts-morph project with the matching files added.
+ *
  * **Example** (Load project from source globs)
  *
  * ```ts
@@ -36,10 +39,7 @@ type RepoTsMorphProjectInput = {
  * console.log(project.getSourceFiles().length >= 0)
  * ```
  *
- * @param input - The tsconfig path and the source globs to load.
- * @returns A ts-morph project with the matching files added.
  * @category factories
- * @since 0.0.0
  */
 export const createRepoTsMorphProject = (input: RepoTsMorphProjectInput): Project => {
   const project = new Project()
@@ -66,6 +66,9 @@ export const createRepoTsMorphProject = (input: RepoTsMorphProjectInput): Projec
  * Pass `compilerOptions` to change the program, for example `{ noResolve: true }` when a scanner
  * reads only the declarations of the files it added and must not load their imports.
  *
+ * - `options` — Optional compiler options for the project's program; omitted means the defaults.
+ * - Result — An empty ts-morph project; fixtures are added with `createSourceFile`.
+ *
  * **Example** (Build in-memory fixture project)
  *
  * ```ts
@@ -76,10 +79,7 @@ export const createRepoTsMorphProject = (input: RepoTsMorphProjectInput): Projec
  * console.log(project.getSourceFileOrThrow("fixture.ts").getBaseName())
  * ```
  *
- * @param options - Optional compiler options for the project's program; omitted means the defaults.
- * @returns An empty ts-morph project; fixtures are added with `createSourceFile`.
  * @category factories
- * @since 0.0.0
  */
 export const createInMemoryTsMorphProject = (options?: { readonly compilerOptions?: CompilerOptions }): Project =>
   new Project({

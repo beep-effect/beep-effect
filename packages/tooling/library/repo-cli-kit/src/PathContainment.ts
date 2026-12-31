@@ -8,7 +8,6 @@
  * the relative path from the root is non-empty, does not climb out with `..`,
  * and is not absolute (a different drive on Windows). This module owns it once.
  *
- * @internal
  * @packageDocumentation
  * @since 0.0.0
  */
@@ -26,6 +25,11 @@ import * as Str from "effect/String"
  * prefix (`/a/bc` under `/a/b`) is outside, because the check works on the
  * relative path rather than on string prefixes.
  *
+ * - `path` — The platform path service used to relate the two paths.
+ * - `root` — The directory that must contain `candidate`.
+ * - `candidate` — The path to test.
+ * - Result — `true` when `candidate` is a descendant of `root`.
+ *
  * **Example** (Check a path against a root)
  *
  * ```ts
@@ -41,12 +45,7 @@ import * as Str from "effect/String"
  * console.log(inside) // true
  * ```
  *
- * @param path - The platform path service used to relate the two paths.
- * @param root - The directory that must contain `candidate`.
- * @param candidate - The path to test.
- * @returns `true` when `candidate` is a descendant of `root`.
  * @category predicates
- * @since 0.0.0
  */
 export const isWithinRoot: {
   (root: string, candidate: string): (path: Path.Path) => boolean

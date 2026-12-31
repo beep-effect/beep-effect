@@ -54,7 +54,6 @@ const $I = $RepoCliKitId.create("process/StepExec")
  * Stdin disposition understood by the step runner.
  *
  * @category models
- * @since 0.0.0
  */
 export type StepStdio = "inherit" | "pipe" | "ignore"
 
@@ -71,7 +70,6 @@ export type StepStdio = "inherit" | "pipe" | "ignore"
  * `stderr` ignored (used by the git line readers).
  *
  * @category models
- * @since 0.0.0
  */
 export type CaptureSource = "all" | "merge" | "stdout"
 
@@ -81,7 +79,6 @@ export type CaptureSource = "all" | "merge" | "stdout"
  * the platform-free leaf that owns them.
  *
  * @category models
- * @since 0.0.0
  */
 export { BoundedOutput, boundedChunkReducer, emptyBoundedOutput, OutputBound } from "./OutputBound.ts"
 
@@ -96,7 +93,6 @@ export { BoundedOutput, boundedChunkReducer, emptyBoundedOutput, OutputBound } f
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CapturedStep extends S.Opaque<CapturedStep, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -121,7 +117,6 @@ export class CapturedStep extends S.Opaque<CapturedStep, { readonly brand: uniqu
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CapturedStreams extends S.Opaque<CapturedStreams, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -154,7 +149,6 @@ export class CapturedStreams extends S.Opaque<CapturedStreams, { readonly brand:
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const StepFlakeQuarantinePolicy = LiteralKit(["ts2589-no-location"]).pipe(
   $I.annoteSchema("StepFlakeQuarantinePolicy", {
@@ -164,7 +158,6 @@ export const StepFlakeQuarantinePolicy = LiteralKit(["ts2589-no-location"]).pipe
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type StepFlakeQuarantinePolicy = typeof StepFlakeQuarantinePolicy.Type
 
@@ -191,7 +184,6 @@ export type StepFlakeQuarantinePolicy = typeof StepFlakeQuarantinePolicy.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class QualityTaskStep extends S.Opaque<QualityTaskStep, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -226,7 +218,6 @@ export class QualityTaskStep extends S.Opaque<QualityTaskStep, { readonly brand:
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const repoRunOutputBound = OutputBound.make({
   maxChars: 512 * 1024,
@@ -255,7 +246,6 @@ const QUALITY_STEP_OUTPUT_MAX_CHARS = 8 * 1024 * 1024
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const qualityStepOutputBound = OutputBound.make({
   maxChars: QUALITY_STEP_OUTPUT_MAX_CHARS,
@@ -264,6 +254,9 @@ export const qualityStepOutputBound = OutputBound.make({
 
 /**
  * Fold a byte stream into decoded text bounded by a character cap.
+ *
+ * - `bound` — Character cap and truncation notice to enforce.
+ * - Result — A function folding a byte stream into a {@link BoundedOutput}.
  *
  * **Example** (Fold a byte stream under the repo-run bound)
  *
@@ -274,10 +267,7 @@ export const qualityStepOutputBound = OutputBound.make({
  * console.log(fold(Stream.make(new TextEncoder().encode("hi"))))
  * ```
  *
- * @param bound - Character cap and truncation notice to enforce.
- * @returns A function folding a byte stream into a {@link BoundedOutput}.
  * @category streams
- * @since 0.0.0
  */
 export const collectBoundedText =
   (bound: OutputBound) =>
@@ -297,6 +287,9 @@ export const collectBoundedText =
  * arbitrarily large log. It is the shared replacement for the group-private
  * `collectText` helpers that were duplicated across the command groups.
  *
+ * - `stream` — Byte stream to decode and concatenate.
+ * - Result — Effect yielding the accumulated text.
+ *
  * **Example** (Collect a short stream in full)
  *
  * ```ts
@@ -305,10 +298,7 @@ export const collectBoundedText =
  * console.log(collectText(Stream.make(new TextEncoder().encode("hi"))))
  * ```
  *
- * @param stream - Byte stream to decode and concatenate.
- * @returns Effect yielding the accumulated text.
  * @category streams
- * @since 0.0.0
  */
 export const collectText = <E, R>(stream: Stream.Stream<Uint8Array, E, R>): Effect.Effect<string, E, R> =>
   stream.pipe(
@@ -319,6 +309,10 @@ export const collectText = <E, R>(stream: Stream.Stream<Uint8Array, E, R>): Effe
 /**
  * Render an argv as a single space-joined command line for logs and errors.
  *
+ * - `command` — Executable name or path.
+ * - `args` — Command arguments.
+ * - Result — Space-joined command line.
+ *
  * **Example** (Render a git invocation for an error message)
  *
  * ```ts
@@ -327,11 +321,7 @@ export const collectText = <E, R>(stream: Stream.Stream<Uint8Array, E, R>): Effe
  * console.log(formatCommandLine("git", ["status", "--short"]))
  * ```
  *
- * @param command - Executable name or path.
- * @param args - Command arguments.
- * @returns Space-joined command line.
  * @category formatting
- * @since 0.0.0
  */
 export const formatCommandLine: {
   (command: string, args: ReadonlyArray<string>): string
@@ -384,7 +374,6 @@ const captureTextStream = (
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class CapturePipeWedgedError extends S.TaggedError<CapturePipeWedgedError, { readonly brand: unique symbol }>(
   $I`CapturePipeWedgedError`
@@ -413,7 +402,6 @@ export class CapturePipeWedgedError extends S.TaggedError<CapturePipeWedgedError
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class CaptureCommandTimedOutError extends S.TaggedError<
   CaptureCommandTimedOutError,
@@ -501,7 +489,6 @@ const interruptTimedOutCapture = (
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 export const settleCapturedStepForTesting = settleCapturedStep
 
@@ -558,7 +545,6 @@ const foldDecodedText = <E>(
  * Options for {@link runCaptured}.
  *
  * @category models
- * @since 0.0.0
  */
 export type RunCapturedOptions = SpawnFields & {
   readonly command: string
@@ -574,7 +560,6 @@ export type RunCapturedOptions = SpawnFields & {
  * Captured-command options with a concurrent fail-only watchdog.
  *
  * @category models
- * @since 0.0.0
  */
 export type RunCapturedWatchedOptions<E, R> = RunCapturedOptions & {
   /** External invariant monitor whose failure aborts and reaps the running child. */
@@ -597,6 +582,9 @@ export type RunCapturedWatchedOptions<E, R> = RunCapturedOptions & {
  * signal. Stdin defaults to `"ignore"` so noninteractive capture cannot inherit
  * or leave an unread pipe accidentally.
  *
+ * - `options` — Command, spawn fields, and capture configuration.
+ * - Result — Captured combined output, exit code, and truncation flag.
+ *
  * **Example** (Capture a trimmed git status)
  *
  * ```ts
@@ -613,10 +601,7 @@ export type RunCapturedWatchedOptions<E, R> = RunCapturedOptions & {
  * console.log(captured)
  * ```
  *
- * @param options - Command, spawn fields, and capture configuration.
- * @returns Captured combined output, exit code, and truncation flag.
  * @category processes
- * @since 0.0.0
  */
 export interface RunCaptured {
   <E, R>(
@@ -659,7 +644,6 @@ export interface RunCaptured {
  * ```
  *
  * @category processes
- * @since 0.0.0
  */
 export const runCaptured: RunCaptured = Effect.fn("StepExec.runCaptured")(function* <E, R>(
   options: RunCapturedOptions | RunCapturedWatchedOptions<E, R>
@@ -753,7 +737,6 @@ export const runCaptured: RunCaptured = Effect.fn("StepExec.runCaptured")(functi
  * Options for {@link runCapturedStreams}.
  *
  * @category models
- * @since 0.0.0
  */
 export type RunCapturedStreamsOptions = SpawnFields & {
   readonly command: string
@@ -803,6 +786,9 @@ const runPipedChild = <A>(
  * defaults to `"ignore"`, and `truncated` reports whether `bound` clipped
  * either stream.
  *
+ * - `options` — Command, spawn fields, and capture configuration.
+ * - Result — Captured stdout, stderr, exit code, and truncation flag.
+ *
  * **Example** (Capture a version probe with streams kept apart)
  *
  * ```ts
@@ -817,10 +803,7 @@ const runPipedChild = <A>(
  * console.log(captured)
  * ```
  *
- * @param options - Command, spawn fields, and capture configuration.
- * @returns Captured stdout, stderr, exit code, and truncation flag.
  * @category processes
- * @since 0.0.0
  */
 export const runCapturedStreams = Effect.fn("StepExec.runCapturedStreams")(function* (
   options: RunCapturedStreamsOptions
@@ -851,7 +834,6 @@ export const runCapturedStreams = Effect.fn("StepExec.runCapturedStreams")(funct
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class FoldedStdout extends S.Opaque<FoldedStdout, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -871,7 +853,6 @@ export class FoldedStdout extends S.Opaque<FoldedStdout, { readonly brand: uniqu
  * Options for {@link runFoldedStdout}.
  *
  * @category models
- * @since 0.0.0
  */
 export type RunFoldedStdoutOptions = SpawnFields & {
   readonly command: string
@@ -895,6 +876,9 @@ export type RunFoldedStdoutOptions = SpawnFields & {
  * codes are represented in the result, stdin defaults to `"ignore"`, and the same pipe deadline as
  * {@link runCapturedStreams} ends a fold whose pipe an escaped descendant holds open.
  *
+ * - `options` — Command, spawn fields, stdout fold, and stderr bound.
+ * - Result — The folded stdout value, bounded stderr, exit code, and stderr truncation flag.
+ *
  * **Example** (Count stdout bytes without buffering them)
  *
  * ```ts
@@ -914,10 +898,7 @@ export type RunFoldedStdoutOptions = SpawnFields & {
  * console.log(Effect.isEffect(size)) // true
  * ```
  *
- * @param options - Command, spawn fields, stdout fold, and stderr bound.
- * @returns The folded stdout value, bounded stderr, exit code, and stderr truncation flag.
  * @category processes
- * @since 0.0.0
  */
 export const runFoldedStdout = Effect.fn("StepExec.runFoldedStdout")(function* (
   options: RunFoldedStdoutOptions
@@ -934,7 +915,6 @@ export const runFoldedStdout = Effect.fn("StepExec.runFoldedStdout")(function* (
  * Options for {@link runToExit}.
  *
  * @category models
- * @since 0.0.0
  */
 export type RunToExitOptions = Omit<SpawnFields, "forceKillAfter"> & {
   readonly command: string
@@ -951,6 +931,9 @@ export type RunToExitOptions = Omit<SpawnFields, "forceKillAfter"> & {
  * the parent (or is discarded). Stdin defaults to the selected stdio mode.
  * Nonzero exit codes are returned, not raised.
  *
+ * - `options` — Command, spawn fields, and stdio disposition.
+ * - Result — The subprocess exit code.
+ *
  * **Example** (Run an installer with inherited stdio)
  *
  * ```ts
@@ -965,10 +948,7 @@ export type RunToExitOptions = Omit<SpawnFields, "forceKillAfter"> & {
  * console.log(exitCode)
  * ```
  *
- * @param options - Command, spawn fields, and stdio disposition.
- * @returns The subprocess exit code.
  * @category processes
- * @since 0.0.0
  */
 export const runToExit = Effect.fn("StepExec.runToExit")(function* (
   options: RunToExitOptions
@@ -1007,7 +987,6 @@ export const runToExit = Effect.fn("StepExec.runToExit")(function* (
  * ```
  *
  * @category processes
- * @since 0.0.0
  */
 export const ensureZeroExit: {
   <A extends { readonly exitCode: number }, E>(self: A, onNonZero: (exitCode: number) => E): Effect.Effect<A, E>

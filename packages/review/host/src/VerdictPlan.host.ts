@@ -60,6 +60,7 @@ export const prepareVerdictSegments = Effect.fn("ReviewHost.prepareVerdictSegmen
   if (input.size !== frozen.length || input.sha256 !== sha256)
     return yield* VerdictImportMismatch.make({ ordinal: 1, reason: "BytesChanged" })
   const rows = yield* verifiedRows(frozen)
+  // hazard: Sorting by recordedAt moves late judgments ahead of earlier appends and changes their import ordinals.
   const plan = planVerdictImport(A.map(rows, (row) => row.event))
   if (R.isFailure(plan)) return yield* Effect.fail(plan.failure)
   return yield* Effect.forEach(
