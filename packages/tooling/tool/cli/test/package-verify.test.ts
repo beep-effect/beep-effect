@@ -347,7 +347,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "5 seconds" })((it) => {
             private: true,
             workspaces: ["packages/*"],
             scripts: {
-              "lint:oxlint": failure === "lint:oxlint" ? fail : "true",
+              "lint:oxlint": failure === "lint:oxlint" ? fail : "sh -c 'touch oxlint-ran' --",
               audit: "touch audit-ran",
               beep: "touch examples-ran"
             }
@@ -363,6 +363,8 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "5 seconds" })((it) => {
             { step: "examples", skipped: true, ok: true }
           ])
           expect(report.results[0]?.output).toContain("lint-failed")
+          const oxlintRan = yield* fs.exists(path.join(tmpDir, "oxlint-ran"))
+          expect(oxlintRan).toBe(false)
           const auditRan = yield* fs.exists(path.join(tmpDir, "audit-ran"))
           const examplesRan = yield* fs.exists(path.join(tmpDir, "examples-ran"))
           expect([auditRan, examplesRan]).toEqual([false, false])
@@ -395,7 +397,8 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "5 seconds" })((it) => {
             private: true,
             workspaces: ["packages/*"],
             scripts: {
-              "lint:oxlint": "true",
+              "lint:oxlint":
+                'sh -c \'test "$#" -eq 1 && printf x >> packages/demo/lint-ran; printf "%s" "$@" > lint-target\' --',
               audit: "printf a >> audit-ran; bun run --cwd packages/demo beep:lint",
               beep: "printf e >> examples-ran"
             }
@@ -411,10 +414,12 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "5 seconds" })((it) => {
             { step: "examples", skipped: false, ok: true }
           ])
           const lintMarkers = yield* fs.readFileString(path.join(packageDir, "lint-ran"))
+          const lintTarget = yield* fs.readFileString(path.join(tmpDir, "lint-target"))
+          expect(lintTarget).toBe(packageDir)
           const auditMarkers = yield* fs.readFileString(path.join(tmpDir, "audit-ran"))
           const examplesMarkers = yield* fs.readFileString(path.join(tmpDir, "examples-ran"))
           expect({ lintMarkers, auditMarkers, examplesMarkers }).toEqual({
-            lintMarkers: "ll",
+            lintMarkers: "lxl",
             auditMarkers: "a",
             examplesMarkers: "e"
           })
