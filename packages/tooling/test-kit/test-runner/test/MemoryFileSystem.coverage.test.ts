@@ -3,8 +3,27 @@ import * as A from "effect/Array"
 import * as Effect from "effect/Effect"
 import * as FileSystem from "effect/FileSystem"
 import * as O from "effect/Option"
+import * as S from "effect/Schema"
 
-import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem"
+import { MemoryFileSystem, MemoryFileSystemSeedEntry } from "@beep/test-runner/MemoryFileSystem"
+
+it.effect("seed modes fail at the filesystem boundary for both file and directory entries", () =>
+  Effect.gen(function* () {
+    for (const entry of [
+      MemoryFileSystem.file("x", { mode: Number.NaN }),
+      MemoryFileSystem.directory({ mode: Infinity })
+    ]) {
+      const seed = { "/entry": entry }
+      const refusedInput = yield* Effect.isFailure(S.decodeEffect(MemoryFileSystemSeedEntry)(entry))
+      const refusedOutput = yield* Effect.isFailure(S.encodeEffect(MemoryFileSystemSeedEntry)(entry))
+      assert.isTrue(refusedInput)
+      assert.isTrue(refusedOutput)
+      const failure = yield* Effect.flip(MemoryFileSystem.makeWith(seed))
+      assert.strictEqual(failure.reason._tag, "BadArgument")
+      assert.throws(() => MemoryFileSystem.makeSync(seed), /EINVAL/)
+    }
+  })
+)
 
 it.effect("the utility class has no instance state even under reflective construction", () =>
   Effect.sync(() => {
