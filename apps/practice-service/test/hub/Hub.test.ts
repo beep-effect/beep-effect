@@ -7,6 +7,7 @@
 import * as BunHttpServer from "@effect/platform-bun/BunHttpServer"
 import { describe, expect } from "@effect/vitest"
 import * as A from "effect/Array"
+import * as DateTime from "effect/DateTime"
 import * as Effect from "effect/Effect"
 import * as FileSystem from "effect/FileSystem"
 import * as Layer from "effect/Layer"
@@ -22,9 +23,11 @@ import * as FetchHttpClient from "effect/http/FetchHttpClient"
 import * as HttpRouter from "effect/http/HttpRouter"
 import * as HttpServer from "effect/http/HttpServer"
 
+import { AnswerRow } from "@beep/law-practice-domain/values/AnswerRow"
 import { QuestionOption } from "@beep/law-practice-domain/values/Question"
 import { ReviewItem, isCurrentReviewItem } from "@beep/law-practice-domain/values/ReviewItem"
 import { ReviewFilesConfig, makeReviewFilesLayer } from "@beep/law-practice-server/ReviewFiles"
+import { AnswerLog } from "@beep/law-practice-use-cases/QuestionQueue"
 import { OpenItems, ReviewHubToolError } from "@beep/law-practice-use-cases/ReviewHub"
 import { ReviewItemStore } from "@beep/law-practice-use-cases/ReviewItemStore"
 import { VerdictLog } from "@beep/law-practice-use-cases/ReviewQueue"
@@ -72,13 +75,11 @@ const connectAs = Effect.fnUntraced(function* (login: string) {
 const decodeOpenItems = S.decodeUnknownEffect(OpenItems)
 const decodeToolError = S.decodeUnknownEffect(S.fromJsonString(ReviewHubToolError))
 
+const errorOf = (result: CallToolResult) =>
+  Effect.flatMap(Effect.fromOption(A.findFirst(result.content, S.is(TextContent))), ({ text }) => decodeToolError(text))
+
 const codeOf = (result: CallToolResult) =>
-  Effect.map(
-    Effect.flatMap(Effect.fromOption(A.findFirst(result.content, S.is(TextContent))), ({ text }) =>
-      decodeToolError(text)
-    ),
-    ({ code }) => (result.isError === true ? code : "not-an-error")
-  )
+  Effect.map(errorOf(result), ({ code }) => (result.isError === true ? code : "not-an-error"))
 
 const question = ReviewItem.cases.question.make({
   itemId: "question:review-hub-1",
@@ -92,6 +93,30 @@ const question = ReviewItem.cases.question.make({
 })
 
 describe("@beep/practice-service review hub", () => {
+  it.layer(HubTest, { timeout: "20 seconds" })("revision errors", (it) => {
+    it.effect("returns the reason for repair over MCP and preserves the last answer", () =>
+      Effect.gen(function* () {
+        const log = yield* AnswerLog
+        const { itemId } = question
+        yield* (yield* ReviewItemStore).upsert([question])
+        const recordedAt = yield* DateTime.now
+        const last = AnswerRow.cases.withdrawn.make({ itemId, revision: Number.MAX_SAFE_INTEGER, recordedAt })
+        yield* log.append(last)
+        const { rpc } = yield* connectAs(ATTORNEY)
+        const result = yield* rpc["tools/call"]({
+          name: "review_record_answer",
+          arguments: { itemId, answer: { state: "decided", itemId, optionId: "due-december-1" } }
+        })
+        expect(result.isError).toBe(true)
+        const failure = yield* errorOf(result)
+        expect(failure.code).toBe("repair-required")
+        expect(failure.message).toContain("revision limit")
+        const rows = yield* log.rows
+        expect(rows).toEqual([last])
+      })
+    )
+  })
+
   it.layer(Layer.merge(FetchHttpClient.layer, Platform))("writer ownership", (it) => {
     it.effect("keeps reads available and retries verdicts and locks on the same client after release", () =>
       Effect.gen(function* () {

@@ -50,6 +50,7 @@ const makeReviewQueue = (log: VerdictLogShape, writeLock: Semaphore.Semaphore): 
   const recordVerdict = Effect.fn("ReviewQueue.recordVerdict")(function* (input: RecordVerdictInput) {
     const rows = yield* log.rows
     yield* ensureUnlocked(rows, input.batchId)
+    const revision = yield* nextRevision(rows, input.itemId, input.batchId)
     const recordedAt = yield* DateTime.now
     return yield* append(
       rows,
@@ -58,7 +59,7 @@ const makeReviewQueue = (log: VerdictLogShape, writeLock: Semaphore.Semaphore): 
         batchId: input.batchId,
         verdict: input.verdict,
         note: input.note,
-        revision: nextRevision(rows, input.itemId, input.batchId),
+        revision,
         recordedAt
       })
     )
@@ -70,6 +71,7 @@ const makeReviewQueue = (log: VerdictLogShape, writeLock: Semaphore.Semaphore): 
     const closing = yield* Effect.fromOption(latestBatchRow(rows, batchId), () =>
       VerdictBatchEmptyError.make({ batchId })
     )
+    const revision = yield* nextRevision(rows, closing.itemId, batchId)
     const lockedAt = yield* DateTime.now
     return yield* append(
       rows,
@@ -78,7 +80,7 @@ const makeReviewQueue = (log: VerdictLogShape, writeLock: Semaphore.Semaphore): 
         batchId,
         verdict: closing.verdict,
         note: closing.note,
-        revision: nextRevision(rows, closing.itemId, batchId),
+        revision,
         recordedAt: closing.recordedAt,
         lockedAt: O.some(lockedAt)
       })

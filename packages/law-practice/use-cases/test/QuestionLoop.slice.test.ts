@@ -3,12 +3,14 @@ import * as A from "effect/Array"
 import * as Effect from "effect/Effect"
 import * as HashMap from "effect/HashMap"
 import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
 import * as S from "effect/Schema"
 import * as TestClock from "effect/testing/TestClock"
 
 import { ReviewItem } from "@beep/law-practice-domain/values/ReviewItem"
 import type { QuestionReviewItem } from "@beep/law-practice-use-cases/QuestionQueue"
 import {
+  AnswerLog,
   DigestSelection,
   QuestionNotFoundError,
   QuestionQueue,
@@ -26,6 +28,15 @@ const date = (year: number, month: number, day: number) => LocalDate.make({ year
 const SEEDED_EVENT = "evt-seeded"
 
 const TestLayer = QuestionQueueLive.pipe(Layer.provide(AnswerLogMemory))
+const delayedLog = Layer.effect(
+  AnswerLog,
+  Effect.map(AnswerLog, (log) =>
+    AnswerLog.of({
+      rows: log.rows,
+      append: Effect.fn("AnswerLog.append")((row) => Effect.andThen(Effect.yieldNow, log.append(row)))
+    })
+  )
+).pipe(Layer.provide(AnswerLogMemory))
 const question = (itemId: string) =>
   S.decodeEffect(ReviewItem.cases.question)({
     kind: "question",
@@ -117,6 +128,55 @@ describe("@beep/law-practice-use-cases question loop slice", () => {
         expect(S.is(QuestionNotFoundError)(otherQuestion) && otherQuestion.itemId).toBe("question:other")
         const readLog9 = yield* queue.readLog
         expect(readLog9).toStrictEqual([])
+      })
+    )
+  })
+
+  it.layer(TestLayer, { timeout: "10 seconds" })("answer order", (it) => {
+    it.effect(
+      "revises in append order but selects by timestamp and breaks ties with the last append",
+      Effect.fnUntraced(function* () {
+        const queue = yield* QuestionQueue
+        const item = yield* question("question:order")
+        const itemId = item.itemId
+        const remind = RecordAnswerInput.cases["keep-reminding"].make({ itemId })
+        const today = date(2026, 10, 14)
+        const first = yield* answerAt(T_ASKED, item, decided(itemId, "keep-date"))
+        const earlier = yield* answerAt(T_ASKED - MINUTE, item, remind)
+        const beforeTie = yield* queue.currentAnswers([item])
+        expect(HashMap.get(beforeTie, itemId)).toEqual(O.some(first))
+        const beforeDigest = yield* digestOn(today, [item])
+        expect(beforeDigest).toStrictEqual([])
+
+        const tied = yield* answerAt(T_ASKED, item, remind)
+        expect([first.revision, earlier.revision, tied.revision]).toStrictEqual([1, 2, 3])
+        const afterTie = yield* queue.currentAnswers([item])
+        expect(HashMap.get(afterTie, itemId)).toEqual(O.some(tied))
+        const afterDigest = yield* digestOn(today, [item])
+        expect(afterDigest).toStrictEqual([itemId])
+        const recorded = yield* queue.readLog
+        expect(recorded).toStrictEqual([first, earlier, tied])
+      })
+    )
+  })
+
+  it.layer(QuestionQueueLive.pipe(Layer.provide(delayedLog)), { timeout: "10 seconds" })("concurrent answers", (it) => {
+    it.effect(
+      "serializes simultaneous answers without imposing a winner on the two writers",
+      Effect.fnUntraced(function* () {
+        const queue = yield* QuestionQueue
+        const item = yield* question("question:concurrent")
+        const itemId = item.itemId
+        yield* TestClock.setTime(T_ASKED)
+        const answers = [decided(itemId, "keep-date"), RecordAnswerInput.cases.withdrawn.make({ itemId })]
+        const writes = yield* Effect.forEach(answers, (answer) => queue.recordAnswer({ item, answer }), {
+          concurrency: 2
+        })
+        const log = yield* queue.readLog
+        expect(A.map(log, (row) => row.revision)).toStrictEqual([1, 2])
+        expect(log).toEqual(expect.arrayContaining(writes))
+        const current = yield* queue.currentAnswers([item])
+        expect(HashMap.get(current, itemId)).toEqual(A.last(log))
       })
     )
   })

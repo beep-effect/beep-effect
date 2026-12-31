@@ -29,7 +29,7 @@ const ReviewHubErrorCodeBase = LiteralKit([
  * - `locked`: the batch is already locked;
  * - `unknown-option`: the answer names an option the question does not offer;
  * - `store-unavailable`: a store could not be read or written; retry later;
- * - `repair-required`: the item is a legacy import whose quote must be
+ * - `repair-required`: the item reached its revision limit or has an imported quote that must be
  *   repaired before an answer is recorded.
  *
  * **Example** (Guard a failure code)
