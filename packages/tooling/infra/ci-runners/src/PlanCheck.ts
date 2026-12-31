@@ -36,7 +36,6 @@ const $I = $InfraCiRunnersId.create("PlanCheck")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const PlanAction = LiteralKit(["adopted", "create", "delete", "noop", "orphaned", "replace", "update"]).pipe(
   $I.annoteSchema("PlanAction", { description: "A resource action of an alchemy plan." })
@@ -44,7 +43,6 @@ export const PlanAction = LiteralKit(["adopted", "create", "delete", "noop", "or
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type PlanAction = typeof PlanAction.Type
 
@@ -62,7 +60,6 @@ export type PlanAction = typeof PlanAction.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PlannedResource extends S.Opaque<PlannedResource, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -103,7 +100,6 @@ export class PlannedResource extends S.Opaque<PlannedResource, { readonly brand:
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const PlanViolation = S.TaggedUnion({
   DestructiveAction: { fqn: S.String, action: PlanAction },
@@ -119,7 +115,6 @@ export const PlanViolation = S.TaggedUnion({
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type PlanViolation = typeof PlanViolation.Type
 
@@ -135,7 +130,6 @@ export type PlanViolation = typeof PlanViolation.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PlanReading extends S.Opaque<PlanReading, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -154,7 +148,6 @@ export class PlanReading extends S.Opaque<PlanReading, { readonly brand: unique 
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class PlanRefused extends S.TaggedError<PlanRefused, { readonly brand: unique symbol }>($I`PlanRefused`)(
   "PlanRefused",
@@ -169,6 +162,9 @@ export class PlanRefused extends S.TaggedError<PlanRefused, { readonly brand: un
  * Whether a refusal must stop for the CI goals driver: every violation
  * except a planned action task, which only needs the task removed.
  *
+ * - `violations` — The refusal's violations.
+ * - Result — `true` when the job must stop and ask.
+ *
  * **Example** (An unreadable line escalates)
  *
  * ```ts
@@ -177,10 +173,7 @@ export class PlanRefused extends S.TaggedError<PlanRefused, { readonly brand: un
  * console.log(mustEscalate([PlanViolation.cases.UnreadableLine.make({ line: "?" })])) // true
  * ```
  *
- * @param violations - The refusal's violations.
- * @returns `true` when the job must stop and ask.
  * @category validation
- * @since 0.0.0
  */
 export const mustEscalate = (violations: ReadonlyArray<PlanViolation>): boolean =>
   A.some(violations, (violation) => !PlanViolation.guards.ActionTask(violation))
@@ -199,7 +192,6 @@ export const mustEscalate = (violations: ReadonlyArray<PlanViolation>): boolean 
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const StackRoots: ReadonlyArray<string> = [
   "Vpc",
@@ -225,6 +217,9 @@ const roots = HashSet.fromIterable(StackRoots)
 /**
  * Whether a resource FQN belongs to the stack.
  *
+ * - `fqn` — The resource FQN from the plan.
+ * - Result — `true` when its root is a declared id.
+ *
  * **Example** (A pool resource)
  *
  * ```ts
@@ -234,10 +229,7 @@ const roots = HashSet.fromIterable(StackRoots)
  * console.log(isStackResource("Budget")) // false
  * ```
  *
- * @param fqn - The resource FQN from the plan.
- * @returns `true` when its root is a declared id.
  * @category validation
- * @since 0.0.0
  */
 export const isStackResource = (fqn: string): boolean => {
   const root = pipe(fqn, Str.split("/"), A.headNonEmpty)
@@ -369,6 +361,9 @@ const readLine = (reading: PlanReading, line: string): PlanReading =>
  * indented property line, and any other line is an `UnreadableLine`. A log
  * without exactly one header is a `MissingPlan`.
  *
+ * - `log` — The full plan output.
+ * - Result — The resources and the violations found while reading.
+ *
  * **Example** (Read a one-resource plan)
  *
  * ```ts
@@ -378,10 +373,7 @@ const readLine = (reading: PlanReading, line: string): PlanReading =>
  * console.log(reading.resources.length) // 1
  * ```
  *
- * @param log - The full plan output.
- * @returns The resources and the violations found while reading.
  * @category validation
- * @since 0.0.0
  */
 export const readPlanLog = (log: string): PlanReading => {
   const lines = pipe(log, Str.split("\n"), A.map(stripDecoration))
@@ -419,6 +411,9 @@ const resourceViolations = (resource: PlannedResource): ReadonlyArray<PlanViolat
 /**
  * Every reason a reading may not deploy; empty when it may.
  *
+ * - `reading` — The resources and reading violations of one plan log.
+ * - Result — Reading, foreign-resource and destructive-action violations together.
+ *
  * **Example** (A replace is refused)
  *
  * ```ts
@@ -427,10 +422,7 @@ const resourceViolations = (resource: PlannedResource): ReadonlyArray<PlanViolat
  * console.log(planViolations(readPlanLog("Plan: 1 to replace\n[Vpc] replace\n"))[0]?._tag) // "DestructiveAction"
  * ```
  *
- * @param reading - The resources and reading violations of one plan log.
- * @returns Reading, foreign-resource and destructive-action violations together.
  * @category validation
- * @since 0.0.0
  */
 export const planViolations = (reading: PlanReading): ReadonlyArray<PlanViolation> => [
   ...reading.violations,
@@ -450,6 +442,9 @@ export const planViolations = (reading: PlanReading): ReadonlyArray<PlanViolatio
  * never by the push workflow. {@link mustEscalate} decides whether the job
  * stops for the CI goals driver.
  *
+ * - `reading` — The read plan.
+ * - Result — The resources, or a `PlanRefused`.
+ *
  * **Example** (Check a reading)
  *
  * ```ts
@@ -460,10 +455,7 @@ export const planViolations = (reading: PlanReading): ReadonlyArray<PlanViolatio
  * console.log(resources.length) // 1
  * ```
  *
- * @param reading - The read plan.
- * @returns The resources, or a `PlanRefused`.
  * @category validation
- * @since 0.0.0
  */
 export const checkPlan = Effect.fn("CiRunners.checkPlan")(function* (reading: PlanReading) {
   const violations = planViolations(reading)

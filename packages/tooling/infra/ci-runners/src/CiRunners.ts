@@ -44,7 +44,6 @@ import { imdsDisablePolicyDocument, packPostInstall, runnerPostInstall } from ".
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const liveJobRetry = JobRetryPolicy.make({ maxAttempts: 2, delaySeconds: 120, delayBackoff: 2 })
 
@@ -60,6 +59,10 @@ export const liveJobRetry = JobRetryPolicy.make({ maxAttempts: 2, delaySeconds: 
  * `in_progress` or `completed`, so a lagging read that shows an earlier
  * state still launches, and a served job's redelivered message does not.
  *
+ * - `pool` — The configured pool.
+ * - `phase` — The stage's phase.
+ * - Result — The `RunnerPool` the fleet composite takes.
+ *
  * **Example** (The production overflow pool in each phase)
  *
  * ```ts
@@ -72,11 +75,7 @@ export const liveJobRetry = JobRetryPolicy.make({ maxAttempts: 2, delaySeconds: 
  * console.log(toRunnerPool(config.overflow, config.phase).maximumCount) // 48
  * ```
  *
- * @param pool - The configured pool.
- * @param phase - The stage's phase.
- * @returns The `RunnerPool` the fleet composite takes.
  * @category resources
- * @since 0.0.0
  */
 export const toRunnerPool: {
   (phase: FleetPhase): (pool: PoolSettings) => RunnerPool
@@ -116,6 +115,9 @@ const runnerPolicies = Effect.fn("CiRunners.runnerPolicies")(function* (names: P
  * zero-ingress security group, a public IP, the 100 GB gp3 root volume and
  * the live post-install. The fleet's single webhook serves both pools.
  *
+ * - `input` — The stage configuration, the stage and its App credentials.
+ * - Result — The stack output: names, ids and the webhook URL, never a secret.
+ *
  * **Example** (Declare a personal stage)
  *
  * ```ts
@@ -130,10 +132,7 @@ const runnerPolicies = Effect.fn("CiRunners.runnerPolicies")(function* (names: P
  * console.log(typeof program) // "object"
  * ```
  *
- * @param input - The stage configuration, the stage and its App credentials.
- * @returns The stack output: names, ids and the webhook URL, never a secret.
  * @category resources
- * @since 0.0.0
  */
 export const declareCiRunners = Effect.fn("CiRunners.declare")(function* (input: {
   readonly config: CiRunnersConfig
@@ -221,7 +220,6 @@ export const declareCiRunners = Effect.fn("CiRunners.declare")(function* (input:
  * ```
  *
  * @category resources
- * @since 0.0.0
  */
 export const program = Effect.gen(function* () {
   const stack = yield* Alchemy.Stack

@@ -33,7 +33,6 @@ const $I = $AlchemyGithubRunnersId.create("RunnerPool.models")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const RunnerType = LiteralKit(["Org", "Repo"]).pipe(
   $I.annoteSchema("RunnerType", { description: "Where a runner registers: an organization or a repository." })
@@ -43,7 +42,6 @@ export const RunnerType = LiteralKit(["Org", "Repo"]).pipe(
  * Runtime type for {@link RunnerType}.
  *
  * @category type-level
- * @since 0.0.0
  */
 export type RunnerType = typeof RunnerType.Type
 
@@ -59,7 +57,6 @@ export type RunnerType = typeof RunnerType.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const CapacityType = LiteralKit(["spot", "on-demand"]).pipe(
   $I.annoteSchema("CapacityType", { description: "EC2 capacity a pool launches." })
@@ -69,7 +66,6 @@ export const CapacityType = LiteralKit(["spot", "on-demand"]).pipe(
  * Runtime type for {@link CapacityType}.
  *
  * @category type-level
- * @since 0.0.0
  */
 export type CapacityType = typeof CapacityType.Type
 
@@ -91,7 +87,6 @@ export type CapacityType = typeof CapacityType.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const AllocationStrategy = LiteralKit([
   "lowest-price",
@@ -106,7 +101,6 @@ export const AllocationStrategy = LiteralKit([
  * Runtime type for {@link AllocationStrategy}.
  *
  * @category type-level
- * @since 0.0.0
  */
 export type AllocationStrategy = typeof AllocationStrategy.Type
 
@@ -129,7 +123,6 @@ export type AllocationStrategy = typeof AllocationStrategy.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const LabelMatchMode = LiteralKit(["bidirectional", "all", "any"]).pipe(
   $I.annoteSchema("LabelMatchMode", { description: "How job labels must relate to pool labels." })
@@ -139,7 +132,6 @@ export const LabelMatchMode = LiteralKit(["bidirectional", "all", "any"]).pipe(
  * Runtime type for {@link LabelMatchMode}.
  *
  * @category type-level
- * @since 0.0.0
  */
 export type LabelMatchMode = typeof LabelMatchMode.Type
 
@@ -155,7 +147,6 @@ export type LabelMatchMode = typeof LabelMatchMode.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const EvictionStrategy = LiteralKit(["oldest_first", "newest_first"]).pipe(
   $I.annoteSchema("EvictionStrategy", { description: "Order scale-down considers runners for removal." })
@@ -165,7 +156,6 @@ export const EvictionStrategy = LiteralKit(["oldest_first", "newest_first"]).pip
  * Runtime type for {@link EvictionStrategy}.
  *
  * @category type-level
- * @since 0.0.0
  */
 export type EvictionStrategy = typeof EvictionStrategy.Type
 
@@ -181,7 +171,6 @@ export type EvictionStrategy = typeof EvictionStrategy.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const RunnerArchitecture = LiteralKit(["x64", "arm64"]).pipe(
   $I.annoteSchema("RunnerArchitecture", { description: "Runner CPU architecture." })
@@ -191,7 +180,6 @@ export const RunnerArchitecture = LiteralKit(["x64", "arm64"]).pipe(
  * Runtime type for {@link RunnerArchitecture}.
  *
  * @category type-level
- * @since 0.0.0
  */
 export type RunnerArchitecture = typeof RunnerArchitecture.Type
 
@@ -216,7 +204,6 @@ export type RunnerArchitecture = typeof RunnerArchitecture.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class JobRetryPolicy extends S.Opaque<JobRetryPolicy, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -259,7 +246,6 @@ export class JobRetryPolicy extends S.Opaque<JobRetryPolicy, { readonly brand: u
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class RunnerPool extends S.Opaque<RunnerPool, { readonly brand: unique symbol }>()(
   S.Struct({

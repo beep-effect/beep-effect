@@ -1,7 +1,8 @@
 /**
  * Job-retry Lambda entry (SQS job-retry queue).
  *
- * @internal
+ * @packageDocumentation
+ * @since 0.0.0
  */
 
 import * as Effect from "effect/Effect"
@@ -28,7 +29,7 @@ const decodeMessage = S.decodeEffect(S.fromJsonString(ActionRequestMessage))
  * GitHub or SQS error) is reported as a batch item failure so SQS redelivers it
  * and the job-retry queue's DLQ takes it after `maxReceiveCount`.
  *
- * @internal
+ * @category configuration
  */
 export const definition = defineLambda({
   config: PoolRuntimeConfig,
@@ -45,6 +46,6 @@ export const definition = defineLambda({
 /**
  * The Lambda entry point.
  *
- * @internal
+ * @category use-cases
  */
 export const handler = lambdaHandler(definition)

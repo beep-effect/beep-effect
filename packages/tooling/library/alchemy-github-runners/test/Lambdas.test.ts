@@ -25,7 +25,7 @@ import {
   runtimeConfigEnvName
 } from "@beep/alchemy-github-runners"
 import { hmacSha256Hex } from "@beep/alchemy-github-runners/WebCrypto"
-import { defineLambda, lambdaHandler } from "@beep/alchemy-github-runners/internal/lambda/Runtime"
+import { defineLambda, lambdaHandler, loadRuntimeConfig } from "@beep/alchemy-github-runners/internal/lambda/Runtime"
 import * as JobRetryLambda from "@beep/alchemy-github-runners/internal/lambda/job-retry"
 import * as SyncerLambda from "@beep/alchemy-github-runners/internal/lambda/runner-binaries-syncer"
 import * as ScaleDownLambda from "@beep/alchemy-github-runners/internal/lambda/scale-down"
@@ -119,18 +119,40 @@ const watchIdleThenBusyRunnerPerPool = Effect.fn("watchIdleThenBusyRunnerPerPool
 })
 
 describe("Lambda entry points", () => {
+  it.effect("distinguishes missing runtime configuration from malformed JSON", () =>
+    Effect.gen(function* () {
+      const failure = (env: Record<string, string>) =>
+        loadRuntimeConfig(PoolRuntimeConfig).pipe(
+          Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromEnvRecord(env)),
+          Effect.flip
+        )
+      const missing = yield* failure({})
+      const malformed = yield* failure({ [runtimeConfigEnvName]: "{" })
+      expect(missing.message).toBe(`${runtimeConfigEnvName} is not set`)
+      expect(malformed.message).not.toBe(missing.message)
+    })
+  )
+
   it.effect("fall back without a runtime config instead of throwing", () =>
     Effect.gen(function* () {
       const answers = yield* Effect.promise(() =>
         Promise.all([
           ScaleUpLambda.handler({ Records: [{ messageId: "m-1", body: "{}" }] }),
           WebhookLambda.handler({}),
-          ScaleDownLambda.handler({})
+          ScaleDownLambda.handler({}),
+          JobRetryLambda.handler({ Records: [{ messageId: "retry", body: "{}" }] }),
+          WatcherLambda.handler({ Records: [{ messageId: "watch", body: "{}" }] }),
+          HousekeeperLambda.handler({}),
+          SyncerLambda.handler({})
         ])
       )
       expect(answers).toStrictEqual([
         { batchItemFailures: [{ itemIdentifier: "m-1" }] },
         { statusCode: 500, body: "Check the Lambda logs for the error details." },
+        undefined,
+        { batchItemFailures: [{ itemIdentifier: "retry" }] },
+        { batchItemFailures: [{ itemIdentifier: "watch" }] },
+        undefined,
         undefined
       ])
     })

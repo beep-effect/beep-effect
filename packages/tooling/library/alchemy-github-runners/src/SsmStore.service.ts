@@ -32,7 +32,6 @@ const $I = $AlchemyGithubRunnersId.create("SsmStore.service")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ParameterEntry extends S.Opaque<ParameterEntry, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -63,7 +62,6 @@ export class ParameterEntry extends S.Opaque<ParameterEntry, { readonly brand: u
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const ParameterTier = LiteralKit(["Standard", "Advanced", "Intelligent-Tiering"]).pipe(
   $I.annoteSchema("ParameterTier", { description: "The Parameter Store tier a put writes." })
@@ -73,7 +71,6 @@ export const ParameterTier = LiteralKit(["Standard", "Advanced", "Intelligent-Ti
  * Runtime type for {@link ParameterTier}.
  *
  * @category type-level
- * @since 0.0.0
  */
 export type ParameterTier = typeof ParameterTier.Type
 
@@ -97,7 +94,6 @@ export type ParameterTier = typeof ParameterTier.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ParameterWrite extends S.Opaque<ParameterWrite, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -136,7 +132,6 @@ export class ParameterWrite extends S.Opaque<ParameterWrite, { readonly brand: u
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export class SsmStore extends Context.Service<
   SsmStore,

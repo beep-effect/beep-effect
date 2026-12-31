@@ -36,7 +36,6 @@ const $I = $AlchemyAwsExtrasId.create("ComputeOptimizerEnrollment")
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const ComputeOptimizerEnrollmentType = "BeepAWS.ComputeOptimizer.Enrollment" as const
 
@@ -57,7 +56,6 @@ export const ComputeOptimizerEnrollmentType = "BeepAWS.ComputeOptimizer.Enrollme
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ComputeOptimizerEnrollmentProps extends S.Opaque<
   ComputeOptimizerEnrollmentProps,
@@ -75,14 +73,12 @@ export class ComputeOptimizerEnrollmentProps extends S.Opaque<
 
 /**
  * @category models
- * @since 0.0.0
  */
 export declare namespace ComputeOptimizerEnrollmentProps {
   /**
    * The plain, unbranded shape callers pass and attributes report.
    *
    * @category models
-   * @since 0.0.0
    */
   export type Encoded = typeof ComputeOptimizerEnrollmentProps.Encoded
 }
@@ -102,7 +98,6 @@ export declare namespace ComputeOptimizerEnrollmentProps {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ComputeOptimizerEnrollmentAttributes extends S.Opaque<
   ComputeOptimizerEnrollmentAttributes,
@@ -120,14 +115,12 @@ export class ComputeOptimizerEnrollmentAttributes extends S.Opaque<
 
 /**
  * @category models
- * @since 0.0.0
  */
 export declare namespace ComputeOptimizerEnrollmentAttributes {
   /**
    * The plain, unbranded shape callers pass and attributes report.
    *
    * @category models
-   * @since 0.0.0
    */
   export type Encoded = typeof ComputeOptimizerEnrollmentAttributes.Encoded
 }
@@ -136,7 +129,6 @@ export declare namespace ComputeOptimizerEnrollmentAttributes {
  * Alchemy resource contract for {@link ComputeOptimizerEnrollment}.
  *
  * @category resources
- * @since 0.0.0
  */
 export type ComputeOptimizerEnrollment = Resource<
   typeof ComputeOptimizerEnrollmentType,
@@ -171,7 +163,6 @@ const ComputeOptimizerEnrollmentResource = Resource<ComputeOptimizerEnrollment>(
  * ```
  *
  * @category resources
- * @since 0.0.0
  */
 export const ComputeOptimizerEnrollment: ExtrasResource<ComputeOptimizerEnrollment> = ComputeOptimizerEnrollmentResource
 
@@ -221,7 +212,6 @@ const apply = Effect.fn("ComputeOptimizerEnrollment.apply")(function* (
  * ```
  *
  * @category providers
- * @since 0.0.0
  */
 export const ComputeOptimizerEnrollmentProvider = Provider.succeed(ComputeOptimizerEnrollmentResource, {
   list: () => Effect.map(observe(), (attrs) => [attrs]),

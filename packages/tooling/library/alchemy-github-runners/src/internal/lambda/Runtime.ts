@@ -2,7 +2,8 @@
  * The Lambda boundary shared by every fleet handler: runtime-config decode,
  * the live service runtime and the AWS event envelopes.
  *
- * @internal
+ * @packageDocumentation
+ * @since 0.0.0
  */
 
 import * as A from "effect/Array"
@@ -29,7 +30,7 @@ const $I = $AlchemyGithubRunnersId.create("internal/lambda/Runtime")
 /**
  * Decodes the Lambda's runtime config from its environment.
  *
- * @internal
+ * @category configuration
  */
 export const loadRuntimeConfig = Effect.fn("LambdaRuntime.loadRuntimeConfig")(function* <
   SC extends S.Codec<unknown, unknown, never, never>
@@ -47,7 +48,7 @@ const platform = Layer.mergeAll(FetchHttpClient.layer, AwsCredentials.fromEnv())
 /**
  * AWS services backed by distilled, with Lambda credentials from the environment.
  *
- * @internal
+ * @category layers
  */
 export const awsLive = Layer.mergeAll(ec2FleetLive, ssmStoreLive, messageQueueLive, runnerBinariesLive).pipe(
   Layer.provideMerge(platform)
@@ -56,7 +57,7 @@ export const awsLive = Layer.mergeAll(ec2FleetLive, ssmStoreLive, messageQueueLi
 /**
  * Every service a GitHub-facing Lambda needs.
  *
- * @internal
+ * @category layers
  */
 export const fleetLive = ({ app, ghesApiUrl }: PoolRuntimeConfig | TerminationWatcherRuntimeConfig) => {
   const options = GitHubLiveOptions.make({
@@ -70,7 +71,7 @@ export const fleetLive = ({ app, ghesApiUrl }: PoolRuntimeConfig | TerminationWa
 /**
  * An SQS event as Lambda delivers it.
  *
- * @internal
+ * @category models
  */
 export class SqsEvent extends S.Opaque<SqsEvent, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -81,7 +82,7 @@ export class SqsEvent extends S.Opaque<SqsEvent, { readonly brand: unique symbol
 /**
  * A function-URL (payload 2.0) request as Lambda delivers it.
  *
- * @internal
+ * @category models
  */
 export class FunctionUrlEvent extends S.Opaque<FunctionUrlEvent, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -95,7 +96,7 @@ export class FunctionUrlEvent extends S.Opaque<FunctionUrlEvent, { readonly bran
  * A Lambda: its runtime-config schema, live layer, per-event program and the
  * answer it gives when the config is unusable or the program fails.
  *
- * @internal
+ * @category type-level
  */
 export interface LambdaDefinition<SC extends S.Codec<unknown, unknown, never, never>, ROut, Out, E> {
   readonly config: SC
@@ -109,7 +110,7 @@ export interface LambdaDefinition<SC extends S.Codec<unknown, unknown, never, ne
 /**
  * Types a Lambda definition so its `run` can be tested apart from its live layer.
  *
- * @internal
+ * @category constructors
  */
 export const defineLambda = <SC extends S.Codec<unknown, unknown, never, never>, ROut, Out, E>(
   definition: LambdaDefinition<SC, ROut, Out, E>
@@ -118,7 +119,7 @@ export const defineLambda = <SC extends S.Codec<unknown, unknown, never, never>,
 /**
  * Builds the Lambda handler from a definition.
  *
- * @internal
+ * @category constructors
  */
 export const lambdaHandler = <SC extends S.Codec<unknown, unknown, never, never>, ROut, Out, E>(
   options: LambdaDefinition<SC, ROut, Out, E>
@@ -152,7 +153,7 @@ export const lambdaHandler = <SC extends S.Codec<unknown, unknown, never, never>
 /**
  * An SQS partial batch response: the records SQS must redeliver.
  *
- * @internal
+ * @category utilities
  */
 export const batchItemFailures = (messageIds: ReadonlyArray<string>) => ({
   batchItemFailures: A.map(messageIds, (itemIdentifier) => ({ itemIdentifier }))
@@ -163,7 +164,7 @@ export const batchItemFailures = (messageIds: ReadonlyArray<string>) => ({
  * redelivers them and their dead-letter queue takes them after
  * `maxReceiveCount` attempts.
  *
- * @internal
+ * @category use-cases
  */
 export const processRecords = Effect.fn("LambdaRuntime.processRecords")(function* <E, R>(
   event: SqsEvent,
@@ -188,7 +189,7 @@ export const processRecords = Effect.fn("LambdaRuntime.processRecords")(function
 /**
  * Every record of an SQS event, for a fallback that must fail the whole batch.
  *
- * @internal
+ * @category utilities
  */
 export const allMessageIds = (raw: unknown): ReadonlyArray<string> =>
   O.match(S.decodeUnknownOption(SqsEvent)(raw), {

@@ -54,7 +54,6 @@ const requested = { "aws:RequestTag/alchemy::stack": "CiRunners", "aws:RequestTa
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const ec2CreateActions: ReadonlyArray<string> = [
   "ec2:CreateVpc",
@@ -83,7 +82,6 @@ export const ec2CreateActions: ReadonlyArray<string> = [
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const ec2CreatesInVpc: ReadonlyArray<string> = [
   "ec2:CreateSubnet",
@@ -106,7 +104,6 @@ export const ec2CreatesInVpc: ReadonlyArray<string> = [
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const wildcardResourceReasons: Readonly<Record<string, string>> = {
   Ec2CreatesTagged:
@@ -203,6 +200,9 @@ const fleetRoles = fleetRolesOf("prod")
  * OIDC role"), one per stage, at a path no deploy-role policy grant reaches,
  * so the deploy role can neither edit nor replace it.
  *
+ * - `stage` — The Alchemy stage, slugged into the policy name (`dev_Alice` becomes `fleet-boundary-dev-alice`).
+ * - Result — The boundary policy ARN of that stage.
+ *
  * **Example** (The production boundary)
  *
  * ```ts
@@ -211,10 +211,7 @@ const fleetRoles = fleetRolesOf("prod")
  * console.log(fleetBoundaryPolicyArnFor("prod")) // "arn:aws:iam::832907639880:policy/beep-fleet-boundary/fleet-boundary-prod"
  * ```
  *
- * @param stage - The Alchemy stage, slugged into the policy name (`dev_Alice` becomes `fleet-boundary-dev-alice`).
- * @returns The boundary policy ARN of that stage.
  * @category configuration
- * @since 0.0.0
  */
 export const fleetBoundaryPolicyArnFor = (stage: string): string =>
   `arn:aws:iam::${account}:policy/beep-fleet-boundary/fleet-boundary-${stageSlug(stage)}`
@@ -232,7 +229,6 @@ export const fleetBoundaryPolicyArnFor = (stage: string): string =>
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const fleetBoundaryPolicyArn = fleetBoundaryPolicyArnFor("prod")
 
@@ -254,7 +250,6 @@ const instances = `arn:aws:ec2:${region}:${account}:instance/*`
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const boundaryWildcardReasons: Readonly<Record<string, string>> = {
   CeilingEc2Reads: "EC2 Describe calls take no resource-level scope.",
@@ -413,6 +408,9 @@ const fleetCeilingStatements = (stage: string): ReadonlyArray<IAM.PolicyStatemen
  * action. The IMDS deny keeps a runner from re-enabling the metadata endpoint
  * once its boundary script has disabled it.
  *
+ * - `stage` — The stage whose roles the boundary caps.
+ * - Result — The boundary document.
+ *
  * **Example** (Read the escalation denies)
  *
  * ```ts
@@ -421,10 +419,7 @@ const fleetCeilingStatements = (stage: string): ReadonlyArray<IAM.PolicyStatemen
  * console.log(fleetBoundary("prod").Statement.filter((statement) => statement.Effect === "Deny").length) // 5
  * ```
  *
- * @param stage - The stage whose roles the boundary caps.
- * @returns The boundary document.
  * @category configuration
- * @since 0.0.0
  */
 export const fleetBoundary = (stage: string): IAM.PolicyDocument => ({
   Version: "2012-10-17",
@@ -829,6 +824,9 @@ const denyLiveFleetMappings: IAM.PolicyStatement = {
 /**
  * The default group's two revokes, held to the fleet VPC itself.
  *
+ * - `vpcArn` — The ARN of the prod fleet VPC (cutover step 1a).
+ * - Result — The statement policy v2 adds.
+ *
  * **Example** (Scoped to one VPC)
  *
  * ```ts
@@ -838,10 +836,7 @@ const denyLiveFleetMappings: IAM.PolicyStatement = {
  * console.log(statement.Condition) // { ArnEquals: { "ec2:Vpc": "arn:aws:ec2:us-east-1:832907639880:vpc/vpc-0abc" } }
  * ```
  *
- * @param vpcArn - The ARN of the prod fleet VPC (cutover step 1a).
- * @returns The statement policy v2 adds.
  * @category configuration
- * @since 0.0.0
  */
 export const defaultGroupStatement = (vpcArn: string): IAM.PolicyStatement => ({
   Sid: "DefaultGroupRulesFleetVpc",
@@ -856,6 +851,9 @@ export const defaultGroupStatement = (vpcArn: string): IAM.PolicyStatement => ({
  * Both end with `DenyLiveFleetMappings`, which keeps every grant off the
  * live fleet's six event-source mappings until the P5 drain and destroy.
  *
+ * - `vpcArn` — The prod fleet VPC ARN for v2, or none for v1.
+ * - Result — The policy document.
+ *
  * **Example** (Build v1)
  *
  * ```ts
@@ -865,10 +863,7 @@ export const defaultGroupStatement = (vpcArn: string): IAM.PolicyStatement => ({
  * console.log(deployRolePolicy(O.none()).Version) // "2012-10-17"
  * ```
  *
- * @param vpcArn - The prod fleet VPC ARN for v2, or none for v1.
- * @returns The policy document.
  * @category configuration
- * @since 0.0.0
  */
 export const deployRolePolicy = (vpcArn: O.Option<string>): IAM.PolicyDocument => ({
   Version: "2012-10-17",
@@ -887,6 +882,9 @@ export const deployRolePolicy = (vpcArn: O.Option<string>): IAM.PolicyDocument =
  * group while `overhead` plus the group's lengths and one separator per extra
  * item fits. An item longer than the limit sits alone in its group.
  *
+ * - `input` — Each item's encoded length in order, the most characters one encoded group may take, and the characters the enclosing document adds once per group.
+ * - Result — The item indexes of each group.
+ *
  * **Example** (Two chunks)
  *
  * ```ts
@@ -895,10 +893,7 @@ export const deployRolePolicy = (vpcArn: O.Option<string>): IAM.PolicyDocument =
  * console.log(chunkByLength({ lengths: [900, 900, 900], limit: 2000, overhead: 100 })) // [[0, 1], [2]]
  * ```
  *
- * @param input - Each item's encoded length in order, the most characters one encoded group may take, and the characters the enclosing document adds once per group.
- * @returns The item indexes of each group.
  * @category configuration
- * @since 0.0.0
  */
 export const chunkByLength = (input: {
   readonly lengths: ReadonlyArray<number>
@@ -934,7 +929,6 @@ const encodeJson = S.encodeEffect(S.fromJsonString(S.Unknown))
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const managedPolicyLimit = 6144
 
@@ -952,6 +946,9 @@ export const managedPolicyLimit = 6144
  * deny by ARN, so the documents attached together evaluate exactly as the
  * whole one does.
  *
+ * - `policy` — The whole policy document.
+ * - Result — One document per managed policy, in order.
+ *
  * **Example** (Split v1)
  *
  * ```ts
@@ -963,10 +960,7 @@ export const managedPolicyLimit = 6144
  * console.log(documents.length >= 2) // true
  * ```
  *
- * @param policy - The whole policy document.
- * @returns One document per managed policy, in order.
  * @category configuration
- * @since 0.0.0
  */
 export const managedPolicyDocuments = Effect.fn("CiRunners.managedPolicyDocuments")(function* (
   policy: IAM.PolicyDocument
