@@ -67,6 +67,7 @@ export const OXLINT_RULES = [
   "namespace-node-imports",
   "no-comments",
   "no-inline-suppression",
+  "no-record-key-count",
   "no-exported-data-type-in-domain"
 ] as const
 

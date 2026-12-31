@@ -565,6 +565,22 @@ describe("root oxlint config", () => {
       })
     )
 
+    it.effect("requires Record.size for key counts in maintained source and tests", () =>
+      Effect.gen(function* () {
+        const planted = 'import * as R from "effect/Record";\nexport const count = R.keys({ slot: 1 }).length'
+        const rows = yield* lintWithRootConfig([
+          ["packages/x/src/count.ts", planted],
+          ["packages/x/test/count.test.ts", planted],
+          ["packages/x/src/generated/count.ts", planted],
+          ["apps/x/src/count.ts", 'import * as R from "effect/Record";\nexport const count = R.size({ slot: 1 })']
+        ])
+        expect(rows).toEqual([
+          "packages/x/src/count.ts:2 beep(no-record-key-count) error",
+          "packages/x/test/count.test.ts:2 beep(no-record-key-count) error"
+        ])
+      })
+    )
+
     it.effect("keeps import rules on agent scripts and generated output", () =>
       Effect.gen(function* () {
         const planted =

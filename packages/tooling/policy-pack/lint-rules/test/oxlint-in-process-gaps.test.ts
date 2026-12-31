@@ -226,6 +226,67 @@ const manualRuntimeReports = (
 const processExit = () => call(member(identifier("process"), "exit"))
 
 describe("oxlint rules in process", () => {
+  it("ignores writes, shadowed imports and unrelated calls when counting record keys", () => {
+    const reports: Array<unknown> = []
+    const ast = parseSync("fixture.ts", 'import * as R from "effect/Record"').program
+    const [parent] = ast.body
+    if (parent?.type !== "ImportDeclaration") throw new Error("Expected the record import")
+    const binding = { defs: [{ node: parent.specifiers[0], parent }] }
+    const outer = { upper: null, set: { get: (name: string) => (name === "R" ? binding : undefined) } }
+    const rule = createRule("no-record-key-count", "fixture.ts", reports, singleQuoted, scopeWhere(undefined, outer), {
+      ast
+    })
+    if (rule.MemberExpression === undefined) throw new Error("Expected the record member visitor")
+    const keys = { ...registeredBy(member(identifier("R"), "keys")), arguments: [identifier("row")] }
+    const count = member(keys, "length")
+    const assignment = { type: "AssignmentExpression", left: count }
+    rule.MemberExpression(Object.assign(count, { parent: assignment }) as never)
+    rule.MemberExpression({ ...count, parent: { type: "UnaryExpression", operator: "delete" } } as never)
+    rule.MemberExpression({ ...count, parent: { type: "UpdateExpression" } } as never)
+    rule.MemberExpression({
+      ...count,
+      object: { ...keys, callee: member(identifier("other"), "keys") },
+      parent: statement
+    } as never)
+    rule.CallExpression?.(registeredBy(identifier("unrelated")) as never)
+    const shadow = createRule(
+      "no-record-key-count",
+      "fixture.ts",
+      reports,
+      singleQuoted,
+      scopeWhere("Parameter", outer),
+      { ast }
+    )
+    shadow.MemberExpression?.({ ...count, parent: statement } as never)
+    const unrelated = createRule("no-record-key-count", "fixture.ts", reports, singleQuoted, outer, {
+      ast: { body: [] }
+    })
+    expect(unrelated.MemberExpression).toBeUndefined()
+    expect(reports).toHaveLength(0)
+    rule.MemberExpression({ ...count, parent: statement } as never)
+    expect(reports).toHaveLength(1)
+  })
+
+  it("reports record key counts through namespace and named imports", () => {
+    for (const { source, count } of OXLINT_SOURCES["no-record-key-count"].invalid) {
+      const ast = parseSync("fixture.ts", source).program
+      const reports: Array<unknown> = []
+      const bindings = A.flatMap(ast.body, (parent) =>
+        parent.type === "ImportDeclaration" ? A.map(parent.specifiers, (node) => ({ node, parent })) : []
+      )
+      const scope = {
+        upper: null,
+        set: { get: (name: string) => ({ defs: A.filter(bindings, ({ node }) => node.local.name === name) }) }
+      }
+      const rule = createRule("no-record-key-count", "fixture.ts", reports, singleQuoted, scope, { ast })
+      new Visitor({
+        MemberExpression: (node) => rule.MemberExpression?.({ ...node, parent: statement } as never),
+        CallExpression: (node) => rule.CallExpression?.(node as never)
+      }).visit(ast)
+      expect(reports, source).toHaveLength(count)
+    }
+  })
+
   const checkProgram = (
     name:
       | "component-names"

@@ -2113,7 +2113,7 @@ it.layer(nativeFixtureBuiltInLayerAcquisitionBudget, {
       expect(report.matters).toBeGreaterThan(0)
       expect(report.bundleVersion).toBe(context.manifest.bundleVersion)
       expect(report.schemaVersion).toEqual(context.manifest.schemaVersion)
-      expect(report.tools).toBe(A.length(R.keys(PracticeKgToolkit.tools)))
+      expect(report.tools).toBe(R.size(PracticeKgToolkit.tools))
       const path = yield* Path.Path
       yield* DuckDb.use((db) => db.run("ALTER TABLE matters DROP COLUMN client_name")).pipe(
         withDuckDb(path.join(context.bundleDir, "practice.duckdb"))

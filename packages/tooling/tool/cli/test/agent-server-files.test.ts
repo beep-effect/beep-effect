@@ -219,7 +219,7 @@ describe("committed agent server files", () => {
         })
         expect(listing.exitCode, listing.output).toBe(0)
         const files = A.filter(Str.split("\0")(listing.output), Str.isNonEmpty)
-        expect(files).toHaveLength(A.length(R.keys(jsonServerFiles)) + A.length(R.keys(tomlServerFiles)))
+        expect(files).toHaveLength(R.size(jsonServerFiles) + R.size(tomlServerFiles))
         expect(files).toEqual(expect.arrayContaining([...R.keys(jsonServerFiles), ...R.keys(tomlServerFiles)]))
       })
     )
