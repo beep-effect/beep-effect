@@ -38,7 +38,6 @@ const $I = $LawPracticeDomainId.create("values/PracticeKgProvenanceKind")
  *
  * @see {@link PracticeKgEpistemicStatus} for the authority label carried beside this kind.
  * @category schemas
- * @since 0.0.0
  */
 export const PracticeKgProvenanceKind = LiteralKit([
   "catalog-digest",
@@ -64,6 +63,5 @@ export const PracticeKgProvenanceKind = LiteralKit([
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type PracticeKgProvenanceKind = typeof PracticeKgProvenanceKind.Type

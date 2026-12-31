@@ -39,7 +39,6 @@ const $I = $LawPracticeServerId.create("PracticeKg.wall")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const PracticeKgReadScope = S.TaggedUnion({
   Walled: {
@@ -55,7 +54,6 @@ export const PracticeKgReadScope = S.TaggedUnion({
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type PracticeKgReadScope = typeof PracticeKgReadScope.Type
 
@@ -65,6 +63,11 @@ const familyKeyOrder = Order.mapInput(Order.String, spelled)
 
 /**
  * The walled read scope of a principal's granted scopes.
+ *
+ * **Details**
+ *
+ * - `granted` — Every scope key bound to a matter the principal is staffed on.
+ * - Result — A `Walled` scope listing the granted family keys and mail folders in a stable order.
  *
  * **Example** (Wall a read by an empty grant)
  *
@@ -79,10 +82,7 @@ const familyKeyOrder = Order.mapInput(Order.String, spelled)
  * console.log(scope._tag) // "Walled"
  * ```
  *
- * @param granted - Every scope key bound to a matter the principal is staffed on.
- * @returns A `Walled` scope listing the granted family keys and mail folders in a stable order.
  * @category constructors
- * @since 0.0.0
  */
 export const practiceKgReadScopeOf = (granted: GrantedScopes): PracticeKgReadScope =>
   PracticeKgReadScope.cases.Walled.make({
@@ -108,6 +108,10 @@ const inList = (expression: string, values: ReadonlyArray<string>): string =>
  * value of a row with no client or no family, never matches, and an empty
  * grant is `FALSE`.
  *
+ * - `scope` — The read scope.
+ * - `familyKey` — SQL expression for the row's client-qualified family key.
+ * - Result — A SQL boolean expression.
+ *
  * **Example** (Filter by one granted family)
  *
  * ```ts
@@ -119,11 +123,7 @@ const inList = (expression: string, values: ReadonlyArray<string>): string =>
  * // "(n.client || '.' || n.docket_family) IN ('2001.20001')"
  * ```
  *
- * @param scope - The read scope.
- * @param familyKey - SQL expression for the row's client-qualified family key.
- * @returns A SQL boolean expression.
  * @category utilities
- * @since 0.0.0
  */
 export const practiceKgFamilyKeyFilter: {
   (familyKey: string): (scope: PracticeKgReadScope) => string
@@ -138,6 +138,12 @@ export const practiceKgFamilyKeyFilter: {
 /**
  * The SQL condition that keeps a row whose client owns a granted family key.
  *
+ * **Details**
+ *
+ * - `scope` — The read scope.
+ * - `client` — SQL expression for the row's client number.
+ * - Result — A SQL boolean expression.
+ *
  * **Example** (Filter by a granted family's client)
  *
  * ```ts
@@ -148,11 +154,7 @@ export const practiceKgFamilyKeyFilter: {
  * console.log(practiceKgClientFilter(scope, "l.client_number")) // "(l.client_number) IN ('2001')"
  * ```
  *
- * @param scope - The read scope.
- * @param client - SQL expression for the row's client number.
- * @returns A SQL boolean expression.
  * @category utilities
- * @since 0.0.0
  */
 export const practiceKgClientFilter: {
   (client: string): (scope: PracticeKgReadScope) => string
@@ -173,6 +175,11 @@ export const practiceKgClientFilter: {
  * archive and its folder path starts with the binding's prefix. A message
  * under no binding is denied.
  *
+ * - `scope` — The read scope.
+ * - `archive` — SQL expression for the message's archive digest.
+ * - `folder` — SQL expression for the message's folder path.
+ * - Result — A DuckDB boolean expression.
+ *
  * **Example** (Filter by one bound folder)
  *
  * ```ts
@@ -187,12 +194,7 @@ export const practiceKgClientFilter: {
  * // "((archive_digest = 'sha256:aa' AND starts_with(folder_path, 'Inbox/A')))"
  * ```
  *
- * @param scope - The read scope.
- * @param archive - SQL expression for the message's archive digest.
- * @param folder - SQL expression for the message's folder path.
- * @returns A DuckDB boolean expression.
  * @category utilities
- * @since 0.0.0
  */
 export const practiceKgMailFolderFilter: {
   (archive: string, folder: string): (scope: PracticeKgReadScope) => string

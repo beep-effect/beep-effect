@@ -63,7 +63,6 @@ const LINE_FEED = 0x0a
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const DocketRunId = S.String.check(S.isPattern(/^run-[+-]?\d{8,}T\d{9}Z$/)).pipe(
   S.brand("DocketRunId"),
@@ -81,7 +80,6 @@ export const DocketRunId = S.String.check(S.isPattern(/^run-[+-]?\d{8,}T\d{9}Z$/
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type DocketRunId = typeof DocketRunId.Type
 
@@ -99,7 +97,6 @@ const compactInstant = Str.replace(/[-:.]/g, "")
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const makeDocketRunId = (instant: DateTime.DateTime): DocketRunId =>
   DocketRunId.make(`run-${instant.pipe(DateTime.toUtc, DateTime.formatIso, compactInstant)}`)
@@ -128,7 +125,6 @@ export const makeDocketRunId = (instant: DateTime.DateTime): DocketRunId =>
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const DocketJournalKind = LiteralKit([
   "event-created",
@@ -154,7 +150,6 @@ export const DocketJournalKind = LiteralKit([
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type DocketJournalKind = typeof DocketJournalKind.Type
 
@@ -184,7 +179,6 @@ const optionalKey = <Value extends S.Top>(value: Value, description: string) =>
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DocketJournalEntry extends S.Opaque<DocketJournalEntry, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -223,7 +217,6 @@ const textEncoder = new TextEncoder()
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export interface DocketIntakeJournalShape {
   /** Append lines to the journal and flush them to disk before succeeding. */
@@ -248,7 +241,6 @@ export interface DocketIntakeJournalShape {
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export class DocketIntakeJournal extends Context.Service<DocketIntakeJournal, DocketIntakeJournalShape>()(
   $I`DocketIntakeJournal`
@@ -295,7 +287,6 @@ const repairTornTail = Effect.fnUntraced(function* (fs: FileSystem.FileSystem, f
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const makeDocketFileJournalLayer = (
   options: DocketFileStoreOptions
@@ -358,7 +349,6 @@ export const makeDocketFileJournalLayer = (
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const readDocketJournal: (
   directory: string
@@ -448,7 +438,6 @@ const createdLine = (entry: DocketCalendarEntry, written: DocketWrittenEntry) =>
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const DocketJournalingPortsLive: Layer.Layer<
   DocketCalendar | DocketMailbox,
@@ -524,7 +513,6 @@ export const DocketJournalingPortsLive: Layer.Layer<
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const recordDocketRunCompleted = Effect.fn("DocketJournal.runCompleted")(function* (report: DocketPollReport) {
   const journal = yield* DocketIntakeJournal
@@ -545,7 +533,6 @@ export const recordDocketRunCompleted = Effect.fn("DocketJournal.runCompleted")(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DocketRunSummary extends S.Opaque<DocketRunSummary, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -600,7 +587,6 @@ const summarize = (lines: A.NonEmptyReadonlyArray<DocketJournalEntry>): DocketRu
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const summarizeDocketRuns = (entries: ReadonlyArray<DocketJournalEntry>): ReadonlyArray<DocketRunSummary> =>
   A.sort(A.map(R.values(A.groupBy(entries, (entry) => entry.runId)), summarize), newestFirst)
@@ -627,7 +613,6 @@ export const summarizeDocketRuns = (entries: ReadonlyArray<DocketJournalEntry>):
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const latestDocketRun = (entries: ReadonlyArray<DocketJournalEntry>): O.Option<DocketRunId> =>
   O.map(A.head(summarizeDocketRuns(entries)), (summary) => summary.runId)

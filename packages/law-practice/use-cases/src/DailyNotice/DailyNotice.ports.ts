@@ -37,7 +37,6 @@ const $I = $LawPracticeUseCasesId.create("DailyNotice/DailyNotice.ports")
  * ```
  *
  * @category ports
- * @since 0.0.0
  */
 export interface NoticeMailboxShape {
   /** Claim the notice for this day: `true` for the one run that claims it, `false` once it is claimed. */
@@ -58,7 +57,6 @@ export interface NoticeMailboxShape {
  * ```
  *
  * @category ports
- * @since 0.0.0
  */
 export class NoticeMailbox extends Context.Service<NoticeMailbox, NoticeMailboxShape>()($I`NoticeMailbox`) {}
 
@@ -81,7 +79,6 @@ export class NoticeMailbox extends Context.Service<NoticeMailbox, NoticeMailboxS
  * ```
  *
  * @category ports
- * @since 0.0.0
  */
 export interface DailyNoticeShape {
   /**
@@ -106,6 +103,5 @@ export interface DailyNoticeShape {
  * ```
  *
  * @category ports
- * @since 0.0.0
  */
 export class DailyNotice extends Context.Service<DailyNotice, DailyNoticeShape>()($I`DailyNotice`) {}

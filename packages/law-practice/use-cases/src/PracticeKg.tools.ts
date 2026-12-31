@@ -63,7 +63,6 @@ const PracticeKgToolProvenanceKind = S.Union([PracticeKgProvenanceKind, S.Litera
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const PracticeKgToolFailureReason = LiteralKit([
   "store-query-failed",
@@ -86,7 +85,6 @@ export const PracticeKgToolFailureReason = LiteralKit([
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type PracticeKgToolFailureReason = typeof PracticeKgToolFailureReason.Type
 
@@ -113,7 +111,6 @@ const BudgetBytes = PosInt.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class BudgetParams extends S.Opaque<BudgetParams, { readonly brand: unique symbol }>()(
   S.Struct({ budgetBytes: BudgetBytes }).pipe(
@@ -140,7 +137,6 @@ export class BudgetParams extends S.Opaque<BudgetParams, { readonly brand: uniqu
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DocketFamilyParams extends S.Opaque<DocketFamilyParams, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -166,7 +162,6 @@ export class DocketFamilyParams extends S.Opaque<DocketFamilyParams, { readonly 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ApplicationLookupParams extends S.Opaque<ApplicationLookupParams, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -197,7 +192,6 @@ export class ApplicationLookupParams extends S.Opaque<ApplicationLookupParams, {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class FindParams extends S.Opaque<FindParams, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -221,7 +215,6 @@ const searchTextParamsLimitDefault = PosInt.make(20)
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class SearchTextParams extends S.Opaque<SearchTextParams, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -248,7 +241,6 @@ export class SearchTextParams extends S.Opaque<SearchTextParams, { readonly bran
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DocumentRange extends S.Opaque<DocumentRange, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -275,7 +267,6 @@ const wholeDocumentRange = DocumentRange.make({ length: PosInt.make(2_097_152), 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class GetDocumentParams extends S.Opaque<GetDocumentParams, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -306,7 +297,6 @@ export class GetDocumentParams extends S.Opaque<GetDocumentParams, { readonly br
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class EmailSearchParams extends S.Opaque<EmailSearchParams, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -333,7 +323,6 @@ export class EmailSearchParams extends S.Opaque<EmailSearchParams, { readonly br
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ProvenanceParams extends S.Opaque<ProvenanceParams, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -359,7 +348,6 @@ export class ProvenanceParams extends S.Opaque<ProvenanceParams, { readonly bran
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class PracticeKgToolError extends S.Opaque<PracticeKgToolError, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -395,7 +383,6 @@ export class PracticeKgToolError extends S.Opaque<PracticeKgToolError, { readonl
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PracticeKgToolResult extends S.Opaque<PracticeKgToolResult, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -429,7 +416,6 @@ export class PracticeKgToolResult extends S.Opaque<PracticeKgToolResult, { reado
  * ```
  *
  * @category tool-schemas
- * @since 0.0.0
  */
 export class PracticeKgGraphToolRow extends S.Opaque<PracticeKgGraphToolRow, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -461,7 +447,6 @@ export class PracticeKgGraphToolRow extends S.Opaque<PracticeKgGraphToolRow, { r
  * ```
  *
  * @category tool-schemas
- * @since 0.0.0
  */
 export class PracticeKgFamilyToolRow extends S.Opaque<PracticeKgFamilyToolRow, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -489,7 +474,6 @@ export class PracticeKgFamilyToolRow extends S.Opaque<PracticeKgFamilyToolRow, {
  * ```
  *
  * @category tool-schemas
- * @since 0.0.0
  */
 export class PracticeKgDocumentToolRow extends S.Opaque<PracticeKgDocumentToolRow, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -520,7 +504,6 @@ export class PracticeKgDocumentToolRow extends S.Opaque<PracticeKgDocumentToolRo
  * ```
  *
  * @category tool-schemas
- * @since 0.0.0
  */
 export class PracticeKgEmailToolRow extends S.Opaque<PracticeKgEmailToolRow, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -549,7 +532,6 @@ export class PracticeKgEmailToolRow extends S.Opaque<PracticeKgEmailToolRow, { r
  * ```
  *
  * @category tool-schemas
- * @since 0.0.0
  */
 export const practiceKgGraphFieldTiers = defineFieldTiers({
   minimal: S.Struct({
@@ -585,7 +567,6 @@ export const practiceKgGraphFieldTiers = defineFieldTiers({
  * ```
  *
  * @category tool-schemas
- * @since 0.0.0
  */
 export const practiceKgFamilyFieldTiers = defineFieldTiers({
   minimal: S.Struct({
@@ -619,7 +600,6 @@ export const practiceKgFamilyFieldTiers = defineFieldTiers({
  * ```
  *
  * @category tool-schemas
- * @since 0.0.0
  */
 export const practiceKgDocumentFieldTiers = defineFieldTiers({
   minimal: S.Struct({
@@ -654,7 +634,6 @@ export const practiceKgDocumentFieldTiers = defineFieldTiers({
  * ```
  *
  * @category tool-schemas
- * @since 0.0.0
  */
 export const practiceKgEmailFieldTiers = defineFieldTiers({
   minimal: S.Struct({
@@ -694,7 +673,6 @@ export const practiceKgEmailFieldTiers = defineFieldTiers({
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class MatterLookupParams extends S.Opaque<MatterLookupParams, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -718,7 +696,6 @@ export class MatterLookupParams extends S.Opaque<MatterLookupParams, { readonly 
  * ```
  *
  * @category tool-schemas
- * @since 0.0.0
  */
 export class PracticeKgMatterToolRow extends S.Opaque<PracticeKgMatterToolRow, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -755,7 +732,6 @@ export class PracticeKgMatterToolRow extends S.Opaque<PracticeKgMatterToolRow, {
  * ```
  *
  * @category tool-schemas
- * @since 0.0.0
  */
 export const practiceKgMatterFieldTiers = defineFieldTiers({
   minimal: S.Struct({
@@ -801,7 +777,6 @@ export const practiceKgMatterFieldTiers = defineFieldTiers({
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CorrespondentLookupParams extends S.Opaque<CorrespondentLookupParams, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -835,7 +810,6 @@ export class CorrespondentLookupParams extends S.Opaque<CorrespondentLookupParam
  * ```
  *
  * @category tool-schemas
- * @since 0.0.0
  */
 export class PracticeKgCorrespondentToolRow extends S.Opaque<
   PracticeKgCorrespondentToolRow,
@@ -879,7 +853,6 @@ export class PracticeKgCorrespondentToolRow extends S.Opaque<
  * ```
  *
  * @category tool-schemas
- * @since 0.0.0
  */
 export const practiceKgCorrespondentFieldTiers = defineFieldTiers({
   minimal: S.Struct({
@@ -943,7 +916,6 @@ const readTool = <Name extends string, Parameters extends S.Top, Success extends
  * ```
  *
  * @category tools
- * @since 0.0.0
  */
 export const KgClientsTool = readTool(
   "kg_clients",
@@ -963,7 +935,6 @@ export const KgClientsTool = readTool(
  * ```
  *
  * @category tools
- * @since 0.0.0
  */
 export const KgDocketFamilyTool = readTool(
   "kg_docket_family",
@@ -983,7 +954,6 @@ export const KgDocketFamilyTool = readTool(
  * ```
  *
  * @category tools
- * @since 0.0.0
  */
 export const KgApplicationLookupTool = readTool(
   "kg_application_lookup",
@@ -1003,7 +973,6 @@ export const KgApplicationLookupTool = readTool(
  * ```
  *
  * @category tools
- * @since 0.0.0
  */
 export const KgFindTool = readTool(
   "kg_find",
@@ -1023,7 +992,6 @@ export const KgFindTool = readTool(
  * ```
  *
  * @category tools
- * @since 0.0.0
  */
 export const CorpusSearchTextTool = readTool(
   "corpus_search_text",
@@ -1043,7 +1011,6 @@ export const CorpusSearchTextTool = readTool(
  * ```
  *
  * @category tools
- * @since 0.0.0
  */
 export const CorpusGetDocumentTool = readTool(
   "corpus_get_document",
@@ -1063,7 +1030,6 @@ export const CorpusGetDocumentTool = readTool(
  * ```
  *
  * @category tools
- * @since 0.0.0
  */
 export const EmailSearchTool = readTool(
   "email_search",
@@ -1083,7 +1049,6 @@ export const EmailSearchTool = readTool(
  * ```
  *
  * @category tools
- * @since 0.0.0
  */
 export const KgMatterLookupTool = readTool(
   "kg_matter_lookup",
@@ -1103,7 +1068,6 @@ export const KgMatterLookupTool = readTool(
  * ```
  *
  * @category tools
- * @since 0.0.0
  */
 export const KgCorrespondentLookupTool = readTool(
   "kg_correspondent_lookup",
@@ -1123,7 +1087,6 @@ export const KgCorrespondentLookupTool = readTool(
  * ```
  *
  * @category tools
- * @since 0.0.0
  */
 export const KgProvenanceTool = readTool(
   "kg_provenance",

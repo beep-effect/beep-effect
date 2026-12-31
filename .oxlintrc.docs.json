@@ -31,6 +31,7 @@
     "!apps/*/src/**/test/**/*.test-kit.ts",
     "!packages/tooling/test-kit/test-runner/src/test/**/*.test-kit.ts",
     "**/tests/**",
+    "!packages/law-practice/*/src/**/test/**/*.test-kit.ts",
     "!packages/{intake,matters,review}/*/src/**/test/**/*.test-kit.ts",
     "packages/tooling/*/*/scripts/**",
     "packages/tooling/*/*/src/internal/**",
@@ -66,6 +67,7 @@
         "packages/foundation/*/*/scripts/**/*.{ts,tsx}",
         "packages/drivers/*/src/**/*.{ts,tsx}",
         "packages/foundation/*/*/src/**/*.{ts,tsx}",
+        "packages/law-practice/*/src/**/*.{ts,tsx}",
         "packages/shared/domain/src/**/*.{ts,tsx}",
         "packages/{intake,matters,review}/*/src/**/*.{ts,tsx}"
       ],

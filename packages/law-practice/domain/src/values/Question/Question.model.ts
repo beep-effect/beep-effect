@@ -35,7 +35,6 @@ const $I = $LawPracticeDomainId.create("values/Question/Question.model")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const QuestionOptionId = S.NonEmptyString.check(
   S.isPattern(
@@ -55,7 +54,6 @@ export const QuestionOptionId = S.NonEmptyString.check(
 /**
  * @see {@link QuestionOptionId} for the id format.
  * @category models
- * @since 0.0.0
  */
 export type QuestionOptionId = typeof QuestionOptionId.Type
 
@@ -69,7 +67,6 @@ export type QuestionOptionId = typeof QuestionOptionId.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const OptionWriteKind = LiteralKit(["calendar-date"]).pipe(
   $I.annoteSchema("OptionWriteKind", {
@@ -80,7 +77,6 @@ export const OptionWriteKind = LiteralKit(["calendar-date"]).pipe(
 /**
  * @see {@link OptionWriteKind} for the literal domain.
  * @category models
- * @since 0.0.0
  */
 export type OptionWriteKind = typeof OptionWriteKind.Type
 
@@ -113,7 +109,6 @@ export type OptionWriteKind = typeof OptionWriteKind.Type
  * ```
  *
  * @category value-objects
- * @since 0.0.0
  */
 export const OptionWrite = OptionWriteKind.toTaggedUnion("kind")({
   "calendar-date": {
@@ -141,7 +136,6 @@ export const OptionWrite = OptionWriteKind.toTaggedUnion("kind")({
 /**
  * @see {@link OptionWrite} for the tagged-union schema.
  * @category value-objects
- * @since 0.0.0
  */
 export type OptionWrite = typeof OptionWrite.Type
 
@@ -158,7 +152,6 @@ export type OptionWrite = typeof OptionWrite.Type
  * ```
  *
  * @category value-objects
- * @since 0.0.0
  */
 export class QuestionOption extends S.Opaque<QuestionOption, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -193,7 +186,6 @@ export class QuestionOption extends S.Opaque<QuestionOption, { readonly brand: u
  * ```
  *
  * @category value-objects
- * @since 0.0.0
  */
 export declare namespace QuestionOption {
   /**
@@ -208,7 +200,6 @@ export declare namespace QuestionOption {
    * ```
    *
    * @category value-objects
-   * @since 0.0.0
    */
   export type Encoded = typeof QuestionOption.Encoded
 }
@@ -228,7 +219,6 @@ export declare namespace QuestionOption {
  * ```
  *
  * @category value-objects
- * @since 0.0.0
  */
 export const QuestionOptions = S.Array(QuestionOption)
   .check(
@@ -267,7 +257,6 @@ export const QuestionOptions = S.Array(QuestionOption)
 /**
  * @see {@link QuestionOptions} for the count and uniqueness checks.
  * @category value-objects
- * @since 0.0.0
  */
 export type QuestionOptions = typeof QuestionOptions.Type
 
@@ -283,7 +272,6 @@ export type QuestionOptions = typeof QuestionOptions.Type
  * ```
  *
  * @category value-objects
- * @since 0.0.0
  */
 export class QuestionFact extends S.Opaque<QuestionFact, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -311,7 +299,6 @@ export class QuestionFact extends S.Opaque<QuestionFact, { readonly brand: uniqu
  * ```
  *
  * @category value-objects
- * @since 0.0.0
  */
 export declare namespace QuestionFact {
   /**
@@ -326,7 +313,6 @@ export declare namespace QuestionFact {
    * ```
    *
    * @category value-objects
-   * @since 0.0.0
    */
   export type Encoded = typeof QuestionFact.Encoded
 }

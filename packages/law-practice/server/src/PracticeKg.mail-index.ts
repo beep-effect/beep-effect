@@ -59,7 +59,6 @@ const $I = $LawPracticeServerId.create("PracticeKg.mail-index")
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class PracticeKgMailIndexInternetHeaders extends S.Opaque<
   PracticeKgMailIndexInternetHeaders,
@@ -92,7 +91,6 @@ export class PracticeKgMailIndexInternetHeaders extends S.Opaque<
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class PracticeKgMailIndexOutlookHeaders extends S.Opaque<
   PracticeKgMailIndexOutlookHeaders,
@@ -126,7 +124,6 @@ export class PracticeKgMailIndexOutlookHeaders extends S.Opaque<
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class PracticeKgMailIndexRecipient extends S.Opaque<
   PracticeKgMailIndexRecipient,
@@ -173,7 +170,6 @@ export class PracticeKgMailIndexRecipient extends S.Opaque<
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class PracticeKgMailIndexRow extends S.Opaque<PracticeKgMailIndexRow, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -212,7 +208,6 @@ export class PracticeKgMailIndexRow extends S.Opaque<PracticeKgMailIndexRow, { r
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class PracticeKgMailIndexCounts extends S.Opaque<PracticeKgMailIndexCounts, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -259,7 +254,6 @@ export class PracticeKgMailIndexCounts extends S.Opaque<PracticeKgMailIndexCount
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class PracticeKgMailIndexMessages extends S.Opaque<
   PracticeKgMailIndexMessages,
@@ -292,7 +286,6 @@ export class PracticeKgMailIndexMessages extends S.Opaque<
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class PracticeKgMailIndexInput extends S.Opaque<PracticeKgMailIndexInput, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -489,6 +482,9 @@ const natural = (value: number): number => S.Natural.make(value)
  * yields one `subject-reference` attribution and one message row for the
  * correspondent tables.
  *
+ * - `tables` — The bundle's matters and dockets.
+ * - Result — A function from index rows, first file first, to the placed messages, their attributions, and the counts.
+ *
  * **Example** (Nothing to place)
  *
  * ```ts
@@ -498,10 +494,7 @@ const natural = (value: number): number => S.Natural.make(value)
  * console.log(result.counts.rows) // 0
  * ```
  *
- * @param tables - The bundle's matters and dockets.
- * @returns A function from index rows, first file first, to the placed messages, their attributions, and the counts.
  * @category use-cases
- * @since 0.0.0
  */
 export const attributePracticeKgMailIndexRows = (
   tables: PracticeKgMatterTables
@@ -580,6 +573,9 @@ const readIndexFile = (path: string) =>
  * names the file and line. No index files means no messages, with zero
  * counts.
  *
+ * - `input` — Index files and the matter tables to resolve against.
+ * - Result — The placed messages, their attributions, and the counts.
+ *
  * **Example** (Read no files)
  *
  * ```ts
@@ -591,10 +587,7 @@ const readIndexFile = (path: string) =>
  * console.log(Effect.isEffect(read)) // true
  * ```
  *
- * @param input - Index files and the matter tables to resolve against.
- * @returns The placed messages, their attributions, and the counts.
  * @category use-cases
- * @since 0.0.0
  */
 export const readPracticeKgMailIndex = Effect.fn("PracticeKg.readMailIndex")(function* (
   input: PracticeKgMailIndexInput
