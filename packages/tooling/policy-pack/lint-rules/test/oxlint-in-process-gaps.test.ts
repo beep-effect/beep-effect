@@ -228,7 +228,10 @@ const processExit = () => call(member(identifier("process"), "exit"))
 
 describe("oxlint rules in process", () => {
   it("pairs each manual scope with its own release or guarded close", () => {
-    const ast = parseSync("fixture.ts", 'import * as S from "effect/Scope";import * as E from "effect/Effect"').program
+    const ast = parseSync(
+      "fixture.ts",
+      'import * as S from "effect/Scope";import * as E from "effect/Effect"; import * as F from "effect/Function"'
+    ).program
     const id = identifier("s")
     const imports = A.flatMap(ast.body, (parent) =>
       parent.type === "ImportDeclaration" ? A.map(parent.specifiers, (node) => ({ node, parent })) : []
@@ -250,14 +253,21 @@ describe("oxlint rules in process", () => {
       arguments: args,
       parent: ast
     })
-    const check = (owner: object, arg: object = id, guard = "onExit") => {
+    const check = (owner: object, arg: object = id, guard = "onExit", wrapper = "") => {
       const reports: Array<unknown> = []
       const rule = createRule("no-unguarded-scope", "fixture.ts", reports, singleQuoted, scopeWhere(undefined, outer), {
         ast
       })
       const make = { ...call("S", "make"), parent: owner }
+      const step = call("E", "tap")
+      const callee = member(make, "pipe")
+      const method = { ...registeredBy(callee), arguments: [step], parent: owner }
+      Object.assign(callee, { parent: method })
+      const direct = { ...call("F", "pipe", [make, step]), parent: owner }
+      const input = wrapper === "method" ? method : wrapper === "direct" ? direct : make
+      if (input !== make) Object.assign(make, { parent: input === method ? callee : direct })
       if ("arguments" in owner)
-        Object.assign(owner, { arguments: [make, ...A.drop((owner as ReturnType<typeof call>).arguments, 1)] })
+        Object.assign(owner, { arguments: [input, ...A.drop((owner as ReturnType<typeof call>).arguments, 1)] })
       const close = call("S", "close", [arg])
       Object.assign(close, { parent: call("E", guard, [close]) })
       rule.CallExpression?.(make as never)
@@ -275,6 +285,20 @@ describe("oxlint rules in process", () => {
     expect(check(call("E", "acquireRelease", [null, member(identifier("S"), "close")]))).toBe(0)
     expect(check(call("E", "acquireRelease", [null]))).toBe(1)
     expect(check(call("E", "acquireRelease", [null, release]))).toBe(0)
+    expect(check(call("E", "acquireRelease", [null, call("E", "fnUntraced", [release])]), id, "onExit", "method")).toBe(
+      0
+    )
+    expect(
+      check(
+        call("E", "acquireRelease", [null, { ...registeredBy(call("E", "fn")), arguments: [release] }]),
+        id,
+        "onExit",
+        "direct"
+      )
+    ).toBe(0)
+    expect(check(call("E", "acquireRelease", [null, call("other", "fn", [release])]))).toBe(1)
+    expect(check({ ...member(id, "other"), computed: true })).toBe(1)
+    expect(check({ ...member(id, "pipe"), parent: ast })).toBe(1)
     expect(check(call("E", "acquireUseRelease", [null, null, { ...release, type: "FunctionExpression" }]))).toBe(0)
     expect(check(call("E", "acquireRelease", [null, identifier("unknown")]))).toBe(1)
     expect(check(call("E", "map", [null, release]))).toBe(1)

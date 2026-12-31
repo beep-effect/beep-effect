@@ -64,7 +64,37 @@ export default defineRule({
       const [arg] = finalizer.arguments
       return arg?.type === "Identifier" && declaration(context.sourceCode.getScope(arg), arg.name) === id
     }
-    const releases = (release: ESTree.Node | undefined) => {
+    const pipe = api("effect/Function", "pipe")
+    const decorators = A.map(["tap", "tapError", "tapCause", "withSpan", "annotateLogs"], (name) =>
+      api("effect/Effect", name)
+    )
+    const preserving = (step: ESTree.Node) =>
+      step.type === "CallExpression" && A.some(decorators, (matches) => matches(step.callee))
+    const piped = (parent: ESTree.Node, node: ESTree.CallExpression): parent is ESTree.CallExpression =>
+      parent.type === "CallExpression" &&
+      pipe(parent.callee) &&
+      parent.arguments[0] === node &&
+      A.every(A.drop(parent.arguments, 1), preserving)
+    const acquisition = (node: ESTree.CallExpression): ESTree.CallExpression => {
+      const parent = node.parent
+      if (piped(parent, node)) return acquisition(parent)
+      if (parent.type !== "MemberExpression" || parent.computed || parent.property.name !== "pipe") return node
+      const call = parent.parent
+      return call.type === "CallExpression" && call.callee === parent && A.every(call.arguments, preserving)
+        ? acquisition(call)
+        : node
+    }
+    const fn = api("effect/Effect", "fn")
+    const untraced = api("effect/Effect", "fnUntraced")
+    const callback = (node: ESTree.Node | undefined) => {
+      if (node?.type !== "CallExpression") return node
+      const { callee } = node
+      return fn(callee) || untraced(callee) || (callee.type === "CallExpression" && fn(callee.callee))
+        ? node.arguments[0]
+        : node
+    }
+    const releases = (argument: ESTree.Node | undefined) => {
+      const release = callback(argument)
       if (release === undefined) return false
       if (close(release)) return true
       if (release.type !== "ArrowFunctionExpression" && release.type !== "FunctionExpression") return false
@@ -91,7 +121,7 @@ export default defineRule({
       },
       "Program:exit"() {
         for (const node of opened)
-          if (!protectedScope(node))
+          if (!protectedScope(acquisition(node)))
             context.report({
               node,
               message: "Prefer Effect.scoped. For a manual scope, guard Scope.close with a finalizer or acquireRelease."
