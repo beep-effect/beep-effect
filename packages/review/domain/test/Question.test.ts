@@ -29,6 +29,24 @@ const choice = (itemId: string, optionId: string) => RecordAnswer.cases.decided.
 const reminder = RecordAnswer.cases["keep-reminding"].make({ itemId: "q" })
 const day = S.decodeUnknownEffect(LocalDateFromString)
 
+it.effect("replays the original answer receipt without spending a revision on either retry", () =>
+  Effect.gen(function* () {
+    const services = yield* Layer.build(ReviewMemory)
+    const client = Context.get(services, Question)
+    const id = { commandId: "answer-1" }
+    const first = yield* client.send(command(choice("q", "keep"), 100), id)
+    expect(first.version).toBe(1)
+    const replayed = yield* client.send(command(choice("q", "keep"), 100), id)
+    expect(replayed).toEqual(first)
+    const changed = command(choice("q", "move"), 100)
+    const refused = yield* Effect.flip(client.send(changed, id))
+    expect(refused).toMatchObject({ _tag: "CommandIdReused", ...id })
+    const next = yield* client.send(changed, { commandId: "answer-2" })
+    expect(next.version).toBe(2)
+    expect(next.events).toMatchObject([{ revision: 2, answer: changed.answer }])
+  })
+)
+
 it.effect("refuses mismatched items and choices without consuming a revision", () =>
   Effect.gen(function* () {
     const services = yield* Layer.build(ReviewMemory)

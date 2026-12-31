@@ -35,6 +35,26 @@ const nightly = atRegistration(Config.Boolean("BEEP_MODEL_NIGHTLY").pipe(Config.
 const source = new URL("../src/Docket/Docket.aggregate.ts", import.meta.url)
 
 it.layer(IntakeMemory)("Message assessment", (it) => {
+  it.effect("replays an assessment receipt and refuses a changed outcome under the same command ID", () =>
+    Effect.gen(function* () {
+      const client = yield* Docket
+      const messageId = "assessment-retry"
+      const id = { commandId: "assess-1" }
+      const assess = () => AssessMessage.make({ messageId, outcome: { _tag: "IntakeFailed", stage: "calendar" } })
+      const first = yield* client.send(assess(), id)
+      expect(first.version).toBe(1)
+      const retryReceipt = yield* client.send(assess(), id)
+      expect(retryReceipt).toEqual(first)
+      const settle = AssessMessage.make({ messageId, outcome: { _tag: "NotDocketItem" } })
+      const refused = yield* Effect.flip(client.send(settle, id))
+      expect(refused).toMatchObject({ _tag: "CommandIdReused", ...id })
+      const pendingRetry = yield* client.get(Docket.ref(messageId))
+      expect(pendingRetry.status).toBe("retry")
+      const completed = yield* client.send(settle, { commandId: "assess-2" })
+      expect(completed.version).toBe(2)
+    })
+  )
+
   it.effect("retries failed calendar attempts and requests review once with the original evidence", () =>
     Effect.gen(function* () {
       const client = yield* Docket
