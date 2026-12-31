@@ -1,4 +1,4 @@
-# Access through the Linux practice extension
+# Access through the packaged practice extension
 
 On 2026-12-31 at `2bfebff47f7`, Bun 1.5.0 on Linux x64 built the MCPB
 from the existing installation. The only difference from `0a0907c738f`
@@ -96,3 +96,29 @@ A was unique and B remained a candidate. The separate family lookup with
 principal 12 and reference `20001` returned both family keys as ambiguous.
 The assertions checked client identifiers, message subjects, recipient
 and application markers in the responses outside their grants.
+
+## Windows archive under Wine
+
+At `4699391c371`, run `bun run package:mcpb --target windows-x64` in
+`apps/practice-kg-mcp` with networking disabled. This run used the cached
+Bun 1.5.0 runtime and DuckDB 2.0.1-r.2 bindings. The archive SHA-256 was
+`d8e18ebfde33fd2a1d5eaae99e966f269eaf3c82a907c8d2184f525332376b21`.
+The extracted tree matched the staged Windows tree by `diff -qr`.
+
+Use a fresh Wine 11.23 prefix in an isolated network namespace. Mount
+the extracted tree read-only at `/app` and the rebuilt synthetic corpus
+and bundle under `/fixture`. Substitute the corresponding Wine paths
+in the manifest, including `NODE_PATH`. Run the packaged `bun.exe` with
+`--no-env-file` and the packaged `practice-kg-mcp.js` through Wine.
+Repeat the seven cases and the separate family run from above.
+
+All eight processes returned discovery, the tool list and eleven tool
+replies each. Their stderr logs were empty. Of 104 parsed replies, 100
+matched Linux directly. The four differences were granted provenance
+lookups. After replacing only the expected absolute Windows path to
+`alpha-response.txt` with its Linux counterpart in both representations,
+all 104 matched. The grant checks above also passed before normalization.
+
+The packager warned that `duckdb.node` is unsigned. Wine exercised the
+Windows binaries and native binding. Native Windows security policy,
+Claude Desktop installation and a clean dependency install remain unverified.
