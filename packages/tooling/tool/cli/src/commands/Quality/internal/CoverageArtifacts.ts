@@ -98,6 +98,12 @@ const DocketSearch = S.Struct({
   sequences: S.tag(28),
   states: S.tag(12)
 })
+const BatchSearch = S.Struct({
+  ...exploreBounds,
+  model: S.Literal("Batch"),
+  sequences: S.Literal(5),
+  states: S.Literal(5)
+})
 const ReviewBatchSearch = S.Struct({
   ...exploreBounds,
   model: S.tag("ReviewBatch"),
@@ -229,6 +235,20 @@ const modelObligations = [
         decodeEvidence: strictEvidence(
           S.Struct({ modelProof: S.Struct({ ...proofEngine, model: S.Literal("Batch"), ...batchRules }) })
         )
+      },
+      {
+        title: "explores the qualification batch across three commands",
+        decodeEvidence: strictEvidence(S.Struct({ modelSearch: BatchSearch })),
+        nightly: {
+          title: "explores the qualification batch across five commands",
+          decodeEvidence: strictEvidence(
+            S.Struct({
+              modelSearch: BatchSearch.pipe(
+                S.fieldsAssign({ ...nightlyBounds, sequences: S.Literal(9), states: S.Literal(9) })
+              )
+            })
+          )
+        }
       },
       {
         title: "finds the shortest write after lock when the verdict guard is missing",

@@ -2223,9 +2223,22 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
         files: [
           {
             file: "Batch.prove.test.ts",
-            search: undefined,
+            search: {
+              index: 1,
+              evidence: {
+                model: "Batch",
+                engine: "Explore.check",
+                solverSha256,
+                depth: 3,
+                budget: 1000,
+                complete: 3,
+                sequences: 5,
+                states: 5
+              }
+            },
             titles: [
               "proves a batch must have a verdict before locking and cannot change after locking",
+              "explores the qualification batch across three commands",
               "finds the shortest write after lock when the verdict guard is missing",
               "checks both rules with the native engine and exposes the missing guard"
             ]
@@ -2436,6 +2449,10 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
             title: "checks both namespaces for every pair of three-matter staffing subsets",
             counts: { staffingPairs: 64, reads: 4096 }
           },
+          Batch: {
+            title: "explores the qualification batch across five commands",
+            counts: { ...bounds, sequences: 9, states: 9 }
+          },
           ReviewBatch: {
             title: "checks locks and verdicts across five commands",
             counts: { ...bounds, sequences: 8590, states: 7114 }
@@ -2493,7 +2510,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
         }
         yield* write("intake", [docket])
         const accepted = yield* verify
-        expect(accepted).toHaveLength(13)
+        expect(accepted).toHaveLength(14)
       })
     )
     for (const { owner, files } of modelReports) {
@@ -2553,6 +2570,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, gitLayer), { timeo
               Str.replace('"outcome":"BatchAlreadyLocked"', '"outcome":["VerdictRecorded"]'),
               Str.replace('"standing":"broken"', '"standing":"proved"'),
               Str.replace('"proved":false', '"proved":true'),
+              Str.replace('"sequences":5,"states":5', '"sequences":4,"states":5'),
               Str.replace('"histories":512', '"histories":511'),
               Str.replace("9007199254740990,9007199254740991", "3,4"),
               Str.replace('"schema":"Proved"', '"schema":"Unknown"')
