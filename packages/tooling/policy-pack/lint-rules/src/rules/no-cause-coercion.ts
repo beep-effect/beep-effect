@@ -9,11 +9,21 @@ import * as O from "effect/Option"
 import type { ESTree } from "@oxlint/plugins"
 import { defineRule } from "@oxlint/plugins"
 
-import { getPropertyName, isIdentifier, unwrapExpression, unwrapMemberExpression } from "./utils.ts"
+import { unwrapExpression } from "./utils.ts"
+
+const namesMember = ({ computed, property }: ESTree.MemberExpression, name: string) => {
+  if (!computed) return property.name === name
+  const key = O.getOrUndefined(unwrapExpression(property))
+  if (key?.type === "TemplateLiteral") return key.expressions.length === 0 && key.quasis[0]?.value.cooked === name
+  return key?.type === "Literal" && key.value === name
+}
 
 const isCause = (node: ESTree.Argument) =>
-  isIdentifier(unwrapExpression(node), "cause") ||
-  O.exists(unwrapMemberExpression(node), ({ property }) => O.contains(getPropertyName(property), "cause"))
+  O.exists(unwrapExpression(node), (value) =>
+    value.type === "Identifier"
+      ? value.name === "cause"
+      : value.type === "MemberExpression" && namesMember(value, "cause")
+  )
 
 /**
  * Reject direct string coercion of a cause identifier or static cause property.
@@ -48,9 +58,8 @@ export default defineRule({
           if (callee.name === "String" && context.sourceCode.isGlobalReference(callee)) inspect(first)
           return
         }
-        const member = O.getOrUndefined(unwrapMemberExpression(callee))
-        if (member === undefined || !O.contains(getPropertyName(member.property), "String")) return
-        const receiver = O.getOrUndefined(member.object)
+        if (callee?.type !== "MemberExpression" || !namesMember(callee, "String")) return
+        const receiver = O.getOrUndefined(unwrapExpression(callee.object))
         if (
           receiver?.type === "Identifier" &&
           receiver.name === "globalThis" &&

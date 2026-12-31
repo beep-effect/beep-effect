@@ -82,6 +82,7 @@ export const OXLINT_SOURCES: {
 } = {
   "no-cause-coercion": {
     invalid: [
+      { source: 'globalThis[`String`](err?.[`cause`]); String(err["cause" as const])', count: 2 },
       { source: 'globalThis.String(cause); globalThis?.["String"](err.cause)', count: 2 },
       { source: "String(cause); String(error.cause)", count: 2 },
       { source: 'String((error?.["cause"] as unknown)!); (String)(cause, extra)', count: 2 },
@@ -90,6 +91,10 @@ export const OXLINT_SOURCES: {
     valid: [
       { source: "String(); String(err.message); String(err[cause]); String(Cause.pretty(cause))", count: 0 },
       { source: "function run(String) { return String(cause) }", count: 0 },
+      {
+        source: "String(err[`cause${suffix}`]); String(err[cause as string]); globalThis[`String${suffix}`](cause)",
+        count: 0
+      },
       { source: "function run(globalThis) { return globalThis.String(cause) }", count: 0 },
       {
         source: "local.String(cause); getTools().String(cause); getFactory()(cause); globalThis[method](cause)",
