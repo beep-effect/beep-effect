@@ -56,7 +56,7 @@ export * as Bool from "./Bool.ts"
  */
 export * as Eq from "./Equal.ts"
 /**
- * Error combinators for dual `Effect.mapError` wrappers.
+ * Error mapping, failure selection and command failure reporting helpers.
  *
  * **Example** (Map failure to custom error)
  *
