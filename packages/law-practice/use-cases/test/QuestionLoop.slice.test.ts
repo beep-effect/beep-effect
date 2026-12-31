@@ -117,6 +117,10 @@ describe("@beep/law-practice-use-cases question loop slice", () => {
           answerAt(T_ASKED, item, RecordAnswerInput.cases["keep-reminding"].make({ itemId: "question:other" }))
         )
 
+        const wrongItemAndOption = yield* Effect.flip(
+          answerAt(T_ASKED, item, decided("question:other", "no-such-option"))
+        )
+        expect(wrongItemAndOption).toMatchObject({ _tag: "QuestionNotFoundError", itemId: "question:other" })
         expect(S.is(UnknownQuestionOptionError)(unknownOption)).toBe(true)
         expect(
           S.is(UnknownQuestionOptionError)(unknownOption) && [unknownOption.itemId, unknownOption.optionId]

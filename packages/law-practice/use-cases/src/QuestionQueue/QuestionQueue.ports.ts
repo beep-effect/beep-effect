@@ -132,8 +132,8 @@ export interface QuestionQueueShape {
  *
  * **Details**
  *
- * The queue owns option validation, revision numbering and the digest rule;
- * {@link AnswerLog} only stores rows.
+ * Review validates answers and determines when questions are due. The queue
+ * assigns revisions and {@link AnswerLog} stores the rows.
  *
  * **Example** (Reference the queue service)
  *

@@ -14,6 +14,7 @@ import {
   QuestionOptions
 } from "@beep/law-practice-domain/values/Question"
 import { ReviewItem } from "@beep/law-practice-domain/values/ReviewItem"
+import { AnswerState as SharedAnswerState, QuestionOptionId as SharedOptionId } from "@beep/shared-domain"
 import { it } from "@beep/test-runner"
 import { fcRuns } from "@beep/test-runner/FastCheckRuns"
 
@@ -205,4 +206,16 @@ describe("@beep/law-practice-domain question schema round-trips", () => {
       }),
     { arbitrary: fcRuns(25) }
   )
+})
+
+it("retains the answer vocabulary and stored practice identifiers", () => {
+  expect(AnswerState).toBe(SharedAnswerState)
+  expect(QuestionOptionId).toBe(SharedOptionId)
+  expect(S.resolveAnnotations(AnswerState)).toMatchObject({
+    identifier: "@beep/law-practice-domain/values/AnswerRow/AnswerRow.model/AnswerState"
+  })
+  expect(S.resolveAnnotations(QuestionOptionId)).toMatchObject({
+    identifier: "@beep/law-practice-domain/values/Question/Question.model/QuestionOptionId",
+    message: "Expected a lowercase kebab-case option id, for example keep-date."
+  })
 })

@@ -9,7 +9,7 @@ owner yet.
 
 | Path | Package | Role |
 | --- | --- | --- |
-| `domain/` | `@beep/shared-domain` | Entity ids and the claim lifecycle. |
+| `domain/` | `@beep/shared-domain` | Entity ids, the claim lifecycle, calendar dates, knowledge graph attribution and epistemic status, answer states and question option ids. |
 
 `config/`, `use-cases/`, `client/`, `server/`, `tables/` and `ui/` are reserved
 roles, not package directories. Create one only when the promotion bar below is

@@ -940,6 +940,7 @@
           "@beep/matters-contract",
           "@beep/matters-domain",
           "@beep/mcp-kit",
+          "@beep/review-domain",
           "@beep/schema",
           "@beep/shared-domain"
         ],
@@ -951,6 +952,7 @@
           "@beep/matters-contract",
           "@beep/matters-domain",
           "@beep/mcp-kit",
+          "@beep/review-domain",
           "@beep/schema",
           "@beep/shared-domain"
         ]

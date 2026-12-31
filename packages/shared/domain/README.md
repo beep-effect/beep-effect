@@ -1,7 +1,8 @@
 # @beep/shared-domain
 
 Shared-kernel domain language for cross-slice product concepts. The package holds
-the shared entity ids and the claim lifecycle.
+entity ids, the claim lifecycle, calendar dates, knowledge graph attribution and
+epistemic status, answer states and question option ids.
 
 Add an export only when multiple slices deliberately agree on the same
 driver-neutral product meaning. The full bar is in `packages/shared/README.md`.
@@ -23,7 +24,7 @@ driver-neutral product meaning. The full bar is in `packages/shared/README.md`.
 
 | Import | Contents |
 | --- | --- |
-| `@beep/shared-domain` | The namespaces `EntityId`, `Epistemic`, `LawPractice`, `Shared` and `ClaimLifecycle`. |
+| `@beep/shared-domain` | The namespaces `EntityId`, `Epistemic`, `LawPractice`, `Shared` and `ClaimLifecycle`. Direct exports include `CalendarDate`, `KgAttributionSource`, `PracticeKgEpistemicStatus`, `AnswerState` and `QuestionOptionId`. |
 | `@beep/shared-domain/entity/EntityId` | `EntityIdValue`, the integer every shared id is built on. |
 | `@beep/shared-domain/identity/Epistemic` | `CandidateClaimId` |
 | `@beep/shared-domain/identity/LawPractice` | `MatterId` |
