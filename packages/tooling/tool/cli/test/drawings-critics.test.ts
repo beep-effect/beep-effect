@@ -74,9 +74,9 @@ import {
 import { Sha256Hex } from "@beep/schema"
 import { it } from "@beep/test-runner"
 import { fcRuns } from "@beep/test-runner/FastCheckRuns"
+import { fixtureDefect } from "@beep/test-runner/Fixture"
 import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem"
 
-import { fixtureDefect } from "./support/RepoCliFixture.ts"
 import { commandArgs } from "./support/commandArgs.ts"
 
 const UnknownJson = S.fromJsonString(S.Unknown)

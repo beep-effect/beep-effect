@@ -20,8 +20,8 @@ import { CliFailure, CliLinks, CliRuntime, CliTheme, Doc, Render } from "@beep/c
 import type { AudienceKind } from "@beep/runtime-env"
 import { Audience, CurrentRuntimeEnv, RuntimeEnv, TerminalEnv } from "@beep/runtime-env"
 import { AudienceShape } from "@beep/runtime-env/Audience"
+import { fixtureTerminal } from "@beep/test-runner/Fixture"
 
-import { fixtureTerminal } from "./helpers/cliFixture.ts"
 import { commandLines } from "./helpers/runnerCommands.ts"
 
 const Json = S.fromJsonString(S.Unknown)

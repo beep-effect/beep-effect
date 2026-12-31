@@ -44,9 +44,8 @@ import { QualityTaskStep } from "@beep/repo-cli/test/Quality"
 import { CacheTaskConfiguration } from "@beep/repo-configs/cache"
 import { FsUtilsLive } from "@beep/repo-utils/FsUtils"
 import { Sha256Hex } from "@beep/schema"
+import { fixtureDefect } from "@beep/test-runner/Fixture"
 import { HostProcessPlatform } from "@beep/utils/HostProcess"
-
-import { fixtureDefect } from "./support/RepoCliFixture.ts"
 
 describe("artifact signing posture", () => {
   it.effect("allows unsigned legacy configuration and requires keys independently of bearer roles", () =>

@@ -25,8 +25,7 @@ import {
 import { restorationArchiveTesting as RA, withRestorationWriterClaim } from "@beep/corpus-restore/test/CorpusRestore"
 import { Sha256Hex } from "@beep/schema"
 import { it } from "@beep/test-runner"
-
-import { fixtureDefect } from "./fixtureDefect.ts"
+import { fixtureDefect } from "@beep/test-runner/Fixture"
 
 const PosInt = S.Int.check(S.isGreaterThan(0, { message: "Expected a positive integer" }))
 

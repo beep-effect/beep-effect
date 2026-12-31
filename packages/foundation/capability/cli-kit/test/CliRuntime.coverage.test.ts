@@ -11,8 +11,7 @@ import * as S from "effect/Schema"
 
 import { CliDoc } from "@beep/cli-kit/CliFailure"
 import { CliRuntime } from "@beep/cli-kit/CliRuntime"
-
-import { fixtureDefect } from "./helpers/cliFixture.ts"
+import { fixtureDefect } from "@beep/test-runner/Fixture"
 
 it.effect("an unprintable failure still produces a safe last-resort diagnostic", () =>
   Effect.gen(function* () {

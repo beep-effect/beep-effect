@@ -10,8 +10,7 @@ import { GraphMessageAuthoredText, M365, M365Error } from "@beep/m365"
 import { MailReaderFromM365, MailReaderUnavailable } from "@beep/repo-cli/commands/Drawings"
 import { EmailAddress, MailReader, Sha256Hex, approvalStatement, verifyConfirmation } from "@beep/technical-drawing"
 import { it } from "@beep/test-runner"
-
-import { fixtureDefect } from "./support/RepoCliFixture.ts"
+import { fixtureDefect } from "@beep/test-runner/Fixture"
 
 const sheetSet = Sha256Hex.make("8d5be0c406afacf451f01d2343597810bc62dfee8f0f95bf001bf057bb894029")
 

@@ -34,10 +34,10 @@ import {
 } from "@beep/repo-cli/commands/Ci"
 import { GithubTransportFetch } from "@beep/repo-cli/test/SharedInternals"
 import { it } from "@beep/test-runner"
+import { fixtureTerminal } from "@beep/test-runner/Fixture"
 
 import type { GithubFetchCall } from "./support/GithubFetch.ts"
 import { githubFetch, reply } from "./support/GithubFetch.ts"
-import { fixtureTerminal } from "./support/RepoCliFixture.ts"
 import { provideSpawner } from "./support/ScriptedProcess.ts"
 
 const REPOSITORY = "beep-effect/beep-effect"
@@ -322,7 +322,7 @@ const CommandLayer = Layer.mergeAll(
   FileSystem.layerNoop({ exists: (file) => Effect.succeed(Str.endsWith("/.git")(file)) }),
   Path.layer,
   Stdio.layerTest({ stdinIsTerminal: Effect.succeed(false), stdoutIsTerminal: Effect.succeed(false) }),
-  Layer.succeed(Terminal.Terminal, fixtureTerminal("unused")),
+  Layer.succeed(Terminal.Terminal, fixtureTerminal({ message: "unused" })),
   TestConsole.layer
 )
 

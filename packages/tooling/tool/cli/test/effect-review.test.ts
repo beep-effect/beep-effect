@@ -24,6 +24,7 @@ import {
 } from "@beep/repo-cli/commands/EffectIdioms"
 import { findRepoRoot } from "@beep/repo-utils"
 import { it } from "@beep/test-runner"
+import { fixtureDefect } from "@beep/test-runner/Fixture"
 
 import { NodeTestLayer } from "./support/CommandTest.ts"
 import {
@@ -38,7 +39,6 @@ import {
   withAdviceRecord,
   writeFixtureFile
 } from "./support/EffectReviewFixture.ts"
-import { fixtureDefect } from "./support/RepoCliFixture.ts"
 
 const TestLayer = Layer.provideMerge(EffectReview.layer, NodeTestLayer)
 

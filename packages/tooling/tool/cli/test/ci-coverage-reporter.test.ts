@@ -19,9 +19,8 @@ import { createVitest } from "vitest/node"
 import CoverageRuntimeReporter from "@beep/repo-cli/commands/Ci/CiCoverage.reporter"
 import { StepExec } from "@beep/repo-cli/test/PackageScripts"
 import { CoverageRuntimeReceipt } from "@beep/repo-cli/test/Quality"
+import { fixtureDefect } from "@beep/test-runner/Fixture"
 import { currentHostPlatform } from "@beep/utils"
-
-import { fixtureDefect } from "./support/RepoCliFixture.ts"
 
 const hostNodeExecutable = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem

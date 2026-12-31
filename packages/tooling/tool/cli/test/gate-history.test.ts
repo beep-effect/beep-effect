@@ -48,8 +48,7 @@ import { ConsoleSettings } from "@beep/repo-gate-run/GateConsole"
 import { HistoryItemQuery, HistoryScope } from "@beep/repo-gate-run/GateHistoryRecord"
 import type { GateHistoryStoreShape } from "@beep/repo-gate-run/GateHistoryStore"
 import { GateHistoryStore, makeGateHistoryStore } from "@beep/repo-gate-run/GateHistoryStore"
-
-import { fixtureDefect } from "./support/RepoCliFixture.ts"
+import { fixtureDefect } from "@beep/test-runner/Fixture"
 
 const isBunRuntime = P.isNotUndefined(process.versions.bun)
 

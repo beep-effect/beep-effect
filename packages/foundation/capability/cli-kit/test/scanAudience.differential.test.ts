@@ -17,9 +17,8 @@ import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
 import type { AudienceFlagValues } from "@beep/cli-kit/internal/scanAudience"
 import { scanAudience, tallyAudience } from "@beep/cli-kit/internal/scanAudience"
 import { AudienceKind } from "@beep/runtime-env/Audience"
+import { fixtureDefect, fixtureTerminal } from "@beep/test-runner/Fixture"
 import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem"
-
-import { fixtureDefect, fixtureTerminal } from "./helpers/cliFixture.ts"
 
 const Json = S.fromJsonString(S.Unknown)
 

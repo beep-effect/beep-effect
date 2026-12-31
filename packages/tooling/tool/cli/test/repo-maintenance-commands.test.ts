@@ -14,8 +14,7 @@ import * as TestConsole from "effect/testing/TestConsole"
 import { Git } from "@beep/git/Git"
 import { pruneTsgoBackups, versionSyncCommand } from "@beep/repo-cli/commands/VersionSync"
 import { it } from "@beep/test-runner"
-
-import { fixtureDefect } from "./support/RepoCliFixture.ts"
+import { fixtureDefect } from "@beep/test-runner/Fixture"
 
 const runVersionSync = Command.runWith(versionSyncCommand, { version: "0.0.0" })
 

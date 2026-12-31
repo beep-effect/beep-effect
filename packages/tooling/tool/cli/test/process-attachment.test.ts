@@ -27,10 +27,10 @@ import {
   superblockDeviceOf
 } from "@beep/repo-cli/test/RepoRun"
 import { it } from "@beep/test-runner"
+import { fixtureDefect } from "@beep/test-runner/Fixture"
 import { A, O, R, Str } from "@beep/utils"
 
 import { spawnInotifyWatcher } from "./support/InotifyWatcher.ts"
-import { fixtureDefect } from "./support/RepoCliFixture.ts"
 
 const ownAttachments = (scan: O.Option<ReadonlyArray<ProcessAttachment>>): ReadonlyArray<ProcessAttachment> =>
   A.filter(O.getOrThrow(scan), (attachment) => attachment.pid === process.pid)
