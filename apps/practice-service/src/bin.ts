@@ -11,4 +11,4 @@ import { BunRuntime } from "@effect/platform-bun"
 
 import { main } from "./Main.ts"
 
-BunRuntime.runMain(main)
+BunRuntime.runMain(main, { disableErrorReporting: true })

@@ -1,5 +1,13 @@
 # Opportunities
 
+## 2026-12-31 · Test the practice service at the process boundary
+
+With all three loops off, `bun --no-env-file run apps/practice-service/src/bin.ts serve`
+exited 2 but printed the refusal to standard output on both `01622643236`
+and `577e2e7f845`. The runtime reported the failure after the command's
+logger scope ended. Capture both streams alongside the exit code so a
+diagnostic cannot enter a consumer's JSON input unnoticed.
+
 ## 2026-12-31 · Check the rehearsal target before testing queue withdrawal
 
 The saved lab rules require `queue-lab-gate`. The withdrawal workflow
