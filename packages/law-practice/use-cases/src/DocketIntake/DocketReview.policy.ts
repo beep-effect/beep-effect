@@ -103,7 +103,6 @@ const claimedDueDate = (claims: Claims): O.Option<LocalDate> =>
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const extractorDueDate: (entry: ParalegalEntry) => O.Option<LocalDate> = flow(claimsOf, claimedDueDate)
 
@@ -122,7 +121,6 @@ export const extractorDueDate: (entry: ParalegalEntry) => O.Option<LocalDate> = 
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const criticComputedDueDate = (reading: SecretaryReview): O.Option<LocalDate> => mailPlusPeriod(reading)
 
@@ -141,7 +139,6 @@ export const criticComputedDueDate = (reading: SecretaryReview): O.Option<LocalD
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const criticDueDate: (reading: SecretaryReview) => O.Option<LocalDate> = claimedDueDate
 
@@ -317,7 +314,6 @@ const citedSpanResult = (
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const runDeterministicChecks: {
   (source: ReviewSourceText): (entry: ParalegalEntry) => ReadonlyArray<DeterministicCheck>
@@ -361,7 +357,6 @@ export const runDeterministicChecks: {
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const runCriticChecks: {
   (source: ReviewSourceText): (reading: SecretaryReview) => ReadonlyArray<DeterministicCheck>
@@ -396,7 +391,6 @@ const passedNow = (check: DeterministicCheck): boolean =>
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const reviewGatePassed = (checks: ReadonlyArray<DeterministicCheck>): boolean => A.every(checks, passedNow)
 
@@ -446,7 +440,6 @@ const referencesRead: (references: ReadonlyArray<string>) => O.Option<HashSet.Ha
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const compareReadings: {
   (reading: SecretaryReview): (entry: ParalegalEntry) => ReadonlyArray<FieldAgreement>
@@ -499,7 +492,6 @@ const agreementShare: (agreement: ReadonlyArray<FieldAgreement>) => number = A.m
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const scoreRound = (evidence: ReviewEvidence): UnitInterval =>
   UnitInterval.make(
@@ -532,7 +524,6 @@ export const scoreRound = (evidence: ReviewEvidence): UnitInterval =>
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ReviewRoundDraft extends S.Opaque<ReviewRoundDraft, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -638,7 +629,6 @@ const sourceDateFindings = (reading: SecretaryReview): ReadonlyArray<ReviewFindi
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const assessReviewRound = (draft: ReviewRoundDraft): ReviewRound => {
   const evidence = ReviewEvidence.make({
@@ -681,7 +671,6 @@ export const assessReviewRound = (draft: ReviewRoundDraft): ReviewRound => {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ReviewDecisionInput extends S.Opaque<ReviewDecisionInput, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -740,7 +729,6 @@ const flaggedStatus = (input: ReviewDecisionInput): ReviewTerminalStatus =>
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const terminalStatus = (input: ReviewDecisionInput): O.Option<ReviewTerminalStatus> => {
   if (input.gatePassed && input.round.score >= input.config.acceptThreshold) {
@@ -855,7 +843,6 @@ const disputeReasons = (round: ReviewRound): ReadonlyArray<DisputeReason> => [
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const reviewDisputes = (round: ReviewRound): ReadonlyArray<ReviewDispute> => {
   const reasons = disputeReasons(round)
@@ -895,7 +882,6 @@ const REREAD_FIELDS: ReadonlyArray<ReviewField> = [
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const rereadFields = (disputes: ReadonlyArray<ReviewDispute>): ReadonlyArray<ReviewField> =>
   A.filter(
@@ -916,7 +902,6 @@ export const rereadFields = (disputes: ReadonlyArray<ReviewDispute>): ReadonlyAr
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class RereadMerge extends S.Opaque<RereadMerge, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -980,7 +965,6 @@ const mergedCitation = (
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const mergeRereading = (merge: RereadMerge): SecretaryReview => {
   const { fields, previous, reread } = merge

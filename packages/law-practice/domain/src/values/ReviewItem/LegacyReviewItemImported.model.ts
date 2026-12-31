@@ -27,7 +27,6 @@ const $I = $LawPracticeDomainId.create("values/ReviewItem/LegacyReviewItemImport
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const LegacyQuoteUnresolvedReason = LiteralKit(["empty-legacy-quote"]).pipe(
   $I.annoteSchema("LegacyQuoteUnresolvedReason", {
@@ -38,7 +37,6 @@ export const LegacyQuoteUnresolvedReason = LiteralKit(["empty-legacy-quote"]).pi
 /**
  * @see {@link LegacyQuoteUnresolvedReason} for the literal domain.
  * @category models
- * @since 0.0.0
  */
 export type LegacyQuoteUnresolvedReason = typeof LegacyQuoteUnresolvedReason.Type
 
@@ -54,7 +52,6 @@ export type LegacyQuoteUnresolvedReason = typeof LegacyQuoteUnresolvedReason.Typ
  * ```
  *
  * @category value-objects
- * @since 0.0.0
  */
 export class LegacySourceLocator extends S.Opaque<LegacySourceLocator, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -101,7 +98,6 @@ export class LegacySourceLocator extends S.Opaque<LegacySourceLocator, { readonl
  * ```
  *
  * @category value-objects
- * @since 0.0.0
  */
 export class LegacyQuoteUnresolved extends S.Opaque<LegacyQuoteUnresolved, { readonly brand: unique symbol }>()(
   S.TaggedStruct("LegacyQuoteUnresolved", {
@@ -154,7 +150,6 @@ export class LegacyQuoteUnresolved extends S.Opaque<LegacyQuoteUnresolved, { rea
  * ```
  *
  * @category value-objects
- * @since 0.0.0
  */
 export class LegacyReviewItemImported extends S.Opaque<LegacyReviewItemImported, { readonly brand: unique symbol }>()(
   S.TaggedStruct("LegacyReviewItemImported", {
@@ -189,7 +184,6 @@ export class LegacyReviewItemImported extends S.Opaque<LegacyReviewItemImported,
  * ```
  *
  * @category value-objects
- * @since 0.0.0
  */
 export const StoredReviewItem = S.Union([LegacyReviewItemImported, ReviewItem]).pipe(
   $I.annoteSchema("StoredReviewItem", {
@@ -200,12 +194,16 @@ export const StoredReviewItem = S.Union([LegacyReviewItemImported, ReviewItem]).
 /**
  * @see {@link StoredReviewItem} for the two read cases.
  * @category value-objects
- * @since 0.0.0
  */
 export type StoredReviewItem = typeof StoredReviewItem.Type
 
 /**
  * Whether a stored item is an imported legacy item awaiting repair.
+ *
+ * **Details**
+ *
+ * - `item` — The stored item to test.
+ * - Result — `true` for an imported legacy item.
  *
  * **Example** (Guard an imported item)
  *
@@ -215,16 +213,18 @@ export type StoredReviewItem = typeof StoredReviewItem.Type
  * console.log(isLegacyReviewItemImported(ReviewItem.cases.drawing.make({ itemId: "d", text: "Fig. 1", sourceRefs: [] }))) // false
  * ```
  *
- * @param item - The stored item to test.
- * @returns `true` for an imported legacy item.
  * @category guards
- * @since 0.0.0
  */
 export const isLegacyReviewItemImported = (item: StoredReviewItem): item is LegacyReviewItemImported =>
   S.is(LegacyReviewItemImported)(item)
 
 /**
  * Whether a stored item is a current review item.
+ *
+ * **Details**
+ *
+ * - `item` — The stored item to test.
+ * - Result — `true` for a current review item.
  *
  * **Example** (Keep the current items)
  *
@@ -234,9 +234,6 @@ export const isLegacyReviewItemImported = (item: StoredReviewItem): item is Lega
  * console.log(isCurrentReviewItem(ReviewItem.cases.drawing.make({ itemId: "d", text: "Fig. 1", sourceRefs: [] }))) // true
  * ```
  *
- * @param item - The stored item to test.
- * @returns `true` for a current review item.
  * @category guards
- * @since 0.0.0
  */
 export const isCurrentReviewItem = (item: StoredReviewItem): item is ReviewItem => !isLegacyReviewItemImported(item)

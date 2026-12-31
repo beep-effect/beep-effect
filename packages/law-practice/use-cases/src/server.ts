@@ -19,7 +19,6 @@
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export * as DailyNotice from "./DailyNotice/index.ts"
 /**
@@ -34,7 +33,6 @@ export * as DailyNotice from "./DailyNotice/index.ts"
  * ```
  *
  * @category tools
- * @since 0.0.0
  */
 export * from "./PracticeKg.correspondent-lookup.ts"
 export * from "./PracticeKg.matter-lookup.ts"
@@ -53,7 +51,6 @@ export * from "./PracticeKg.tools.ts"
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export * as QuestionQueue from "./QuestionQueue/index.ts"
 /**
@@ -69,7 +66,6 @@ export * as QuestionQueue from "./QuestionQueue/index.ts"
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export * as ReviewHub from "./ReviewHub/index.ts"
 /**
@@ -84,7 +80,6 @@ export * as ReviewHub from "./ReviewHub/index.ts"
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export * as ReviewItemStore from "./ReviewItemStore/index.ts"
 /**
@@ -100,13 +95,11 @@ export * as ReviewItemStore from "./ReviewItemStore/index.ts"
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export * as ReviewQueue from "./ReviewQueue/index.ts"
 /**
  * Canonical toolkit composers.
  *
  * @category tools
- * @since 0.0.0
  */
 export * from "./Tools.ts"

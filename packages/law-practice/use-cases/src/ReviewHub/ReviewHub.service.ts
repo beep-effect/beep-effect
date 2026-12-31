@@ -144,7 +144,6 @@ const makeReviewHub = (store: ReviewItemStoreShape, reviews: ReviewQueueShape, q
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const ReviewHubLive: Layer.Layer<ReviewHub, never, QuestionQueue | ReviewItemStore | ReviewQueue> = Layer.effect(
   ReviewHub,

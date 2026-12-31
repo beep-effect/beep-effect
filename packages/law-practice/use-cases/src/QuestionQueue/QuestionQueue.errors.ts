@@ -31,7 +31,6 @@ const $I = $LawPracticeUseCasesId.create("QuestionQueue/QuestionQueue.errors")
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class UnknownQuestionOptionError extends S.TaggedError<
   UnknownQuestionOptionError,
@@ -63,7 +62,6 @@ export class UnknownQuestionOptionError extends S.TaggedError<
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class QuestionNotFoundError extends S.TaggedError<QuestionNotFoundError, { readonly brand: unique symbol }>(
   $I`QuestionNotFoundError`
@@ -92,7 +90,6 @@ const AnswerLogOperationBase = LiteralKit(["read", "append"])
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export const AnswerLogOperation = AnswerLogOperationBase.pipe(
   $I.annoteSchema("AnswerLogOperation", {
@@ -104,7 +101,6 @@ export const AnswerLogOperation = AnswerLogOperationBase.pipe(
 /**
  * @see {@link AnswerLogOperation} for the operation names.
  * @category errors
- * @since 0.0.0
  */
 export type AnswerLogOperation = typeof AnswerLogOperation.Type
 
@@ -126,7 +122,6 @@ export type AnswerLogOperation = typeof AnswerLogOperation.Type
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class AnswerLogError extends S.TaggedError<AnswerLogError, { readonly brand: unique symbol }>(
   $I`AnswerLogError`

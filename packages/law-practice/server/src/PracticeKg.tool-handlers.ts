@@ -223,7 +223,6 @@ const projectRows = (
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const PracticeKgFailureReasonKey = "beep.practice_kg.failure_reason"
 
@@ -298,7 +297,6 @@ const queryPglite = <A>(
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const PracticeKgToolkitHandlersLive: Layer.Layer<
   Tool.HandlersFor<typeof PracticeKgToolkit.tools>,

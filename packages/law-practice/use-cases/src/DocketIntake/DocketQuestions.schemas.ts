@@ -38,7 +38,6 @@ const OptionalDate = CalendarDate.pipe(S.OptionFromOptionalKey, S.withConstructo
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DocketQuestionEmail extends S.Opaque<DocketQuestionEmail, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -75,7 +74,6 @@ export class DocketQuestionEmail extends S.Opaque<DocketQuestionEmail, { readonl
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DocketQuestionInput extends S.Opaque<DocketQuestionInput, { readonly brand: unique symbol }>()(
   S.Struct({

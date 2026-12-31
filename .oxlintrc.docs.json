@@ -29,6 +29,7 @@
     "!packages/foundation/*/*/src/test/**/*.test-kit.ts",
     "!packages/tooling/test-kit/test-runner/src/test/**/*.test-kit.ts",
     "**/tests/**",
+    "!packages/law-practice/*/src/**/test/**/*.test-kit.ts",
     "packages/tooling/*/*/scripts/**",
     "packages/tooling/*/*/src/internal/**",
     "!packages/tooling/*/*/src/internal/*Id.ts",
@@ -93,7 +94,8 @@
         "packages/drivers/anthropic/src/**/*.{ts,tsx}",
         "packages/drivers/libpff/src/**/*.{ts,tsx}",
         "packages/drivers/uspto/src/**/*.{ts,tsx}",
-        "packages/shared/domain/src/**/*.{ts,tsx}"
+        "packages/shared/domain/src/**/*.{ts,tsx}",
+        "packages/law-practice/*/src/**/*.{ts,tsx}"
       ],
       "rules": {
         "beep/declaration-tags": "error"

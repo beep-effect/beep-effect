@@ -39,7 +39,6 @@ const $I = $LawPracticeServerId.create("PracticeKg.compare")
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class PracticeKgDocketNumbersChange extends S.Opaque<
   PracticeKgDocketNumbersChange,
@@ -87,7 +86,6 @@ export class PracticeKgDocketNumbersChange extends S.Opaque<
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class PracticeKgBundleDiff extends S.Opaque<PracticeKgBundleDiff, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -120,7 +118,6 @@ export class PracticeKgBundleDiff extends S.Opaque<PracticeKgBundleDiff, { reado
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class PracticeKgMatterTablesComparison extends S.Opaque<
   PracticeKgMatterTablesComparison,
@@ -182,6 +179,9 @@ const docketKeyOf = (row: { readonly docketKey: string }): string => row.docketK
  * there. Counts (documents per matter) are not compared: they change with
  * every ingest and say nothing about membership.
  *
+ * - `comparison` — The tables of the bundle being replaced (`base`) and of the rebuilt bundle (`next`).
+ * - Result — What `next` added, removed, or renumbered against `base`.
+ *
  * **Example** (A rebuild that lost a docket)
  *
  * ```ts
@@ -196,10 +196,7 @@ const docketKeyOf = (row: { readonly docketKey: string }): string => row.docketK
  * console.log(diff.lost) // false
  * ```
  *
- * @param comparison - The tables of the bundle being replaced (`base`) and of the rebuilt bundle (`next`).
- * @returns What `next` added, removed, or renumbered against `base`.
  * @category use-cases
- * @since 0.0.0
  */
 export const diffPracticeKgMatterTables = ({ base, next }: PracticeKgMatterTablesComparison): PracticeKgBundleDiff => {
   const baseMatterKeys = HashSet.fromIterable(A.map(base.matters, familyKeyOf))

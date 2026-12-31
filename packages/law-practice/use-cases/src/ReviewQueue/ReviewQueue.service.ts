@@ -124,7 +124,6 @@ const makeReviewQueue = (log: VerdictLogShape, writeLock: Semaphore.Semaphore): 
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const ReviewQueueLive: Layer.Layer<ReviewQueue, never, VerdictLog> = Layer.effect(
   ReviewQueue,

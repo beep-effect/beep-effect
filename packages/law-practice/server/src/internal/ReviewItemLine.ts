@@ -16,7 +16,6 @@
  * item; a v1 row is never written. It is private to `@beep/law-practice-server`.
  *
  * @packageDocumentation
- * @internal
  * @category codecs
  * @since 0.0.0
  */
@@ -184,9 +183,7 @@ const ReviewItemV2Line = ReviewItemV2Envelope.pipe(
  * console.log("kind" in item && item.kind) // "kg-answer"
  * ```
  *
- * @internal
  * @category codecs
- * @since 0.0.0
  */
 export const ReviewItemLine = S.Union([ReviewItemV2Line, ReviewItemV1Line]).pipe(
   $I.annoteSchema("ReviewItemLine", {

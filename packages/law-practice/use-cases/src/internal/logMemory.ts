@@ -2,7 +2,6 @@
  * In-memory stores of the review envelope's append-only logs and items for
  * tests, re-exported from the package's `./test` surface.
  *
- * @internal
  * @packageDocumentation
  * @since 0.0.0
  */
@@ -63,9 +62,7 @@ const appendOnlyRows = <Row>() =>
  * }).pipe(Effect.provide(VerdictLogMemory))
  * ```
  *
- * @internal
  * @category layers
- * @since 0.0.0
  */
 export const VerdictLogMemory: Layer.Layer<VerdictLog> = Layer.effect(
   VerdictLog,
@@ -101,9 +98,7 @@ export const VerdictLogMemory: Layer.Layer<VerdictLog> = Layer.effect(
  * }).pipe(Effect.provide(AnswerLogMemory))
  * ```
  *
- * @internal
  * @category layers
- * @since 0.0.0
  */
 export const AnswerLogMemory: Layer.Layer<AnswerLog> = Layer.effect(
   AnswerLog,
@@ -121,6 +116,9 @@ export const AnswerLogMemory: Layer.Layer<AnswerLog> = Layer.effect(
  * legacy imports. It never fails, plans every write with
  * `planReviewItemWrite` and orders and replaces items with `latestItems`, as
  * every adapter does.
+ *
+ * - `stored` — The stored versions the store starts from, in write order.
+ * - Result — A layer of the in-memory store.
  *
  * **Example** (Start from an imported item)
  *
@@ -155,10 +153,7 @@ export const AnswerLogMemory: Layer.Layer<AnswerLog> = Layer.effect(
  * }).pipe(Effect.provide(reviewItemStoreMemoryFrom([imported])))
  * ```
  *
- * @param stored - The stored versions the store starts from, in write order.
- * @returns A layer of the in-memory store.
  * @category testing
- * @since 0.0.0
  */
 export const reviewItemStoreMemoryFrom = (stored: ReadonlyArray<StoredReviewItem>): Layer.Layer<ReviewItemStore> =>
   Layer.effect(
@@ -204,6 +199,5 @@ export const reviewItemStoreMemoryFrom = (stored: ReadonlyArray<StoredReviewItem
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 export const ReviewItemStoreMemory: Layer.Layer<ReviewItemStore> = reviewItemStoreMemoryFrom([])

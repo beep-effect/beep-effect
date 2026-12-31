@@ -36,7 +36,6 @@ const $I = $LawPracticeUseCasesId.create("ReviewHub/ReviewHub.ports")
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export interface ReviewHubShape {
   /** Lock one batch and return its lock row; `not-found` for a batch with no verdicts, `locked` when already locked. */
@@ -62,6 +61,5 @@ export interface ReviewHubShape {
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export class ReviewHub extends Context.Service<ReviewHub, ReviewHubShape>()($I`ReviewHub`) {}
