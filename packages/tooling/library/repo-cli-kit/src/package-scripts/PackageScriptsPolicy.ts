@@ -193,6 +193,18 @@ const ruleEnabled = (rule: TaskScriptRule, actual: ScriptsBlock, evidence: Deriv
 const missingOwnedTask = (actual: ScriptsBlock, rule: TaskScriptRule) =>
   rule.presence._tag === "required" && rule.binding._tag === "owned" && !HashMap.has(actual.tasks, rule.name)
 
+const retireGeneratedDoctest = (kind: PackageKind, impls: ScriptsBlock["impls"], evidence: DerivationEvidence) => {
+  if (HashSet.size(evidence.doctestOwners) > 0) return impls
+  const command = HashMap.get(impls, "beep:doctest")
+  if (O.isNone(command)) return impls
+  return A.some(
+    implScriptDefaults,
+    (row) => row.kind === kind && row.name === "beep:doctest" && row.value === command.value
+  )
+    ? HashMap.remove(impls, "beep:doctest")
+    : impls
+}
+
 const expectedBlock: PackageScriptsPolicyShape["expected"] = (kind, actual, evidence) => {
   if (PackageKind.is.exempt(kind)) return actual
   let tasks = actual.tasks
@@ -208,17 +220,7 @@ const expectedBlock: PackageScriptsPolicyShape["expected"] = (kind, actual, evid
     tasks = HashMap.set(tasks, rule.name, value)
     impls = seedImplementation(kind, actual, impls, rule, value)
   }
-  if (HashSet.size(evidence.doctestOwners) === 0 && HashMap.has(impls, "beep:doctest")) {
-    const command = HashMap.get(impls, "beep:doctest")
-    if (
-      A.some(
-        implScriptDefaults,
-        (row) => row.kind === kind && row.name === "beep:doctest" && O.contains(command, row.value)
-      )
-    ) {
-      impls = HashMap.remove(impls, "beep:doctest")
-    }
-  }
+  impls = retireGeneratedDoctest(kind, impls, evidence)
   impls = retireSeededImplementations(kind, impls, HashSet.size(evidence.javaScriptBuilds) > 0)
   impls = serveCheckAfterRetire(impls, HashSet.size(evidence.ownSourceChecks) > 0)
   const extras = HashMap.filter(actual.extras, (_, name) => !isRetiredScriptName(name))
@@ -311,6 +313,17 @@ const retiredDrift = (actual: ScriptsBlock, expected: ScriptsBlock): ReadonlyArr
   )
 ]
 
+const retiredDoctestDrift: PackageScriptsPolicyShape["diff"] = (actual, expected) =>
+  HashMap.has(actual.impls, "beep:doctest") && !HashMap.has(expected.impls, "beep:doctest")
+    ? [
+        {
+          _tag: "derivation-conflict",
+          name: "doctest",
+          reason: "No marked source remains for the generated beep:doctest command"
+        }
+      ]
+    : []
+
 const diffBlock: PackageScriptsPolicyShape["diff"] = (actual, expected) => {
   if (PackageKind.is.exempt(actual.kind)) return []
   const drift: Array<PackageScriptsDrift> = []
@@ -320,13 +333,7 @@ const diffBlock: PackageScriptsPolicyShape["diff"] = (actual, expected) => {
   for (const [name] of expected.impls) {
     if (!HashMap.has(actual.impls, name)) drift.push({ _tag: "missing-impl", name })
   }
-  if (HashMap.has(actual.impls, "beep:doctest") && !HashMap.has(expected.impls, "beep:doctest")) {
-    drift.push({
-      _tag: "derivation-conflict",
-      name: "doctest",
-      reason: "No marked source remains for the generated beep:doctest command"
-    })
-  }
+  drift.push(...retiredDoctestDrift(actual, expected))
   drift.push(...retiredDrift(actual, expected))
   for (const rule of rulesFor(actual.kind)) {
     if (missingOwnedTask(actual, rule)) {
