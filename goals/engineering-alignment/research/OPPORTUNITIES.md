@@ -309,6 +309,13 @@ reported `readOnlyStateLayer` in StateReader.ts. Only the state reader
 itself builds this layer. Checking the export graph with the proposed
 manifest before writing the public map would reveal local helpers earlier.
 
+### Theme coverage scope
+
+The UI coverage text report showed only the URL helper, although the
+package ran 40 tests. The shared config merges file patterns and the
+text summary hides fully covered files. Check the per-file entries in
+`coverage/coverage-summary.json` before changing the package include list.
+
 ### Cost controls declaration paths
 
 While checking provider exports, the cost controls manifest pointed at
