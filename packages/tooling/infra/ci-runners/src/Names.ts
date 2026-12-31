@@ -39,7 +39,6 @@ const $I = $InfraCiRunnersId.create("Names")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PhysicalNames extends S.Opaque<PhysicalNames, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -66,6 +65,9 @@ export class PhysicalNames extends S.Opaque<PhysicalNames, { readonly brand: uni
 /**
  * The stage as it appears in names: lower case, `_` replaced by `-`.
  *
+ * - `stage` — The Alchemy stage.
+ * - Result — Its name-safe slug.
+ *
  * **Example** (Slug a personal stage)
  *
  * ```ts
@@ -74,10 +76,7 @@ export class PhysicalNames extends S.Opaque<PhysicalNames, { readonly brand: uni
  * console.log(stageSlug("dev_Alice")) // "dev-alice"
  * ```
  *
- * @param stage - The Alchemy stage.
- * @returns Its name-safe slug.
  * @category constants
- * @since 0.0.0
  */
 export const stageSlug: (stage: string) => string = flow(
   Str.toLowerCase,
@@ -91,6 +90,9 @@ export const stageSlug: (stage: string) => string = flow(
  * name, so no stage's fleet name is a prefix of another stage's environment
  * except where one personal slug prefixes another.
  *
+ * - `stage` — The Alchemy stage.
+ * - Result — The stage's physical names.
+ *
  * **Example** (Name a personal stage)
  *
  * ```ts
@@ -99,10 +101,7 @@ export const stageSlug: (stage: string) => string = flow(
  * console.log(physicalNames("dev-alice").ssmRoot) // "/beep-fleet/dev-alice"
  * ```
  *
- * @param stage - The Alchemy stage.
- * @returns The stage's physical names.
  * @category constants
- * @since 0.0.0
  */
 export const physicalNames = (stage: string): PhysicalNames => {
   const slug = stageSlug(stage)
@@ -131,6 +130,10 @@ export const physicalNames = (stage: string): PhysicalNames => {
 /**
  * The `ghr:environment` of a pool in a stage.
  *
+ * - `stage` — The Alchemy stage that owns the fleet.
+ * - `pool` — `heavy` or `overflow`.
+ * - Result — The pool's runner environment tag value.
+ *
  * **Example** (Production heavy environment)
  *
  * ```ts
@@ -139,11 +142,7 @@ export const physicalNames = (stage: string): PhysicalNames => {
  * console.log(poolEnvironment("prod", "heavy")) // "beep-fleet-prod-heavy"
  * ```
  *
- * @param stage - The Alchemy stage that owns the fleet.
- * @param pool - `heavy` or `overflow`.
- * @returns The pool's runner environment tag value.
  * @category constants
- * @since 0.0.0
  */
 export const poolEnvironment: {
   (pool: PoolName): (stage: string) => string
@@ -166,7 +165,6 @@ export const poolEnvironment: {
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const liveFleetPrefixes: ReadonlyArray<string> = [
   "beep-ci",
@@ -182,6 +180,9 @@ export const liveFleetPrefixes: ReadonlyArray<string> = [
  * prefix, or a live prefix starts with it (a filter on it would match live
  * objects).
  *
+ * - `name` — A physical name or name prefix.
+ * - Result — `true` when it overlaps a live fleet name.
+ *
  * **Example** (Check a name)
  *
  * ```ts
@@ -191,10 +192,7 @@ export const liveFleetPrefixes: ReadonlyArray<string> = [
  * console.log(touchesLiveFleet("beep-fleet-prod")) // false
  * ```
  *
- * @param name - A physical name or name prefix.
- * @returns `true` when it overlaps a live fleet name.
  * @category constants
- * @since 0.0.0
  */
 export const touchesLiveFleet = (name: string): boolean =>
   A.some(liveFleetPrefixes, (prefix) => Str.startsWith(prefix)(name) || Str.startsWith(name)(prefix))
@@ -202,6 +200,9 @@ export const touchesLiveFleet = (name: string): boolean =>
 /**
  * The names of a stage that overlap a live fleet name; empty when the stage
  * is fenced.
+ *
+ * - `names` — The stage's physical names.
+ * - Result — Each overlapping name.
  *
  * **Example** (Production is fenced)
  *
@@ -211,10 +212,7 @@ export const touchesLiveFleet = (name: string): boolean =>
  * console.log(liveFleetOverlaps(physicalNames("prod"))) // []
  * ```
  *
- * @param names - The stage's physical names.
- * @returns Each overlapping name.
  * @category constants
- * @since 0.0.0
  */
 export const liveFleetOverlaps = (names: PhysicalNames): ReadonlyArray<string> =>
   A.filter(
