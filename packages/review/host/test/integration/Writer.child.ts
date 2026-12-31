@@ -81,11 +81,22 @@ const interruptTransaction = Effect.fn("test.interruptTransaction")(function* <A
   return yield* pause(phase)
 })
 
+const isLock = S.is(S.Literals(["hold-lock", "before-lock", "after-lock"]))
 const isCompeting = S.is(S.Literals(["hold-lock", "hold-withdraw"]))
-const isCommitted = S.is(S.Literals(["after-commit", "during-projection"]))
+const isCommitted = S.is(S.Literals(["after-commit", "after-lock", "during-projection"]))
 const isImport = S.is(S.Literals(["during-import", "after-import"]))
 const isSeal = S.is(S.Literals(["during-seal", "after-seal", "hold-seal"]))
-const isWrite = S.is(S.Literals(["hold-lock", "hold-withdraw", "before-commit", "after-commit", "during-projection"]))
+const isWrite = S.is(
+  S.Literals([
+    "hold-lock",
+    "hold-withdraw",
+    "before-lock",
+    "before-commit",
+    "after-commit",
+    "after-lock",
+    "during-projection"
+  ])
+)
 
 const write = Effect.fn("test.write")(function* (
   mode: string,
@@ -95,12 +106,11 @@ const write = Effect.fn("test.write")(function* (
   const competing = isCompeting(mode)
   const committed = isCommitted(mode)
   const writer = yield* openVerdictWriter(input).pipe(Effect.provideService(SqlClient.SqlClient, sql))
-  const send =
-    mode === "hold-lock"
-      ? writer.send("lock", LockBatch.make({ batchId: "A", lockedAt: 300 }))
-      : writer.send("withdraw", action)
+  const send = isLock(mode)
+    ? writer.send("lock", LockBatch.make({ batchId: "A", lockedAt: 300 }))
+    : writer.send("withdraw", action)
   const io = yield* Stdio.Stdio
-  const checkpoint = competing ? hold(io) : pause("before-commit")
+  const checkpoint = competing ? hold(io) : pause(mode)
   const result = yield* committed
     ? send
     : Effect.provideService(
@@ -109,13 +119,24 @@ const write = Effect.fn("test.write")(function* (
         intercept(checkpoint, "FROM review_actions JOIN review_writer")
       )
   if (result._tag !== "Accepted") return yield* Effect.die("Expected an accepted action")
-  if (mode === "after-commit") return yield* pause("after-commit")
   if (mode === "during-projection") {
     return yield* replayVerdictJournal(input).pipe(
       Effect.andThen(Effect.never),
       Effect.provideService(SqlClient.SqlClient, sql)
     )
   }
+  if (committed) return yield* pause(mode)
+})
+
+const rejectEmptyBatch = Effect.fn("test.rejectEmptyBatch")(function* (
+  sql: SqlClient.SqlClient,
+  input: Effect.Success<typeof frozen>
+) {
+  const writer = yield* openVerdictWriter(input).pipe(Effect.provideService(SqlClient.SqlClient, sql))
+  const denied = yield* writer.send("empty", LockBatch.make({ batchId: "B", lockedAt: 300 }))
+  if (denied._tag !== "Rejected" || denied.error._tag !== "BatchEmpty")
+    return yield* Effect.die("Expected an empty batch")
+  return yield* pause("after-rejection")
 })
 
 const run = Effect.gen(function* () {
@@ -136,6 +157,7 @@ const run = Effect.gen(function* () {
     }
     return yield* interruptTransaction(seal, mode, statement)
   }
+  if (mode === "after-rejection") return yield* rejectEmptyBatch(sql, input)
   if (!isWrite(mode)) return yield* Effect.die("Missing checkpoint")
   return yield* write(mode, sql, input)
 })

@@ -113,6 +113,33 @@ const parsedLinesOf = Effect.fnUntraced(function* (file: string) {
 
 describe("@beep/law-practice-server ReviewFiles", () => {
   it.layer(Platform, { timeout: "10 seconds" })("over a temporary data directory", (it) => {
+    it.effect("uses the selected verdict log exclusively and keeps answers and items in the hub directory", () =>
+      oneRun(
+        Effect.gen(function* () {
+          const { stores: candidate } = yield* storesIn("candidate")
+          const { dataDirectory, stores: original } = yield* storesIn("hub")
+          const selected = Context.get(candidate, VerdictLog)
+          const stores = yield* Layer.build(
+            makeReviewFilesLayer({ config: ReviewFilesConfig.make({ dataDirectory }), verdictLog: selected })
+          )
+          const finding = item("kg-answer:1", "Synthetic finding")
+          const verdicts = Context.get(stores, VerdictLog)
+          expect(verdicts).toBe(selected)
+          yield* verdicts.append(verdict)
+          yield* Context.get(stores, AnswerLog).append(answer)
+          yield* Context.get(stores, ReviewItemStore).upsert([finding])
+          const history = yield* selected.rows
+          const untouched = yield* Context.get(original, VerdictLog).rows
+          const answers = yield* Context.get(original, AnswerLog).rows
+          const items = yield* Context.get(original, ReviewItemStore).list
+          expect(history).toStrictEqual([verdict])
+          expect(untouched).toStrictEqual([])
+          expect(answers).toStrictEqual([answer])
+          expect(items).toStrictEqual([finding])
+        })
+      )
+    )
+
     it.effect("preserves cross-batch tie order through a lock, a restart and a later judgment", () =>
       oneRun(
         Effect.gen(function* () {

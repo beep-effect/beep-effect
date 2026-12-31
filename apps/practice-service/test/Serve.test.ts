@@ -27,6 +27,7 @@ import * as FetchHttpClient from "effect/http/FetchHttpClient"
 import * as HttpClient from "effect/http/HttpClient"
 import * as ChildProcess from "effect/process/ChildProcess"
 import * as Reactivity from "effect/reactivity/Reactivity"
+import * as SqlClient from "effect/sql/SqlClient"
 import * as TestClock from "effect/testing/TestClock"
 
 import { DocketWrittenEntry } from "@beep/intake-domain/Docket/values/DocketCalendarEntry.value"
@@ -274,7 +275,7 @@ describe("@beep/practice-service serve", () => {
   it.layer(Layer.mergeAll(serveLayer(hubEnv), Platform, Reactivity.layer, Digest.layerWebCrypto), {
     timeout: "20 seconds"
   })((it) => {
-    it.effect("routes authenticated verdicts to the candidate and refuses writes after sealing", () =>
+    it.effect("keeps the selected verdict writer across hub retry and refuses fallback after sealing", () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem
         const path = yield* Path.Path
@@ -286,20 +287,38 @@ describe("@beep/practice-service serve", () => {
         const input = yield* snapshot(new TextEncoder().encode(history))
         yield* Effect.gen(function* () {
           yield* resumeVerdictImport({ ...input, limit: 1 })
-          const candidate = yield* hubJournal(input)
-          const hub = (config: ReviewHubConfig) => hubOnTestServer(config).pipe(Layer.provide(candidate))
+          const verdictLog = yield* hubJournal(input)
+          const starts = yield* Ref.make(0)
+          const hub = retryingHub(starts)
           const env = ConfigProvider.fromUnknown({ ...hubEnv, PRACTICE_REVIEW_HUB_DATA_DIR: dir })
-          const service = yield* serve({ ...serveOptions, wiring: { ...wiring, hub } }).pipe(
+          const service = yield* serve({ ...serveOptions, wiring: { ...wiring, hub, verdictLog } }).pipe(
             Effect.provideService(ConfigProvider.ConfigProvider, env),
             Effect.forkChild
           )
-          yield* TestClock.setTime(400)
+          yield* asleepUntil(HALF_A_MINUTE)
+          yield* TestClock.adjust("30 seconds")
+          const attempts = yield* Ref.get(starts)
+          expect(attempts).toBe(2)
+          yield* TestClock.setTime(30400)
           const { rpc } = yield* connectHub
           const record = (batchId: string) =>
             rpc["tools/call"]({
               name: "review_record_verdict",
               arguments: { itemId: "kg-answer:1", batchId, verdict: "withdrawn" }
             })
+          yield* fs.remove(`${file}.lock`)
+          const sql = yield* SqlClient.SqlClient
+          yield* sql`ALTER TABLE review_history RENAME TO interrupted_history`
+          const unavailable = {
+            code: "store-unavailable",
+            message: "The review store failed to read (VerdictLogError)."
+          }
+          const listing = yield* rpc["tools/call"]({ name: "review_open_items", arguments: { today: "2030-01-09" } })
+          const readError = yield* hubError(listing)
+          expect(readError).toStrictEqual(unavailable)
+          const writeError = yield* Effect.flatMap(record("A"), hubError)
+          expect(writeError).toStrictEqual(unavailable)
+          yield* sql`ALTER TABLE interrupted_history RENAME TO review_history`
           const accepted = yield* record("A")
           expect(accepted.isError).toBe(false)
           const lock = yield* rpc["tools/call"]({ name: "review_lock_batch", arguments: { batchId: "A" } })
@@ -308,9 +327,8 @@ describe("@beep/practice-service serve", () => {
           expect(locked).toStrictEqual({ code: "locked", message: "Review batch A is locked." })
           const sealed = yield* sealVerdictJournal(input)
           expect(new TextDecoder().decode(sealed)).toBe(
-            `${history}{"itemId":"kg-answer:1","batchId":"A","verdict":"withdrawn","recordedAt":400,"revision":8}\n{"itemId":"kg-answer:1","batchId":"A","verdict":"withdrawn","recordedAt":400,"revision":9,"lockedAt":400}\n`
+            `${history}{"itemId":"kg-answer:1","batchId":"A","verdict":"withdrawn","recordedAt":30400,"revision":8}\n{"itemId":"kg-answer:1","batchId":"A","verdict":"withdrawn","recordedAt":30400,"revision":9,"lockedAt":30400}\n`
           )
-          yield* fs.remove(`${file}.lock`)
           const refused = yield* record("B")
           yield* expectVerdictStoreUnavailable(refused)
           const unchanged = yield* fs.readFileString(file)
@@ -459,12 +477,30 @@ describe("@beep/practice-service serve", () => {
         expect(restored).toBe(
           `${history}{"itemId":"kg-answer:1","batchId":"A","verdict":"withdrawn","recordedAt":400,"revision":8}\n`
         )
-        const stalePosition = yield* Effect.flip(releaseVerifiedHistory(dir, position - 1))
-        expect(stalePosition).toBe("Position")
-        const blockedAfterMismatch = yield* retry
-        yield* expectVerdictStoreUnavailable(blockedAfterMismatch)
-        const unchanged = yield* fs.readFileString(file)
-        expect(unchanged).toBe(restored)
+        const expectHeld = Effect.fn("test.expectHeld")(function* (
+          expectedPosition: number,
+          reason: "Position" | "History" | "Owner",
+          installed: string,
+          holder: string
+        ) {
+          const mismatch = yield* Effect.flip(releaseVerifiedHistory(dir, expectedPosition))
+          expect(mismatch).toBe(reason)
+          const blocked = yield* retry
+          yield* expectVerdictStoreUnavailable(blocked)
+          const unchanged = yield* fs.readFileString(file)
+          expect(unchanged).toBe(installed)
+          const retainedOwner = yield* fs.readFileString(claim)
+          expect(retainedOwner).toBe(holder)
+        })
+        yield* expectHeld(position - 1, "Position", restored, owner)
+        const changed = Str.replace("400", "401")(restored)
+        expect(changed).not.toBe(restored)
+        yield* fs.writeFileString(file, changed)
+        yield* expectHeld(position, "History", changed, owner)
+        yield* fs.writeFileString(file, restored)
+        yield* fs.writeFileString(claim, "other fixture")
+        yield* expectHeld(position, "Owner", restored, "other fixture")
+        yield* fs.writeFileString(claim, owner)
         yield* releaseVerifiedHistory(dir, position)
         const accepted = yield* retry
         expect(accepted.isError).toBe(false)

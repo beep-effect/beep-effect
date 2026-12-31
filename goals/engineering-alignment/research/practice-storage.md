@@ -121,7 +121,16 @@ They exercise the replacement writer without switching practice data.
   revision 8 withdrawal. When the child holds the seal instead, a judgment
   times out, closing that writer. After the child commits, a new connection
   must refuse to open a writer with `Fenced` before any second seal. The
-  export matches the original bytes. All 14 cases passed with each parent.
+  export matches the original bytes. All 21 cases passed with each parent.
+  Two cases kill the lock writer after inserting its receipt inside the
+  transaction or after commit before acknowledgement. In the latter case,
+  the restarted writer must reject a withdrawal before the first lock retry.
+  Both cases end with a single lock at revision 8, the original judgment
+  at revision 7 and exactly two attempts including the rejected withdrawal.
+  Another child commits an empty-batch rejection and dies before replying.
+  After a new judgment fills the batch, replaying the old action returns
+  the original rejection. A fresh action with the same request locks it.
+  Only the new judgment and lock advance the history position.
 - [Original queue rollback](../../../apps/practice-service/test/VerdictRollback.test.ts)
   compares eight prefixes from empty through six judgments and one lock.
   At each prefix, compare the active snapshot with a fresh projection built
@@ -194,11 +203,14 @@ then starts the service against the same temporary directory with only the
 hub enabled. All three clients must receive the exact storage error above
 while the claim remains intact. Sealing also fences the SQLite writer.
 
-The fixture first checks the durable seal against the position immediately
-before the accepted withdrawal. The mismatch keeps the claim in place.
-The restarted client still receives the storage error and the file stays
-unchanged. Retry reconciliation with the position from the acceptance
-receipt and compare the installed bytes and legacy reader count.
+The restarted client retries a lock after each of three failed release
+checks. The first supplies the position before the accepted withdrawal.
+The second changes the withdrawal timestamp by one millisecond while
+preserving the row count and byte length. The third restores the exact
+bytes but substitutes a foreign claim. Each attempt must return the
+storage error and preserve both the installed history and the current
+claim. The fixture restores its claim before verifying the accepted
+position, installed bytes and legacy reader count together.
 
 Once the fixture releases the claim, the second client retries successfully.
 The file must contain the original revision 7, the exported withdrawal at
@@ -252,17 +264,25 @@ by another process between those operations.
 
 ## Authenticated hub with a synthetic journal
 
-The service test binds one hub's verdict log to a SQLite writer through
-test wiring. An authenticated client withdraws an imported judgment at
+The service builds its shared stores once with a caller-supplied SQLite
+verdict log. The first hub bind fails. After a 30-second test clock advance,
+the second bind succeeds. The test releases the legacy file claim and
+temporarily renames the SQLite history table. An authenticated client
+gets the same public read error when listing items and recording a verdict.
+Once the table returns, the same client withdraws the imported judgment at
 revision 8, locks the batch at revision 9 and gets a locked-batch error on
 another attempt. The sealed export must preserve the original revision 7
 bytes and append exactly the withdrawal and lock.
 
-After sealing, the test deliberately removes the synthetic file claim so
-that a fallback write could succeed. A write to a different, unlocked
+After sealing, the legacy file remains writable. A write to a different, unlocked
 batch must report an unavailable store. The original file stays unchanged.
 A separate read-only connection must find the same sealed bytes at position
-three. This exercises one client and does not establish retry semantics.
+three. The test covers a bind retry with one client. It does not prove
+that resubmitting a command after a lost reply is safe.
+
+The ReviewFiles test selects a second directory for verdicts and checks the
+identity of the supplied service. A verdict appears only in that log. A new
+answer and review item are visible through the original hub directory.
 
 ## Remaining verification
 

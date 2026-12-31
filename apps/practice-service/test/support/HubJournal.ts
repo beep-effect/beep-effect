@@ -1,6 +1,5 @@
 import * as DateTime from "effect/DateTime"
 import * as Effect from "effect/Effect"
-import * as Layer from "effect/Layer"
 import * as O from "effect/Option"
 import * as S from "effect/Schema"
 import * as Digest from "effect/crypto/Digest"
@@ -17,7 +16,7 @@ const decodeRow = S.decodeEffect(S.fromJsonString(VerdictRow))
 const unavailable = (operation: "read" | "append") => () =>
   VerdictLogError.make({ operation, reason: "Synthetic journal unavailable" })
 
-/** Bind a single synthetic hub to the scoped candidate writer. */
+/** Share the scoped candidate writer across the synthetic service. */
 export const hubJournal = Effect.fn("test.hubJournal")(function* (input: {
   readonly source: unknown
   readonly bytes: Uint8Array
@@ -51,5 +50,5 @@ export const hubJournal = Effect.fn("test.hubJournal")(function* (input: {
     },
     Effect.mapError(unavailable("append"))
   )
-  return Layer.succeed(VerdictLog, VerdictLog.of({ rows, append }))
+  return VerdictLog.of({ rows, append })
 })
