@@ -57,7 +57,7 @@ const askAgain = ({ retryAfterMillis }: { readonly retryAfterMillis?: number }):
  * **Example** (Build the layer of the current checkout)
  *
  * ```ts import.meta.vitest name="Build the layer of the current checkout"
- * import { layerPrGithub } from "@beep/repo-cli/commands/Pr/internal/MergeRead"
+ * import { layerPrGithub } from "./MergeRead.ts"
  * import * as Layer from "effect/Layer"
  *
  * Layer.isLayer(layerPrGithub(process.cwd())) // => true
@@ -91,7 +91,7 @@ export const layerPrGithub = (cwd: string) =>
  * **Example** (Refuse on a failed read)
  *
  * ```ts import.meta.vitest name="Refuse on a failed read"
- * import { orRefuse } from "@beep/repo-cli/commands/Pr/internal/MergeRead"
+ * import { orRefuse } from "./MergeRead.ts"
  *
  * typeof orRefuse("#7:") // => "function"
  * ```
@@ -148,7 +148,7 @@ const mergeability = (pull: GithubPullRequestRecord): string => O.getOrElse(pull
  * **Example** (Reference the reader)
  *
  * ```ts import.meta.vitest name="Reference the reader"
- * import { readPull } from "@beep/repo-cli/commands/Pr/internal/MergeRead"
+ * import { readPull } from "./MergeRead.ts"
  *
  * typeof readPull // => "function"
  * ```
@@ -229,7 +229,7 @@ const holdsOf = (input: MergeGateInput, { baseRef, stack }: GithubPullRequestRec
  * **Example** (Reference the reader)
  *
  * ```ts import.meta.vitest name="Reference the reader"
- * import { judgePull } from "@beep/repo-cli/commands/Pr/internal/MergeRead"
+ * import { judgePull } from "./MergeRead.ts"
  *
  * typeof judgePull // => "function"
  * ```
@@ -294,7 +294,7 @@ export const judgePull = Effect.fn("Pr.judgePull")(function* (
  * **Example** (Reference the reader)
  *
  * ```ts import.meta.vitest name="Reference the reader"
- * import { judgeAgain } from "@beep/repo-cli/commands/Pr/internal/MergeRead"
+ * import { judgeAgain } from "./MergeRead.ts"
  *
  * typeof judgeAgain // => "function"
  * ```

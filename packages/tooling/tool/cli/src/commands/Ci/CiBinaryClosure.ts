@@ -40,12 +40,12 @@ import * as Command from "effect/cli/Command"
 import * as Flag from "effect/cli/Flag"
 import type * as Digest from "effect/crypto/Digest"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import { decodeJsoncText } from "@beep/repo-cli-kit/schema/TextCodec"
 import { findRepoRoot } from "@beep/repo-utils/Root"
 import { sha256Hex } from "@beep/repo-utils/Sha256Hex"
 import { A, O, Str } from "@beep/utils"
 
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import { CiCommandError, reportCiCommandError } from "./Ci.errors.ts"
 import type { PolicySourceTree } from "./PolicyFingerprintGraph.ts"
 import { directoryOf, joinPath, makePolicyGraph } from "./PolicyFingerprintGraph.ts"

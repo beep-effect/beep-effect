@@ -41,7 +41,6 @@ import type * as PlatformError from "effect/PlatformError"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $RepoCliKitId } from "@beep/identity/packages"
 import { PackageJson, decodePackageJsonEffect } from "@beep/repo-utils/schemas/PackageJson"
 import { DependencyGraph } from "@beep/repo-workspaces/DependencyGraph"
 import type { WorkspacePatternError } from "@beep/repo-workspaces/WorkspaceDiscovery"
@@ -52,6 +51,7 @@ import { WorkspaceRoot } from "@beep/repo-workspaces/WorkspaceRoot"
 import { LiteralKit } from "@beep/schema/LiteralKit"
 
 import { manifestDecoder } from "./ManifestRead.ts"
+import { $RepoCliKitId } from "./internal/RepoCliKitId.ts"
 
 const $I = $RepoCliKitId.create("RepoWorkspaces")
 

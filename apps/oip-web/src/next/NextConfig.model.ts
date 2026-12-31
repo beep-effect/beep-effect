@@ -13,7 +13,7 @@ import type { NextConfig as NextConfigFromNext } from "next"
 
 import { LiteralKit } from "@beep/schema"
 
-import { $OipWebId } from "../internal/OipWebId.ts"
+import { $OipWebId } from "../internal/identity.ts"
 import { isFunctionValue, schemaIssueToError } from "./internal.ts"
 import { AllowedDevOrigin } from "./models/AllowedDevOrigin.schema.ts"
 import { CompilerConfig, ReactCompilerOptions, SassOptions } from "./models/Compiler.schema.ts"

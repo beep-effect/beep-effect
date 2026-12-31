@@ -20,7 +20,7 @@ import type { NextConfig as NextConfigFromNext } from "next"
 import { LiteralKit } from "@beep/schema"
 import { A, O } from "@beep/utils"
 
-import { $OipWebId } from "../internal/OipWebId.ts"
+import { $OipWebId } from "../internal/identity.ts"
 import { NextConfig, NextConfig as NextConfigModel, defineNextConfig } from "./NextConfig.model.ts"
 import { schemaIssueToError } from "./internal.ts"
 import { AllowedDevOrigin } from "./models/AllowedDevOrigin.schema.ts"

@@ -58,7 +58,7 @@ const expand = Effect.fn("Pr.expand")(function* (pattern: string, paths: Readonl
  * **Example** (Require an immutable revision)
  *
  * ```ts
- * import { modelGraph } from "@beep/repo-cli/commands/Pr/internal/ModelGraph"
+ * import { modelGraph } from "./ModelGraph.ts"
  * import * as Effect from "effect/Effect"
  *
  * const graph = modelGraph("/repo", "main")

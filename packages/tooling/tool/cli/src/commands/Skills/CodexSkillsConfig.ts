@@ -13,10 +13,10 @@ import * as R from "effect/Record"
 import * as Result from "effect/Result"
 import * as S from "effect/Schema"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import { decodeTomlTextWith } from "@beep/repo-cli-kit/schema/TextCodec"
 import { A, O, Str } from "@beep/utils"
 
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import { SkillsCommandError } from "./Skills.errors.ts"
 
 const $I = $RepoCliId.create("commands/Skills/CodexSkillsConfig")

@@ -21,15 +21,15 @@
   "sideEffects": [],
   "exports": {
     ".": "./src/index.ts",
-    "./*": "./src/*.ts",
-    "./internal/*": null,
+    "./Lookup/DocumentMentions.adapter": "./src/Lookup/DocumentMentions.adapter.ts",
+    "./index": "./src/index.ts",
     "./package.json": "./package.json"
   },
   "publishConfig": {
     "exports": {
       ".": "./dist/index.js",
-      "./*": "./dist/*.js",
-      "./internal/*": null,
+      "./Lookup/DocumentMentions.adapter": "./dist/Lookup/DocumentMentions.adapter.js",
+      "./index": "./dist/index.js",
       "./package.json": "./package.json"
     },
     "access": "public",

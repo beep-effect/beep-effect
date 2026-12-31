@@ -8,7 +8,7 @@
 import * as Effect from "effect/Effect"
 import * as S from "effect/Schema"
 
-import { $RepoCliId } from "@beep/identity/packages"
+import { $RepoCliId } from "../../../internal/RepoCliId.ts"
 
 const $I = $RepoCliId.create("commands/Pr/internal/MergeGate.schemas")
 
@@ -25,7 +25,7 @@ const $I = $RepoCliId.create("commands/Pr/internal/MergeGate.schemas")
  * **Example** (A green required run)
  *
  * ```ts
- * import { MergeGateCheckRun } from "@beep/repo-cli/commands/Pr/internal/MergeGate.schemas"
+ * import { MergeGateCheckRun } from "./MergeGate.schemas.ts"
  * import * as O from "effect/Option"
  *
  * const run = MergeGateCheckRun.make({ id: 1, name: "Lint", status: "completed", conclusion: "success" })
@@ -57,7 +57,7 @@ export class MergeGateCheckRun extends S.Opaque<MergeGateCheckRun, { readonly br
  * **Example** (Classify conclusions)
  *
  * ```ts
- * import { mergeGateGoodConclusion } from "@beep/repo-cli/commands/Pr/internal/MergeGate.schemas"
+ * import { mergeGateGoodConclusion } from "./MergeGate.schemas.ts"
  *
  * console.log(mergeGateGoodConclusion("skipped")) // true
  * console.log(mergeGateGoodConclusion(null)) // false

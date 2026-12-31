@@ -1,4 +1,4 @@
-import { describe, expect, it } from "@effect/vitest"
+import { describe, expect, expectTypeOf, it } from "@effect/vitest"
 import * as Effect from "effect/Effect"
 import * as S from "effect/Schema"
 
@@ -13,6 +13,9 @@ describe("Matter lookup", () => {
   it.effect(
     "retains the system lookup service key and the typed bundle failure",
     Effect.fnUntraced(function* () {
+      expectTypeOf(
+        PracticeKgMatterLookup.key
+      ).toEqualTypeOf<"@beep/law-practice-use-cases/PracticeKg.matter-lookup/PracticeKgMatterLookup">()
       expect(PracticeKgMatterLookup.key).toBe(
         "@beep/law-practice-use-cases/PracticeKg.matter-lookup/PracticeKgMatterLookup"
       )

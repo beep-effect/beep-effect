@@ -15,7 +15,7 @@ import { renderDocLines } from "./renderDoc.ts"
  * **Example** (Flatten text to unstyled spans)
  *
  * ```ts
- * import { plainInline } from "@beep/cli-kit/internal/renderPlain"
+ * import { plainInline } from "./renderPlain.ts"
  * import { Doc } from "@beep/cli-kit/Doc"
  * import { Render } from "@beep/cli-kit/Render"
  * const ctx = Render.contextOf({ audience: "human", color: "none" })
@@ -54,7 +54,7 @@ const plain: Flavour = {
  * **Example** (Inspect individual output lines)
  *
  * ```ts
- * import { renderPlainLines } from "@beep/cli-kit/internal/renderPlain"
+ * import { renderPlainLines } from "./renderPlain.ts"
  * import { Doc } from "@beep/cli-kit/Doc"
  * import { Render } from "@beep/cli-kit/Render"
  * const ctx = Render.contextOf({ audience: "human", color: "none" })
@@ -76,7 +76,7 @@ export const renderPlainLines: {
  * **Example** (Render a paragraph)
  *
  * ```ts
- * import { renderPlain } from "@beep/cli-kit/internal/renderPlain"
+ * import { renderPlain } from "./renderPlain.ts"
  * import { Doc } from "@beep/cli-kit/Doc"
  * import { Render } from "@beep/cli-kit/Render"
  * const ctx = Render.contextOf({ audience: "human", color: "none" })

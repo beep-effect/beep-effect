@@ -32,7 +32,6 @@ import * as Str from "effect/String"
 import * as Digest from "effect/crypto/Digest"
 import * as Hex from "effect/encoding/Hex"
 
-import { $LawPracticeUseCasesId } from "@beep/identity/packages"
 import type { DocketReminderRung, DocketResponsePeriod } from "@beep/law-practice-domain/values/DocketDeadline"
 import {
   DOCKET_REMINDER_OFFSETS,
@@ -54,6 +53,7 @@ import {
   equals as sameDate
 } from "@beep/schema/LocalDate"
 
+import { $LawPracticeUseCasesId } from "../internal/LawPracticeUseCasesId.ts"
 import type {
   DocketCalendarShape,
   DocketIntakeError,

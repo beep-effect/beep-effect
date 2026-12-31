@@ -41,7 +41,7 @@ export interface PageSource<A> {
  * **Example** (Stop after the first page)
  *
  * ```ts
- * import { fromArray, paginate } from "@beep/github/internal/paginate";
+ * import { fromArray, paginate } from "./paginate.ts";
  * import * as Effect from "effect/Effect";
  * import * as Stream from "effect/Stream";
  *
@@ -83,7 +83,7 @@ export const paginate: {
  * **Example** (Read a short final page and completion)
  *
  * ```ts
- * import { fromArray } from "@beep/github/internal/paginate";
+ * import { fromArray } from "./paginate.ts";
  * import * as Effect from "effect/Effect";
  * import * as O from "effect/Option";
  *

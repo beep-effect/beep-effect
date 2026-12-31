@@ -15,7 +15,6 @@ import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
 import { DuckDb } from "@beep/duckdb"
-import { $LawPracticeServerId } from "@beep/identity/packages"
 import { KgAttributionSource, PracticeKgEpistemicStatus } from "@beep/law-practice-domain/values"
 import type { PracticeKgMatterLookupRequest } from "@beep/matters-contract"
 import {
@@ -38,6 +37,7 @@ import { PracticeKgDocketRegisterRow, practiceKgRegisterClientNames } from "./Pr
 import { PracticeKgEdgeRow, PracticeKgNodeRow } from "./PracticeKg.schemas.ts"
 import type { PracticeKgReadScope } from "./PracticeKg.wall.ts"
 import { practiceKgFamilyKeyFilter } from "./PracticeKg.wall.ts"
+import { $LawPracticeServerId } from "./internal/LawPracticeServerId.ts"
 
 const $I = $LawPracticeServerId.create("PracticeKg.matters")
 

@@ -21,12 +21,13 @@ import * as Stream from "effect/Stream"
 import * as Str from "effect/String"
 import * as Csv from "effect/encoding/Csv"
 
-import { $LawPracticeServerId } from "@beep/identity/packages"
 import type { TrackedDateType } from "@beep/law-practice-use-cases/DocketIntake"
 import { DocketIntakeError, DocketTrackedDates, TrackedDate } from "@beep/law-practice-use-cases/DocketIntake"
 import type { LocalDate } from "@beep/schema/LocalDate"
 import { LocalDateFromString } from "@beep/schema/LocalDate"
 import { thunkEmptyStr } from "@beep/utils"
+
+import { $LawPracticeServerId } from "../internal/LawPracticeServerId.ts"
 
 const $I = $LawPracticeServerId.create("DocketIntake/DocketIntake.trackedDates")
 

@@ -11,11 +11,12 @@ import * as S from "effect/Schema"
 import * as Digest from "effect/crypto/Digest"
 import * as Hex from "effect/encoding/Hex"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import { Line } from "@beep/jsonl/Line"
 import { LiteralKit } from "@beep/schema"
 import { A, P, Str } from "@beep/utils"
 import * as O from "@beep/utils/Option"
+
+import { $RepoCliId } from "../../../internal/RepoCliId.ts"
 
 const $I = $RepoCliId.create("commands/Quality/internal/TurboLaneDigest")
 
@@ -25,7 +26,7 @@ const $I = $RepoCliId.create("commands/Quality/internal/TurboLaneDigest")
  * ```ts
  * import { TurboSummaryCacheStatus } from "@beep/repo-cli/test/Quality"
  *
- * console.log(TurboSummaryCacheStatus.is("HIT")) // true
+ * console.log(TurboSummaryCacheStatus.is.HIT("HIT")) // true
  * ```
  *
  * @category models
@@ -370,13 +371,15 @@ export const TURBO_LANE_LEDGER_ENV = "BEEP_TURBO_LANE_LEDGER"
  * **Example** (A later declaration overrides an earlier hash)
  *
  * ```ts
+ * import * as Digest from "effect/crypto/Digest"
+ * import * as Effect from "effect/Effect"
  * import { TurboLaneDigest, foldTurboLaneDigests } from "@beep/repo-cli/test/Quality"
  * import * as O from "effect/Option"
  *
  * const row = (hash: string, cacheStatus: "HIT" | "MISS") => ({ taskId: "//#lint:typos", hash, cacheStatus })
  * const first = TurboLaneDigest.make({ digest: "a", summaryIds: ["run-1"], tasks: [row("h1", "MISS")] })
  * const second = TurboLaneDigest.make({ digest: "b", summaryIds: ["run-2"], tasks: [row("h2", "HIT")] })
- * const folded = foldTurboLaneDigests([first, second])
+ * const folded = await Effect.runPromise(Effect.provide(foldTurboLaneDigests([first, second]), Digest.layerWebCrypto))
  * console.log(O.getOrElse(O.map(folded, (digest) => digest.tasks[0]?.hash), () => "none")) // "h2"
  * ```
  *

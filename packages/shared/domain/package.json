@@ -36,7 +36,8 @@
     "./identity/Shared/index": "./src/identity/Shared/index.ts",
     "./index": "./src/index.ts",
     "./values/ClaimLifecycle/ClaimLifecycle.model": "./src/values/ClaimLifecycle.schema.ts",
-    "./values/ClaimLifecycle/index": "./src/values/ClaimLifecycle.schema.ts"
+    "./values/ClaimLifecycle/index": "./src/values/ClaimLifecycle.schema.ts",
+    "./identity/StoredIdentity": "./src/values/StoredIdentity.id.ts"
   },
   "publishConfig": {
     "exports": {
@@ -56,7 +57,8 @@
       "./identity/Shared/index": "./dist/identity/Shared/index.js",
       "./index": "./dist/index.js",
       "./values/ClaimLifecycle/ClaimLifecycle.model": "./dist/values/ClaimLifecycle.schema.js",
-      "./values/ClaimLifecycle/index": "./dist/values/ClaimLifecycle.schema.js"
+      "./values/ClaimLifecycle/index": "./dist/values/ClaimLifecycle.schema.js",
+      "./identity/StoredIdentity": "./dist/values/StoredIdentity.id.js"
     },
     "access": "public",
     "provenance": true

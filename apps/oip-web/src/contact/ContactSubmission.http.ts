@@ -13,7 +13,7 @@ import * as HttpApiSchema from "effect/http-api/HttpApiSchema"
 import * as FetchHttpClient from "effect/http/FetchHttpClient"
 import * as AtomHttpApi from "effect/reactivity/AtomHttpApi"
 
-import { $OipWebId } from "../internal/OipWebId.ts"
+import { $OipWebId } from "../internal/identity.ts"
 import { ContactResponseMessage, ContactSubmissionFormPayload } from "./ContactSubmission.model.ts"
 
 const $I = $OipWebId.create("contact/ContactSubmission.http")

@@ -8,11 +8,11 @@
 import * as EffectRuntime from "effect/Effect"
 import * as S from "effect/Schema"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import { LINT_POLICY_SUBCOMMANDS } from "@beep/repo-cli-kit/cli/LintRouting"
 import { QualityTaskStep } from "@beep/repo-cli-kit/process/index"
 import { LiteralKit } from "@beep/schema"
 
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import type { GithubCheckMode as GithubCheckModeType } from "../../internal/repo-run/RepoRun.proofs.ts"
 import { GithubCheckMode as GithubCheckModeSchema } from "../../internal/repo-run/RepoRun.proofs.ts"
 
