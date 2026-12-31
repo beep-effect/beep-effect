@@ -13,6 +13,7 @@
  */
 
 import * as A from "effect/Array"
+import * as Str from "effect/String"
 
 import type { OxlintRule } from "./oxlint-harness.ts"
 
@@ -1482,6 +1483,27 @@ export const OXLINT_SOURCES: {
 
   "no-switch": {
     invalid: [
+      {
+        source: lines(
+          "/**",
+          ...A.map(["~~~ts", "switch (x) {}", "~~~"], (line) => ` * ${Str.repeat(">", 256)} ${line}`),
+          " */",
+          "export const x = 1"
+        ),
+        count: 1
+      },
+      {
+        source: "/**\r\n * > - ~~~ts\r\n * >   const x = 1\r\n * >   switch (x) {}\r\n */\r\nexport const x = 1",
+        count: 1
+      },
+      {
+        source: "/**\n * - ~~~text\n *   notes\n * \n * ```ts\n * switch (x) {}\n * ```\n */\nexport const x = 1",
+        count: 1
+      },
+      {
+        source: "/**\n * 1. ~~~text\n *    notes\n * 2. ~~~js\n *    switch (x) {}\n *    ~~~\n */\nexport const x = 1",
+        count: 1
+      },
       { source: "/**\n * - > ```ts\n *   > switch (x) {}\n *   > ```\n */\nexport const x = 1", count: 1 },
       { source: "/**\n * - ```ts\n *     switch (x) {}\n *     ```\n */\nexport const x = 1", count: 1 },
       { source: "/**\n * > 12) ~~~js\n * >     switch (x) {}\n * >     ~~~\n */\nexport const x = 1", count: 1 },
@@ -1502,6 +1524,11 @@ export const OXLINT_SOURCES: {
       { source: "/**\n * ~~~js\n * switch (x) { case 1: break }\n * ~~~\n */\nexport const x = 1", count: 1 }
     ],
     valid: [
+      {
+        source: "/**\n * - ~~~text\n * \n *   ```ts\n *   switch (x) {}\n *   ```\n *   ~~~\n */\nexport const x = 1",
+        count: 0
+      },
+      { source: "/**\n * - ~~~ts\n *   const x = 1\n * \n * switch (x) {}\n */\nexport const x = 1", count: 0 },
       { source: "/**\n * 1. ~~~text\n *     switch (x) {}\n *     ~~~\n */\nexport const x = 1", count: 0 },
       { source: "/**\n * -```ts\n *     switch (x) {}\n *     ```\n */\nexport const x = 1", count: 0 },
       { source: "/**\n * ```txt\n * ~~~ts\n * switch (x) {}\n * ~~~\n */\nexport const x = 1", count: 0 },
