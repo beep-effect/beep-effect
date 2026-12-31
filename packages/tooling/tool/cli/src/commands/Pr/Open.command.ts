@@ -9,6 +9,7 @@ import * as A from "effect/Array"
 import * as Console from "effect/Console"
 import * as Duration from "effect/Duration"
 import * as Effect from "effect/Effect"
+import * as O from "effect/Option"
 import * as S from "effect/Schema"
 import * as Stream from "effect/Stream"
 import * as Command from "effect/cli/Command"
@@ -23,23 +24,14 @@ import { gh } from "./Gh.ts"
 import { PrError } from "./Pr.errors.ts"
 import { OPEN_FOOTER, withFooterOf } from "./internal/BodyFooter.ts"
 import { MERGE_GATE_OWNER_HOLD_LABEL } from "./internal/MergeDecision.ts"
+import { labEntryFlag, labSource } from "./internal/QueueLab.ts"
 
 const ONE_LINE_AND_NO_MERGE =
   /^(?!Merge (?:branch(?:es)? |remote-tracking branch |pull request #|commit |tag ))[^\r\n]+$/u
 
-const openPullRequest = Effect.fn("Pr.openPullRequest")(function* (
-  cwd: string,
-  title: string,
-  text: string,
-  hold: boolean
-) {
+const mainSource = Effect.fnUntraced(function* (cwd: string) {
   const git = yield* Git
   const branch = yield* checkedOutBranch(cwd)
-  const root = yield* git.repoRoot(cwd)
-  const squashTitle = Stream.make(`${title} (#99999)\n`).pipe(Stream.encodeText)
-  yield* Run.text(ChildProcess.make("bunx", ["commitlint", "--verbose"], { cwd: root, stdin: squashTitle }), {
-    timeout: "2 minutes"
-  })
   const ref = `refs/heads/${branch}`
   const head = yield* git.revParse(cwd, "HEAD")
   if (!(yield* remoteShows(cwd, "origin", ref, head))) {
@@ -54,10 +46,30 @@ const openPullRequest = Effect.fn("Pr.openPullRequest")(function* (
       message: `${branch} conflicts with origin/main. Merge origin/main and push again:\n${A.join(merge.paths, "\n")}`
     })
   }
+  return { branch, target: ["--base", "main"] }
+})
+
+const openPullRequest = Effect.fn("Pr.openPullRequest")(function* (
+  cwd: string,
+  title: string,
+  text: string,
+  hold: boolean,
+  labEntry: O.Option<string>
+) {
+  const git = yield* Git
+  const root = yield* git.repoRoot(cwd)
+  const squashTitle = Stream.make(`${title} (#99999)\n`).pipe(Stream.encodeText)
+  yield* Run.text(ChildProcess.make("bunx", ["commitlint", "--verbose"], { cwd: root, stdin: squashTitle }), {
+    timeout: "2 minutes"
+  })
+  const { branch, target } = yield* O.match(labEntry, {
+    onNone: () => mainSource(cwd),
+    onSome: (entry) => labSource(cwd, entry)
+  })
   const held = hold ? ["--label", MERGE_GATE_OWNER_HOLD_LABEL] : []
   const create = gh(
     cwd,
-    ["pr", "create", "--base", "main", "--head", branch, "--title", title, "--body-file", "-", ...held],
+    ["pr", "create", ...target, "--head", branch, "--title", title, "--body-file", "-", ...held],
     withFooterOf(OPEN_FOOTER)(text)
   )
   if (!hold) return yield* Effect.flatMap(create, Console.log)
@@ -80,7 +92,9 @@ const openPullRequest = Effect.fn("Pr.openPullRequest")(function* (
  * the title of a squash commit, the branch must be on origin at the local head,
  * and it must merge with `main` without a conflict. The body is the file and a
  * provenance footer. `--hold` adds the label `owner-merge-hold`, so that only the owner lets it
- * merge.
+ * merge. With `--queue-lab-entry <id>`, the remote branch `queue-lab-entry-<id>` must add
+ * only `.queue-lab/entries/<id>.txt` and the withdrawal workflow from `main` to `queue-lab`.
+ * The CLI stays in the trusted checkout.
  *
  * **Gotchas**
  *
@@ -105,6 +119,7 @@ export const openCommand = Command.make(
       Flag.withDefault(false),
       Flag.withDescription("Let nobody merge it before the owner agrees")
     ),
+    labEntry: labEntryFlag,
     text: Flag.FileText("body-file").pipe(Flag.withDescription("The Markdown file with the body")),
     title: Flag.String("title").pipe(
       Flag.withSchema(
@@ -115,8 +130,8 @@ export const openCommand = Command.make(
       Flag.withDescription("The title, which becomes the subject of the squash commit")
     )
   },
-  ({ hold, text, title }) =>
-    openPullRequest(process.cwd(), title, text, hold).pipe(
+  ({ hold, labEntry, text, title }) =>
+    openPullRequest(process.cwd(), title, text, hold, labEntry).pipe(
       Effect.provideServiceEffect(Git, Git.makeWith(GitOptions.make({ timeout: Duration.minutes(2) })))
     )
 ).pipe(Command.withDescription("Open a pull request that is ready for review, from the pushed branch to main."))

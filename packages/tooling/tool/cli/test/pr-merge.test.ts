@@ -339,6 +339,105 @@ it.layer(NodeTestLayer, { timeout: "60 seconds" })("beep pr merge", (it) => {
     ]
   }
 
+  const labArgs = [...NAMED, "--queue-lab-entry", "proof"]
+  const labRules = "GET {repo}/rules/branches/queue-lab"
+  const labPolicy = {
+    body: [
+      { type: "merge_queue" },
+      { type: "required_status_checks", parameters: { required_status_checks: [{ context: "queue-lab-gate" }] } }
+    ]
+  }
+  const marker = {
+    base: { ref: "queue-lab", sha: MAIN },
+    head: { ref: "queue-lab-entry-proof", sha: HEAD, repo: { full_name: "beep-effect/beep-effect" } }
+  }
+  const fork = { ...marker, head: { ...marker.head, repo: { full_name: "other/beep-effect" } } }
+  const missing = { ...marker, head: { ref: marker.head.ref, sha: HEAD } }
+  const labAnswers = {
+    ...queued,
+    ...pullIs(marker),
+    [labRules]: [labPolicy],
+    [CHECKS]: [checks({ "queue-lab-gate": "success" })]
+  }
+  const compare = "gh api repos/beep-effect/beep-effect/compare/queue-lab...queue-lab-entry-proof"
+  const workflow =
+    "gh api repos/beep-effect/beep-effect/contents/.github/workflows/queue-owner-hold.yml?ref=main --jq .sha"
+  const programs = (line: string) => {
+    if (line === workflow) return { stdout: "5c84b7cb67cb80dcf47ac32158dc5ec02f034c99" }
+    return line === compare
+      ? {
+          stdout: `{"status":"ahead","ahead_by":1,"behind_by":0,"commits":[{"sha":"${HEAD}","parents":[{"sha":"${MAIN}"}]}],"files":[{"status":"added","filename":".queue-lab/entries/proof.txt"},{"status":"added","filename":".github/workflows/queue-owner-hold.yml","sha":"5c84b7cb67cb80dcf47ac32158dc5ec02f034c99"}]}`
+        }
+      : undefined
+  }
+
+  it.effect("refuses a different main workflow on the last lab read", () =>
+    Effect.gen(function* () {
+      let reads = 0
+      const run = yield* runPr(labArgs, {
+        answers: labAnswers,
+        programs: (line) => {
+          if (line === workflow && ++reads === 2) return { stdout: HEAD }
+          return programs(line)
+        }
+      })
+      expect(run.refusal).toContain("withdrawal workflow from main")
+      expect(run.mutations).toEqual([])
+      expect(run.merges).toEqual([])
+    })
+  )
+
+  it.effect("isolates verified lab admission from main nightly findings on both reads", () =>
+    Effect.gen(function* () {
+      const run = yield* runPr(labArgs, {
+        answers: { ...labAnswers, "GET {repo}/issues": [{ body: {} }] },
+        programs
+      })
+      expect(run.calls).not.toContain("GET {repo}/issues")
+      expect(run.refusal).toBe("")
+      expect(run.mutations).toMatchObject([{ variables: { expectedHeadOid: HEAD } }])
+      expect(run.merges).toEqual([])
+    })
+  )
+
+  it.effect("validates the lab marker twice and only enqueues the reviewed head", () =>
+    Effect.gen(function* () {
+      const run = yield* runPr(labArgs, { answers: labAnswers, programs })
+      expect(run.refusal).toBe("")
+      expect(A.filter(run.calls, (call) => call === labRules)).toHaveLength(2)
+      expect(A.filter(run.spawns, (spawn) => A.join([spawn.command, ...spawn.args], " ") === compare)).toHaveLength(2)
+      expect(run.mutations).toMatchObject([{ variables: { expectedHeadOid: HEAD } }])
+      expect(run.merges).toEqual([])
+    })
+  )
+
+  it.effect.each([
+    { when: "queue removed", answers: { [labRules]: [labPolicy, { body: [] }] } },
+    { when: "wrong required context", answers: { [labRules]: [queueRules] } },
+    { when: "base retargeted", answers: pullIs(marker, marker, { ...marker, base: { ref: "main", sha: MAIN } }) },
+    { when: "base moved", answers: pullIs(marker, marker, { ...marker, base: { ref: "queue-lab", sha: PARENT } }) },
+    { when: "head moved", answers: pullIs(marker, marker, { ...marker, head: { ...marker.head, sha: PARENT } }) },
+    { when: "fork on first read", answers: pullIs(fork) },
+    { when: "fork on final read", answers: pullIs(marker, marker, fork) },
+    { when: "missing repository on first read", answers: pullIs(missing) },
+    { when: "missing repository on final read", answers: pullIs(marker, marker, missing) },
+    { when: "deleted repository", answers: pullIs({ ...marker, head: { ...marker.head, repo: null } }) },
+    { when: "wrong branch", answers: pullIs({ ...marker, head: { ...marker.head, ref: "other" } }) },
+    { when: "wrong repository", answers: pullIs({ ...marker, html_url: "https://github.com/other/repo/pull/7" }) },
+    { when: "window open", answers: {}, now: SOON_AFTER_READY }
+  ])("refuses the lab without a write when $when", ({ answers, now }) =>
+    Effect.gen(function* () {
+      const run = yield* runPr(labArgs, {
+        answers: { ...labAnswers, ...answers },
+        programs,
+        ...(now !== undefined ? { now } : {})
+      })
+      expect(run.refusal).not.toBe("")
+      expect(run.mutations).toEqual([])
+      expect(run.merges).toEqual([])
+    })
+  )
+
   it.effect("enqueues the reviewed head before timeout without reporting a merge", () =>
     Effect.gen(function* () {
       const run = yield* runPr(NAMED, { now: SOON_AFTER_READY, answers: queued })
