@@ -346,9 +346,28 @@ equality, authorize a read or prove that a local journal survived restart.
 The automated test rebuilds services within one process. It also checks
 that a signing failure leaves an unsigned commit visible to the projection.
 
+## Default writer during service operation
+
+[Serve.test.ts](../../../apps/practice-service/test/Serve.test.ts) starts
+docket intake, the daily notice and the authenticated HTTP hub together.
+It uses synthetic mailbox and docket inputs and an in-memory filesystem.
+With no verdict log override, the hub serves the stored docket question.
+While a handover holds `verdicts.jsonl.lock`, a verdict attempt reports
+`store-unavailable`, preserves the claim and leaves the log absent.
+After release, the same request succeeds. The next intake cycle leaves
+exactly one revision in the configured file and no loop has stopped.
+
+## Synthetic rollback release
+
+The restart test keeps the file writer locked while the journal is active.
+After sealing, the release helper checks the committed position, installed
+bytes, legacy row count, every decoded row in replay order and claim owner.
+The test injects a shorter legacy read and a same-length read with one
+changed timestamp while the installed bytes stay intact. Both leave the
+claim and file unchanged and the running hub refuses a batch lock.
+Restoring agreement lets the hub lock the recovered revision.
+
 ## Remaining verification
 
-The default service still uses the file queue. Verify production writer
-selection across service loops and refusal on each reconciliation
-discrepancy. The synthetic rename alone does not prove durability across
-power loss.
+Verify writer selection and reconciliation in the packaged service.
+The synthetic rename alone does not prove durability across power loss.
