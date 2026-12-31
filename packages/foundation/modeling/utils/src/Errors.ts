@@ -1,12 +1,15 @@
 /**
- * Error-channel mapping helpers for dual `Effect.mapError` wrappers.
+ * Error mapping and command failure reporting helpers.
  *
  * @packageDocumentation
  * @since 0.0.0
  */
+import * as Cause from "effect/Cause"
 import * as Effect from "effect/Effect"
 import { dual } from "effect/Function"
+import * as O from "effect/Option"
 import * as P from "effect/Predicate"
+import * as Runtime from "effect/Runtime"
 
 /**
  * Dual data-first/data-last mapper for converting an effect's error channel.
@@ -177,3 +180,43 @@ export function mapToError<Error, Args extends Array<unknown>, Input = unknown>(
       })
   )
 }
+
+/**
+ * Select the first typed failure, or the first defect when no typed failure exists.
+ * Interruptions and empty causes have no payload. Keep the original cause for rendering.
+ *
+ * **Example** (Prefer a typed failure)
+ *
+ * ```ts
+ * import { firstFailureOrDefect } from "@beep/utils/Errors"
+ * import * as Cause from "effect/Cause"
+ * import * as O from "effect/Option"
+ *
+ * const cause = Cause.combine(Cause.die(new Error("defect")), Cause.fail("missing"))
+ * console.log(O.contains(firstFailureOrDefect(cause), "missing"))
+ * ```
+ *
+ * @category utilities
+ */
+export const firstFailureOrDefect = (cause: Cause.Cause<unknown>): O.Option<unknown> =>
+  Cause.findErrorOption(cause).pipe(O.orElse(() => O.getSuccess(Cause.findDefect(cause))))
+
+/**
+ * Log the full command failure unless interrupted or suppressed by the runtime marker.
+ *
+ * **Example** (Report a command failure)
+ *
+ * ```ts
+ * import { reportCommandFailure } from "@beep/utils/Errors"
+ * import * as Effect from "effect/Effect"
+ *
+ * const command = Effect.fail("missing settings").pipe(Effect.tapCause(reportCommandFailure))
+ * console.log(Effect.runSyncExit(command)._tag) // => "Failure"
+ * ```
+ *
+ * @category utilities
+ */
+export const reportCommandFailure = (cause: Cause.Cause<unknown>): Effect.Effect<void> =>
+  Cause.hasInterruptsOnly(cause) || !Runtime.getErrorReported(O.getOrUndefined(firstFailureOrDefect(cause)))
+    ? Effect.void
+    : Effect.logError(cause)
