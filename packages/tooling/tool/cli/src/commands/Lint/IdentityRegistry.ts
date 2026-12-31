@@ -309,6 +309,17 @@ const isExpressionWrapper = (node: Node | undefined) =>
   Node.isTypeAssertion(node) ||
   Node.isNonNullExpression(node)
 
+const isModuleLoadArgument = (parent: Node | undefined, argument: Node): boolean => {
+  if (!Node.isCallExpression(parent) || parent.getArguments()[0] !== argument) {
+    return false
+  }
+  let callee: Node = parent.getExpression()
+  while (isExpressionWrapper(callee)) {
+    callee = callee.getExpression()
+  }
+  return callee.getKind() === SyntaxKind.ImportKeyword || (Node.isIdentifier(callee) && callee.getText() === "require")
+}
+
 const isRuntimeModuleLoad = (literal: Node): boolean => {
   let argument = literal
   let parent = argument.getParent()
@@ -323,14 +334,7 @@ const isRuntimeModuleLoad = (literal: Node): boolean => {
     const declaration = parent.getParent()
     return Node.isImportEqualsDeclaration(declaration) && !declaration.isTypeOnly()
   }
-  if (!Node.isCallExpression(parent) || parent.getArguments()[0] !== argument) {
-    return false
-  }
-  let callee: Node = parent.getExpression()
-  while (isExpressionWrapper(callee)) {
-    callee = callee.getExpression()
-  }
-  return callee.getKind() === SyntaxKind.ImportKeyword || (Node.isIdentifier(callee) && callee.getText() === "require")
+  return isModuleLoadArgument(parent, argument)
 }
 
 const visitCompositionNode = (node: Node, scan: CompositionScan): void => {
