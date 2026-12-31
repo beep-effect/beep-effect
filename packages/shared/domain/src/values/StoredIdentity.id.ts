@@ -56,6 +56,11 @@ export const StoredMatterIdentity = {
   MatterScope: stored("law-practice-domain/values/MatterScope/MatterScope.model", "MatterScope"),
   MatterGrant: stored("law-practice-domain/values/MatterScope/MatterScope.model", "MatterGrant"),
   MatterScopeBindsAKey: stored("law-practice-domain/values/MatterScope/MatterScope.model", "MatterScopeBindsAKey"),
+  MatterUnique: stored("law-practice-use-cases/DocketIntake/DocketIntake.schemas", "MatterUnique"),
+  MatterAmbiguous: stored("law-practice-use-cases/DocketIntake/DocketIntake.schemas", "MatterAmbiguous"),
+  MatterSuggested: stored("law-practice-use-cases/DocketIntake/DocketIntake.schemas", "MatterSuggested"),
+  MatterNotFound: stored("law-practice-use-cases/DocketIntake/DocketIntake.schemas", "MatterNotFound"),
+  MatterLookupResult: stored("law-practice-use-cases/DocketIntake/DocketIntake.schemas", "MatterLookupResult"),
   PracticeKgProvenanceKind: stored("law-practice-domain/values/PracticeKgProvenanceKind", "PracticeKgProvenanceKind"),
   KgNodeKind: stored("law-practice-domain/values/KgNodeKind", "KgNodeKind"),
   KgEdgePredicate: stored("law-practice-domain/values/KgEdgePredicate", "KgEdgePredicate"),
@@ -93,6 +98,13 @@ export const StoredMatterIdentity = {
  * @category constants
  */
 export const StoredDeadlineIdentity = {
+  TrackedDateType: stored("law-practice-use-cases/DocketIntake/DocketIntake.schemas", "TrackedDateType"),
+  TrackedDate: stored("law-practice-use-cases/DocketIntake/DocketIntake.schemas", "TrackedDate"),
+  DocketCandidateDateSource: stored(
+    "law-practice-use-cases/DocketIntake/DocketIntake.schemas",
+    "DocketCandidateDateSource"
+  ),
+  DocketCandidateDate: stored("law-practice-use-cases/DocketIntake/DocketIntake.schemas", "DocketCandidateDate"),
   PositiveCount: stored("law-practice-domain/values/DocketDeadline/DocketDeadline.model", "PositiveCount"),
   DocketResponsePeriodUnit: stored(
     "law-practice-domain/values/DocketDeadline/DocketDeadline.model",
@@ -139,3 +151,24 @@ export const StoredMailboxIdentity = {
   DocketMessage: stored("law-practice-use-cases/DocketIntake/DocketIntake.schemas", "DocketMessage"),
   DocketSourceDocument: stored("law-practice-use-cases/DocketIntake/DocketIntake.schemas", "DocketSourceDocument")
 } as const
+
+/**
+ * Original docket review identities for findings and their text-free traces.
+ *
+ * **Example** (Read the stored trace title)
+ *
+ * ```ts
+ * import { StoredFindingIdentity } from "@beep/shared-domain/identity/StoredIdentity"
+ *
+ * console.log(StoredFindingIdentity.ReviewFindingTrace.title) // "ReviewFindingTrace"
+ * ```
+ *
+ * @category constants
+ * @since 0.0.0
+ */
+export const StoredFindingIdentity = {
+  ReviewField: stored("law-practice-use-cases/DocketIntake/DocketReview.schemas", "ReviewField"),
+  ReviewFindingSeverity: stored("law-practice-use-cases/DocketIntake/DocketReview.schemas", "ReviewFindingSeverity"),
+  ReviewFinding: stored("law-practice-use-cases/DocketIntake/DocketReview.schemas", "ReviewFinding"),
+  ReviewFindingTrace: stored("law-practice-use-cases/DocketIntake/DocketReview.schemas", "ReviewFindingTrace")
+}

@@ -1,6 +1,5 @@
 /**
- * Schema models of the docket intake pipeline: what each of the two agents returns, what a matter
- * lookup answers, and the typed outcome every processed message ends in.
+ * Schemas for the two agent responses and the outcome of each processed message.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -13,6 +12,8 @@ import { DocketWrittenEntry } from "@beep/intake-domain/Docket/values/DocketCale
 import { DocketDueDate } from "@beep/intake-domain/Docket/values/DocketDueDate.value"
 import { DocketResponsePeriod } from "@beep/intake-domain/Docket/values/DocketResponsePeriod.value"
 import { DocketEntryFlag } from "@beep/intake-domain/Docket/values/QuestionContext.value"
+import { ReviewFinding } from "@beep/intake-domain/Docket/values/ReviewFinding.value"
+import { DocketCandidateDate } from "@beep/intake-domain/Docket/values/TrackedDate.value"
 import { LiteralKit } from "@beep/schema"
 import { LocalDateFromString } from "@beep/schema/LocalDate"
 import { UnitInterval } from "@beep/schema/UnitInterval"
@@ -22,7 +23,6 @@ import { $LawPracticeUseCasesId } from "../internal/LawPracticeUseCasesId.ts"
 import {
   ExtractorFieldResponse,
   FieldAgreement,
-  ReviewFinding,
   ReviewVerdict,
   StoredDeterministicCheck
 } from "./DocketReview.schemas.ts"
@@ -254,134 +254,6 @@ export class DocketReviewProgress extends S.Opaque<DocketReviewProgress, { reado
 ) {}
 
 /**
- * The practice KG resolved a reference to exactly one matter.
- *
- * **Example** (Make a unique match)
- *
- * ```ts
- * import { MatterUnique } from "@beep/law-practice-use-cases/DocketIntake";
- *
- * console.log(MatterUnique.make({ familyKey: "0000.0001", verified: true }).familyKey);
- * ```
- *
- * @category models
- */
-export class MatterUnique extends S.Opaque<MatterUnique, { readonly brand: unique symbol }>()(
-  S.TaggedStruct("MatterUnique", {
-    applications: stringList("Application numbers of the matter."),
-    client: opt(S.String, "Client number, when the matter is attributed."),
-    clientName: opt(S.String, "Client name from the attorney's docket register, when it gives one."),
-    dockets: stringList("Docket numbers of the matter."),
-    familyKey: S.NonEmptyString.annotateKey({ description: "Client-keyed family key of the matter." }),
-    matchedDockets: stringList("Dockets of the matter the references named; empty when they named the family."),
-    patents: stringList("Patent numbers of the matter."),
-    verified: S.Boolean.annotateKey({
-      description: "False when the match is unattributed or its family number is recycled and unverified."
-    })
-  }).pipe($I.annoteSchema("MatterUnique", { description: "A reference resolved to exactly one matter." }))
-) {}
-
-/**
- * The practice KG resolved a reference to more than one matter.
- *
- * **Example** (Make an ambiguous match)
- *
- * ```ts
- * import { MatterAmbiguous } from "@beep/law-practice-use-cases/DocketIntake";
- *
- * console.log(MatterAmbiguous.make({ familyKeys: ["0000.0001", "0001.0001"] }).familyKeys.length);
- * ```
- *
- * @category models
- */
-export class MatterAmbiguous extends S.Opaque<MatterAmbiguous, { readonly brand: unique symbol }>()(
-  S.TaggedStruct("MatterAmbiguous", {
-    familyKeys: stringList("Family keys of the candidate matters.")
-  }).pipe($I.annoteSchema("MatterAmbiguous", { description: "A reference resolved to several matters." }))
-) {}
-
-/**
- * No matter owns the references, but documents of one or more matters
- * mention one of them.
- *
- * **Details**
- *
- * The practice KG attaches an application or patent number to a matter only
- * when the matter's own dockets were filed under it. A number that the
- * documents of other matters merely cite is not a match, so those matters
- * are offered to the attorney as candidates, never chosen. One candidate is
- * still a suggestion.
- *
- * **Example** (Make a suggested match)
- *
- * ```ts
- * import { MatterSuggested } from "@beep/law-practice-use-cases/DocketIntake";
- *
- * console.log(MatterSuggested.make({ familyKeys: ["0000.0001"] }).familyKeys.length);
- * ```
- *
- * @category models
- */
-export class MatterSuggested extends S.Opaque<MatterSuggested, { readonly brand: unique symbol }>()(
-  S.TaggedStruct("MatterSuggested", {
-    familyKeys: stringList("Family keys of the matters whose documents mention a reference.")
-  }).pipe(
-    $I.annoteSchema("MatterSuggested", {
-      description: "No matter owns the references; matters whose documents mention one are suggested."
-    })
-  )
-) {}
-
-/**
- * The practice KG found no matter for any reference (or there was none to
- * look up).
- *
- * **Example** (Make a not-found result)
- *
- * ```ts
- * import { MatterNotFound } from "@beep/law-practice-use-cases/DocketIntake";
- *
- * console.log(MatterNotFound.make({})._tag);
- * ```
- *
- * @category models
- */
-export class MatterNotFound extends S.Opaque<MatterNotFound, { readonly brand: unique symbol }>()(
-  S.TaggedStruct("MatterNotFound", {}).pipe($I.annoteSchema("MatterNotFound", { description: "No matter was found." }))
-) {}
-
-/**
- * **Example** (Read the lookup tag)
- *
- * ```ts
- * import type { MatterLookupResult } from "@beep/law-practice-use-cases/DocketIntake";
- *
- * const tag = (result: MatterLookupResult) => result._tag;
- * console.log(tag);
- * ```
- *
- * @category models
- */
-export const MatterLookupResult = S.Union([MatterUnique, MatterAmbiguous, MatterSuggested, MatterNotFound]).pipe(
-  S.toTaggedUnion("_tag"),
-  $I.annoteSchema("MatterLookupResult", { description: "Answer of a practice-KG matter lookup." })
-)
-
-/**
- * **Example** (Type a lookup result)
- *
- * ```ts
- * import type { MatterLookupResult } from "@beep/law-practice-use-cases/DocketIntake";
- *
- * const isUnique = (result: MatterLookupResult) => result._tag === "MatterUnique";
- * console.log(isUnique);
- * ```
- *
- * @category models
- */
-export type MatterLookupResult = typeof MatterLookupResult.Type
-
-/**
  * Why a docket item got a needs-review entry instead of a dated one.
  *
  * **Details**
@@ -459,125 +331,6 @@ export const DocketIntakeStage = LiteralKit([
  * @category models
  */
 export type DocketIntakeStage = typeof DocketIntakeStage.Type
-
-/**
- * **Details**
- *
- * The sheet's `Date Type` column says `Due Date` (sometimes `Due`),
- * `Final Date` or `Reminder`; anything else is `other`. Only `due-date` and
- * `final-date` rows are deadlines the cross-check compares.
- *
- * **Example** (Guard a tracked date type)
- *
- * ```ts
- * import { TrackedDateType } from "@beep/law-practice-use-cases/DocketIntake";
- *
- * console.log(TrackedDateType.is["final-date"]("final-date")); // true
- * ```
- *
- * @category models
- */
-export const TrackedDateType = LiteralKit(["due-date", "reminder", "final-date", "other"]).pipe(
-  $I.annoteSchema("TrackedDateType", { description: "Kind of a tracked date on the attorney's docket sheet." })
-)
-
-/**
- * **Example** (Type a tracked date type)
- *
- * ```ts
- * import type { TrackedDateType } from "@beep/law-practice-use-cases/DocketIntake";
- *
- * const type: TrackedDateType = "due-date";
- * console.log(type);
- * ```
- *
- * @category models
- */
-export type TrackedDateType = typeof TrackedDateType.Type
-
-/**
- * **Example** (Make a tracked date)
- *
- * ```ts
- * import { TrackedDate } from "@beep/law-practice-use-cases/DocketIntake";
- * import { LocalDate } from "@beep/schema/LocalDate";
- *
- * const tracked = TrackedDate.make({
- *   date: LocalDate.make({ year: 2030, month: 4, day: 8 }),
- *   dateType: "due-date",
- *   docket: "0000.00001US01",
- *   name: "Response"
- * });
- * console.log(tracked.dateType);
- * ```
- *
- * @category models
- */
-export class TrackedDate extends S.Opaque<TrackedDate, { readonly brand: unique symbol }>()(
-  S.Struct({
-    date: LocalDateFromString.annotateKey({ description: "The tracked date." }),
-    dateType: TrackedDateType.annotateKey({ description: "Kind of tracked date." }),
-    docket: S.NonEmptyString.annotateKey({ description: "The docket the row belongs to, as asked for." }),
-    name: S.String.annotateKey({ description: "What the date is for, as the sheet names it." })
-  }).pipe(
-    $I.annoteSchema("TrackedDate", { description: "One tracked date of one docket on the attorney's docket sheet." })
-  )
-) {}
-
-/**
- * **Details**
- *
- * - `stated`: the message states the date outright;
- * - `computed`: computed from the mailing date and the response period;
- * - `extractor`: the first reader's date in an agent review;
- * - `reviewer`: the second reader's date in an agent review;
- * - `tracked`: the date the attorney's docket sheet already tracks.
- *
- * **Example** (Guard a candidate source)
- *
- * ```ts
- * import { DocketCandidateDateSource } from "@beep/law-practice-use-cases/DocketIntake"
- *
- * console.log(DocketCandidateDateSource.is.stated("stated")) // true
- * ```
- *
- * @category models
- */
-export const DocketCandidateDateSource = LiteralKit(["stated", "computed", "extractor", "reviewer", "tracked"]).pipe(
-  $I.annoteSchema("DocketCandidateDateSource", {
-    description: "Where a candidate due date came from: stated, computed, either agent reader, or the docket sheet."
-  })
-)
-
-/**
- * @see {@link DocketCandidateDateSource} for the sources.
- * @category models
- */
-export type DocketCandidateDateSource = typeof DocketCandidateDateSource.Type
-
-/**
- * **Example** (Decode a stated date)
- *
- * ```ts
- * import { DocketCandidateDate } from "@beep/law-practice-use-cases/DocketIntake"
- * import * as S from "effect/Schema"
- *
- * const candidate = S.decodeUnknownOption(DocketCandidateDate)({ date: "2026-11-02", source: "stated" })
- * console.log(candidate._tag) // "Some"
- * ```
- *
- * @category models
- */
-export class DocketCandidateDate extends S.Opaque<DocketCandidateDate, { readonly brand: unique symbol }>()(
-  S.Struct({
-    date: LocalDateFromString.annotateKey({ description: "The candidate due date." }),
-    source: DocketCandidateDateSource.annotateKey({ description: "Where the date came from." })
-  }).pipe(
-    $I.annoteSchema("DocketCandidateDate", {
-      description: "One date a docket item's deadline could be, with where it came from."
-    })
-  )
-) {}
 
 /**
  * Outcome: both agents agree the message needs no docket entry.

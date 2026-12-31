@@ -28,12 +28,20 @@ import { DocketWrittenEntry } from "@beep/intake-domain/Docket/values/DocketCale
 import type { DocketSourceFolder } from "@beep/intake-domain/Docket/values/DocketMessage.value"
 import { DocketMessage, DocketSourceDocument } from "@beep/intake-domain/Docket/values/DocketMessage.value"
 import { DocketResponsePeriod } from "@beep/intake-domain/Docket/values/DocketResponsePeriod.value"
+import type { MatterLookupResult } from "@beep/intake-domain/Docket/values/MatterLookupResult.value"
+import {
+  MatterAmbiguous,
+  MatterNotFound,
+  MatterSuggested,
+  MatterUnique
+} from "@beep/intake-domain/Docket/values/MatterLookupResult.value"
+import { ReviewFinding } from "@beep/intake-domain/Docket/values/ReviewFinding.value"
+import { TrackedDate } from "@beep/intake-domain/Docket/values/TrackedDate.value"
 import type {
   DocketIntakeStage,
   DocketNeedsReviewReason,
   DocketParalegalShape,
   DocketSecretaryShape,
-  MatterLookupResult,
   ParalegalEntry,
   ReviewRoundTrace
 } from "@beep/law-practice-use-cases/DocketIntake"
@@ -57,19 +65,13 @@ import {
   DocketTrackedDates,
   ExtractorFieldResponse,
   IntakeFailed,
-  MatterAmbiguous,
-  MatterNotFound,
-  MatterSuggested,
-  MatterUnique,
   NotDocketItem,
   ParalegalDocketEntry,
   ParalegalNotDocketItem,
   ParalegalRevision,
-  ReviewFinding,
   ReviewRound,
   SecretaryReview,
   StoredDeterministicCheck,
-  TrackedDate,
   compareReadings,
   makeDocketIntakeLayer
 } from "@beep/law-practice-use-cases/DocketIntake"

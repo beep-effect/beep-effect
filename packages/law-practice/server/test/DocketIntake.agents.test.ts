@@ -28,6 +28,7 @@ import * as Response from "effect/ai/Response"
 
 import { DocketMessage, DocketSourceDocument } from "@beep/intake-domain/Docket/values/DocketMessage.value"
 import { DocketResponsePeriod } from "@beep/intake-domain/Docket/values/DocketResponsePeriod.value"
+import { ReviewFinding } from "@beep/intake-domain/Docket/values/ReviewFinding.value"
 import { DocketAgentsOptions, makeDocketAgentsLayer } from "@beep/law-practice-server/DocketIntake"
 import type { DocketIntakeError } from "@beep/law-practice-use-cases/DocketIntake"
 import {
@@ -37,8 +38,7 @@ import {
   ExtractorFieldResponse,
   ParalegalDocketEntry,
   ParalegalNotDocketItem,
-  ReviewDispute,
-  ReviewFinding
+  ReviewDispute
 } from "@beep/law-practice-use-cases/DocketIntake"
 import { LocalDate } from "@beep/schema/LocalDate"
 import { UnitInterval } from "@beep/schema/UnitInterval"

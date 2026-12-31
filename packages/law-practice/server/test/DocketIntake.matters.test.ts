@@ -19,6 +19,7 @@ import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
 import { DuckDb, DuckDbConnectionOptions } from "@beep/duckdb"
+import type { MatterLookupResult } from "@beep/intake-domain/Docket/values/MatterLookupResult.value"
 import type { KgAttributionSource, PracticeKgEpistemicStatus } from "@beep/law-practice-domain/values"
 import {
   DocketKgBundleError,
@@ -37,7 +38,6 @@ import {
   writeMatterTables
 } from "@beep/law-practice-server"
 import { DocketMatterLookupPracticeKg, DocketMatterLookupUnavailableLive } from "@beep/law-practice-server/DocketIntake"
-import type { MatterLookupResult } from "@beep/law-practice-use-cases/DocketIntake"
 import { DocketIntakeError, DocketMatterLookup } from "@beep/law-practice-use-cases/DocketIntake"
 import type { PracticeKgMatterMatchedOn } from "@beep/law-practice-use-cases/server"
 import {

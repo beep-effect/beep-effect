@@ -14,16 +14,15 @@ import * as O from "effect/Option"
 import * as Order from "effect/Order"
 import * as S from "effect/Schema"
 
-import { KgAttributionSource, PracticeKgEpistemicStatus } from "@beep/law-practice-domain/values"
-import type { MatterLookupResult } from "@beep/law-practice-use-cases/DocketIntake"
+import type { MatterLookupResult } from "@beep/intake-domain/Docket/values/MatterLookupResult.value"
 import {
-  DocketIntakeError,
-  DocketMatterLookup,
   MatterAmbiguous,
   MatterNotFound,
   MatterSuggested,
   MatterUnique
-} from "@beep/law-practice-use-cases/DocketIntake"
+} from "@beep/intake-domain/Docket/values/MatterLookupResult.value"
+import { KgAttributionSource, PracticeKgEpistemicStatus } from "@beep/law-practice-domain/values"
+import { DocketIntakeError, DocketMatterLookup } from "@beep/law-practice-use-cases/DocketIntake"
 import type { PracticeKgMatter, PracticeKgMatterLookupResult } from "@beep/matters-contract"
 import {
   PracticeKgMatterLookup,

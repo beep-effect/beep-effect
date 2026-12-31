@@ -27,6 +27,7 @@ import * as LanguageModel from "effect/ai/LanguageModel"
 import type * as Prompt from "effect/ai/Prompt"
 
 import type { DocketMessage, DocketSourceDocument } from "@beep/intake-domain/Docket/values/DocketMessage.value"
+import { ReviewField, ReviewFinding } from "@beep/intake-domain/Docket/values/ReviewFinding.value"
 import type {
   DocketIntakeStage,
   ExtractorFieldResponse,
@@ -40,8 +41,6 @@ import {
   DocketSecretary,
   ParalegalEntry,
   ParalegalRevision,
-  ReviewField,
-  ReviewFinding,
   SecretaryReview
 } from "@beep/law-practice-use-cases/DocketIntake"
 import { LiteralKit } from "@beep/schema"

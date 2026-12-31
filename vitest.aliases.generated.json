@@ -2291,11 +2291,20 @@
   "@beep/intake-domain/Docket/values/DocketResponsePeriod.value": [
     "./packages/intake/domain/src/Docket/values/DocketResponsePeriod.value.ts"
   ],
+  "@beep/intake-domain/Docket/values/MatterLookupResult.value": [
+    "./packages/intake/domain/src/Docket/values/MatterLookupResult.value.ts"
+  ],
   "@beep/intake-domain/Docket/values/PositiveCount.value": [
     "./packages/intake/domain/src/Docket/values/PositiveCount.value.ts"
   ],
   "@beep/intake-domain/Docket/values/QuestionContext.value": [
     "./packages/intake/domain/src/Docket/values/QuestionContext.value.ts"
+  ],
+  "@beep/intake-domain/Docket/values/ReviewFinding.value": [
+    "./packages/intake/domain/src/Docket/values/ReviewFinding.value.ts"
+  ],
+  "@beep/intake-domain/Docket/values/TrackedDate.value": [
+    "./packages/intake/domain/src/Docket/values/TrackedDate.value.ts"
   ],
   "@beep/intake-domain/Intake.model": [
     "./packages/intake/domain/src/Intake.model.ts"

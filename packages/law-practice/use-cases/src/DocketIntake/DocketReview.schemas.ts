@@ -1,6 +1,6 @@
 /**
  * Schema models of the docket intake review loop that do not depend on the
- * agents' own models: findings, deterministic checks, field agreement, the
+ * agents' own models: deterministic checks, field agreement, the
  * extractor's per-field responses, the verdict and the loop settings.
  *
  * @packageDocumentation
@@ -12,6 +12,7 @@ import * as O from "effect/Option"
 import * as S from "effect/Schema"
 import * as SchemaGetter from "effect/SchemaGetter"
 
+import { ReviewField, ReviewFinding, ReviewFindingTrace } from "@beep/intake-domain/Docket/values/ReviewFinding.value"
 import { LiteralKit } from "@beep/schema"
 import { UnitInterval } from "@beep/schema/UnitInterval"
 
@@ -21,95 +22,6 @@ const $I = $LawPracticeUseCasesId.create("DocketIntake/DocketReview.schemas")
 
 const opt = <Sch extends S.Top>(schema: Sch, description: string) =>
   schema.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone), S.annotateKey({ description }))
-
-/**
- * **Example** (Guard a severity)
- *
- * ```ts
- * import { ReviewFindingSeverity } from "@beep/law-practice-use-cases/DocketIntake";
- *
- * console.log(ReviewFindingSeverity.is.P0("P0")); // true
- * ```
- *
- * @category models
- */
-export const ReviewFindingSeverity = LiteralKit(["P0", "P1", "P2", "P3"]).pipe(
-  $I.annoteSchema("ReviewFindingSeverity", {
-    description: "Severity of a critic finding; P0 and P1 would put a wrong date or matter on the calendar."
-  })
-)
-
-/**
- * **Example** (Type a severity)
- *
- * ```ts
- * import type { ReviewFindingSeverity } from "@beep/law-practice-use-cases/DocketIntake";
- *
- * const severity: ReviewFindingSeverity = "P2";
- * console.log(severity);
- * ```
- *
- * @category models
- */
-export type ReviewFindingSeverity = typeof ReviewFindingSeverity.Type
-
-/**
- * **Example** (Guard a field)
- *
- * ```ts
- * import { ReviewField } from "@beep/law-practice-use-cases/DocketIntake";
- *
- * console.log(ReviewField.is["mail-date"]("mail-date")); // true
- * ```
- *
- * @category models
- */
-export const ReviewField = LiteralKit([
-  "classification",
-  "title",
-  "mail-date",
-  "response-period",
-  "stated-due-date",
-  "due-date",
-  "matter-references",
-  "source-document"
-]).pipe($I.annoteSchema("ReviewField", { description: "A field of a docket entry that a review can dispute." }))
-
-/**
- * **Example** (Type a field)
- *
- * ```ts
- * import type { ReviewField } from "@beep/law-practice-use-cases/DocketIntake";
- *
- * const field: ReviewField = "due-date";
- * console.log(field);
- * ```
- *
- * @category models
- */
-export type ReviewField = typeof ReviewField.Type
-
-/**
- * **Example** (Make a finding)
- *
- * ```ts
- * import { ReviewFinding } from "@beep/law-practice-use-cases/DocketIntake";
- *
- * const finding = ReviewFinding.make({ field: "title", reason: "The title names no date type.", severity: "P3" });
- * console.log(finding.severity);
- * ```
- *
- * @category models
- */
-export class ReviewFinding extends S.Opaque<ReviewFinding, { readonly brand: unique symbol }>()(
-  S.Struct({
-    field: ReviewField.annotateKey({ description: "The field the finding is about." }),
-    reason: S.NonEmptyString.annotateKey({
-      description: "One sentence on what is wrong, without the value the critic read."
-    }),
-    severity: ReviewFindingSeverity.annotateKey({ description: "How serious the finding is." })
-  }).pipe($I.annoteSchema("ReviewFinding", { description: "One problem the critic found with the extractor's entry." }))
-) {}
 
 /**
  * Names of the deterministic checks every review round runs.
@@ -684,26 +596,6 @@ export const ReviewMaxRounds = S.Int.check(S.isBetween({ maximum: 10, minimum: 1
  * @category models
  */
 export type ReviewMaxRounds = typeof ReviewMaxRounds.Type
-
-/**
- * A critic finding without its reason: the field and the severity only.
- *
- * **Example** (Make a finding trace)
- *
- * ```ts
- * import { ReviewFindingTrace } from "@beep/law-practice-use-cases/DocketIntake";
- *
- * console.log(ReviewFindingTrace.make({ field: "due-date", severity: "P1" }).severity);
- * ```
- *
- * @category models
- */
-export class ReviewFindingTrace extends S.Opaque<ReviewFindingTrace, { readonly brand: unique symbol }>()(
-  S.Struct({
-    field: ReviewField.annotateKey({ description: "The field the finding is about." }),
-    severity: ReviewFindingSeverity.annotateKey({ description: "How serious the finding is." })
-  }).pipe($I.annoteSchema("ReviewFindingTrace", { description: "A critic finding without its reason text." }))
-) {}
 
 const emptyFields: ReadonlyArray<ReviewField> = []
 
