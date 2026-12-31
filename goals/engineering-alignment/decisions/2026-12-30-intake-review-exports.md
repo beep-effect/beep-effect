@@ -30,3 +30,20 @@ staged `dist` still left all 15 subpaths inaccessible.
 
 This exercises module routing and exported identities. It does not verify
 a registry upload or an independently installed dependency graph.
+
+## Isolated consumer
+
+A second check compiled all 14 Beep packages in the runtime dependency
+graph. Each local tarball contained the emitted files and a manifest with
+the published map, concrete workspace and catalog versions, and no scripts
+or development dependencies. The consumer used local overrides for these
+archives and the repository's vendored Alchemy archives.
+
+Install with Bun's isolated linker and lifecycle scripts disabled. Repeat
+in an empty directory with only the archives, consumer manifest, lockfile
+and probe, adding `--frozen-lockfile`. Both installs produced 83 packages.
+All 293 symbolic links in the second installation resolved inside it.
+With automatic installation disabled, both runs matched the 189 records
+across 72 imports and rejected all 15 unlisted paths. This verifies local
+archives with the selected dependency versions. No registry release was
+created or tested.
