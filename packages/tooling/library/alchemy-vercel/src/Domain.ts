@@ -26,6 +26,20 @@ import { teamScope } from "./internal/scope.ts"
 
 const $I = $AlchemyVercelId.create("Domain")
 
+class DomainMissingAfterReconcile extends S.TaggedError<DomainMissingAfterReconcile, { readonly brand: unique symbol }>(
+  $I`DomainMissingAfterReconcile`
+)(
+  "DomainMissingAfterReconcile",
+  { domain: S.String, projectId: S.String },
+  $I.annoteError<DomainMissingAfterReconcile>("DomainMissingAfterReconcile", {
+    description: "Vercel acknowledged a write but the subsequent read did not return the project domain."
+  })
+) {
+  override get message() {
+    return `Vercel domain ${this.domain} is missing from project ${this.projectId} after reconcile`
+  }
+}
+
 /**
  * **Example** (Permanent redirect)
  *
@@ -316,7 +330,7 @@ export const DomainProvider = Provider.succeed(DomainClass, {
     }
     const placed = yield* readDomain(target.id, news.name, news.teamId)
     if (placed === undefined) {
-      return yield* Effect.die(`Vercel domain ${news.name} is missing from project ${target.id} after reconcile`)
+      return yield* Effect.die(DomainMissingAfterReconcile.make({ domain: news.name, projectId: target.id }))
     }
     if (placed.verified) return placed
     return yield* projects.verifyProjectDomain({ idOrName: target.id, domain: news.name, ...scope }).pipe(
