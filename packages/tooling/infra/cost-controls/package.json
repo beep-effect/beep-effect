@@ -21,15 +21,23 @@
   "sideEffects": [],
   "exports": {
     ".": "./src/index.ts",
-    "./*": "./src/*.ts",
-    "./internal/*": null,
+    "./Config": "./src/Config.ts",
+    "./CostControls": "./src/CostControls.ts",
+    "./Guards": "./src/Guards.ts",
+    "./PlanCheck": "./src/PlanCheck.ts",
+    "./Providers": "./src/Providers.ts",
+    "./index": "./src/index.ts",
     "./package.json": "./package.json"
   },
   "publishConfig": {
     "exports": {
-      ".": "./dist/index.js",
-      "./*": "./dist/*.js",
-      "./internal/*": null,
+      ".": "./dist/src/index.js",
+      "./Config": "./dist/src/Config.js",
+      "./CostControls": "./dist/src/CostControls.js",
+      "./Guards": "./dist/src/Guards.js",
+      "./PlanCheck": "./dist/src/PlanCheck.js",
+      "./Providers": "./dist/src/Providers.js",
+      "./index": "./dist/src/index.js",
       "./package.json": "./package.json"
     },
     "access": "public",

@@ -282,6 +282,12 @@ The UI coverage text report showed only the URL helper, although the
 package ran 40 tests. The shared config merges file patterns and the
 text summary hides fully covered files. Check the per-file entries in
 `coverage/coverage-summary.json` before changing the package include list.
+### Cost controls declaration paths
+
+While checking provider exports, the cost controls manifest pointed at
+`dist/index.js` while its TypeScript root includes stack entry points and
+puts declarations under `dist/src`. Resolve the publish map against emitted
+declarations in a separate consumer before accepting an export change.
 ## Verify public paths against emitted declarations
 
 A consumer of `@beep/infra-github/Config` reported TS2307 after a successful

@@ -12,10 +12,9 @@ import * as S from "effect/Schema"
 
 import { AWSEnvironment } from "@alchemy.run/aws/Environment"
 
-import { $InfraCostControlsId } from "@beep/identity/packages"
-
 import type { CostControlsConfig } from "./Config.ts"
 import { productionStage } from "./Config.ts"
+import { $InfraCostControlsId } from "./internal/InfraCostControlsId.ts"
 
 const $I = $InfraCostControlsId.create("Guards")
 

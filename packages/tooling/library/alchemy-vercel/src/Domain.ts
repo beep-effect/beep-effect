@@ -16,11 +16,11 @@ import { isResolved } from "alchemy/Diff"
 import * as Provider from "alchemy/Provider"
 import { Resource } from "alchemy/Resource"
 
-import { $AlchemyVercelId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 import * as O from "@beep/utils/Option"
 
 import type { Providers } from "./Providers.ts"
+import { $AlchemyVercelId } from "./internal/AlchemyVercelId.ts"
 import type { DeclaredResource } from "./internal/resource.ts"
 import { teamScope } from "./internal/scope.ts"
 
