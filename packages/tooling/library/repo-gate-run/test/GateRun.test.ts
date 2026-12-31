@@ -189,6 +189,14 @@ describe("runGate", () => {
   it.layer(services(GateHistory.layerNone), { timeout: "30 seconds" })(
     "RG-1: with a log stream that errors and with events that do not describe a whole run",
     (it) => {
+      it.effect("preserves the exact reason when the log stream fails with a string", () =>
+        Effect.gen(function* () {
+          const result = yield* runGate(red, Stream.fail("pipe closed"))
+          assert.strictEqual(notWritten(linesOf(result.output.text)), "record and raw log unavailable: pipe closed")
+          assert.strictEqual(result.exitCode, 1)
+        })
+      )
+
       it.effect("a log stream failure still prints the console and names no path", () =>
         Effect.gen(function* () {
           const result = yield* runGate(red, Stream.fail({ code: "EPIPE" }))

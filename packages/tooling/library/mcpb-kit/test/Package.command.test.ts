@@ -22,7 +22,7 @@ import {
   mcpbCacheDirectory,
   mcpbWindowsRuntime
 } from "@beep/mcpb-kit"
-import { fixtureDefect } from "@beep/test-runner/Fixture"
+import { fixtureDefect, fixtureTerminal } from "@beep/test-runner/Fixture"
 import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem"
 
 const spec = McpbPackageSpec.make({
@@ -91,17 +91,7 @@ const commandEnvironment = Layer.mergeAll(
   MemoryFileSystem.layer,
   BunPath.layer,
   Stdio.layerTest({}),
-  Layer.succeed(
-    Terminal.Terminal,
-    Terminal.make({
-      columns: Effect.succeed(80),
-      rows: Effect.succeed(24),
-      readInput: fixtureDefect("Unexpected terminal input"),
-      readLine: fixtureDefect("Unexpected terminal input"),
-      size: fixtureDefect("Unexpected terminal resize subscription"),
-      display: () => Effect.void
-    })
-  ),
+  Layer.succeed(Terminal.Terminal, fixtureTerminal()),
   Layer.succeed(
     ChildProcessSpawner.ChildProcessSpawner,
     ChildProcessSpawner.make(() => fixtureDefect("Unexpected process execution"))

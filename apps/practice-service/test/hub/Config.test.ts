@@ -13,7 +13,7 @@ import * as Command from "effect/cli/Command"
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
 
 import { it } from "@beep/test-runner"
-import { fixtureDefect } from "@beep/test-runner/Fixture"
+import { fixtureDefect, fixtureTerminal } from "@beep/test-runner/Fixture"
 
 import { ReviewHubConfigFromEnv, ReviewNoticeConfig, ReviewNoticeConfigFromEnv, reviewNoticeFlags } from "@/hub/Config"
 
@@ -22,17 +22,7 @@ import { Platform } from "./Hub.fixture.ts"
 const CommandEnvironment = Layer.mergeAll(
   Platform,
   Stdio.layerTest({}),
-  Layer.succeed(
-    Terminal.Terminal,
-    Terminal.make({
-      columns: Effect.succeed(80),
-      rows: Effect.succeed(24),
-      size: fixtureDefect("Unexpected terminal size subscription"),
-      readInput: fixtureDefect("Unexpected terminal input"),
-      readLine: fixtureDefect("Unexpected terminal input"),
-      display: () => Effect.void
-    })
-  ),
+  Layer.succeed(Terminal.Terminal, fixtureTerminal()),
   Layer.succeed(
     ChildProcessSpawner.ChildProcessSpawner,
     ChildProcessSpawner.make(() => fixtureDefect("Unexpected process execution"))
