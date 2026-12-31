@@ -82,7 +82,7 @@ const makeQuestionQueue = (log: AnswerLogShape, writeLock: Semaphore.Semaphore):
     const argument = nextItemRevision(rows, input.item.itemId)
     const now1 = yield* DateTime.now
     const row = answerRow(input.answer, argument, now1)
-    yield* log.append(row)
+    yield* log.appendIfCurrent?.(rows, row) ?? log.append(row)
     return row
   }, writeLock.withPermits(1))
 
