@@ -1,7 +1,6 @@
 /**
- * Instrumentation catalog kernel: literal domains, branded names, instrument
- * and attribute declarations, the checked catalog, emitter contexts, and the
- * pure operations over them.
+ * Instrumentation catalog declarations, emitter contexts, and helpers for
+ * checking metric labels and writing attributes to the current span.
  *
  * @packageDocumentation
  * @since 0.0.0
@@ -32,3 +31,4 @@ export * from "./Catalog.models.ts"
  */
 export * from "./Catalog.names.ts"
 export * from "./MetricLabels.ts"
+export * from "./SpanAttributes.ts"

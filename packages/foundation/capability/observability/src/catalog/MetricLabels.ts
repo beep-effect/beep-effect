@@ -68,8 +68,8 @@ export const withMetricLabels: {
     const instrument = A.findFirst(
       catalog.instruments,
       (entry) =>
-        Instrument.guards.MetricInstrument(entry) &&
         entry.name === metric.id &&
+        Instrument.guards.MetricInstrument(entry) &&
         (entry.kind === "up-down-counter" ? metric.type === "Counter" : entry.kind === Str.toLowerCase(metric.type)) &&
         !isStricterTier(tier, entry.minTier)
     )
