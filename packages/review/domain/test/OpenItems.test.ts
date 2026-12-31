@@ -1,11 +1,15 @@
 import { expect, it } from "@effect/vitest"
 import * as A from "effect/Array"
 import * as Effect from "effect/Effect"
+import * as Fiber from "effect/Fiber"
 import * as HashMap from "effect/HashMap"
+import * as Layer from "effect/Layer"
 import * as O from "effect/Option"
 import * as R from "effect/Result"
+import * as TestClock from "effect/testing/TestClock"
 
 import * as Domain from "@alchemy.run/domain"
+import * as InMemory from "@alchemy.run/domain/InMemory"
 
 import {
   BatchLocked,
@@ -17,6 +21,8 @@ import {
   VerdictRecorded,
   planVerdictImport
 } from "@beep/review-domain"
+import { ReviewLive } from "@beep/review-domain/Review.model"
+import { LatestVerdicts } from "@beep/review-domain/ReviewBatch/LatestVerdicts.projection"
 import { VerdictRowsMemory } from "@beep/review-domain/ReviewBatch/VerdictRows.memory"
 import { PositionedVerdict, VerdictRows } from "@beep/review-domain/ReviewBatch/VerdictRows.port"
 
@@ -31,6 +37,35 @@ class ReviewApi extends Domain.Api("ReviewApi", {
 const item = (itemId: string) => ({ itemId, kind: "drawing" }) satisfies { itemId: string; kind: "drawing" }
 const judgment = (batchId: string, recordedAt: number, verdict: typeof Judgment.Type.verdict) =>
   Judgment.make({ itemId: "x", batchId, recordedAt, verdict, note: O.none() })
+
+it.effect("reports a stalled verdict projection and serves the same receipt after delivery resumes", () =>
+  Effect.gen(function* () {
+    const memory = InMemory.make({ manual: true })
+    const services = yield* ReviewLive.pipe(Layer.provide(memory.layer), Layer.build)
+    const api = yield* Effect.provide(ReviewApi.clientInProcess, services)
+    const items = [item("x"), item("y")]
+    const { stream, version } = yield* api.RecordVerdict({ judgment: judgment("A", 100, "right") })
+    const stale = yield* api.OpenItems({ items })
+    expect(stale).toEqual(items)
+    const read = api.OpenItems({ items }, { atLeast: { stream, version } })
+    const progress = LatestVerdicts.caughtUp({ stream, version }, { timeout: "25 millis" })
+    const failure = yield* Effect.flip(Effect.provide(progress, services))
+    expect(failure).toMatchObject({
+      _tag: "ConsistencyTimeout",
+      view: "LatestVerdicts",
+      key: "judgments",
+      stream,
+      version
+    })
+    const retry = yield* Effect.forkChild(read)
+    yield* TestClock.adjust("1 second")
+    expect(retry.pollUnsafe()).toBeUndefined()
+    yield* memory.control.drain
+    yield* TestClock.adjust("1 second")
+    const fresh = yield* Fiber.join(retry)
+    expect(fresh).toEqual([item("y")])
+  })
+)
 
 it.layer(ReviewMemory)("Review reads", (it) => {
   it.effect("selects by timestamp then append across batches without promoting locks", () =>
