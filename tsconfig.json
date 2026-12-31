@@ -580,8 +580,36 @@
         "./packages/foundation/modeling/schema/src/Slug.ts"
       ],
       "@beep/schema/URL": ["./packages/foundation/modeling/schema/src/URL.ts"],
-      "@beep/ai-sync": ["./packages/tooling/library/ai-sync/src/index.ts"],
-      "@beep/ai-sync/*": ["./packages/tooling/library/ai-sync/src/*"],
+      "@beep/ai-sync": [
+        "./packages/tooling/library/ai-sync/src/index.ts"
+      ],
+      "@beep/ai-sync/_generated/schemas.gen": [
+        "./packages/tooling/library/ai-sync/src/_generated/schemas.gen.ts"
+      ],
+      "@beep/ai-sync/_generated/source-metadata.gen": [
+        "./packages/tooling/library/ai-sync/src/_generated/source-metadata.gen.ts"
+      ],
+      "@beep/ai-sync/drift": [
+        "./packages/tooling/library/ai-sync/src/drift.ts"
+      ],
+      "@beep/ai-sync/generator": [
+        "./packages/tooling/library/ai-sync/src/generator.ts"
+      ],
+      "@beep/ai-sync/index": [
+        "./packages/tooling/library/ai-sync/src/index.ts"
+      ],
+      "@beep/ai-sync/models": [
+        "./packages/tooling/library/ai-sync/src/models.ts"
+      ],
+      "@beep/ai-sync/schemas": [
+        "./packages/tooling/library/ai-sync/src/schemas.ts"
+      ],
+      "@beep/ai-sync/source-map": [
+        "./packages/tooling/library/ai-sync/src/source-map.ts"
+      ],
+      "@beep/ai-sync/validation": [
+        "./packages/tooling/library/ai-sync/src/validation.ts"
+      ],
       "@beep/schema/test/Markdown": [
         "./packages/foundation/modeling/schema/src/internal/test/Markdown.test-kit.ts"
       ],
