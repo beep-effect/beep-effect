@@ -1,13 +1,17 @@
 import { expect, it } from "@effect/vitest"
 import * as A from "effect/Array"
 import * as Effect from "effect/Effect"
+import * as Fiber from "effect/Fiber"
 import * as HashMap from "effect/HashMap"
 import * as Layer from "effect/Layer"
 import * as O from "effect/Option"
 import * as Redacted from "effect/Redacted"
 import * as R from "effect/Result"
+import * as S from "effect/Schema"
+import * as TestClock from "effect/testing/TestClock"
 
 import * as Domain from "@alchemy.run/domain"
+import * as InMemory from "@alchemy.run/domain/InMemory"
 import { RuntimeContext } from "alchemy/RuntimeContext"
 
 import {
@@ -20,6 +24,8 @@ import {
   VerdictRecorded,
   planVerdictImport
 } from "@beep/review-domain"
+import { ReviewLive } from "@beep/review-domain/Review.model"
+import { LatestVerdicts } from "@beep/review-domain/ReviewBatch/LatestVerdicts.projection"
 import { VerdictRowsMemory } from "@beep/review-domain/ReviewBatch/VerdictRows.memory"
 import { PositionedVerdict, VerdictRows } from "@beep/review-domain/ReviewBatch/VerdictRows.port"
 
@@ -34,6 +40,64 @@ class ReviewApi extends Domain.Api("ReviewApi", {
 const item = (itemId: string) => ({ itemId, kind: "drawing" }) satisfies { itemId: string; kind: "drawing" }
 const judgment = (batchId: string, recordedAt: number, verdict: typeof Judgment.Type.verdict) =>
   Judgment.make({ itemId: "x", batchId, recordedAt, verdict, note: O.none() })
+
+it.effect("reports a stalled verdict projection and serves the same receipt after delivery resumes", () =>
+  Effect.gen(function* () {
+    const memory = InMemory.make({ manual: true })
+    const services = yield* ReviewLive.pipe(Layer.provide(memory.layer), Layer.build)
+    const api = yield* Effect.provide(ReviewApi.clientInProcess, services)
+    const items = [item("x"), item("y")]
+    const { stream, version } = yield* api.RecordVerdict({ judgment: judgment("A", 100, "right") })
+    const stale = yield* api.OpenItems({ items })
+    expect(stale).toEqual(items)
+    const read = api.OpenItems({ items }, { atLeast: { stream, version } })
+    const progress = LatestVerdicts.caughtUp({ stream, version }, { timeout: "25 millis" })
+    const failure = yield* Effect.flip(Effect.provide(progress, services))
+    expect(failure).toMatchObject({
+      _tag: "ConsistencyTimeout",
+      view: "LatestVerdicts",
+      key: "judgments",
+      stream,
+      version
+    })
+    const retry = yield* Effect.forkChild(read)
+    yield* TestClock.adjust("1 second")
+    expect(retry.pollUnsafe()).toBeUndefined()
+    yield* memory.control.drain
+    yield* TestClock.adjust("1 second")
+    const fresh = yield* Fiber.join(retry)
+    expect(fresh).toEqual([item("y")])
+  })
+)
+
+it.effect("retries a committed verdict after the projection wait times out without spending a second revision", () =>
+  Effect.gen(function* () {
+    const memory = InMemory.make({ manual: true })
+    const services = yield* ReviewLive.pipe(Layer.provide(memory.layer), Layer.build)
+    const api = yield* Effect.provide(ReviewApi.clientInProcess, services)
+    const input = { judgment: judgment("A", 100, "right") }
+    const commandId = "stalled-verdict"
+    const send = () => api.RecordVerdict(input, { commandId, consistency: "strong" })
+    const originalReceipt = yield* send()
+    const progress = LatestVerdicts.caughtUp(originalReceipt, { timeout: "25 millis" })
+    const failure = yield* Effect.flip(Effect.provide(progress, services))
+    expect(failure).toMatchObject({ _tag: "ConsistencyTimeout", view: "LatestVerdicts", version: 1 })
+    const changed = { judgment: judgment("A", 101, "wrong") }
+    const refused = yield* Effect.flip(api.RecordVerdict(changed, { commandId }))
+    expect(refused).toMatchObject({ _tag: "CommandIdReused", commandId })
+    yield* memory.control.drain
+    const receipt = yield* send()
+    expect(receipt).toEqual(originalReceipt)
+    expect(failure).toMatchObject({ stream: receipt.stream, version: receipt.version })
+    const latest = yield* api.LatestByItem({}, { atLeast: { stream: receipt.stream, version: receipt.version } })
+    expect(HashMap.get(latest, "x")).toMatchObject(O.some({ ...input, revision: 1 }))
+    const next = yield* api.RecordVerdict(changed, { commandId: "next-verdict" })
+    expect(next.version).toBe(2)
+    yield* memory.control.drain
+    const updated = yield* api.LatestByItem({})
+    expect(HashMap.get(updated, "x")).toMatchObject(O.some({ ...changed, revision: 2 }))
+  })
+)
 
 it.layer(ReviewMemory)("Review reads", (it) => {
   it.effect("selects by timestamp then append across batches without promoting locks", () =>
@@ -135,6 +199,59 @@ it.layer(ReviewMemory)("Historical reads", (it) => {
     })
   )
 })
+
+class BatchActivity extends Domain.View("BatchActivity", {
+  from: [ReviewBatch],
+  key: S.String,
+  keyOf: { ReviewBatch: () => "activity" },
+  state: S.Struct({ recorded: S.Boolean }),
+  initial: { recorded: false },
+  evolve: { VerdictRecorded: () => ({ recorded: true }) }
+}) {}
+
+class ActivityModel extends Domain.Model("ActivityModel", {
+  aggregates: [ReviewBatch],
+  views: [BatchActivity]
+}) {}
+
+class ActivityApi extends Domain.Api("ActivityApi", {
+  model: ActivityModel,
+  commands: ["RecordVerdict"],
+  queries: [],
+  streams: [],
+  views: []
+}) {}
+
+it.effect("reports a missed view predicate and satisfies it after a strong verdict command", () =>
+  Effect.gen(function* () {
+    const memory = InMemory.make({ manual: true })
+    const services = yield* ActivityModel.layer(Layer.empty).pipe(Layer.provide(memory.layer), Layer.build)
+    const api = yield* ActivityApi.clientInProcess.pipe(
+      Effect.provideService(Domain.DefaultConsistency, "strong"),
+      Effect.provide(services)
+    )
+    const view = yield* Effect.provide(BatchActivity, services)
+    const key = "activity"
+    const input = { judgment: judgment("A", 100, "right") }
+    const wait = view.waitFor(key, { recorded: true }, { timeout: "25 millis" })
+    const missed = yield* Effect.forkChild(Effect.flip(wait), { startImmediately: true })
+    yield* TestClock.adjust("50 millis")
+    const failure = yield* Fiber.join(missed)
+    expect(failure).toMatchObject({ _tag: "WaitTimeout", view: "BatchActivity", key })
+    yield* memory.control.drain
+    const pending = yield* Effect.forkChild(api.RecordVerdict(input, { commandId: "activity" }), {
+      startImmediately: true
+    })
+    yield* TestClock.adjust("1 second")
+    expect(pending.pollUnsafe()).toBeUndefined()
+    yield* memory.control.drain
+    yield* TestClock.adjust("1 second")
+    const receipt = yield* Fiber.join(pending)
+    expect(receipt).toMatchObject({ stream: "ReviewBatch/A", version: 1 })
+    const visible = yield* wait
+    expect(visible).toEqual({ recorded: true })
+  })
+)
 
 it.effect("checks a signed verdict receipt in a fresh service for the same stream, version and key", () =>
   Effect.gen(function* () {

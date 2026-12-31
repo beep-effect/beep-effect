@@ -1,7 +1,9 @@
 import * as NodeServices from "@effect/platform-node/NodeServices"
 import { expect, it } from "@effect/vitest"
 import * as A from "effect/Array"
+import * as Deferred from "effect/Deferred"
 import * as Effect from "effect/Effect"
+import * as Fiber from "effect/Fiber"
 import * as FileSystem from "effect/FileSystem"
 import * as HashMap from "effect/HashMap"
 import * as Layer from "effect/Layer"
@@ -11,6 +13,7 @@ import * as P from "effect/Predicate"
 import * as Digest from "effect/crypto/Digest"
 import * as Reactivity from "effect/reactivity/Reactivity"
 import * as SqlClient from "effect/sql/SqlClient"
+import * as TestClock from "effect/testing/TestClock"
 
 import { Judgment, LockBatch, RecordVerdict, ReviewMemory } from "@beep/review-domain"
 import {
@@ -20,6 +23,7 @@ import {
   resumeVerdictImport,
   sealVerdictJournal
 } from "@beep/review-host"
+import { ReplayDrain } from "@beep/review-host/VerdictJournal.host"
 import { replayVerdictJournal } from "@beep/review-host/VerdictWriter.host"
 
 const first = '{"batchId":"A","itemId":"x","verdict":"right","revision":7,"recordedAt":200}'
@@ -601,3 +605,44 @@ journal("offline read parity", (it) => {
     })
   )
 })
+
+for (const { input, position, phase } of [
+  { input: bytes, position: 4, phase: "import" },
+  { input: new Uint8Array(), position: 1, phase: "new write" }
+]) {
+  journal(`stalled projection during ${phase}`, (it) => {
+    it.effect("times out and recovers the complete snapshot", () =>
+      Effect.gen(function* () {
+        const { resume, open, replay, read } = yield* setup(":memory:", input)
+        yield* resume(3)
+        const writer = yield* open
+        const judgment = Judgment.make({
+          batchId: "C",
+          itemId: "x",
+          recordedAt: 200,
+          verdict: "withdrawn",
+          note: O.none()
+        })
+        const command = RecordVerdict.make({ judgment })
+        if (phase === "new write") yield* writer.send("withdraw", command)
+        const reached = yield* Deferred.make<void>()
+        const drain = Deferred.succeed(reached, undefined).pipe(Effect.andThen(Effect.never))
+        const model = yield* Layer.build(Layer.fresh(ReviewMemory))
+        const stalled = replay.pipe(Effect.provide(model), Effect.provideService(ReplayDrain, drain))
+        const pending = yield* Effect.forkChild(Effect.flip(stalled))
+        yield* Deferred.await(reached)
+        yield* TestClock.adjust("6 seconds")
+        const failure = yield* Fiber.join(pending)
+        expect(failure).toMatchObject({ _tag: "TimeoutError" })
+        const receipt = yield* writer.send("withdraw", command)
+        expect(receipt).toMatchObject({ _tag: "Accepted", position })
+        const retry = yield* writer.send("withdraw", command)
+        expect(retry).toEqual(receipt)
+        const snapshot = yield* read
+        expect(snapshot.log).toHaveLength(position)
+        expect(snapshot.open).toEqual([{ itemId: "x", kind: "drawing" }])
+        expect(HashMap.get(snapshot.latest, "x")).toMatchObject(O.some({ judgment, position, revision: 1 }))
+      })
+    )
+  })
+}
