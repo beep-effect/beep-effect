@@ -596,17 +596,47 @@
   "@beep/file-processing/Artifact": [
     "./packages/foundation/capability/file-processing/src/Artifact/index.ts"
   ],
+  "@beep/file-processing/Artifact/Artifact.constructors": [
+    "./packages/foundation/capability/file-processing/src/Artifact/Artifact.constructors.ts"
+  ],
+  "@beep/file-processing/Artifact/Artifact.schema": [
+    "./packages/foundation/capability/file-processing/src/Artifact/Artifact.schema.ts"
+  ],
+  "@beep/file-processing/Artifact/index": [
+    "./packages/foundation/capability/file-processing/src/Artifact/index.ts"
+  ],
   "@beep/file-processing/Extraction": [
+    "./packages/foundation/capability/file-processing/src/Extraction/index.ts"
+  ],
+  "@beep/file-processing/Extraction/Extraction.schema": [
+    "./packages/foundation/capability/file-processing/src/Extraction/Extraction.schema.ts"
+  ],
+  "@beep/file-processing/Extraction/index": [
     "./packages/foundation/capability/file-processing/src/Extraction/index.ts"
   ],
   "@beep/file-processing/Operation": [
     "./packages/foundation/capability/file-processing/src/Operation/index.ts"
   ],
+  "@beep/file-processing/Operation/Operation.errors": [
+    "./packages/foundation/capability/file-processing/src/Operation/Operation.errors.ts"
+  ],
+  "@beep/file-processing/Operation/Operation.schema": [
+    "./packages/foundation/capability/file-processing/src/Operation/Operation.schema.ts"
+  ],
+  "@beep/file-processing/Operation/index": [
+    "./packages/foundation/capability/file-processing/src/Operation/index.ts"
+  ],
   "@beep/file-processing/Strategy": [
     "./packages/foundation/capability/file-processing/src/Strategy/index.ts"
   ],
-  "@beep/file-processing/*": [
-    "./packages/foundation/capability/file-processing/src/*"
+  "@beep/file-processing/Strategy/Strategy.schema": [
+    "./packages/foundation/capability/file-processing/src/Strategy/Strategy.schema.ts"
+  ],
+  "@beep/file-processing/Strategy/index": [
+    "./packages/foundation/capability/file-processing/src/Strategy/index.ts"
+  ],
+  "@beep/file-processing/index": [
+    "./packages/foundation/capability/file-processing/src/index.ts"
   ],
   "@beep/libpff": [
     "./packages/drivers/libpff/src/index.ts"
@@ -651,6 +681,18 @@
     "./packages/drivers/uspto/src/index.ts"
   ],
   "@beep/file-processing/PathSafety": [
+    "./packages/foundation/capability/file-processing/src/PathSafety/index.ts"
+  ],
+  "@beep/file-processing/PathSafety/PathSafety.errors": [
+    "./packages/foundation/capability/file-processing/src/PathSafety/PathSafety.errors.ts"
+  ],
+  "@beep/file-processing/PathSafety/PathSafety.policy": [
+    "./packages/foundation/capability/file-processing/src/PathSafety/PathSafety.policy.ts"
+  ],
+  "@beep/file-processing/PathSafety/PathSafety.service": [
+    "./packages/foundation/capability/file-processing/src/PathSafety/PathSafety.service.ts"
+  ],
+  "@beep/file-processing/PathSafety/index": [
     "./packages/foundation/capability/file-processing/src/PathSafety/index.ts"
   ],
   "@beep/law-practice-use-cases": [
