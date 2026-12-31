@@ -1,7 +1,6 @@
 /**
  * Reference fields for the GitHub identity selected by the CLI.
  *
- * @internal
  * @packageDocumentation
  * @since 0.0.0
  */
@@ -44,7 +43,6 @@ const OpReference = S.String.check(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const GithubTokenRef = OpReference.pipe(
   $I.annoteSchema("GithubTokenRef", { description: "An op:// reference to a GitHub token." })
@@ -52,7 +50,6 @@ export const GithubTokenRef = OpReference.pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type GithubTokenRef = typeof GithubTokenRef.Type
 
@@ -67,7 +64,6 @@ export type GithubTokenRef = typeof GithubTokenRef.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const GithubPrivateKeyRef = OpReference.pipe(
   $I.annoteSchema("GithubPrivateKeyRef", { description: "An op:// reference to a GitHub App private key." })
@@ -75,7 +71,6 @@ export const GithubPrivateKeyRef = OpReference.pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type GithubPrivateKeyRef = typeof GithubPrivateKeyRef.Type
 
@@ -92,13 +87,11 @@ export type GithubPrivateKeyRef = typeof GithubPrivateKeyRef.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const GithubAppId = S.NonEmptyString.pipe($I.annoteSchema("GithubAppId", { description: "A GitHub App id." }))
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type GithubAppId = typeof GithubAppId.Type
 
@@ -113,7 +106,6 @@ export type GithubAppId = typeof GithubAppId.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const GithubInstallationId = S.Int.pipe(
   $I.annoteSchema("GithubInstallationId", { description: "A GitHub App installation id." })
@@ -121,7 +113,6 @@ export const GithubInstallationId = S.Int.pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type GithubInstallationId = typeof GithubInstallationId.Type
 
@@ -139,7 +130,6 @@ export type GithubInstallationId = typeof GithubInstallationId.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const GithubLogin = S.String.check(
   S.isPattern(/^[A-Za-z0-9][A-Za-z0-9-]{0,38}$/, {
@@ -152,6 +142,5 @@ export const GithubLogin = S.String.check(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type GithubLogin = typeof GithubLogin.Type

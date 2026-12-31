@@ -30,6 +30,9 @@ import { A, pipe } from "@beep/utils"
  * baseline) is the failure signal; `resolved` (baseline findings no longer
  * present) is the tighten-baseline nudge.
  *
+ * - `input` — Current and baseline finding arrays plus the finding equivalence and total order.
+ * - Result — The membership diff with introduced, resolved, and both counts.
+ *
  * **Example** (Diff a membership)
  *
  * ```ts
@@ -45,11 +48,7 @@ import { A, pipe } from "@beep/utils"
  * console.log(diff.resolved) // ["b"]
  * ```
  *
- * @param input - Current and baseline finding arrays plus the finding
- * equivalence and total order.
- * @returns The membership diff with introduced, resolved, and both counts.
  * @category classification
- * @since 0.0.0
  */
 export const diffMembership = <Finding>(input: {
   readonly current: ReadonlyArray<Finding>

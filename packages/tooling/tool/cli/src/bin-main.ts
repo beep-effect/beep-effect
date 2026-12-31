@@ -2,7 +2,17 @@
 /**
  * CLI entry point for the repo command suite.
  *
- * @internal
+ * **Details**
+ *
+ * The Bun platform services and Git layer are shared. Dispatch loads the
+ * requested command group and builds only the runtime services it declares.
+ * Static help for other groups does not load their implementations.
+ *
+ * Effect's default loggers wrap the scoped program so layer acquisition and
+ * finalizers retain their output format. The outer CLI logger handles the
+ * failure report. After finalizers run, teardown restores the shared terminal
+ * in case a child process left mouse tracking enabled or stdin in raw mode.
+ *
  * @packageDocumentation
  * @since 0.0.0
  */
@@ -38,68 +48,19 @@ const [Dispatch, { loadQualityTasks }, HashSet, Command] = await Promise.all([
 ])
 const O = await import("effect/Option")
 
-/**
- * Foundation layer providing Node.js implementations of FileSystem, Path, and Terminal,
- * plus the `@beep/git` service over that spawner.
- *
- * These three services are leaf dependencies required by virtually every CLI
- * command and are combined here so they can be shared by all derived layers.
- *
- * @internal
- * @category configuration
- * @since 0.0.0
- */
 // decision: git-layer-at-runtime-edge
 const BaseLayers = Layer.provideMerge(
   Git.layer,
   Layer.mergeAll(BunServices.layer, BunHttpClient.layer, BunCrypto.layer)
 )
 
-/**
- * Effect's default loggers, provided around each whole program.
- *
- * `CliRuntime.main` installs `CliLogger` outermost for the failure report. The
- * program itself keeps Effect's default loggers: `CliLogger` drops a logged
- * `Cause` and renders an object message as `[object Object]`. Provided around
- * the scoped program, not beside the platform layers, so a line logged while a
- * layer builds or a finalizer runs keeps the stdout format it had before, like
- * a command handler's line (SPEC W4-aa).
- *
- * @internal
- * @category configuration
- * @since 0.0.0
- */
 const ProgramLoggers = Logger.layer([Logger.defaultLogger, Logger.tracerLogger])
 
-/**
- * Run a program under {@link ProgramLoggers}, built once like every path's own layers.
- *
- * @param effect - The scoped CLI program to run with Effect's default loggers provided.
- * @returns The same program with the logger context provided and the logger scope closed on exit.
- * @internal
- * @category configuration
- * @since 0.0.0
- */
 const withProgramLoggers = <E, A>(effect: import("effect/Effect").Effect<A, E>) =>
   Effect.scoped(Effect.flatMap(Layer.build(ProgramLoggers), (context) => Effect.provide(effect, context)))
 
 const argv = A.slice(process.argv, { start: 2 })
 
-/**
- * Reset the shared terminal on CLI exit.
- *
- * Child processes spawned with inherited stdio (notably turbo's interactive
- * TUI) can put the shared TTY into raw mode and enable xterm mouse tracking,
- * then die abnormally without restoring it — leaving the terminal emitting
- * mouse-motion reports and swallowing Ctrl-C. Effect's own finalizers only undo
- * modes Effect itself set, so the parent CLI must reset the shared TTY here.
- * This teardown hook runs after all Scope finalizers and before `process.exit`,
- * which is the correct place to repair state a child left behind.
- *
- * @internal
- * @category configuration
- * @since 0.0.0
- */
 const restoreSharedTerminal = (): void => {
   if (process.stdout.isTTY) {
     // hazard: a failed cursor reset must still let stdin leave raw mode.
@@ -172,18 +133,6 @@ const runRepoCliMain = <E, A>(effect: import("effect/Effect").Effect<A, E>) =>
     }
   )
 
-/**
- * Build the platform base plus only the runtime services the dispatched groups declare.
- *
- * Each extra Layer's module is imported only when a group needs it, so a group
- * that declares none never loads `@beep/repo-utils` here.
- *
- * @param services - The runtime services named by the dispatch target's routes.
- * @returns The Layer providing the platform base and those services.
- * @internal
- * @category configuration
- * @since 0.0.0
- */
 const runtimeLayerFor = Effect.fnUntraced(function* (services: HashSetType.HashSet<RuntimeService>) {
   const needsRepoUtils = HashSet.has(services, "fs-utils") || HashSet.has(services, "ts-morph")
   const repoUtils = needsRepoUtils ? yield* Effect.asSome(Effect.promise(() => import("@beep/repo-utils"))) : O.none()
@@ -206,19 +155,6 @@ const runtimeLayerFor = Effect.fnUntraced(function* (services: HashSetType.HashS
   return Layer.mergeAll(Layer.empty, ...extras).pipe(Layer.provideMerge(BaseLayers))
 })
 
-/**
- * Run the command groups argv names through the lazy dispatch manifest.
- *
- * Only the named group's facade is imported and only its runtime services are
- * built; the rest of the root renders from static help stubs
- * (`internal/dispatch`).
- *
- * @param target - A command-group dispatch target (not the quality-task route).
- * @returns The CLI program for that target.
- * @internal
- * @category use-cases
- * @since 0.0.0
- */
 const commandProgram = (target: DispatchTarget) =>
   Effect.scoped(
     Effect.flatMap(Dispatch.dispatchRuntimeServices(target).pipe(runtimeLayerFor), (layer) =>

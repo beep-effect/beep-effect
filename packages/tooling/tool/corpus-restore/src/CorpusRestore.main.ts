@@ -39,6 +39,9 @@ const runCorpusRestore = Command.runWith(corpusRestoreCommand, { version: "0.0.0
  * console. A usage error exits with code 1. So does a failed run, unless its
  * error carries its own exit code, as a refusal of `restore-launch` does.
  *
+ * - `options` — The command-line arguments after the runtime and entry path, and the platform services the commands run on.
+ * - Result — The effect `BunRuntime.runMain` runs.
+ *
  * **Example** (Build the main effect)
  *
  * ```ts
@@ -54,10 +57,7 @@ const runCorpusRestore = Command.runWith(corpusRestoreCommand, { version: "0.0.0
  * console.log(Effect.isEffect(main)) // true
  * ```
  *
- * @param options - The command-line arguments after the runtime and entry path, and the platform services the commands run on.
- * @returns The effect `BunRuntime.runMain` runs.
  * @category use-cases
- * @since 0.0.0
  */
 export const corpusRestoreMain = <E>({
   argv,
@@ -103,7 +103,6 @@ export const corpusRestoreMain = <E>({
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const corpusRestoreRunMainOptions: {
   readonly disableErrorReporting: true
