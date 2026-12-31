@@ -7,8 +7,10 @@ import * as Exit from "effect/Exit"
 import { identity } from "effect/Function"
 import * as HashMap from "effect/HashMap"
 import * as Layer from "effect/Layer"
+import * as Logger from "effect/Logger"
 import * as O from "effect/Option"
 import * as P from "effect/Predicate"
+import * as References from "effect/References"
 import * as Result from "effect/Result"
 import * as S from "effect/Schema"
 
@@ -60,6 +62,28 @@ const oneLevel: Tree = {
   "/repo/packages/no-manifest/README.md": "not a package",
   "/repo/apps/web/package.json": manifest("@x/web", { dependencies: { "@x/beta": "1.0.0" } })
 }
+
+layer(discoveryOver(oneLevel))((it) => {
+  it.effect("keeps the workspace path out of debug logs while preserving correlation and package count", () =>
+    Effect.gen(function* () {
+      const discovery = yield* WorkspaceDiscovery
+      const records: Array<unknown> = []
+      const logger = Logger.make(({ message, fiber }) => {
+        records.push([message, fiber.getRef(References.CurrentLogAnnotations)])
+      })
+      const packages = yield* discovery.listPackages.pipe(
+        Effect.provideService(Logger.CurrentLoggers, new Set([logger])),
+        Effect.provideService(References.MinimumLogLevel, "Debug"),
+        Effect.provideService(References.CurrentLogAnnotations, { correlation: "test-request" })
+      )
+      assert.strictEqual(packages.length, 4)
+      assert.deepStrictEqual(records, [
+        [["Workspace root found"], { correlation: "test-request" }],
+        [["Workspace packages discovered"], { correlation: "test-request", "workspace.packages.count": 4 }]
+      ])
+    })
+  )
+})
 
 describe("WorkspaceDiscovery — one-level patterns", () => {
   layer(discoveryOver(oneLevel), { timeout: "30 seconds" })((it) => {

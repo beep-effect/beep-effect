@@ -363,7 +363,7 @@ export class WorkspaceRoot extends Context.Service<WorkspaceRoot, WorkspaceRootS
           let dir = start
           for (let depth = 0; depth < limit; depth++) {
             if (yield* isWorkspaceRoot(dir)) {
-              yield* Effect.logDebug("Workspace root found").pipe(Effect.annotateLogs("workspace.root", dir))
+              yield* Effect.logDebug("Workspace root found")
               return dir
             }
             const parent = path.dirname(dir)
