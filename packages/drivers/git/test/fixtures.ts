@@ -8,6 +8,8 @@ import * as Stream from "effect/Stream"
 import * as ChildProcess from "effect/process/ChildProcess"
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
 
+import { NotStubbedError } from "@beep/git/Git"
+
 /** The plain argv a real spawner hands `git`, with any `Redacted` word unwrapped. */
 export const commandArgs = (command: ChildProcess.StandardCommand): ReadonlyArray<string> =>
   A.map(command.args, (word) => (Redacted.isRedacted(word) ? Redacted.value(word) : word))
@@ -33,7 +35,7 @@ export const scripted = (
     ChildProcessSpawner.ChildProcessSpawner,
     ChildProcessSpawner.make((command) => {
       if (!ChildProcess.isStandardCommand(command)) {
-        return Effect.die("piped commands not scripted")
+        return Effect.die(NotStubbedError.make({ message: "piped commands not scripted" }))
       }
       const result = byArgs(commandArgs(command), command.options)
       if (result instanceof PlatformError.PlatformError) {

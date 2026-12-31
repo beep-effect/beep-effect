@@ -1,4 +1,4 @@
-import { assert, describe, it } from "@effect/vitest"
+import { assert, describe, expect, it } from "@effect/vitest"
 import { assertFailure, assertSome, assertSuccess } from "@effect/vitest/utils"
 import * as Cause from "effect/Cause"
 import * as ConfigProvider from "effect/ConfigProvider"
@@ -197,10 +197,10 @@ describe("Git service error contracts", () => {
       ).pipe(Effect.exit)
       assert.strictEqual(Exit.isFailure(exit), true)
       if (Exit.isFailure(exit)) {
-        assertSuccess(
-          Cause.findDie(exit.cause).pipe(Result.map((reason) => reason.defect)),
-          'Git.commonDir: unexpected classification "unknownRef"'
-        )
+        expect(Result.getOrThrow(Cause.findDie(exit.cause)).defect).toMatchObject({
+          _tag: "GitClassificationError",
+          message: 'Git.commonDir: unexpected classification "unknownRef"'
+        })
       }
     })
   )
