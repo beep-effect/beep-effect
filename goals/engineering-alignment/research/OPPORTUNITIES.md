@@ -383,6 +383,14 @@ assertions separated a literal from its call. Test both the callee and the
 specifier with wrappers, alongside a literal type and a second argument
 that must remain unreported.
 
+## 2026-12-30 · Schema topology fixtures
+
+Running the CLI package tests from its package directory can leave the schema
+collector looking under the wrong root. Missing files yield no diagnostics, so
+an empty result alone cannot establish that the real schema is canonical.
+Populate the valid fixture explicitly and check the repository separately with
+`bun run beep lint schema-topology`.
+
 ## Checking identity placement in slice layers
 
 The domain naming rule rejected `LawPracticeDomainId.ts`, while
