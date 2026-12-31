@@ -312,6 +312,48 @@ describe("oxlint rules in process", () => {
   }
 
   it("checks UI component and screen names and local props", () => checkProgram("component-names"))
+  it("limits unchecked construction to the decode property of a schema call", () => {
+    const program = { type: "Program" }
+    const property = (name: string, parent: object) => ({ type: "Property", key: identifier(name), parent })
+    const check = (callee: object, source: string, direction = "decode", position = 0) => {
+      const reports: Array<unknown> = []
+      const ast = parseSync("fixture.ts", `import * as S from "${source}"`).program
+      const [parent] = ast.body
+      if (parent?.type !== "ImportDeclaration") throw new Error("Expected a schema namespace")
+      const binding = { defs: [{ node: parent.specifiers[0], parent }] }
+      const outer = { upper: null, set: { get: (name: string) => (name === "S" ? binding : undefined) } }
+      const scope = scopeWhere(undefined, outer)
+      const rule = createRule("no-unchecked-construction", "fixture.ts", reports, singleQuoted, scope)
+      const invocation = { type: "CallExpression", callee, parent: program }
+      const argument = { type: "TSSatisfiesExpression", parent: invocation }
+      const options = { type: "ObjectExpression", parent: { type: "TSAsExpression", parent: argument } }
+      Object.assign(invocation, { arguments: { [position]: argument } })
+      const option = property(direction, options)
+      const value = { type: "ObjectExpression", parent: option }
+      Object.assign(option, { value })
+      rule.Property?.(property("disableChecks", value) as never)
+      const computed = (key: object) =>
+        rule.Property?.({ ...property("disableChecks", value), key, computed: true } as never)
+      computed(identifier("disableChecks"))
+      computed(literal("other"))
+      computed({ type: "TemplateLiteral", expressions: [], quasis: [{ value: { cooked: "other" } }] })
+      computed({ type: "TemplateLiteral", expressions: [schema], quasis: [] })
+      return reports
+    }
+    const schema = identifier("S")
+    const decode = member(schema, "decode")
+    expect(check(decode, "effect/Schema")).toHaveLength(0)
+    expect(check(member(schema, "decodeTo"), "effect/Schema", "decode", 1)).toHaveLength(0)
+    expect(check(member(schema, "decodeTo"), "effect/Schema")).toHaveLength(1)
+    expect(check(decode, "effect/Schema", "decode", 1)).toHaveLength(1)
+    expect(check(member(schema, "isTransformation"), "effect/SchemaTransformation")).toHaveLength(1)
+    expect(check(member(schema, "transform"), "effect/SchemaTransformation")).toHaveLength(0)
+    expect(check(decode, "effect/Schema", "encode")).toHaveLength(1)
+    expect(check(decode, "./local")).toHaveLength(1)
+    expect(check(member(identifier("other"), "decode"), "effect/Schema")).toHaveLength(1)
+    expect(check(identifier("decode"), "effect/Schema")).toHaveLength(1)
+  })
+
   it("checks literal utilities in class expressions and templates including reused class maps", () => {
     const attr = { type: "JSXAttribute", name: { type: "JSXIdentifier", name: "className" } }
     const classes = { type: "Property", key: identifier("variants") }

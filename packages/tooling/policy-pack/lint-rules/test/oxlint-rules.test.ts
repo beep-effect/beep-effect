@@ -274,6 +274,23 @@ describe("manual Effect runtimes in tests", () => {
 
 describe("root oxlint config", () => {
   it.layer(NodeServices.layer, { timeout: "60 seconds" })((it) =>
+    it.effect("requires checked constructors outside test fixtures", () =>
+      Effect.gen(function* () {
+        const source = "export const opts = { disableChecks: true }"
+        const rows = yield* lintWithRootConfig([
+          ["packages/x/src/seed.ts", source],
+          ["apps/x/src/seed.tsx", source],
+          ["packages/x/test/seed.ts", source],
+          ["apps/x/src/seed.spec.ts", source]
+        ])
+        expect(rows).toEqual([
+          "apps/x/src/seed.tsx:1 beep(no-unchecked-construction) error",
+          "packages/x/src/seed.ts:1 beep(no-unchecked-construction) error"
+        ])
+      })
+    )
+  )
+  it.layer(NodeServices.layer, { timeout: "60 seconds" })((it) =>
     it.effect("limits ambient process and MUI augmentation exceptions to their owning files", () =>
       Effect.gen(function* () {
         const source = yield* Effect.promise(() => import(rootConfigPath))

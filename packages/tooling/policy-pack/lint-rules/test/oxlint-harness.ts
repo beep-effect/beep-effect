@@ -60,6 +60,7 @@ export const OXLINT_RULES = [
   "no-js-extension-imports",
   "no-manual-effect-runtime-in-tests",
   "no-global-process-runtime",
+  "no-unchecked-construction",
   "no-direct-effect-gen-return",
   "no-direct-process-io",
   "no-effect-barrel-reference",

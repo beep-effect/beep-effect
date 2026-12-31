@@ -273,6 +273,11 @@ const config: OxlintConfig = {
   },
   overrides: [
     {
+      files: ["**/{apps,packages}/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}"],
+      excludeFiles: ["**/{test,tests,__tests__}/**", "**/*.{test,spec}.*"],
+      rules: { "beep/no-unchecked-construction": "error" }
+    },
+    {
       files: [
         "**/fixtures/**",
         "**/__golden__/**",
