@@ -98,12 +98,35 @@ const isExternalImport = (specifier: string): boolean =>
   !Str.startsWith("../")(specifier) &&
   !Str.startsWith("node:")(specifier)
 
+const jsxEvidence = (code: string): O.Option<string> => {
+  if (!Str.includes("<")(code)) return O.none()
+  const source = createInMemoryTsMorphProject().createSourceFile("example.tsx", code)
+  return pipe(
+    O.fromUndefinedOr(
+      source.getFirstDescendant(
+        (node) =>
+          (Node.isJsxElement(node) && node.getClosingElement().getWidth() > 0) ||
+          Node.isJsxSelfClosingElement(node) ||
+          Node.isJsxFragment(node)
+      )
+    ),
+    O.map((node) => node.getText())
+  )
+}
+
 const impurity = (
   code: string,
   language: "ts" | "typescript" | "tsx",
-  allowInternalSibling: boolean
+  markedFile: O.Option<string>
 ): O.Option<ImpureFence> => {
   const specifiers = importSpecifiers(code)
+  const allowInternalSibling = O.exists(markedFile, (file) => /(?:^|[/\\])internal[/\\]/.test(file))
+  const selfAlias = O.flatMap(markedFile, (file) =>
+    pipe(
+      firstMatch(file, /(?:^|[/\\])src[/\\][\w$-]+(?:\.[\w$-]+)*\.ts$/),
+      O.map(flow(Str.replace(/^(?:[/\\])?src[/\\]/, "@/"), Str.replace(/\.ts$/, "")))
+    )
+  )
   const reasonAndEvidence: ReadonlyArray<readonly [ImpurityReason, O.Option<string>]> = [
     ["process-env", firstMatch(code, /\bprocess\.env\b/)],
     [
@@ -165,7 +188,10 @@ const impurity = (
     ],
     [
       "external-package-import",
-      firstSpecifier(specifiers, (value) => isExternalImport(value) && !isAllowedPackageImport(value))
+      firstSpecifier(
+        specifiers,
+        (value) => isExternalImport(value) && !isAllowedPackageImport(value) && !O.contains(selfAlias, value)
+      )
     ],
     [
       "relative-import",
@@ -182,7 +208,7 @@ const impurity = (
         ? O.some("tsx")
         : pipe(
             firstSpecifier(specifiers, (value) => value === "react" || Str.startsWith("react/")(value)),
-            O.orElse(() => firstMatch(code, /<\/?[A-Za-z][^>]*>/))
+            O.orElse(() => jsxEvidence(code))
           )
     ]
   ]
@@ -220,8 +246,8 @@ function isTypeOnlyStatement(statement: Node): boolean {
   )
 }
 
-const classifyCode = (code: string, language: FenceInfo["lang"], allowInternalSibling: boolean): PurityVerdict => {
-  const rejected = impurity(code, language, allowInternalSibling)
+const classifyCode = (code: string, language: FenceInfo["lang"], markedFile: O.Option<string>): PurityVerdict => {
+  const rejected = impurity(code, language, markedFile)
   if (O.isSome(rejected)) return rejected.value
 
   const project = createInMemoryTsMorphProject()
@@ -232,7 +258,7 @@ const classifyCode = (code: string, language: FenceInfo["lang"], allowInternalSi
 }
 
 const classifySourceFence = (fence: ScannedFence, info: FenceInfo): PurityVerdict =>
-  classifyCode(fence.code, info.lang, info.markerPresent && /(?:^|[/\\])internal[/\\]/.test(fence.location.file))
+  classifyCode(fence.code, info.lang, info.markerPresent ? O.some(fence.location.file) : O.none())
 
 /**
  * Classifies a TypeScript fence as runnable, impure, or runtime-vacuous.
@@ -252,7 +278,9 @@ const classifySourceFence = (fence: ScannedFence, info: FenceInfo): PurityVerdic
 export const classifyDoctestFence: {
   (language: "ts" | "typescript" | "tsx"): (code: string) => PurityVerdict
   (code: string, language: "ts" | "typescript" | "tsx"): PurityVerdict
-} = dual(2, (code: string, language: "ts" | "typescript" | "tsx"): PurityVerdict => classifyCode(code, language, false))
+} = dual(2, (code: string, language: "ts" | "typescript" | "tsx"): PurityVerdict =>
+  classifyCode(code, language, O.none())
+)
 
 const namespaceForOption = (code: string): O.Option<string> => {
   const match = /import\s*\*\s*as\s+([A-Za-z_$][\w$]*)\s+from\s+["']effect\/Option["']/.exec(code)
@@ -330,10 +358,12 @@ const literalLikePredicates: ReadonlyArray<LiteralLikePredicate> = [
 const isLiteralLikeExpression = (node: Node): boolean => A.some(literalLikePredicates, (predicate) => predicate(node))
 
 const parseExpectedExpression = (expected: string): O.Option<Node> => {
-  const project = createInMemoryTsMorphProject()
+  const project = createInMemoryTsMorphProject({ compilerOptions: { noLib: true, types: [] } })
   const sourceFile = project.createSourceFile("expected.ts", `const expected = (${expected})`, { overwrite: true })
+  if (sourceFile.getStatements().length !== 1 || project.getProgram().getSyntacticDiagnostics(sourceFile).length > 0)
+    return O.none()
   const declaration = sourceFile.getVariableDeclaration("expected")
-  return O.fromUndefinedOr(declaration?.getInitializer())
+  return O.filter(O.fromUndefinedOr(declaration?.getInitializer()), (node) => node.getEnd() === sourceFile.getEnd())
 }
 
 const normalizeOptionExpected = (expected: string, namespace: O.Option<string>): O.Option<string> => {
@@ -354,7 +384,16 @@ const consoleCallArgument = (statement: Node): O.Option<Node> => {
   if (!Node.isPropertyAccessExpression(target) || target.hasQuestionDotToken() || target.getText() !== "console.log") {
     return O.none()
   }
-  return O.filter(O.fromUndefinedOr(call.getArguments()[0]), (argument) => !Node.isSpreadElement(argument))
+  return O.filter(O.fromUndefinedOr(call.getArguments()[0]), (argument) => {
+    if (Node.isSpreadElement(argument)) return false
+    if (!Node.isCallExpression(argument)) return true
+    const callee = argument.getExpression()
+    return !(
+      Node.isPropertyAccessExpression(callee) &&
+      callee.getName() === "stringify" &&
+      isIdentifierText(callee.getExpression(), ["JSON"])
+    )
+  })
 }
 
 const parseConsoleCallArgument = (expressionText: string): O.Option<Node> => {

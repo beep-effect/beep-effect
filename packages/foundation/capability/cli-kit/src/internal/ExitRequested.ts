@@ -12,11 +12,11 @@ const $I = $CliKitId.create("internal/ExitRequested")
  *
  * **Example** (Represent a requested process exit)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Represent a requested process exit"
  * import { ExitRequested } from "./ExitRequested.ts"
  *
  * const exit = ExitRequested.make({ code: 2 })
- * console.log(exit.message) // exit 2
+ * exit.message // => "exit 2"
  * ```
  *
  * @category errors
@@ -42,10 +42,10 @@ export class ExitRequested extends S.TaggedError<ExitRequested, { readonly brand
    *
    * **Example** (Read the exit message)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Read the exit message"
    * import { ExitRequested } from "./ExitRequested.ts"
    *
-   * console.log(ExitRequested.make({ code: 3 }).message) // exit 3
+   * ExitRequested.make({ code: 3 }).message // => "exit 3"
    * ```
    *
    * @category getters
@@ -59,12 +59,12 @@ export class ExitRequested extends S.TaggedError<ExitRequested, { readonly brand
    *
    * **Example** (Read the runtime exit code)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Read the runtime exit code"
    * import { ExitRequested } from "./ExitRequested.ts"
    *
    * import * as Runtime from "effect/Runtime"
    *
-   * console.log(ExitRequested.make({ code: 3 })[Runtime.errorExitCode]) // 3
+   * ExitRequested.make({ code: 3 })[Runtime.errorExitCode] // => 3
    * ```
    *
    * @category getters

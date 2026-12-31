@@ -14,11 +14,11 @@ const $I = $CliKitId.create("internal/diagnostics")
  *
  * **Example** (Read the default diagnostics threshold)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Read the default diagnostics threshold"
  * import { Level } from "./diagnostics.ts"
  * import * as Effect from "effect/Effect"
  *
- * console.log(Effect.runSync(Level)) // None
+ * Effect.runSync(Level) // => "None"
  * ```
  *
  * @category configuration
@@ -35,7 +35,7 @@ export const Level: Context.Reference<LogLevel.LogLevel> = Context.Reference<Log
  *
  * **Example** (Filter an informational record at the default level)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Filter an informational record at the default level"
  * import { passes } from "./diagnostics.ts"
  * import * as Effect from "effect/Effect"
  * import * as Cause from "effect/Cause"
@@ -48,7 +48,7 @@ export const Level: Context.Reference<LogLevel.LogLevel> = Context.Reference<Log
  *   }
  *   return Effect.succeed(passes(record, "Info"))
  * })
- * console.log(Effect.runSync(program)) // false
+ * Effect.runSync(program) // => false
  * ```
  *
  * @category predicates
@@ -67,7 +67,7 @@ export const passes: {
  *
  * **Example** (Serialize the diagnostic message)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Serialize the diagnostic message"
  * import { formatNdjson } from "./diagnostics.ts"
  * import * as Effect from "effect/Effect"
  * import * as Cause from "effect/Cause"
@@ -80,7 +80,7 @@ export const passes: {
  *   }
  *   return Effect.succeed(formatNdjson(record).includes('"message":"ready"'))
  * })
- * console.log(Effect.runSync(program)) // true
+ * Effect.runSync(program) // => true
  * ```
  *
  * @category formatting

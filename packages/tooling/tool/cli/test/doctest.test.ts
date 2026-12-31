@@ -81,6 +81,43 @@ describe("doctest analyzer", () => {
     })
   )
 
+  it.effect("allows only a marked source module's own root alias", () =>
+    Effect.gen(function* () {
+      const example = (specifier: string, marked = true) =>
+        analyzeExample(
+          A.join(
+            [
+              "/**",
+              " * **Example** (Read value)",
+              marked ? ' * ```ts import.meta.vitest name="Read value"' : " * ```ts",
+              ` * import { value } from "${specifier}"`,
+              " * value // => 1",
+              " * ```",
+              " */",
+              "export const value = 1"
+            ],
+            "\n"
+          )
+        )
+      expect((yield* example("@/index")).findings).toEqual([])
+      expect((yield* example("@/other")).findings[0]?.kind).toBe("marked-impure")
+      expect((yield* example("@/index", false)).findings).toEqual([])
+      expect(classifyDoctestFence('import { value } from "@/index"', "ts")._tag).toBe("impure")
+    })
+  )
+
+  it("distinguishes generic types and calls from JSX in TypeScript examples", () => {
+    expect(classifyDoctestFence("const record: Logger.Options<string> = value", "ts")._tag).toBe("pure")
+    expect(classifyDoctestFence("O.none<number>()", "ts")._tag).toBe("pure")
+    expect(classifyDoctestFence("const id = <T>(value: T) => value", "ts")._tag).toBe("pure")
+    expect(classifyDoctestFence("const count = <number>value", "typescript")._tag).toBe("pure")
+    expect(classifyDoctestFence('const text = "<span>"', "ts")._tag).toBe("pure")
+    for (const code of ["<Widget />", "<span>hello</span>", "<>hello</>"]) {
+      expect(classifyDoctestFence(code, "ts")).toMatchObject({ _tag: "impure", reason: "jsx-react" })
+    }
+    expect(classifyDoctestFence("1", "tsx")._tag).toBe("impure")
+  })
+
   it("keeps Effect runners pure and separates type-only examples", () => {
     expect(classifyDoctestFence("Effect.runSync(Effect.succeed(1))", "ts")._tag).toBe("pure")
     expect(classifyDoctestFence('import type * as A from "effect/Array"\ntype B = A', "ts")._tag).toBe("typeOnly")
@@ -182,6 +219,25 @@ describe("doctest rewrite planning", () => {
     expect(plans[0]).toMatchObject({ line: 11, expression: '"ok"', expectedExpression: '"ok"' })
     expect(plans[1]?.expression).toBe("({ ok: true })")
     expect(plans[2]?.expectedExpression).toBe('O.some("x")')
+  })
+
+  it("leaves numeric prose and extra statements alone while accepting quoted output", () => {
+    const code = A.join(
+      [
+        "console.log(value) // 2 tests",
+        "console.log(value) // 1m 3s",
+        "console.log(value) // 2); other(); (3",
+        'console.log(value) // "2 tests"'
+      ],
+      "\n"
+    )
+    const plans = planConsoleRewrites(code, 1)
+    expect(plans).toHaveLength(1)
+    expect(plans[0]).toMatchObject({ line: 4, expectedExpression: '"2 tests"' })
+  })
+
+  it("leaves serialized display output alone instead of comparing strings to structures", () => {
+    expect(planConsoleRewrites('console.log(JSON.stringify(["Ready"])) // ["Ready"]', 1)).toHaveLength(0)
   })
 
   it("uses the real upstream transform as the assertion oracle", () => {

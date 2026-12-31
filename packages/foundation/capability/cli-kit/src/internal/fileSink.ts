@@ -39,12 +39,12 @@ const CLOSE_TIMEOUT = "2 seconds"
  *
  * **Example** (Construct a scoped diagnostics file sink)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Construct a scoped diagnostics file sink"
  * import { makeFileSink } from "./fileSink.ts"
  * import * as Effect from "effect/Effect"
  *
  * const program = makeFileSink("logs/diagnostics.ndjson", "Info", () => false)
- * console.log(Effect.isEffect(program)) // true
+ * Effect.isEffect(program) // => true
  * ```
  *
  * @category constructors

@@ -55,10 +55,10 @@ const CliLogOptionsExtraLoggersItem = S.declare<Logger.Logger<unknown, unknown>>
 /**
  * **Example** (Validate plain status options)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Validate plain status options"
  * import { CliLogStatusOptions } from "@beep/cli-kit/CliLog"
  * import * as S from "effect/Schema"
- * console.log(S.is(CliLogStatusOptions)({ level: "Warn", indent: 2 })) // true
+ * S.is(CliLogStatusOptions)({ level: "Warn", indent: 2 }) // => true
  * ```
  *
  * @category models
@@ -104,12 +104,12 @@ export class CliLogStatusOptions extends S.Opaque<CliLogStatusOptions, { readonl
 /**
  * **Example** (Refer to the plain input)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Refer to the plain input"
  * import { CliLogStatusOptions } from "@beep/cli-kit/CliLog"
  * import * as S from "effect/Schema"
  *
  * const plain: CliLogStatusOptions.Encoded = { level: "Warn", indent: 2 }
- * console.log(S.is(CliLogStatusOptions)(plain)) // true
+ * S.is(CliLogStatusOptions)(plain) // => true
  * ```
  *
  * @category type-level
@@ -133,11 +133,11 @@ const indentOf = (indent: number | string | undefined): string => {
 /**
  * **Example** (Validate plain options)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Validate plain options"
  * import { CliLogOptions } from "@beep/cli-kit/CliLog"
  * import * as S from "effect/Schema"
  *
- * console.log(S.is(CliLogOptions)({ envVar: "TOOL_LOG_LEVEL", format: "auto" })) // true
+ * S.is(CliLogOptions)({ envVar: "TOOL_LOG_LEVEL", format: "auto" }) // => true
  * ```
  *
  * @category models
@@ -271,12 +271,12 @@ export class CliLogOptions extends S.Opaque<CliLogOptions, { readonly brand: uni
 /**
  * **Example** (Refer to the plain input)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Refer to the plain input"
  * import { CliLogOptions } from "@beep/cli-kit/CliLog"
  * import * as S from "effect/Schema"
  *
  * const plain: CliLogOptions.Encoded = { envVar: "TOOL_LOG_LEVEL", format: "auto" }
- * console.log(S.is(CliLogOptions)(plain)) // true
+ * S.is(CliLogOptions)(plain) // => true
  * ```
  *
  * @category type-level
@@ -309,11 +309,11 @@ const CliLogFileEnvironment = S.Struct({
  *
  * **Example** (Validate either file-sink configuration)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Validate either file-sink configuration"
  * import { CliLogFile } from "@beep/cli-kit/CliLog"
  * import * as S from "effect/Schema"
- * console.log(S.is(CliLogFile)({ path: "logs/run.ndjson" })) // true
- * console.log(S.is(CliLogFile)({ envVar: "TOOL_LOG_FILE" })) // true
+ * S.is(CliLogFile)({ path: "logs/run.ndjson" }) // => true
+ * S.is(CliLogFile)({ envVar: "TOOL_LOG_FILE" }) // => true
  * ```
  *
  * @category type-level
@@ -335,11 +335,11 @@ export type CliLogFile = typeof CliLogFile.Type
  *
  * **Example** (Validate plain options)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Validate plain options"
  * import { CliLogFileOptions } from "@beep/cli-kit/CliLog"
  * import * as S from "effect/Schema"
  *
- * console.log(S.is(CliLogFileOptions)({ file: undefined })) // true
+ * S.is(CliLogFileOptions)({ file: undefined }) // => true
  * ```
  *
  * @category models
@@ -374,12 +374,12 @@ export class CliLogFileOptions extends S.Opaque<CliLogFileOptions, { readonly br
 /**
  * **Example** (Refer to the plain input)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Refer to the plain input"
  * import { CliLogFileOptions } from "@beep/cli-kit/CliLog"
  * import * as S from "effect/Schema"
  *
  * const plain: CliLogFileOptions.Encoded = { file: undefined }
- * console.log(S.is(CliLogFileOptions)(plain)) // true
+ * S.is(CliLogFileOptions)(plain) // => true
  * ```
  *
  * @category type-level
@@ -509,7 +509,7 @@ const logColor = (terminal: typeof TerminalEnv.Service | undefined) => terminal?
  *
  * **Example** (Enable diagnostics with an environment variable)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Enable diagnostics with an environment variable"
  * import { CliRuntime } from "@beep/cli-kit/CliRuntime"
  * import * as Effect from "effect/Effect"
  * import * as Layer from "effect/Layer"
@@ -519,7 +519,7 @@ const logColor = (terminal: typeof TerminalEnv.Service | undefined) => terminal?
  *   platform: Layer.empty,
  *   env: { audienceEnvVar: "MYTOOL_AUDIENCE", log: { envVar: "MYTOOL_LOG_LEVEL" } },
  * })
- * console.log(Effect.isEffect(program)) // true
+ * Effect.isEffect(program) // => true
  * ```
  *
  * @category services
@@ -537,11 +537,11 @@ export class CliLog {
    *
    * **Example** (Inspect the default diagnostics threshold)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Inspect the default diagnostics threshold"
    * import { CliLog } from "@beep/cli-kit/CliLog"
    * import * as Effect from "effect/Effect"
    *
-   * console.log(Effect.runSync(CliLog.Level)) // None
+   * Effect.runSync(CliLog.Level) // => "None"
    * ```
    *
    * @category constants
@@ -582,12 +582,12 @@ export class CliLog {
    *
    * **Example** (Construct json diagnostics)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Construct json diagnostics"
    * import { CliLog } from "@beep/cli-kit/CliLog"
    * import * as Layer from "effect/Layer"
    *
    * const live = CliLog.layer({ format: "json", level: "Debug" })
-   * console.log(Layer.isLayer(live)) // true
+   * Layer.isLayer(live) // => true
    * ```
    *
    * @category layers
@@ -606,12 +606,12 @@ export class CliLog {
    *
    * **Example** (Construct json diagnostics with a file sink)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Construct json diagnostics with a file sink"
    * import { CliLog } from "@beep/cli-kit/CliLog"
    * import * as Layer from "effect/Layer"
    *
    * const live = CliLog.layer({ format: "json", level: "Debug", file: { path: "/tmp/tool.ndjson" } })
-   * console.log(Layer.isLayer(live)) // true
+   * Layer.isLayer(live) // => true
    * ```
    *
    * @category layers
@@ -630,12 +630,12 @@ export class CliLog {
    *
    * **Example** (Construct pretty diagnostics)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Construct pretty diagnostics"
    * import { CliLog } from "@beep/cli-kit/CliLog"
    * import * as Layer from "effect/Layer"
    *
    * const live = CliLog.layer({ format: "pretty", level: "Debug" })
-   * console.log(Layer.isLayer(live)) // true
+   * Layer.isLayer(live) // => true
    * ```
    *
    * @category layers
@@ -654,12 +654,12 @@ export class CliLog {
    *
    * **Example** (Construct pretty diagnostics with a file sink)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Construct pretty diagnostics with a file sink"
    * import { CliLog } from "@beep/cli-kit/CliLog"
    * import * as Layer from "effect/Layer"
    *
    * const live = CliLog.layer({ format: "pretty", level: "Debug", file: { path: "/tmp/tool.ndjson" } })
-   * console.log(Layer.isLayer(live)) // true
+   * Layer.isLayer(live) // => true
    * ```
    *
    * @category layers
@@ -678,12 +678,12 @@ export class CliLog {
    *
    * **Example** (Construct auto diagnostics)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Construct auto diagnostics"
    * import { CliLog } from "@beep/cli-kit/CliLog"
    * import * as Layer from "effect/Layer"
    *
    * const live = CliLog.layer({ format: "auto", level: "Debug" })
-   * console.log(Layer.isLayer(live)) // true
+   * Layer.isLayer(live) // => true
    * ```
    *
    * @category layers
@@ -702,12 +702,12 @@ export class CliLog {
    *
    * **Example** (Construct auto diagnostics with a file sink)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Construct auto diagnostics with a file sink"
    * import { CliLog } from "@beep/cli-kit/CliLog"
    * import * as Layer from "effect/Layer"
    *
    * const live = CliLog.layer({ format: "auto", level: "Debug", file: { path: "/tmp/tool.ndjson" } })
-   * console.log(Layer.isLayer(live)) // true
+   * Layer.isLayer(live) // => true
    * ```
    *
    * @category layers
@@ -842,7 +842,7 @@ export class CliLog {
    *
    * **Example** (Log a themed failure status)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Log a themed failure status"
    * import { CliLog } from "@beep/cli-kit/CliLog"
    * import * as Effect from "effect/Effect"
    * import { Status } from "@beep/cli-kit/Status"
@@ -851,7 +851,7 @@ export class CliLog {
    * const reportError = (resource: string, message: string) =>
    *   CliLog.status(Status.core, "failure", `${resource}: ${message}`)
    * const program = reportError("config", "invalid")
-   * console.log(Effect.isEffect(program)) // true
+   * Effect.isEffect(program) // => true
    * ```
    *
    * @category utilities
@@ -902,12 +902,12 @@ export class CliLog {
    *
    * **Example** (Annotate a synchronization log)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Annotate a synchronization log"
    * import { CliLog } from "@beep/cli-kit/CliLog"
    * import * as Effect from "effect/Effect"
    *
    * const program = Effect.log("synced").pipe(CliLog.component("sync"))
-   * console.log(Effect.isEffect(program)) // true
+   * Effect.isEffect(program) // => true
    * ```
    *
    * @category utilities
@@ -1014,12 +1014,12 @@ const makeBuildLogLayer = (
  *
  * **Example** (Construct the build-time logger)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Construct the build-time logger"
  * import { platformLogLayer } from "@/CliLog"
  * import * as Layer from "effect/Layer"
  *
  * const live = platformLogLayer({ format: "json", level: "Debug" })
- * console.log(Layer.isLayer(live)) // true
+ * Layer.isLayer(live) // => true
  * ```
  *
  * @category layers
@@ -1062,12 +1062,12 @@ export const platformLogLayer: BuildLogLayer = makeBuildLogLayer(
  *
  * **Example** (Construct the build-time logger)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Construct the build-time logger"
  * import { envBuildLogLayer } from "@/CliLog"
  * import * as Layer from "effect/Layer"
  *
  * const live = envBuildLogLayer({ format: "json", level: "Debug" })
- * console.log(Layer.isLayer(live)) // true
+ * Layer.isLayer(live) // => true
  * ```
  *
  * @category layers
