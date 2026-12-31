@@ -41,9 +41,17 @@ judgments and withdrawals and `review_lock_batch` for locks.
 
 After each exit the previous bytes were an exact prefix of the new file
 and the claim was absent. The older reader accepted the newer writer's
-judgment and continued its revision sequence. The runs shared installed
-dependencies. This check leaves clean installation, service manager
-behavior and migration to a different storage engine unverified.
+judgment and continued its revision sequence.
+
+Repeat with separate source trees from `git archive` at each revision.
+In each empty tree after extraction, run
+`bun install --ignore-scripts --frozen-lockfile --filter @beep/practice-service`.
+Run the first and third processes in the older tree and the second in the
+newer tree. Both installs reported 287 packages. The same row sequences,
+byte prefixes, access denials and lock checks passed. This covers the
+service with its filtered dependencies. Full workspace installation,
+service manager behavior and migration to a different storage engine
+remain separate checks.
 
 ## Docket state directory
 
