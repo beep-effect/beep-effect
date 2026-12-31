@@ -37,6 +37,7 @@ import { DocketModelAccess, DocketParalegal, DocketSecretary } from "@beep/law-p
 import { LocalDate } from "@beep/schema/LocalDate"
 import { UnitInterval } from "@beep/schema/UnitInterval"
 import { it } from "@beep/test-runner"
+import { fixtureDefect } from "@beep/test-runner/Fixture"
 
 type ScriptedResponse = Effect.Effect<string, AiError.AiError>
 
@@ -409,7 +410,7 @@ describe("@beep/law-practice-server DocketIntake agents", () => {
 
         yield* scripted.respondWith(Effect.succeed("this is not a structured answer"))
         const unusable = yield* failureOf(paralegal.enter(message))
-        yield* scripted.respondWith(Effect.die("fixture provider unavailable"))
+        yield* scripted.respondWith(fixtureDefect("fixture provider unavailable"))
         const defect = yield* failureOf(secretary.review({ documents: [], entry: paralegalEntry, message }))
 
         assertSome(
@@ -1035,7 +1036,7 @@ describe("@beep/law-practice-server DocketIntake model check", () => {
           rateLimited,
           aiFailure(AiError.UnsupportedSchemaError.make({ description: "fixture" })),
           Effect.succeed("Something else."),
-          Effect.die("fixture defect")
+          fixtureDefect("fixture defect")
         ]
 
         const failures = yield* Effect.forEach(

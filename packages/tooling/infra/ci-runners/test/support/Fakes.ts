@@ -28,6 +28,7 @@ import { Ec2Fleet } from "@beep/alchemy-github-runners/Ec2Fleet.service"
 import { GitHubAppAuth, GitHubRunners } from "@beep/alchemy-github-runners/GitHubApp.service"
 import { RunnerSweepProvider } from "@beep/alchemy-github-runners/RunnerSweep"
 import { SsmStore } from "@beep/alchemy-github-runners/SsmStore.service"
+import { fixtureDefect } from "@beep/test-runner/Fixture"
 
 export interface Reconciled {
   readonly bindings: ReadonlyArray<{ readonly sid: string; readonly data: Readonly<Record<string, unknown>> }>
@@ -162,7 +163,7 @@ const fakeProvider = (
     })
   } as never)
 
-const unused = (operation: string) => () => Effect.die(`unexpected ${operation} in the stack tests`)
+const unused = (operation: string) => () => fixtureDefect(`unexpected ${operation} in the stack tests`)
 
 const listOnlySweepServices = (recorder: Recorder) =>
   Layer.mergeAll(

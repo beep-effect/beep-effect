@@ -62,6 +62,7 @@ import {
 import { QualityTaskStep } from "@beep/repo-cli-kit/process/StepExec"
 import { JsonStringCodec, decodeOrFail } from "@beep/repo-cli-kit/schema/JsonCodec"
 import { it } from "@beep/test-runner"
+import { fixtureDefect } from "@beep/test-runner/Fixture"
 
 class SharedInternalsTestError extends S.TaggedError<SharedInternalsTestError, { readonly brand: unique symbol }>()(
   "SharedInternalsTestError",
@@ -472,7 +473,9 @@ it.layer(Layer.merge(BunCrypto.layer, Path.layer), { timeout: "10 seconds" })((i
 
     it.effect("does not open a secret session for literal credentials, local-only Turbo or other commands", () =>
       Effect.gen(function* () {
-        const neverSpawnGuard = ChildProcessSpawner.make(() => Effect.die("an unnecessary secret session was opened"))
+        const neverSpawnGuard = ChildProcessSpawner.make(() =>
+          fixtureDefect("an unnecessary secret session was opened")
+        )
         const git = QualityTaskStep.make({ label: "git", command: "git", args: ["status"], cwd: "/repo" })
         const inherited = yield* resolveTurboCacheStep(git).pipe(
           Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, neverSpawnGuard)

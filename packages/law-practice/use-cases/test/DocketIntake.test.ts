@@ -82,6 +82,7 @@ import { LocalDate, addDays, isAfter, equals as sameDate } from "@beep/schema/Lo
 import { UnitInterval } from "@beep/schema/UnitInterval"
 import { it } from "@beep/test-runner"
 import { fcRuns } from "@beep/test-runner/FastCheckRuns"
+import { fixtureDefect } from "@beep/test-runner/Fixture"
 
 const TODAY = LocalDate.make({ year: 2030, month: 1, day: 10 })
 const RECEIVED = LocalDate.make({ year: 2030, month: 1, day: 9 })
@@ -1985,7 +1986,7 @@ describe("@beep/law-practice-use-cases DocketIntake", () => {
       {
         enter: () => Effect.succeed(datedEntry({ responsePeriod: O.some(twoMonths) })),
         messages: [message("m1")],
-        reread: (_input, asked) => (asked === 1 ? Effect.die("killed") : Effect.succeed(agreeingReview)),
+        reread: (_input, asked) => (asked === 1 ? fixtureDefect("killed") : Effect.succeed(agreeingReview)),
         revise: () => Effect.succeed(ParalegalRevision.make({ entry: datedEntry() }))
       },
       { maxAttempts: 1 }

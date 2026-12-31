@@ -21,6 +21,7 @@ import {
   M365MessageCollection,
   M365OutlookCategoryCollection
 } from "@beep/m365"
+import { fixtureDefect } from "@beep/test-runner/Fixture"
 
 export type M365Script = {
   readonly createEvent: Effect.Effect<GraphEvent, M365Error>
@@ -74,7 +75,7 @@ export const passingScript: M365Script = {
   )
 }
 
-const unused = () => Effect.die("this verb is not part of the smoke check")
+const unused = () => fixtureDefect("this verb is not part of the smoke check")
 
 export const FakeM365Layer = Layer.effect(
   M365,
