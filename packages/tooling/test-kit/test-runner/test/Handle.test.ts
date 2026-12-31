@@ -1,4 +1,5 @@
 import { assert, describe, it } from "@effect/vitest"
+import * as Cause from "effect/Cause"
 import * as Context from "effect/Context"
 import * as Effect from "effect/Effect"
 import * as FileSystem from "effect/FileSystem"
@@ -163,6 +164,24 @@ describe("runNode", () => {
     const defect = new Error("boom")
     const e = thrown(() => runNode(Effect.die(defect), () => ({ syscall: "open", path: "/x" })))
     assert.strictEqual(e, defect)
+  })
+
+  it("translates a typed filesystem failure even when a defect precedes it", () => {
+    const cause = Cause.combine(Cause.die(new Error("earlier")), Cause.fail(denied("open", "/x")))
+    const failure = thrown(() => runNode(Effect.failCause(cause), () => ({ syscall: "open", path: "/x" })))
+    assert.strictEqual(failure.code, "EACCES")
+    assert.strictEqual(failure.syscall, "open")
+    assert.strictEqual(failure.path, "/x")
+  })
+
+  it("preserves interruption and empty causes without assigning an errno", () => {
+    const run = runNode(() => ({ syscall: "open", path: "/x" }))
+    const interrupted = thrown(() => run(Effect.failCause(Cause.interrupt(1))))
+    const empty = thrown(() => run(Effect.failCause(Cause.empty)))
+    assert.strictEqual(interrupted.message, "All fibers interrupted without error")
+    assert.strictEqual(empty.message, "Empty cause")
+    assert.isUndefined(interrupted.code)
+    assert.isUndefined(empty.code)
   })
 
   it("a typed failure without an errno cause takes its code from the tag", () => {
