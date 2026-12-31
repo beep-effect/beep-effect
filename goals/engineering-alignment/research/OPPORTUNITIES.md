@@ -276,13 +276,6 @@ start writable transactions with `BEGIN IMMEDIATE`. Open the file again with
 `readonly: true` to test inspection in a deferred transaction and prove the
 seal survives a new connection.
 
-### Test kit export checks
-
-Removing wildcard exports exposed six findings in the test kits under
-`bun run fallow:dead-code:json`. The schema round trip alone did not
-exercise the public type companion of `MemoryFileSystemSeedEntry`.
-Checking a mixed seed against the public type in the root-normalization
-test distinguishes a consumer contract from an unused internal alias.
 ### Cost controls declaration paths
 
 While checking provider exports, the cost controls manifest pointed at
@@ -335,6 +328,14 @@ Package verification passed while Laws reported `tsdoc-characters-after-block-ta
 in six identity headers. Service templates also put scoped names in prose.
 Check rendered documentation with `lint:jsdoc` and reserve the scoped spelling
 for code spans and fenced examples.
+
+### Test kit export checks
+
+Removing wildcard exports exposed six findings in the test kits under
+`bun run fallow:dead-code:json`. The schema round trip alone did not
+exercise the public type companion of `MemoryFileSystemSeedEntry`.
+Checking a mixed seed against the public type in the root-normalization
+test distinguishes a consumer contract from an unused internal alias.
 
 ### CLI boundary checks
 
