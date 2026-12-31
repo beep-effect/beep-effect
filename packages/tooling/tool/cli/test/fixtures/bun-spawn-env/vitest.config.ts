@@ -5,11 +5,12 @@ import shared from "../../../../../../../vitest.shared.ts";
 export default defineConfig({
   ...mergeConfig(shared, {
     resolve: {
-      alias: {
-        "@beep/repo-cli/internal/RepoCliId": NodeURL.fileURLToPath(
-          new URL("../../../src/internal/RepoCliId.ts", import.meta.url)
-        ),
-      },
+      alias: [
+        {
+          find: /^@beep\/repo-cli\/internal\/RepoCliId$/,
+          replacement: NodeURL.fileURLToPath(new URL("../../../src/internal/RepoCliId.ts", import.meta.url)),
+        },
+      ],
     },
   }),
   test: {
