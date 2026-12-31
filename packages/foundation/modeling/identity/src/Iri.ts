@@ -20,7 +20,7 @@ import * as O from "effect/Option"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $IdentityId } from "./packages.ts"
+import { $IdentityId } from "./internal/IdentityId.ts"
 
 const $I = $IdentityId.create("Iri")
 
