@@ -52,6 +52,7 @@ import {
   withStdioHost
 } from "@beep/mcp-kit/test/Conformance"
 import { it } from "@beep/test-runner"
+import { fixtureDefect } from "@beep/test-runner/Fixture"
 
 import { fixtureHost } from "./fixtures/FixtureHost.ts"
 
@@ -156,7 +157,7 @@ describe("wire helpers", () => {
 describe("layerProtocolHttp", () => {
   const streamingClient = HttpClient.make((request) =>
     Effect.map(
-      request.body._tag === "Uint8Array" ? Effect.succeed(request.body.body) : Effect.die("unexpected body"),
+      request.body._tag === "Uint8Array" ? Effect.succeed(request.body.body) : fixtureDefect("unexpected body"),
       (bytes) => {
         const frame = Result.getOrThrowWith(S.decodeResult(UnknownJson)(new TextDecoder().decode(bytes)), identity) as {
           readonly id: number

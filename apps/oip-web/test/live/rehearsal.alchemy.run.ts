@@ -24,6 +24,7 @@ import * as Alchemy from "alchemy"
 import { adopt } from "alchemy/AdoptPolicy"
 
 import * as Vercel from "@beep/alchemy-vercel"
+import { fixtureDefect } from "@beep/test-runner/Fixture"
 
 import { LiveStage, vercelTeamId } from "../../stack/OipWebConfig.ts"
 import { oipWebProviders } from "../../stack/OipWebStack.ts"
@@ -54,7 +55,7 @@ export default Alchemy.Stack(
   Effect.gen(function* () {
     const stack = yield* Alchemy.Stack
     if (S.is(LiveStage)(stack.stage)) {
-      return yield* Effect.die(`the rehearsal refuses the live stage ${stack.stage}`)
+      return yield* fixtureDefect(`the rehearsal refuses the live stage ${stack.stage}`)
     }
     const adoptExisting = yield* Config.Boolean("OIP_WEB_REHEARSAL_ADOPT").pipe(Config.withDefault(false))
     const adopted = adopt(adoptExisting)

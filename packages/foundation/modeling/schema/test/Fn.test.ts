@@ -9,6 +9,7 @@ import * as SchemaIssue from "effect/SchemaIssue"
 
 import { Fn } from "@beep/schema/Fn"
 import { it } from "@beep/test-runner"
+import { fixtureDefect } from "@beep/test-runner/Fixture"
 import { Str } from "@beep/utils"
 
 describe("Fn schema", () => {
@@ -134,7 +135,7 @@ describe("Fn thunks", () => {
         output: S.String,
         error: S.String
       })
-      const impl = schema.implementEffect(() => Effect.die("boom"))
+      const impl = schema.implementEffect(() => fixtureDefect("boom"))
       const cause = yield* impl().pipe(Effect.sandbox, Effect.flip)
 
       expect(Cause.hasDies(cause)).toBe(true)

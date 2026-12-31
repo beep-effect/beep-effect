@@ -7,6 +7,7 @@ import { renderToStaticMarkup } from "react-dom/server"
 import { vi } from "vitest"
 
 import { it } from "@beep/test-runner"
+import { fixtureDefect } from "@beep/test-runner/Fixture"
 
 import RootLayout from "@/app/layout"
 import { ThemeModeToggle } from "@/components/ThemeModeToggle.component"
@@ -27,7 +28,7 @@ const start = Effect.fn("start")(function* (
   const markup = yield* Effect.promise(() => RootLayout({ children: <ThemeModeToggle /> }).then(renderToStaticMarkup))
   const shell = new DOMParser().parseFromString(markup, "text/html")
   const script = shell.querySelector("head script:not([src])")?.textContent
-  if (script === undefined || script === "") return yield* Effect.die("Missing theme controller")
+  if (script === undefined || script === "") return yield* fixtureDefect("Missing theme controller")
   const doc = document.implementation.createHTMLDocument()
   doc.documentElement.className = "antialiased light"
   const values = new Map([
@@ -54,7 +55,7 @@ const start = Effect.fn("start")(function* (
   doc.dispatchEvent(new Event("DOMContentLoaded"))
   yield* Effect.promise(() => Promise.resolve())
   const button = doc.querySelector<HTMLButtonElement>("[data-oip-theme-toggle]")
-  if (button === null) return yield* Effect.die("Missing theme toggle")
+  if (button === null) return yield* fixtureDefect("Missing theme toggle")
   return { button, doc, firstMode, values }
 })
 
@@ -119,7 +120,7 @@ describe("OIP theme startup", () => {
       doc.body.append(section)
       yield* Effect.promise(() => Promise.resolve())
       const late = section.querySelector("button")
-      if (late === null) return yield* Effect.die("Missing late toggle")
+      if (late === null) return yield* fixtureDefect("Missing late toggle")
       expectMode(late, "dark")
       late.querySelector("svg")?.dispatchEvent(new MouseEvent("click", { bubbles: true }))
       expectMode(button, "light")

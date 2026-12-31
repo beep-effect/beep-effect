@@ -14,6 +14,7 @@ import type { ColorLevel } from "@beep/runtime-env/ColorLevel"
 import type { TerminalEnvOptions } from "@beep/runtime-env/TerminalEnv"
 import { TerminalEnv, TerminalEnvTestOptions } from "@beep/runtime-env/TerminalEnv"
 import type { Env } from "@beep/runtime-env/internal/types"
+import { fixtureTerminal } from "@beep/test-runner/Fixture"
 
 const stdio = (opts: { readonly stdin?: boolean; readonly stdout: boolean }) =>
   Stdio.layerTest({
@@ -22,17 +23,7 @@ const stdio = (opts: { readonly stdin?: boolean; readonly stdout: boolean }) =>
   })
 
 const terminal = (columns: number) =>
-  Layer.succeed(
-    Terminal.Terminal,
-    Terminal.make({
-      columns: Effect.succeed(columns),
-      rows: Effect.succeed(24),
-      size: Effect.die("unused"),
-      readInput: Effect.die("unused"),
-      readLine: Effect.die("unused"),
-      display: () => Effect.void
-    })
-  )
+  Layer.succeed(Terminal.Terminal, fixtureTerminal({ columns: Effect.succeed(columns), message: "unused" }))
 
 const snapshot = (
   name: string,
