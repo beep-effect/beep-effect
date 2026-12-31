@@ -199,7 +199,10 @@ describe("CI commands", () => {
                     cache: true
                   },
                   taskId: "@beep/repo-cli#test"
-                }
+                },
+                { cache: { remote: true, status: "HIT" } },
+                { cache: { local: true, status: "MISS" } },
+                { resolvedTaskDefinition: { cache: false } }
               ]
             })
           )
@@ -211,6 +214,9 @@ describe("CI commands", () => {
           const output = A.join(A.filter(logLines6, isString), "\n")
           expect(output).toContain("## Turbo Summary")
           expect(output).toContain("Attempted tasks: 1")
+          expect(output).toContain("Cached tasks: 2 (1 local, 1 remote)")
+          expect(output).toContain("Cache misses: 1")
+          expect(output).toContain("Cache-disabled tasks: 1")
           expect(output).toContain("`@beep/repo-cli#test`")
           expect(recording.entries()).toEqual([])
 

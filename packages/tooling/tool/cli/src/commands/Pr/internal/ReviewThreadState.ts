@@ -305,6 +305,19 @@ export const yeetReviewThreadStateInput: {
     })
 )
 
+const threadFields = {
+  threadId: S.String,
+  path: S.String.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone)),
+  line: S.Finite.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone)),
+  isOutdated: S.Boolean
+}
+
+const followUpFields = {
+  ...threadFields,
+  followUpAuthor: S.String,
+  followUpAt: S.String.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone))
+}
+
 /**
  * A review thread nobody has resolved.
  *
@@ -314,10 +327,7 @@ export const yeetReviewThreadStateInput: {
 export class ThreadUnresolved extends S.Opaque<ThreadUnresolved, { readonly brand: unique symbol }>()(
   S.Struct({
     state: S.tag("unresolved"),
-    threadId: S.String,
-    path: S.String.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone)),
-    line: S.Finite.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone)),
-    isOutdated: S.Boolean
+    ...threadFields
   }).pipe(
     $I.annoteSchema("ThreadUnresolved", {
       description: "A review thread still open on the pull request."
@@ -342,10 +352,7 @@ export class ThreadUnresolved extends S.Opaque<ThreadUnresolved, { readonly bran
 export class ThreadResolvedAnswered extends S.Opaque<ThreadResolvedAnswered, { readonly brand: unique symbol }>()(
   S.Struct({
     state: S.tag("resolved-answered"),
-    threadId: S.String,
-    path: S.String.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone)),
-    line: S.Finite.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone)),
-    isOutdated: S.Boolean
+    ...threadFields
   }).pipe(
     $I.annoteSchema("ThreadResolvedAnswered", {
       description: "A resolved review thread with no unanswered reviewer comment."
@@ -367,12 +374,7 @@ export class ThreadResolvedAnswered extends S.Opaque<ThreadResolvedAnswered, { r
 export class ThreadResolvedFollowUp extends S.Opaque<ThreadResolvedFollowUp, { readonly brand: unique symbol }>()(
   S.Struct({
     state: S.tag("resolved-follow-up"),
-    threadId: S.String,
-    path: S.String.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone)),
-    line: S.Finite.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone)),
-    isOutdated: S.Boolean,
-    followUpAuthor: S.String,
-    followUpAt: S.String.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone))
+    ...followUpFields
   }).pipe(
     $I.annoteSchema("ThreadResolvedFollowUp", {
       description: "A thread the pull request author resolved that a human reviewer has commented on since."
@@ -396,12 +398,7 @@ export class ThreadResolvedAcknowledged extends S.Opaque<
 >()(
   S.Struct({
     state: S.tag("resolved-acknowledged"),
-    threadId: S.String,
-    path: S.String.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone)),
-    line: S.Finite.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone)),
-    isOutdated: S.Boolean,
-    followUpAuthor: S.String,
-    followUpAt: S.String.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone))
+    ...followUpFields
   }).pipe(
     $I.annoteSchema("ThreadResolvedAcknowledged", {
       description: "A thread the pull request author resolved that a review bot has acknowledged since."

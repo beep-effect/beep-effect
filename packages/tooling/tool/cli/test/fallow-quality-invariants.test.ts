@@ -1,18 +1,40 @@
 import { expect, it } from "@effect/vitest"
 import * as A from "effect/Array"
 import * as Effect from "effect/Effect"
+import * as O from "effect/Option"
 
 import {
   FallowReportOk,
   FallowReportToolFailed,
   PositiveExitStatus,
+  csvValues,
+  extractJsonDocumentText,
   failedFallowInvocationMessage,
   fallowEnvelopeFileName,
   fallowFeatureArgsForTesting,
   reportInvariantDiagnosticsForTesting,
   resolveFallowBaseRefForTesting,
+  unknownRecordProperty,
   workflowYamlValueForTesting
 } from "@beep/repo-cli/test/Quality"
+
+it("trims comma-separated Fallow options and drops empty entries", () => {
+  expect(csvValues(" health, ,audit,, health ")).toEqual(["health", "audit", "health"])
+  expect(csvValues(" , ")).toEqual([])
+})
+
+it("reads defined Fallow fields in either call form and rejects missing input", () => {
+  expect(unknownRecordProperty({ count: 0 }, "count")).toEqual(O.some(0))
+  expect(unknownRecordProperty("advisory")({ advisory: false })).toEqual(O.some(false))
+  expect(unknownRecordProperty({}, "count")).toEqual(O.none())
+  expect(unknownRecordProperty("count")(null)).toEqual(O.none())
+})
+
+it("extracts a nested Fallow document from command output only when braces are present", () => {
+  const document = '{\n  "summary": {"issues": 0}\n}'
+  expect(extractJsonDocumentText(`banner\n${document}\ndone`)).toEqual(O.some(document))
+  expect(extractJsonDocumentText("no report")).toEqual(O.none())
+})
 
 it.each(["origin/main", "refs/heads/parent"])(
   "runs health against %s on the complexity and file-score sections only",
