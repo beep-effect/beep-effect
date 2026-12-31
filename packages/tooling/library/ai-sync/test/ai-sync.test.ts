@@ -36,7 +36,7 @@ import {
   validateRepoConfig,
   validateRepoSafetyPolicy
 } from "@beep/ai-sync"
-import { renderGeneratedSchemas } from "@beep/ai-sync/generator"
+import { renderGeneratedSchemas, renderGeneratedSourceMetadata } from "@beep/ai-sync/generator"
 import { it } from "@beep/test-runner"
 import { fcRuns } from "@beep/test-runner/FastCheckRuns"
 import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem"
@@ -281,6 +281,10 @@ it.layer(NodeServices.layer, { timeout: "30 seconds" })("@beep/ai-sync", (it) =>
     "renders generated literal domains through LiteralKit",
     Effect.fn(function* () {
       const generatedSchemas = renderGeneratedSchemas()
+      for (const source of [generatedSchemas, renderGeneratedSourceMetadata([])]) {
+        expect(A.length(Str.split(source, "@since"))).toBe(2)
+        expect(source).toContain("@packageDocumentation\n * @since 0.0.0")
+      }
       expect(generatedSchemas).toContain('import { $AiSyncId } from "../internal/AiSyncId.ts";')
       expect(generatedSchemas).not.toContain("@beep/identity/packages")
       expect(generatedSchemas).toContain('import { LiteralKit } from "@beep/schema";')
