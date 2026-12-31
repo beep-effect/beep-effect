@@ -1,0 +1,139 @@
+/**
+ * Literal string defects in executable code and documented examples.
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+import * as A from "effect/Array"
+import * as MutableHashSet from "effect/MutableHashSet"
+import * as O from "effect/Option"
+import * as P from "effect/Predicate"
+
+import { defineRule } from "@oxlint/plugins"
+import type { CallExpression, Expression, ImportDeclaration, MemberExpression, Program } from "oxc-parser"
+import { Visitor } from "oxc-parser"
+
+import { reportExamples } from "./example-offsets.ts"
+import { importedCallTarget, makeIdentifierShadowTracker, unwrapExpression } from "./utils.ts"
+
+const message = "Pass a named tagged defect to Effect.die. Use fixtureDefect for unexpected test operations."
+
+const literal = (node: { readonly type: string; readonly value?: unknown }) =>
+  node.type === "TemplateLiteral" || (node.type === "Literal" && P.isString(node.value))
+
+const exampleExpression = (node: Expression): Expression => {
+  if (
+    node.type === "TSAsExpression" ||
+    node.type === "TSSatisfiesExpression" ||
+    node.type === "TSNonNullExpression" ||
+    node.type === "TSTypeAssertion" ||
+    node.type === "ParenthesizedExpression"
+  )
+    return exampleExpression(node.expression)
+  return node
+}
+
+const stringArgument = (arg: CallExpression["arguments"][number] | undefined) =>
+  arg !== undefined && arg.type !== "SpreadElement" && literal(exampleExpression(arg))
+
+const importsDie = (specifier: ImportDeclaration["specifiers"][number]) =>
+  specifier.type === "ImportSpecifier" &&
+  specifier.importKind !== "type" &&
+  specifier.imported.type === "Identifier" &&
+  specifier.imported.name === "die"
+
+const bindings = (program: Program) => {
+  const namespaces = MutableHashSet.empty<string>()
+  const functions = MutableHashSet.empty<string>()
+  let explicit = false
+  const collect = (statement: ImportDeclaration) => {
+    const fromEffect = statement.importKind !== "type" && statement.source.value === "effect/Effect"
+    if (A.some(statement.specifiers, (specifier) => specifier.local.name === "Effect")) explicit = true
+    if (!fromEffect) return
+    for (const specifier of statement.specifiers) {
+      const name = specifier.local.name
+      if (specifier.type === "ImportNamespaceSpecifier") MutableHashSet.add(namespaces, name)
+      if (importsDie(specifier)) MutableHashSet.add(functions, name)
+    }
+  }
+  for (const statement of program.body) {
+    if (statement.type === "ImportDeclaration") collect(statement)
+  }
+  if (!explicit) MutableHashSet.add(namespaces, "Effect")
+
+  return { namespaces, functions }
+}
+
+const dieMember = (call: MemberExpression) =>
+  call.computed
+    ? call.property.type === "Literal" && call.property.value === "die"
+    : call.property.type === "Identifier" && call.property.name === "die"
+
+/**
+ * Reject literal strings and templates passed to Effect.die.
+ *
+ * **Example** (Check the registered rule)
+ *
+ * ```ts
+ * import { ok } from "node:assert/strict"
+ * import plugin from "@beep/lint-rules/oxlint"
+ *
+ * ok(plugin.rules["no-string-defect"])
+ * ```
+ *
+ * @category tools
+ */
+export default defineRule({
+  meta: { type: "problem", docs: { description: message } },
+  create(context) {
+    const die = importedCallTarget((node) => context.sourceCode.getScope(node))("effect/Effect", "die", "static")
+    return {
+      CallExpression(node) {
+        const arg = O.getOrUndefined(unwrapExpression(node.arguments[0]))
+        if (arg === undefined || !literal(arg)) return
+        const callee = O.getOrUndefined(unwrapExpression(node.callee))
+        if (callee !== undefined && die(callee)) context.report({ node, message })
+      },
+      Program() {
+        reportExamples({
+          context,
+          message,
+          keyword: "die",
+          inspect: (program) => {
+            const { namespaces, functions } = bindings(program)
+            const shadow = makeIdentifierShadowTracker([...namespaces, ...functions])
+            const matches = (names: MutableHashSet.MutableHashSet<string>, name: string) =>
+              !shadow.isShadowed(name) && MutableHashSet.has(names, name)
+            const starts: Array<number> = []
+            new Visitor({
+              FunctionDeclaration: (node) => shadow.pushScope(node.params),
+              "FunctionDeclaration:exit": shadow.popScope,
+              FunctionExpression: (node) => shadow.pushScope(node.params),
+              "FunctionExpression:exit": shadow.popScope,
+              ArrowFunctionExpression: (node) => shadow.pushScope(node.params),
+              "ArrowFunctionExpression:exit": shadow.popScope,
+              VariableDeclarator: shadow.recordDeclarator,
+              BlockStatement() {
+                shadow.pushScope([])
+              },
+              "BlockStatement:exit": shadow.popScope,
+              CallExpression(node) {
+                const arg = node.arguments[0]
+                if (!stringArgument(arg)) return
+                const call = exampleExpression(node.callee)
+                if (call.type === "Identifier") {
+                  if (matches(functions, call.name)) starts.push(node.start)
+                  return
+                }
+                if (call.type !== "MemberExpression" || !dieMember(call)) return
+                const receiver = exampleExpression(call.object)
+                if (receiver.type === "Identifier" && matches(namespaces, receiver.name)) starts.push(node.start)
+              }
+            }).visit(program)
+            return starts
+          }
+        })
+      }
+    }
+  }
+})

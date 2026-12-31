@@ -176,6 +176,7 @@ const config: OxlintConfig = {
     "beep/no-comments": "error",
     "beep/no-inline-suppression": "error",
     "beep/no-record-key-count": "error",
+    "beep/no-string-defect": "error",
     "beep/no-switch": "error",
     "beep/no-js-extension-imports": "error",
     "beep/no-opaque-instance-fields": "error",
@@ -386,6 +387,7 @@ const config: OxlintConfig = {
         "beep/no-direct-effect-gen-return": "off",
         "beep/no-unguarded-scope": "off",
         "beep/no-record-key-count": "off",
+        "beep/no-string-defect": "off",
         "beep/no-switch": "off",
         "no-restricted-globals": "off",
         "no-restricted-properties": "off"

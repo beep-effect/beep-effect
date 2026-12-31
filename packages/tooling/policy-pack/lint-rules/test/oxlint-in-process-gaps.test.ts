@@ -350,23 +350,30 @@ describe("oxlint rules in process", () => {
     expect(reports).toHaveLength(1)
   })
 
-  it("reports record key counts through namespace and named imports", () => {
-    for (const { source, count } of OXLINT_SOURCES["no-record-key-count"].invalid) {
-      const ast = parseSync("fixture.ts", source).program
-      const reports: Array<unknown> = []
-      const bindings = A.flatMap(ast.body, (parent) =>
-        parent.type === "ImportDeclaration" ? A.map(parent.specifiers, (node) => ({ node, parent })) : []
-      )
-      const scope = {
-        upper: null,
-        set: { get: (name: string) => ({ defs: A.filter(bindings, ({ node }) => node.local.name === name) }) }
+  it("reports imported record counts and string defects in source and examples", () => {
+    for (const name of ["no-record-key-count", "no-string-defect"] as const) {
+      for (const { source, count } of OXLINT_SOURCES[name].invalid) {
+        const { program: ast, comments } = parseSync("fixture.ts", source)
+        const reports: Array<unknown> = []
+        const bindings = A.flatMap(ast.body, (parent) =>
+          parent.type === "ImportDeclaration" ? A.map(parent.specifiers, (node) => ({ node, parent })) : []
+        )
+        const scope = {
+          upper: null,
+          set: { get: (name: string) => ({ defs: A.filter(bindings, ({ node }) => node.local.name === name) }) }
+        }
+        const rule = createRule(name, "fixture.ts", reports, singleQuoted, scope, {
+          ast,
+          getAllComments: () => A.map(comments, (c) => ({ ...c, range: [c.start, c.end] })),
+          getLocFromIndex: (column: number) => ({ line: 1, column })
+        })
+        rule.Program?.(ast as never)
+        new Visitor({
+          MemberExpression: (node) => rule.MemberExpression?.({ ...node, parent: statement } as never),
+          CallExpression: (node) => rule.CallExpression?.(node as never)
+        }).visit(ast)
+        expect(reports, source).toHaveLength(count)
       }
-      const rule = createRule("no-record-key-count", "fixture.ts", reports, singleQuoted, scope, { ast })
-      new Visitor({
-        MemberExpression: (node) => rule.MemberExpression?.({ ...node, parent: statement } as never),
-        CallExpression: (node) => rule.CallExpression?.(node as never)
-      }).visit(ast)
-      expect(reports, source).toHaveLength(count)
     }
   })
 

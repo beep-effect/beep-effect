@@ -7,7 +7,7 @@
 import { defineRule } from "@oxlint/plugins"
 import { Visitor } from "oxc-parser"
 
-import { exampleOffsets } from "./example-offsets.ts"
+import { reportExamples } from "./example-offsets.ts"
 
 const message = "Use effect/Match for branching. Use Match.exhaustive for a closed set of cases."
 
@@ -33,7 +33,9 @@ export default defineRule({
         context.report({ node, message })
       },
       Program() {
-        for (const offset of exampleOffsets({
+        reportExamples({
+          context,
+          message,
           keyword: "switch",
           inspect: (program) => {
             const starts: Array<number> = []
@@ -44,10 +46,7 @@ export default defineRule({
             }).visit(program)
             return starts
           }
-        })(context.sourceCode)) {
-          const start = context.sourceCode.getLocFromIndex(offset)
-          context.report({ loc: { start, end: start }, message })
-        }
+        })
       }
     }
   }

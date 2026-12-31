@@ -1481,6 +1481,83 @@ export const OXLINT_SOURCES: {
     ]
   },
 
+  "no-string-defect": {
+    invalid: [
+      {
+        source: lines(
+          "/**",
+          " * ~~~ts",
+          ' * import * as Effect from "elsewhere"',
+          ' * import * as E from "effect/Effect"',
+          ' * E["die"]("bad"); E[die]("ok"); Effect.die("local")',
+          " * ~~~",
+          " */",
+          "export const x = 1"
+        ),
+        count: 1
+      },
+      {
+        source: 'import * as E from "effect/Effect"; E["die"]("bad"); E?.die("bad"); (E.die as typeof E.die)("bad")',
+        count: 3
+      },
+      { source: 'import * as E from "effect/Effect"; E.log("ok"); E.die(reason); E.die("bad")', count: 1 },
+      {
+        source: 'import { die as stop } from "effect/Effect"; stop((`bad ${name}` as string) satisfies string)',
+        count: 1
+      },
+      {
+        source: lines("/**", " * > ~~~ts", ' * > Effect.die("bad")', " * > ~~~", " */", "export const x = 1"),
+        count: 1
+      },
+      {
+        source: lines(
+          "/**",
+          " * ~~~typescript jsx",
+          ' * import { die as stop } from "effect/Effect"',
+          " * const view = <A/>",
+          ' * const local = (stop) => stop("local")',
+          " * stop(`bad` as string)",
+          " * ~~~",
+          " */",
+          "export const x = 1"
+        ),
+        count: 1
+      },
+      {
+        source: lines(
+          "/**",
+          " * ~~~ts",
+          ' * import * as E from "effect/Effect"',
+          ' * function nested(E) { E.die("local") }',
+          ' * const fn = function(E) { E.die("local") }',
+          ' * { const E = other; E.die("local") }',
+          ' * ((E as typeof E).die as typeof E.die)("bad"); E.die(reason); E.log("ok")',
+          " * ~~~",
+          " */",
+          "export const x = 1"
+        ),
+        count: 1
+      }
+    ],
+    valid: [
+      { source: 'import * as Effect from "effect/Effect"; Effect.die(Failure.make({ message: "bad" }))', count: 0 },
+      { source: 'import * as E from "effect/Effect"; E[die]("local")', count: 0 },
+      { source: 'import * as Cause from "effect/Cause"; Cause.die("bad")', count: 0 },
+      { source: 'import * as E from "effect/Effect"; function f(E) { E.die("local") }', count: 0 },
+      {
+        source: lines(
+          "/**",
+          " * ~~~ts",
+          ' * import * as Effect from "other"',
+          ' * Effect.die("local")',
+          " * ~~~",
+          " */",
+          "export const x = 1"
+        ),
+        count: 0
+      }
+    ]
+  },
   "no-switch": {
     invalid: [
       { source: "/**\n * ~~~\n * switch (x) {}\n * ~~~\n */\nexport const x = 1", count: 1 },
