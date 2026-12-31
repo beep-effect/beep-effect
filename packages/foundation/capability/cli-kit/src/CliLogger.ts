@@ -21,6 +21,7 @@ import { CommandNeutralizer } from "@beep/github-commands/CommandNeutralizer"
 
 import { sanitize } from "./Fmt.ts"
 import { $CliKitId } from "./internal/CliKitId.ts"
+import { cliLoggerLayer } from "./internal/cliLoggerLayer.ts"
 import { TrustedLine, sanitizeParts, underActionsIn } from "./internal/logSafety.ts"
 
 const $I = $CliKitId.create("CliLogger")
@@ -199,7 +200,7 @@ export abstract class CliLogger {
    * @category layers
    */
   static readonly layer = (options: CliLoggerOptions.Encoded = {}): Layer.Layer<never> =>
-    Logger.layer([CliLogger.make(options)])
+    cliLoggerLayer([CliLogger.make(options)])
 }
 
 /**
