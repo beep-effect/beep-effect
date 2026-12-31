@@ -363,10 +363,10 @@ it.layer(NodeTestLayer, { timeout: "60 seconds" })("beep pr merge", (it) => {
   const workflow =
     "gh api repos/beep-effect/beep-effect/contents/.github/workflows/queue-owner-hold.yml?ref=main --jq .sha"
   const programs = (line: string) => {
-    if (line === workflow) return { stdout: "1005ca5b6f60abaf01222c00b215e697698e5152" }
+    if (line === workflow) return { stdout: "9f4ce7299f0a4f31f832c93424f37486024cdb15" }
     return line === compare
       ? {
-          stdout: `{"status":"ahead","ahead_by":1,"behind_by":0,"commits":[{"sha":"${HEAD}","parents":[{"sha":"${MAIN}"}]}],"files":[{"status":"added","filename":".queue-lab/entries/proof.txt"},{"status":"added","filename":".github/workflows/queue-owner-hold.yml","sha":"1005ca5b6f60abaf01222c00b215e697698e5152"}]}`
+          stdout: `{"status":"ahead","ahead_by":1,"behind_by":0,"commits":[{"sha":"${HEAD}","parents":[{"sha":"${MAIN}"}]}],"files":[{"status":"added","filename":".queue-lab/entries/proof.txt"},{"status":"added","filename":".github/workflows/queue-owner-hold.yml","sha":"9f4ce7299f0a4f31f832c93424f37486024cdb15"}]}`
         }
       : undefined
   }

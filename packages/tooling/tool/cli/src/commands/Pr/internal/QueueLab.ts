@@ -35,7 +35,7 @@ export const labEntryFlag = Flag.String("queue-lab-entry").pipe(
 
 const repository = "beep-effect/beep-effect"
 const workflow = ".github/workflows/queue-owner-hold.yml"
-const isLabWorkflow = S.is(S.Literal("1005ca5b6f60abaf01222c00b215e697698e5152"))
+const isLabWorkflow = S.is(S.Literal("9f4ce7299f0a4f31f832c93424f37486024cdb15"))
 
 /**
  * Checks the lab marker and main withdrawal workflow against the current remote tip and optionally a reviewed pull request.
