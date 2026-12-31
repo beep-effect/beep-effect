@@ -35,7 +35,13 @@ import {
 } from "@beep/law-practice-domain"
 import { ReviewFilesConfig, makeReviewFilesLayer } from "@beep/law-practice-server/ReviewFiles"
 import { ReviewItemLine } from "@beep/law-practice-server/internal/ReviewItemLine"
-import { AnswerLog, AnswerLogError } from "@beep/law-practice-use-cases/QuestionQueue"
+import {
+  AnswerLog,
+  AnswerLogError,
+  QuestionQueue,
+  QuestionQueueLive,
+  RecordAnswerInput
+} from "@beep/law-practice-use-cases/QuestionQueue"
 import { ReviewItemStore, ReviewItemStoreError } from "@beep/law-practice-use-cases/ReviewItemStore"
 import {
   RecordVerdictInput,
@@ -301,6 +307,71 @@ describe("@beep/law-practice-server ReviewFiles", () => {
             expect(A.fromIterable(after)).toStrictEqual(A.fromIterable(before))
           })
         )
+    )
+
+    it.effect("respects an existing answer claim without blocking verdicts", () =>
+      oneRun(
+        Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem
+          const { dataDirectory, stores } = yield* storesIn("answer-claim")
+          const log = Context.get(stores, AnswerLog)
+          const lock = (yield* Path.Path).join(dataDirectory, "answers.jsonl.lock")
+          yield* fs.makeDirectory(dataDirectory, { recursive: true })
+          yield* fs.writeFileString(lock, "holder", { flag: "wx" })
+          const busy = yield* Effect.flip(log.append(answer))
+          expect(busy).toMatchObject({ _tag: "AnswerLogError", operation: "append" })
+          yield* Context.get(stores, VerdictLog).append(verdict)
+          const contents = yield* fs.readFileString(lock)
+          expect(contents).toBe("holder")
+          yield* fs.remove(lock)
+          yield* log.append(answer)
+          const rows = yield* log.rows
+          expect(rows).toStrictEqual([answer])
+          const held = yield* fs.exists(lock)
+          expect(held).toBe(false)
+        })
+      )
+    )
+
+    it.effect("rejects a stale answer snapshot and retries from the winning revision", () =>
+      oneRun(
+        Effect.gen(function* () {
+          const { dataDirectory, stores } = yield* storesIn("answer-race")
+          const log = Context.get(stores, AnswerLog)
+          const item = yield* S.decodeEffect(ReviewItem.cases.question)({
+            kind: "question",
+            itemId: answer.itemId,
+            text: "Keep the date?",
+            sourceRefs: [],
+            facts: [],
+            options: [
+              { optionId: "keep-date", label: "Keep" },
+              { optionId: "move-date", label: "Move" }
+            ]
+          })
+          const input = { item, answer: RecordAnswerInput.cases.withdrawn.make({ itemId: item.itemId }) }
+          const queue = yield* QuestionQueueLive.pipe(
+            Layer.provide(Layer.succeed(AnswerLog, { ...log, rows: Effect.succeed([]) })),
+            Layer.build,
+            Effect.map(Context.get(QuestionQueue))
+          )
+          const other = yield* Layer.build(makeReviewFilesLayer(ReviewFilesConfig.make({ dataDirectory })))
+          yield* Context.get(other, AnswerLog).append(answer)
+          const conflict = yield* Effect.flip(queue.recordAnswer(input))
+          expect(conflict).toMatchObject({ _tag: "AnswerLogError", operation: "append" })
+          const unchanged = yield* log.rows
+          expect(unchanged).toStrictEqual([answer])
+          const fresh = yield* QuestionQueueLive.pipe(
+            Layer.provide(Layer.succeed(AnswerLog, log)),
+            Layer.build,
+            Effect.map(Context.get(QuestionQueue))
+          )
+          const next = yield* fresh.recordAnswer(input)
+          expect(next.revision).toBe(2)
+          const saved = yield* log.rows
+          expect(saved).toStrictEqual([answer, next])
+        })
+      )
     )
 
     it.effect("rejects stale judgments and locks after another queue commits", () =>
