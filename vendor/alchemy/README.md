@@ -42,7 +42,8 @@ Packages the Alchemy build does not publish come from the build of Distilled com
 
 ## Domain declaration check
 
-After a frozen install, run `bunx tsrs -p vendor/alchemy/tsconfig.consumer.json`.
+Repo Sanity checks code changes after installation. To reproduce it, run
+`bun run tsrs -p vendor/alchemy/tsconfig.consumer.json`.
 This standalone consumer checks the installed declarations with exact optional
 properties and library checking enabled. It also checks that a string key stays
 required and only paged queries accept a cursor.
