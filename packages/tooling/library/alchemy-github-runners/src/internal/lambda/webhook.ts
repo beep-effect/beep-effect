@@ -50,7 +50,7 @@ export const definition = defineLambda({
     const response = yield* handleWebhook({ config, secret, request: WebhookRequest.make({ headers, body }) })
     return { statusCode: response.statusCode, body: response.body }
   }),
-  fallback: () => ({ statusCode: 500, body: "Check the Lambda logs for the error details." })
+  fallback: () => ({ statusCode: 500, body: "Webhook processing failed." })
 })
 
 /**
