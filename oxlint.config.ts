@@ -378,6 +378,10 @@ const config: OxlintConfig = {
       rules: { "typescript/no-explicit-any": "off" }
     },
     {
+      files: ["**/*.generated.*", "**/_generated/**"],
+      rules: { "beep/metric-placement": "off" }
+    },
+    {
       files: ["**/.claude/**", "**/generated/**", "**/*.gen.*"],
       rules: {
         "beep/no-comments": "off",

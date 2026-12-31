@@ -13,9 +13,12 @@ import * as Str from "effect/String"
 import type { ESTree } from "@oxlint/plugins"
 import { defineRule } from "@oxlint/plugins"
 
+import type { AstNode } from "./utils.ts"
 import {
   getPropertyName,
+  identifierName,
   importedCallTarget,
+  literalStringValue,
   restrictedModuleMembers,
   toRepoPath,
   unwrapExpression,
@@ -25,6 +28,13 @@ import {
 const maker = S.is(S.Literals(["counter", "gauge", "frequency", "histogram", "summary", "summaryWithTimestamp"]))
 
 const unchecked = S.is(S.Literals(["timer", "CurrentMetricAttributes", "CurrentMetricAttributesKey"]))
+
+const receiverOf = (name: string) => (node: AstNode) =>
+  O.flatMap(unwrapMemberExpression(node), (member) =>
+    O.contains(getPropertyName(member.property), name) ? member.object : O.none()
+  )
+
+const instrumentCase = (node: AstNode) => O.flatMap(receiverOf("MetricInstrument")(node), receiverOf("cases"))
 
 const bareOptions = (args: ESTree.CallExpression["arguments"]) => {
   if (args[0]?.type === "SpreadElement") return false
@@ -67,10 +77,24 @@ export default defineRule({
     const restricted = (name: string) => maker(name) || unchecked(name) || (name === "withAttributes" && !boundary)
     const scope = (node: ESTree.Node) => context.sourceCode.getScope(node)
     const target = importedCallTarget(scope)
-    const instruments = A.map(
-      ["@beep/observability/catalog", "./catalog/Catalog.models.ts", "./Catalog.models.ts"],
-      (source) => target(source, "MetricInstrument", "static")
-    )
+    const sources = [
+      "@beep/observability/catalog",
+      "./catalog/Catalog.models.ts",
+      "../catalog/Catalog.models.ts",
+      "./Catalog.models.ts",
+      "./catalog/index.ts",
+      "../catalog/index.ts"
+    ]
+    const direct = A.map(sources, (source) => target(source, "MetricInstrument", "static"))
+    const unions = A.map(sources, (source) => target(source, "Instrument", "static"))
+    const declaresMetric = (node: AstNode) =>
+      A.some(direct, (matches) => matches(node)) ||
+      O.exists(instrumentCase(node), (owner) => A.some(unions, (matches) => matches(owner)))
+    const reportLoad = (node: ESTree.Node) =>
+      context.report({
+        node,
+        message: "Use a static effect/Metric import so metric constructors and labels can be checked."
+      })
     const report = (node: ESTree.Node) =>
       context.report({
         node,
@@ -82,13 +106,14 @@ export default defineRule({
         if (checked !== node) report(node)
       }),
       ImportExpression(node) {
-        if (node.source.type === "Literal" && node.source.value === "effect/Metric")
-          context.report({
-            node,
-            message: "Use a static effect/Metric import so metric constructors and labels can be checked."
-          })
+        if (O.contains(literalStringValue(node.source), "effect/Metric")) reportLoad(node)
       },
       CallExpression(node) {
+        if (
+          O.contains(identifierName(node.callee), "require") &&
+          O.contains(literalStringValue(node.arguments[0]), "effect/Metric")
+        )
+          return reportLoad(node)
         if (catalog) {
           const member = O.getOrUndefined(unwrapExpression(node.callee))
           if (
@@ -99,13 +124,8 @@ export default defineRule({
             checked = member
           return
         }
-        const callee = O.getOrUndefined(unwrapMemberExpression(node.callee))
-        if (
-          callee !== undefined &&
-          O.contains(getPropertyName(callee.property), "make") &&
-          A.some(instruments, (matches) => O.exists(callee.object, matches))
-        )
-          report(node)
+        if (O.exists(receiverOf("make")(node.callee), declaresMetric))
+          context.report({ node, message: "Declare the metric instrument in a .metrics.ts module." })
       }
     }
   }

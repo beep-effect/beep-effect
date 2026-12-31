@@ -1567,6 +1567,8 @@ export const OXLINT_SOURCES: {
 
   "metric-placement": {
     invalid: [
+      { source: 'require("effect/Metric").counter("rows")', count: 1 },
+      { source: 'require("effect/Metric").withAttributes(metric, labels)', count: 1 },
       { source: 'const M = await import("effect/Metric"); M.counter("x")', count: 1 },
       {
         source:
@@ -1603,6 +1605,17 @@ export const OXLINT_SOURCES: {
         count: 2
       },
       { source: 'export {counter as create} from "effect/Metric"', count: 1 },
+      {
+        source: 'import { MetricInstrument } from "../catalog/Catalog.models.ts"; MetricInstrument.make({})',
+        count: 1
+      },
+      { source: 'import { MetricInstrument } from "./catalog/index.ts"; MetricInstrument.make({})', count: 1 },
+      { source: 'import { MetricInstrument } from "../catalog/index.ts"; MetricInstrument.make({})', count: 1 },
+      {
+        source: 'import { Instrument } from "@beep/observability/catalog"; Instrument.cases.MetricInstrument.make({})',
+        count: 1
+      },
+      { source: 'import * as C from "../catalog/index.ts"; C.Instrument.cases["MetricInstrument"].make({})', count: 1 },
       { source: 'import { MetricInstrument as I } from "@beep/observability/catalog"; I.make(options)', count: 1 },
       { source: 'import * as C from "@beep/observability/catalog"; C.MetricInstrument.make(options)', count: 1 },
       {
@@ -1611,6 +1624,7 @@ export const OXLINT_SOURCES: {
       }
     ],
     valid: [
+      { source: 'require("other"); require(path); loader("effect/Metric")', count: 0 },
       { source: 'const M = await import("other"); await import(path)', count: 0 },
       {
         source:
@@ -1621,6 +1635,16 @@ export const OXLINT_SOURCES: {
       {
         source:
           'import * as M from "effect/Metric"; M.update(rows,1); M.enableRuntimeMetricsLayer; function run(M) { M.counter("x") }',
+        count: 0
+      },
+      {
+        source: 'import { Instrument } from "@beep/observability/catalog"; Instrument.cases.SpanInstrument.make({})',
+        count: 0
+      },
+      { source: 'import { Instrument } from "other"; Instrument.cases.MetricInstrument.make({})', count: 0 },
+      {
+        source:
+          'import { Instrument } from "@beep/observability/catalog"; function run(Instrument) { Instrument.cases.MetricInstrument.make({}) }',
         count: 0
       },
       { source: 'import { MetricInstrument } from "other"; MetricInstrument.make(options); make(options)', count: 0 },

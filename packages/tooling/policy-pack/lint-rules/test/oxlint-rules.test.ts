@@ -642,6 +642,8 @@ describe("root oxlint config", () => {
           ["packages/x/src/Rows.metrics.ts", planted],
           ["packages/x/src/Rows.metrics.tsx", planted],
           ["packages/x/test/Rows.ts", planted],
+          ["packages/x/src/Rows.generated.ts", planted],
+          ["packages/x/src/_generated/Rows.ts", planted],
           ["packages/x/generated/Rows.ts", planted]
         ])
         expect(rows).toEqual([
