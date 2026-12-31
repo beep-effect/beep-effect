@@ -77,6 +77,15 @@ const cases: ReadonlyArray<{ readonly args: readonly [DocsRuleId, string, string
     ],
     count: 0
   },
+  { args: ["declaration-tags", "export interface Entry {\n/** @internal */\nread(): void\n}"], count: 1 },
+  { args: ["declaration-tags", "export class Entry {\n/** @since 1.0.0 */\nvalue = 1\n}"], count: 1 },
+  {
+    args: [
+      "declaration-tags",
+      "/** @param input - Value. */\nexport function read(input: number): number\nexport function read(input: number) { return input }"
+    ],
+    count: 1
+  },
   { args: ["declaration-tags", valid], count: 2 },
   { args: ["declaration-tags", "/** @internal */\nexport const secret = 1"], count: 1 },
   { args: ["declaration-tags", "/** @since 0.0.0 */\nexport type Size = number"], count: 1 },
@@ -297,6 +306,7 @@ describe("documentation rules through oxlint", { concurrent: false }, () => {
             ["packages/new/domain/src/public.d.ts", "/** @internal */\nexport declare const value: number"],
             ["packages/new/domain/src/valid.ts", "/** @category models */\nexport const value = 1"],
             ["packages/tooling/library/new/scripts/probe.ts", invalid],
+            ["root.config.ts", invalid],
             ["tools/new/entry.mjs", invalid]
           ],
           "docs"
@@ -306,6 +316,7 @@ describe("documentation rules through oxlint", { concurrent: false }, () => {
           "packages/new/domain/src/docs/internal/test/Probe.test-kit.ts:1 beep(declaration-tags) error",
           "packages/new/domain/src/public.d.ts:1 beep(declaration-tags) error",
           "packages/tooling/library/new/scripts/probe.ts:1 beep(declaration-tags) error",
+          "root.config.ts:1 beep(declaration-tags) error",
           "tools/new/entry.mjs:1 beep(declaration-tags) error"
         ])
       })

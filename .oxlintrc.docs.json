@@ -12,12 +12,8 @@
   },
   "jsPlugins": ["./packages/tooling/policy-pack/lint-rules/src/rules/docs.index.ts"],
   "ignorePatterns": ["**/.next/**", ".repos/**", "**/coverage/**", "**/dist/**", "**/node_modules/**", "**/.turbo/**"],
-  "rules": {},
+  "rules": { "beep/declaration-tags": "error" },
   "overrides": [
-    {
-      "files": ["{apps,packages,tools}/**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}"],
-      "rules": { "beep/declaration-tags": "error" }
-    },
     { "files": ["apps/**/*.{ts,tsx}", "packages/**/*.{ts,tsx}"], "rules": { "beep/tsdoc-syntax": "warn" } },
     {
       "files": ["packages/tooling/*/*/src/**/*.ts"],
