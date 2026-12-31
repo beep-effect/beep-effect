@@ -11,10 +11,7 @@
     "outDir": "../dist-test",
     "rootDir": "..",
     "sourceMap": false,
-    "types": ["node", "bun-types"],
-    "paths": {
-      "@beep/law-practice-use-cases/internal/*": ["../src/internal/*.ts"]
-    }
+    "types": ["node", "bun-types"]
   },
   "references": [
     {
