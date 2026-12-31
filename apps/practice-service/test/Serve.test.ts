@@ -477,12 +477,30 @@ describe("@beep/practice-service serve", () => {
         expect(restored).toBe(
           `${history}{"itemId":"kg-answer:1","batchId":"A","verdict":"withdrawn","recordedAt":400,"revision":8}\n`
         )
-        const stalePosition = yield* Effect.flip(releaseVerifiedHistory(dir, position - 1))
-        expect(stalePosition).toBe("Position")
-        const blockedAfterMismatch = yield* retry
-        yield* expectVerdictStoreUnavailable(blockedAfterMismatch)
-        const unchanged = yield* fs.readFileString(file)
-        expect(unchanged).toBe(restored)
+        const expectHeld = Effect.fn("test.expectHeld")(function* (
+          expectedPosition: number,
+          reason: "Position" | "History" | "Owner",
+          installed: string,
+          holder: string
+        ) {
+          const mismatch = yield* Effect.flip(releaseVerifiedHistory(dir, expectedPosition))
+          expect(mismatch).toBe(reason)
+          const blocked = yield* retry
+          yield* expectVerdictStoreUnavailable(blocked)
+          const unchanged = yield* fs.readFileString(file)
+          expect(unchanged).toBe(installed)
+          const retainedOwner = yield* fs.readFileString(claim)
+          expect(retainedOwner).toBe(holder)
+        })
+        yield* expectHeld(position - 1, "Position", restored, owner)
+        const changed = Str.replace("400", "401")(restored)
+        expect(changed).not.toBe(restored)
+        yield* fs.writeFileString(file, changed)
+        yield* expectHeld(position, "History", changed, owner)
+        yield* fs.writeFileString(file, restored)
+        yield* fs.writeFileString(claim, "other fixture")
+        yield* expectHeld(position, "Owner", restored, "other fixture")
+        yield* fs.writeFileString(claim, owner)
         yield* releaseVerifiedHistory(dir, position)
         const accepted = yield* retry
         expect(accepted.isError).toBe(false)
