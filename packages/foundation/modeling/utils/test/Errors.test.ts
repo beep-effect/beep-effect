@@ -1,6 +1,10 @@
 import { describe, expect } from "@effect/vitest"
+import * as Cause from "effect/Cause"
 import * as Effect from "effect/Effect"
 import { dual, pipe } from "effect/Function"
+import * as Logger from "effect/Logger"
+import * as O from "effect/Option"
+import * as Runtime from "effect/Runtime"
 
 import { it } from "@beep/test-runner"
 import { Err } from "@beep/utils"
@@ -194,3 +198,32 @@ describe("Err.mapToError", () => {
     })
   )
 })
+
+it.effect("selects typed failures before defects and leaves interruptions without a payload", () =>
+  Effect.sync(() => {
+    const defect = new Error("first")
+    const defects = Cause.combine(Cause.die(defect), Cause.die(new Error("second")))
+    expect(O.getOrThrow(Err.firstFailureOrDefect(defects))).toBe(defect)
+    const failures = Cause.combine(Cause.fail(undefined), Cause.fail("later"))
+    expect(Err.firstFailureOrDefect(Cause.combine(defects, failures))).toEqual(O.some(undefined))
+    expect(Err.firstFailureOrDefect(Cause.interrupt())).toEqual(O.none())
+    expect(Err.firstFailureOrDefect(Cause.empty)).toEqual(O.none())
+  })
+)
+
+it.effect("reports the original mixed cause and respects suppressed defects and interruptions", () =>
+  Effect.gen(function* () {
+    const logged: Array<Cause.Cause<unknown>> = []
+    const logger = Logger.make(({ cause }) => {
+      logged.push(cause)
+    })
+    const report = (cause: Cause.Cause<unknown>) =>
+      Err.reportCommandFailure(cause).pipe(Effect.provideService(Logger.CurrentLoggers, new Set([logger])))
+    const quiet = Cause.die({ [Runtime.errorReported]: false })
+    const mixed = Cause.combine(quiet, Cause.fail("visible"))
+    yield* report(quiet)
+    yield* report(Cause.interrupt())
+    yield* report(mixed)
+    expect(logged).toEqual([mixed])
+  })
+)
