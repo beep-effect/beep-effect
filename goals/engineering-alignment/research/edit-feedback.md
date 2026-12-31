@@ -107,3 +107,106 @@ p95 with peak RSS of 230788 KiB. The CLI took 0.65 s on the first run and
 The sandbox rejects multiple JSON reports, a different filename and missing
 coordinates. Seven diagnostics must produce a summary naming the six shown
 and the total count.
+
+## Shared files during a pending write
+
+On base `2ca43b3d156`, the fixture for a hard-linked target failed before
+the change. The updated hook denied the pending Write both for an existing
+second name and for a name linked by the formatter fixture. Neither case
+returned updated input. The original bytes and staged tree survived.
+
+The hook with SHA-256
+`673cc5fa83b6fa293149ade26acf3fe85f3f294e1f69e692169e7ae81c625f9d`
+passed `.claude/hooks/edit-feedback.test.sh` and
+`.claude/hooks/edit-feedback.bench.sh --scope`. Each file had one initial
+sample and 20 warm samples. All 42 returned the required diagnostic.
+
+| File | Initial | Warm p95 | Peak process RSS |
+| --- | ---: | ---: | ---: |
+| Docket.test.ts | 0.69 s | 0.61 s | 231208 KiB |
+| Quality.command.ts | 0.69 s | 0.81 s | 258716 KiB |
+
+The scope's peak memory charge was 224350208 bytes. This measures the hook
+and simulated write. The interval after the hook returns still depends on
+the editor's own revision check.
+
+## Caller directory and Write content
+
+The nested-directory test failed on `0f6f26e4b1f`. Without a working
+directory in the event the hook inspected a same-named path relative to
+the repository root. Resolve the caller before changing directories.
+The safety suite now checks that an ambiguous relative path yields no
+replacement, while an absolute path or an explicit root still works.
+Missing tool names, malformed working directories and missing or non-string
+Write content produce incomplete feedback on both sides of the edit.
+
+Hook SHA-256 `2eed72ea3e567688a8538092fb003993f5ea5d3c9b506fe82aafc3dade705117`
+passed the safety suite and the same scoped benchmark. All 42 samples
+returned a diagnostic. The scope peaked at 200384512 bytes.
+
+| File | Initial | Warm p95 (20 samples) | Peak process RSS |
+| --- | ---: | ---: | ---: |
+| Docket.test.ts | 0.60 s | 0.68 s | 203488 KiB |
+| Quality.command.ts | 0.68 s | 0.68 s | 235840 KiB |
+
+## Redirects before formatting
+
+The pending Write assertion failed on `0431e6e1012`. The updated fixture
+checks a link to a neighboring file, a dangling link and a directory link
+above a missing file. The hook denies each pending Write and supplies no
+replacement. The post-edit check only reports the redirect. The neighbor,
+missing paths and staged tree remain unchanged.
+
+Hook SHA-256 `6d549955bb1bca900f61911fbffc33c9d48a676788fdf7c3001b4d482e5a18c8`
+passed the safety suite and the scoped benchmark with no skipped samples.
+The simulated write benchmark peaked at 210657280 bytes across the scope.
+It does not exercise a live editor's final write.
+
+| File | Initial | Warm p95 (20 samples) | Peak process RSS |
+| --- | ---: | ---: | ---: |
+| Docket.test.ts | 0.70 s | 0.73 s | 216132 KiB |
+| Quality.command.ts | 0.67 s | 1.18 s | 236656 KiB |
+
+## Changes while preparing a response
+
+The fixture runs a competing write after jq serializes the formatted input
+or parses the lint report. The hook rejects the pending Write and reports
+stale post-edit results. Both checks preserve the competing bytes and index.
+The editor must still check the revision when applying the response.
+
+Hook SHA-256 `0a3798bb1a358478392c934ee7891c53df43f55cf8128da060fc8513f09e6ee6`
+passed the fixtures and all 42 scoped samples. The simulated edit path
+peaked at 225386496 bytes in the scope with zero skipped checks.
+
+| File | Initial | Warm p95 (20 samples) | Peak process RSS |
+| --- | ---: | ---: | ---: |
+| Docket.test.ts | 0.52 s | 0.54 s | 236348 KiB |
+| Quality.command.ts | 0.51 s | 0.65 s | 262028 KiB |
+
+## Write boundary in the synthetic client
+
+The fixture requests formatting for an absent path. A competing process
+creates the destination after the reply. The client's exclusive link
+operation fails and preserves the competing inode and bytes. A successful
+exclusive create then serves as a control for each post-write test. The
+hook accepts the submitted bytes and reports stale input after an edit,
+replacement or deletion. The index and sibling remain unchanged.
+
+This tests create-if-absent on a local filesystem. It proves neither a
+conditional replacement of an existing file nor how a live editor applies
+a pending Write. The hook itself never opens the target for writing.
+
+## Configured commands
+
+The same CI fixture reads the command and five-second timeout from each
+client configuration. It matches synthetic Write events before dispatch,
+then Edit and Write events after dispatch, plus Codex single-file
+`apply_patch`. The shell commands run in an isolated Git repository with
+the actual formatter and a deterministic lint diagnostic. The test checks
+the full JSON response, including location, rule and repair, and checks
+that the source, sibling and staged tree remain unchanged.
+
+Removing `apply_patch` from the Codex post-edit matcher in a disposable
+copy caused the fixture to reject the missing dispatch. Both checked-in
+configurations passed. The fixture simulates matching and event delivery.
+It does not launch either editor or establish which events it actually emits.
