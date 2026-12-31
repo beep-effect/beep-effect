@@ -274,6 +274,48 @@ describe("@beep/practice-service serve", () => {
     )
   })
 
+  it.layer(serveLayer({ ...docketEnv, ...hubEnv, ...noticeEnv }), { timeout: "20 seconds" })((it) => {
+    it.effect(
+      "serves the stored docket question and respects file writer handover while the daily notice runs",
+      Effect.fnUntraced(function* () {
+        const harness = yield* PipelineHarness
+        yield* Ref.set(harness.state, DocketIntakeState.make({ ledger: { "m-review": needsReview } }))
+
+        const fs = yield* FileSystem.FileSystem
+        const file = `${dataDirectoryEnv.PRACTICE_REVIEW_HUB_DATA_DIR}/verdicts.jsonl`
+        const claim = `${file}.lock`
+        const service = yield* Effect.forkChild(serve(serveOptions))
+        yield* logged("daily notice")
+        yield* asleepUntil(FIVE_MINUTES)
+        const items = yield* openItemIds
+
+        expect(A.map(items, Str.startsWith("docket-intake:no-usable-date:"))).toStrictEqual([true])
+
+        const { rpc } = yield* connectHub
+        const record = rpc["tools/call"]({
+          name: "review_record_verdict",
+          arguments: { itemId: "kg-answer:1", batchId: "A", verdict: "right" }
+        })
+        yield* fs.writeFileString(claim, "synthetic handover", { flag: "wx" })
+        yield* Effect.flatMap(record, expectVerdictStoreUnavailable)
+        const held = yield* fs.readFileString(claim)
+        expect(held).toBe("synthetic handover")
+        const created = yield* fs.exists(file)
+        expect(created).toBe(false)
+        yield* fs.remove(claim)
+        const accepted = yield* record
+        expect(accepted.isError).toBe(false)
+        yield* TestClock.adjust("5 minutes")
+        yield* asleepUntil(2 * FIVE_MINUTES)
+        const row = yield* Effect.flatMap(fs.readFileString(file), decodeVerdict)
+        expect(row).toMatchObject({ itemId: "kg-answer:1", batchId: "A", verdict: "right", revision: 1 })
+        const stopped = yield* linesNamed(LOOP_STOPPED)
+        expect(stopped).toStrictEqual([])
+        expect(service.pollUnsafe()).toBeUndefined()
+      })
+    )
+  })
+
   const journalHubLayer = Layer.mergeAll(
     serveLayer(hubEnv),
     BunChildProcessSpawner.layer.pipe(Layer.provideMerge(Platform)),
