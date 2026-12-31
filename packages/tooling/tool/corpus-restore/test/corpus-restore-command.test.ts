@@ -11,8 +11,11 @@ import * as Runtime from "effect/Runtime"
 import * as S from "effect/Schema"
 import * as Command from "effect/cli/Command"
 
+import { vi } from "vitest"
+
 import { CorpusCommandError, corpusRestoreCommand } from "@beep/corpus-restore"
 import { corpusRestoreMain } from "@beep/corpus-restore/CorpusRestore.main"
+import { streamConsole } from "@beep/repo-cli-kit/cli/Stdout"
 
 const platform = Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)
 const runCorpusRestore = Command.runWith(corpusRestoreCommand, { version: "0.0.0" })
@@ -135,12 +138,22 @@ it.effect("reports a platform failure before starting a command", () =>
 
 it.effect("preserves empty and interrupted platform causes after reporting", () =>
   Effect.gen(function* () {
-    for (const cause of [Cause.empty, Cause.interrupt()]) {
-      const exit = yield* corpusRestoreMain({
-        argv: ["--help"],
-        platform: Layer.effectContext(Effect.failCause(cause))
-      }).pipe(Effect.exit)
-      expect(exit).toEqual(Exit.failCause(cause))
+    const report = vi.spyOn(streamConsole, "error").mockImplementation(() => undefined)
+    try {
+      for (const [cause, message] of [
+        [Cause.empty, "Empty cause"],
+        [Cause.interrupt(), "All fibers interrupted without error"]
+      ] as const) {
+        report.mockClear()
+        const exit = yield* corpusRestoreMain({
+          argv: ["--help"],
+          platform: Layer.effectContext(Effect.failCause(cause))
+        }).pipe(Effect.exit)
+        expect(exit).toEqual(Exit.failCause(cause))
+        expect(report.mock.calls).toEqual([[message]])
+      }
+    } finally {
+      report.mockRestore()
     }
   })
 )

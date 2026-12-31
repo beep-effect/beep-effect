@@ -1483,6 +1483,8 @@ export const OXLINT_SOURCES: {
 
   "no-cause-squash": {
     invalid: [
+      { source: 'export * from "effect/Cause"', count: 1 },
+      { source: 'export * as Cause from "effect/Cause"', count: 1 },
       { source: 'export { squash as flatten } from "effect/Cause"', count: 1 },
       { source: 'import * as Cause from "effect/Cause"; Cause.squash(cause)', count: 1 },
       {
@@ -1494,6 +1496,10 @@ export const OXLINT_SOURCES: {
       { source: 'import * as C from "effect/Cause"; function f({squash} = C) {}', count: 1 }
     ],
     valid: [
+      { source: 'export * from "other"; export { squash } from "other"', count: 0 },
+      { source: 'export type * from "effect/Cause"; export type { Cause } from "effect/Cause"', count: 0 },
+      { source: 'export { pretty } from "effect/Cause"; export function run({ squash }) { squash() }', count: 0 },
+      { source: 'import * as C from "effect/Cause"; const { pretty } = C; const { squash } = other.api', count: 0 },
       {
         source: 'import * as C from "effect/Cause"; C.pretty(cause); C.findErrorOption(cause); C[squash](cause)',
         count: 0

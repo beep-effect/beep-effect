@@ -42,7 +42,8 @@ export default defineRule({
     const report = (node: ESTree.Node) =>
       context.report({
         node,
-        message: "Use Cause.findErrorOption to select a typed failure or Cause.pretty to render the full cause."
+        message:
+          "Use Cause.pretty for full details or firstFailureOrDefect or renderCauseMessage from @beep/utils/Errors for a summary."
       })
     return {
       ImportDeclaration(node) {
@@ -55,6 +56,9 @@ export default defineRule({
           )
             report(specifier)
         }
+      },
+      ExportAllDeclaration(node) {
+        if (node.source.value === source && node.exportKind !== "type") report(node)
       },
       ExportNamedDeclaration(node) {
         if (node.source?.value !== source || node.exportKind === "type") return
