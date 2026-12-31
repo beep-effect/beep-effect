@@ -391,13 +391,11 @@ const VITE_APP_TEMPLATE_SPECS: ReadonlyArray<TemplateSpec> = templateSpecsFrom([
   ...REAL_APP_DOC_TEMPLATE_PAIRS
 ])
 
-const identityModuleFor = (name: string) => Str.slice(1)(toIdentityAccessorName(name))
-
-const serviceAppTemplateSpecs = (name: string): ReadonlyArray<TemplateSpec> =>
+const serviceAppTemplateSpecs = (identityModule: string) =>
   templateSpecsFrom([
     ["app-service-tsconfig.json.hbs", "tsconfig.json"],
     CHECK_TSCONFIG_TEMPLATE_PAIR,
-    ["app-service-src-Id.ts.hbs", `src/internal/${identityModuleFor(name)}.ts`],
+    ["app-service-src-Id.ts.hbs", `src/internal/${identityModule}.ts`],
     ["app-service-src-Api.ts.hbs", "src/Api.ts"],
     ["app-service-src-runtime-Layer.ts.hbs", "src/runtime/Layer.ts"],
     ["app-service-src-main.ts.hbs", "src/main.ts"],
@@ -412,20 +410,20 @@ const PACKAGE_TEST_TEMPLATE_SPEC = TemplateSpec.make({
   outputPath: PACKAGE_TEST_FILE
 })
 
-const appTemplateSpecsFor = (name: string) =>
+const appTemplateSpecsFor = (identityModule: string) =>
   Match.type<AppKind>().pipe(
     Match.literalsExhaustive({
       nextjs: () => NEXTJS_APP_TEMPLATE_SPECS,
       vite: () => VITE_APP_TEMPLATE_SPECS,
-      service: () => serviceAppTemplateSpecs(name),
+      service: () => serviceAppTemplateSpecs(identityModule),
       "runtime-proof": () => A.append(PACKAGE_TEMPLATE_SPECS, NOEMIT_TURBO_TEMPLATE_SPEC)
     })
   )
 
-const templateSpecsFor = (name: string): ((appKind: O.Option<AppKind>) => ReadonlyArray<TemplateSpec>) =>
-  O.match({
+const templateSpecsFor = (appKind: O.Option<AppKind>, identityModule: string): ReadonlyArray<TemplateSpec> =>
+  O.match(appKind, {
     onNone: () => A.append(PACKAGE_TEMPLATE_SPECS, PACKAGE_TEST_TEMPLATE_SPEC),
-    onSome: appTemplateSpecsFor(name)
+    onSome: appTemplateSpecsFor(identityModule)
   })
 
 const PACKAGE_DIRECTORIES = ["src", "test", "docs"] as const
@@ -452,9 +450,9 @@ const gitkeepFilesFor = (appKind: O.Option<AppKind>): ReadonlyArray<PlannedFile>
     ? [PlannedFile.make({ relativePath: PACKAGE_TEST_PLACEHOLDER_FILE, content: "" })]
     : A.empty<PlannedFile>()
 
-const filesFor = (name: string, appKind: O.Option<AppKind>) => [
+const filesFor = (appKind: O.Option<AppKind>, identityModule: string) => [
   "package.json",
-  ...A.map(templateSpecsFor(name)(appKind), (spec) => spec.outputPath),
+  ...A.map(templateSpecsFor(appKind, identityModule), (spec) => spec.outputPath),
   ...A.map(gitkeepFilesFor(appKind), (file) => file.relativePath)
 ]
 
@@ -858,7 +856,8 @@ const resolvePackageTarget = Effect.fn("CreatePackage.resolvePackageTarget")(fun
   }
   const packagePath = `${parentDir}/${dirName}`
   yield* ContextLayout.check(packagePath, `@beep/${name}`, O.getOrUndefined(slice))
-  return { slice, packageFamily, packageKind, dirName, parentDir, packagePath }
+  const identityModule = CreatePackageIdentityRegistration.identityModuleName(name, packagePath)
+  return { slice, packageFamily, packageKind, dirName, parentDir, packagePath, identityModule }
 })
 
 type PackageTarget = Effect.Success<ReturnType<typeof resolvePackageTarget>>
@@ -911,7 +910,7 @@ const previewPackage = Effect.fn("CreatePackage.previewPackage")(function* ({
   retiredNameReused,
   skipLockfile
 }: Scaffold) {
-  const { packagePath, packageFamily, packageKind, dirName } = target
+  const { packagePath, packageFamily, packageKind, dirName, identityModule } = target
   const workspaceEntryNeeded = yield* rootWorkspaceEntryNeeded(repoRoot, packagePath)
   const identityLine = yield* Effect.map(
     identityPackageRegistrationNeeded(repoRoot, identityPackagesFilePath, name),
@@ -937,7 +936,7 @@ const previewPackage = Effect.fn("CreatePackage.previewPackage")(function* ({
     ...(retiredNameReused ? [`[dry-run] Retired name: reusing "@beep/${name}" (--reuse-retired-name)`] : []),
     `[dry-run] Directory: ${outputDir}`,
     `[dry-run] Files:`,
-    ...A.map(filesFor(name, appKind), (file) => `  - ${file}`),
+    ...A.map(filesFor(appKind, identityModule), (file) => `  - ${file}`),
     `[dry-run] Root bootstrap updates:`,
     `  - package.json workspaces: ${workspaceEntryNeeded ? `Add "${packagePath}"` : "SKIP (already covered by an existing workspace entry)"}`,
     `  - ${identityPackagesFilePath}: ${identityLine}`,
@@ -949,7 +948,7 @@ const previewPackage = Effect.fn("CreatePackage.previewPackage")(function* ({
 
 const registerPackage = Effect.fn("CreatePackage.registerPackage")(function* ({
   repoRoot,
-  target: { packagePath },
+  target: { packagePath, identityModule },
   identityPackagesFilePath,
   name,
   retiredNameReused,
@@ -977,7 +976,7 @@ const registerPackage = Effect.fn("CreatePackage.registerPackage")(function* ({
   yield* printLines([
     `Created package @beep/${name} at ${outputDir}`,
     `Files created:`,
-    ...A.map(filesFor(name, appKind), (file) => `  - ${file}`)
+    ...A.map(filesFor(appKind, identityModule), (file) => `  - ${file}`)
   ])
   yield* Console.log(`\nRepo registration and config sync:`)
   if (workspaceUpdated) {
@@ -1168,7 +1167,7 @@ export const createPackageCommand = Command.make(
       isEcosystem,
       rootDirRelative: toRootDirRelative(rootRelative),
       identityAccessor: toIdentityAccessorName(name),
-      identityModule: identityModuleFor(name),
+      identityModule: target.identityModule,
       ...languageServicePluginProfiles
     })
 
@@ -1176,7 +1175,7 @@ export const createPackageCommand = Command.make(
     const templateFiles = yield* templateService.renderTemplates(
       TemplateRenderRequest.make({
         templateDir,
-        templates: templateSpecsFor(name)(appKind),
+        templates: templateSpecsFor(appKind, ctx.identityModule),
         context: { ...ctx }
       })
     )

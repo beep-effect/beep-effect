@@ -7,7 +7,7 @@
 
 import * as S from "effect/Schema"
 
-import { $SharedDomainId } from "@beep/identity"
+import { $SharedDomainId } from "../internal/identity.ts"
 
 const $I = $SharedDomainId.create("entity/EntityId")
 

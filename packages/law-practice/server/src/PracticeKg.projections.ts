@@ -22,7 +22,6 @@ import * as SqlClient from "effect/sql/SqlClient"
 
 import { DuckDb, DuckDbConnectionOptions } from "@beep/duckdb"
 import { mint } from "@beep/identity/Registry"
-import { $LawPracticeServerId } from "@beep/identity/packages"
 import type { KgAttributionSource, KgEdgePredicate, KgNodeKind } from "@beep/law-practice-domain/values"
 import * as O from "@beep/utils/Option"
 
@@ -75,6 +74,7 @@ import {
   encodePracticeKgNodePayloadJson,
   encodePracticeKgSummaryJson
 } from "./PracticeKg.schemas.ts"
+import { $LawPracticeServerId } from "./internal/LawPracticeServerId.ts"
 
 const $I = $LawPracticeServerId.create("PracticeKg.projections")
 const graphBundleVersion = "2026-10-20-01"

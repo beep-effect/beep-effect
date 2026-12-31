@@ -1024,13 +1024,11 @@
       {
         "from": "@beep/matters-contract",
         "allow": [
-          "@beep/identity",
           "@beep/matters-contract",
           "@beep/schema",
           "@beep/shared-domain"
         ],
         "allowTypeOnly": [
-          "@beep/identity",
           "@beep/matters-contract",
           "@beep/schema",
           "@beep/shared-domain"
@@ -1039,14 +1037,12 @@
       {
         "from": "@beep/matters-domain",
         "allow": [
-          "@beep/identity",
           "@beep/matters-contract",
           "@beep/matters-domain",
           "@beep/schema",
           "@beep/shared-domain"
         ],
         "allowTypeOnly": [
-          "@beep/identity",
           "@beep/matters-contract",
           "@beep/matters-domain",
           "@beep/schema",

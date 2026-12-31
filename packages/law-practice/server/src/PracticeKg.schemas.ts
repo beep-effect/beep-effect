@@ -13,7 +13,6 @@ import type * as Path from "effect/Path"
 import * as S from "effect/Schema"
 import type * as AST from "effect/SchemaAST"
 
-import { $LawPracticeServerId } from "@beep/identity/packages"
 import {
   KgAttributionSource,
   KgEdgePredicate,
@@ -22,6 +21,8 @@ import {
   PracticeKgProvenanceKind
 } from "@beep/law-practice-domain/values"
 import { LiteralKit, SchemaUtils } from "@beep/schema"
+
+import { $LawPracticeServerId } from "./internal/LawPracticeServerId.ts"
 
 const UnknownRecord = S.Record(S.String, S.Unknown)
 

@@ -10,12 +10,12 @@ import * as Effect from "effect/Effect"
 import * as S from "effect/Schema"
 import * as Flag from "effect/cli/Flag"
 
-import { $PracticeServiceId } from "@beep/identity/packages"
 import { NoticeClaudeFolder } from "@beep/law-practice-server/NoticeMailbox"
 import { Port } from "@beep/schema/Port"
 import { splitCommaSeparatedTrimmed } from "@beep/utils/Text"
 
 import { ReviewHubDataDirectoryFromEnv } from "../Settings.ts"
+import { $PracticeServiceId } from "../internal/identity.ts"
 
 const $I = $PracticeServiceId.create("hub/Config")
 
