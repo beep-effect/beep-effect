@@ -32,3 +32,4 @@ export * from "./Catalog.models.ts"
  */
 export * from "./Catalog.names.ts"
 export * from "./MetricLabels.ts"
+export * from "./SpanAttributes.ts"

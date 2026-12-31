@@ -18,6 +18,7 @@ import * as O from "effect/Option"
 import * as Result from "effect/Result"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
+import * as Tracer from "effect/Tracer"
 
 import type { CatalogConflict } from "@beep/observability/catalog"
 import {
@@ -51,6 +52,7 @@ import {
   VcsRevision,
   Workstation,
   allowedAttributes,
+  annotateCatalogSpan,
   effectiveTier,
   isStricterTier,
   mergeDeclarations,
@@ -649,4 +651,82 @@ describe("catalog metric labels", () => {
     assertNone(withMetricLabels(rows, local, "shape-only", { [source]: "mail" }))
     assertTrue(O.isSome(withMetricLabels(rows, local, "standard", { [source]: "mail" })))
   })
+})
+
+describe("catalog span attributes", () => {
+  const name = "Parcels.read"
+  const catalogFor = (field: AttributeKey) =>
+    InstrumentCatalog.make({
+      attributes: [field, attribute(spanOnly)],
+      instruments: [span(name, { attributes: [source], minTier: "standard" })]
+    })
+  const catalog = catalogFor(AttributeKey.make({ ...attribute(source), values: O.some(["mail"]) }))
+  const write = annotateCatalogSpan("standard", source, "mail")(catalog)
+
+  it.effect("refuses a remote parent with no local span", () =>
+    write.pipe(
+      Effect.withParentSpan(Tracer.externalSpan({ spanId: "parent", traceId: "trace" })),
+      Effect.map(assertFalse)
+    )
+  )
+
+  it.effect("refuses an unknown, wrong-kind or ambiguous span", () =>
+    Effect.gen(function* () {
+      yield* Effect.map(Effect.withSpan(write, "Parcels.other"), assertFalse)
+      yield* Effect.map(Effect.withSpan(write, name, { kind: "server" }), assertFalse)
+      const protocol = (owner: PackageName) =>
+        SpanInstrument.make({
+          ...span(name, { owner, attributes: [source] }),
+          protocol: true,
+          name: ProtocolSpanName.make("GET /health")
+        })
+      const ambiguous = InstrumentCatalog.make({
+        attributes: [attribute(source)],
+        instruments: [protocol(pkgA), protocol(pkgB)]
+      })
+      yield* Effect.map(
+        Effect.withSpan(annotateCatalogSpan(ambiguous, "standard", source, "mail"), "GET /health"),
+        assertFalse
+      )
+    })
+  )
+
+  it.effect("keeps a valid value when a foreign key, tier, type or token is refused", () =>
+    Effect.gen(function* () {
+      const current = yield* Effect.currentSpan
+      yield* Effect.map(write, assertTrue)
+      yield* Effect.map(annotateCatalogSpan(catalog, "standard", spanOnly, "private-canary"), assertFalse)
+      yield* Effect.map(annotateCatalogSpan(catalog, "shape-only", source, "mail"), assertFalse)
+      yield* Effect.map(annotateCatalogSpan(catalog, "standard", source, 1), assertFalse)
+      yield* Effect.map(annotateCatalogSpan(catalog, "standard", source, "private-canary"), assertFalse)
+      strictEqual(current.attributes.get(source), "mail")
+      assertFalse(current.attributes.has(spanOnly))
+    }).pipe(Effect.withSpan(name))
+  )
+
+  it.effect("copies arrays and checks every token before writing", () =>
+    Effect.gen(function* () {
+      const local = catalogFor(
+        AttributeKey.make({ ...attribute(source), type: "string-array", values: O.some(["mail"]) })
+      )
+      const items = ["mail"]
+      yield* Effect.map(annotateCatalogSpan(local, "standard", source, items), assertTrue)
+      items.push("private-canary")
+      yield* Effect.map(annotateCatalogSpan(local, "standard", source, items), assertFalse)
+      const current = yield* Effect.currentSpan
+      deepStrictEqual(current.attributes.get(source), ["mail"])
+    }).pipe(Effect.withSpan(name))
+  )
+
+  it.effect("checks scalar types and rejects nonfinite and fractional integer values", () =>
+    Effect.gen(function* () {
+      const scalar = (type: AttributeKey["type"], value: unknown) =>
+        annotateCatalogSpan(catalogFor(AttributeKey.make({ ...attribute(source), type })), "standard", source, value)
+      yield* Effect.map(scalar("boolean", true), assertTrue)
+      yield* Effect.map(scalar("int", 3), assertTrue)
+      yield* Effect.map(scalar("int", 3.5), assertFalse)
+      yield* Effect.map(scalar("double", 3.5), assertTrue)
+      yield* Effect.map(scalar("double", Number.POSITIVE_INFINITY), assertFalse)
+    }).pipe(Effect.withSpan(name))
+  )
 })
