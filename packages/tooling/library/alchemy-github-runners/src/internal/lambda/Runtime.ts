@@ -39,7 +39,7 @@ export const loadRuntimeConfig = Effect.fn("LambdaRuntime.loadRuntimeConfig")(fu
     Effect.mapError(() => RuntimeConfigError.make({ message: `${runtimeConfigEnvName} is not set` }))
   )
   return yield* S.decodeEffect(S.fromJsonString(schema))(raw).pipe(
-    Effect.mapError((error) => RuntimeConfigError.make({ message: error.message }))
+    Effect.mapError(() => RuntimeConfigError.make({ message: `${runtimeConfigEnvName} is invalid` }))
   )
 })
 
@@ -142,11 +142,7 @@ export const lambdaHandler = <SC extends S.Codec<unknown, unknown, never, never>
     runtime.runPromise(
       options
         .run(config, event)
-        .pipe(
-          Effect.catchCause((cause) =>
-            Effect.logError("handler failed", cause).pipe(Effect.as(options.fallback(event)))
-          )
-        )
+        .pipe(Effect.catchCause(() => Effect.logError("handler failed").pipe(Effect.as(options.fallback(event)))))
     )
 }
 
@@ -175,8 +171,8 @@ export const processRecords = Effect.fn("LambdaRuntime.processRecords")(function
     (record) =>
       handle(record.body).pipe(
         Effect.as(O.none<string>()),
-        Effect.catchCause((cause) =>
-          Effect.logWarning("record failed; SQS will redeliver it", record.messageId, cause).pipe(
+        Effect.catchCause(() =>
+          Effect.logWarning("record failed; SQS will redeliver it", record.messageId).pipe(
             Effect.as(O.some(record.messageId))
           )
         )

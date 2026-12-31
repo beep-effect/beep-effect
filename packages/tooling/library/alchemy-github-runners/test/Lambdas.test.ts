@@ -25,7 +25,13 @@ import {
   runtimeConfigEnvName
 } from "@beep/alchemy-github-runners"
 import { hmacSha256Hex } from "@beep/alchemy-github-runners/WebCrypto"
-import { defineLambda, lambdaHandler, loadRuntimeConfig } from "@beep/alchemy-github-runners/internal/lambda/Runtime"
+import {
+  SqsEvent,
+  defineLambda,
+  lambdaHandler,
+  loadRuntimeConfig,
+  processRecords
+} from "@beep/alchemy-github-runners/internal/lambda/Runtime"
 import * as JobRetryLambda from "@beep/alchemy-github-runners/internal/lambda/job-retry"
 import * as SyncerLambda from "@beep/alchemy-github-runners/internal/lambda/runner-binaries-syncer"
 import * as ScaleDownLambda from "@beep/alchemy-github-runners/internal/lambda/scale-down"
@@ -118,7 +124,31 @@ const watchIdleThenBusyRunnerPerPool = Effect.fn("watchIdleThenBusyRunnerPerPool
   return { world, warned, retried }
 })
 
+const captureFailures = () => {
+  const lines: Array<unknown> = []
+  const capture = Logger.make(({ logLevel, message, cause }) => {
+    lines.push({ logLevel, message, reasons: cause.reasons })
+  })
+  return { lines, capture }
+}
+
 describe("Lambda entry points", () => {
+  it.effect("reports only the failed record ID for redelivery without logging the failed body", () =>
+    Effect.gen(function* () {
+      const { lines, capture } = captureFailures()
+      const loggers = yield* Layer.build(Logger.layer([capture]))
+      const records = yield* sqsEvent(["ok", "private-sentinel"])
+      const event = SqsEvent.make(records)
+      const result = yield* processRecords(event, (body) => (body === "ok" ? Effect.void : Effect.fail(body))).pipe(
+        Effect.provideContext(loggers)
+      )
+      expect(result).toStrictEqual({ batchItemFailures: [{ itemIdentifier: "m-1" }] })
+      expect(lines).toStrictEqual([
+        { logLevel: "Warn", message: ["record failed; SQS will redeliver it", "m-1"], reasons: [] }
+      ])
+    })
+  )
+
   it.effect("distinguishes missing runtime configuration from malformed JSON", () =>
     Effect.gen(function* () {
       const failure = (env: Record<string, string>) =>
@@ -129,7 +159,11 @@ describe("Lambda entry points", () => {
       const missing = yield* failure({})
       const malformed = yield* failure({ [runtimeConfigEnvName]: "{" })
       expect(missing.message).toBe(`${runtimeConfigEnvName} is not set`)
-      expect(malformed.message).not.toBe(missing.message)
+      const invalid = yield* failure({ [runtimeConfigEnvName]: '"private-sentinel"' })
+      expect([malformed.message, invalid.message]).toStrictEqual([
+        `${runtimeConfigEnvName} is invalid`,
+        `${runtimeConfigEnvName} is invalid`
+      ])
     })
   )
 
@@ -394,10 +428,11 @@ describe("Lambda entry points", () => {
   it.effect("lambdaHandler decodes the config once and falls back when the program fails", () =>
     Effect.gen(function* () {
       const encoded = yield* encodePool(poolConfig())
+      const { lines, capture } = captureFailures()
       const handler = lambdaHandler(
         defineLambda({
           config: PoolRuntimeConfig,
-          layer: () => Layer.empty,
+          layer: () => Logger.layer([capture]),
           run: (config, event) =>
             event === "boom" ? Effect.fail("boom" as const) : Effect.succeed(config.environment),
           fallback: () => "fallback",
@@ -408,6 +443,7 @@ describe("Lambda entry points", () => {
       const boom = yield* Effect.promise(() => handler("boom"))
       const answers = [ok, boom]
       expect(answers).toStrictEqual(["beep-ci-heavy", "fallback"])
+      expect(lines).toStrictEqual([{ logLevel: "Error", message: ["handler failed"], reasons: [] }])
     })
   )
 })
