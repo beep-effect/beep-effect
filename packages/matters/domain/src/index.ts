@@ -25,3 +25,6 @@ export {
   MatterScope,
   MatterGrant
 } from "./Access/values/MatterScope.value.ts"
+export { KgEdgePredicate } from "./Graph/values/EdgePredicate.value.ts"
+export { KgNodeKind } from "./Graph/values/NodeKind.value.ts"
+export { PracticeKgProvenanceKind } from "./Graph/values/ProvenanceKind.value.ts"

@@ -10,7 +10,9 @@
 import * as Effect from "effect/Effect"
 import * as S from "effect/Schema"
 
-import { DocketCategory, DocketDueDate, DocketResponsePeriod } from "@beep/law-practice-domain/values/DocketDeadline"
+import { DocketCategory } from "@beep/intake-domain/Docket/values/DocketCategory.value"
+import { DocketDueDate } from "@beep/intake-domain/Docket/values/DocketDueDate.value"
+import { DocketResponsePeriod } from "@beep/intake-domain/Docket/values/DocketResponsePeriod.value"
 import { LiteralKit } from "@beep/schema"
 import { LocalDateFromString } from "@beep/schema/LocalDate"
 import { UnitInterval } from "@beep/schema/UnitInterval"

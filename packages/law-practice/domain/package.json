@@ -22,7 +22,6 @@
   "exports": {
     ".": "./src/index.ts",
     "./values": "./src/values/index.ts",
-    "./values/DocketDeadline": "./src/values/DocketDeadline/index.ts",
     "./values/ReviewItem": "./src/values/ReviewItem/index.ts",
     "./values/SourceRef": "./src/values/SourceRef/index.ts",
     "./values/VerdictRow": "./src/values/VerdictRow/index.ts",

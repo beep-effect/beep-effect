@@ -6,10 +6,7 @@
  */
 
 import { LiteralKit } from "@beep/schema"
-
-import { $LawPracticeDomainId } from "../../internal/identity.ts"
-
-const $I = $LawPracticeDomainId.create("values/KgEdgePredicate")
+import { StoredMatterIdentity } from "@beep/shared-domain/identity/StoredIdentity"
 
 /**
  * Predicates admitted to deterministic practice knowledge-graph edges.
@@ -27,7 +24,7 @@ const $I = $LawPracticeDomainId.create("values/KgEdgePredicate")
  * **Example** (Decode and guard predicates)
  *
  * ```ts
- * import { KgEdgePredicate } from "@beep/law-practice-domain/values"
+ * import { KgEdgePredicate } from "@beep/matters-domain/Graph/values/EdgePredicate.value"
  * import * as S from "effect/Schema"
  *
  * const predicate = S.decodeUnknownSync(KgEdgePredicate)("has_docket_family")
@@ -50,17 +47,16 @@ export const KgEdgePredicate = LiteralKit([
   "archived_in",
   "continuation_of",
   "mentioned_in_family"
-]).pipe(
-  $I.annoteSchema("KgEdgePredicate", {
-    description: "Closed predicate domain for practice knowledge-graph projections."
-  })
-)
+]).annotate({
+  description: "Closed predicate domain for practice knowledge-graph projections.",
+  ...StoredMatterIdentity.KgEdgePredicate
+})
 
 /**
  * **Example** (Type document edge predicates)
  *
  * ```ts
- * import type { KgEdgePredicate } from "@beep/law-practice-domain/values"
+ * import type { KgEdgePredicate } from "@beep/matters-domain/Graph/values/EdgePredicate.value"
  *
  * const documentEdges: ReadonlyArray<KgEdgePredicate> = ["has_document", "family_document"]
  * const predicate: KgEdgePredicate = "archived_in"

@@ -494,3 +494,6 @@ zero drift but retained the old `beep:doctest` implementation. The CLI's
 `doctest-lane.test.ts` still classified that package as an owner and failed
 discovery. Flag orphaned implementations during generation so a move can
 retire the old task or give it another executable example in the same change.
+
+PR #4279 addresses this by retiring the generated command when the last marked
+example moves and reporting custom commands for review.

@@ -33,6 +33,9 @@
       "path": "../../foundation/modeling/utils/tsconfig.json"
     },
     {
+      "path": "../../intake/domain/tsconfig.json"
+    },
+    {
       "path": "../domain/tsconfig.json"
     },
     {

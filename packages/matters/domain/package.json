@@ -34,7 +34,10 @@
     "./References/values/PracticeKgMatterReferenceHit.value": "./src/References/values/PracticeKgMatterReferenceHit.value.ts",
     "./References/values/PracticeKgPathEvidence.value": "./src/References/values/PracticeKgPathEvidence.value.ts",
     "./index": "./src/index.ts",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./Graph/values/EdgePredicate.value": "./src/Graph/values/EdgePredicate.value.ts",
+    "./Graph/values/NodeKind.value": "./src/Graph/values/NodeKind.value.ts",
+    "./Graph/values/ProvenanceKind.value": "./src/Graph/values/ProvenanceKind.value.ts"
   },
   "publishConfig": {
     "exports": {
@@ -52,7 +55,10 @@
       "./References/values/PracticeKgMatterReferenceHit.value": "./dist/References/values/PracticeKgMatterReferenceHit.value.js",
       "./References/values/PracticeKgPathEvidence.value": "./dist/References/values/PracticeKgPathEvidence.value.js",
       "./index": "./dist/index.js",
-      "./package.json": "./package.json"
+      "./package.json": "./package.json",
+      "./Graph/values/EdgePredicate.value": "./dist/Graph/values/EdgePredicate.value.js",
+      "./Graph/values/NodeKind.value": "./dist/Graph/values/NodeKind.value.js",
+      "./Graph/values/ProvenanceKind.value": "./dist/Graph/values/ProvenanceKind.value.js"
     },
     "access": "public",
     "provenance": true

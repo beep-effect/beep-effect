@@ -869,6 +869,7 @@
         "@beep/duckdb": "workspace:^",
         "@beep/file-processing": "workspace:^",
         "@beep/identity": "workspace:^",
+        "@beep/intake-domain": "workspace:^",
         "@beep/jsonl": "workspace:^",
         "@beep/law-practice-domain": "workspace:^",
         "@beep/law-practice-use-cases": "workspace:^",
@@ -898,6 +899,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@beep/identity": "workspace:^",
+        "@beep/intake-domain": "workspace:^",
         "@beep/law-practice-domain": "workspace:^",
         "@beep/matters-contract": "workspace:^",
         "@beep/matters-domain": "workspace:^",
