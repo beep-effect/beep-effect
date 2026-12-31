@@ -14,9 +14,10 @@ the same paths relative to the package config so a test cannot accidentally
 depend on an alias from the workspace or another package.
 
 Use the same converter for the repository gate and workspace discovery
-tests. Workspace discovery imports five internal modules. Naming those
-five in the test project keeps the package identity and limits private
-and prevents a new internal module from becoming available by default.
+tests. The workspace discovery tests import five internal modules by
+alias. List only those five paths in the test config. This leaves
+`RepoWorkspacesId.ts` and `limits.ts` private and gives new internal
+modules no test alias by default.
 Keep the existing isolated, sequential execution of workspace tests.
 
 To reverse the test configuration change, restore the package Vitest
