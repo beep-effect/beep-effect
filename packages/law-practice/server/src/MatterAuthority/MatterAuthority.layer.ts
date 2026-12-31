@@ -15,8 +15,8 @@ import * as O from "effect/Option"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { GrantedScopes, LawPrincipal, MatterAccess, MatterAuthority } from "@beep/law-practice-use-cases/MatterWall"
-import { Target, WallPolicy, bindsOneMatterPerKey, openMatterWall } from "@beep/matters-domain"
+import { LawPrincipal, MatterAccess, MatterAuthority } from "@beep/law-practice-use-cases/MatterWall"
+import { Target, WallPolicy, bindsOneMatterPerKey, openMatterWall, selectGrantedScopes } from "@beep/matters-domain"
 import type { MatterAccessKind, PracticeKgFamilyKey } from "@beep/matters-domain/Access/values/MatterScope.value"
 import { LawPrincipalId, MatterGrant, MatterScope } from "@beep/matters-domain/Access/values/MatterScope.value"
 import type * as LawPractice from "@beep/shared-domain/identity/LawPractice"
@@ -215,13 +215,8 @@ const makeMatterAuthority = Effect.fn("MatterAuthority.make")(function* (config:
     ),
     grantedScopes: Effect.fn("MatterAuthority.grantedScopes")(function* (principal) {
       const matters = wall.staffedOn(principal)
-      const granted = A.filter(config.scopes, (scope) => HashSet.has(matters, scope.matter))
       yield* Effect.annotateCurrentSpan({ "beep.law_practice.granted_matter_count": HashSet.size(matters) })
-      return GrantedScopes.make({
-        scopeRefs: HashSet.fromIterable(A.flatMap(granted, (scope) => A.fromIterable(scope.scopeRefs))),
-        familyKeys: HashSet.fromIterable(A.flatMap(granted, (scope) => A.fromIterable(scope.familyKeys))),
-        mailFolders: HashSet.fromIterable(A.flatMap(granted, (scope) => A.fromIterable(scope.mailFolders)))
-      })
+      return selectGrantedScopes(config.scopes, matters)
     })
   })
 })

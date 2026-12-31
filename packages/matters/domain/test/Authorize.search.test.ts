@@ -3,8 +3,17 @@ import * as A from "effect/Array"
 import * as Config from "effect/Config"
 import * as Effect from "effect/Effect"
 import * as HashSet from "effect/HashSet"
+import * as Order from "effect/Order"
+import * as S from "effect/Schema"
 
-import { Target, WallPolicy, openMatterWall } from "@beep/matters-domain"
+import {
+  GrantedScopes,
+  MatterScope,
+  Target,
+  WallPolicy,
+  openMatterWall,
+  selectGrantedScopes
+} from "@beep/matters-domain"
 import { MatterId } from "@beep/shared-domain/identity/LawPractice"
 import { UserId } from "@beep/shared-domain/identity/Shared"
 import { atRegistration } from "@beep/test-runner/Registration"
@@ -34,10 +43,28 @@ const expected = (matter: MatterId | undefined, staffed: ReadonlyArray<MatterId>
   return A.contains(staffed, matter) ? { _tag: "Granted", matter } : { _tag: "Denied", reason: "not-staffed" }
 }
 
-const checkStaffing = (bulk: HashSet.HashSet<MatterId>, staffed: ReadonlyArray<MatterId>) => {
+const keysFor = (matter: MatterId) => ({
+  scopeRefs: [`matter:${matter}`],
+  familyKeys: [`client${matter}.20001`],
+  mailFolders: [{ archive: `archive${matter}`, folderPrefix: "Inbox" }]
+})
+const decodeScopes = S.decodeEffect(S.Array(MatterScope))(
+  A.map([first, second, third], (matter) => ({ matter, ...keysFor(matter) }))
+)
+const encodeScopes = S.encodeEffect(GrantedScopes)
+
+const checkStaffing = Effect.fnUntraced(function* (bulk: HashSet.HashSet<MatterId>, staffed: ReadonlyArray<MatterId>) {
   expect(HashSet.size(bulk)).toBe(A.length(staffed))
   for (const matter of staffed) expect(HashSet.has(bulk, matter)).toBe(true)
-}
+  const scopes = yield* decodeScopes
+  const visible = yield* encodeScopes(selectGrantedScopes(scopes, bulk))
+  const expectedKeys = A.map(A.sort(staffed, Order.Number), keysFor)
+  expect(visible).toEqual({
+    scopeRefs: A.flatMap(expectedKeys, (keys) => keys.scopeRefs),
+    familyKeys: A.flatMap(expectedKeys, (keys) => keys.familyKeys),
+    mailFolders: A.flatMap(expectedKeys, (keys) => keys.mailFolders)
+  })
+})
 
 it.effect(
   nightly
@@ -58,7 +85,7 @@ it.effect(
           { principal: alice, staffed: left },
           { principal: bob, staffed: right }
         ]) {
-          checkStaffing(wall.staffedOn(principal), staffed)
+          yield* checkStaffing(wall.staffedOn(principal), staffed)
           for (const { key, scope, family } of keys) {
             const scoped = yield* wall.authorize({ principal, target: Target.cases.Scope.make({ key }) })
             const related = yield* wall.authorize({ principal, target: Target.cases.Family.make({ key }) })
@@ -95,7 +122,7 @@ it.effect("proves grant union and principal isolation for every two-matter grant
         { principal: alice, staffed: A.dedupe([...before, ...after]) },
         { principal: bob, staffed: other }
       ]) {
-        checkStaffing(wall.staffedOn(principal), staffed)
+        yield* checkStaffing(wall.staffedOn(principal), staffed)
         const scope = yield* wall.authorize({ principal, target: Target.cases.Scope.make({ key: "same" }) })
         const family = yield* wall.authorize({ principal, target: Target.cases.Family.make({ key: "same" }) })
         expect(scope).toEqual(expected(first, staffed))

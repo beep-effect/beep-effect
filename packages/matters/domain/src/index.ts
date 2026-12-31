@@ -1,6 +1,6 @@
 export { Matters, openMatterWall } from "./Matters.model.ts"
 export { MatterAccess, MatterDenialReason } from "./Access/values/MatterAccess.value.ts"
-export { Target, WallPolicy, bindsOneMatterPerKey } from "./Access/MatterWall.rules.ts"
+export { Target, WallPolicy, bindsOneMatterPerKey, selectGrantedScopes } from "./Access/MatterWall.rules.ts"
 export {
   extractDocketReferences,
   extractPracticeKgPathEvidence,
@@ -23,6 +23,7 @@ export {
   PracticeKgFamilyKey,
   MailFolderBinding,
   MatterScope,
+  GrantedScopes,
   MatterGrant
 } from "./Access/values/MatterScope.value.ts"
 export { KgEdgePredicate } from "./Graph/values/EdgePredicate.value.ts"

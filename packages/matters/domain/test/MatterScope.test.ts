@@ -6,6 +6,7 @@ import * as Exit from "effect/Exit"
 import * as HashSet from "effect/HashSet"
 import * as S from "effect/Schema"
 
+import { GrantedScopes, selectGrantedScopes } from "@beep/matters-domain"
 import {
   LawPrincipalId,
   MailFolderBinding,
@@ -23,6 +24,38 @@ const decodeKey = S.decodeUnknownEffect(PracticeKgFamilyKey)
 const decodeScope = S.decodeUnknownEffect(MatterScope)
 
 describe("MatterScope", () => {
+  it.effect("unions only staffed keys and encodes repeated bindings once", () =>
+    Effect.gen(function* () {
+      const scope = (matter: number, key: string) =>
+        decodeScope({
+          matter,
+          scopeRefs: [`matter:${key}`],
+          familyKeys: [`${key}.20001`],
+          mailFolders: [{ archive: key, folderPrefix: "Inbox" }]
+        })
+      const scopes = yield* Effect.all([scope(1, "zeta"), scope(2, "other"), scope(3, "acme"), scope(1, "zeta")], {
+        concurrency: 1
+      })
+      const encode = S.encodeEffect(GrantedScopes)
+      const staffed = HashSet.make(LawPractice.MatterId.make(1), LawPractice.MatterId.make(3))
+      const visible = yield* encode(selectGrantedScopes(scopes, staffed))
+      expect(visible).toEqual({
+        scopeRefs: ["matter:acme", "matter:zeta"],
+        familyKeys: ["acme.20001", "zeta.20001"],
+        mailFolders: [
+          { archive: "acme", folderPrefix: "Inbox" },
+          { archive: "zeta", folderPrefix: "Inbox" }
+        ]
+      })
+      const denied = yield* encode(selectGrantedScopes(HashSet.empty())(scopes))
+      expect(denied).toEqual({
+        scopeRefs: [],
+        familyKeys: [],
+        mailFolders: []
+      })
+    })
+  )
+
   it.effect("round-trips a family key spelled client.family, splitting at the first dot", () =>
     Effect.gen(function* () {
       const key = yield* decodeKey("acme.US-2024.001")
