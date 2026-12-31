@@ -9,6 +9,7 @@ import * as A from "effect/Array"
 import * as Console from "effect/Console"
 import * as Duration from "effect/Duration"
 import * as Effect from "effect/Effect"
+import * as O from "effect/Option"
 import * as S from "effect/Schema"
 import * as Stream from "effect/Stream"
 import * as Command from "effect/cli/Command"
@@ -27,19 +28,9 @@ import { MERGE_GATE_OWNER_HOLD_LABEL } from "./internal/MergeDecision.ts"
 const ONE_LINE_AND_NO_MERGE =
   /^(?!Merge (?:branch(?:es)? |remote-tracking branch |pull request #|commit |tag ))[^\r\n]+$/u
 
-const openPullRequest = Effect.fn("Pr.openPullRequest")(function* (
-  cwd: string,
-  title: string,
-  text: string,
-  hold: boolean
-) {
+const mainSource = Effect.fnUntraced(function* (cwd: string) {
   const git = yield* Git
   const branch = yield* checkedOutBranch(cwd)
-  const root = yield* git.repoRoot(cwd)
-  const squashTitle = Stream.make(`${title} (#99999)\n`).pipe(Stream.encodeText)
-  yield* Run.text(ChildProcess.make("bunx", ["commitlint", "--verbose"], { cwd: root, stdin: squashTitle }), {
-    timeout: "2 minutes"
-  })
   const ref = `refs/heads/${branch}`
   const head = yield* git.revParse(cwd, "HEAD")
   if (!(yield* remoteShows(cwd, "origin", ref, head))) {
@@ -54,10 +45,50 @@ const openPullRequest = Effect.fn("Pr.openPullRequest")(function* (
       message: `${branch} conflicts with origin/main. Merge origin/main and push again:\n${A.join(merge.paths, "\n")}`
     })
   }
+  return { branch, target: ["--base", "main"] }
+})
+
+const repository = "beep-effect/beep-effect"
+
+const labSource = Effect.fnUntraced(function* (cwd: string, entry: string) {
+  const branch = `queue-lab-entry-${entry}`
+  const comparison = yield* gh(cwd, ["api", `repos/${repository}/compare/queue-lab...${branch}`], "")
+  const marker = S.fromJsonString(
+    S.Struct({
+      status: S.Literal("ahead"),
+      ahead_by: S.Literal(1),
+      behind_by: S.Literal(0),
+      commits: S.Tuple([S.Struct({ parents: S.Tuple([S.Struct({ sha: S.NonEmptyString })]) })]),
+      files: S.Tuple([S.Struct({ status: S.Literal("added"), filename: S.Literal(`.queue-lab/entries/${entry}.txt`) })])
+    })
+  )
+  if (O.isNone(S.decodeOption(marker)(comparison))) {
+    return yield* PrError.make({ message: `${branch} must add only its marker in one commit on queue-lab.` })
+  }
+  return { branch, target: ["--repo", repository, "--base", "queue-lab"] }
+})
+
+const openPullRequest = Effect.fn("Pr.openPullRequest")(function* (
+  cwd: string,
+  title: string,
+  text: string,
+  hold: boolean,
+  labEntry: O.Option<string>
+) {
+  const git = yield* Git
+  const root = yield* git.repoRoot(cwd)
+  const squashTitle = Stream.make(`${title} (#99999)\n`).pipe(Stream.encodeText)
+  yield* Run.text(ChildProcess.make("bunx", ["commitlint", "--verbose"], { cwd: root, stdin: squashTitle }), {
+    timeout: "2 minutes"
+  })
+  const { branch, target } = yield* O.match(labEntry, {
+    onNone: () => mainSource(cwd),
+    onSome: (entry) => labSource(cwd, entry)
+  })
   const held = hold ? ["--label", MERGE_GATE_OWNER_HOLD_LABEL] : []
   const create = gh(
     cwd,
-    ["pr", "create", "--base", "main", "--head", branch, "--title", title, "--body-file", "-", ...held],
+    ["pr", "create", ...target, "--head", branch, "--title", title, "--body-file", "-", ...held],
     withFooterOf(OPEN_FOOTER)(text)
   )
   if (!hold) return yield* Effect.flatMap(create, Console.log)
@@ -80,7 +111,8 @@ const openPullRequest = Effect.fn("Pr.openPullRequest")(function* (
  * the title of a squash commit, the branch must be on origin at the local head,
  * and it must merge with `main` without a conflict. The body is the file and a
  * provenance footer. `--hold` adds the label `owner-merge-hold`, so that only the owner lets it
- * merge.
+ * merge. With `--queue-lab-entry <id>`, the remote branch `queue-lab-entry-<id>` must add
+ * only `.queue-lab/entries/<id>.txt` directly to `queue-lab`. The CLI stays in the trusted checkout.
  *
  * **Gotchas**
  *
@@ -105,6 +137,11 @@ export const openCommand = Command.make(
       Flag.withDefault(false),
       Flag.withDescription("Let nobody merge it before the owner agrees")
     ),
+    labEntry: Flag.String("queue-lab-entry").pipe(
+      Flag.withSchema(S.String.check(S.isPattern(/^[a-z0-9][a-z0-9-]{0,47}$/u))),
+      Flag.optional,
+      Flag.withDescription("Open a single remote marker against queue-lab instead of the current branch against main")
+    ),
     text: Flag.FileText("body-file").pipe(Flag.withDescription("The Markdown file with the body")),
     title: Flag.String("title").pipe(
       Flag.withSchema(
@@ -115,8 +152,8 @@ export const openCommand = Command.make(
       Flag.withDescription("The title, which becomes the subject of the squash commit")
     )
   },
-  ({ hold, text, title }) =>
-    openPullRequest(process.cwd(), title, text, hold).pipe(
+  ({ hold, labEntry, text, title }) =>
+    openPullRequest(process.cwd(), title, text, hold, labEntry).pipe(
       Effect.provideServiceEffect(Git, Git.makeWith(GitOptions.make({ timeout: Duration.minutes(2) })))
     )
 ).pipe(Command.withDescription("Open a pull request that is ready for review, from the pushed branch to main."))

@@ -1,6 +1,8 @@
 import { expect, it } from "@effect/vitest"
 import * as A from "effect/Array"
 import * as Effect from "effect/Effect"
+import * as O from "effect/Option"
+import * as S from "effect/Schema"
 import * as Str from "effect/String"
 import * as Command from "effect/cli/Command"
 
@@ -23,6 +25,14 @@ const READ_REMOTE = `git ls-remote origin ${REF}`
 const FETCH = "git fetch origin refs/heads/main:refs/remotes/origin/main"
 const MERGE = `git merge-tree --write-tree -z --name-only --end-of-options origin/main ${HEAD}`
 const CREATE = "gh pr create --base main --head feat/x --title feat: add x --body-file -"
+
+const encodeComparison = S.encodeEffect(S.fromJsonString(S.Unknown))
+const COMPARE = "gh api repos/beep-effect/beep-effect/compare/queue-lab...queue-lab-entry-proof"
+const LAB_CREATE =
+  "gh pr create --repo beep-effect/beep-effect --base queue-lab --head queue-lab-entry-proof --title feat: add x --body-file -"
+const LAB_FLAGS = ["--title", "feat: add x", "--queue-lab-entry", "proof"]
+const FILE = { status: "added", filename: ".queue-lab/entries/proof.txt" }
+const LAB = { status: "ahead", ahead_by: 1, behind_by: 0, commits: [{ parents: [{ sha: OLD }] }], files: [FILE] }
 
 const HELD = `${CREATE} --label owner-merge-hold`
 
@@ -106,6 +116,37 @@ const REFUSED: ReadonlyArray<{ readonly when: string; readonly answers: Answers;
 ]
 
 it.layer(NodeTestLayer, { timeout: "60 seconds" })("beep pr open", (it) => {
+  it.effect(
+    "opens a remote marker on queue-lab without checking out its history",
+    Effect.fnUntraced(function* () {
+      const stdout = yield* encodeComparison(LAB)
+      const spawner = programsWith({ [COMPARE]: { stdout }, [LAB_CREATE]: { stdout: ADDRESS } })
+      const lines = yield* open(spawner, "Adds x.", LAB_FLAGS)
+      expect(lines).toEqual([ADDRESS])
+      expect(writesOf(spawner)).toEqual([COMPARE, LAB_CREATE])
+      const create = A.findFirst(spawner.spawns, (spawn) => spawn.args[0] === "pr")
+      const body = yield* stdinOf(O.getOrThrow(create))
+      expect(body).toBe(`Adds x.\n\n${OPEN_FOOTER}`)
+    })
+  )
+
+  it.effect.each([
+    { behind_by: 1 },
+    { ahead_by: 2 },
+    { commits: [{ parents: [{ sha: OLD }, { sha: HEAD }] }] },
+    { files: [{ ...FILE, status: "modified" }] },
+    { files: [{ ...FILE, filename: ".queue-lab/entries/other.txt" }] },
+    { files: [FILE, { ...FILE, filename: ".github/workflows/queue-lab.yml" }] }
+  ])("rejects a lab comparison outside the marker contract %j", (change) =>
+    Effect.gen(function* () {
+      const stdout = yield* encodeComparison({ ...LAB, ...change })
+      const spawner = programsWith({ [COMPARE]: { stdout } })
+      const failure = yield* Effect.flip(open(spawner, "Adds x.", LAB_FLAGS))
+      expect(failure.message).toContain("must add only its marker")
+      expect(writesOf(spawner)).toEqual([COMPARE])
+    })
+  )
+
   it.effect.each(OPENED)("opens one pull request when $when", ({ flags, text, writes }) =>
     Effect.gen(function* () {
       const spawner = programsWith({})
