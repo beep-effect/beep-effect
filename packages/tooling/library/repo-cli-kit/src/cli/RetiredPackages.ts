@@ -33,7 +33,6 @@ const $I = $RepoCliKitId.create("cli/RetiredPackages")
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const RETIRED_REGISTRY_PATH = "ledgers/retired-packages.json"
 
@@ -50,7 +49,6 @@ export const RETIRED_REGISTRY_PATH = "ledgers/retired-packages.json"
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class RetiredPackageRecord extends S.Opaque<RetiredPackageRecord, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -74,7 +72,6 @@ export class RetiredPackageRecord extends S.Opaque<RetiredPackageRecord, { reado
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class RetiredPackagesRegistry extends S.Opaque<RetiredPackagesRegistry, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -103,7 +100,6 @@ const decodeRegistryJson = S.decodeEffect(S.fromJsonString(RetiredPackagesRegist
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const readRetiredPackageNames = Effect.fnUntraced(function* (repoRoot: string) {
   const fs = yield* FileSystem.FileSystem

@@ -1,7 +1,6 @@
 /**
  * Shared CLI exit-code sentinel errors.
  *
- * @internal
  * @packageDocumentation
  * @since 0.0.0
  */
@@ -31,7 +30,6 @@ const $I = $RepoCliKitId.create("cli/ExitCodeError")
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class CliReportedExit extends S.TaggedError<CliReportedExit, { readonly brand: unique symbol }>(
   $I`CliReportedExit`
@@ -64,7 +62,6 @@ export class CliReportedExit extends S.TaggedError<CliReportedExit, { readonly b
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export const failWithReportedExit: {
   (exitCode?: number): (message: string) => Effect.Effect<never, CliReportedExit>
@@ -93,7 +90,6 @@ export const failWithReportedExit: {
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export const failWithPrintedExit: {
   (exitCode?: number): (message: string) => Effect.Effect<never, CliReportedExit>

@@ -1,7 +1,5 @@
 /**
  * Console adapter that routes repo-cli output through the process streams.
- *
- * @since 0.0.0
  */
 
 import type * as Console from "effect/Console"
@@ -31,7 +29,6 @@ const $I = $RepoCliKitId.create("cli/Stdout")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const ProcessStreamName = LiteralKit(["stdout", "stderr"]).pipe(
   $I.annoteSchema("ProcessStreamName", { description: "Process output stream owning an independent line FIFO." })
@@ -50,7 +47,6 @@ export const ProcessStreamName = LiteralKit(["stdout", "stderr"]).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type ProcessStreamName = typeof ProcessStreamName.Type
 
@@ -73,7 +69,6 @@ export type ProcessStreamName = typeof ProcessStreamName.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class StreamWriteFailure extends S.Opaque<StreamWriteFailure, { readonly brand: unique symbol }>()(
   S.Struct({ stream: ProcessStreamName, message: S.String, droppedLines: S.Int.check(S.isGreaterThan(0)) }).pipe(
@@ -113,7 +108,6 @@ const causeMessage = (cause: unknown): string => (P.isError(cause) ? cause.messa
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export const writeChunkOnce: {
   (chunk: Uint8Array, onDone: (failure: O.Option<string>) => void): (stream: NodeJS.WriteStream) => void
@@ -299,7 +293,6 @@ const currentFailure = (): O.Option<StreamWriteFailure> =>
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export const writeBestEffortLine: {
   (fallback: NodeJS.WriteStream, line: string): (preferred: NodeJS.WriteStream) => boolean
@@ -329,7 +322,6 @@ export const writeBestEffortLine: {
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export const noteProcessStreamWriteFailure: {
   (message: string): (stream: ProcessStreamName) => void
@@ -360,7 +352,6 @@ export const noteProcessStreamWriteFailure: {
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 export const resetProcessStreamStateForTesting = (): void => {
   MutableRef.set(stdoutWriter.failure, O.none())
@@ -395,7 +386,6 @@ const noop = (): void => undefined
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export const streamConsole: Console.Console = {
   assert: (condition, ...args) => {
@@ -438,6 +428,8 @@ export const streamConsole: Console.Console = {
  * Only writes made through `streamConsole` are tracked; a raw `process.stdout.write` elsewhere
  * is not waited for. When nothing is in flight the continuation runs synchronously.
  *
+ * - `onDrained` — Continuation invoked once every tracked write has completed.
+ *
  * **Example** (Drain before exiting)
  *
  * ```ts
@@ -446,9 +438,7 @@ export const streamConsole: Console.Console = {
  * drainProcessStreams(() => console.log("drained"))
  * ```
  *
- * @param onDrained - Continuation invoked once every tracked write has completed.
  * @category services
- * @since 0.0.0
  */
 export const drainProcessStreams = (onDrained: (failure: O.Option<StreamWriteFailure>) => void): void => {
   if (MutableRef.get(inflightWrites) === 0) {

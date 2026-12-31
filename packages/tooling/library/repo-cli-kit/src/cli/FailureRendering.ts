@@ -10,7 +10,6 @@
  * directly testable instead of stranded behind a module-level constant in a
  * file with top-level await.
  *
- * @internal
  * @packageDocumentation
  * @since 0.0.0
  */
@@ -47,6 +46,9 @@ const separatedLogLevel = (argv: ReadonlyArray<string>, entry: string, index: nu
  * `--log-level=debug` inline form. Anything else — including a `--log-level`
  * with no value, or a non-verbose level — resolves to `false`.
  *
+ * - `argv` — The command-line arguments to inspect.
+ * - Result — `true` when the arguments opt in to verbose failure output.
+ *
  * **Example** (Opting in through an inline log level)
  *
  * ```ts
@@ -56,10 +58,7 @@ const separatedLogLevel = (argv: ReadonlyArray<string>, entry: string, index: nu
  * console.log(shouldRenderFailureCause(["drawings"])) // false
  * ```
  *
- * @param argv - The command-line arguments to inspect.
- * @returns `true` when the arguments opt in to verbose failure output.
  * @category utilities
- * @since 0.0.0
  */
 export const shouldRenderFailureCause = (argv: ReadonlyArray<string>): boolean =>
   A.some(
@@ -84,6 +83,9 @@ export const shouldRenderFailureCause = (argv: ReadonlyArray<string>): boolean =
  * stderr, after neutralizing any line a GitHub runner would read as a workflow
  * command.
  *
+ * - `argv` — The raw CLI arguments, read for `--verbose` and `--log-level`.
+ * - Result — The hook, taking the squashed error and the failure details.
+ *
  * **Example** (Render a failure, then an already-reported one)
  *
  * ```ts
@@ -97,10 +99,7 @@ export const shouldRenderFailureCause = (argv: ReadonlyArray<string>): boolean =
  * console.log(JSON.stringify(renderCliFailure([])(reported, { cause: Cause.fail(reported) }))) // []
  * ```
  *
- * @param argv - The raw CLI arguments, read for `--verbose` and `--log-level`.
- * @returns The hook, taking the squashed error and the failure details.
  * @category utilities
- * @since 0.0.0
  */
 export const renderCliFailure =
   (argv: ReadonlyArray<string>) =>

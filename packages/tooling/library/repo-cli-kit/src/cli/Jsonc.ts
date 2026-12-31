@@ -5,7 +5,6 @@
  *
  * Edits follow the first indented line and fall back to two spaces.
  *
- * @internal
  * @packageDocumentation
  * @since 0.0.0
  */
@@ -34,7 +33,6 @@ const $I = $RepoCliKitId.create("cli/Jsonc")
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const JSONC_FORMATTING_OPTIONS: FormattingOptions = {
   tabSize: 2,
@@ -60,7 +58,6 @@ export const JSONC_FORMATTING_OPTIONS: FormattingOptions = {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class JsoncModification extends S.Opaque<JsoncModification, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -80,6 +77,10 @@ export class JsoncModification extends S.Opaque<JsoncModification, { readonly br
 /**
  * Apply a comment-preserving modification at a JSON path, using the document indentation.
  *
+ * - `request` — The content, JSON path, value, and optional insertion place.
+ * - Result — The edited JSONC text with comments and unrelated formatting preserved.
+ * - Throws when the path cannot be edited or the value encoded.
+ *
  * **Example** (Update value at path)
  *
  * ```ts
@@ -89,11 +90,7 @@ export class JsoncModification extends S.Opaque<JsoncModification, { readonly br
  * console.log(next.includes('"a": 2'))
  * ```
  *
- * @param request - The content, JSON path, value, and optional insertion place.
- * @returns The edited JSONC text with comments and unrelated formatting preserved.
- * @throws When the path cannot be edited or the value encoded.
  * @category utilities
- * @since 0.0.0
  */
 export const applyJsoncModification = (request: JsoncModification): string => {
   const indent = /^[ \t]+(?=\S)/m.exec(request.content)?.[0]
