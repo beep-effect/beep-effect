@@ -178,6 +178,8 @@ export class PackageVerifyStepResult extends S.Opaque<PackageVerifyStepResult, {
  * import { PackageVerifyReport } from "@beep/repo-cli/test/Quality"
  *
  * const report = PackageVerifyReport.make({
+ *   repoRoot: "/repo",
+ *   headSha: "abc",
  *   packageName: "@beep/demo",
  *   packageDir: "/repo/packages/demo",
  *   quick: true,
@@ -738,6 +740,8 @@ const fmtSecs = (ms: number): string => `${(ms / 1000).toFixed(1)}s`
  *
  * const lines = renderPackageVerifyReportForTesting(
  *   PackageVerifyReport.make({
+ *     repoRoot: "/repo",
+ *     headSha: "abc",
  *     packageName: "@beep/demo",
  *     packageDir: "/repo/packages/demo",
  *     quick: true,

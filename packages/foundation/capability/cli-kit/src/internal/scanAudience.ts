@@ -16,7 +16,7 @@ const $I = $CliKitId.create("internal/scanAudience")
  * **Example** (Decode one explicit agent audience)
  *
  * ```ts
- * import { AudienceFlagValues } from "@beep/cli-kit/internal/scanAudience"
+ * import { AudienceFlagValues } from "./scanAudience.ts"
  * import * as S from "effect/Schema"
  *
  * const flags = S.decodeUnknownSync(AudienceFlagValues)({ audience: ["agent"], human: [], agent: [true], ci: [] })
@@ -50,7 +50,7 @@ export class AudienceFlagValues extends S.Opaque<AudienceFlagValues, { readonly 
  * **Example** (Refer to the plain input)
  *
  * ```ts
- * import type { AudienceFlagValues } from "@beep/cli-kit/internal/scanAudience"
+ * import type { AudienceFlagValues } from "./scanAudience.ts"
  *
  * const accepts = (_value: AudienceFlagValues.Encoded) => true
  * console.log(typeof accepts) // function
@@ -71,7 +71,7 @@ export declare namespace AudienceFlagValues {
  * **Example** (Validate a single audience tally)
  *
  * ```ts
- * import { AudienceTally } from "@beep/cli-kit/internal/scanAudience";
+ * import { AudienceTally } from "./scanAudience.ts";
  * import * as S from "effect/Schema";
  *
  * console.log(S.is(AudienceTally)({ given: ["agent"], conflict: false })) // true
@@ -94,7 +94,7 @@ export class AudienceTally extends S.Opaque<AudienceTally, { readonly brand: uni
  * **Example** (Refer to the plain input)
  *
  * ```ts
- * import type { AudienceTally } from "@beep/cli-kit/internal/scanAudience"
+ * import type { AudienceTally } from "./scanAudience.ts"
  *
  * const accepts = (_value: AudienceTally.Encoded) => true
  * console.log(typeof accepts) // function
@@ -116,7 +116,7 @@ export declare namespace AudienceTally {
  * **Example** (Count only enabled boolean flags)
  *
  * ```ts
- * import { tallyAudience } from "@beep/cli-kit/internal/scanAudience"
+ * import { tallyAudience } from "./scanAudience.ts"
  * const tally = tallyAudience({ audience: [], human: [false], agent: [true], ci: [] })
  * console.log(tally.given.join(",")) // agent
  * console.log(tally.conflict) // false
@@ -219,7 +219,7 @@ const scanFlag = (
  * **Example** (Ignore disabled flags and stop at the delimiter)
  *
  * ```ts
- * import { scanAudience } from "@beep/cli-kit/internal/scanAudience"
+ * import { scanAudience } from "./scanAudience.ts"
  * const tally = scanAudience(["--agent", "--human=false", "--", "--ci"])
  * console.log(tally.given.join(",")) // agent
  * console.log(tally.conflict) // false

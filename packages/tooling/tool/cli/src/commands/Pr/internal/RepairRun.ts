@@ -36,7 +36,7 @@ const runs = S.Struct({
  * **Example** (Prepare a query for one candidate)
  *
  * ```ts
- * import { repairVerdicts } from "@beep/repo-cli/commands/Pr/internal/RepairRun"
+ * import { repairVerdicts } from "./RepairRun.ts"
  * import * as Effect from "effect/Effect"
  * import * as Str from "effect/String"
  *

@@ -9,6 +9,15 @@ fixture now uses a scoped temporary directory and absolute file paths. Both
 suites passed together. Show this pattern alongside the working-directory
 helper so new tests reserve process isolation for commands that need it.
 
+## 2026-12-30 · Internal examples missing from the CLI type check
+
+Removing the internal path exclusions locally and running
+`bun run beep docgen doctest types --filter=@beep/repo-cli` exposed 171 faults
+in 2,051 examples. Of those, 125 were missing module diagnostics. For example,
+the SummaryTable example imports a private command through a package subpath.
+Use relative imports for private siblings and check those examples in the same
+compiler pass so export changes cannot silently invalidate them.
+
 ## 2026-12-29 · `S.is` on a transformation tests the decoded side
 
 The Alchemy check used `S.is(RegistryAddress)` to recognise build addresses
@@ -276,6 +285,12 @@ start writable transactions with `BEGIN IMMEDIATE`. Open the file again with
 `readonly: true` to test inspection in a deferred transaction and prove the
 seal survives a new connection.
 
+### Cost controls declaration paths
+
+While checking provider exports, the cost controls manifest pointed at
+`dist/index.js` while its TypeScript root includes stack entry points and
+puts declarations under `dist/src`. Resolve the publish map against emitted
+declarations in a separate consumer before accepting an export change.
 ## Verify public paths against emitted declarations
 
 A consumer of `@beep/infra-github/Config` reported TS2307 after a successful

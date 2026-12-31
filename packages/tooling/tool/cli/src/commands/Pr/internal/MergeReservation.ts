@@ -55,7 +55,7 @@ const mayMerge = Effect.fnUntraced(function* (prNumber: number, sha: string) {
  * **Example** (Reference the check)
  *
  * ```ts import.meta.vitest name="Reference the check"
- * import { requireMergeReservation } from "@beep/repo-cli/commands/Pr/internal/MergeReservation"
+ * import { requireMergeReservation } from "./MergeReservation.ts"
  *
  * typeof requireMergeReservation // => "function"
  * ```

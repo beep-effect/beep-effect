@@ -51,7 +51,7 @@ const $I = $RepoCliId.create("commands/Pr/internal/ReviewWindow")
  * **Example** (Read the default window)
  *
  * ```ts
- * import { YEET_REVIEW_WINDOW_DEFAULT } from "@beep/repo-cli/commands/Pr/internal/ReviewWindow"
+ * import { YEET_REVIEW_WINDOW_DEFAULT } from "./ReviewWindow.ts"
  * import * as Duration from "effect/Duration";
  * console.log(Duration.toMinutes(YEET_REVIEW_WINDOW_DEFAULT)) // 20
  * ```
@@ -67,7 +67,7 @@ export const YEET_REVIEW_WINDOW_DEFAULT: Duration.Duration = Duration.minutes(20
  * **Example** (Name the override)
  *
  * ```ts
- * import { YEET_REVIEW_WINDOW_ENV } from "@beep/repo-cli/commands/Pr/internal/ReviewWindow"
+ * import { YEET_REVIEW_WINDOW_ENV } from "./ReviewWindow.ts"
  *
  * console.log(YEET_REVIEW_WINDOW_ENV) // "BEEP_YEET_REVIEW_WINDOW"
  * ```
@@ -109,7 +109,7 @@ const CarryStepPresenceCheck = S.makeFilter(
  *
  * **Example** (Describe one carried rewrite)
  * ```ts
- * import { YeetReviewWindowCarry } from "@beep/repo-cli/commands/Pr/internal/ReviewWindow"
+ * import { YeetReviewWindowCarry } from "./ReviewWindow.ts"
  * console.log(YeetReviewWindowCarry.make({ rewrites: 1, rootSha: "root" }).merges) // 0
  * ```
  * @category models
@@ -155,7 +155,7 @@ class WindowCarryEvidence extends S.Opaque<WindowCarryEvidence, { readonly brand
  * **Example** (Describe an open window)
  *
  * ```ts
- * import { YeetReviewWindowOpen } from "@beep/repo-cli/commands/Pr/internal/ReviewWindow"
+ * import { YeetReviewWindowOpen } from "./ReviewWindow.ts"
  *
  * const window = YeetReviewWindowOpen.make({
  *   anchor: "head-push", anchoredAt: "2026-10-06T10:00:00.000Z", remainingMs: 420_000, windowMs: 1_200_000,
@@ -184,7 +184,7 @@ export class YeetReviewWindowOpen extends S.Opaque<YeetReviewWindowOpen, { reado
  * **Example** (Describe an elapsed window)
  *
  * ```ts
- * import { YeetReviewWindowElapsed } from "@beep/repo-cli/commands/Pr/internal/ReviewWindow"
+ * import { YeetReviewWindowElapsed } from "./ReviewWindow.ts"
  *
  * const window = YeetReviewWindowElapsed.make({
  *   anchor: "ready-for-review", anchoredAt: "2026-10-06T10:00:00.000Z", windowMs: 1_200_000,
@@ -212,7 +212,7 @@ export class YeetReviewWindowElapsed extends S.Opaque<YeetReviewWindowElapsed, {
  * **Example** (Describe an unknown window)
  *
  * ```ts
- * import { YeetReviewWindowUnknown } from "@beep/repo-cli/commands/Pr/internal/ReviewWindow"
+ * import { YeetReviewWindowUnknown } from "./ReviewWindow.ts"
  *
  * const window = YeetReviewWindowUnknown.make({ reason: "the pull request timeline could not be read" })
  * console.log(window._tag) // "unknown"
@@ -235,7 +235,7 @@ export class YeetReviewWindowUnknown extends S.Opaque<YeetReviewWindowUnknown, {
  * **Example** (Decode an unknown window)
  *
  * ```ts
- * import { YeetReviewWindow } from "@beep/repo-cli/commands/Pr/internal/ReviewWindow"
+ * import { YeetReviewWindow } from "./ReviewWindow.ts"
  * import * as S from "effect/Schema"
  *
  * const window = S.decodeUnknownSync(YeetReviewWindow)({ _tag: "unknown", reason: "timeline unreadable" })
@@ -271,7 +271,7 @@ export type YeetReviewWindow = typeof YeetReviewWindow.Type
  * **Example** (An unread window holds the gate)
  *
  * ```ts
- * import { yeetReviewWindowElapsed } from "@beep/repo-cli/commands/Pr/internal/ReviewWindow"
+ * import { yeetReviewWindowElapsed } from "./ReviewWindow.ts"
  * import * as O from "effect/Option"
  *
  * console.log(yeetReviewWindowElapsed(O.none())) // false
@@ -308,7 +308,7 @@ interface YeetReviewWindowInstants {
  * **Example** (A push seven minutes ago leaves thirteen minutes)
  *
  * ```ts
- * import { decideYeetReviewWindow } from "@beep/repo-cli/commands/Pr/internal/ReviewWindow"
+ * import { decideYeetReviewWindow } from "./ReviewWindow.ts"
  * import * as DateTime from "effect/DateTime";
  * import * as Duration from "effect/Duration";
  * const window = decideYeetReviewWindow({
@@ -368,7 +368,7 @@ const renderCarry = (carried: O.Option<YeetReviewWindowCarry>): string =>
  * **Example** (Render an open window)
  *
  * ```ts
- * import { renderYeetReviewWindow, YeetReviewWindowOpen } from "@beep/repo-cli/commands/Pr/internal/ReviewWindow"
+ * import { renderYeetReviewWindow, YeetReviewWindowOpen } from "./ReviewWindow.ts"
  *
  * const line = renderYeetReviewWindow(
  *   YeetReviewWindowOpen.make({
@@ -678,7 +678,7 @@ const readYeetReviewWindowEvidence = Effect.fn("Yeet.readYeetReviewWindowEvidenc
  *
  * **Example** (Reference the window reader)
  * ```ts
- * import { readYeetReviewWindow } from "@beep/repo-cli/commands/Pr/internal/ReviewWindow"
+ * import { readYeetReviewWindow } from "./ReviewWindow.ts"
  * console.log(typeof readYeetReviewWindow) // "function"
  * ```
  * @param target - Pull number, pinned head, and optional already-read pull.

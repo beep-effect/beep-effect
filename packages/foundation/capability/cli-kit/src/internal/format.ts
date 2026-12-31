@@ -20,7 +20,7 @@ const formatter = SchemaIssue.makeFormatterStandardSchemaV1({
  * **Example** (Validate plain options)
  *
  * ```ts
- * import { IssueEntry } from "@beep/cli-kit/internal/format"
+ * import { IssueEntry } from "./format.ts"
  * import * as S from "effect/Schema"
  *
  * console.log(S.is(IssueEntry)({ message: "Expected string", path: ["name"] })) // true
@@ -40,7 +40,7 @@ export class IssueEntry extends S.Opaque<IssueEntry, { readonly brand: unique sy
  * **Example** (Refer to the plain input)
  *
  * ```ts
- * import { IssueEntry } from "@beep/cli-kit/internal/format"
+ * import { IssueEntry } from "./format.ts"
  * import * as S from "effect/Schema"
  *
  * const plain: IssueEntry.Encoded = { message: "Expected string", path: ["name"] }
@@ -69,7 +69,7 @@ export declare namespace IssueEntry {
  * **Example** (Ignore a missing issue tree)
  *
  * ```ts
- * import { issueEntries } from "@beep/cli-kit/internal/format"
+ * import { issueEntries } from "./format.ts"
  *
  * console.log(JSON.stringify(issueEntries(undefined))) // []
  * ```
@@ -105,7 +105,7 @@ const emptyNode = (): PathNode => ({ messages: [], children: MutableHashMap.empt
  * **Example** (Group a rejected key under its path)
  *
  * ```ts
- * import { issueTreeChildren } from "@beep/cli-kit/internal/format"
+ * import { issueTreeChildren } from "./format.ts"
  *
  * const children = issueTreeChildren([{ message: "unknown key", path: ["config", "extra"] }])
  * console.log(JSON.stringify(children)) // [{"label":"config","children":[{"label":"extra: unknown key"}]}]
@@ -150,7 +150,7 @@ export const issueTreeChildren = (entries: ReadonlyArray<IssueEntry.Encoded>): R
  * **Example** (Validate plain options)
  *
  * ```ts
- * import { IssueTreeNode } from "@beep/cli-kit/internal/format"
+ * import { IssueTreeNode } from "./format.ts"
  * import * as S from "effect/Schema"
  *
  * console.log(S.is(IssueTreeNode)({ label: "name" })) // true
@@ -172,7 +172,7 @@ export class IssueTreeNode extends S.Opaque<IssueTreeNode, { readonly brand: uni
  * **Example** (Refer to the plain input)
  *
  * ```ts
- * import { IssueTreeNode } from "@beep/cli-kit/internal/format"
+ * import { IssueTreeNode } from "./format.ts"
  * import * as S from "effect/Schema"
  *
  * const plain: IssueTreeNode.Encoded = { label: "name" }

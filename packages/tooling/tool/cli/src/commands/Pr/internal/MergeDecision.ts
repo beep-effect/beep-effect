@@ -56,7 +56,7 @@ const $I = $RepoCliId.create("commands/Pr/internal/MergeDecision")
  * **Example** (Tolerate a rate-limited preview)
  *
  * ```ts
- * import { MergeGateTolerance } from "@beep/repo-cli/commands/Pr/internal/MergeDecision"
+ * import { MergeGateTolerance } from "./MergeDecision.ts"
  *
  * const tolerance = MergeGateTolerance.make({
  *   check: "Vercel - preview",
@@ -94,7 +94,7 @@ const parseAttributedCheck =
  * **Example** (Parse a tolerance)
  *
  * ```ts
- * import { parseMergeGateTolerance } from "@beep/repo-cli/commands/Pr/internal/MergeDecision"
+ * import { parseMergeGateTolerance } from "./MergeDecision.ts"
  * import * as O from "effect/Option"
  *
  * console.log(O.isSome(parseMergeGateTolerance("Vercel - preview=inherited from main"))) // true
@@ -115,7 +115,7 @@ export const parseMergeGateTolerance = parseAttributedCheck((fields) => MergeGat
  * **Example** (Read the label)
  *
  * ```ts
- * import { MERGE_GATE_OWNER_HOLD_LABEL } from "@beep/repo-cli/commands/Pr/internal/MergeDecision"
+ * import { MERGE_GATE_OWNER_HOLD_LABEL } from "./MergeDecision.ts"
  *
  * console.log(MERGE_GATE_OWNER_HOLD_LABEL) // "owner-merge-hold"
  * ```
@@ -142,8 +142,8 @@ export const MERGE_GATE_OWNER_HOLD_LABEL = "owner-merge-hold"
  * **Example** (Build a read)
  *
  * ```ts
- * import { MergeGateRead } from "@beep/repo-cli/commands/Pr/internal/MergeDecision"
- * import { SquashCommitlintPass, SquashCommitMessage } from "@beep/repo-cli/commands/Pr/internal/SquashCommitlint"
+ * import { MergeGateRead } from "./MergeDecision.ts"
+ * import { SquashCommitlintPass, SquashCommitMessage } from "./SquashCommitlint.ts"
  * import * as DateTime from "effect/DateTime";
  * import * as O from "effect/Option"
  *
@@ -195,7 +195,7 @@ export class MergeGateRead extends S.Opaque<MergeGateRead, { readonly brand: uni
  * **Example** (Narrow a reason)
  *
  * ```ts
- * import { MergeGateHoldReason } from "@beep/repo-cli/commands/Pr/internal/MergeDecision"
+ * import { MergeGateHoldReason } from "./MergeDecision.ts"
  *
  * console.log(MergeGateHoldReason.is["review-window-open"]("review-window-open")) // true
  * ```
@@ -244,7 +244,7 @@ export type MergeGateHoldReason = typeof MergeGateHoldReason.Type
  * **Example** (A routed hold)
  *
  * ```ts
- * import { MergeGateHold } from "@beep/repo-cli/commands/Pr/internal/MergeDecision"
+ * import { MergeGateHold } from "./MergeDecision.ts"
  *
  * const held = MergeGateHold.make({ prNumber: 7, reason: "draft", detail: "still draft" })
  * console.log(held._tag) // "hold"
@@ -265,7 +265,7 @@ export class MergeGateHold extends S.Opaque<MergeGateHold, { readonly brand: uni
  * **Example** (A met gate)
  *
  * ```ts
- * import { MergeGateMerge } from "@beep/repo-cli/commands/Pr/internal/MergeDecision"
+ * import { MergeGateMerge } from "./MergeDecision.ts"
  *
  * const met = MergeGateMerge.make({
  *   prNumber: 7,
@@ -296,7 +296,7 @@ export class MergeGateMerge extends S.Opaque<MergeGateMerge, { readonly brand: u
  * **Example** (Check a decision)
  *
  * ```ts
- * import { MergeGateDecision, MergeGateHold } from "@beep/repo-cli/commands/Pr/internal/MergeDecision"
+ * import { MergeGateDecision, MergeGateHold } from "./MergeDecision.ts"
  *
  * import * as S from "effect/Schema"
  *
@@ -322,7 +322,7 @@ export type MergeGateDecision = typeof MergeGateDecision.Type
  * **Example** (State the caller's assertions)
  *
  * ```ts
- * import { MergeGateOptions } from "@beep/repo-cli/commands/Pr/internal/MergeDecision"
+ * import { MergeGateOptions } from "./MergeDecision.ts"
  * import * as DateTime from "effect/DateTime";
  * const options = MergeGateOptions.make({
  *   wantSha: "abc",
@@ -349,7 +349,7 @@ export class MergeGateOptions extends S.Opaque<MergeGateOptions, { readonly bran
  * **Example** (Build a question)
  *
  * ```ts
- * import { MergeGateInput } from "@beep/repo-cli/commands/Pr/internal/MergeDecision"
+ * import { MergeGateInput } from "./MergeDecision.ts"
  *
  * console.log(typeof MergeGateInput.make) // "function"
  * ```
@@ -593,8 +593,8 @@ const judge = (input: MergeGateInput) => {
  * **Example** (A draft with an unknown window has two reasons)
  *
  * ```ts import.meta.vitest name="A draft with an unknown window has two reasons"
- * import { MergeGateRead, mergeGateHolds } from "@beep/repo-cli/commands/Pr/internal/MergeDecision"
- * import { SquashCommitlintPass, SquashCommitMessage } from "@beep/repo-cli/commands/Pr/internal/SquashCommitlint"
+ * import { MergeGateInput, MergeGateOptions, MergeGateRead, mergeGateHolds } from "./MergeDecision.ts"
+ * import { SquashCommitlintPass, SquashCommitMessage } from "./SquashCommitlint.ts"
  * import * as DateTime from "effect/DateTime";
  * import * as O from "effect/Option"
  *
@@ -615,10 +615,10 @@ const judge = (input: MergeGateInput) => {
  *   },
  *   readAt: DateTime.makeUnsafe(0),
  * })
- * const holds = mergeGateHolds({
+ * const holds = mergeGateHolds(MergeGateInput.make({
  *   read,
- *   options: { wantSha: "abc", now: DateTime.makeUnsafe(0), tolerate: [] },
- * })
+ *   options: MergeGateOptions.make({ wantSha: "abc", now: DateTime.makeUnsafe(0), tolerate: [] }),
+ * }))
  * holds.map((hold) => hold.reason) // => ["draft", "review-window-unknown"]
  * ```
  *
@@ -655,8 +655,8 @@ export const mergeGateHolds = (input: MergeGateInput): ReadonlyArray<MergeGateHo
  * **Example** (A draft never merges)
  *
  * ```ts
- * import { MergeGateRead, decideMergeGate } from "@beep/repo-cli/commands/Pr/internal/MergeDecision"
- * import { SquashCommitlintPass, SquashCommitMessage } from "@beep/repo-cli/commands/Pr/internal/SquashCommitlint"
+ * import { MergeGateInput, MergeGateOptions, MergeGateRead, decideMergeGate } from "./MergeDecision.ts"
+ * import { SquashCommitlintPass, SquashCommitMessage } from "./SquashCommitlint.ts"
  * import * as DateTime from "effect/DateTime";
  * import * as O from "effect/Option"
  *
@@ -677,10 +677,10 @@ export const mergeGateHolds = (input: MergeGateInput): ReadonlyArray<MergeGateHo
  *   },
  *   readAt: DateTime.makeUnsafe(0),
  * })
- * const decision = decideMergeGate({
+ * const decision = decideMergeGate(MergeGateInput.make({
  *   read,
- *   options: { wantSha: "abc", now: DateTime.makeUnsafe(0), tolerate: [] },
- * })
+ *   options: MergeGateOptions.make({ wantSha: "abc", now: DateTime.makeUnsafe(0), tolerate: [] }),
+ * }))
  * console.log(decision._tag) // "hold"
  * ```
  *
@@ -731,7 +731,7 @@ const renderMerge = (decision: MergeGateMerge): string => {
  * **Example** (Render a hold)
  *
  * ```ts
- * import { MergeGateHold, renderMergeGateDecision } from "@beep/repo-cli/commands/Pr/internal/MergeDecision"
+ * import { MergeGateHold, renderMergeGateDecision } from "./MergeDecision.ts"
  *
  * console.log(renderMergeGateDecision(MergeGateHold.make({ prNumber: 7, reason: "draft", detail: "still draft" })))
  * // "#7 HOLD draft: still draft"
@@ -752,7 +752,7 @@ export const renderMergeGateDecision = (decision: MergeGateDecision): string =>
  *
  * ```ts import.meta.vitest name="Convert a finished run"
  * import { GithubCheckRunRecord } from "@beep/repo-cli/test/SharedInternals"
- * import { toMergeGateCheckRun } from "@beep/repo-cli/commands/Pr/internal/MergeDecision"
+ * import { toMergeGateCheckRun } from "./MergeDecision.ts"
  * import * as O from "effect/Option"
  *
  * const run = GithubCheckRunRecord.make({ id: 1, name: "Lint", status: "completed", conclusion: O.some("success") })

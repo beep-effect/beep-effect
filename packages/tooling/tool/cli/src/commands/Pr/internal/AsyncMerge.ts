@@ -49,7 +49,7 @@ const YEET_MERGE_ENDPOINT_NAME = "merge-async" as const
  * **Example** (A no-wait policy for tests)
  *
  * ```ts
- * import { YeetAsyncMergePoll } from "@beep/repo-cli/commands/Pr/internal/AsyncMerge"
+ * import { YeetAsyncMergePoll } from "./AsyncMerge.ts"
  * import * as Duration from "effect/Duration"
  *
  * const policy = YeetAsyncMergePoll.make({ attempts: 0, interval: Duration.zero })
@@ -84,7 +84,7 @@ const defaultYeetAsyncMergePoll = YeetAsyncMergePoll.make({ attempts: 60, interv
  * **Example** (A refused merge)
  *
  * ```ts
- * import { YeetMergeSettlement } from "@beep/repo-cli/commands/Pr/internal/AsyncMerge"
+ * import { YeetMergeSettlement } from "./AsyncMerge.ts"
  *
  * const settled = YeetMergeSettlement.cases.Failed.make({
  *   message: "A conversation must be resolved before this pull request can be merged.",
@@ -167,7 +167,7 @@ const inFlightMismatch = (
  *
  * ```ts
  * import { GithubAsyncMergeRequest } from "@beep/repo-cli/test/SharedInternals"
- * import { settleYeetMerge } from "@beep/repo-cli/commands/Pr/internal/AsyncMerge"
+ * import { settleYeetMerge } from "./AsyncMerge.ts"
  * import * as Effect from "effect/Effect"
  *
  * const request = GithubAsyncMergeRequest.make({ action: "direct_merge", method: "squash", sha: "abc" })
@@ -227,7 +227,7 @@ const oneLine = flow(Str.replace(/\s+/gu, " "), Str.trim)
  * **Example** (Render a refusal)
  *
  * ```ts
- * import { renderYeetMergeSettlement, YeetMergeSettlement } from "@beep/repo-cli/commands/Pr/internal/AsyncMerge"
+ * import { renderYeetMergeSettlement, YeetMergeSettlement } from "./AsyncMerge.ts"
  * import * as O from "effect/Option"
  *
  * const line = renderYeetMergeSettlement(

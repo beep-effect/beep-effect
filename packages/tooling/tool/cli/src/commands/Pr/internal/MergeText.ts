@@ -62,7 +62,7 @@ const peopleOf = ({ commit }: PullCommit): ReadonlyArray<string> => [
  * **Example** (Reference the reader)
  *
  * ```ts import.meta.vitest name="Reference the reader"
- * import { readMergeText } from "@beep/repo-cli/commands/Pr/internal/MergeText"
+ * import { readMergeText } from "./MergeText.ts"
  *
  * typeof readMergeText // => "function"
  * ```
