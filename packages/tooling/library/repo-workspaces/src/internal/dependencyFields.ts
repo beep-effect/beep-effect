@@ -6,7 +6,7 @@ import type { DependencyBlocks } from "./manifestFields.ts"
  * **Example** (Inspect manifest dependency field order)
  *
  * ```ts
- * import { ALL_DEPENDENCY_FIELDS } from "@beep/repo-workspaces/internal/dependencyFields"
+ * import { ALL_DEPENDENCY_FIELDS } from "./dependencyFields.ts"
  *
  * console.log(ALL_DEPENDENCY_FIELDS.join(", ")) // dependencies, devDependencies, peerDependencies, optionalDependencies
  * ```

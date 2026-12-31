@@ -16,7 +16,7 @@ const ExitCode = S.Int.check(S.isBetween({ minimum: 0, maximum: 255 })).pipe(
  * **Example** (Validate POSIX exit status bounds)
  *
  * ```ts
- * import { isExitCode } from "@beep/cli-kit/internal/isExitCode"
+ * import { isExitCode } from "./isExitCode.ts"
  *
  * console.log(isExitCode(255)) // true
  * console.log(isExitCode(256)) // false

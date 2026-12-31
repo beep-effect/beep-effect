@@ -13,7 +13,7 @@ const $I = $CliKitId.create("internal/ExitRequested")
  * **Example** (Represent a requested process exit)
  *
  * ```ts
- * import { ExitRequested } from "@beep/cli-kit/internal/ExitRequested"
+ * import { ExitRequested } from "./ExitRequested.ts"
  *
  * const exit = ExitRequested.make({ code: 2 })
  * console.log(exit.message) // exit 2
@@ -43,7 +43,7 @@ export class ExitRequested extends S.TaggedError<ExitRequested, { readonly brand
    * **Example** (Read the exit message)
    *
    * ```ts
-   * import { ExitRequested } from "@beep/cli-kit/internal/ExitRequested"
+   * import { ExitRequested } from "./ExitRequested.ts"
    *
    * console.log(ExitRequested.make({ code: 3 }).message) // exit 3
    * ```
@@ -60,7 +60,7 @@ export class ExitRequested extends S.TaggedError<ExitRequested, { readonly brand
    * **Example** (Read the runtime exit code)
    *
    * ```ts
-   * import { ExitRequested } from "@beep/cli-kit/internal/ExitRequested"
+   * import { ExitRequested } from "./ExitRequested.ts"
    *
    * import * as Runtime from "effect/Runtime"
    *
