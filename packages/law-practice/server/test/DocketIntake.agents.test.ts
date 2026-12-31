@@ -26,7 +26,7 @@ import * as LanguageModel from "effect/ai/LanguageModel"
 import type * as Prompt from "effect/ai/Prompt"
 import * as Response from "effect/ai/Response"
 
-import { DocketResponsePeriod } from "@beep/law-practice-domain/values/DocketDeadline"
+import { DocketResponsePeriod } from "@beep/intake-domain/Docket/values/DocketResponsePeriod.value"
 import { DocketAgentsOptions, makeDocketAgentsLayer } from "@beep/law-practice-server/DocketIntake"
 import type { DocketIntakeError } from "@beep/law-practice-use-cases/DocketIntake"
 import {
