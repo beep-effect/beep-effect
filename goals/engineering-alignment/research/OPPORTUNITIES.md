@@ -369,13 +369,6 @@ the four summary percentages with the committed ledger before opening a
 migration PR. Exercising grayscale hex conversion and both public call forms
 of `ColorLevel.fromEnv` brought those metrics above their floors.
 
-## 2026-12-30 · Schema topology fixtures
-
-Running the CLI package tests from its package directory can leave the schema
-collector looking under the wrong root. Missing files yield no diagnostics, so
-an empty result alone cannot establish that the real schema is canonical.
-Populate the valid fixture explicitly and check the repository separately with
-`bun run beep lint schema-topology`.
 ### Missing and escaped registry inputs
 
 Two new command fixtures failed. The literal prefilter missed an escaped
@@ -389,6 +382,14 @@ The registry fixture missed three literal loads when parentheses or erased
 assertions separated a literal from its call. Test both the callee and the
 specifier with wrappers, alongside a literal type and a second argument
 that must remain unreported.
+
+## 2026-12-30 · Schema topology fixtures
+
+Running the CLI package tests from its package directory can leave the schema
+collector looking under the wrong root. Missing files yield no diagnostics, so
+an empty result alone cannot establish that the real schema is canonical.
+Populate the valid fixture explicitly and check the repository separately with
+`bun run beep lint schema-topology`.
 
 ## Checking identity placement in slice layers
 
