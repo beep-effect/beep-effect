@@ -1,4 +1,4 @@
-import { assert, describe, it, layer } from "@effect/vitest"
+import { assert, describe, expect, it, layer } from "@effect/vitest"
 import { assertExitFailure } from "@effect/vitest/utils"
 import * as A from "effect/Array"
 import * as Cause from "effect/Cause"
@@ -103,6 +103,12 @@ describe("WorkspaceRoot.find — ascent bounds", () => {
           exit,
           O.getOrElse(Exit.getCause(exit), () => Cause.empty)
         )
+        expect(exit.cause.reasons).toMatchObject([
+          {
+            _tag: "Die",
+            defect: { _tag: "WorkspaceRootOptionsError", message: "maxDepth must be a positive integer, received 2.5" }
+          }
+        ])
         assert.isTrue(
           Cause.hasDies(exit.cause),
           "developer wiring: find passes 2.5 to the walker's guard rather than reading it as a legitimate not-found"
