@@ -43,7 +43,6 @@ const $I = $LawPracticeUseCasesId.create("PracticeKg.correspondent-lookup")
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const PracticeKgContactLinkSource = LiteralKit([
   "attorney-answer",
@@ -69,7 +68,6 @@ export const PracticeKgContactLinkSource = LiteralKit([
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type PracticeKgContactLinkSource = typeof PracticeKgContactLinkSource.Type
 
@@ -88,7 +86,6 @@ export type PracticeKgContactLinkSource = typeof PracticeKgContactLinkSource.Typ
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const PracticeKgAttorneyLinkSource = PracticeKgContactLinkSource.pick([
   "attorney-answer",
@@ -112,7 +109,6 @@ export const PracticeKgAttorneyLinkSource = PracticeKgContactLinkSource.pick([
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type PracticeKgAttorneyLinkSource = typeof PracticeKgAttorneyLinkSource.Type
 
@@ -138,7 +134,6 @@ const isAttorneyLinkSource = S.is(PracticeKgAttorneyLinkSource)
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const PracticeKgCorrespondentRowResolution = LiteralKit([
   ...PracticeKgMatterResolution.literals,
@@ -160,7 +155,6 @@ export const PracticeKgCorrespondentRowResolution = LiteralKit([
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type PracticeKgCorrespondentRowResolution = typeof PracticeKgCorrespondentRowResolution.Type
 
@@ -186,7 +180,6 @@ export type PracticeKgCorrespondentRowResolution = typeof PracticeKgCorresponden
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class PracticeKgCorrespondentAddressError extends S.TaggedError<
   PracticeKgCorrespondentAddressError,
@@ -215,7 +208,6 @@ export class PracticeKgCorrespondentAddressError extends S.TaggedError<
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class PracticeKgCorrespondentLookupRequest extends S.Opaque<
   PracticeKgCorrespondentLookupRequest,
@@ -251,7 +243,6 @@ export class PracticeKgCorrespondentLookupRequest extends S.Opaque<
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class PracticeKgCorrespondentContact extends S.Opaque<
   PracticeKgCorrespondentContact,
@@ -288,7 +279,6 @@ export class PracticeKgCorrespondentContact extends S.Opaque<
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class PracticeKgCorrespondentLink extends S.Opaque<
   PracticeKgCorrespondentLink,
@@ -328,7 +318,6 @@ export class PracticeKgCorrespondentLink extends S.Opaque<
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class PracticeKgCorrespondentCandidate extends S.Opaque<
   PracticeKgCorrespondentCandidate,
@@ -370,7 +359,6 @@ export class PracticeKgCorrespondentCandidate extends S.Opaque<
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class PracticeKgCorrespondentEvidence extends S.Opaque<
   PracticeKgCorrespondentEvidence,
@@ -406,7 +394,6 @@ export class PracticeKgCorrespondentEvidence extends S.Opaque<
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class PracticeKgCorrespondentDecision extends S.Opaque<
   PracticeKgCorrespondentDecision,
@@ -445,7 +432,6 @@ export class PracticeKgCorrespondentDecision extends S.Opaque<
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class PracticeKgCorrespondentLookupResult extends S.Opaque<
   PracticeKgCorrespondentLookupResult,
@@ -510,6 +496,9 @@ const attorneyFamilyKey = (evidence: PracticeKgCorrespondentEvidence): O.Option<
  * attorney's `<client>.<0NNNN>` matter numbers share the dotted shape and are
  * never matters, so the key must also be one of `matterFamilyKeys`.
  *
+ * - `evidence` — Contacts, links, and candidates found for one address.
+ * - Result — The resolution and, when unique, the matter key.
+ *
  * **Example** (Resolve from an attorney link)
  *
  * ```ts
@@ -547,10 +536,7 @@ const attorneyFamilyKey = (evidence: PracticeKgCorrespondentEvidence): O.Option<
  * console.log(decision.resolution, decision.familyKey) // "unique" "12345.10008"
  * ```
  *
- * @param evidence - Contacts, links, and candidates found for one address.
- * @returns The resolution and, when unique, the matter key.
  * @category use-cases
- * @since 0.0.0
  */
 export const resolvePracticeKgCorrespondent = (
   evidence: PracticeKgCorrespondentEvidence

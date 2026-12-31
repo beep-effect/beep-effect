@@ -31,7 +31,6 @@ import {
  * ```
  *
  * @category tools
- * @since 0.0.0
  */
 export const PracticeKgToolkit = Toolkit.make(
   KgClientsTool,
@@ -60,6 +59,5 @@ export const PracticeKgToolkit = Toolkit.make(
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export type PracticeKgToolkit = typeof PracticeKgToolkit

@@ -34,7 +34,6 @@ export { MatterAccess, MatterDenialReason } from "@beep/matters-domain"
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class GrantedScopes extends S.Opaque<GrantedScopes, { readonly brand: unique symbol }>()(
   S.Struct({

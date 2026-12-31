@@ -8,11 +8,9 @@
 
 /**
  * @category ports
- * @since 0.0.0
  */
 export * from "./MatterWall.ports.ts"
 /**
  * @category models
- * @since 0.0.0
  */
 export * from "./MatterWall.values.ts"

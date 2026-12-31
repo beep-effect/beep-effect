@@ -61,7 +61,6 @@ const $I = $LawPracticeServerId.create("PracticeKg.matters")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PracticeKgMatterRow extends S.Opaque<PracticeKgMatterRow, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -102,7 +101,6 @@ export class PracticeKgMatterRow extends S.Opaque<PracticeKgMatterRow, { readonl
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PracticeKgMatterDocketRow extends S.Opaque<PracticeKgMatterDocketRow, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -133,7 +131,6 @@ export class PracticeKgMatterDocketRow extends S.Opaque<PracticeKgMatterDocketRo
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PracticeKgMatterTables extends S.Opaque<PracticeKgMatterTables, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -160,7 +157,6 @@ export class PracticeKgMatterTables extends S.Opaque<PracticeKgMatterTables, { r
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PracticeKgMatterGraph extends S.Opaque<PracticeKgMatterGraph, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -216,6 +212,9 @@ const bareDocketFromClientDotDocketOrBareKey = (node: PracticeKgNodeRow): string
  * the client or names it more than one way. Rows are ordered by key so a
  * rebuild is stable.
  *
+ * - `graph` — Projected nodes and edges, with the register rows that name clients.
+ * - Result — Ordered matter and docket rows.
+ *
  * **Example** (Derive from an empty graph)
  *
  * ```ts
@@ -225,10 +224,7 @@ const bareDocketFromClientDotDocketOrBareKey = (node: PracticeKgNodeRow): string
  * console.log(tables.dockets.length) // 0
  * ```
  *
- * @param graph - Projected nodes and edges, with the register rows that name clients.
- * @returns Ordered matter and docket rows.
  * @category use-cases
- * @since 0.0.0
  */
 export const buildMatterTables = (graph: PracticeKgMatterGraph): PracticeKgMatterTables => {
   const nodeByIri = MutableHashMap.fromIterable(A.map(graph.nodes, (node) => [node.iri, node] as const))
@@ -338,6 +334,10 @@ INSERT INTO matter_dockets VALUES (
  * multi-process-safe read surface for matter lookup: services open the bundle
  * DuckDB read-only and never touch the single-process PGlite store.
  *
+ * - `tables` — Matter rows to write through the caller's DuckDb service.
+ * - Result — The write effect.
+ * - Effects — Creates and fills two tables through the injected read-write DuckDb service.
+ *
  * **Example** (Write empty matter tables)
  *
  * ```ts
@@ -350,11 +350,7 @@ INSERT INTO matter_dockets VALUES (
  * console.log(Effect.isEffect(write)) // true
  * ```
  *
- * @param tables - Matter rows to write through the caller's DuckDb service.
- * @returns The write effect.
- * @effects Creates and fills two tables through the injected read-write DuckDb service.
  * @category use-cases
- * @since 0.0.0
  */
 export const writeMatterTables = Effect.fn("PracticeKg.writeMatterTables")(function* (tables: PracticeKgMatterTables) {
   return yield* Effect.gen(function* () {
@@ -493,6 +489,10 @@ const lookupFailure =
  * country stage of a known matter still resolves. Resolution is `unique` when
  * exactly one matter matches.
  *
+ * - `request` — The reference to resolve.
+ * - `scope` — The family keys the lookup may return, or a system read.
+ * - Result — Matching matters with their dockets and how each matched.
+ *
  * **Example** (Resolve a reference)
  *
  * ```ts
@@ -508,11 +508,7 @@ const lookupFailure =
  * console.log(Effect.isEffect(lookup)) // true
  * ```
  *
- * @param request - The reference to resolve.
- * @param scope - The family keys the lookup may return, or a system read.
- * @returns Matching matters with their dockets and how each matched.
  * @category use-cases
- * @since 0.0.0
  */
 export const lookupPracticeKgMatters = Effect.fn("PracticeKg.lookupMatters")(function* (
   request: PracticeKgMatterLookupRequest,
@@ -619,7 +615,6 @@ const docketRowOf = (docket: MatterDocketQueryRow): PracticeKgMatterDocketRow =>
  * ```
  *
  * @category use-cases
- * @since 0.0.0
  */
 export const readPracticeKgMatterTables: Effect.Effect<PracticeKgMatterTables, PracticeKgProjectionError, DuckDb> =
   Effect.gen(function* () {
@@ -648,6 +643,9 @@ export { PracticeKgMatterReferenceHit } from "@beep/matters-domain"
  * subject they are too weak to place a message. Hits come back sorted and
  * without duplicates.
  *
+ * - `tables` — The bundle's matters and dockets.
+ * - Result — A function from extracted references to the matters they name.
+ *
  * **Example** (Resolve the references of a subject line)
  *
  * ```ts
@@ -658,10 +656,7 @@ export { PracticeKgMatterReferenceHit } from "@beep/matters-domain"
  * console.log(match(extractPracticeKgReferences("RE: 11111.12345US office action")).length) // 0
  * ```
  *
- * @param tables - The bundle's matters and dockets.
- * @returns A function from extracted references to the matters they name.
  * @category use-cases
- * @since 0.0.0
  */
 export const matchPracticeKgMatterReferences: (tables: PracticeKgMatterTables) => ReturnType<typeof matchReferences> =
   matchReferences

@@ -38,7 +38,6 @@ const settledStatusDefaultForDeterministicSpineOnlyWrites = PracticeKgEpistemicS
  * where they are defined alongside {@link KgNodeKind}.
  *
  * @category schemas
- * @since 0.0.0
  */
 export {
   KgAttributionSource,
@@ -67,7 +66,6 @@ const practiceKgOptionsMaxTextBytesDefault = PosInt.make(2_097_152)
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const PracticeKgRunLabel = S.String.check(
   S.isPattern(/^[A-Za-z0-9][A-Za-z0-9._-]*$/u, {
@@ -90,7 +88,6 @@ export const PracticeKgRunLabel = S.String.check(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type PracticeKgRunLabel = typeof PracticeKgRunLabel.Type
 
@@ -106,7 +103,6 @@ export type PracticeKgRunLabel = typeof PracticeKgRunLabel.Type
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const PRACTICE_KG_REFRESH_RUN = "2026-07-refresh"
 
@@ -149,7 +145,6 @@ const emptyStringList = Effect.succeed(A.empty<string>())
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PracticeKgOptions extends S.Opaque<PracticeKgOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -202,7 +197,6 @@ export class PracticeKgOptions extends S.Opaque<PracticeKgOptions, { readonly br
    * ```
    *
    * @category utilities
-   * @since 0.0.0
    */
   static readonly resolveBundleOut: {
     (path: Path.Path): (options: PracticeKgBundleOutInput) => string
@@ -234,7 +228,6 @@ export class PracticeKgOptions extends S.Opaque<PracticeKgOptions, { readonly br
    * ```
    *
    * @category utilities
-   * @since 0.0.0
    */
   static readonly includedRuns = (options: PracticeKgIncludedRunsInput): ReadonlyArray<string> =>
     A.sort(
@@ -256,7 +249,6 @@ export class PracticeKgOptions extends S.Opaque<PracticeKgOptions, { readonly br
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type PracticeKgIncludedRunsInput = Pick<PracticeKgOptions, "includeRefresh" | "includeRuns">
 
@@ -275,7 +267,6 @@ export type PracticeKgIncludedRunsInput = Pick<PracticeKgOptions, "includeRefres
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type PracticeKgBundleOutInput = Pick<PracticeKgOptions, "bundleOut" | "corpusRoot">
 
@@ -314,7 +305,6 @@ export type PracticeKgBundleOutInput = Pick<PracticeKgOptions, "bundleOut" | "co
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PracticeKgNodeRow extends S.Opaque<PracticeKgNodeRow, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -362,7 +352,6 @@ export class PracticeKgNodeRow extends S.Opaque<PracticeKgNodeRow, { readonly br
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PracticeKgEdgeRow extends S.Opaque<PracticeKgEdgeRow, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -409,7 +398,6 @@ export class PracticeKgEdgeRow extends S.Opaque<PracticeKgEdgeRow, { readonly br
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PracticeKgEmailHeaderRow extends S.Opaque<PracticeKgEmailHeaderRow, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -451,7 +439,6 @@ export class PracticeKgEmailHeaderRow extends S.Opaque<PracticeKgEmailHeaderRow,
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PracticeKgSchemaVersions extends S.Opaque<PracticeKgSchemaVersions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -486,7 +473,6 @@ export class PracticeKgSchemaVersions extends S.Opaque<PracticeKgSchemaVersions,
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PracticeKgSourceRuns extends S.Opaque<PracticeKgSourceRuns, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -526,7 +512,6 @@ export class PracticeKgSourceRuns extends S.Opaque<PracticeKgSourceRuns, { reado
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PracticeKgCounts extends S.Opaque<PracticeKgCounts, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -578,7 +563,6 @@ export class PracticeKgCounts extends S.Opaque<PracticeKgCounts, { readonly bran
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PracticeKgBundleManifest extends S.Opaque<PracticeKgBundleManifest, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -632,7 +616,6 @@ export class PracticeKgBundleManifest extends S.Opaque<PracticeKgBundleManifest,
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PracticeKgSummary extends S.Opaque<PracticeKgSummary, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -687,7 +670,6 @@ export class PracticeKgSummary extends S.Opaque<PracticeKgSummary, { readonly br
  * ```
  *
  * @category codecs
- * @since 0.0.0
  */
 export const encodePracticeKgBundleManifestJson: {
   (options?: AST.ParseOptions): (input: unknown) => Effect.Effect<string, S.SchemaError>
@@ -715,7 +697,6 @@ export const encodePracticeKgBundleManifestJson: {
  * ```
  *
  * @category codecs
- * @since 0.0.0
  */
 export const encodePracticeKgCountsJson: {
   (options?: AST.ParseOptions): (input: unknown) => Effect.Effect<string, S.SchemaError>
@@ -743,7 +724,6 @@ export const encodePracticeKgCountsJson: {
  * ```
  *
  * @category codecs
- * @since 0.0.0
  */
 export const encodePracticeKgNodePayloadJson: {
   (options?: AST.ParseOptions): (input: unknown) => Effect.Effect<string, S.SchemaError>
@@ -784,7 +764,6 @@ export const encodePracticeKgNodePayloadJson: {
  * ```
  *
  * @category codecs
- * @since 0.0.0
  */
 export const encodePracticeKgSummaryJson: {
   (options?: AST.ParseOptions): (input: unknown) => Effect.Effect<string, S.SchemaError>

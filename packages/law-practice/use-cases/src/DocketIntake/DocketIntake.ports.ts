@@ -58,7 +58,6 @@ const DocketFaultScope = LiteralKit(["message", "service"]).pipe(
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class DocketIntakeError extends S.TaggedError<DocketIntakeError, { readonly brand: unique symbol }>(
   $I`DocketIntakeError`
@@ -106,7 +105,6 @@ const DocketModelAccessProblem = LiteralKit(["rejected", "unavailable"]).pipe(
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class DocketModelAccessError extends S.TaggedError<DocketModelAccessError, { readonly brand: unique symbol }>(
   $I`DocketModelAccessError`
@@ -132,7 +130,6 @@ export class DocketModelAccessError extends S.TaggedError<DocketModelAccessError
  * ```
  *
  * @category ports
- * @since 0.0.0
  */
 export interface DocketModelAccessShape {
   /** Ask the model one very small question, once and within a time limit. The answer itself is ignored. */
@@ -152,7 +149,6 @@ export interface DocketModelAccessShape {
  * ```
  *
  * @category ports
- * @since 0.0.0
  */
 export class DocketModelAccess extends Context.Service<DocketModelAccess, DocketModelAccessShape>()(
   $I`DocketModelAccess`
@@ -171,7 +167,6 @@ export class DocketModelAccess extends Context.Service<DocketModelAccess, Docket
  * ```
  *
  * @category ports
- * @since 0.0.0
  */
 export interface DocketMailboxShape {
   /** Mark the message as entered, keeping every category the pipeline did not add. Best effort. */
@@ -196,7 +191,6 @@ export interface DocketMailboxShape {
  * ```
  *
  * @category ports
- * @since 0.0.0
  */
 export class DocketMailbox extends Context.Service<DocketMailbox, DocketMailboxShape>()($I`DocketMailbox`) {}
 
@@ -213,7 +207,6 @@ export class DocketMailbox extends Context.Service<DocketMailbox, DocketMailboxS
  * ```
  *
  * @category ports
- * @since 0.0.0
  */
 export interface DocketParalegalShape {
   readonly enter: (message: DocketMessage) => Effect.Effect<ParalegalEntry, DocketIntakeError>
@@ -241,7 +234,6 @@ export interface DocketParalegalShape {
  * ```
  *
  * @category ports
- * @since 0.0.0
  */
 export class DocketParalegal extends Context.Service<DocketParalegal, DocketParalegalShape>()($I`DocketParalegal`) {}
 
@@ -258,7 +250,6 @@ export class DocketParalegal extends Context.Service<DocketParalegal, DocketPara
  * ```
  *
  * @category ports
- * @since 0.0.0
  */
 export interface DocketSecretaryShape {
   /** Findings on what the critic is shown of the entry: classification, title, rationale and matter references. */
@@ -305,7 +296,6 @@ export interface DocketSecretaryShape {
  * ```
  *
  * @category ports
- * @since 0.0.0
  */
 export class DocketSecretary extends Context.Service<DocketSecretary, DocketSecretaryShape>()($I`DocketSecretary`) {}
 
@@ -322,7 +312,6 @@ export class DocketSecretary extends Context.Service<DocketSecretary, DocketSecr
  * ```
  *
  * @category ports
- * @since 0.0.0
  */
 export interface DocketMatterLookupShape {
   /** Resolve the references of one message to a matter. Never guesses between candidates. */
@@ -341,7 +330,6 @@ export interface DocketMatterLookupShape {
  * ```
  *
  * @category ports
- * @since 0.0.0
  */
 export class DocketMatterLookup extends Context.Service<DocketMatterLookup, DocketMatterLookupShape>()(
   $I`DocketMatterLookup`
@@ -360,7 +348,6 @@ export class DocketMatterLookup extends Context.Service<DocketMatterLookup, Dock
  * ```
  *
  * @category ports
- * @since 0.0.0
  */
 export interface DocketTrackedDatesShape {
   /** Every tracked date the sheet lists for these dockets; empty when it lists none. */
@@ -386,7 +373,6 @@ export interface DocketTrackedDatesShape {
  * ```
  *
  * @category ports
- * @since 0.0.0
  */
 export class DocketTrackedDates extends Context.Service<DocketTrackedDates, DocketTrackedDatesShape>()(
   $I`DocketTrackedDates`
@@ -405,7 +391,6 @@ export class DocketTrackedDates extends Context.Service<DocketTrackedDates, Dock
  * ```
  *
  * @category ports
- * @since 0.0.0
  */
 export interface DocketCalendarShape {
   /** Create the entry. Fails with `ambiguousWrite` when the outcome is unknown; never retries a create itself. */
@@ -426,7 +411,6 @@ export interface DocketCalendarShape {
  * ```
  *
  * @category ports
- * @since 0.0.0
  */
 export class DocketCalendar extends Context.Service<DocketCalendar, DocketCalendarShape>()($I`DocketCalendar`) {}
 
@@ -443,7 +427,6 @@ export class DocketCalendar extends Context.Service<DocketCalendar, DocketCalend
  * ```
  *
  * @category ports
- * @since 0.0.0
  */
 export interface DocketIntakeStoreShape {
   /** The saved state, or empty state when nothing has been saved. */
@@ -464,7 +447,6 @@ export interface DocketIntakeStoreShape {
  * ```
  *
  * @category ports
- * @since 0.0.0
  */
 export class DocketIntakeStore extends Context.Service<DocketIntakeStore, DocketIntakeStoreShape>()(
   $I`DocketIntakeStore`

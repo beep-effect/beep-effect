@@ -26,7 +26,6 @@ const NoticeMailboxOperationBase = LiteralKit(["claim", "send"])
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export const NoticeMailboxOperation = NoticeMailboxOperationBase.pipe(
   $I.annoteSchema("NoticeMailboxOperation", {
@@ -38,7 +37,6 @@ export const NoticeMailboxOperation = NoticeMailboxOperationBase.pipe(
 /**
  * @see {@link NoticeMailboxOperation} for the operation names.
  * @category errors
- * @since 0.0.0
  */
 export type NoticeMailboxOperation = typeof NoticeMailboxOperation.Type
 
@@ -57,7 +55,6 @@ export type NoticeMailboxOperation = typeof NoticeMailboxOperation.Type
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class NoticeMailboxError extends S.TaggedError<NoticeMailboxError, { readonly brand: unique symbol }>(
   $I`NoticeMailboxError`

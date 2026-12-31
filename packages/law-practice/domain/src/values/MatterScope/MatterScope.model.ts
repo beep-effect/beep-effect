@@ -47,7 +47,6 @@ const $I = $LawPracticeDomainId.create("values/MatterScope/MatterScope.model")
  * ```
  *
  * @category value-objects
- * @since 0.0.0
  */
 export const ScopeRef = SourceTextIdentity.fields.scopeRef
 
@@ -55,7 +54,6 @@ export const ScopeRef = SourceTextIdentity.fields.scopeRef
  * Type of {@link ScopeRef}.
  *
  * @category value-objects
- * @since 0.0.0
  */
 export type ScopeRef = typeof ScopeRef.Type
 
@@ -73,7 +71,6 @@ export type ScopeRef = typeof ScopeRef.Type
  * ```
  *
  * @category value-objects
- * @since 0.0.0
  */
 export const LawPrincipalId = EntityIdValue.pipe(
   S.brand("SharedUserId"),
@@ -82,7 +79,6 @@ export const LawPrincipalId = EntityIdValue.pipe(
 
 /**
  * @category value-objects
- * @since 0.0.0
  */
 export type LawPrincipalId = typeof LawPrincipalId.Type
 
@@ -96,7 +92,6 @@ export type LawPrincipalId = typeof LawPrincipalId.Type
  * ```
  *
  * @category value-objects
- * @since 0.0.0
  */
 export const MatterAccessKind = LiteralKit([
   "source-retrieval",
@@ -109,7 +104,6 @@ export const MatterAccessKind = LiteralKit([
 
 /**
  * @category value-objects
- * @since 0.0.0
  */
 export type MatterAccessKind = typeof MatterAccessKind.Type
 
@@ -143,7 +137,6 @@ const FamilyKeyFields = S.Struct({
  * ```
  *
  * @category value-objects
- * @since 0.0.0
  */
 export class PracticeKgFamilyKey extends S.Opaque<PracticeKgFamilyKey, { readonly brand: unique symbol }>()(
   S.String.pipe(
@@ -183,7 +176,6 @@ const MailFolderBindingFields = S.Struct({
  * ```
  *
  * @category value-objects
- * @since 0.0.0
  */
 export class MailFolderBinding extends S.Opaque<MailFolderBinding, { readonly brand: unique symbol }>()(
   MailFolderBindingFields.pipe(
@@ -249,7 +241,6 @@ const MatterScopeFields = S.Struct({
  * ```
  *
  * @category value-objects
- * @since 0.0.0
  */
 export class MatterScope extends S.Opaque<MatterScope, { readonly brand: unique symbol }>()(
   MatterScopeFields.check(
@@ -283,7 +274,6 @@ export class MatterScope extends S.Opaque<MatterScope, { readonly brand: unique 
  * ```
  *
  * @category value-objects
- * @since 0.0.0
  */
 export class MatterGrant extends S.Opaque<MatterGrant, { readonly brand: unique symbol }>()(
   S.Struct({
