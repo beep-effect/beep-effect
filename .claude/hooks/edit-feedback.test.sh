@@ -122,6 +122,35 @@ for late in edit replace delete; do
   fi
 done
 echo 'Exclusive creation and post-write revision checks passed.'
+dispatch_feedback() {
+  local config=$1 request=$2 command
+  command=$(jq -er --argjson request "$request" '
+    [.hooks[$request.hook_event_name][] | .matcher as $matcher |
+      select($matcher != null and ($request.tool_name | test($matcher))) |
+      .hooks[] | select(.type == "command" and (.command | contains("edit-feedback.sh")))] |
+    if length == 1 and .[0].timeout == 5 then .[0].command
+    else error("Missing, duplicate or mistimed feedback hook for " + $request.tool_name) end
+  ' "$config") || return 1
+  CLAUDE_PROJECT_DIR="$sandbox" mode=violation timeout 5 bash -c "$command" <<<"$request"
+}
+for config in "$root/.claude/settings.json" "$root/.codex/hooks.json"; do
+  dispatch_feedback "$config" "$pre" | jq -es --argjson fixed "$fixed" '. == [$fixed]' >/dev/null
+  for tool in Edit Write apply_patch; do
+    if [[ $tool == apply_patch ]]; then
+      [[ $config == */.codex/hooks.json ]] || continue
+      request=$post
+    else
+      request=$(jq -cn --arg tool "$tool" --arg path "$sandbox/$file" --rawfile content "$file" '
+        {hook_event_name:"PostToolUse",tool_name:$tool,tool_input:({file_path:$path} +
+          (if $tool == "Write" then {content:$content} else {old_string:"0",new_string:"1"} end))}')
+    fi
+    dispatch_feedback "$config" "$request" | jq -es --arg file "$file" '
+      . == [{hookSpecificOutput:{hookEventName:"PostToolUse",additionalContext:
+        ($file + ":2:4 rule violation repair")}}]' >/dev/null
+  done
+  [[ $(cat "$file") == 'export const x = 1' && $(git write-tree) == "$index" && $(cat sibling) == unrelated ]]
+done
+echo 'Configured feedback commands passed.'
 [[ -z $(mode=clean "$hook" <<<"$post") ]]
 mode=violation "$hook" <<<"$post" | grep -q 'Example.ts:2:4 rule violation repair'
 for mode in fail skip wrong-file missing-location multiple; do

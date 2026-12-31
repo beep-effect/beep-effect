@@ -195,3 +195,18 @@ replacement or deletion. The index and sibling remain unchanged.
 This tests create-if-absent on a local filesystem. It proves neither a
 conditional replacement of an existing file nor how a live editor applies
 a pending Write. The hook itself never opens the target for writing.
+
+## Configured commands
+
+The same CI fixture reads the command and five-second timeout from each
+client configuration. It matches synthetic Write events before dispatch,
+then Edit and Write events after dispatch, plus Codex single-file
+`apply_patch`. The shell commands run in an isolated Git repository with
+the actual formatter and a deterministic lint diagnostic. The test checks
+the full JSON response, including location, rule and repair, and checks
+that the source, sibling and staged tree remain unchanged.
+
+Removing `apply_patch` from the Codex post-edit matcher in a disposable
+copy caused the fixture to reject the missing dispatch. Both checked-in
+configurations passed. The fixture simulates matching and event delivery.
+It does not launch either editor or establish which events it actually emits.
