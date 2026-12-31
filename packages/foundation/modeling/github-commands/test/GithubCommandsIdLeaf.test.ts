@@ -9,7 +9,7 @@ import * as SchemaAST from "effect/SchemaAST"
 import * as Str from "effect/String"
 
 import { AnnotationProperties } from "@beep/github-commands/WorkflowCommand"
-import { $GithubCommandsId } from "@beep/identity/packages"
+import { $BeepId } from "@beep/identity/Root"
 import * as ImportGraph from "@beep/test-runner/ImportGraph"
 
 const FIELDS = ["title", "file", "startLine", "endLine", "startColumn", "endColumn"]
@@ -64,8 +64,8 @@ describe("@beep/github-commands identity leaf", () => {
     })
   })
 
-  it("derives the same identifiers the registry composer derives", () => {
-    const registry = $GithubCommandsId.create("WorkflowCommand")
+  it("derives the same identifiers as the standalone root", () => {
+    const workflow = $BeepId.create("github-commands").create("WorkflowCommand")
     expect(
       [
         SchemaAST.resolveIdentifier(AnnotationProperties.ast),
@@ -73,8 +73,8 @@ describe("@beep/github-commands identity leaf", () => {
       ],
       "the package exports no internal/* path, so the leaf is read through the identifiers its module mints"
     ).toStrictEqual([
-      registry.make("AnnotationProperties"),
-      ...A.map(FIELDS, (field) => registry.make(`AnnotationProperties.${field}`))
+      workflow.make("AnnotationProperties"),
+      ...A.map(FIELDS, (field) => workflow.make(`AnnotationProperties.${field}`))
     ])
   })
 

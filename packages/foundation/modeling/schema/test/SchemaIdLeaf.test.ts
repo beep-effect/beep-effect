@@ -2,12 +2,14 @@ import { describe, expect, it } from "@effect/vitest"
 import * as A from "effect/Array"
 import * as Str from "effect/String"
 
-import { $SchemaId } from "@beep/identity/packages"
+import { $BeepId } from "@beep/identity/Root"
 import { LiteralKitKeyCollisionError } from "@beep/schema/LiteralKit"
 import { MappedLiteralDuplicateError } from "@beep/schema/MappedLiteralKit"
 
+const $SchemaId = $BeepId.create("schema")
+
 describe("@beep/schema identity leaf", () => {
-  it("mints identifiers under the registry's $SchemaId", () => {
+  it("mints identifiers under the schema root", () => {
     const minted = [LiteralKitKeyCollisionError.identifier, MappedLiteralDuplicateError.identifier]
 
     expect(
@@ -19,10 +21,10 @@ describe("@beep/schema identity leaf", () => {
     ).toStrictEqual({ root: "@beep/schema", outside: [] })
   })
 
-  it("derives the same identifier the registry composer derives for a module segment", () => {
+  it("derives the same identifier as the standalone root for a module segment", () => {
     expect(
       MappedLiteralDuplicateError.identifier,
-      "a leaf whose slug or root drifted from the registry fails here"
+      "a leaf whose slug or root drifted from the published namespace fails here"
     ).toBe($SchemaId.create("MappedLiteralKit").make("MappedLiteralDuplicateError"))
   })
 })
