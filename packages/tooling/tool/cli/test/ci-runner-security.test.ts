@@ -2434,8 +2434,10 @@ ${scan}`
         import assert from "node:assert/strict"
         const context = { repo: { owner: "org", repo: "repo" }, payload: { pull_request: { number: 42, base: { ref: "main" } } } }
         const withdraw = async (github, core) => { ${script} }
-        const exercise = async (held, queued, baseRefName, stuck = false, eventBase = baseRefName, paged = false) => {
+        const exercise = async (held, queued, baseRefName, stuck = false, eventBase = baseRefName, secondPage) => {
           context.payload.pull_request.base.ref = eventBase
+          const paged = secondPage !== undefined
+          let readSecondPage = false
           let mutations = 0
           const github = {
             async graphql(document, variables) {
@@ -2451,6 +2453,11 @@ ${scan}`
               assert.ok(after === null || (paged && after === "more"))
               assert.deepEqual(variables, { owner: "org", repo: "repo", number: 42, after })
               const hasNextPage = paged && after === null
+              if (after === "more") {
+                readSecondPage = true
+                baseRefName = secondPage.baseRefName ?? baseRefName
+                queued = secondPage.queued ?? queued
+              }
               const labels = {
                 nodes: held && !hasNextPage ? [{ name: "Owner-Merge-Hold" }] : [{ name: "other" }],
                 pageInfo: { hasNextPage, endCursor: hasNextPage ? "more" : null }
@@ -2460,12 +2467,15 @@ ${scan}`
           }
           const receipts = []
           await withdraw(github, { info: line => receipts.push(line) })
+          assert.equal(readSecondPage, paged)
           assert.deepEqual(receipts, mutations === 1 ? ["Verified withdrawal of #42 from " + baseRefName + " (entry MQE_1)"] : [])
           return mutations
         }
         assert.equal(await exercise(true, true, "main"), 1)
-        assert.equal(await exercise(true, true, "main", false, "main", true), 1)
-        assert.equal(await exercise(false, true, "main", false, "main", true), 0)
+        assert.equal(await exercise(true, true, "main", false, "main", {}), 1)
+        assert.equal(await exercise(false, true, "main", false, "main", {}), 0)
+        assert.equal(await exercise(true, true, "main", false, "main", { baseRefName: "queue-lab" }), 0)
+        assert.equal(await exercise(true, true, "main", false, "main", { queued: false }), 0)
         assert.equal(await exercise(false, true, "main"), 0)
         assert.equal(await exercise(true, false, "main"), 0)
         assert.equal(await exercise(true, true, "release"), 0)
