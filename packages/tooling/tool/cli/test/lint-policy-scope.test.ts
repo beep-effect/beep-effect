@@ -90,6 +90,7 @@ describe("lint policy plan stages", () => {
       ["lint:policy:medium"],
       ["lint:jsdoc"],
       ["lint:deprecated-apis"],
+      ["lint:schema-topology"],
       ["quality:test-tsgo"]
     ])
     const full = rootLintPolicyStagesForTesting("/repo", { hosted: true, plan: parallelPlan })
@@ -162,7 +163,7 @@ describe("lint policy plan stages", () => {
     expect(labels(stages)).toEqual([
       ["lint:policy:cheap"],
       ["lint:policy:medium"],
-      ["lint:jsdoc", "lint:deprecated-apis", "quality:test-tsgo"]
+      ["lint:jsdoc", "lint:deprecated-apis", "lint:schema-topology", "quality:test-tsgo"]
     ])
     expect(stepLabelled(stages, "lint:policy:medium").args).toContain("--concurrency=4")
     expect(stepLabelled(stages, "lint:jsdoc").args).toEqual([
@@ -183,7 +184,7 @@ describe("lint policy plan stages", () => {
     expect(labels(local)).toEqual([
       ["lint:policy:cheap"],
       ["lint:policy:medium"],
-      ["lint:jsdoc", "lint:deprecated-apis", "quality:test-tsgo"]
+      ["lint:jsdoc", "lint:deprecated-apis", "lint:schema-topology", "quality:test-tsgo"]
     ])
     expect(stepLabelled(local, "lint:policy:medium").args).toContain(`--concurrency=${width}`)
     expect(stepLabelled(local, "lint:jsdoc").args).toContain(`--threads=${localQualityConcurrencyPlan().oxlintThreads}`)

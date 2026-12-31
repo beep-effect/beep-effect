@@ -52,7 +52,7 @@ describe("changed-scope policy width", () => {
         expect(A.map(full, (stage) => A.map(stage, (step) => step.label))).toEqual([
           ["lint:policy:cheap"],
           ["lint:policy:medium"],
-          ["lint:jsdoc", "lint:deprecated-apis", "quality:test-tsgo"]
+          ["lint:jsdoc", "lint:deprecated-apis", "lint:schema-topology", "quality:test-tsgo"]
         ])
         const fullSteps = A.flatten(full)
         const fullMedium = O.getOrThrow(A.findFirst(fullSteps, (step) => step.label === "lint:policy:medium"))

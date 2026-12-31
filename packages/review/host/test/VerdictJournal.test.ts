@@ -1,5 +1,6 @@
 import * as NodeServices from "@effect/platform-node/NodeServices"
 import { expect, it } from "@effect/vitest"
+import * as A from "effect/Array"
 import * as Effect from "effect/Effect"
 import * as FileSystem from "effect/FileSystem"
 import * as HashMap from "effect/HashMap"
@@ -468,6 +469,42 @@ journal("legacy rollback", (it) => {
 })
 
 journal("offline read parity", (it) => {
+  it.effect("keeps append order through a late judgment, a cross-batch tie and a copied lock", () =>
+    Effect.gen(function* () {
+      const rows = [
+        '{"batchId":"A","itemId":"x","verdict":"right","revision":1,"recordedAt":300}',
+        '{"batchId":"A","itemId":"x","verdict":"wrong","revision":2,"recordedAt":200}',
+        '{"batchId":"B","itemId":"x","verdict":"partly","revision":1,"recordedAt":300}',
+        '{"batchId":"A","itemId":"x","verdict":"right","revision":3,"recordedAt":300,"lockedAt":400}'
+      ]
+      const right = { batchId: "A", itemId: "x", verdict: "right", recordedAt: 300 }
+      const partly = { ...right, batchId: "B", verdict: "partly" }
+      const events = [
+        { _tag: "VerdictRecorded", revision: 1, judgment: right },
+        { _tag: "VerdictRecorded", revision: 2, judgment: { ...right, verdict: "wrong", recordedAt: 200 } },
+        { _tag: "VerdictRecorded", revision: 1, judgment: partly },
+        { _tag: "BatchLocked", revision: 3, judgment: right, lockedAt: 400 }
+      ]
+      for (const size of [1, 2, 3, 4]) {
+        const input = new TextEncoder().encode(`${A.join(A.take(rows, size), "\n")}\n`)
+        const { resume, open, read, seal } = yield* setup(":memory:", input)
+        yield* resume(size)
+        const model = yield* Layer.build(Layer.fresh(ReviewMemory))
+        yield* Effect.provide(open, model)
+        const snapshot = yield* read
+        expect(snapshot.log).toMatchObject(A.take(events, size))
+        expect(HashMap.get(snapshot.latest, "x")).toMatchObject(
+          O.some(size < 3 ? { position: 1, judgment: right } : { position: 3, judgment: partly })
+        )
+        expect(snapshot.open).toEqual(size < 3 ? [] : [{ itemId: "x", kind: "drawing" }])
+        const batch = A.findFirst(snapshot.batches, ({ batchId }) => batchId === "A")
+        expect(O.getOrThrow(batch).state.lockedAt).toEqual(size === 4 ? O.some(400) : O.none())
+        const exported = yield* seal
+        expect(exported).toEqual(input)
+      }
+    })
+  )
+
   it.effect("rebuilds the same log with background delivery and a manually drained snapshot", () =>
     Effect.gen(function* () {
       const { resume, open, read, replay } = yield* setup()
