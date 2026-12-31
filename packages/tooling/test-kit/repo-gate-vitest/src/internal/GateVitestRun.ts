@@ -6,6 +6,7 @@
  * record library. It never prints on success and never fails the run: a
  * failure becomes one line on stderr.
  *
+ * @packageDocumentation
  * @since 0.0.0
  */
 
@@ -43,7 +44,7 @@ import type { VitestConsoleLog, VitestError, VitestModule } from "./VitestShapes
 /**
  * The line every adapter message on stderr starts with.
  *
- * @since 0.0.0
+ * @category constants
  */
 export const ADAPTER_PREFIX = "[@beep/repo-gate-vitest]"
 
@@ -51,7 +52,7 @@ export const ADAPTER_PREFIX = "[@beep/repo-gate-vitest]"
  * The gate a Vitest invocation records: `test-integration` when it was
  * asked for the integration directory, `test` otherwise.
  *
- * @since 0.0.0
+ * @category reporting
  */
 export const gateOf = (argv: ReadonlyArray<string>): string =>
   A.some(argv, Str.startsWith("test/integration")) ? "test-integration" : "test"
@@ -75,7 +76,7 @@ const encoder = new TextEncoder()
  * first, so the runs add up to one record:
  * `bunx --bun vitest run --exclude=X && BEEP_GATE_CONTINUES=1 bunx vitest run X`.
  *
- * @since 0.0.0
+ * @category constants
  */
 export const GATE_CONTINUES_ENV = "BEEP_GATE_CONTINUES"
 
@@ -83,7 +84,7 @@ export const GATE_CONTINUES_ENV = "BEEP_GATE_CONTINUES"
  * The sidecar beside a gate's record naming the run id of the record that a
  * continuing run may fold into.
  *
- * @since 0.0.0
+ * @category constants
  */
 export const SESSION_FILE = "session"
 
@@ -145,7 +146,7 @@ const persistRun = Effect.fnUntraced(function* (input: {
  * later run of its chain can fold into a record another invocation or a
  * cache restore left.
  *
- * @since 0.0.0
+ * @category reporting
  */
 export const clearSession = Effect.fnUntraced(function* (root: string, argv: ReadonlyArray<string>) {
   const continuing = yield* continues
@@ -172,7 +173,7 @@ export const clearSession = Effect.fnUntraced(function* (root: string, argv: Rea
  * record and log, so a run whose writes failed never leaves a name a later run
  * would fold into.
  *
- * @since 0.0.0
+ * @category reporting
  */
 export const writeRunRecord = Effect.fn("GateVitestRun.writeRunRecord")(function* (input: FinishInput) {
   const located = yield* locatePackage(input.root)
@@ -204,7 +205,7 @@ export const writeRunRecord = Effect.fn("GateVitestRun.writeRunRecord")(function
 /**
  * The one stderr line naming why the adapter wrote nothing.
  *
- * @since 0.0.0
+ * @category reporting
  */
 export const failureLine = (cause: Cause.Cause<unknown>): string =>
   `${ADAPTER_PREFIX} gate record not written: ${pipe(cause, Cause.pretty, Str.split("\n"), A.headNonEmpty)}`
@@ -221,7 +222,7 @@ const runWithPlatform = (effect: Effect.Effect<void, never, NodeServices.NodeSer
 /**
  * The live session the registered reporter drives.
  *
- * @since 0.0.0
+ * @category models
  */
 export type GateVitestRun = {
   readonly start: () => Promise<void>
@@ -240,7 +241,7 @@ export type GateVitestRun = {
  * rerun records a clean run, and clears the record's sidecar unless the run
  * continues a chain. Neither `start` nor `finish` rejects.
  *
- * @since 0.0.0
+ * @category constructors
  */
 export const makeGateVitestRun = (options: {
   readonly root: string

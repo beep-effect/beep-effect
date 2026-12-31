@@ -15,6 +15,8 @@
 /**
  * Throws `thrown`, as the platform a test double stands for would. Only a test calls it.
  *
+ * - `thrown` — What the platform would throw: an `Error`, or any other value.
+ *
  * **Example** (A renderer double that fails as the real one does)
  *
  * ```ts
@@ -25,9 +27,7 @@
  * console.log(typeof failingRenderer) // "function"
  * ```
  *
- * @param thrown - What the platform would throw: an `Error`, or any other value.
  * @category testing
- * @since 0.0.0
  */
 export const throwInTest = (thrown: unknown): never => {
   throw thrown

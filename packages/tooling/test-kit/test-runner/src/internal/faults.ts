@@ -1,3 +1,10 @@
+/**
+ * Validate fault registrations and inject failures into filesystem operations.
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
 import * as A from "effect/Array"
 import * as Effect from "effect/Effect"
 import * as FileSystem from "effect/FileSystem"
@@ -28,7 +35,6 @@ import type {
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class UnknownFaultKeyError extends S.TaggedError<UnknownFaultKeyError, { readonly brand: unique symbol }>(
   "@beep/test-runner/faults/UnknownFaultKeyError"
@@ -65,7 +71,6 @@ export class UnknownFaultKeyError extends S.TaggedError<UnknownFaultKeyError, { 
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const assertKnownFaultKeys: {
   (target: object, subject: string): (faults: object) => void
@@ -229,7 +234,6 @@ const wrapFaultyWith = (
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const wrapFaulty: {
   (
@@ -271,7 +275,6 @@ export const wrapFaulty: {
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const wrapFaultyDerivingGlob: {
   (

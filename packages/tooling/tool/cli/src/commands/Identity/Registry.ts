@@ -633,7 +633,6 @@ export const renderRegistryProjection: {
  * Every code identity this package binds in the identity registry: the identity, its term IRI and its CURIE.
  *
  * @category constants
- * @since 0.0.0
  */
 export const RegistryTerms = ${recordBody(rows)} as const satisfies Readonly<
   Record<string, { readonly identifier: string; readonly iri: string; readonly curie: string }>

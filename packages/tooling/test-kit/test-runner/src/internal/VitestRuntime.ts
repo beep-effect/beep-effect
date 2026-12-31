@@ -1,3 +1,10 @@
+/**
+ * Register instrumented Vitest tests with a configurable clock.
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
 import type { TestFunction, TestOptions, Vitest } from "@effect/vitest"
 import { it } from "@effect/vitest"
 import type * as Clock from "effect/Clock"
@@ -51,10 +58,18 @@ const makeInstrumentedIt = <R>(methods: Vitest.Methods<R>) => {
   return exposeMethods(callable)
 }
 
-/** @internal */
+/**
+ * Create instrumented test registration methods with an optional clock.
+ *
+ * @category constructors
+ */
 export const makeVitestRuntime = (clock?: Clock.Clock) => ({
   it: makeInstrumentedIt(instrumentMethods(it, clock))
 })
 
-/** @internal */
+/**
+ * Test registration methods using the default watchdog clock.
+ *
+ * @category constants
+ */
 export const InstrumentedVitestRuntime = makeVitestRuntime()

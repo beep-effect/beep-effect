@@ -1,3 +1,10 @@
+/**
+ * Translate filesystem errors between Node errno codes and Effect error tags.
+ *
+ * @packageDocumentation
+ * @since 0.0.0
+ */
+
 // decision: errno-modelled-on-linux-node-adapter
 
 import { dual } from "effect/Function"
@@ -24,7 +31,6 @@ import type { MemoryFileSystemErrnoError } from "../MemoryFileSystem.ts"
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const ErrnoCode = S.Literals([
   "EACCES",
@@ -47,7 +53,6 @@ export const ErrnoCode = S.Literals([
  * An errno code accepted by the memory filesystem engine.
  *
  * @category type-level
- * @since 0.0.0
  */
 export type ErrnoCode = typeof ErrnoCode.Type
 
@@ -89,7 +94,6 @@ const errnoMessages: { readonly [Code in ErrnoCode]: string } = {
  * ```
  *
  * @category mapping
- * @since 0.0.0
  */
 export const errnoTag = Match.type<string | undefined>().pipe(
   Match.when("ENOENT", (): SystemErrorTag => "NotFound"),
@@ -121,7 +125,6 @@ export const errnoTag = Match.type<string | undefined>().pipe(
  * ```
  *
  * @category mapping
- * @since 0.0.0
  */
 export const fallbackErrnoForTag = Match.type<string>().pipe(
   Match.when("NotFound", () => "ENOENT"),
@@ -144,7 +147,6 @@ export const fallbackErrnoForTag = Match.type<string>().pipe(
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class ErrnoException extends S.TaggedError<ErrnoException, { readonly brand: unique symbol }>(
   "@beep/test-runner/errno/ErrnoException"
@@ -172,7 +174,6 @@ export class ErrnoException extends S.TaggedError<ErrnoException, { readonly bra
    * ```
    *
    * @category errors
-   * @since 0.0.0
    */
   override readonly name = "Error"
 
@@ -189,7 +190,6 @@ export class ErrnoException extends S.TaggedError<ErrnoException, { readonly bra
    * ```
    *
    * @category constructors
-   * @since 0.0.0
    */
   static readonly from: {
     (code: ErrnoCode, pathOrDescriptor: string | number | undefined): ErrnoException
@@ -225,7 +225,6 @@ export class ErrnoException extends S.TaggedError<ErrnoException, { readonly bra
  * ```
  *
  * @category error-handling
- * @since 0.0.0
  */
 export const errnoError: {
   (
@@ -290,7 +289,6 @@ const nodeErrnos: Readonly<Record<ErrnoCode | "EIO", number | undefined>> = {
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class NodeErrno extends S.TaggedError<NodeErrno, { readonly brand: unique symbol }>(
   "@beep/test-runner/errno/NodeErrno"
@@ -322,7 +320,6 @@ export class NodeErrno extends S.TaggedError<NodeErrno, { readonly brand: unique
    * ```
    *
    * @category errors
-   * @since 0.0.0
    */
   override readonly name = "Error"
 }
@@ -347,7 +344,6 @@ export class NodeErrno extends S.TaggedError<NodeErrno, { readonly brand: unique
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const nodeErrno: {
   (syscall: string, path: string | undefined): (code: string) => MemoryFileSystemErrnoError
