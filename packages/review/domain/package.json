@@ -128,6 +128,7 @@
     "@effect/platform-node": "catalog:",
     "@effect/vitest": "catalog:",
     "@types/node": "catalog:",
+    "alchemy": "catalog:",
     "bun-types": "catalog:"
   },
   "beep": {
