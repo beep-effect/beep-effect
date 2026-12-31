@@ -9,6 +9,7 @@ import type * as Layer from "effect/Layer"
 
 import type { DocketIntakeJournal } from "@beep/law-practice-server/DocketIntake"
 import type { DocketIntake, DocketIntakeStore, DocketModelAccess } from "@beep/law-practice-use-cases/DocketIntake"
+import type { VerdictLogShape } from "@beep/law-practice-use-cases/ReviewQueue"
 import type { M365AppOnlyConfigInput } from "@beep/m365"
 import { M365 } from "@beep/m365"
 
@@ -34,6 +35,8 @@ import { makeReviewHubServer } from "./hub/Layer.ts"
  * @category models
  */
 export type PracticeServiceWiring<E1, R1, E2, R2, E3, R3, E4, R4> = {
+  /** A caller-owned verdict log for all serve loops and hub retries. Omit to use the file log. */
+  readonly verdictLog?: VerdictLogShape
   /** The pipeline over recording ports and a throwaway store in `directory`, for `dry-run`. */
   readonly dryRun: (options: {
     readonly config: DocketIntakeAppConfig

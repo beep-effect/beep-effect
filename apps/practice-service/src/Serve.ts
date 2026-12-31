@@ -41,7 +41,10 @@ const runLoops = Effect.fnUntraced(function* <E1, R1, E2, R2, E3, R3, E4, R4>(
   const scope = yield* Effect.scope
   const reviewStores = yield* ReviewHubDataDirectoryFromEnv.pipe(
     Effect.flatMap((dataDirectory) =>
-      Layer.buildWithScope(makeReviewFilesLayer(ReviewFilesConfig.make({ dataDirectory })), scope)
+      Layer.buildWithScope(
+        makeReviewFilesLayer({ config: ReviewFilesConfig.make({ dataDirectory }), verdictLog: wiring.verdictLog }),
+        scope
+      )
     ),
     Effect.cached
   )

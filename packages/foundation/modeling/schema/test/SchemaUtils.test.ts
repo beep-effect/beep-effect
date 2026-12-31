@@ -7,7 +7,7 @@ import * as R from "effect/Record"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $SchemaId } from "@beep/identity/packages"
+import { $BeepId } from "@beep/identity/Root"
 import * as SchemaUtils from "@beep/schema/SchemaUtils/index"
 import { staticDescriptorInstaller } from "@beep/schema/SchemaUtils/internal/staticDescriptors"
 import { optionalDefect } from "@beep/schema/SchemaUtils/optionalDefect"
@@ -194,7 +194,7 @@ describe("withStatics", () => {
       SchemaUtils.withStatics(() => ({
         empty: "" as const
       })),
-      $SchemaId.annoteSchema("TenantName", {
+      $BeepId.create("schema").annoteSchema("TenantName", {
         description: "Tenant name with helper statics."
       })
     )

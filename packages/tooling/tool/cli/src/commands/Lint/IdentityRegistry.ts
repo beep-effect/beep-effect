@@ -10,7 +10,7 @@
  * outside `@beep/identity` constructs a local root composer via the
  * identity `make(...)` export.
  *
- * The registry-free root `$BeepId` (`@beep/identity/Root`) is confined to
+ * Outside test directories the registry-free root `$BeepId` (`@beep/identity/Root`) is confined to
  * one private module. Direct children of `apps/` and slice layers use
  * `src/internal/identity.ts`. Other workspaces use the composer name,
  * such as `src/internal/SchemaId.ts`.
@@ -108,8 +108,7 @@ const EXCLUDED_SCAN_DIRECTORIES = HashSet.fromIterable([
   "dist-test",
   "build",
   "coverage",
-  ".turbo",
-  "test"
+  ".turbo"
 ])
 
 const IdentityRegistryViolationKind = LiteralKit([
@@ -187,6 +186,7 @@ type RootComposerScope = {
   readonly slug: string
   readonly leafModulePath: string
   readonly isLeafModule: boolean
+  readonly inTestDirectory: boolean
 }
 
 type ReportViolation = (kind: IdentityRegistryViolation["kind"], line: number, detail: string) => void
@@ -426,6 +426,7 @@ const collectLocalRootComposerUses = (
   const sourceFile = project.createSourceFile(filePath, content, { overwrite: true })
   let violations = A.empty<IdentityRegistryViolation>()
   const report: ReportViolation = (kind, line, detail) => {
+    if (scope.inTestDirectory && kind !== "leaf-package-registry-import") return
     violations = A.append(violations, IdentityRegistryViolation.make({ kind, subject: `${filePath}:${line}`, detail }))
   }
   const bindings = collectIdentityImportBindings(sourceFile, scope, report)
@@ -536,6 +537,7 @@ const collectLocalRootViolations = Effect.fn("IdentityRegistry.collectLocalRootV
         collectLocalRootComposerUses(project, normalizePath(path.relative(repoRoot, file)), content, {
           slug,
           leafModulePath,
+          inTestDirectory: A.contains(Str.split(normalizePath(path.relative(dir, file)), "/"), "test"),
           isLeafModule
         })
       )
@@ -689,7 +691,8 @@ const runIdentityRegistryLint = Effect.fn("IdentityRegistry.runIdentityRegistryL
  * checkout with neither shards nor the generated data module has no term registry.
  * The --fix mode regenerates artifacts first and never edits a shard.
  *
- * The local-root-composer scan skips test sources and generated output directories. Each
+ * Tests may construct independent root composers but must avoid runtime registry imports.
+ * Generated output directories are excluded. Each
  * registry export must be an independent pure `$I.create("<slug>")` leaf whose literal equals
  * its slug, so a one-composer bundle never keeps a slug it does not read. An orphan row whose
  * workspace the checkout pruned is skipped and only counted.

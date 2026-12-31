@@ -1,11 +1,10 @@
 import { describe, expect, it } from "@effect/vitest"
 
-import { $InfraCiRunnersId as registry } from "@beep/identity/packages"
 import { PlanRefused } from "@beep/infra-ci-runners/PlanCheck"
 import { $InfraCiRunnersId as leaf } from "@beep/infra-ci-runners/internal/InfraCiRunnersId"
 
 describe("InfraCiRunnersId leaf", () => {
-  it("equals the registry composer for the same slug", () => {
+  it("keeps the published package identifiers", () => {
     expect({
       identifier: leaf.identifier,
       iri: leaf.iri,
@@ -13,15 +12,15 @@ describe("InfraCiRunnersId leaf", () => {
       made: leaf.make("Probe"),
       child: leaf.create("Reaper").make("Probe")
     }).toStrictEqual({
-      identifier: registry.identifier,
-      iri: registry.iri,
-      curie: registry.curie,
-      made: registry.make("Probe"),
-      child: registry.create("Reaper").make("Probe")
+      identifier: "@beep/infra-ci-runners",
+      iri: "https://beep-effect.com/ns/infra-ci-runners",
+      curie: "beep:infra-ci-runners",
+      made: "@beep/infra-ci-runners/Probe",
+      child: "@beep/infra-ci-runners/Reaper/Probe"
     })
   })
 
   it("keeps the error tags the package mints", () => {
-    expect(PlanRefused.identifier).toBe(registry.create("PlanCheck").make("PlanRefused"))
+    expect(PlanRefused.identifier).toBe("@beep/infra-ci-runners/PlanCheck/PlanRefused")
   })
 })
