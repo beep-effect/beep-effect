@@ -40,7 +40,6 @@ const $I = $AlchemyAwsExtrasId.create("CostAllocationTag")
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const CostAllocationTagType = "BeepAWS.CostExplorer.CostAllocationTag" as const
 
@@ -54,7 +53,6 @@ export const CostAllocationTagType = "BeepAWS.CostExplorer.CostAllocationTag" as
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const CostAllocationTagStatus = LiteralKit(["Active", "Inactive"]).pipe(
   $I.annoteSchema("CostAllocationTagStatus", {
@@ -64,7 +62,6 @@ export const CostAllocationTagStatus = LiteralKit(["Active", "Inactive"]).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type CostAllocationTagStatus = typeof CostAllocationTagStatus.Type
 
@@ -85,7 +82,6 @@ export type CostAllocationTagStatus = typeof CostAllocationTagStatus.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CostAllocationTagProps extends S.Opaque<CostAllocationTagProps, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -100,14 +96,12 @@ export class CostAllocationTagProps extends S.Opaque<CostAllocationTagProps, { r
 
 /**
  * @category models
- * @since 0.0.0
  */
 export declare namespace CostAllocationTagProps {
   /**
    * The plain, unbranded shape callers pass and attributes report.
    *
    * @category models
-   * @since 0.0.0
    */
   export type Encoded = typeof CostAllocationTagProps.Encoded
 }
@@ -130,7 +124,6 @@ export declare namespace CostAllocationTagProps {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CostAllocationTagAttributes extends S.Opaque<
   CostAllocationTagAttributes,
@@ -149,14 +142,12 @@ export class CostAllocationTagAttributes extends S.Opaque<
 
 /**
  * @category models
- * @since 0.0.0
  */
 export declare namespace CostAllocationTagAttributes {
   /**
    * The plain, unbranded shape callers pass and attributes report.
    *
    * @category models
-   * @since 0.0.0
    */
   export type Encoded = typeof CostAllocationTagAttributes.Encoded
 }
@@ -165,7 +156,6 @@ export declare namespace CostAllocationTagAttributes {
  * Alchemy resource contract for {@link CostAllocationTag}.
  *
  * @category resources
- * @since 0.0.0
  */
 export type CostAllocationTag = Resource<
   typeof CostAllocationTagType,
@@ -206,7 +196,6 @@ const CostAllocationTagResource = Resource<CostAllocationTag>(CostAllocationTagT
  * ```
  *
  * @category resources
- * @since 0.0.0
  */
 export const CostAllocationTag: ExtrasResource<CostAllocationTag> = CostAllocationTagResource
 
@@ -253,7 +242,6 @@ const setStatus = Effect.fn("CostAllocationTag.setStatus")(function* (tagKey: st
  * ```
  *
  * @category providers
- * @since 0.0.0
  */
 export const CostAllocationTagProvider = Provider.succeed(CostAllocationTagResource, {
   stables: ["tagKey", "type"],
