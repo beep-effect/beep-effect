@@ -5,6 +5,54 @@ are relative to the configured directories. The first candidate writer
 change covers verdicts alone. Keep every original file intact and use only
 synthetic directories for the [reversal proof](../decisions/2026-12-29-review-history.md).
 
+## File writer across a service upgrade and rollback
+
+The [service entry point](../../../apps/practice-service/src/bin.ts) kept
+both batches readable across the introduction of the optional verdict log
+in #4286. All three processes used the default writer. Each launch ran
+`bun --no-env-file run apps/practice-service/src/bin.ts serve` with Bun
+1.5.0, a fresh port and the same temporary home and Review directory.
+Only the hub ran. Each launch rejected a wrong bearer token and a wrong
+login with HTTP 403 before the authenticated MCP calls.
+
+For each launch, set `PRACTICE_SERVICE_REVIEW_HUB=true` and both
+`PRACTICE_SERVICE_NOTICE` and `PRACTICE_SERVICE_DOCKET_INTAKE` to
+`false`. Point `PRACTICE_REVIEW_HUB_DATA_DIR` at the synthetic directory.
+Use a fresh random `PRACTICE_REVIEW_HUB_API_TOKEN` and one synthetic
+login in `PRACTICE_REVIEW_HUB_ALLOWED_LOGINS`. Send the bearer token and
+`Tailscale-User-Login` to `/mcp`. Use `review_record_verdict` for both
+judgments and withdrawals and `review_lock_batch` for locks.
+
+1. At `01622643236`, seed a right verdict for `kg-answer:1` in batch A
+   at revision 7 and time 200. Create a synthetic `verdicts.jsonl.lock`.
+   A withdrawal returned `store-unavailable` and preserved both files.
+   Remove the synthetic claim, withdraw the verdict and lock A. Send
+   SIGKILL after the lock response and wait for exit.
+2. At `577e2e7f845`, repeat the withdrawal on A. It returned `locked`.
+   Record a right verdict for the same item in batch B and stop with SIGTERM.
+3. Return to `01622643236`. A still refused the withdrawal as `locked`.
+   Lock batch B and stop with SIGTERM.
+
+| Process | Rows in file order by batch and revision |
+| --- | --- |
+| Before upgrade | A7, A8 (withdrawn), A9 (locked) |
+| After upgrade | A7, A8, A9, B1 (right) |
+| After rollback | A7, A8, A9, B1, B2 (locked) |
+
+After each exit the previous bytes were an exact prefix of the new file
+and the claim was absent. The older reader accepted the newer writer's
+judgment and continued its revision sequence.
+
+Repeat with separate source trees from `git archive` at each revision.
+In each empty tree after extraction, run
+`bun install --ignore-scripts --frozen-lockfile --filter @beep/practice-service`.
+Run the first and third processes in the older tree and the second in the
+newer tree. Both installs reported 287 packages. The same row sequences,
+byte prefixes, access denials and lock checks passed. This covers the
+service with its filtered dependencies. Full workspace installation,
+service manager behavior and migration to a different storage engine
+remain separate checks.
+
 ## Docket state directory
 
 The [service commands](../../../apps/practice-service/src/Commands.ts)
