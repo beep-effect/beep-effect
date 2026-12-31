@@ -39,5 +39,8 @@ environment, run the unit manager or contact a mailbox.
    `locked`. After shutdown the file matched the first shutdown byte for
    byte and no claim remained. Remove the temporary folder.
 
-This checks an orderly restart of the default file writer. SQLite cutover,
+Repeat with a fresh directory and send SIGKILL instead of SIGTERM after
+the batch lock succeeds in step 5. The child reported SIGKILL. The same
+access checks, revision sequence, lock refusal and byte comparison passed.
+This covers process loss after acknowledgement. SQLite cutover,
 power loss and the installed service manager remain separate checks.
