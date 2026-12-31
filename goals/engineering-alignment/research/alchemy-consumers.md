@@ -189,3 +189,87 @@ and `4a43540c2d24`). For each profile, sorting the Vitest assertions by
 the proof and bounded search metadata. Consumer names and statuses matched.
 No test failed or was pending. This exercise covers dependency reversal using
 retained archives. It did not contact the upstream build service or deploy.
+
+## Repin from upstream and restore the original tree
+
+On 2026-12-31, an isolated export of Beep `0430d555e8c` reproduced all 29
+archives from the retained Alchemy commit without changing a tracked file.
+The rehearsal then advanced to `693ec4bca5b4b038e70d35611fddb3d74d60316d`.
+The Vercel package came from its pinned Distilled submodule `f6d56fe6befb54507945bc454b39594a65ea67ee`.
+The exercise changed no deployed resources.
+
+Use a disposable repository initialized from that export with no remotes.
+Commit the clean export and save its tree and archive hashes. Use Bun 1.5.0.
+
+```sh
+original=$(git rev-parse HEAD)
+sha256sum vendor/alchemy/*.tgz > ../original-archives.sha256
+bun run beep vendor alchemy repin d9b514bbb9ab855dd50f9bb2e0d8725e37f15667
+git diff --exit-code
+bun run beep vendor alchemy repin 693ec4bca5b4b038e70d35611fddb3d74d60316d
+bun run beep vendor alchemy check --install
+```
+
+The cold install resolved 765 packages with the build registry blocked. It used
+the public npm registry for ordinary dependencies. In a separate
+fresh export of the candidate, removing the Domain patch from both the
+manifest and lockfile failed the standalone consumer check in Query, ReadRpcs
+and the view without a state schema. Keeping both patches passed that check.
+Run the consumer and model suites as above. All 616 consumer tests and
+214 assertions in each domain profile matched the retained results, including
+model metadata. The nightly verifier accepted 15 assertions across six files. Seven carried
+proof results, six carried bounded searches, one exercised native execution and
+one replayed a lock. One of the proofs also checked a counterexample. These
+counts describe this revision and the declared search bounds only.
+
+Commit the candidate in that disposable repository before reversing the pin.
+The repin command requires a clean input. Keep the original commit available
+even if the build registry still serves the old packages.
+
+```sh
+bun run beep vendor alchemy repin d9b514bbb9ab855dd50f9bb2e0d8725e37f15667
+sha256sum -c ../original-archives.sha256
+git add -A -- vendor/alchemy package.json bun.lock
+git diff --cached --stat "$original"
+```
+
+All archive hashes matched. The two pin dates changed and Bun resolved
+`@effect/sql-d1` to 4.2.3 instead of 4.2.0, among other lockfile changes.
+To reproduce the exact original tree, restore those three files in the
+disposable repository and verify the entire index and working tree.
+
+```sh
+git restore --source="$original" --staged --worktree -- \
+  bun.lock vendor/alchemy/README.md vendor/alchemy/sources.json
+test "$(git write-tree)" = "$(git rev-parse "$original^{tree}")"
+git diff --exit-code "$original"
+unshare --user --map-root-user --net bun install --offline --frozen-lockfile --ignore-scripts
+bun run beep vendor alchemy check
+git diff --exit-code "$original"
+```
+
+The tree matched `f75768382ff1305e3edc8e7e24897c1781683d86` and the frozen
+offline install and archive check passed. For an actual rollback, restore
+the saved complete pin and lockfile together. Regenerating the same archives
+alone does not reproduce the dependency graph.
+
+## Core domain evidence at 0713810b8b9
+
+The 33 concepts below have different scopes. A model declaration shows
+ownership. A test shows the behavior it exercises. Neither establishes
+that every application entry point runs the same policy.
+
+| Concepts | Evidence and remaining checks |
+| --- | --- |
+| Model, Aggregate, Key | [ReviewBatch](../../../packages/review/domain/src/ReviewBatch/ReviewBatch.aggregate.ts) keys both commands by batch. [Review](../../../packages/review/domain/src/Review.model.ts) also owns Question. [Intake](../../../packages/intake/domain/src/Intake.model.ts) owns Docket. [Matters](../../../packages/matters/domain/src/Access/Matters.model.ts) exposes only the Authorize query. |
+| Command, Event, Rejection, CommandIdReused | [Docket](../../../packages/intake/domain/test/Docket.test.ts), [Question](../../../packages/review/domain/test/Question.test.ts) and [ReviewBatch](../../../packages/review/domain/test/ReviewBatch.test.ts) exercise retries with matching and changed payloads. Check refusal tags again at each host boundary. |
+| ImportOutOfOrder, UnexpectedVersion | [Batch import](../../../packages/review/domain/test/Batch.import.test.ts) asserts the offending index and the expected and observed versions on a fixture. Check real import content against the frozen source independently of the returned version. |
+| Api, InMemory, protocolInProcess | [Open items](../../../packages/review/domain/test/OpenItems.test.ts) uses an in-process client. ReviewMemory supplies the in-memory platform. Durability requires the separate [storage tests](practice-storage.md). |
+| Projection, Query, Read | The open-items tests check timestamp ties and redelivery. [Question tests](../../../packages/review/domain/test/Question.test.ts) check return-day ordering. [Authorize](../../../packages/matters/domain/test/Authorize.search.test.ts) covers access decisions over bounded staffing inputs. |
+| Prove, Explore | ReviewBatch and Docket run symbolic proofs and bounded exploration. Check the bounds and opaque helpers in the [profile results](#three-domain-suites-at-fc597d13fc0) before interpreting a pass. |
+| Native, Verify, DefinitionError | [Native qualification](../../../packages/review/domain/test/Batch.prove.test.ts) checks valid and broken fixtures. Still require evidence for missing handlers and every real model obligation before claiming model-wide verification. |
+| Story | Compare allowed, rejected and no-op paths against each command and event. The retry tests alone cannot establish complete coverage. |
+| Annotations | [Stored identity tests](../../../packages/matters/domain/test/StoredIdentity.test.ts) cover Matters names. Check each migrated schema against its persisted identifier. |
+| CatchUp, DefaultConsistency, ConsistencyTimeout, WaitTimeout | Exercise a delayed dependent read, check its freshness after delivery and verify both timeout paths. Ordered results alone leave these cases open. |
+| Middleware, RequestContext, setExpiry, Telemetry | Verify access before disclosure, expiry during a live read and redaction of diagnostics for each served operation. A standalone access query covers only the decision. |
+| ReceiptKey, SecretReceiptKey, ReceiptKeyError | Exercise verification across a restart with synthetic keys and reject an invalid receipt. Reusing a command ID tests a separate guarantee. |
