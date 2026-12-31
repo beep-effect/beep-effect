@@ -130,6 +130,9 @@ const summaryLines = (rows: ReadonlyArray<CacheR2FleetRow>) => {
  * The default is a read-only plan. Origin, worktree and HEAD reads go through
  * the `Git` service; a failed read counts as an empty answer.
  *
+ * - `request` — Roots, apply flag, optional receipt path and the enrollment script.
+ * - Result — The receipt and the printed summary lines.
+ *
  * **Example** (Plan enrollment for a projects directory)
  * ```ts
  * import { CacheR2FleetRequest, runCacheR2Fleet } from "@beep/repo-cli/test/Cache"
@@ -145,11 +148,7 @@ const summaryLines = (rows: ReadonlyArray<CacheR2FleetRow>) => {
  * console.assert(typeof plan === "object")
  * ```
  *
- * @internal
- * @param request - Roots, apply flag, optional receipt path and the enrollment script.
- * @returns The receipt and the printed summary lines.
  * @category workflows
- * @since 0.0.0
  */
 export const runCacheR2Fleet = Effect.fn("CacheR2.fleet")(function* (request: CacheR2FleetRequest) {
   const clones = yield* Effect.forEach(request.roots, clonesUnder, { concurrency: 1 }).pipe(

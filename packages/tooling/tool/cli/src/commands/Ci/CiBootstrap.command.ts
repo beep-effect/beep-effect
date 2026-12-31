@@ -117,7 +117,6 @@ const runnerResourcesCommand = Command.make(
  * ```
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export const ciBootstrapCommands = [
   patternsCommand,

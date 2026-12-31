@@ -338,6 +338,10 @@ const driftRefusal = (lock: CheckedLock, driftCount: number, write: boolean): O.
  * between that last read and the renames is not seen: files have no swap that
  * compares first.
  *
+ * - `repoRoot` — Absolute repository root.
+ * - `write` — Renew the lock, the Codex rows and the mirror link instead of failing on them.
+ * - Result — Nothing when the skills are current; drift fails with one printed line per file.
+ *
  * **Example** (Build the check)
  *
  * ```ts import.meta.vitest name="Build the check"
@@ -347,11 +351,7 @@ const driftRefusal = (lock: CheckedLock, driftCount: number, write: boolean): O.
  * Effect.isEffect(checkSkills("/workspace/repo", false)) // => true
  * ```
  *
- * @param repoRoot - Absolute repository root.
- * @param write - Renew the lock, the Codex rows and the mirror link instead of failing on them.
- * @returns Nothing when the skills are current; drift fails with one printed line per file.
  * @category use-cases
- * @since 0.0.0
  */
 export const checkSkills = Effect.fn("Skills.checkSkills")(function* (
   repoRoot: string,

@@ -28,7 +28,6 @@ const $I = $RepoCliId.create("commands/Ci/DependencyReviewSchemas")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const DependencyChangeType = LiteralKit(["added", "removed"]).pipe(
   $I.annoteSchema("DependencyChangeType", { description: "Dependency-graph compare change type." })
@@ -38,7 +37,6 @@ export const DependencyChangeType = LiteralKit(["added", "removed"]).pipe(
  * Change type carried by one compare row.
  *
  * @category models
- * @since 0.0.0
  */
 export type DependencyChangeType = typeof DependencyChangeType.Type
 
@@ -59,7 +57,6 @@ export type DependencyChangeType = typeof DependencyChangeType.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const DependencyScope = LiteralKit(["unknown", "runtime", "development"]).pipe(
   $I.annoteSchema("DependencyScope", { description: "Dependency-graph compare dependency scope." })
@@ -69,7 +66,6 @@ export const DependencyScope = LiteralKit(["unknown", "runtime", "development"])
  * Scope carried by one compare row.
  *
  * @category models
- * @since 0.0.0
  */
 export type DependencyScope = typeof DependencyScope.Type
 
@@ -83,7 +79,6 @@ export type DependencyScope = typeof DependencyScope.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const AdvisorySeverity = LiteralKit(["critical", "high", "moderate", "low"]).pipe(
   $I.annoteSchema("AdvisorySeverity", { description: "GitHub advisory severity, most severe first." })
@@ -91,7 +86,6 @@ export const AdvisorySeverity = LiteralKit(["critical", "high", "moderate", "low
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type AdvisorySeverity = typeof AdvisorySeverity.Type
 
@@ -116,7 +110,6 @@ export type AdvisorySeverity = typeof AdvisorySeverity.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DependencyVulnerability extends S.Opaque<DependencyVulnerability, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -158,7 +151,6 @@ export class DependencyVulnerability extends S.Opaque<DependencyVulnerability, {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DependencyChange extends S.Opaque<DependencyChange, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -197,7 +189,6 @@ export class DependencyChange extends S.Opaque<DependencyChange, { readonly bran
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const DependencyGraphComparePage = DependencyChange.pipe(
   S.Array,
@@ -206,7 +197,6 @@ export const DependencyGraphComparePage = DependencyChange.pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type DependencyGraphComparePage = typeof DependencyGraphComparePage.Type
 
@@ -224,7 +214,6 @@ export type DependencyGraphComparePage = typeof DependencyGraphComparePage.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const DependencyGraphComparePages = DependencyGraphComparePage.pipe(
   S.Array,
@@ -235,7 +224,6 @@ export const DependencyGraphComparePages = DependencyGraphComparePage.pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type DependencyGraphComparePages = typeof DependencyGraphComparePages.Type
 
@@ -260,7 +248,6 @@ export type DependencyGraphComparePages = typeof DependencyGraphComparePages.Typ
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const FixturePathPattern = S.String.check(
   S.isPattern(/^(?:\*\*|[A-Za-z0-9._-]+)(?:\/(?:\*\*|[A-Za-z0-9._-]+))*$/u, {
@@ -283,7 +270,6 @@ export const FixturePathPattern = S.String.check(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class FixturePathRule extends S.Opaque<FixturePathRule, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -307,7 +293,6 @@ export class FixturePathRule extends S.Opaque<FixturePathRule, { readonly brand:
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class FixturePathPolicy extends S.Opaque<FixturePathPolicy, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -339,7 +324,6 @@ export class FixturePathPolicy extends S.Opaque<FixturePathPolicy, { readonly br
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const dependencyReviewFixturePolicy = FixturePathPolicy.make({
   rules: [
@@ -360,7 +344,6 @@ export const dependencyReviewFixturePolicy = FixturePathPolicy.make({
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const DeniedLicense = LiteralKit(["AGPL-3.0", "GPL-3.0"]).pipe(
   $I.annoteSchema("DeniedLicense", { description: "SPDX license whose addition fails dependency review." })
@@ -368,7 +351,6 @@ export const DeniedLicense = LiteralKit(["AGPL-3.0", "GPL-3.0"]).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type DeniedLicense = typeof DeniedLicense.Type
 
@@ -389,7 +371,6 @@ export type DeniedLicense = typeof DeniedLicense.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DependencyReviewThresholds extends S.Opaque<
   DependencyReviewThresholds,
@@ -420,7 +401,6 @@ export class DependencyReviewThresholds extends S.Opaque<
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const dependencyReviewThresholds = DependencyReviewThresholds.make({
   failOnSeverity: "high",
@@ -446,7 +426,6 @@ export const dependencyReviewThresholds = DependencyReviewThresholds.make({
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DependencyReviewSettings extends S.Opaque<DependencyReviewSettings, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -472,7 +451,6 @@ export class DependencyReviewSettings extends S.Opaque<DependencyReviewSettings,
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const dependencyReviewSettings = DependencyReviewSettings.make({
   policy: dependencyReviewFixturePolicy,
@@ -490,7 +468,6 @@ export const dependencyReviewSettings = DependencyReviewSettings.make({
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const CommitSha = S.String.check(
   S.isPattern(/^[0-9a-f]{40}$/u, { message: "expected a full 40-character lowercase commit SHA" })
@@ -510,7 +487,6 @@ export const CommitSha = S.String.check(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DependencyReviewRequest extends S.Opaque<DependencyReviewRequest, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -551,7 +527,6 @@ const findingTarget = {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const DependencyReviewFinding = S.TaggedUnion({
   vulnerability: { ...findingTarget, advisories: S.NonEmptyArray(DependencyVulnerability) },
@@ -561,7 +536,6 @@ export const DependencyReviewFinding = S.TaggedUnion({
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type DependencyReviewFinding = typeof DependencyReviewFinding.Type
 
@@ -577,7 +551,6 @@ export type DependencyReviewFinding = typeof DependencyReviewFinding.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const DependencyReviewUnknownReason = LiteralKit([
   "permission-denied",
@@ -596,7 +569,6 @@ export const DependencyReviewUnknownReason = LiteralKit([
  * One unknown-verdict reason.
  *
  * @category models
- * @since 0.0.0
  */
 export type DependencyReviewUnknownReason = typeof DependencyReviewUnknownReason.Type
 
@@ -613,7 +585,6 @@ export type DependencyReviewUnknownReason = typeof DependencyReviewUnknownReason
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class DependencyReviewUnavailableError extends S.TaggedError<
   DependencyReviewUnavailableError,
@@ -648,7 +619,6 @@ export class DependencyReviewUnavailableError extends S.TaggedError<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DependencyReviewCounts extends S.Opaque<DependencyReviewCounts, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -682,7 +652,6 @@ export class DependencyReviewCounts extends S.Opaque<DependencyReviewCounts, { r
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const DependencyReviewVerdict = S.TaggedUnion({
   pass: { counts: DependencyReviewCounts },
@@ -692,6 +661,5 @@ export const DependencyReviewVerdict = S.TaggedUnion({
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type DependencyReviewVerdict = typeof DependencyReviewVerdict.Type

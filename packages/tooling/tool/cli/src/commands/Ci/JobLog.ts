@@ -1,7 +1,6 @@
 /**
  * One hosted job's log over REST, bounded while the body arrives.
  *
- * @internal
  * @packageDocumentation
  * @since 0.0.0
  */
@@ -44,7 +43,6 @@ const $I = $RepoCliId.create("internal/github/JobLog")
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const GITHUB_JOB_LOG_MAX_CHARS = 64 * 1024 * 1024
 
@@ -64,7 +62,6 @@ const GithubJobLogFailure = LiteralKit(["too-large", "interrupted"]).pipe(
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class GithubJobLogError extends S.TaggedError<GithubJobLogError, { readonly brand: unique symbol }>(
   $I`GithubJobLogError`
@@ -87,6 +84,10 @@ const UnreadBody = S.NullOr(S.instanceOf(ReadableStream<Uint8Array>))
  * unread body instead and counts characters as they arrive, so an oversized
  * log is cancelled at the chunk that passes the limit.
  *
+ * - `jobId` — The Actions job id.
+ * - `maxChars` — The most characters the log may have.
+ * - Result — The complete log text.
+ *
  * **Example** (Describe a bounded read)
  *
  * ```ts
@@ -96,11 +97,7 @@ const UnreadBody = S.NullOr(S.instanceOf(ReadableStream<Uint8Array>))
  * console.log(Effect.isEffect(readGithubJobLog(41, 1024))) // true
  * ```
  *
- * @param jobId - The Actions job id.
- * @param maxChars - The most characters the log may have.
- * @returns The complete log text.
  * @category services
- * @since 0.0.0
  */
 export const readGithubJobLog = Effect.fn("GithubJobLog.read")(function* (
   jobId: number,
@@ -168,7 +165,6 @@ const lacksStepError = (output: string): boolean => {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const CiJobLogRead = S.TaggedUnion({
   LogFailed: { exitCode: S.Int, output: S.String, truncated: S.Boolean, raw: S.String },
@@ -183,7 +179,6 @@ export const CiJobLogRead = S.TaggedUnion({
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type CiJobLogRead = typeof CiJobLogRead.Type
 
@@ -212,6 +207,10 @@ export type CiJobLogRead = typeof CiJobLogRead.Type
  * stands when the endpoint names no failing step either. The merge loop and `beep ci failures` both read logs through this
  * route.
  *
+ * - `repoRoot` — The checkout `gh` runs in.
+ * - `jobDatabaseId` — GitHub's numeric id for the failed job, as the jobs listing gives it.
+ * - Result — How the log was read.
+ *
  * **Example** (Build the read)
  *
  * ```ts
@@ -221,11 +220,7 @@ export type CiJobLogRead = typeof CiJobLogRead.Type
  * console.log(Effect.isEffect(readFailedJobLog(".", 991))) // true
  * ```
  *
- * @param repoRoot - The checkout `gh` runs in.
- * @param jobDatabaseId - GitHub's numeric id for the failed job, as the jobs listing gives it.
- * @returns How the log was read.
  * @category use-cases
- * @since 0.0.0
  */
 export const readFailedJobLog = Effect.fn("Ci.readFailedJobLog")(function* (
   repoRoot: string,

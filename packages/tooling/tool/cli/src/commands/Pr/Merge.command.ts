@@ -77,7 +77,6 @@ const refuseHeld = Effect.fn("Pr.refuseHeld")(function* (prNumber: number, holds
  * ```
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export const mergeCommand = Command.make(
   "merge",

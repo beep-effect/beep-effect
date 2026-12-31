@@ -53,7 +53,6 @@ const $I = $RepoCliId.create("commands/Ci/CiJobAdapter")
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const CI_RUN_GATE = "run"
 
@@ -69,7 +68,6 @@ export const CI_RUN_GATE = "run"
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CiRunStep extends S.Opaque<CiRunStep, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -99,7 +97,6 @@ export class CiRunStep extends S.Opaque<CiRunStep, { readonly brand: unique symb
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CiRunJob extends S.Opaque<CiRunJob, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -130,7 +127,6 @@ export class CiRunJob extends S.Opaque<CiRunJob, { readonly brand: unique symbol
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CiRunView extends S.Opaque<CiRunView, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -167,7 +163,6 @@ export class CiRunView extends S.Opaque<CiRunView, { readonly brand: unique symb
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CiRunGateInput extends S.Opaque<CiRunGateInput, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -205,7 +200,6 @@ export class CiRunGateInput extends S.Opaque<CiRunGateInput, { readonly brand: u
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CiWorkflowRun extends S.Opaque<CiWorkflowRun, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -231,7 +225,6 @@ export class CiWorkflowRun extends S.Opaque<CiWorkflowRun, { readonly brand: uni
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CiWorkflowRunsPage extends S.Opaque<CiWorkflowRunsPage, { readonly brand: unique symbol }>()(
   S.Struct({ workflow_runs: S.Array(CiWorkflowRun) }).pipe(
@@ -259,6 +252,9 @@ const RED_JOB_CONCLUSIONS = ["failure", "timed_out", "cancelled"]
 /**
  * Whether a job concluded red: `failure`, `timed_out` or `cancelled`.
  *
+ * - `job` — A job from the run's jobs listing, steps optional.
+ * - Result — Whether it concluded red.
+ *
  * **Example** (A cancelled job is red)
  *
  * ```ts
@@ -269,10 +265,7 @@ const RED_JOB_CONCLUSIONS = ["failure", "timed_out", "cancelled"]
  * console.log(ciJobIsRed(job)) // true
  * ```
  *
- * @param job - A job from the run's jobs listing, steps optional.
- * @returns Whether it concluded red.
  * @category predicates
- * @since 0.0.0
  */
 export const ciJobIsRed = (job: CiRunJob): boolean => O.isSome(redConclusion(job))
 
@@ -346,6 +339,9 @@ const jobItems = (job: CiRunJob, detail: O.Option<string>): ReadonlyArray<Item> 
 /**
  * Read a workflow run as a gate report.
  *
+ * - `input` — The run, its jobs and their failure details.
+ * - Result — The run's gate report: gate `run`, one unit per job, one item per step.
+ *
  * **Example** (One failed step)
  *
  * ```ts
@@ -366,10 +362,7 @@ const jobItems = (job: CiRunJob, detail: O.Option<string>): ReadonlyArray<Item> 
  * console.log(report.totals.failed) // 1
  * ```
  *
- * @param input - The run, its jobs and their failure details.
- * @returns The run's gate report: gate `run`, one unit per job, one item per step.
  * @category use-cases
- * @since 0.0.0
  */
 export const ciRunGateReport = (input: CiRunGateInput): GateReport => {
   const items = A.flatMap(input.jobs, (job) => jobItems(job, HashMap.get(input.details, job.id)))

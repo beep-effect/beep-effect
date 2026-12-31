@@ -49,7 +49,6 @@ const makeSkillsCommandError = (cause: unknown, message: string, file?: string, 
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export class SkillsCommandError extends S.TaggedError<SkillsCommandError, { readonly brand: unique symbol }>(
   $I`SkillsCommandError`
@@ -82,7 +81,6 @@ export class SkillsCommandError extends S.TaggedError<SkillsCommandError, { read
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export class SkillsDriftError extends S.TaggedError<SkillsDriftError, { readonly brand: unique symbol }>(
   $I`SkillsDriftError`
@@ -135,7 +133,6 @@ export class SkillsDriftError extends S.TaggedError<SkillsDriftError, { readonly
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class SkillFrontmatterError extends S.TaggedError<SkillFrontmatterError, { readonly brand: unique symbol }>(
   $I`SkillFrontmatterError`
@@ -153,8 +150,9 @@ export class SkillFrontmatterError extends S.TaggedError<SkillFrontmatterError, 
   /**
    * Construct the error from the issues a frontmatter check collected.
    *
-   * @param issues - Every frontmatter issue the check found, one per skill.
-   * @returns The error carrying those issues and a one-line summary message.
+   * - `issues` — Every frontmatter issue the check found, one per skill.
+   * - Result — The error carrying those issues and a one-line summary message.
+   *
    * @category constructors
    */
   static readonly new = (issues: ReadonlyArray<SkillFrontmatterIssue>): SkillFrontmatterError =>

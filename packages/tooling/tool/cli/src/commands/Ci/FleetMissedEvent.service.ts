@@ -53,7 +53,6 @@ const $I = $RepoCliId.create("commands/Ci/FleetMissedEvent.service")
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class FleetReadError extends S.TaggedError<FleetReadError, { readonly brand: unique symbol }>(
   $I`FleetReadError`
@@ -78,7 +77,6 @@ export class FleetReadError extends S.TaggedError<FleetReadError, { readonly bra
  * each retry included; {@link withFleetRequestCount} adds it to every layer.
  *
  * @category services
- * @since 0.0.0
  */
 export interface FleetGithubReadsShape {
   readonly checkJob: (runId: number) => Effect.Effect<FleetCheckJob, FleetReadError>
@@ -119,7 +117,6 @@ export interface FleetGithubReadsShape {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class FleetGithubFixture extends S.Opaque<FleetGithubFixture, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -146,13 +143,15 @@ export class FleetGithubFixture extends S.Opaque<FleetGithubFixture, { readonly 
  * The read members of {@link FleetGithubReadsShape}, before they are counted.
  *
  * @category services
- * @since 0.0.0
  */
 export type FleetGithubReadCalls = Omit<FleetGithubReadsShape, "requestCount">
 
 /**
  * Count every read made through a set of read calls, so the run can report
  * its GitHub request budget without counting at call sites.
+ *
+ * - `calls` — The uncounted read calls.
+ * - Result — The service with each call counted and `requestCount` reading the total.
  *
  * **Example** (Count one read)
  *
@@ -177,10 +176,7 @@ export type FleetGithubReadCalls = Omit<FleetGithubReadsShape, "requestCount">
  * console.log(Effect.runSync(program)) // 1
  * ```
  *
- * @param calls - The uncounted read calls.
- * @returns The service with each call counted and `requestCount` reading the total.
  * @category services
- * @since 0.0.0
  */
 export const withFleetRequestCount = Effect.fnUntraced(function* (calls: FleetGithubReadCalls) {
   const count = yield* Ref.make(0)
@@ -294,14 +290,12 @@ const makeFakeReads = Effect.fnUntraced(function* (fixture: FleetGithubFixture) 
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export class FleetGithubReads extends Context.Service<FleetGithubReads, FleetGithubReadsShape>()($I`FleetGithubReads`) {
   /**
    * Serve a recorded GitHub state.
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layerFake = (fixture: FleetGithubFixture): Layer.Layer<FleetGithubReads> =>
     Layer.effect(FleetGithubReads, makeFakeReads(fixture))
@@ -320,7 +314,6 @@ export class FleetGithubReads extends Context.Service<FleetGithubReads, FleetGit
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export class FleetWatchToken extends Context.Service<
   FleetWatchToken,
@@ -331,7 +324,6 @@ export class FleetWatchToken extends Context.Service<
    * token.
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layerEnv: Layer.Layer<FleetWatchToken> = Layer.succeed(FleetWatchToken, {
     token: Config.Redacted("GH_TOKEN").pipe(
@@ -343,7 +335,6 @@ export class FleetWatchToken extends Context.Service<
    * A fixed token.
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layerFake = (token: string): Layer.Layer<FleetWatchToken> =>
     Layer.succeed(FleetWatchToken, {
@@ -366,7 +357,6 @@ export class FleetWatchToken extends Context.Service<
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export class FleetSleep extends Context.Service<
   FleetSleep,
@@ -376,7 +366,6 @@ export class FleetSleep extends Context.Service<
    * Sleep for real.
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layerLive: Layer.Layer<FleetSleep> = Layer.succeed(FleetSleep, { sleep: Effect.sleep })
 
@@ -384,7 +373,6 @@ export class FleetSleep extends Context.Service<
    * Return at once, recording each requested sleep in milliseconds.
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layerFake = (slept: Ref.Ref<ReadonlyArray<number>>): Layer.Layer<FleetSleep> =>
     Layer.succeed(FleetSleep, {

@@ -37,7 +37,6 @@ const changeBody = Effect.fn("Pr.changeBody")(function* (cwd: string, number: nu
  * ```
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export const bodyCommand = Command.make(
   "body",

@@ -18,7 +18,6 @@ const $I = $RepoCliId.create("commands/Docgen/Doctest.service")
  * Contract for analyzing doctest fences and validating assertions already marked for runtime execution.
  *
  * @category services
- * @since 0.0.0
  */
 export interface DoctestFenceAnalyzerShape {
   readonly analyze: (config: DoctestCliConfig) => Effect.Effect<DoctestReport, DoctestAnalysisError>
@@ -41,7 +40,6 @@ export interface DoctestFenceAnalyzerShape {
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export class DoctestFenceAnalyzer extends Context.Service<DoctestFenceAnalyzer, DoctestFenceAnalyzerShape>()(
   $I`DoctestFenceAnalyzer`
@@ -51,7 +49,6 @@ export class DoctestFenceAnalyzer extends Context.Service<DoctestFenceAnalyzer, 
  * Contract for previewing or applying verified doctest rewrite plans.
  *
  * @category services
- * @since 0.0.0
  */
 export interface DoctestFenceRewriterShape {
   readonly preview: (plans: ReadonlyArray<MarkPlan>) => Effect.Effect<ReadonlyArray<string>, DoctestRewriteError>
@@ -74,7 +71,6 @@ export interface DoctestFenceRewriterShape {
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export class DoctestFenceRewriter extends Context.Service<DoctestFenceRewriter, DoctestFenceRewriterShape>()(
   $I`DoctestFenceRewriter`

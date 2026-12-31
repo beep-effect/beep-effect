@@ -23,6 +23,11 @@ import { Run } from "@beep/commands/Run"
  *
  * That error shows every argument. Pass a body or a query through `stdin`.
  *
+ * - `cwd` — A folder inside the checkout, from which `gh` finds the repository.
+ * - `args` — The arguments after `gh`.
+ * - `stdin` — The text `gh` reads from standard input, or an empty string.
+ * - Result — Standard output without surrounding blanks.
+ *
  * **Example** (Read the state of a pull request)
  *
  * ```ts import.meta.vitest name="Read the state of a pull request"
@@ -37,12 +42,7 @@ import { Run } from "@beep/commands/Run"
  * await Effect.runPromise(state) // => "OPEN"
  * ```
  *
- * @param cwd - A folder inside the checkout, from which `gh` finds the repository.
- * @param args - The arguments after `gh`.
- * @param stdin - The text `gh` reads from standard input, or an empty string.
- * @returns Standard output without surrounding blanks.
  * @category processes
- * @since 0.0.0
  */
 export const gh = Effect.fn("Pr.gh")(function* (cwd: string, args: ReadonlyArray<string>, stdin: string) {
   return yield* Run.text(

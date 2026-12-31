@@ -176,6 +176,9 @@ const readRunJobs = Effect.fn("Ci.readJobBudgetRunJobs")(function* (
 /**
  * Measure every workflow of the repository.
  *
+ * - `repoRoot` — The checkout whose workflow files are still in use.
+ * - Result — The measured jobs with their verdicts.
+ *
  * **Example** (Reference the measurement)
  *
  * ```ts
@@ -185,10 +188,7 @@ const readRunJobs = Effect.fn("Ci.readJobBudgetRunJobs")(function* (
  * console.log(Effect.isEffect(measureCiJobBudget("."))) // true
  * ```
  *
- * @param repoRoot - The checkout whose workflow files are still in use.
- * @returns The measured jobs with their verdicts.
  * @category use-cases
- * @since 0.0.0
  */
 export const measureCiJobBudget = Effect.fn("Ci.measureJobBudget")(function* (
   repoRoot: string
@@ -230,7 +230,6 @@ const failOverBudget = (report: CiJobBudgetReport): Effect.Effect<void, CiComman
  * ```
  *
  * @category cli-commands
- * @since 0.0.0
  */
 // decision: ci-job-budget-judges-past-runs
 export const ciJobBudgetCommand = Command.make("job-budget", {}, () =>

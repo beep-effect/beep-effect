@@ -146,7 +146,6 @@ const exclusiveGithubCheckLane = (lane: GithubCheckLaneSpec): GithubCheckLaneSpe
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const githubCheckLanePlan = {
   bunRunLane,
@@ -187,6 +186,9 @@ const tsconfigSyncLane = (repoRoot: string, tier: GithubCheckLaneTier): GithubCh
  * unchanged packages replay from the Turbo cache, so the doctest inputs
  * exclude every nested `node_modules`.
  *
+ * - `repoRoot` — Repository root path used as every subprocess working directory.
+ * - Result — Ordered repo-quality lane specifications.
+ *
  * **Example** (Inspect GitHub checks)
  *
  * ```ts
@@ -195,10 +197,7 @@ const tsconfigSyncLane = (repoRoot: string, tier: GithubCheckLaneTier): GithubCh
  * console.log(githubCheckQualityLanes("/repo"))
  * ```
  *
- * @param repoRoot - Repository root path used as every subprocess working directory.
- * @returns Ordered repo-quality lane specifications.
  * @category utilities
- * @since 0.0.0
  */
 export const githubCheckQualityLanes = (repoRoot: string): ReadonlyArray<GithubCheckLaneSpec> => [
   exclusiveGithubCheckLane(
@@ -290,6 +289,9 @@ export const githubCheckQualityLanes = (repoRoot: string): ReadonlyArray<GithubC
  * every `vitest.*.ts` plus the root config files (syncpack, commitlint), which
  * no package project reaches.
  *
+ * - `repoRoot` — Repository root path used as every subprocess working directory.
+ * - Result — Ordered repo-sanity lane specifications.
+ *
  * **Example** (Inspect GitHub checks)
  *
  * ```ts
@@ -298,10 +300,7 @@ export const githubCheckQualityLanes = (repoRoot: string): ReadonlyArray<GithubC
  * console.log(githubCheckRepoSanityLanes("/repo"))
  * ```
  *
- * @param repoRoot - Repository root path used as every subprocess working directory.
- * @returns Ordered repo-sanity lane specifications.
  * @category utilities
- * @since 0.0.0
  */
 export const githubCheckRepoSanityLanes = (repoRoot: string): ReadonlyArray<GithubCheckLaneSpec> => [
   tsconfigSyncLane(repoRoot, "pre-push"),
@@ -352,6 +351,9 @@ export const githubCheckRepoSanityLanes = (repoRoot: string): ReadonlyArray<Gith
 /**
  * Build the external pre-push diagnostic lanes.
  *
+ * - `repoRoot` — Repository root path used as every subprocess working directory.
+ * - Result — Ordered pre-push lane specifications for secrets, security, and SAST.
+ *
  * **Example** (Inspect GitHub checks)
  *
  * ```ts
@@ -360,10 +362,7 @@ export const githubCheckRepoSanityLanes = (repoRoot: string): ReadonlyArray<Gith
  * console.log(githubCheckPrePushExternalLanes("/repo"))
  * ```
  *
- * @param repoRoot - Repository root path used as every subprocess working directory.
- * @returns Ordered pre-push lane specifications for secrets, security, and SAST.
  * @category utilities
- * @since 0.0.0
  */
 export const githubCheckPrePushExternalLanes = (repoRoot: string): ReadonlyArray<GithubCheckLaneSpec> => [
   githubCheckLane(
@@ -401,6 +400,10 @@ export const githubCheckPrePushExternalLanes = (repoRoot: string): ReadonlyArray
  * wave order nor which gates are required, and an `exclusive` lane runs
  * alone whatever the width.
  *
+ * - `tier` — Local proof tier.
+ * - `plan` — Resolved concurrency plan (see `localQualityConcurrencyPlan`).
+ * - Result — Lane concurrency for one wave of that tier.
+ *
  * **Example** (Read the cheap tier's width)
  *
  * ```ts
@@ -409,11 +412,7 @@ export const githubCheckPrePushExternalLanes = (repoRoot: string): ReadonlyArray
  * console.log(githubCheckTierConcurrency("cheap-gates", localQualityConcurrencyPlan()) >= 1) // true
  * ```
  *
- * @param tier - Local proof tier.
- * @param plan - Resolved concurrency plan (see `localQualityConcurrencyPlan`).
- * @returns Lane concurrency for one wave of that tier.
  * @category configuration
- * @since 0.0.0
  */
 export const githubCheckTierConcurrency: {
   (tier: GithubCheckLaneTier, plan: QualityConcurrencyPlan): number
@@ -436,6 +435,9 @@ export const githubCheckTierConcurrency: {
  * Audit and dead-code share the base-commit snapshot under the Fallow cache
  * root behind its own lock, so they run abreast, as in the cheap tier.
  *
+ * - `repoRoot` — Repository root path used as every subprocess working directory.
+ * - Result — Ordered promoted Fallow lane specifications.
+ *
  * **Example** (Inspect GitHub checks)
  *
  * ```ts
@@ -444,10 +446,7 @@ export const githubCheckTierConcurrency: {
  * console.log(githubCheckFallowLanes("/repo"))
  * ```
  *
- * @param repoRoot - Repository root path used as every subprocess working directory.
- * @returns Ordered promoted Fallow lane specifications.
  * @category utilities
- * @since 0.0.0
  */
 export const githubCheckFallowLanes = (repoRoot: string): ReadonlyArray<GithubCheckLaneSpec> => [
   githubCheckLane(
@@ -487,6 +486,9 @@ export const githubCheckFallowLanes = (repoRoot: string): ReadonlyArray<GithubCh
  * identical but `CI=true`, blank pull-request secrets and cache flags belong to
  * the later `--ci-parity` tier.
  *
+ * - `repoRoot` — Repository root path used as every subprocess working directory.
+ * - Result — The pre-push lane specifications in declaration order.
+ *
  * **Example** (Count the pre-push lanes)
  *
  * ```ts
@@ -495,10 +497,7 @@ export const githubCheckFallowLanes = (repoRoot: string): ReadonlyArray<GithubCh
  * console.log(githubCheckPrePushLanes("/repo").length)
  * ```
  *
- * @param repoRoot - Repository root path used as every subprocess working directory.
- * @returns The pre-push lane specifications in declaration order.
  * @category utilities
- * @since 0.0.0
  */
 export const githubCheckPrePushLanes = (repoRoot: string): ReadonlyArray<GithubCheckLaneSpec> => [
   ...githubCheckRepoSanityLanes(repoRoot),
@@ -517,6 +516,9 @@ export const githubCheckPrePushLanes = (repoRoot: string): ReadonlyArray<GithubC
  * lane. Lanes that repeat a lint-policy step or a pre-push lane carry
  * that step's id, so one command has one name across tiers (TTC ruling 28).
  *
+ * - `repoRoot` — Repository root used as every subprocess working directory.
+ * - Result — Ordered cheap-gate lane specifications.
+ *
  * **Example** (Inspect cheap gates)
  *
  * ```ts
@@ -526,10 +528,7 @@ export const githubCheckPrePushLanes = (repoRoot: string): ReadonlyArray<GithubC
  * console.log(A.every(githubCheckCheapGateLanes("/repo"), (lane) => lane.wave === "preflight"))
  * ```
  *
- * @param repoRoot - Repository root used as every subprocess working directory.
- * @returns Ordered cheap-gate lane specifications.
  * @category utilities
- * @since 0.0.0
  */
 export const githubCheckCheapGateLanes = (repoRoot: string): ReadonlyArray<GithubCheckLaneSpec> => [
   githubCheckLane(
@@ -581,6 +580,9 @@ export const githubCheckCheapGateLanes = (repoRoot: string): ReadonlyArray<Githu
 /**
  * Build the repo-quality diagnostic lanes used by GitHub check collectors.
  *
+ * - `repoRoot` — Repository root path used as every subprocess working directory.
+ * - Result — Ordered repo-quality lane specifications.
+ *
  * **Example** (Inspect GitHub checks)
  *
  * ```ts
@@ -589,15 +591,15 @@ export const githubCheckCheapGateLanes = (repoRoot: string): ReadonlyArray<Githu
  * console.log(githubCheckQualityLanesForTesting("/repo"))
  * ```
  *
- * @param repoRoot - Repository root path used as every subprocess working directory.
- * @returns Ordered repo-quality lane specifications.
  * @category testing
- * @since 0.0.0
  */
 export const githubCheckQualityLanesForTesting = githubCheckQualityLanes
 
 /**
  * Build the repo-sanity diagnostic lanes used by GitHub check collectors.
+ *
+ * - `repoRoot` — Repository root path used as every subprocess working directory.
+ * - Result — Ordered repo-sanity lane specifications.
  *
  * **Example** (Inspect GitHub checks)
  *
@@ -607,15 +609,14 @@ export const githubCheckQualityLanesForTesting = githubCheckQualityLanes
  * console.log(githubCheckRepoSanityLanesForTesting("/repo"))
  * ```
  *
- * @param repoRoot - Repository root path used as every subprocess working directory.
- * @returns Ordered repo-sanity lane specifications.
  * @category testing
- * @since 0.0.0
  */
 export const githubCheckRepoSanityLanesForTesting = githubCheckRepoSanityLanes
 
 /**
  * Build the external pre-push diagnostic lanes used by GitHub check collectors.
+ *
+ * - `repoRoot` — Repository root path used as every subprocess working directory.
  *
  * **Example** (Inspect GitHub checks)
  *
@@ -625,8 +626,6 @@ export const githubCheckRepoSanityLanesForTesting = githubCheckRepoSanityLanes
  * console.log(githubCheckPrePushExternalLanesForTesting("/repo"))
  * ```
  *
- * @param repoRoot - Repository root path used as every subprocess working directory.
  * @category testing
- * @since 0.0.0
  */
 export const githubCheckPrePushExternalLanesForTesting = githubCheckPrePushExternalLanes

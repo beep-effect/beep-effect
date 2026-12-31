@@ -29,7 +29,6 @@ import { CreatePackageIdentityRegistration } from "./IdentityRegistration.ts"
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const registerMissingWorkspaceIdentityPackages = Effect.fn(
   "IdentityRegistration.registerMissingWorkspaceIdentityPackages"

@@ -45,7 +45,6 @@ const REFS_HEADS_PREFIX = "refs/heads/"
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class WorktreeListEntry extends S.Opaque<WorktreeListEntry, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -74,7 +73,6 @@ export class WorktreeListEntry extends S.Opaque<WorktreeListEntry, { readonly br
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const WorktreeResidueReason = LiteralKit(["dirty", "unpushed-commits", "dirty+unpushed", "clean"]).pipe(
   $I.annoteSchema("WorktreeResidueReason", {
@@ -85,7 +83,6 @@ export const WorktreeResidueReason = LiteralKit(["dirty", "unpushed-commits", "d
 /**
  * @see {@link WorktreeResidueReason} for the runtime schema and literal helpers.
  * @category type-level
- * @since 0.0.0
  */
 export type WorktreeResidueReason = typeof WorktreeResidueReason.Type
 
@@ -101,7 +98,6 @@ export type WorktreeResidueReason = typeof WorktreeResidueReason.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const WorktreePreservationStep = LiteralKit([
   "inspect-head",
@@ -126,7 +122,6 @@ export const WorktreePreservationStep = LiteralKit([
 /**
  * @see {@link WorktreePreservationStep} for the runtime schema and literal helpers.
  * @category type-level
- * @since 0.0.0
  */
 export type WorktreePreservationStep = typeof WorktreePreservationStep.Type
 
@@ -145,7 +140,6 @@ const worktreeRepositoryHashPattern = /^[0-9a-f]{12}$/u
  * ```
  *
  * @category identifiers
- * @since 0.0.0
  */
 export const WorktreeRepositoryHash = S.String.check(
   S.isPattern(
@@ -168,7 +162,6 @@ export const WorktreeRepositoryHash = S.String.check(
  *
  * @see {@link WorktreeRepositoryHash} for the runtime schema and constructor.
  * @category type-level
- * @since 0.0.0
  */
 export type WorktreeRepositoryHash = typeof WorktreeRepositoryHash.Type
 
@@ -199,7 +192,6 @@ export type WorktreeRepositoryHash = typeof WorktreeRepositoryHash.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const WorktreeUpstreamVerdict = S.TaggedUnion({
   "ancestor-of-base": { base: S.NonEmptyString },
@@ -214,7 +206,6 @@ export const WorktreeUpstreamVerdict = S.TaggedUnion({
 /**
  * @see {@link WorktreeUpstreamVerdict} for the runtime schema.
  * @category type-level
- * @since 0.0.0
  */
 export type WorktreeUpstreamVerdict = typeof WorktreeUpstreamVerdict.Type
 
@@ -245,7 +236,6 @@ export type WorktreeUpstreamVerdict = typeof WorktreeUpstreamVerdict.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const WorktreeUpstreamState = S.TaggedUnion({
   unset: {},
@@ -261,7 +251,6 @@ export const WorktreeUpstreamState = S.TaggedUnion({
 /**
  * @see {@link WorktreeUpstreamState} for the runtime schema.
  * @category type-level
- * @since 0.0.0
  */
 export type WorktreeUpstreamState = typeof WorktreeUpstreamState.Type
 
@@ -291,7 +280,6 @@ export type WorktreeUpstreamState = typeof WorktreeUpstreamState.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class WorktreeBeepMaterialEntry extends S.Opaque<WorktreeBeepMaterialEntry, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -340,7 +328,6 @@ export class WorktreeBeepMaterialEntry extends S.Opaque<WorktreeBeepMaterialEntr
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class WorktreeResidueManifest extends S.Opaque<WorktreeResidueManifest, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -389,7 +376,6 @@ export class WorktreeResidueManifest extends S.Opaque<WorktreeResidueManifest, {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class WorktreeArchivePlan extends S.Opaque<WorktreeArchivePlan, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -428,7 +414,6 @@ export class WorktreeArchivePlan extends S.Opaque<WorktreeArchivePlan, { readonl
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class WorktreeSessionMarker extends S.Opaque<WorktreeSessionMarker, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -474,7 +459,6 @@ export class WorktreeSessionMarker extends S.Opaque<WorktreeSessionMarker, { rea
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class WorktreeInvokerExemption extends S.Opaque<WorktreeInvokerExemption, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -539,7 +523,6 @@ export class WorktreeInvokerExemption extends S.Opaque<WorktreeInvokerExemption,
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class WorktreeRemovalRequest extends S.Opaque<WorktreeRemovalRequest, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -589,7 +572,6 @@ export class WorktreeRemovalRequest extends S.Opaque<WorktreeRemovalRequest, { r
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class WorktreeUnpushedInspection extends S.Opaque<
   WorktreeUnpushedInspection,
@@ -629,7 +611,6 @@ export class WorktreeUnpushedInspection extends S.Opaque<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class WorktreeInotifyWatcher extends S.Opaque<WorktreeInotifyWatcher, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -663,7 +644,6 @@ export class WorktreeInotifyWatcher extends S.Opaque<WorktreeInotifyWatcher, { r
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class WorktreeFenceSettlePolicy extends S.Opaque<WorktreeFenceSettlePolicy, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -710,7 +690,6 @@ export class WorktreeFenceSettlePolicy extends S.Opaque<WorktreeFenceSettlePolic
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class WorktreeRemovalReceipt extends S.Opaque<WorktreeRemovalReceipt, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -749,6 +728,9 @@ const isWorktreeListPath = S.is(WorktreeListEntry.fields.path)
  * `None` for such an entry. The kit's listing is fail-closed (`parseWorktreeList`), which is where
  * the parser's own NUL-delimiter refusal went (repo-cli-gh-git-consolidation W2, SPEC D-10).
  *
+ * - `entry` — One entry of the kit's `worktree list --porcelain -z` reading.
+ * - Result — The command's listing entry, or `None` for a path with control characters.
+ *
  * **Example** (Map a branch entry)
  *
  * ```ts
@@ -769,10 +751,7 @@ const isWorktreeListPath = S.is(WorktreeListEntry.fields.path)
  * console.log(O.map(entry, (listed) => listed.branch)) // Some("main")
  * ```
  *
- * @param entry - One entry of the kit's `worktree list --porcelain -z` reading.
- * @returns The command's listing entry, or `None` for a path with control characters.
  * @category parsing
- * @since 0.0.0
  */
 export const worktreeListEntryFromGit = (entry: WorktreeEntry): O.Option<WorktreeListEntry> =>
   O.map(O.liftPredicate(entry.path, isWorktreeListPath), (path) =>
@@ -789,6 +768,9 @@ export const worktreeListEntryFromGit = (entry: WorktreeEntry): O.Option<Worktre
 /**
  * Map a whole `Git.worktreeList` reading onto the Worktree command's listing shape.
  *
+ * - `entries` — The kit's listing, first entry the main working tree.
+ * - Result — The command's listing entries, in git's order, hostile paths excluded.
+ *
  * **Example** (Drop a hostile path from the listing)
  *
  * ```ts
@@ -802,10 +784,7 @@ export const worktreeListEntryFromGit = (entry: WorktreeEntry): O.Option<Worktre
  * console.log(entries.length) // 1
  * ```
  *
- * @param entries - The kit's listing, first entry the main working tree.
- * @returns The command's listing entries, in git's order, hostile paths excluded.
  * @category parsing
- * @since 0.0.0
  */
 export const worktreeListEntriesFromGit = (entries: ReadonlyArray<WorktreeEntry>): ReadonlyArray<WorktreeListEntry> =>
   A.getSomes(A.map(entries, worktreeListEntryFromGit))

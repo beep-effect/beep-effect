@@ -170,6 +170,9 @@ const tomlNames = (text: string): O.Option<ReadonlyArray<string>> =>
  * A source file gives its top-level declarations, and each string in a top-level array as `<array>.<string>`.
  * JSON gives `<section>.<key>`, TOML the `name` and the `id` of each table and of each entry in an array of tables.
  *
+ * - `source` — The path, whose extension picks the reader, and the file's text.
+ * - Result — The names in file order, or none when the JSON or TOML cannot be parsed.
+ *
  * **Example** (Name an override and a held package)
  *
  * ```ts import.meta.vitest name="Name an override and a held package"
@@ -181,10 +184,7 @@ const tomlNames = (text: string): O.Option<ReadonlyArray<string>> =>
  * governableNames({ file: "a.ts", text: 'const held = ["vitest"]' }) // => O.some(["held", "held.vitest"])
  * ```
  *
- * @param source - The path, whose extension picks the reader, and the file's text.
- * @returns The names in file order, or none when the JSON or TOML cannot be parsed.
  * @category parsing
- * @since 0.0.0
  */
 export const governableNames = ({ file, text }: SourceText): O.Option<ReadonlyArray<string>> => {
   if (Str.endsWith(".json")(file)) return jsonKeys(text)
@@ -403,6 +403,9 @@ const pointerOutcomes = Effect.fn("Decisions.pointerOutcomes")(function* (
  *
  * A goal decision, `goals/<slug>/decisions/<YYYY-MM-DD>-<topic>.md`, needs only a title, a date and a reversal.
  *
+ * - `cwd` — Any directory inside the repository.
+ * - Result — The counts, and one sorted `<file>  <kind>: <message>` line per problem.
+ *
  * **Example** (Check the repository)
  *
  * ```ts import.meta.vitest name="Check the repository"
@@ -412,10 +415,7 @@ const pointerOutcomes = Effect.fn("Decisions.pointerOutcomes")(function* (
  * Effect.isEffect(checkDecisions(".")) // => true
  * ```
  *
- * @param cwd - Any directory inside the repository.
- * @returns The counts, and one sorted `<file>  <kind>: <message>` line per problem.
  * @category use-cases
- * @since 0.0.0
  */
 export const checkDecisions = Effect.fn("Decisions.checkDecisions")(function* (cwd: string) {
   const repo = yield* loadTracked(cwd)
@@ -446,6 +446,10 @@ export const checkDecisions = Effect.fn("Decisions.checkDecisions")(function* (c
 /**
  * The decisions whose `governs` names a queried file, or a queried `path#declaration`.
  *
+ * - `cwd` — Any directory inside the repository; the queries are relative to it.
+ * - `queries` — `path` or `path#declaration` entries.
+ * - Result — Each matching decision's file and title, with the `path#declaration` entries that matched.
+ *
  * **Example** (List the decisions for a file)
  *
  * ```ts import.meta.vitest name="List the decisions for a file"
@@ -455,11 +459,7 @@ export const checkDecisions = Effect.fn("Decisions.checkDecisions")(function* (c
  * Effect.isEffect(decisionsFor(".", ["package.json"])) // => true
  * ```
  *
- * @param cwd - Any directory inside the repository; the queries are relative to it.
- * @param queries - `path` or `path#declaration` entries.
- * @returns Each matching decision's file and title, with the `path#declaration` entries that matched.
  * @category use-cases
- * @since 0.0.0
  */
 export const decisionsFor = Effect.fn("Decisions.decisionsFor")(function* (
   cwd: string,

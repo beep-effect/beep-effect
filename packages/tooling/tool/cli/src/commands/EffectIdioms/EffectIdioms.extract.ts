@@ -100,6 +100,9 @@ const byMostSpecific: Order.Order<PatternMatch> = Order.combine(
  * at the first block tag, and the summary is {@link jsDocSummary} of that
  * description, so a comment holding only tags has none.
  *
+ * - `text` — The full text of a TypeScript source file.
+ * - Result — The summary sentence, or none without a prose module comment.
+ *
  * **Example** (Summarise a module)
  *
  * ```ts import.meta.vitest name="Summarise a module"
@@ -110,10 +113,7 @@ const byMostSpecific: Order.Order<PatternMatch> = Order.combine(
  * O.getOrNull(moduleDocSummary(text)) // => "Describes policies for retrying."
  * ```
  *
- * @param text - The full text of a TypeScript source file.
- * @returns The summary sentence, or none without a prose module comment.
  * @category parsing
- * @since 0.0.0
  */
 export const moduleDocSummary = (text: string): O.Option<string> =>
   pipe(
@@ -168,6 +168,10 @@ const patternTarget = (exportsMap: ExportsMap, subpath: string): O.Option<string
  * string targets: an exact key first, otherwise the `*` pattern with the
  * longest prefix (then the longest key), with `*` in the target replaced.
  *
+ * - `exportsMap` — A package `exports` map whose targets are paths or `null`.
+ * - `subpath` — The subpath to resolve, such as `./Schedule`.
+ * - Result — The target path, or none when no key matches or the target is `null`.
+ *
  * **Example** (Resolve public and private subpaths)
  *
  * ```ts import.meta.vitest name="Resolve public and private subpaths"
@@ -179,11 +183,7 @@ const patternTarget = (exportsMap: ExportsMap, subpath: string): O.Option<string
  * O.isNone(resolvePackageExport(exportsMap, "./internal/core")) // => true
  * ```
  *
- * @param exportsMap - A package `exports` map whose targets are paths or `null`.
- * @param subpath - The subpath to resolve, such as `./Schedule`.
- * @returns The target path, or none when no key matches or the target is `null`.
  * @category parsing
- * @since 0.0.0
  */
 export const resolvePackageExport: {
   (subpath: string): (exportsMap: ExportsMap) => O.Option<string>
@@ -225,6 +225,9 @@ const readSummary = Effect.fn("EffectIdioms.readSummary")(function* (file: strin
 /**
  * Read the public leaf modules of one unpacked or installed `effect` package.
  *
+ * - `effectRoot` — Absolute directory that holds the package's `package.json` and `dist`.
+ * - Result — The package version and one entry per public leaf module, in directory order.
+ *
  * **Example** (Build the program that reads the installed effect)
  *
  * ```ts import.meta.vitest name="Build the program that reads the installed effect"
@@ -234,10 +237,7 @@ const readSummary = Effect.fn("EffectIdioms.readSummary")(function* (file: strin
  * Effect.isEffect(readEffectLeaves("node_modules/effect")) // => true
  * ```
  *
- * @param effectRoot - Absolute directory that holds the package's `package.json` and `dist`.
- * @returns The package version and one entry per public leaf module, in directory order.
  * @category use-cases
- * @since 0.0.0
  */
 export const readEffectLeaves = Effect.fn("EffectIdioms.readEffectLeaves")(function* (effectRoot: string) {
   const fs = yield* FileSystem.FileSystem
@@ -319,6 +319,9 @@ const withEffectVersion = (version: SemVer, modules: ReadonlyArray<EffectInstall
  * sorted by specifier and carry no paths, so the result depends only on what
  * is installed.
  *
+ * - `repoRoot` — Absolute repository root whose `node_modules` and `package.json` catalog are read.
+ * - Result — The installed modules and the effect version.
+ *
  * **Example** (Build the module extraction program)
  *
  * ```ts import.meta.vitest name="Build the module extraction program"
@@ -329,10 +332,7 @@ const withEffectVersion = (version: SemVer, modules: ReadonlyArray<EffectInstall
  * Effect.isEffect(program) // => true
  * ```
  *
- * @param repoRoot - Absolute repository root whose `node_modules` and `package.json` catalog are read.
- * @returns The installed modules and the effect version.
  * @category use-cases
- * @since 0.0.0
  */
 export const extractEffectModules = Effect.fn("EffectIdioms.extractEffectModules")(function* (repoRoot: string) {
   const path = yield* Path.Path

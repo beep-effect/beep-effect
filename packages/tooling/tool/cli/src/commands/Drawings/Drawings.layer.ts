@@ -162,7 +162,6 @@ const backendFromPdfTools = Effect.fn("DrawingsLayer.backendFromPdfTools")(funct
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const GeometryEngineOcctLive: Layer.Layer<GeometryEngine, OcctError, FileSystem.FileSystem | Path.Path> =
   Layer.effect(GeometryEngine, engineFromOcct()).pipe(Layer.provide(Occt.layer))
@@ -185,7 +184,6 @@ export const GeometryEngineOcctLive: Layer.Layer<GeometryEngine, OcctError, File
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const PdfBackendFromPdfTools: Layer.Layer<PdfBackend, never, PdfTools> = Layer.effect(
   PdfBackend,
@@ -204,7 +202,6 @@ export const PdfBackendFromPdfTools: Layer.Layer<PdfBackend, never, PdfTools> = 
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const PdfBackendToolsLive: Layer.Layer<
   PdfBackend,
@@ -224,7 +221,6 @@ export const PdfBackendToolsLive: Layer.Layer<
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const FigureSetLive: Layer.Layer<
   FigureSet,
@@ -274,7 +270,6 @@ const mailFromM365 = Effect.fn("DrawingsLayer.mailFromM365")(function* () {
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const MailReaderFromM365: Layer.Layer<MailReader, never, M365> = Layer.effect(MailReader, mailFromM365())
 
@@ -290,7 +285,6 @@ export const MailReaderFromM365: Layer.Layer<MailReader, never, M365> = Layer.ef
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const MailReaderM365Live: Layer.Layer<MailReader, M365Error> = MailReaderFromM365.pipe(Layer.provide(M365.layer))
 
@@ -306,7 +300,6 @@ export const MailReaderM365Live: Layer.Layer<MailReader, M365Error> = MailReader
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const MailReaderUnavailable: Layer.Layer<MailReader> = Layer.succeed(
   MailReader,
@@ -320,6 +313,9 @@ export const MailReaderUnavailable: Layer.Layer<MailReader> = Layer.succeed(
 /**
  * Sheet-set approval over the PDF tools and a mail-reader layer.
  *
+ * - `mail` — Mail-reader layer: `MailReaderM365Live` for the email route, `MailReaderUnavailable` otherwise.
+ * - Result — The approval service layer, needing only the process, file-system, and path services.
+ *
  * **Example** (PDF route)
  *
  * ```ts
@@ -328,10 +324,7 @@ export const MailReaderUnavailable: Layer.Layer<MailReader> = Layer.succeed(
  * console.log(sheetSetApprovalLive(MailReaderUnavailable))
  * ```
  *
- * @param mail - Mail-reader layer: `MailReaderM365Live` for the email route, `MailReaderUnavailable` otherwise.
- * @returns The approval service layer, needing only the process, file-system, and path services.
  * @category layers
- * @since 0.0.0
  */
 export const sheetSetApprovalLive = <E>(
   mail: Layer.Layer<MailReader, E>

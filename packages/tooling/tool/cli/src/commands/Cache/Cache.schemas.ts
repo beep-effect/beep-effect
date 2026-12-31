@@ -25,7 +25,6 @@ const $I = $RepoCliId.create("commands/Cache/Cache.schemas")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CacheRemoteReadsRequest extends S.Opaque<CacheRemoteReadsRequest, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -50,7 +49,6 @@ export class CacheRemoteReadsRequest extends S.Opaque<CacheRemoteReadsRequest, {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const CacheSigningRole = LiteralKit(["reader", "writer", "canary"]).pipe(
   $I.annoteSchema("CacheSigningRole", { description: "Reader, upload-capable writer, or mandatory signing canary." })
@@ -60,7 +58,6 @@ export const CacheSigningRole = LiteralKit(["reader", "writer", "canary"]).pipe(
  * Capability role for signed-cache posture.
  *
  * @category models
- * @since 0.0.0
  */
 export type CacheSigningRole = typeof CacheSigningRole.Type
 
@@ -74,7 +71,6 @@ export type CacheSigningRole = typeof CacheSigningRole.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const CacheSigningKeyState = LiteralKit(["missing", "unresolved", "resolved"]).pipe(
   $I.annoteSchema("CacheSigningKeyState", {
@@ -86,7 +82,6 @@ export const CacheSigningKeyState = LiteralKit(["missing", "unresolved", "resolv
  * Safe key availability classification.
  *
  * @category models
- * @since 0.0.0
  */
 export type CacheSigningKeyState = typeof CacheSigningKeyState.Type
 
@@ -100,7 +95,6 @@ export type CacheSigningKeyState = typeof CacheSigningKeyState.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CacheSigningRequest extends S.Opaque<CacheSigningRequest, { readonly brand: unique symbol }>()(
   S.Struct({ required: S.Boolean, role: CacheSigningRole, key: CacheSigningKeyState }).pipe(
@@ -121,7 +115,6 @@ export class CacheSigningRequest extends S.Opaque<CacheSigningRequest, { readonl
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const CacheSigningPosture = S.TaggedUnion({
   Disabled: {},
@@ -137,7 +130,6 @@ export const CacheSigningPosture = S.TaggedUnion({
  * Safe signing posture without secret material.
  *
  * @category models
- * @since 0.0.0
  */
 export type CacheSigningPosture = typeof CacheSigningPosture.Type
 
@@ -151,7 +143,6 @@ export type CacheSigningPosture = typeof CacheSigningPosture.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CacheCensusWorkspace extends S.Opaque<CacheCensusWorkspace, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -175,7 +166,6 @@ export class CacheCensusWorkspace extends S.Opaque<CacheCensusWorkspace, { reado
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CacheCensusNode extends S.Opaque<CacheCensusNode, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -205,7 +195,6 @@ export class CacheCensusNode extends S.Opaque<CacheCensusNode, { readonly brand:
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CacheCensusSource extends S.Opaque<CacheCensusSource, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -230,7 +219,6 @@ export class CacheCensusSource extends S.Opaque<CacheCensusSource, { readonly br
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CacheExecutablePin extends S.Opaque<CacheExecutablePin, { readonly brand: unique symbol }>()(
   S.Struct({ version: S.NonEmptyString, sha256: Sha256Hex }).pipe(
@@ -249,7 +237,6 @@ export class CacheExecutablePin extends S.Opaque<CacheExecutablePin, { readonly 
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const CacheDependencyLink = S.TaggedUnion({
   Internal: { path: S.NonEmptyString, target: S.NonEmptyString },
@@ -263,7 +250,6 @@ export const CacheDependencyLink = S.TaggedUnion({
  * An installed-tree or declared-workspace link.
  *
  * @category models
- * @since 0.0.0
  */
 export type CacheDependencyLink = typeof CacheDependencyLink.Type
 
@@ -284,7 +270,6 @@ export type CacheDependencyLink = typeof CacheDependencyLink.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CacheDependencyTree extends S.Opaque<CacheDependencyTree, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -312,7 +297,6 @@ export class CacheDependencyTree extends S.Opaque<CacheDependencyTree, { readonl
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CacheLinkedFile extends S.Opaque<CacheLinkedFile, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -342,7 +326,6 @@ export class CacheLinkedFile extends S.Opaque<CacheLinkedFile, { readonly brand:
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const CacheLinkerResolution = S.TaggedUnion({
   Static: {},
@@ -356,7 +339,6 @@ export const CacheLinkerResolution = S.TaggedUnion({
  * A successfully inspected executable's startup linkage.
  *
  * @category models
- * @since 0.0.0
  */
 export type CacheLinkerResolution = typeof CacheLinkerResolution.Type
 
@@ -371,7 +353,6 @@ export type CacheLinkerResolution = typeof CacheLinkerResolution.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const CacheRuntimeExecutable = LiteralKit(["bun", "node", "turbo", "bash", "sh"]).pipe(
   $I.annoteSchema("CacheRuntimeExecutable", {
@@ -382,7 +363,6 @@ export const CacheRuntimeExecutable = LiteralKit(["bun", "node", "turbo", "bash"
  * An executable role requiring startup linkage evidence.
  *
  * @category models
- * @since 0.0.0
  */
 export type CacheRuntimeExecutable = typeof CacheRuntimeExecutable.Type
 
@@ -397,7 +377,6 @@ export type CacheRuntimeExecutable = typeof CacheRuntimeExecutable.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CacheRuntimeLinkerSnapshot extends S.Opaque<
   CacheRuntimeLinkerSnapshot,
@@ -427,7 +406,6 @@ export class CacheRuntimeLinkerSnapshot extends S.Opaque<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const CacheFileCreationMask = S.Natural.check(S.isLessThanOrEqualTo(0o777)).pipe(
   $I.annoteSchema("CacheFileCreationMask", {
@@ -439,7 +417,6 @@ export const CacheFileCreationMask = S.Natural.check(S.isLessThanOrEqualTo(0o777
  * Observed POSIX permission mask carried by a cache runtime identity.
  *
  * @category models
- * @since 0.0.0
  */
 export type CacheFileCreationMask = typeof CacheFileCreationMask.Type
 
@@ -460,7 +437,6 @@ export type CacheFileCreationMask = typeof CacheFileCreationMask.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CacheToolchainSnapshot extends S.Opaque<CacheToolchainSnapshot, { readonly brand: unique symbol }>()(
   S.Struct({

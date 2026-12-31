@@ -50,7 +50,6 @@ const PHOTO_EXTENSIONS = HashSet.fromIterable([".jpg", ".jpeg", ".png", ".webp"]
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DrawingJudgeFile extends S.Opaque<DrawingJudgeFile, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -71,7 +70,6 @@ export class DrawingJudgeFile extends S.Opaque<DrawingJudgeFile, { readonly bran
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DrawingJudgeManifest extends S.Opaque<DrawingJudgeManifest, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -182,7 +180,6 @@ const reviewSection = Effect.fn("DrawingsJudge.reviewSection")(function* (roundP
  * ```
  *
  * @category use-cases
- * @since 0.0.0
  */
 export const buildDrawingJudgePack = Effect.fn("DrawingsJudge.buildPack")(function* (input: {
   readonly manifestPath: string
@@ -313,7 +310,6 @@ const inventoryProblems = Effect.fn("DrawingsJudge.inventoryProblems")(function*
  * ```
  *
  * @category use-cases
- * @since 0.0.0
  */
 export const ingestDrawingJudgeInventory = Effect.fn("DrawingsJudge.ingest")(function* (input: {
   readonly packDir: string

@@ -143,7 +143,6 @@ const encodeResidueManifest = S.encodeEffect(S.fromJsonString(WorktreeResidueMan
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class WorktreeMergedPullRequest extends S.Opaque<WorktreeMergedPullRequest, { readonly brand: unique symbol }>()(
   S.Struct({ number: PosInt, headRefOid: S.String }).pipe(
@@ -172,6 +171,9 @@ const WORKTREE_GH_LOGIN_IDENTITY = GithubIdentity.make({
  * `{owner}/{repo}` from. An unresolvable token or repository fails the layer with
  * `GithubIdentityError`; the Worktree readers fold that into "could not answer".
  *
+ * - `cwd` — The checkout whose `gh` login and `origin` remote are used.
+ * - Result — A layer providing `PullRequest` and `Repo`.
+ *
  * **Example** (Build the layer for a lane)
  *
  * ```ts
@@ -181,10 +183,7 @@ const WORKTREE_GH_LOGIN_IDENTITY = GithubIdentity.make({
  * console.log(Layer.isLayer(layerWorktreeGithub("/work/lane"))) // true
  * ```
  *
- * @param cwd - The checkout whose `gh` login and `origin` remote are used.
- * @returns A layer providing `PullRequest` and `Repo`.
  * @category layers
- * @since 0.0.0
  */
 export const layerWorktreeGithub = (
   cwd: string
@@ -206,6 +205,10 @@ export const layerWorktreeGithub = (
  * failure or undecodable row answers `None`, so an unavailable or
  * unauthenticated GitHub can only make a caller more conservative.
  *
+ * - `cwd` — Any directory inside the repository.
+ * - `branch` — The pull requests' head branch name.
+ * - Result — The merged pull requests, or `None` when GitHub could not answer.
+ *
  * **Example** (Build the listing effect)
  *
  * ```ts
@@ -215,11 +218,7 @@ export const layerWorktreeGithub = (
  * console.log(Effect.isEffect(mergedPullRequestsForBranch("/work/lane", "feat/lane"))) // true
  * ```
  *
- * @param cwd - Any directory inside the repository.
- * @param branch - The pull requests' head branch name.
- * @returns The merged pull requests, or `None` when GitHub could not answer.
  * @category queries
- * @since 0.0.0
  */
 export const mergedPullRequestsForBranch = Effect.fn("WorktreeMergedPullRequestProbe.mergedPullRequestsForBranch")(
   function* (
@@ -252,14 +251,11 @@ export const mergedPullRequestsForBranch = Effect.fn("WorktreeMergedPullRequestP
  * Service contract answering whether a merged pull request landed exactly the tip being retired.
  *
  * @category services
- * @since 0.0.0
  */
 export interface WorktreeMergedPullRequestProbeShape {
   /**
    * Number of the merged pull request for `branch` whose head is exactly `head`,
    * or none when no such pull request exists or the question cannot be answered.
-   *
-   * @since 0.0.0
    */
   readonly mergedAtHead: (
     cwd: string,
@@ -296,7 +292,6 @@ export interface WorktreeMergedPullRequestProbeShape {
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export class WorktreeMergedPullRequestProbe extends Context.Service<
   WorktreeMergedPullRequestProbe,
@@ -334,7 +329,6 @@ const githubMergedAtHead = Effect.fn("WorktreeMergedPullRequestProbe.githubMerge
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const WorktreeMergedPullRequestProbeLive: Layer.Layer<WorktreeMergedPullRequestProbe> = Layer.succeed(
   WorktreeMergedPullRequestProbe,
@@ -344,6 +338,9 @@ export const WorktreeMergedPullRequestProbeLive: Layer.Layer<WorktreeMergedPullR
 /**
  * Suggested command an operator can run to delete a retired branch.
  *
+ * - `branch` — Branch left behind after a worktree is removed.
+ * - Result — The `git branch -D <branch>` command string.
+ *
  * **Example** (Render the cleanup hint after a removal)
  *
  * ```ts
@@ -352,15 +349,20 @@ export const WorktreeMergedPullRequestProbeLive: Layer.Layer<WorktreeMergedPullR
  * console.log(branchDeleteCommand("feat/feature-x")) // "git branch -D feat/feature-x"
  * ```
  *
- * @param branch - Branch left behind after a worktree is removed.
- * @returns The `git branch -D <branch>` command string.
  * @category utilities
- * @since 0.0.0
  */
 export const branchDeleteCommand = (branch: string): string => `git branch -D ${branch}`
 
 /**
  * Build the deterministic archive-ref and filesystem layout for a retirement.
+ *
+ * - `path` — Platform path service used to build native filesystem paths.
+ * - `residueBaseRoot` — Configured base directory for all worktree residue.
+ * - `repoBasename` — Basename of the repository's main checkout.
+ * - `repositoryHash` — First 12 hex digits of the absolute main-checkout identity hash.
+ * - `name` — Managed worktree name.
+ * - `stamp` — UTC `YYYYMMDD-HHMMSS` retirement stamp.
+ * - Result — The archive ref, residue directory, and artifact paths.
  *
  * **Example** (Plan residue paths)
  *
@@ -381,15 +383,7 @@ export const branchDeleteCommand = (branch: string): string => `git branch -D ${
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
- * @param path - Platform path service used to build native filesystem paths.
- * @param residueBaseRoot - Configured base directory for all worktree residue.
- * @param repoBasename - Basename of the repository's main checkout.
- * @param repositoryHash - First 12 hex digits of the absolute main-checkout identity hash.
- * @param name - Managed worktree name.
- * @param stamp - UTC `YYYYMMDD-HHMMSS` retirement stamp.
- * @returns The archive ref, residue directory, and artifact paths.
  * @category utilities
- * @since 0.0.0
  */
 export const worktreeArchivePlan: {
   (
@@ -449,6 +443,10 @@ const residueReasonMatcher = Match.type<{ readonly dirty: boolean; readonly unpu
 /**
  * Classify the state that makes archive retirement necessary.
  *
+ * - `dirty` — Whether tracked or untracked changes are present.
+ * - `unpushed` — Whether commits are absent from `origin/main` or the branch upstream.
+ * - Result — The manifest reason literal.
+ *
  * **Example** (Classify dirty and unpushed state)
  *
  * ```ts
@@ -458,11 +456,7 @@ const residueReasonMatcher = Match.type<{ readonly dirty: boolean; readonly unpu
  * console.log(worktreeResidueReason(false, false)) // "clean"
  * ```
  *
- * @param dirty - Whether tracked or untracked changes are present.
- * @param unpushed - Whether commits are absent from `origin/main` or the branch upstream.
- * @returns The manifest reason literal.
  * @category utilities
- * @since 0.0.0
  */
 export const worktreeResidueReason: {
   (dirty: boolean, unpushed: boolean): WorktreeResidueReasonType
@@ -473,14 +467,11 @@ export const worktreeResidueReason: {
  * Service contract for legacy and preservation-first worktree removal.
  *
  * @category services
- * @since 0.0.0
  */
 export interface WorktreeRemovalServiceShape {
   /**
    * Remove one resolved managed worktree, preserving residue first when
    * archive mode finds dirty state or unpushed commits.
-   *
-   * @since 0.0.0
    */
   readonly remove: (
     request: WorktreeRemovalRequest
@@ -499,7 +490,6 @@ export interface WorktreeRemovalServiceShape {
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export class WorktreeRemovalService extends Context.Service<WorktreeRemovalService, WorktreeRemovalServiceShape>()(
   $I`WorktreeRemovalService`
@@ -530,6 +520,9 @@ type UpstreamProbeRequirements =
  * kit's typed errors through it with `adaptGitKitError`, so they keep the wording the bounded
  * capture produced (repo-cli-gh-git-consolidation W2, SPEC D-10).
  *
+ * - `failMessage` — Message attached to spawn and non-zero-exit failures.
+ * - Result — The adapter for one git read.
+ *
  * **Example** (Render a non-zero exit)
  *
  * ```ts
@@ -540,10 +533,7 @@ type UpstreamProbeRequirements =
  * console.log(error.message) // "Failed to list git worktrees. (exit 128)."
  * ```
  *
- * @param failMessage - Message attached to spawn and non-zero-exit failures.
- * @returns The adapter for one git read.
  * @category errors
- * @since 0.0.0
  */
 export const worktreeGitErrorAdapter = (failMessage: string): GitCommandErrorAdapter<WorktreeCommandError> => ({
   onSpawnFailure: (commandLine) => WorktreeCommandError.new(failMessage, { command: commandLine }),
@@ -561,6 +551,10 @@ export const worktreeGitErrorAdapter = (failMessage: string): GitCommandErrorAda
  * `failMessage`, and unparseable output becomes the "must use NUL delimiters" refusal. Entries are
  * mapped onto {@link WorktreeListEntry}, main checkout first, the order `git worktree list` reports.
  *
+ * - `startFrom` — Directory to resolve the repository root from; the process cwd when omitted.
+ * - `failMessage` — Message attached to a failed listing.
+ * - Result — The repository root and its worktree entries.
+ *
  * **Example** (List the worktrees of the current repository)
  *
  * ```ts
@@ -571,11 +565,7 @@ export const worktreeGitErrorAdapter = (failMessage: string): GitCommandErrorAda
  * console.log(Effect.isEffect(listing)) // true
  * ```
  *
- * @param startFrom - Directory to resolve the repository root from; the process cwd when omitted.
- * @param failMessage - Message attached to a failed listing.
- * @returns The repository root and its worktree entries.
  * @category use-cases
- * @since 0.0.0
  */
 export const listRepositoryWorktrees = Effect.fn("Worktree.listRepositoryWorktrees")(function* (
   startFrom: string | undefined,
@@ -1163,6 +1153,10 @@ const preserveBeepMaterial = Effect.fn("WorktreeRemovalService.preserveBeepMater
  * matches the recorded files, bytes and digest. A destination that already
  * exists is refused rather than merged.
  *
+ * - `manifest` — The residue manifest of the archived lane.
+ * - `restorePath` — The checkout restored from the manifest's archive ref.
+ * - Result — The entries restored, as the manifest recorded them.
+ *
  * **Example** (Build the restore effect)
  *
  * ```ts
@@ -1171,11 +1165,7 @@ const preserveBeepMaterial = Effect.fn("WorktreeRemovalService.preserveBeepMater
  * console.log(Effect.isEffect(Effect.succeed(restoreBeepMaterial))) // true
  * ```
  *
- * @param manifest - The residue manifest of the archived lane.
- * @param restorePath - The checkout restored from the manifest's archive ref.
- * @returns The entries restored, as the manifest recorded them.
  * @category commands
- * @since 0.0.0
  */
 export const restoreBeepMaterial = Effect.fn("WorktreeRemovalService.restoreBeepMaterial")(function* (
   manifest: WorktreeResidueManifest,
@@ -2184,7 +2174,6 @@ const WALKING_WATCHER_HINT =
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export const WorktreeFenceSettle: Context.Reference<WorktreeFenceSettlePolicy> = Context.Reference(
   $I`WorktreeFenceSettle`,
@@ -2448,7 +2437,6 @@ const makeWorktreeRemovalService = Effect.fn("WorktreeRemovalService.make")(func
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const prepareWorktree = Effect.fn("Worktree.prepareWorktree")(function* (checkout: string) {
   const git = yield* Git
@@ -2503,7 +2491,6 @@ export const prepareWorktree = Effect.fn("Worktree.prepareWorktree")(function* (
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const WorktreeRemovalServiceLayer: Layer.Layer<
   WorktreeRemovalService,
@@ -2523,7 +2510,6 @@ export const WorktreeRemovalServiceLayer: Layer.Layer<
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const WorktreeRemovalServiceLive: Layer.Layer<
   WorktreeRemovalService,

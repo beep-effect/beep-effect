@@ -10,7 +10,6 @@
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const WORKTREES_ROOT_SUFFIX = "-worktrees"
 
@@ -32,7 +31,6 @@ export const WORKTREES_ROOT_SUFFIX = "-worktrees"
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const CLAUDE_WORKTREES_RELATIVE_ROOT = ".claude/worktrees"
 
@@ -55,6 +53,5 @@ export const CLAUDE_WORKTREES_RELATIVE_ROOT = ".claude/worktrees"
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const T3_WORKTREES_RELATIVE_ROOT = ".t3/worktrees"

@@ -70,9 +70,7 @@ const cacheR2FleetCommand = Command.make(
  * console.assert(cacheR2Command.name === "r2")
  * ```
  *
- * @internal
  * @category commands
- * @since 0.0.0
  */
 export const cacheR2Command = Command.make("r2", {}, () => Console.log("cache r2 commands: fleet")).pipe(
   Command.withDescription("R2 host-cache fleet enrollment"),

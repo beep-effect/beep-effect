@@ -39,6 +39,9 @@ import { WorktreeRemovalRoot } from "./RemovalRoots.schemas.ts"
  * configured fleet root with its `namePrefix`. Paths are resolved, and a root
  * listed twice keeps its first kind.
  *
+ * - `input` — The Path service, the clone that owns the lanes, the home directory when known, and the repository's configured fleet roots when any.
+ * - Result — The removal roots, deduplicated by path.
+ *
  * **Example** (A clone with a T3 root)
  *
  * ```ts
@@ -57,11 +60,7 @@ import { WorktreeRemovalRoot } from "./RemovalRoots.schemas.ts"
  * console.log(Effect.runSync(Effect.provide(kinds, Path.layer))) // ["managed", "nested", "t3"]
  * ```
  *
- * @param input - The Path service, the clone that owns the lanes, the home
- *   directory when known, and the repository's configured fleet roots when any.
- * @returns The removal roots, deduplicated by path.
  * @category utilities
- * @since 0.0.0
  */
 export const worktreeRemovalRoots = ({
   path,
@@ -116,6 +115,9 @@ const worktreeRemovalRootAdmits = (root: WorktreeRemovalRoot, name: string): boo
 /**
  * The paths a lane name may resolve to, one per admitting root, deduplicated.
  *
+ * - `input` — The Path service, the clone's removal roots, and the lane's directory name.
+ * - Result — Each admitting root with the lane path it names.
+ *
  * **Example** (Candidates for one lane)
  *
  * ```ts
@@ -134,10 +136,7 @@ const worktreeRemovalRootAdmits = (root: WorktreeRemovalRoot, name: string): boo
  * console.log(Effect.runSync(Effect.provide(count, Path.layer))) // 3
  * ```
  *
- * @param input - The Path service, the clone's removal roots, and the lane's directory name.
- * @returns Each admitting root with the lane path it names.
  * @category utilities
- * @since 0.0.0
  */
 export const worktreeRemovalCandidates = ({
   path,
@@ -164,6 +163,9 @@ export const worktreeRemovalCandidates = ({
  * roots it would add: a missing or broken registry narrows the fence and
  * never widens it.
  *
+ * - `mainCheckout` — The clone that owns the lanes.
+ * - Result — The clone's removal roots.
+ *
  * **Example** (Build the resolution)
  *
  * ```ts
@@ -173,10 +175,7 @@ export const worktreeRemovalCandidates = ({
  * console.log(Effect.isEffect(resolveWorktreeRemovalRoots("/p/beep-effect"))) // true
  * ```
  *
- * @param mainCheckout - The clone that owns the lanes.
- * @returns The clone's removal roots.
  * @category utilities
- * @since 0.0.0
  */
 export const resolveWorktreeRemovalRoots = Effect.fn("RemovalRoots.resolve")(function* (
   mainCheckout: string

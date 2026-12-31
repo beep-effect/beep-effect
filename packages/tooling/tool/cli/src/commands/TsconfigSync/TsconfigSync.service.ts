@@ -54,7 +54,6 @@ const { renderChanges } = TsconfigSyncRender
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export type TsconfigSyncError =
   | DomainError
@@ -66,6 +65,10 @@ export type TsconfigSyncError =
   | TsconfigSyncDriftError
 /**
  * Synchronize tsconfig references, check-overlay references, and root aliases under a specific repository root.
+ *
+ * - `rootDir` — Absolute repository root directory.
+ * - `options` — Mode and logging options.
+ * - Result — Summary of planned/applied changes.
  *
  * **Example** (Run the tsconfig-sync service)
  *
@@ -80,11 +83,7 @@ export type TsconfigSyncError =
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
- * @param rootDir - Absolute repository root directory.
- * @param options - Mode and logging options.
- * @returns Summary of planned/applied changes.
  * @category utilities
- * @since 0.0.0
  */
 export const syncTsconfigAtRoot: {
   (

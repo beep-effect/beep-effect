@@ -29,7 +29,6 @@ const $I = $RepoCliId.create("commands/VersionSync/VersionSync.errors")
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export class VersionSyncError extends S.TaggedError<VersionSyncError, { readonly brand: unique symbol }>(
   $I`VersionSyncError`

@@ -97,7 +97,6 @@ const openPullRequest = Effect.fn("Pr.openPullRequest")(function* (
  * ```
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export const openCommand = Command.make(
   "open",

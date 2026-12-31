@@ -146,6 +146,9 @@ const projectionNote = (figure: RenderManifest["figures"][number]): string =>
  * figures carry their projection (a pictorial camera without a focus is
  * isometric; one with a focus and a facing sight is two-point).
  *
+ * - `root0` — The completed manifest and requested sheet options used to identify spec overrides.
+ * - Result — Summary lines in the order printed by the render command.
+ *
  * **Example** (Summarise a manifest)
  *
  * ```ts
@@ -171,10 +174,7 @@ const projectionNote = (figure: RenderManifest["figures"][number]): string =>
  * console.log(renderManifestSummary({ manifest, requested: SheetOptions.make({}) }).join("\n"))
  * ```
  *
- * @param root0 - The completed manifest and requested sheet options used to identify spec overrides.
- * @returns Summary lines in the order printed by the render command.
  * @category utilities
- * @since 0.0.0
  */
 export const renderManifestSummary = ({
   manifest,
@@ -960,7 +960,6 @@ const drawingsCriticsCommand = Command.make("critics", {}, () =>
  * ```
  *
  * @category use-cases
- * @since 0.0.0
  */
 export const drawingsCommand = Command.make("drawings", {}, printDrawingsIndex).pipe(
   Command.withDescription("Design-figure sheet rendering, filing validation, approval, and reviewer intake"),

@@ -221,6 +221,10 @@ const installedVersion = (lockfile: string, catalog: Readonly<Record<string, str
  * The sources are `.bun-version`, `.nvmrc`, `coverageNodeVersion`, the root catalog, `bun.lock` and the installed
  * `@effect/tsgo`. With network the checksum of the Bun build and the commit of the Effect release are compared too.
  *
+ * - `root` — The repository root.
+ * - `skipNetwork` — Whether to leave every release server alone.
+ * - Result — How many places were read, those that differ, and whether the pair `@effect/tsgo` and `tsrs` was checked.
+ *
  * **Example** (Describe a check without network)
  *
  * ```ts
@@ -230,11 +234,7 @@ const installedVersion = (lockfile: string, catalog: Readonly<Record<string, str
  * console.log(check)
  * ```
  *
- * @param root - The repository root.
- * @param skipNetwork - Whether to leave every release server alone.
- * @returns How many places were read, those that differ, and whether the pair `@effect/tsgo` and `tsrs` was checked.
  * @category use-cases
- * @since 0.0.0
  */
 export const checkVersions = Effect.fn("VersionSync.checkVersions")(function* (root: string, skipNetwork: boolean) {
   const fs = yield* FileSystem.FileSystem

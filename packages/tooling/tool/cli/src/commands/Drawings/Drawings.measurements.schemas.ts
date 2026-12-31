@@ -45,7 +45,6 @@ const OptionalMm = (description: string) => S.OptionFromNullOr(S.Finite).annotat
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CriticPdfBox extends S.Opaque<CriticPdfBox, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -73,7 +72,6 @@ export class CriticPdfBox extends S.Opaque<CriticPdfBox, { readonly brand: uniqu
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CriticPdfPage extends S.Opaque<CriticPdfPage, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -96,7 +94,6 @@ export class CriticPdfPage extends S.Opaque<CriticPdfPage, { readonly brand: uni
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CriticPdfFont extends S.Opaque<CriticPdfFont, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -140,7 +137,6 @@ export class CriticPdfFont extends S.Opaque<CriticPdfFont, { readonly brand: uni
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CriticPdfMeasurements extends S.Opaque<CriticPdfMeasurements, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -183,7 +179,6 @@ export class CriticPdfMeasurements extends S.Opaque<CriticPdfMeasurements, { rea
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CriticEdgeClearance extends S.Opaque<CriticEdgeClearance, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -222,7 +217,6 @@ export class CriticEdgeClearance extends S.Opaque<CriticEdgeClearance, { readonl
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CriticInkBox extends S.Opaque<CriticInkBox, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -261,7 +255,6 @@ export class CriticInkBox extends S.Opaque<CriticInkBox, { readonly brand: uniqu
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CriticPathLayer extends S.Opaque<CriticPathLayer, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -302,7 +295,6 @@ export class CriticPathLayer extends S.Opaque<CriticPathLayer, { readonly brand:
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CriticShadingStats extends S.Opaque<CriticShadingStats, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -334,7 +326,6 @@ export class CriticShadingStats extends S.Opaque<CriticShadingStats, { readonly 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CriticTextLabel extends S.Opaque<CriticTextLabel, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -372,7 +363,6 @@ export class CriticTextLabel extends S.Opaque<CriticTextLabel, { readonly brand:
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CriticFigureMeasurements extends S.Opaque<CriticFigureMeasurements, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -425,7 +415,6 @@ export class CriticFigureMeasurements extends S.Opaque<CriticFigureMeasurements,
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CriticMeasurements extends S.Opaque<CriticMeasurements, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -449,6 +438,9 @@ const encodeCriticMeasurementsJson = S.encodeEffect(measurementsCodec)
 /**
  * Decode `render/measurements.json` text.
  *
+ * - `text` — The text of a `measurements.json` file.
+ * - Result — An effect that decodes the measurements; it fails when the text does not match `drawing-critic-measurements/v1`.
+ *
  * **Example** (A set with no figures)
  *
  * ```ts
@@ -463,15 +455,15 @@ const encodeCriticMeasurementsJson = S.encodeEffect(measurementsCodec)
  * Effect.runPromise(decodeCriticMeasurements(text)).then((m) => console.log(m.title)) // "Bracket"
  * ```
  *
- * @param text - The text of a `measurements.json` file.
- * @returns An effect that decodes the measurements; it fails when the text does not match `drawing-critic-measurements/v1`.
  * @category decoding
- * @since 0.0.0
  */
 export const decodeCriticMeasurements = (text: string) => decodeCriticMeasurementsJson(text)
 
 /**
  * Encode measurements as `render/measurements.json` text.
+ *
+ * - `measurements` — The measurements to write.
+ * - Result — An effect that encodes the measurements as `measurements.json` text.
  *
  * **Example** (Round-trip through JSON)
  *
@@ -487,9 +479,6 @@ export const decodeCriticMeasurements = (text: string) => decodeCriticMeasuremen
  * Effect.runPromise(Effect.flatMap(decodeCriticMeasurements(text), encodeCriticMeasurements)).then(console.log)
  * ```
  *
- * @param measurements - The measurements to write.
- * @returns An effect that encodes the measurements as `measurements.json` text.
  * @category encoding
- * @since 0.0.0
  */
 export const encodeCriticMeasurements = (measurements: CriticMeasurements) => encodeCriticMeasurementsJson(measurements)
