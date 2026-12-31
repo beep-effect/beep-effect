@@ -53,6 +53,34 @@ const decodeSchedule = S.decodeUnknownEffect(
 )
 const encodeSchedule = S.encodeEffect(S.fromJsonString(S.Array(S.Union([RecordVerdict, LockBatch]))))
 
+it.effect("returns the original verdict and lock receipts after locking and refuses changed retries", () =>
+  Effect.gen(function* () {
+    const client = yield* makeClient
+    const batch = ReviewBatch.ref("A")
+    const verdictId = { commandId: "verdict-1" }
+    const lockId = { commandId: "lock-1" }
+    const recorded = yield* client.send(record("x", 300), verdictId)
+    const locked = yield* client.send(lock, lockId)
+    const before = yield* client.get(batch)
+    expect(recorded.version).toBe(1)
+    expect(locked.version).toBe(2)
+    const replayedVerdict = yield* client.send(record("x", 300), verdictId)
+    expect(replayedVerdict).toEqual(recorded)
+    const replayedLock = yield* client.send(LockBatch.make({ batchId: "A", lockedAt: 400 }), lockId)
+    expect(replayedLock).toEqual(locked)
+    const changedVerdict = yield* Effect.flip(client.send(record("x", 301), verdictId))
+    expect(changedVerdict).toMatchObject({
+      _tag: "CommandIdReused",
+      ...verdictId
+    })
+    const changed = LockBatch.make({ batchId: "A", lockedAt: 401 })
+    const changedLock = yield* Effect.flip(client.send(changed, lockId))
+    expect(changedLock).toMatchObject({ _tag: "CommandIdReused", ...lockId })
+    const after = yield* client.get(batch)
+    expect(after).toEqual(before)
+  })
+)
+
 it.effect("replays the exact verdict, lock and refused verdict on a fresh ReviewBatch", ({ task }) =>
   Effect.gen(function* () {
     const trace = yield* encodeSchedule(lockSchedule)
