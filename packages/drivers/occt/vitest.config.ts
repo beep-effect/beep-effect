@@ -1,17 +1,13 @@
-import * as NodeURL from "node:url"
-
 import { defineConfig, mergeConfig } from "vitest/config"
 
-import shared from "../../../vitest.shared.ts"
+import shared, { vitestAliases } from "../../../vitest.shared.ts"
+import tests from "./tsconfig.test.json" with { type: "json" }
 
 export default mergeConfig(
   shared,
   defineConfig({
     resolve: {
-      alias: {
-        "@beep/occt/internal/kernel": NodeURL.fileURLToPath(new URL("./src/internal/kernel.ts", import.meta.url)),
-        "@beep/occt/internal/shading": NodeURL.fileURLToPath(new URL("./src/internal/shading.ts", import.meta.url))
-      }
+      alias: vitestAliases(new URL(import.meta.url))(tests.compilerOptions.paths)
     }
   })
 )
