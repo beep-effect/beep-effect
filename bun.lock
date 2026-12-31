@@ -1499,6 +1499,7 @@
   ],
   "patchedDependencies": {
     "@alchemy.run/aws@vendor/alchemy/alchemy.run-aws-d9b514b.tgz": "patches/alchemy-aws-role-delete-keeps-boundary.patch",
+    "@alchemy.run/domain@vendor/alchemy/alchemy.run-domain-d9b514b.tgz": "patches/alchemy-domain-rpc-declarations.patch",
   },
   "overrides": {
     "@alchemy.run/acme": "file:vendor/alchemy/alchemy.run-acme-d9b514b.tgz",

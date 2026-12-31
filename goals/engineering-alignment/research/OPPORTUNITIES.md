@@ -479,3 +479,9 @@ On the combined declaration migration, Oxlint's directory scan saw 2,811 of
 2,827 tracked TypeScript and JavaScript files. A checkout-local Git exclusion
 hid 16 tracked skill scripts. Compare `oxlint --debug=files` with the Git
 inventory and lint explicit paths before reporting complete coverage.
+### Strict Alchemy consumers after a branch switch
+
+A frozen offline install retained patched Domain declarations after switching
+to an unpatched branch. Comparing the installed Query declaration to the
+archive exposed the mismatch. Reinstall the affected dependency in isolation
+and compare the emitted files before relying on a negative control.

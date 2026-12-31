@@ -798,6 +798,12 @@ by hand (below). Current, in `patches/`:
 on a role until `DeleteRole`
 (`decisions/2026-12-29-alchemy-aws-role-delete-keeps-boundary.md`).
 
+`alchemy-domain-rpc-declarations.patch` preserves typed RPC inputs and accepts
+queries without a success schema and views without a state schema. Follow
+[the removal check](../../decisions/2026-12-30-domain-rpc-declarations.md)
+with a fresh install on each repin. Run `bun run config-sync` after updating
+the patch keys.
+
 ### Vendored builds of one upstream commit
 
 Features that reach Alchemy main before an npm release come from one
