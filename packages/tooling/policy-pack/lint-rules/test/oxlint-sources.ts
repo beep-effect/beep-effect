@@ -1525,6 +1525,27 @@ export const OXLINT_SOURCES: {
     ],
     valid: [
       {
+        source: lines(
+          "/**",
+          ...A.map(["~~~ts", "switch (x) {}", "~~~"], (line) => ` * ${Str.repeat(">", 257)} ${line}`),
+          " */",
+          "export const x = 1"
+        ),
+        count: 0
+      },
+      {
+        source: lines(
+          "/**",
+          ` * ${Str.repeat("- ", 257)}~~~ts`,
+          " * ~~~ts",
+          " * switch (x) {}",
+          " * ~~~",
+          " */",
+          "export const x = 1"
+        ),
+        count: 0
+      },
+      {
         source: "/**\n * - ~~~text\n * \n *   ```ts\n *   switch (x) {}\n *   ```\n *   ~~~\n */\nexport const x = 1",
         count: 0
       },

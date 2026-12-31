@@ -35,9 +35,12 @@ const fences = function* (text: string) {
 
 const lineEnds = (text: string) => A.map(A.fromIterable(Str.matchAll(text, /\r\n?|\n|$/gu)), (match) => match.index)
 
+const exceedsContainerLimit = /^(?:[ \t]*(?:>|(?:[-*+]|\d{1,9}[.)])(?=[ \t]))){257}/mu
+
 const exampleSwitches = function* (value: string) {
   if (!/(`{3,}|~{3,})/u.test(value)) return
   const text = Str.replace(value, /^[ \t]*\*[ \t]?/gmu, "")
+  if (exceedsContainerLimit.test(text)) return
   const ends = lineEnds(value)
   for (const { value: code, lang, meta, position } of fences(text)) {
     if (
