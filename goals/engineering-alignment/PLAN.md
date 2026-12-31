@@ -15,7 +15,7 @@ pass compatibility checks.
 | Qualify Alchemy and implement Review | in-progress | [Storage inventory and file replay](research/practice-storage.md). Reproducible verifier, command and lock invariants, concurrent histories, recovery and old-reader rollback. |
 | Migrate Matters and Intake | in-progress | [Intake message assessment](research/intake-questions.md) covers settlement and question choices. Preserve access, attribution and refusals. Translate foreign contracts in hosts. Verify both practice apps. |
 | Migrate UI and sites | in-progress | [Chromium checks](research/ui-browser-2026-12-29.md) cover shared controls and the OIP contact form. Verify the remaining kit and applications in browsers. |
-| Prove completion | pending | The [workspace census](research/workspace-census.md) compares the baseline with #4186. Reconcile the full inventory on a clean revision, remove temporary allowances, publish results and follow the [goal closure procedure](../README.md). |
+| Prove completion | pending | The [workspace census](research/workspace-census.md) compares the baseline with #4291. Reconcile the full inventory on a clean revision, remove temporary allowances, publish results and follow the [goal closure procedure](../README.md). |
 
 ## First boundary tests
 

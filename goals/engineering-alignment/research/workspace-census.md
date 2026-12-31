@@ -1,11 +1,18 @@
-# Workspace changes through #4268
+# Workspace changes through #4291
 
-At `7fb7929f000`, all 65 [baseline workspaces](inventory/workspaces.tsv)
+At `0713810b8b9`, all 65 [baseline workspaces](inventory/workspaces.tsv)
 from `f5b5c814efa` still have the same manifest names and directories.
 Nine additional workspaces bring the total to 74. The 235 original
-non-development dependency pairs remain. The [35 additions](workspace-changes.tsv)
-bring the total to 270. These counts describe declarations. They cannot
+non-development dependency pairs remain. The [38 additions](workspace-changes.tsv)
+bring the total to 273. These counts describe declarations. They cannot
 establish that a consumer has switched implementations.
+
+In #4276 the law-practice server and use cases added Intake Domain. The server
+reads `DocketIntakeState` in `DocketIntake.store.ts`. The use cases read
+`DocketIntakeOutcome` and `DocketCandidateDate` in `DocketQuestions.schemas.ts`.
+In #4278 Matters Domain added `@beep/text` for `SourceTextIdentity` in
+`Access/values/MatterScope.value.ts`. These three pairs account for the
+increase from 270 at #4268 to 273 at #4291.
 
 The earlier census at `da1a6479295` counted 272 pairs. In #4229, Matters
 Contract and Matters Domain each removed their direct dependency on
@@ -18,7 +25,7 @@ All package names in this table use the `@beep/` scope.
 | Directory | Package | Declared non-development consumers |
 | --- | --- | --- |
 | packages/intake/contract | intake-contract | intake-domain |
-| packages/intake/domain | intake-domain | intake-host, practice-service |
+| packages/intake/domain | intake-domain | intake-host, law-practice-server, law-practice-use-cases, practice-service |
 | packages/intake/host | intake-host | practice-service |
 | packages/matters/contract | matters-contract | law-practice-server, law-practice-use-cases, matters-domain, matters-host |
 | packages/matters/domain | matters-domain | law-practice-server, law-practice-use-cases |
@@ -34,9 +41,10 @@ Domain and Review Host as development dependencies for
 synthetic recovery. It cannot prove a running service uses the new writer.
 
 The service still builds `makeReviewFilesLayer` in `Serve.ts` and
-`Commands.ts`. The server binds `VerdictLog` to `verdicts.jsonl` in
+`Commands.ts`. The server defaults to `verdicts.jsonl` in
 `packages/law-practice/server/src/ReviewFiles/ReviewFiles.layer.ts`.
-The Review Host tests therefore establish synthetic recovery separately
+Serve passes an optional `wiring.verdictLog` for synthetic journal tests.
+Commands uses the default. The tests establish synthetic recovery separately
 from application writer selection.
 
 In Practice Service, `src/hub/Layer.ts` routes `review_record_verdict` and
