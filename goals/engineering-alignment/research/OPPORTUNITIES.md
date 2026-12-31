@@ -377,6 +377,19 @@ in six identity headers. Service templates also put scoped names in prose.
 Check rendered documentation with `lint:jsdoc` and reserve the scoped spelling
 for code spans and fenced examples.
 
+### Test kit export checks
+
+On #4240, Laws and Repo Sanity both rejected the inline type import in
+`seed.property.test.ts` even though package verification passed. Running
+`bun run lint:oxlint` on the edited test reproduced the error. Include
+changed tests in the package lint check to catch this before CI.
+
+Removing wildcard exports exposed six findings in the test kits under
+`bun run fallow:dead-code:json`. The schema round trip alone did not
+exercise the public type companion of `MemoryFileSystemSeedEntry`.
+Checking a mixed seed against the public type in the root-normalization
+test distinguishes a consumer contract from an unused internal alias.
+
 ### CLI boundary checks
 
 On #4226 both Laws and Repo Sanity reported the same unresolved enforcer

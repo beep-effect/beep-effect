@@ -4,7 +4,8 @@ import * as Str from "effect/String"
 
 import { defineConfig, mergeConfig } from "vitest/config"
 
-import shared from "../../../../vitest.shared.ts"
+import shared, { vitestAliases } from "../../../../vitest.shared.ts"
+import tests from "./tsconfig.test.json" with { type: "json" }
 
 // decision: errno-parity-runs-on-tmpfs
 const tmpfsTempDirectory = "/tmp"
@@ -30,6 +31,7 @@ const instrumentedFixture = Config.String("BEEP_INSTRUMENTED_IT_FIXTURE").pipe(
 export default mergeConfig(
   shared,
   defineConfig({
+    resolve: { alias: vitestAliases(new URL(import.meta.url))(tests.compilerOptions.paths) },
     test: {
       env: { TMPDIR: tmpfsTempDirectory },
       exclude: instrumentedFixture ? [] : ["test/fixtures/**"],
