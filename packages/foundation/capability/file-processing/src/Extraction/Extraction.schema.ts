@@ -7,9 +7,8 @@
 
 import * as S from "effect/Schema"
 
-import { $FileProcessingId } from "@beep/identity"
-
 import { ArtifactId, ArtifactReference, OperationId } from "../Artifact/Artifact.schema.ts"
+import { $FileProcessingId } from "../internal/FileProcessingId.ts"
 
 const $I = $FileProcessingId.create("Extraction")
 
