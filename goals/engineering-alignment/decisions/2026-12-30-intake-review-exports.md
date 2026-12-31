@@ -9,3 +9,24 @@ module paths. Name all current public modules in the Intake domain and host
 and the Review contract, domain and host. Keep both root and index entry
 points. A new implementation file can now stay private without changing
 the paths of existing consumers.
+
+## Verification against emitted modules
+
+On base `5a1f52d83f7` the normal package build emitted only declarations.
+For a separate runtime check, compile each of the five package projects
+with `tsrs -p <project> --emitDeclarationOnly false --outDir <isolated-dist>
+--tsBuildInfoFile <isolated-info>`. Stage the outputs under each package's
+`dist` in a temporary consumer's `node_modules`. Use `publishConfig.exports`
+as the staged manifest's export map. Keep the five packages together and
+link their remaining dependencies from the checkout.
+
+Bun 1.5.0 loaded 67 named modules by package specifier and each of the five
+roots. Each root returned the same namespace as its index. Across the named
+modules, all 189 records matched the source inventory by package, relative
+module, export name, schema identifier, service key and literal tag where
+present. Adding actual JavaScript files for `future-module`,
+`Question/commands/Future.command` and `internal/identity` under every
+staged `dist` still left all 15 subpaths inaccessible.
+
+This exercises module routing and exported identities. It does not verify
+a registry upload or an independently installed dependency graph.
