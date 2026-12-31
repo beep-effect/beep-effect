@@ -39,19 +39,14 @@ const $I = $UsptoId.create("Uspto.service")
 /**
  * Runtime shape exposed by the {@link Uspto} service.
  *
- * **Example** (Stub UsptoShape service object)
+ * **Example** (Read a document signature from a fixture)
  *
  * ```ts
  * import type { UsptoShape } from "@beep/uspto"
- * import * as Effect from "effect/Effect";
- * const service: UsptoShape = {
- *   downloadDocument: () => Effect.die("not implemented"),
- *   getApplication: () => Effect.die("not implemented"),
- *   getContinuity: () => Effect.die("not implemented"),
- *   getDocuments: () => Effect.die("not implemented"),
- *   searchApplications: () => Effect.die("not implemented")
- * }
- * console.log(typeof service.getApplication)
+ * import * as Effect from "effect/Effect"
+ *
+ * const download: UsptoShape["downloadDocument"] = () => Effect.succeed(new Uint8Array([37, 80, 68, 70]))
+ * console.log(new TextDecoder().decode(Effect.runSync(download("https://example.org/file.pdf")))) // %PDF
  * ```
  *
  * @category services
