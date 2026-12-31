@@ -149,15 +149,16 @@ it.effect("checks a signed verdict receipt in a fresh service for the same strea
       const original = yield* key.verify(receipt, signature)
       const later = yield* key.verify({ stream: receipt.stream, version: receipt.version + 1 }, signature)
       const other = yield* key.verify({ stream: "another-batch", version: receipt.version }, signature)
-      return { original, later, other }
+      const malformed = yield* key.verify(receipt, "!")
+      return { original, later, other, malformed }
     })
     const fresh = yield* Layer.build(Layer.merge(RuntimeContext.phantom, Domain.SecretReceiptKey(secret)))
     const checked = yield* Effect.provide(verify, fresh)
-    expect(checked).toEqual({ original: true, later: false, other: false })
+    expect(checked).toEqual({ original: true, later: false, other: false, malformed: false })
     const rotated = Domain.SecretReceiptKey(Redacted.make("synthetic Review receipt fixture B"))
     const replacement = yield* Layer.build(Layer.merge(RuntimeContext.phantom, rotated))
     const rejected = yield* Effect.provide(verify, replacement)
-    expect(rejected).toEqual({ original: false, later: false, other: false })
+    expect(rejected).toEqual({ original: false, later: false, other: false, malformed: false })
   })
 )
 

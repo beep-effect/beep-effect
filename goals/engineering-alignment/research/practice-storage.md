@@ -299,6 +299,35 @@ This exercises the file-backed service with synthetic data in a temporary
 directory. The test controls the directory exclusively and does not simulate
 a power failure while replacing the file.
 
+
+## Signed writes across processes
+
+On Linux x64 with Bun 1.5.0, two separate processes ran with networking
+isolated using `unshare --user --map-root-user --net`. The rehearsal used
+the [OpenItems fixtures](../../../packages/review/domain/test/OpenItems.test.ts)
+and the pinned Alchemy packages. Repeat the check in the Review Domain workspace.
+
+1. Provide `ReviewMemory` and `Domain.SecretReceiptKey` with synthetic
+   fixture A to a scoped in-process Review API. Record a right judgment
+   for item x in batch A at time 100. Check that the first commit and
+   receipt have the same signature. Write only `stream`, `version` and
+   `sig` to a temporary JSON file and exit. Use a dedicated file because
+   projection logs also go to standard output.
+2. Start a new process with only the saved write, `RuntimeContext.phantom`
+   and a fresh key layer. Call `ReceiptKey.verify` on the original write,
+   version 2, stream `another-batch` and the original write with signature
+   `!`. Repeat with fixture B. Change only one field per case.
+
+| Key | ReviewBatch/A at version 1 | Version 2 | Other stream | Malformed signature |
+| --- | --- | --- | --- | --- |
+| A | accepted | refused | refused | refused |
+| B | refused | refused | refused | refused |
+
+The signature covers stream and version. It cannot establish payload
+equality, authorize a read or prove that a local journal survived restart.
+The automated test rebuilds services within one process. It also checks
+that a signing failure leaves an unsigned commit visible to the projection.
+
 ## Remaining verification
 
 The default service still uses the file queue. Verify production writer
