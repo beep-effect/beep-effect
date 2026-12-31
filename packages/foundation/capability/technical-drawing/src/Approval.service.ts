@@ -112,16 +112,15 @@ export class SignRequest extends S.Opaque<SignRequest, { readonly brand: unique 
 /**
  * Runtime shape of the {@link SheetSetApproval} service.
  *
- * **Example** (Stub service)
+ * **Example** (Read a confirmation statement)
  *
  * ```ts
  * import type { SheetSetApprovalShape } from "@beep/technical-drawing/Approval.service"
- * import * as Effect from "effect/Effect";
- * const service: SheetSetApprovalShape = {
- *   statement: () => Effect.die("not implemented"),
- *   sign: () => Effect.die("not implemented")
- * }
- * console.log(service)
+ * import * as Effect from "effect/Effect"
+ *
+ * const statement: SheetSetApprovalShape["statement"] = (path) =>
+ *   Effect.succeed(`Reviewed ${path}`)
+ * console.log(Effect.runSync(statement("manifest.json"))) // Reviewed manifest.json
  * ```
  *
  * @category services

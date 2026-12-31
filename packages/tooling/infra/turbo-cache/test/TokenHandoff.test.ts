@@ -29,6 +29,7 @@ import * as Provisioning from "alchemy/State/Provisioning"
 import { CachePolicy, Principal, Team } from "@beep/infra-turbo-cache/CachePolicy"
 import { TokenHandoffOptions, handoffToken, stateReadFailure } from "@beep/infra-turbo-cache/TokenHandoff"
 import { deployedCacheState, withoutStateProvisioning } from "@beep/infra-turbo-cache/internal/StateReader"
+import { fixtureDefect } from "@beep/test-runner/Fixture"
 import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem"
 
 import { state } from "../alchemy.run.ts"
@@ -56,7 +57,7 @@ const alchemyContext = {
 const MissingCredentialsLive = Layer.mergeAll(
   Layer.succeed(
     HttpClient.HttpClient,
-    HttpClient.make(() => Effect.die("missing-credentials-must-not-reach-network"))
+    HttpClient.make(() => fixtureDefect("missing-credentials-must-not-reach-network"))
   ),
   Layer.succeed(AlchemyContext, alchemyContext),
   Interaction.layerNonInteractive().pipe(Layer.provideMerge(realSpawnerOverEmptyMemoryFs)),
