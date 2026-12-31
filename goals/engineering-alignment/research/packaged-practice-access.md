@@ -62,7 +62,9 @@ desktop installation, live data and a clean dependency installation.
 
 ## Positive lookups and separate grants
 
-A second offline Linux build at `e5d6abefc00` had archive SHA-256
+Use main revision `0a0907c738f` to reproduce this Linux build and the
+Windows build below. Both build commits match that revision outside
+`goals/`. The second offline Linux build at `e5d6abefc00` had archive SHA-256
 `d06180f593635bff24d2388a8b0927448105b1d49651f1f478df6f4805e42abc`.
 The extracted tree matched staging. Use the synthetic helpers in
 [the projection tests](../../../packages/law-practice/server/test/PracticeKg.projections.test.ts)
@@ -99,8 +101,9 @@ and application markers in the responses outside their grants.
 
 ## Windows archive under Wine
 
-At `4699391c371`, run `bun run package:mcpb --target windows-x64` in
-`apps/practice-kg-mcp` with networking disabled. This run used the cached
+At main revision `0a0907c738f`, run `bun run package:mcpb --target windows-x64`
+in `apps/practice-kg-mcp` with networking disabled. The original run
+at `4699391c371` used the cached
 Bun 1.5.0 runtime and DuckDB 2.0.1-r.2 bindings. The archive SHA-256 was
 `d8e18ebfde33fd2a1d5eaae99e966f269eaf3c82a907c8d2184f525332376b21`.
 The extracted tree matched the staged Windows tree by `diff -qr`.
