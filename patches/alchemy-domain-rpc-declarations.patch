@@ -261,3 +261,16 @@ index 2331622..c23116b 100644
          readonly state: Schema.NullOr<S>;
          readonly cursor: Schema.Number;
          readonly position: Schema.NullOr<Schema.Struct<{
+diff --git a/lib/View.d.ts b/lib/View.d.ts
+index f86d8f9..aeb2cdb 100644
+--- a/lib/View.d.ts
++++ b/lib/View.d.ts
+@@ -60,7 +60,7 @@ export interface Any extends Context.Key<unknown, unknown> {
+     readonly definition: {
+         readonly from: ReadonlyArray<Aggregate.Any | Any>;
+         readonly key: Key.Any;
+-        readonly state?: Schema.Top;
++        readonly state?: Schema.Top | undefined;
+         readonly initial?: unknown;
+         readonly keyOf?: Handlers;
+         readonly evolve?: Handlers;

@@ -46,11 +46,12 @@ Repo Sanity checks code changes after installation. To reproduce it, run
 `bun run tsrs -p vendor/alchemy/tsconfig.consumer.json`.
 This standalone consumer checks the installed declarations with exact optional
 properties and library checking enabled. It also checks that a string key stays
-required and only paged queries accept a cursor.
+required across all stream and view reads, including a view without a state
+schema. Read offsets are numeric and paged queries use string cursors.
 
 The [domain patch](../../patches/alchemy-domain-rpc-declarations.patch)
 describes the field objects passed to Effect RPC as struct schemas. It also
-allows the absent success schema in the generic query definition. It changes
-only two emitted type files. When repinning, try this check without the patch
+allows queries without a success schema and views without a state schema. It changes
+only three emitted type files. When repinning, try this check without the patch
 first. Drop the patch and its manifest and lockfile entries when the upstream
 declarations pass independently.
