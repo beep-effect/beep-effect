@@ -393,10 +393,30 @@ describe("oxlint rules in process", () => {
     }
   })
 
-  it("reports imported cause squashing, record counts and string defects", () => {
-    for (const name of ["no-cause-squash", "no-record-key-count", "no-string-defect"] as const) {
+  it("checks imported logger layers, cause squashing, record counts and string defects", () => {
+    for (const name of ["no-dropped-tracer", "no-cause-squash", "no-record-key-count", "no-string-defect"] as const) {
       const cases = OXLINT_SOURCES[name]
-      for (const { source, count } of name === "no-cause-squash" ? [...cases.invalid, ...cases.valid] : cases.invalid) {
+      const boundaries =
+        name === "no-dropped-tracer"
+          ? [
+              {
+                filename: "apps/practice-kg-mcp/src/runtime/Stderr.ts",
+                source:
+                  'import * as L from "effect/Logger"; L.layer([shapeOnlyStderrLogger]); L.layer([shapeOnlyStderrLogger, other]); L.layer([other])',
+                count: 2
+              },
+              {
+                filename: "packages/foundation/capability/cli-kit/src/internal/cliLoggerLayer.ts",
+                source:
+                  'import * as L from "effect/Logger"; L.layer([spanLogger,...sinks]); L.layer([spanLogger,...other]); L.layer([spanLogger,other]); L.layer([spanLogger,...other.sinks])',
+                count: 3
+              }
+            ]
+          : []
+      for (const { source, count, filename = "fixture.ts" } of name === "no-dropped-tracer" ||
+      name === "no-cause-squash"
+        ? [...cases.invalid, ...cases.valid, ...boundaries]
+        : cases.invalid) {
         const { program: ast, comments } = parseSync("fixture.ts", source)
         const reports: Array<unknown> = []
         const bindings = A.flatMap(ast.body, (parent) =>
@@ -413,7 +433,7 @@ describe("oxlint rules in process", () => {
             })
           }
         }
-        const rule = createRule(name, "fixture.ts", reports, singleQuoted, scope, {
+        const rule = createRule(name, filename, reports, singleQuoted, scope, {
           ast,
           getAllComments: () => A.map(comments, (c) => ({ ...c, range: [c.start, c.end] })),
           getLocFromIndex: (column: number) => ({ line: 1, column })

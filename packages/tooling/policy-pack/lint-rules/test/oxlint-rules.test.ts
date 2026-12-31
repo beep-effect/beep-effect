@@ -594,6 +594,27 @@ describe("root oxlint config", () => {
         ])
       })
     )
+    it.effect("requires tracing in application and library logger layers while leaving isolated tests alone", () =>
+      Effect.gen(function* () {
+        const replacement = 'import * as L from "effect/Logger"\nexport const logs = L.layer([])'
+        const rows = yield* lintWithRootConfig([
+          ["apps/x/src/start.ts", replacement],
+          ["packages/x/src/worker.ts", replacement],
+          ["packages/x/test/helpers.ts", replacement],
+          ["apps/x/src/start.spec.ts", replacement],
+          ["apps/x/src/retain.ts", 'import * as L from "effect/Logger"\nexport const logs = L.layer([L.tracerLogger])'],
+          [
+            "packages/x/src/merge.ts",
+            'import { layer } from "effect/Logger"\nexport const logs = layer([], { mergeWithExisting: true })'
+          ]
+        ])
+        expect(rows).toEqual([
+          "apps/x/src/start.ts:2 beep(no-dropped-tracer) error",
+          "packages/x/src/worker.ts:2 beep(no-dropped-tracer) error"
+        ])
+      })
+    )
+
     it.effect("rejects cause squashing in application and test-kit source but allows test helpers", () =>
       Effect.gen(function* () {
         const planted = 'import * as C from "effect/Cause"\nexport const flatten = C.squash'

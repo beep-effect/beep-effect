@@ -1504,6 +1504,39 @@ export const OXLINT_SOURCES: {
     ]
   },
 
+  "no-dropped-tracer": {
+    invalid: [
+      { source: 'import * as L from "effect/Logger"; L.layer([]); L.layer(sinks)', count: 2 },
+      { source: 'import { layer as install } from "effect/Logger"; install([tracerLogger])', count: 1 },
+      { source: 'import * as L from "effect/Logger"; (L as typeof L)["layer"]([other.tracerLogger])', count: 1 },
+      {
+        source:
+          'import * as L from "effect/Logger"; L.layer([], {mergeWithExisting:true,...options}); L.layer([], {mergeWithExisting:true,[key]:1})',
+        count: 2
+      },
+      {
+        source:
+          'import * as L from "effect/Logger"; L.layer([shapeOnlyStderrLogger], {mergeWithExisting:false}); L.layer([spanLogger,...sinks])',
+        count: 2
+      },
+      { source: 'import * as L from "effect/Logger"; L.layer([], {mergeWithExisting: flag})', count: 1 }
+    ],
+    valid: [
+      {
+        source:
+          'import * as L from "effect/Logger"; L.layer([L.defaultLogger, L.tracerLogger]); L.layer([L["tracerLogger"]] as const)',
+        count: 0
+      },
+      { source: 'import { layer, tracerLogger as trace } from "effect/Logger"; layer([trace])', count: 0 },
+      {
+        source:
+          'import * as L from "effect/Logger"; L.layer(sinks, {...options, ["mergeWithExisting"]:true as const, extra: 1})',
+        count: 0
+      },
+      { source: 'import * as L from "effect/Logger"; function run(L) { L.layer([]) }', count: 0 },
+      { source: 'import * as L from "./other"; L.layer([])', count: 0 }
+    ]
+  },
   "no-cause-squash": {
     invalid: [
       { source: 'export * from "effect/Cause"', count: 1 },
