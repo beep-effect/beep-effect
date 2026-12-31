@@ -30,6 +30,7 @@ import { GateEvent } from "@beep/gate-report/GateEvent"
 import { GateReport, Totals } from "@beep/gate-report/GateReport"
 import { DurationMs, Text } from "@beep/gate-report/Scalars"
 import { RecordTarget } from "@beep/repo-gate-record/GatePaths"
+import { renderCauseMessage } from "@beep/utils/Errors"
 
 import { WORKSPACE_SUBJECT } from "./ConsoleDefaults.ts"
 import { ConsoleOutput, ConsoleRequest, GateConsole } from "./GateConsole.ts"
@@ -256,11 +257,7 @@ const messageOf = (error: unknown): O.Option<string> =>
 const firstLine: (cause: Cause.Cause<unknown>) => string = flow(Cause.pretty, Str.split("\n"), A.headNonEmpty)
 
 const causeReason = (cause: Cause.Cause<unknown>): string =>
-  cause.pipe(
-    Cause.squash,
-    messageOf,
-    O.getOrElse(() => firstLine(cause))
-  )
+  renderCauseMessage((error) => O.getOrElse(messageOf(error), () => firstLine(cause)))(cause)
 
 const recordWithin = Effect.fnUntraced(function* <E, R>(
   recorder: GateRecorderShape,

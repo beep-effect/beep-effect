@@ -1,6 +1,7 @@
 import { NodeServices } from "@effect/platform-node"
 import { expect } from "@effect/vitest"
 import * as A from "effect/Array"
+import * as Cause from "effect/Cause"
 import * as Console from "effect/Console"
 import * as Effect from "effect/Effect"
 import * as FileSystem from "effect/FileSystem"
@@ -73,11 +74,17 @@ it.layer(platformWithGit, { timeout: "60 seconds" })("repo maintenance commands 
       yield* pruneTsgoBackups(fresh).pipe(warningsAsErrors, Effect.provideService(FileSystem.FileSystem, defective))
       const nonError = FileSystem.makeNoop({ exists: () => Effect.die(404) })
       yield* pruneTsgoBackups(fresh).pipe(warningsAsErrors, Effect.provideService(FileSystem.FileSystem, nonError))
+      for (const cause of [Cause.empty, Cause.interrupt()]) {
+        const missing = FileSystem.makeNoop({ exists: () => Effect.failCause(cause) })
+        yield* pruneTsgoBackups(fresh).pipe(warningsAsErrors, Effect.provideService(FileSystem.FileSystem, missing))
+      }
       const warned = yield* prunePrefixed
-      expect(warned).toHaveLength(3)
+      expect(warned).toHaveLength(5)
       expect(warned[0]).toMatch(/^\[prune-tsgo-backups\] skipped: .+$/u)
       expect(warned[1]).toBe("[prune-tsgo-backups] skipped: injected defect")
       expect(warned[2]).toBe("[prune-tsgo-backups] skipped: 404")
+      expect(warned[3]).toBe("[prune-tsgo-backups] skipped: Empty cause")
+      expect(warned[4]).toBe("[prune-tsgo-backups] skipped: All fibers interrupted without error")
     })
   )
 })

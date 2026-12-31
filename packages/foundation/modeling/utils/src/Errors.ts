@@ -220,3 +220,26 @@ export const reportCommandFailure = (cause: Cause.Cause<unknown>): Effect.Effect
   Cause.hasInterruptsOnly(cause) || !Runtime.getErrorReported(O.getOrUndefined(firstFailureOrDefect(cause)))
     ? Effect.void
     : Effect.logError(cause)
+
+/**
+ * Render the first failure or defect, distinguishing interruptions from an empty cause.
+ *
+ * **Example** (Keep the interruption diagnostic)
+ *
+ * ```ts
+ * import { renderCauseMessage } from "@beep/utils/Errors"
+ * import * as Cause from "effect/Cause"
+ * import * as Inspectable from "effect/Inspectable"
+ *
+ * console.log(renderCauseMessage(Inspectable.toStringUnknown)(Cause.interrupt())) // All fibers interrupted without error
+ * ```
+ *
+ * @category utilities
+ */
+export const renderCauseMessage =
+  (render: (payload: unknown) => string) =>
+  (cause: Cause.Cause<unknown>): string =>
+    O.match(firstFailureOrDefect(cause), {
+      onNone: () => (Cause.hasInterruptsOnly(cause) ? "All fibers interrupted without error" : "Empty cause"),
+      onSome: render
+    })
