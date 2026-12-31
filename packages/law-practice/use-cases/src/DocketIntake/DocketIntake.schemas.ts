@@ -32,21 +32,17 @@ const $I = $LawPracticeUseCasesId.create("DocketIntake/DocketIntake.schemas")
 const opt = <Sch extends S.Top>(schema: Sch, description: string) =>
   schema.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone), S.annotateKey({ description }))
 
-const emptyStrings: ReadonlyArray<string> = []
+const emptyListField =
+  <Element extends S.Constraint>(element: Element) =>
+  (description: string) =>
+    S.Array(element).pipe(
+      S.withConstructorDefault(Effect.succeed([])),
+      S.annotateKey({ description }),
+      S.withDecodingDefaultTypeKey(Effect.succeed([]))
+    )
 
-const extractorFieldResponses = (description: string) =>
-  S.Array(ExtractorFieldResponse).pipe(
-    S.withConstructorDefault(Effect.succeed([])),
-    S.annotateKey({ description }),
-    S.withDecodingDefaultTypeKey(Effect.succeed([]))
-  )
-
-const stringList = (description: string) =>
-  S.Array(S.String).pipe(
-    S.withConstructorDefault(Effect.succeed(emptyStrings)),
-    S.annotateKey({ description }),
-    S.withDecodingDefaultTypeKey(Effect.succeed(emptyStrings))
-  )
+const extractorFieldResponses = emptyListField(ExtractorFieldResponse)
+const stringList = emptyListField(S.String)
 
 /**
  * Agent 1 (paralegal role) found no deadline or required action in the message.
