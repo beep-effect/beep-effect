@@ -44,6 +44,8 @@ MIT
 
 The runner, property helpers and memory filesystem share one package. Foundation tests can use them without a workspace dependency cycle. Import the filesystem from `@beep/test-runner/MemoryFileSystem` and property settings from `@beep/test-runner/FastCheckRuns`.
 
+Import `fixtureDefect` and `fixtureTerminal` from `@beep/test-runner/Fixture`. Use `fixtureDefect(message)` when an unexpected call should stop the test with a tagged defect. Use `fixtureTerminal()` for a silent 80 by 24 terminal. Supply `columns` or `readLine` effects to script a command and `message` to customize failures for unscripted input and subscriptions.
+
 `@beep/test-runner/test/Vitest` is a source-only controlled-clock seam. Its exact
 published export and the `test/*` wildcard are blocked.
 
