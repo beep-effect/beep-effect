@@ -81,7 +81,7 @@ const FIVE_MINUTES = 300_000
 const HALF_A_MINUTE = 30_000
 const NOTHING_SERVED = 503
 const LOOP_STOPPED = "practice service loop stopped"
-const DOCKET_STOPPED = { level: "Error", parts: [LOOP_STOPPED, { loop: "docket-intake" }] }
+const DOCKET_STOPPED = { level: "Error", parts: [LOOP_STOPPED, { loop: "docket-intake", label: "model: rejected" }] }
 
 const docketEnv = { ...fixtureEnv, PRACTICE_SERVICE_DOCKET_INTAKE: "true" }
 
@@ -200,6 +200,42 @@ const linesNamed = Effect.fnUntraced(function* (message: string) {
 const logged = (message: string) => eventually(Effect.map(linesNamed(message), A.isReadonlyArrayNonEmpty))
 
 describe("@beep/practice-service serve", () => {
+  for (const [env, name] of [
+    [dataDirectoryEnv, "PRACTICE_REVIEW_HUB_ALLOWED_LOGINS"],
+    [{ ...hubEnv, PORT: "private-sentinel" }, "PORT"],
+    [{ ...hubEnv, PRACTICE_REVIEW_HUB_API_TOKEN: "private-sentinel" }, "PRACTICE_REVIEW_HUB_API_TOKEN"]
+  ] satisfies ReadonlyArray<[Readonly<Record<string, string>>, string]>) {
+    it.layer(serveLayer(env))((it) => {
+      it.effect(
+        `names only the rejected hub setting ${name}`,
+        Effect.fnUntraced(function* () {
+          yield* serveFailure
+          const stopped = yield* linesNamed(LOOP_STOPPED)
+          expect(stopped).toStrictEqual([
+            { level: "Error", parts: [LOOP_STOPPED, { loop: "review-hub", label: `settings: ${name}` }] }
+          ])
+        })
+      )
+    })
+  }
+
+  it.layer(serveLayer(hubEnv))((it) => {
+    it.effect(
+      "keeps provider details out of the journal when settings cannot be read",
+      Effect.fnUntraced(function* () {
+        const provider = ConfigProvider.make((path) =>
+          path[0] === "PRACTICE_REVIEW_HUB_ALLOWED_LOGINS"
+            ? Effect.fail(new ConfigProvider.SourceError({ message: "private-sentinel" }))
+            : Effect.undefined
+        )
+        yield* Effect.provideService(serveFailure, ConfigProvider.ConfigProvider, provider)
+        const stopped = yield* linesNamed(LOOP_STOPPED)
+        expect(stopped).toStrictEqual([
+          { level: "Error", parts: [LOOP_STOPPED, { loop: "review-hub", label: "settings source" }] }
+        ])
+      })
+    )
+  })
   it.layer(serveLayer({ ...docketEnv, ...hubEnv }), { timeout: "20 seconds" })((it) => {
     it.effect(
       "keeps the hub answering tool calls after a key rejected while it runs stopped docket intake, and does not start docket intake again",
@@ -251,7 +287,9 @@ describe("@beep/practice-service serve", () => {
 
         expect(items).toStrictEqual([])
         expect(notices).toStrictEqual([{ level: "Info", parts: ["daily notice", '{"status":"nothing-waiting"}'] }])
-        expect(stopped).toStrictEqual([DOCKET_STOPPED])
+        expect(stopped).toStrictEqual([
+          { level: "Error", parts: [LOOP_STOPPED, { loop: "docket-intake", label: "settings: DOCKET_INTAKE_MAILBOX" }] }
+        ])
         expect([status.state, status.label]).toStrictEqual(["stopped", "settings"])
         expect([listings, calls]).toStrictEqual([0, []])
         expect(program.pollUnsafe()).toBeUndefined()
@@ -707,7 +745,7 @@ describe("@beep/practice-service serve", () => {
         expect([startsBefore, startsAfter]).toStrictEqual([1, 2])
         expect(items).toStrictEqual([])
         expect(ended).toStrictEqual([
-          { level: "Error", parts: ["review hub server ended; it starts again in 30 seconds"] }
+          { level: "Error", parts: ["review hub server ended; it starts again in 30 seconds", { label: "server" }] }
         ])
         expect(stopped).toStrictEqual([])
       })
@@ -748,9 +786,9 @@ describe("@beep/practice-service serve", () => {
         expect(stopped).toHaveLength(3)
         expect(A.map(stopped, ({ parts }) => parts)).toEqual(
           expect.arrayContaining([
-            [LOOP_STOPPED, { loop: "docket-intake" }],
-            [LOOP_STOPPED, { loop: "notice" }],
-            [LOOP_STOPPED, { loop: "review-hub" }]
+            [LOOP_STOPPED, { loop: "docket-intake", label: "model: rejected" }],
+            [LOOP_STOPPED, { loop: "notice", label: "settings: PRACTICE_REVIEW_HUB_TIME_ZONE" }],
+            [LOOP_STOPPED, { loop: "review-hub", label: "settings: PRACTICE_REVIEW_HUB_ALLOWED_LOGINS" }]
           ])
         )
         expect([status.state, status.label]).toStrictEqual(["stopped", "model: AuthenticationError"])

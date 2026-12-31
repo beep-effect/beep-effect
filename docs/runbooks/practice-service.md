@@ -78,7 +78,7 @@ after these:
 | Exit code | Meaning | What to do |
 | --- | --- | --- |
 | 2 | All three loops are switched off. | Switch one on. |
-| 4 | Every loop that is switched on has stopped. This code never comes while the hub runs: watch the status file (section 9). | Read the journal and fix the cause. |
+| 4 | Every loop that is switched on has stopped. This code never comes while the hub runs: watch the status file (section 9). | Find each `practice service loop stopped` record in the journal. Check `loop` and `label`, correct the setting or dependency, then restart the service. |
 | 78 | The `op` shim has no 1Password credential. | Run `op-doctor`. |
 
 Then run `systemctl --user restart practice-service.service`.
@@ -327,12 +327,18 @@ jq -e '.state == "running" and ((.lastSuccessAt // "1970-01-01T00:00:00Z") | sub
 
 | Label | Meaning |
 | --- | --- |
-| `settings` | Stopped. A setting is missing or wrong. The journal names it. |
+| `settings` | Stopped. A setting is missing or wrong. The journal says `settings: NAME` for a recognized field, `settings source` if the provider failed, or `settings` if no known name was available. |
 | `store: CAUSE` | The state files or the review files could not be used. At the start this stops the loop. |
 | `model: CAUSE` | `stopped`: the provider rejected the key. `running`: the provider is out or the credit is used up, and no message is read until it answers. |
 | `messages: N still failing` | The cycle finished, but N messages failed and are tried again. A calendar that refuses every write shows here. |
 | Another stage, such as `mailbox: CAUSE` | Microsoft Graph failed. |
-| `defect` | An error in the program. The journal has it. |
+| `defect` | A program error. Use the timestamp of `docket intake cycle died` to identify the affected cycle. Reproduce it with synthetic inputs under a debugger at the cycle catch point. The journal omits exception text and stacks. |
+
+The journal uses shorter labels than the status file. A stopped docket loop can report
+`model: rejected`, the intake stage or the store operation. A hub restart reports `server`
+for an unclassified server failure. A failed daily notice reports the mailbox operation or
+`delivery`. Other failures may show `startup`, `defect` or `interrupted`. No label includes
+a setting value or raw exception.
 
 An outage never stops the loop: it goes on by itself when the provider is back. To start a stopped
 loop again, fix the cause and restart the service.
