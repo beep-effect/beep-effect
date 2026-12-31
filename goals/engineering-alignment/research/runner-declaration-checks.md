@@ -8,7 +8,7 @@ emitted module failed with TS2305. Both corrected builds compile the same probe.
 | Package | Declaration files | Previously changed by stripping | Unit tests passed |
 | --- | ---: | ---: | ---: |
 | @beep/alchemy-aws-extras | 12 | 2 | 21 |
-| @beep/alchemy-github-runners | 40 | 9 | 135 |
+| @beep/alchemy-github-runners | 40 | 9 | 136 |
 | @beep/infra-ci-runners | 21 | 1 | 141 |
 
 Run `tsrs -p tsconfig.json --emitDeclarationOnly --removeComments --declarationMap false`
