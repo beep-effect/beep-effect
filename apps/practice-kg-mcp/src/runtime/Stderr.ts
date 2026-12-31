@@ -85,6 +85,7 @@ const shapeOnlyStderrLogger: Logger.Logger<unknown, void> = Logger.withConsoleEr
  * @category layers
  */
 export const layerShapeOnlyStderr: Layer.Layer<never> = Layer.mergeAll(
+  // decision: shape-only-logger
   Logger.layer([shapeOnlyStderrLogger], { mergeWithExisting: false }),
   Layer.succeed(Logger.LogToStderr, true)
 )
