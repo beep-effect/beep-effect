@@ -25,7 +25,9 @@ Keep the executable body of `src/bin.ts` to one statement, `BunRuntime.runMain(m
 - A failing loop never ends another loop, and a stopped loop is logged.
 - The names, keys and formats of the files on disk do not change: `state.json`,
   `journal.jsonl`, `state.lock`, `items.jsonl`, `verdicts.jsonl`, `answers.jsonl`
-  and `notice-sent/`. An older checkout must be able to carry on from them.
+  and `notice-sent/`. Writers also create `verdicts.jsonl.lock` and `answers.jsonl.lock`
+  during file appends. Older checkouts must still read the stored rows. Stop all
+  writers and reconcile any leftover claims before rollback.
 - No docketing dates here. The app derives today's practice day and the 08:30
   time of the daily notice, nothing else.
 - Logs and spans carry ids, counts and stage names only. Fixtures are
@@ -171,11 +173,14 @@ to carry on from them.
 | Directory | Files |
 | --- | --- |
 | Docket state directory | `state.json` (cursor and ledger), `journal.jsonl` (every write, for `undo`), `state.lock`, `status.json`, `digests/`, `dry-run/` |
-| `PRACTICE_REVIEW_HUB_DATA_DIR` | `items.jsonl`, `verdicts.jsonl`, `answers.jsonl`, `notice-sent/` |
+| `PRACTICE_REVIEW_HUB_DATA_DIR` | `items.jsonl`, `verdicts.jsonl`, `answers.jsonl`, `verdicts.jsonl.lock`, `answers.jsonl.lock`, `notice-sent/` |
 
 - One process at a time uses a docket state directory. The docket loop, `poll`
   and `undo --yes` hold `state.lock`, so stop the service before the last two. A
-  lock left by a killed process is taken over at the next start.
+  stale `state.lock` is taken over at the next start.
+- The hub never takes over `answers.jsonl.lock` or `verdicts.jsonl.lock` on restart.
+  Follow the [recovery procedure](../../packages/law-practice/server/README.md#recovering-a-verdict-or-answer-writer-claim)
+  before resuming writes after a crash.
 - `journal.jsonl` gets one line per calendar entry created and per message
   marked, after the write succeeded and synced to disk. A cycle that cannot write
   its line stops, rather than leave a write that `undo` cannot find. An entry
