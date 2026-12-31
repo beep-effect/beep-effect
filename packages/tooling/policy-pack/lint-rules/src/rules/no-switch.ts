@@ -11,11 +11,13 @@ import { Visitor, parseSync } from "oxc-parser"
 
 const message = "Use effect/Match for branching. Use Match.exhaustive for a closed set of cases."
 
-const openingFence = (line: string, raw: string, offset: number) => {
+const openingFence = (raw: string, offset: number) => {
+  const prefix = /^(?:[ \t>]|(?:[-*+]|\d{1,9}[.)])[ \t])*/u.exec(raw)![0]
+  const line = Str.slice(raw, prefix.length)
   const marker = /^(`{3,}|~{3,})/u.exec(line)?.[0]
   return marker === undefined
     ? undefined
-    : { marker, info: Str.trim(Str.slice(line, marker.length)), start: offset, quoted: /^[ \t]*>/u.test(raw) }
+    : { marker, info: Str.trim(Str.slice(line, marker.length)), start: offset, quoted: Str.includes(prefix, ">") }
 }
 
 const fences = function* (value: string) {
@@ -27,7 +29,7 @@ const fences = function* (value: string) {
     offset += raw.length + 1
     const line = Str.trim(Str.replace(raw, /^[ \t>]*/u, ""))
     if (open === undefined) {
-      open = openingFence(line, raw, offset)
+      open = openingFence(raw, offset)
     } else if (Str.startsWith(line, open.marker) && /^(`+|~+)$/u.test(line)) {
       yield { ...open, body: Str.slice(text, open.start, start) }
       open = undefined

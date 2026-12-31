@@ -1482,6 +1482,10 @@ export const OXLINT_SOURCES: {
 
   "no-switch": {
     invalid: [
+      { source: "/**\n * - > ```ts\n *   > switch (x) {}\n *   > ```\n */\nexport const x = 1", count: 1 },
+      { source: "/**\n * - ```ts\n *     switch (x) {}\n *     ```\n */\nexport const x = 1", count: 1 },
+      { source: "/**\n * > 12) ~~~js\n * >     switch (x) {}\n * >     ~~~\n */\nexport const x = 1", count: 1 },
+      { source: "/**\n * + * ```ts\n *     switch (x) {}\n *     ```\n */\nexport const x = 1", count: 1 },
       { source: "/**\n * ```ts\n * switch (x) {}\n */\nexport const x = 1", count: 1 },
       {
         source:
@@ -1498,6 +1502,8 @@ export const OXLINT_SOURCES: {
       { source: "/**\n * ~~~js\n * switch (x) { case 1: break }\n * ~~~\n */\nexport const x = 1", count: 1 }
     ],
     valid: [
+      { source: "/**\n * 1. ~~~text\n *     switch (x) {}\n *     ~~~\n */\nexport const x = 1", count: 0 },
+      { source: "/**\n * -```ts\n *     switch (x) {}\n *     ```\n */\nexport const x = 1", count: 0 },
       { source: "/**\n * ```txt\n * ~~~ts\n * switch (x) {}\n * ~~~\n */\nexport const x = 1", count: 0 },
       { source: "// switch (x) {}", count: 0 },
       { source: '/** switch (x) {} */ export const s = "switch (x) {}"', count: 0 },
