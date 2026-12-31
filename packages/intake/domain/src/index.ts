@@ -7,7 +7,7 @@ export { Event as ReviewRequested } from "./Docket/events/ReviewRequested.event.
 export { Event as AttemptRecorded } from "./Docket/events/AttemptRecorded.event.ts"
 export { MessageSettled } from "./Docket/MessageSettled.rejection.ts"
 export { ReviewSubmission, SubmissionFailed, SubmissionReceipt, submitReviews } from "./Docket/ReviewSubmission.port.ts"
-export { EntryFlag, QuestionContext } from "./Docket/values/QuestionContext.value.ts"
+export { DocketEntryFlag, EntryFlag, QuestionContext } from "./Docket/values/QuestionContext.value.ts"
 export { DocketResponsePeriodUnit, DocketResponsePeriod } from "./Docket/values/DocketResponsePeriod.value.ts"
 export { DocketDueDateBasis, DocketDueDate, DocketDueDateCandidates } from "./Docket/values/DocketDueDate.value.ts"
 export { DocketReminderRung, DocketReminderLadder } from "./Docket/values/DocketReminderLadder.value.ts"
@@ -19,3 +19,10 @@ export {
   DOCKET_REMINDER_OFFSETS,
   docketReminderLadder
 } from "./Docket/DocketDeadline.rules.ts"
+export {
+  DocketAttachmentRef,
+  DocketSourceFolder,
+  DocketMessage,
+  DocketSourceDocument
+} from "./Docket/values/DocketMessage.value.ts"
+export { DocketEntryKind, DocketCalendarEntry, DocketWrittenEntry } from "./Docket/values/DocketCalendarEntry.value.ts"

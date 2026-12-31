@@ -21,6 +21,8 @@ import * as Ref from "effect/Ref"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
+import { DocketCalendarEntry, DocketWrittenEntry } from "@beep/intake-domain/Docket/values/DocketCalendarEntry.value"
+import { DocketMessage } from "@beep/intake-domain/Docket/values/DocketMessage.value"
 import {
   DocketFileStoreOptions,
   DocketIntakeJournal,
@@ -37,12 +39,9 @@ import {
 } from "@beep/law-practice-server/DocketIntake"
 import {
   DocketCalendar,
-  DocketCalendarEntry,
   DocketIntakeError,
   DocketMailbox,
-  DocketMessage,
-  DocketPollReport,
-  DocketWrittenEntry
+  DocketPollReport
 } from "@beep/law-practice-use-cases/DocketIntake"
 import { LocalDate } from "@beep/schema/LocalDate"
 import { it } from "@beep/test-runner"

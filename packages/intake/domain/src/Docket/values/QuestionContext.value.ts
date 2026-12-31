@@ -2,6 +2,7 @@ import * as S from "effect/Schema"
 
 import { LiteralKit } from "@beep/schema/LiteralKit"
 import { CalendarDate } from "@beep/shared-domain"
+import { StoredMailboxIdentity } from "@beep/shared-domain/identity/StoredIdentity"
 
 /** Reasons to check the entry, in the order recorded by Intake.
  * @category values
@@ -21,6 +22,38 @@ export const EntryFlag = LiteralKit([
   "tracked-date-differs",
   "tracked-dates-unavailable"
 ])
+
+/**
+ * Things the attorney should look at on a tentative entry.
+ *
+ * **Example** (Guard a flag)
+ *
+ * ```ts
+ * import { DocketEntryFlag } from "@beep/intake-domain";
+ *
+ * console.log(DocketEntryFlag.is["dates-differ"]("dates-differ")); // true
+ * ```
+ *
+ * @category values
+ */
+export const DocketEntryFlag = EntryFlag.annotate({
+  description: "A reason the attorney should check a tentative entry.",
+  ...StoredMailboxIdentity.DocketEntryFlag
+})
+
+/**
+ * **Example** (Type a flag)
+ *
+ * ```ts
+ * import type { DocketEntryFlag } from "@beep/intake-domain";
+ *
+ * const flag: DocketEntryFlag = "dates-differ";
+ * console.log(flag); // "dates-differ"
+ * ```
+ *
+ * @category values
+ */
+export type DocketEntryFlag = typeof DocketEntryFlag.Type
 
 const text = S.OptionFromOptionalKey(S.NonEmptyString)
 

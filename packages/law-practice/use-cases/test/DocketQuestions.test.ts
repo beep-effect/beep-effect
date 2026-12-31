@@ -16,6 +16,7 @@ import * as Str from "effect/String"
 import * as Digest from "effect/crypto/Digest"
 import * as SecureRandom from "effect/crypto/SecureRandom"
 
+import { DocketWrittenEntry } from "@beep/intake-domain/Docket/values/DocketCalendarEntry.value"
 import { DocketDueDate } from "@beep/intake-domain/Docket/values/DocketDueDate.value"
 import { ReviewItem } from "@beep/law-practice-domain/values/ReviewItem"
 import type { DocketCandidateDateSource } from "@beep/law-practice-use-cases/DocketIntake"
@@ -28,7 +29,6 @@ import {
   DocketQuestionInput,
   DocketQuestions,
   DocketQuestionsLive,
-  DocketWrittenEntry,
   IntakeFailed,
   NotDocketItem
 } from "@beep/law-practice-use-cases/DocketIntake"

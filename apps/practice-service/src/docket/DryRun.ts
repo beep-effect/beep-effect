@@ -21,25 +21,21 @@ import * as R from "effect/Record"
 import * as Ref from "effect/Ref"
 import * as S from "effect/Schema"
 
+import type { DocketCalendarEntry } from "@beep/intake-domain/Docket/values/DocketCalendarEntry.value"
+import { DocketEntryKind, DocketWrittenEntry } from "@beep/intake-domain/Docket/values/DocketCalendarEntry.value"
 import { DocketCategory } from "@beep/intake-domain/Docket/values/DocketCategory.value"
+import { DocketEntryFlag } from "@beep/intake-domain/Docket/values/QuestionContext.value"
 import { DocketRunId, makeDocketRunId, readDocketStateFile } from "@beep/law-practice-server/DocketIntake"
 import { docketDayInZone } from "@beep/law-practice-use-cases/DailyNotice"
-import type {
-  DocketCalendarEntry,
-  DocketIntakeState,
-  DocketPollOptions
-} from "@beep/law-practice-use-cases/DocketIntake"
+import type { DocketIntakeState, DocketPollOptions } from "@beep/law-practice-use-cases/DocketIntake"
 import {
   DocketCalendar,
-  DocketEntryFlag,
-  DocketEntryKind,
   DocketIntake,
   DocketIntakeError,
   DocketIntakeOutcome,
   DocketIntakeStore,
   DocketMailbox,
-  DocketPollReport,
-  DocketWrittenEntry
+  DocketPollReport
 } from "@beep/law-practice-use-cases/DocketIntake"
 import { LocalDateFromString } from "@beep/schema/LocalDate"
 
