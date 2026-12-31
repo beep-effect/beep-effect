@@ -24,7 +24,7 @@ const glyphWidth = (glyph: string): number =>
  * **Example** (Remove a painted foreground)
  *
  * ```ts
- * import { stripAnsi } from "@beep/cli-kit/internal/displayWidth"
+ * import { stripAnsi } from "./displayWidth.ts"
  *
  * console.log(stripAnsi("\u001b[31mready\u001b[39m")) // ready
  * ```
@@ -41,7 +41,7 @@ export const stripAnsi = (input: string): string => Str.replace(ANSI, "")(input)
  * **Example** (Measure wide and combining characters)
  *
  * ```ts
- * import { displayWidth } from "@beep/cli-kit/internal/displayWidth"
+ * import { displayWidth } from "./displayWidth.ts"
  *
  * console.log(displayWidth("界e\u0301")) // 3
  * ```
@@ -64,7 +64,7 @@ export const displayWidth = (input: string): number => {
  * **Example** (Keep a combining sequence together)
  *
  * ```ts
- * import { graphemes } from "@beep/cli-kit/internal/displayWidth"
+ * import { graphemes } from "./displayWidth.ts"
  *
  * console.log(JSON.stringify(graphemes("e\u0301x"))) // ["é","x"]
  * ```

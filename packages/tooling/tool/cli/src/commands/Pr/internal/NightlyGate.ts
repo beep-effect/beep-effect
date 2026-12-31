@@ -21,7 +21,7 @@ import { repairVerdicts } from "./RepairRun.ts"
  * **Example** (Prepare the merge query)
  *
  * ```ts
- * import { requiredReplays } from "@beep/repo-cli/commands/Pr/internal/NightlyGate"
+ * import { requiredReplays } from "./NightlyGate.ts"
  * import * as Effect from "effect/Effect"
  * import * as Str from "effect/String"
  *
@@ -51,7 +51,7 @@ export const requiredReplays = Effect.fn("Pr.requiredReplays")(function* (root: 
  * **Example** (Prepare a fresh check)
  *
  * ```ts
- * import { checkNightly } from "@beep/repo-cli/commands/Pr/internal/NightlyGate"
+ * import { checkNightly } from "./NightlyGate.ts"
  * import * as Effect from "effect/Effect"
  * import * as Str from "effect/String"
  *

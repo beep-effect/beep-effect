@@ -34,7 +34,7 @@ const colorSupportLevelValues = [0, 1, 2, 3] as const
  * **Example** (Access bold modifier name)
  *
  * ```ts
- * import { modifierNameValues } from "@beep/chalk/Chalk"
+ * import { modifierNameValues } from "./ChalkSchema.ts"
  *
  * const bold = modifierNameValues[1]
  * console.log(bold)
@@ -60,7 +60,7 @@ export const modifierNameValues = [
  * **Example** (Access red foreground name)
  *
  * ```ts
- * import { foregroundColorNameValues } from "@beep/chalk/Chalk"
+ * import { foregroundColorNameValues } from "./ChalkSchema.ts"
  *
  * const red = foregroundColorNameValues[1]
  * console.log(red)
@@ -95,7 +95,7 @@ export const foregroundColorNameValues = [
  * **Example** (Access red background name)
  *
  * ```ts
- * import { backgroundColorNameValues } from "@beep/chalk/Chalk"
+ * import { backgroundColorNameValues } from "./ChalkSchema.ts"
  *
  * const red = backgroundColorNameValues[1]
  * console.log(red)
@@ -130,7 +130,7 @@ export const backgroundColorNameValues = [
  * **Example** (Read first color name)
  *
  * ```ts
- * import { colorNameValues } from "@beep/chalk/Chalk"
+ * import { colorNameValues } from "./ChalkSchema.ts"
  *
  * const colorName = colorNameValues[0]
  * console.log(colorName)

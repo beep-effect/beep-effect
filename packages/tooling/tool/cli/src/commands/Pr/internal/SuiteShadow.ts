@@ -58,7 +58,7 @@ const $I = $RepoCliId.create("commands/Pr/internal/SuiteShadow")
  * **Example** (The skipped Heavy Admit run of #3133)
  *
  * ```ts
- * import { HeadWorkflowSuite } from "@beep/repo-cli/commands/Pr/internal/SuiteShadow"
+ * import { HeadWorkflowSuite } from "./SuiteShadow.ts"
  * import * as DateTime from "effect/DateTime"
  * import * as O from "effect/Option"
  *
@@ -101,7 +101,7 @@ export class HeadWorkflowSuite extends S.Opaque<HeadWorkflowSuite, { readonly br
  * **Example** (Narrow a verdict)
  *
  * ```ts
- * import { HeadCheckVerdict } from "@beep/repo-cli/commands/Pr/internal/SuiteShadow"
+ * import { HeadCheckVerdict } from "./SuiteShadow.ts"
  *
  * console.log(HeadCheckVerdict.is.red("red")) // true
  * ```
@@ -134,7 +134,7 @@ export type HeadCheckVerdict = typeof HeadCheckVerdict.Type
  * **Example** (A green run in the first Heavy Admit suite)
  *
  * ```ts
- * import { HeadSuiteCheck } from "@beep/repo-cli/commands/Pr/internal/SuiteShadow"
+ * import { HeadSuiteCheck } from "./SuiteShadow.ts"
  * import * as O from "effect/Option"
  *
  * const check = HeadSuiteCheck.make({
@@ -171,7 +171,7 @@ export class HeadSuiteCheck extends S.Opaque<HeadSuiteCheck, { readonly brand: u
  * **Example** (An empty read)
  *
  * ```ts
- * import { RequiredShadowInput } from "@beep/repo-cli/commands/Pr/internal/SuiteShadow"
+ * import { RequiredShadowInput } from "./SuiteShadow.ts"
  *
  * const input = RequiredShadowInput.make({ requiredContexts: ["Lint"], checks: [], suites: [] })
  * console.log(input.requiredContexts.length) // 1
@@ -206,7 +206,7 @@ export class RequiredShadowInput extends S.Opaque<RequiredShadowInput, { readonl
  * **Example** (Narrow a state)
  *
  * ```ts
- * import { HiddenRequiredState } from "@beep/repo-cli/commands/Pr/internal/SuiteShadow"
+ * import { HiddenRequiredState } from "./SuiteShadow.ts"
  *
  * console.log(HiddenRequiredState.is.shadowed("shadowed")) // true
  * ```
@@ -239,7 +239,7 @@ export type HiddenRequiredState = typeof HiddenRequiredState.Type
  * **Example** (Heavy / Check on #3133)
  *
  * ```ts
- * import { HeadSuiteCheck, HeadWorkflowSuite, HiddenRequiredCheck } from "@beep/repo-cli/commands/Pr/internal/SuiteShadow"
+ * import { HeadSuiteCheck, HeadWorkflowSuite, HiddenRequiredCheck } from "./SuiteShadow.ts"
  * import * as DateTime from "effect/DateTime"
  * import * as O from "effect/Option"
  *
@@ -294,7 +294,7 @@ export class HiddenRequiredCheck extends S.Opaque<HiddenRequiredCheck, { readonl
  * **Example** (Read the remedy)
  *
  * ```ts
- * import { SHADOWED_REQUIRED_REMEDY } from "@beep/repo-cli/commands/Pr/internal/SuiteShadow"
+ * import { SHADOWED_REQUIRED_REMEDY } from "./SuiteShadow.ts"
  *
  * console.log(SHADOWED_REQUIRED_REMEDY.startsWith("push again")) // true
  * ```
@@ -317,11 +317,12 @@ export const SHADOWED_REQUIRED_REMEDY = "push again so that a new run reports it
  *
  * ```ts
  * import { GithubWorkflowRunRecord } from "@beep/repo-cli/test/SharedInternals"
- * import { headWorkflowSuites } from "@beep/repo-cli/commands/Pr/internal/SuiteShadow"
+ * import { headWorkflowSuites } from "./SuiteShadow.ts"
  * import * as DateTime from "effect/DateTime"
  * import * as O from "effect/Option"
  *
  * const run = GithubWorkflowRunRecord.make({
+ *   headBranch: O.some("feature"),
  *   id: 9,
  *   name: "Check",
  *   status: "completed",
@@ -423,7 +424,7 @@ const rulesetReadsSuite = (suites: ReadonlyArray<HeadWorkflowSuite>): ((checkSui
  * **Example** (An optional red in the replaced admitted suite still counts)
  *
  * ```ts
- * import { gateCountsCheck, HeadWorkflowSuite } from "@beep/repo-cli/commands/Pr/internal/SuiteShadow"
+ * import { gateCountsCheck, HeadWorkflowSuite } from "./SuiteShadow.ts"
  * import * as DateTime from "effect/DateTime"
  * import * as O from "effect/Option"
  *
@@ -506,7 +507,7 @@ const hiddenContext = (
  * **Example** (A read that never listed workflow runs)
  *
  * ```ts
- * import { HeadWorkflowSuitesField } from "@beep/repo-cli/commands/Pr/internal/SuiteShadow"
+ * import { HeadWorkflowSuitesField } from "./SuiteShadow.ts"
  * import * as S from "effect/Schema"
  *
  * const Read = S.Struct({ workflowSuites: HeadWorkflowSuitesField })
@@ -528,7 +529,7 @@ export const HeadWorkflowSuitesField = S.Array(HeadWorkflowSuite).pipe(
  * **Example** (No hidden required check without suites)
  *
  * ```ts
- * import { hiddenRequiredChecksOf } from "@beep/repo-cli/commands/Pr/internal/SuiteShadow"
+ * import { hiddenRequiredChecksOf } from "./SuiteShadow.ts"
  * import * as O from "effect/Option"
  *
  * const hidden = hiddenRequiredChecksOf({
@@ -598,7 +599,7 @@ export const hiddenRequiredChecksOf = <
  * **Example** (A newer skipped run hides an older green suite)
  *
  * ```ts
- * import { HeadSuiteCheck, HeadWorkflowSuite, hiddenRequiredChecks, RequiredShadowInput } from "@beep/repo-cli/commands/Pr/internal/SuiteShadow"
+ * import { HeadSuiteCheck, HeadWorkflowSuite, hiddenRequiredChecks, RequiredShadowInput } from "./SuiteShadow.ts"
  * import * as DateTime from "effect/DateTime"
  * import * as O from "effect/Option"
  *
@@ -684,7 +685,7 @@ const renderHiddenGroup = (group: A.NonEmptyReadonlyArray<HiddenRequiredCheck>):
  * **Example** (One shadowing run)
  *
  * ```ts
- * import { HeadSuiteCheck, HeadWorkflowSuite, HiddenRequiredCheck, renderHiddenRequiredChecks } from "@beep/repo-cli/commands/Pr/internal/SuiteShadow"
+ * import { HeadSuiteCheck, HeadWorkflowSuite, HiddenRequiredCheck, renderHiddenRequiredChecks } from "./SuiteShadow.ts"
  * import * as DateTime from "effect/DateTime"
  * import * as O from "effect/Option"
  *

@@ -54,7 +54,7 @@ type NameStatusCode = NameStatusEntry["status"]
  * **Example** (Read NUL-terminated paths)
  *
  * ```ts import.meta.vitest name="Read NUL-terminated paths"
- * import { parseNulSeparated } from "@beep/git/internal/parsers";
+ * import { parseNulSeparated } from "./parsers.ts";
  * import * as A from "effect/Array";
  *
  * A.join(parseNulSeparated("src/a.ts\0src/b.ts\0"), ",") // => "src/a.ts,src/b.ts"
@@ -71,7 +71,7 @@ export const parseNulSeparated = (output: string): ReadonlyArray<string> =>
  * **Example** (Retain an empty config value)
  *
  * ```ts import.meta.vitest name="Retain an empty config value"
- * import { parseConfigGetAll } from "@beep/git/internal/parsers";
+ * import { parseConfigGetAll } from "./parsers.ts";
  *
  * parseConfigGetAll("\0enabled\0").length // => 2
  * ```
@@ -137,7 +137,7 @@ const parseLsTreeRecord = (record: string): Result.Result<LsTreeEntry, string> =
  * **Example** (Read a tracked tree entry)
  *
  * ```ts import.meta.vitest name="Read a tracked tree entry"
- * import { parseLsTree } from "@beep/git/internal/parsers";
+ * import { parseLsTree } from "./parsers.ts";
  * import * as Result from "effect/Result";
  *
  * Result.getOrThrow(parseLsTree("100644 blob abc\tsrc/a.ts\0"))[0]?.path // => "src/a.ts"
@@ -146,7 +146,7 @@ const parseLsTreeRecord = (record: string): Result.Result<LsTreeEntry, string> =
  * **Example** (Refuse a record without its object id)
  *
  * ```ts import.meta.vitest name="Refuse a record without its object id"
- * import { parseLsTree } from "@beep/git/internal/parsers";
+ * import { parseLsTree } from "./parsers.ts";
  * import * as Result from "effect/Result";
  *
  * Result.isFailure(parseLsTree("100644\tfile\0")) // => true
@@ -244,7 +244,7 @@ const parseNameStatusTokens = (
  * **Example** (Read a renamed path)
  *
  * ```ts import.meta.vitest name="Read a renamed path"
- * import { parseNameStatus } from "@beep/git/internal/parsers";
+ * import { parseNameStatus } from "./parsers.ts";
  * import * as Result from "effect/Result";
  *
  * Result.getOrThrow(parseNameStatus("R100\0old.ts\0new.ts\0"))[0]?.path // => "new.ts"
@@ -253,7 +253,7 @@ const parseNameStatusTokens = (
  * **Example** (Refuse a rename missing its new path)
  *
  * ```ts import.meta.vitest name="Refuse a rename missing its new path"
- * import { parseNameStatus } from "@beep/git/internal/parsers";
+ * import { parseNameStatus } from "./parsers.ts";
  * import * as Result from "effect/Result";
  *
  * Result.isFailure(parseNameStatus("R100\0old.ts\0")) // => true
@@ -416,7 +416,7 @@ const parseLogWith =
  * **Example** (Read a commit's body)
  *
  * ```ts import.meta.vitest name="Read a commit's body"
- * import { parseLogFor } from "@beep/git/internal/parsers";
+ * import { parseLogFor } from "./parsers.ts";
  * import * as Result from "effect/Result";
  *
  * // `\u0000` rather than `\0`: a NUL escape followed by a digit would read as an octal escape.
@@ -444,7 +444,7 @@ const decodeDecimalCount = S.decodeUnknownOption(
  * **Example** (Read a commit count)
  *
  * ```ts import.meta.vitest name="Read a commit count"
- * import { parseRevListCount } from "@beep/git/internal/parsers";
+ * import { parseRevListCount } from "./parsers.ts";
  * import * as Result from "effect/Result";
  *
  * [Result.getOrThrow(parseRevListCount("12\n")), Result.isFailure(parseRevListCount(""))] // => [12, true]
@@ -492,7 +492,7 @@ const parseMergeTreeMessages = (tokens: ReadonlyArray<string>): Result.Result<Re
  * **Example** (Read a clean merge)
  *
  * ```ts import.meta.vitest name="Read a clean merge"
- * import { parseMergeTree } from "@beep/git/internal/parsers";
+ * import { parseMergeTree } from "./parsers.ts";
  * import * as Result from "effect/Result";
  *
  * Result.getOrThrow(parseMergeTree(`${"a".repeat(40)}\u0000`, false))._tag // => "clean"
@@ -534,7 +534,7 @@ export const parseMergeTree: {
  * **Example** (Read a branch's upstream)
  *
  * ```ts import.meta.vitest name="Read a branch's upstream"
- * import { parseUpstream } from "@beep/git/internal/parsers";
+ * import { parseUpstream } from "./parsers.ts";
  * import * as O from "effect/Option";
  * import * as Result from "effect/Result";
  *
@@ -605,7 +605,7 @@ const parseStatusEntryAt = (
  * **Example** (Read unsigned commit metadata)
  *
  * ```ts import.meta.vitest name="Read unsigned commit metadata"
- * import { parseCommitInfo } from "@beep/git/internal/parsers";
+ * import { parseCommitInfo } from "./parsers.ts";
  * import * as O from "@beep/utils/Option";
  *
  * O.isSome(parseCommitInfo("abc\0N\0message\n")) // => true
@@ -638,7 +638,7 @@ export const parseCommitInfo = (output: string): O.Option<CommitInfo> => {
  * **Example** (Read a changed working-tree path)
  *
  * ```ts import.meta.vitest name="Read a changed working-tree path"
- * import { parseStatus } from "@beep/git/internal/parsers";
+ * import { parseStatus } from "./parsers.ts";
  * import * as Result from "effect/Result";
  *
  * Result.getOrThrow(parseStatus(" M src/a.ts\0"))[0]?.path // => "src/a.ts"
@@ -647,7 +647,7 @@ export const parseCommitInfo = (output: string): O.Option<CommitInfo> => {
  * **Example** (Refuse a rename without its original path)
  *
  * ```ts import.meta.vitest name="Refuse a rename without its original path"
- * import { parseStatus } from "@beep/git/internal/parsers";
+ * import { parseStatus } from "./parsers.ts";
  * import * as Result from "effect/Result";
  *
  * Result.isFailure(parseStatus("R  new.ts\0")) // => true
@@ -707,7 +707,7 @@ const parseSubmoduleStatusLine = (line: string): SubmoduleStatusEntry => {
  * **Example** (Read an uninitialized submodule)
  *
  * ```ts import.meta.vitest name="Read an uninitialized submodule"
- * import { parseSubmoduleStatus } from "@beep/git/internal/parsers";
+ * import { parseSubmoduleStatus } from "./parsers.ts";
  *
  * parseSubmoduleStatus("-abc vendor/lib\n")[0]?.state // => "uninitialized"
  * ```
@@ -729,7 +729,7 @@ export const parseSubmoduleStatus = (output: string): ReadonlyArray<SubmoduleSta
  * **Example** (Read a remote branch)
  *
  * ```ts import.meta.vitest name="Read a remote branch"
- * import { parseLsRemote } from "@beep/git/internal/parsers";
+ * import { parseLsRemote } from "./parsers.ts";
  *
  * parseLsRemote("abc\trefs/heads/main\n")[0]?.ref // => "refs/heads/main"
  * ```
@@ -757,7 +757,7 @@ export const parseLsRemote = (output: string): ReadonlyArray<LsRemoteEntry> =>
  * **Example** (Read a named stash)
  *
  * ```ts import.meta.vitest name="Read a named stash"
- * import { parseStashList } from "@beep/git/internal/parsers";
+ * import { parseStashList } from "./parsers.ts";
  *
  * parseStashList("stash@{0}\x1fabc\x1fWIP\0")[0]?.ref // => "stash@{0}"
  * ```
@@ -780,7 +780,7 @@ export const parseStashList = (output: string): ReadonlyArray<StashEntry> =>
  * **Example** (Read the current branch)
  *
  * ```ts import.meta.vitest name="Read the current branch"
- * import { parseBranchList } from "@beep/git/internal/parsers";
+ * import { parseBranchList } from "./parsers.ts";
  *
  * parseBranchList("*\0main\0abc\n")[0]?.current // => true
  * ```
@@ -808,7 +808,7 @@ const refEntryInput = S.Struct(RefEntry.fields)
  * **Example** (Read a commit reference)
  *
  * ```ts import.meta.vitest name="Read a commit reference"
- * import { parseForEachRef } from "@beep/git/internal/parsers";
+ * import { parseForEachRef } from "./parsers.ts";
  *
  * parseForEachRef("refs/heads/main\0abc\0commit\n")[0]?.objectType // => "commit"
  * ```
@@ -840,7 +840,7 @@ export const parseForEachRef = (output: string): ReadonlyArray<RefEntry> =>
  * **Example** (Read a multiline config value)
  *
  * ```ts import.meta.vitest name="Read a multiline config value"
- * import { parseConfigList } from "@beep/git/internal/parsers";
+ * import { parseConfigList } from "./parsers.ts";
  *
  * parseConfigList("user.note\nfirst\nsecond\0")[0]?.value // => "first\nsecond"
  * ```
@@ -938,7 +938,7 @@ const applyWorktreeAttribute = (draft: WorktreeDraft, attribute: string): void =
  * **Example** (Read a bare worktree)
  *
  * ```ts import.meta.vitest name="Read a bare worktree"
- * import { parseWorktreeList } from "@beep/git/internal/parsers";
+ * import { parseWorktreeList } from "./parsers.ts";
  * import * as Result from "effect/Result";
  *
  * Result.getOrThrow(parseWorktreeList("worktree /repo\0bare\0\0"))[0]?.bare // => true
@@ -947,7 +947,7 @@ const applyWorktreeAttribute = (draft: WorktreeDraft, attribute: string): void =
  * **Example** (Refuse an unterminated block)
  *
  * ```ts import.meta.vitest name="Refuse an unterminated block"
- * import { parseWorktreeList } from "@beep/git/internal/parsers";
+ * import { parseWorktreeList } from "./parsers.ts";
  * import * as Result from "effect/Result";
  *
  * Result.isFailure(parseWorktreeList("worktree /repo\0bare\0")) // => true
@@ -1001,7 +1001,7 @@ const parseLsFilesRecord = (record: string): Result.Result<LsFilesEntry, string>
  * **Example** (Read an indexed path)
  *
  * ```ts import.meta.vitest name="Read an indexed path"
- * import { parseLsFiles } from "@beep/git/internal/parsers";
+ * import { parseLsFiles } from "./parsers.ts";
  * import * as Result from "effect/Result";
  *
  * Result.getOrThrow(parseLsFiles("100644 abc 0\tsrc/a.ts\0"))[0]?.path // => "src/a.ts"
@@ -1010,7 +1010,7 @@ const parseLsFilesRecord = (record: string): Result.Result<LsFilesEntry, string>
  * **Example** (Refuse a record without its stage)
  *
  * ```ts import.meta.vitest name="Refuse a record without its stage"
- * import { parseLsFiles } from "@beep/git/internal/parsers";
+ * import { parseLsFiles } from "./parsers.ts";
  * import * as Result from "effect/Result";
  *
  * Result.isFailure(parseLsFiles("100644 abc\tsrc/a.ts\0")) // => true

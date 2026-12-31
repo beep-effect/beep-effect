@@ -128,8 +128,10 @@ export const findCommandGroupRoute = (token: string): O.Option<CommandGroupRoute
  * **Example** (Resolve a group invocation)
  *
  * ```ts
- * resolveCommandTarget(["--log-level", "debug", "yeet", "--help"])
- * // { _tag: "group", name: "yeet" }
+ * import { deepStrictEqual } from "node:assert"
+ * import { resolveCommandTarget } from "./Dispatch.ts"
+ *
+ * deepStrictEqual(resolveCommandTarget(["pr"]), { _tag: "group", name: "pr" })
  * ```
  *
  * @param argv - Process arguments after the bin path.

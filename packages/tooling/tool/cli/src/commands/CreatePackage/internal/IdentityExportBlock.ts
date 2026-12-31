@@ -14,7 +14,7 @@ import { Str, Text } from "@beep/utils"
  * **Example** (Derive accessor from package)
  *
  * ```ts
- * import { toIdentityAccessorName } from "@beep/repo-cli/commands/CreatePackage/internal/IdentityExportBlock"
+ * import { toIdentityAccessorName } from "./IdentityExportBlock.ts"
  *
  * const result = toIdentityAccessorName("@beep/repo-cli")
  * console.log(result) // rendered command output
@@ -33,7 +33,7 @@ export const toIdentityAccessorName = (packageName: string): string => `$${Str.p
  * **Example** (Reference the pure annotation)
  *
  * ```ts
- * import { PURE_ANNOTATION } from "@beep/repo-cli/commands/CreatePackage/internal/IdentityExportBlock"
+ * import { PURE_ANNOTATION } from "./IdentityExportBlock.ts"
  *
  * console.log(PURE_ANNOTATION) // the bundler pure-annotation comment
  * ```
@@ -50,7 +50,7 @@ export const PURE_ANNOTATION = "/*#__PURE__*/"
  * **Example** (Render a leaf initializer)
  *
  * ```ts
- * import { identityLeafInitializer } from "@beep/repo-cli/commands/CreatePackage/internal/IdentityExportBlock"
+ * import { identityLeafInitializer } from "./IdentityExportBlock.ts"
  *
  * const result = identityLeafInitializer("repo-cli")
  * console.log(result) // rendered leaf initializer
@@ -69,7 +69,7 @@ export const identityLeafInitializer = (packageName: string): string => `${PURE_
  * **Example** (Render typed export block)
  *
  * ```ts
- * import { typedIdentityExportBlock } from "@beep/repo-cli/commands/CreatePackage/internal/IdentityExportBlock"
+ * import { typedIdentityExportBlock } from "./IdentityExportBlock.ts"
  *
  * const result = typedIdentityExportBlock("repo-cli")
  * console.log(result) // rendered command output
