@@ -167,10 +167,10 @@ export class TestTypecheckBlindSpotSummary extends S.Opaque<
  *
  * **Details**
  *
- * Membership is compared by package name alone, so remediating a package
- * half-way (adding `tsconfig.test.json` without wiring it into `check`) shifts
- * its `kind` without registering as a new finding. `notes` is hand-authored
- * rationale keyed by package name and is preserved across regeneration.
+ * Every package with uncovered test sources fails the check, even when
+ * `--write-baseline` writes a report. Earlier findings grant no exemptions.
+ * Regeneration preserves hand-authored `notes` keyed by package name.
+ *
  * **Example** (Usage)
  * ```ts
  * import { TestTypecheckBlindSpotBaseline } from "@beep/repo-cli/commands/Lint/PackageTestTypecheck"
