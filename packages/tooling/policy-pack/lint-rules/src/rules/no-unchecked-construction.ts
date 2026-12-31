@@ -36,12 +36,13 @@ const transformations = ["makeTransformation", "transform", "transformEffect", "
 
 const outerArgument = (node: ESTree.Node): ESTree.Node => {
   const parent = node.parent
+  const type = parent?.type
   if (
-    parent?.type === "TSAsExpression" ||
-    parent?.type === "TSSatisfiesExpression" ||
-    parent?.type === "TSTypeAssertion" ||
-    parent?.type === "TSNonNullExpression" ||
-    parent?.type === "ParenthesizedExpression"
+    type === "TSAsExpression" ||
+    type === "TSSatisfiesExpression" ||
+    type === "TSTypeAssertion" ||
+    type === "TSNonNullExpression" ||
+    type === "ParenthesizedExpression"
   )
     return outerArgument(parent)
   return node
