@@ -18,7 +18,7 @@ export const validateAnswer =
   (answer: typeof RecordAnswer.Type): R.Result<typeof RecordAnswer.Type, QuestionNotFound | UnknownQuestionOption> => {
     const { itemId } = answer
     if (itemId !== question.itemId) return R.fail(QuestionNotFound.make({ itemId }))
-    if (RecordAnswer.guards.decided(answer) && !A.contains(question.options, answer.optionId))
+    if (answer.state === "decided" && !A.contains(question.options, answer.optionId))
       return R.fail(UnknownQuestionOption.make({ itemId, optionId: answer.optionId }))
     return R.succeed(answer)
   }

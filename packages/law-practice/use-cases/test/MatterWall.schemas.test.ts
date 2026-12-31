@@ -7,6 +7,7 @@ import * as HashSet from "effect/HashSet"
 import * as S from "effect/Schema"
 
 import { GrantedScopes, LawPrincipal, MatterAccess, MatterDenialReason } from "@beep/law-practice-use-cases/MatterWall"
+import { GrantedScopes as DomainScopes } from "@beep/matters-domain"
 import { LawPrincipalId } from "@beep/matters-domain/Access/values/MatterScope.value"
 import { it } from "@beep/test-runner"
 import { fcRuns } from "@beep/test-runner/FastCheckRuns"
@@ -16,6 +17,10 @@ const decodeAccess = S.decodeUnknownEffect(MatterAccess)
 const decodeGranted = S.decodeUnknownEffect(GrantedScopes)
 
 describe("MatterWall schemas", () => {
+  it("shares the Matters schema with the existing wall entry point", () => {
+    expect(GrantedScopes).toBe(DomainScopes)
+  })
+
   it.effect("round-trips a granted and a denied access", () =>
     Effect.gen(function* () {
       const granted = yield* decodeAccess({ _tag: "Granted", matter: 3 })

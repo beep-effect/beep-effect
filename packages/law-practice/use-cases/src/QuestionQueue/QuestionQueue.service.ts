@@ -11,12 +11,11 @@ import * as Effect from "effect/Effect"
 import * as HashMap from "effect/HashMap"
 import * as HashSet from "effect/HashSet"
 import * as Layer from "effect/Layer"
-import * as O from "effect/Option"
+import * as Match from "effect/Match"
 import * as Semaphore from "effect/Semaphore"
 
 import { AnswerRow } from "@beep/law-practice-domain"
-import type { LocalDate } from "@beep/schema/LocalDate"
-import { isAfter } from "@beep/schema/LocalDate"
+import { isQuestionDue, validateAnswer } from "@beep/review-domain/Question/AnswerQuestion.rules"
 
 import { latestRowByItem, nextItemRevision } from "../internal/latestVerdict.ts"
 import { QuestionNotFoundError, UnknownQuestionOptionError } from "./QuestionQueue.errors.ts"
@@ -34,30 +33,17 @@ const answerRow = (answer: RecordAnswerInput, revision: number, recordedAt: Date
     withdrawn: (submitted) => AnswerRow.cases.withdrawn.make({ ...submitted, revision, recordedAt })
   })
 
-const ensureAnswers = Effect.fnUntraced(function* (item: QuestionReviewItem, answer: RecordAnswerInput) {
-  if (answer.itemId !== item.itemId) {
-    return yield* QuestionNotFoundError.make({ itemId: answer.itemId })
-  }
-  if (
-    RecordAnswerInput.guards.decided(answer) &&
-    !A.some(item.options, ({ optionId }) => optionId === answer.optionId)
-  ) {
-    return yield* UnknownQuestionOptionError.make({ itemId: item.itemId, optionId: answer.optionId })
-  }
-})
-
-const isDueOn =
-  (today: LocalDate) =>
-  (answer: O.Option<AnswerRow>): boolean =>
-    O.match(answer, {
-      onNone: () => true,
-      onSome: AnswerRow.match({
-        decided: () => false,
-        "pending-on-client": ({ resurfaceOn }) => !isAfter(resurfaceOn, today),
-        "keep-reminding": () => true,
-        withdrawn: () => false
+const ensureAnswers = (item: QuestionReviewItem, answer: RecordAnswerInput) => {
+  const options = A.map(item.options, ({ optionId }) => optionId)
+  return Effect.fromResult(validateAnswer({ itemId: item.itemId, options })(answer)).pipe(
+    Effect.mapError((failure) =>
+      Match.valueTags(failure, {
+        QuestionNotFound: ({ itemId }) => QuestionNotFoundError.make({ itemId }),
+        UnknownQuestionOption: ({ itemId, optionId }) => UnknownQuestionOptionError.make({ itemId, optionId })
       })
-    })
+    )
+  )
+}
 
 const makeQuestionQueue = (log: AnswerLogShape, writeLock: Semaphore.Semaphore): QuestionQueueShape => {
   const currentAnswers = Effect.fn("QuestionQueue.currentAnswers")(function* (
@@ -70,7 +56,8 @@ const makeQuestionQueue = (log: AnswerLogShape, writeLock: Semaphore.Semaphore):
 
   const digest = Effect.fn("QuestionQueue.digest")(function* (selection: DigestSelection) {
     const answers = yield* currentAnswers(selection.items)
-    return A.filter(selection.items, (item) => isDueOn(selection.today)(HashMap.get(answers, item.itemId)))
+    const due = isQuestionDue(selection.today)
+    return A.filter(selection.items, (item) => due(HashMap.get(answers, item.itemId)))
   })
 
   const recordAnswer = Effect.fn("QuestionQueue.recordAnswer")(function* (input: {
@@ -100,8 +87,8 @@ const makeQuestionQueue = (log: AnswerLogShape, writeLock: Semaphore.Semaphore):
  *
  * **Details**
  *
- * The queue owns option validation, revision numbering and the digest rule,
- * and reads timestamps from the `Clock` service. Each built queue records
+ * Review validates answers and selects questions due for the digest. The queue
+ * assigns revisions and reads timestamps from the `Clock` service. Each built queue records
  * answers one at a time. Provide `AnswerLogMemory` from
  * `@beep/law-practice-use-cases/test` in tests.
  *

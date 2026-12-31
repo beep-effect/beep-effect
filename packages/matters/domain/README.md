@@ -6,7 +6,10 @@ The Matters model answers whether a principal may access a matter by scope or fa
 
 Construct a `WallPolicy` from trusted bindings and staffing grants. Call
 `openMatterWall` once in the host scope. Pass a principal and a tagged
-`Target` to `authorize`. Use `staffedOn` for bulk selection against the same policy.
+`Target` to `authorize`. For bulk reads, pass the original scope bindings
+and `wall.staffedOn(principal)` to `selectGrantedScopes`. Filter the query
+by the returned scope references, family keys or mail folders. An empty
+set grants no access.
 
 A missing binding yields `unbound-scope`. A bound key without a grant yields
 `not-staffed`. Only a granted answer carries a matter ID.

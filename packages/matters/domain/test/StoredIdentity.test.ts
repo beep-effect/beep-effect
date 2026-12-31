@@ -2,6 +2,7 @@ import { expect, it } from "@effect/vitest"
 import * as S from "effect/Schema"
 
 import {
+  GrantedScopes,
   MatterAccess,
   MatterDenialReason,
   PracticeKgMatterReferenceHit,
@@ -9,6 +10,7 @@ import {
 } from "@beep/matters-domain"
 
 const recorded: ReadonlyArray<readonly [S.Top, string]> = [
+  [GrantedScopes, "law-practice-use-cases/MatterWall/MatterWall.values/GrantedScopes"],
   [MatterAccess, "law-practice-use-cases/MatterWall/MatterWall.values/MatterAccess"],
   [MatterDenialReason, "law-practice-use-cases/MatterWall/MatterWall.values/MatterDenialReason"],
   [PracticeKgMatterReferenceHit, "law-practice-server/PracticeKg.matters/PracticeKgMatterReferenceHit"],

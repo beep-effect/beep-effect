@@ -904,6 +904,7 @@
         "@beep/matters-contract": "workspace:^",
         "@beep/matters-domain": "workspace:^",
         "@beep/mcp-kit": "workspace:^",
+        "@beep/review-domain": "workspace:^",
         "@beep/schema": "workspace:^",
         "@beep/shared-domain": "workspace:^",
         "effect": "catalog:",

@@ -286,3 +286,31 @@ export class MatterGrant extends S.Opaque<MatterGrant, { readonly brand: unique 
     })
   }).pipe(S.annotate({ ...StoredMatterIdentity.MatterGrant, description: "The matters one principal is staffed on." }))
 ) {}
+
+/**
+ * **Example** (Grant nothing)
+ *
+ * ```ts
+ * import * as HashSet from "effect/HashSet"
+ * import { GrantedScopes } from "@beep/matters-domain"
+ *
+ * const none = GrantedScopes.make({
+ *   scopeRefs: HashSet.empty(),
+ *   familyKeys: HashSet.empty(),
+ *   mailFolders: HashSet.empty(),
+ * })
+ * console.log(HashSet.size(none.scopeRefs)) // 0
+ * ```
+ *
+ * @category models
+ */
+export class GrantedScopes extends S.Opaque<GrantedScopes, { readonly brand: unique symbol }>()(
+  S.Struct({
+    scopeRefs: MatterScope.fields.scopeRefs,
+    familyKeys: MatterScope.fields.familyKeys,
+    mailFolders: MatterScope.fields.mailFolders
+  }).annotate({
+    ...StoredMatterIdentity.GrantedScopes,
+    description: "Every scope key bound to a matter the principal is staffed on."
+  })
+) {}
