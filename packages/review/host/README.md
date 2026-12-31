@@ -44,8 +44,15 @@ offline. The application still owns the original writer and its files.
 After a complete import, [openVerdictWriter](src/VerdictWriter.host.ts)
 takes exclusive ownership in SQLite. Each successful open replaces the
 previous owner. A stale handle must stop. Send each command with a stable,
-unique action ID. Retrying the same command with that ID returns its saved
-acceptance or rejection. A different command with that ID fails.
+unique action ID. Retrying the same command with that ID reads its saved
+outcome. A different command with that ID fails.
+
+If the caller has selected a specific event, pass it as the optional third
+argument to `writer.send(actionId, command, expected)`. The writer compares
+each accepted event with that expectation before commit, including a saved
+acceptance on retry. A mismatch fails with `EventMismatch` and rolls back
+the current transaction. An earlier commit stays intact. Reopen the writer
+and check the committed state before submitting another command.
 
 Each attempt commits the request, outcome and updated positions together.
 After a storage failure, reopen and retry with the same ID. Recovery imports
