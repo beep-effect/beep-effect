@@ -2434,16 +2434,12 @@ ${scan}`
         import assert from "node:assert/strict"
         const context = { repo: { owner: "org", repo: "repo" }, payload: { pull_request: { number: 42, base: { ref: "main" } } } }
         const withdraw = async (github, core) => { ${script} }
-        const exercise = async (held, queued, baseRefName, stuck = false, eventBase = baseRefName) => {
+        const exercise = async (held, queued, baseRefName, stuck = false, eventBase = baseRefName, secondPage) => {
           context.payload.pull_request.base.ref = eventBase
+          const paged = secondPage !== undefined
+          let readSecondPage = false
           let mutations = 0
           const github = {
-            rest: { issues: { listLabelsOnIssue: "labels" } },
-            async paginate(route, args) {
-              assert.equal(route, "labels")
-              assert.deepEqual(args, { owner: "org", repo: "repo", issue_number: 42, per_page: 100 })
-              return held ? [{ name: "Owner-Merge-Hold" }] : [{ name: "other" }]
-            },
             async graphql(document, variables) {
               if (document.includes("dequeuePullRequest")) {
                 assert.deepEqual(variables, { id: "PR_42" })
@@ -2451,16 +2447,35 @@ ${scan}`
                 queued = stuck
                 return {}
               }
-              assert.deepEqual(variables, { owner: "org", repo: "repo", number: 42 })
-              return { repository: { pullRequest: { id: "PR_42", baseRefName, mergeQueueEntry: queued ? { id: "MQE_1" } : null } } }
+              assert.ok(document.includes("labels(first: 100, after: $after)"))
+              assert.ok(document.includes("mergeQueueEntry { id }"))
+              const after = variables.after
+              assert.ok(after === null || (paged && after === "more"))
+              assert.deepEqual(variables, { owner: "org", repo: "repo", number: 42, after })
+              const hasNextPage = paged && after === null
+              if (after === "more") {
+                readSecondPage = true
+                baseRefName = secondPage.baseRefName ?? baseRefName
+                queued = secondPage.queued ?? queued
+              }
+              const labels = {
+                nodes: held && !hasNextPage ? [{ name: "Owner-Merge-Hold" }] : [{ name: "other" }],
+                pageInfo: { hasNextPage, endCursor: hasNextPage ? "more" : null }
+              }
+              return { repository: { pullRequest: { id: "PR_42", baseRefName, labels, mergeQueueEntry: queued ? { id: "MQE_1" } : null } } }
             }
           }
           const receipts = []
           await withdraw(github, { info: line => receipts.push(line) })
+          assert.equal(readSecondPage, paged)
           assert.deepEqual(receipts, mutations === 1 ? ["Verified withdrawal of #42 from " + baseRefName + " (entry MQE_1)"] : [])
           return mutations
         }
         assert.equal(await exercise(true, true, "main"), 1)
+        assert.equal(await exercise(true, true, "main", false, "main", {}), 1)
+        assert.equal(await exercise(false, true, "main", false, "main", {}), 0)
+        assert.equal(await exercise(true, true, "main", false, "main", { baseRefName: "queue-lab" }), 0)
+        assert.equal(await exercise(true, true, "main", false, "main", { queued: false }), 0)
         assert.equal(await exercise(false, true, "main"), 0)
         assert.equal(await exercise(true, false, "main"), 0)
         assert.equal(await exercise(true, true, "release"), 0)

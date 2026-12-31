@@ -284,6 +284,21 @@ The ReviewFiles test selects a second directory for verdicts and checks the
 identity of the supplied service. A verdict appears only in that log. A new
 answer and review item are visible through the original hub directory.
 
+## Restart the file-backed hub from the authenticated export
+
+The same [service test](../../../apps/practice-service/test/Serve.test.ts)
+stops the candidate service and closes its journal before installing the
+sealed bytes under a synthetic file claim. The release check compares the
+installed bytes with a read-only export and checks that the file reader sees
+three rows. A fresh service process refuses a second lock on batch A and
+records a judgment on batch B. Another fresh process locks B at revision 2.
+Each append preserves the entire preceding file. The copied judgment retains
+the recorded time of the first write to B.
+
+This exercises the file-backed service with synthetic data in a temporary
+directory. The test controls the directory exclusively and does not simulate
+a power failure while replacing the file.
+
 ## Remaining verification
 
 The default service still uses the file queue. Verify production writer
