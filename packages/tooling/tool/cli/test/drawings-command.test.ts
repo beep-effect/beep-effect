@@ -63,6 +63,8 @@ import {
 } from "@beep/technical-drawing"
 import { it } from "@beep/test-runner"
 
+import { fixtureDefect } from "./support/RepoCliFixture.ts"
+
 const runDrawings = Command.runWith(drawingsCommand, { version: "0.0.0" })
 const TestLayer = Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, TestConsole.layer)
 
@@ -212,7 +214,7 @@ it.layer(
 class PdfRequests extends Context.Service<PdfRequests, Ref.Ref<ReadonlyArray<unknown>>>()(
   "@beep/repo-cli/test/drawings-command.test/PdfRequests"
 ) {}
-const unusedPdfOperation = () => Effect.die("This PDF port is not used by the adapter fixture.")
+const unusedPdfOperation = () => fixtureDefect("This PDF port is not used by the adapter fixture.")
 const driverFailure = PdfToolsError.make({ reason: "tool-failed", message: "fixture tool refusal" })
 const fakeTools = Layer.effect(
   PdfTools,

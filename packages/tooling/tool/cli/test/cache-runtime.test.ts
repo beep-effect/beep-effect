@@ -46,6 +46,8 @@ import { FsUtilsLive } from "@beep/repo-utils/FsUtils"
 import { Sha256Hex } from "@beep/schema"
 import { HostProcessPlatform } from "@beep/utils/HostProcess"
 
+import { fixtureDefect } from "./support/RepoCliFixture.ts"
+
 describe("artifact signing posture", () => {
   it.effect("allows unsigned legacy configuration and requires keys independently of bearer roles", () =>
     Effect.gen(function* () {
@@ -417,7 +419,7 @@ const runtimeLayer = Layer.provideMerge(Git.layer, FsUtilsLive).pipe(
       Path.layer,
       NodeCrypto.layer,
       Layer.succeed(ChildProcessSpawner.ChildProcessSpawner)(
-        ChildProcessSpawner.make(() => Effect.die("Unexpected native spawn outside the mocked runtime boundary"))
+        ChildProcessSpawner.make(() => fixtureDefect("Unexpected native spawn outside the mocked runtime boundary"))
       )
     )
   )

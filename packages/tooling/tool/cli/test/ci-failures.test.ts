@@ -46,6 +46,7 @@ import {
   v1Json,
   v2Json
 } from "./support/FeedFixtures.ts"
+import { fixtureTerminal } from "./support/RepoCliFixture.ts"
 import type { RestReply } from "./support/RestRoutes.ts"
 import { provideBuilt, restRoutes, routeTable } from "./support/RestRoutes.ts"
 import { provideSpawner } from "./support/ScriptedProcess.ts"
@@ -192,17 +193,7 @@ const lineOf = (lines: ReadonlyArray<string>, needle: string): number =>
 
 const CommandSupport = Layer.mergeAll(
   Stdio.layerTest({ stdinIsTerminal: Effect.succeed(false), stdoutIsTerminal: Effect.succeed(false) }),
-  Layer.succeed(
-    Terminal.Terminal,
-    Terminal.make({
-      columns: Effect.succeed(80),
-      rows: Effect.succeed(24),
-      size: Effect.die("unused"),
-      readInput: Effect.die("unused"),
-      readLine: Effect.die("unused"),
-      display: () => Effect.void
-    })
-  )
+  Layer.succeed(Terminal.Terminal, fixtureTerminal("unused"))
 )
 
 it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, CommandSupport), { timeout: "60 seconds" })(

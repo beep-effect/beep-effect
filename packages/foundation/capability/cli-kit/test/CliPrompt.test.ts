@@ -29,23 +29,14 @@ import { Audience, TerminalEnv } from "@beep/runtime-env"
 import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem"
 
 import { deliberatelyInvalid } from "./deliberatelyInvalid.ts"
+import { fixtureDefect, fixtureTerminal } from "./helpers/cliFixture.ts"
 
 const platformServices = Layer.mergeAll(
   Layer.mock(ChildProcessSpawner.ChildProcessSpawner, {}),
   MemoryFileSystem.layer,
   Path.layer,
   Stdio.layerTest({ stdinIsTerminal: Effect.succeed(false), stdoutIsTerminal: Effect.succeed(false) }),
-  Layer.succeed(
-    Terminal.Terminal,
-    Terminal.make({
-      columns: Effect.succeed(80),
-      rows: Effect.succeed(24),
-      size: Effect.die("unused"),
-      readInput: Effect.die("unused"),
-      readLine: Effect.die("unused"),
-      display: () => Effect.void
-    })
-  )
+  Layer.succeed(Terminal.Terminal, fixtureTerminal())
 )
 
 const capturing = () => {
@@ -110,7 +101,7 @@ it.layer(platformServices, { timeout: "30 seconds" })((it) => {
           assert.isTrue(S.is(CliPromptTarget)(target))
           const fallback = CliPrompt.fallback(select, target)
           const result = yield* Effect.result(
-            Prompt.isPrompt(fallback) ? Effect.die("expected a fallback effect") : fallback
+            Prompt.isPrompt(fallback) ? fixtureDefect("expected a fallback effect") : fallback
           )
           assertFailure(result, CliError.MissingArgument.make({ argument: "project" }))
         }
@@ -121,7 +112,7 @@ it.layer(platformServices, { timeout: "30 seconds" })((it) => {
       Effect.gen(function* () {
         const fallback = CliPrompt.fallback(select, { argument: "project", flag: "profile" })
         const result = yield* Effect.result(
-          Prompt.isPrompt(fallback) ? Effect.die("expected a fallback effect") : fallback
+          Prompt.isPrompt(fallback) ? fixtureDefect("expected a fallback effect") : fallback
         )
         assertFailure(result, CliError.MissingOption.make({ option: "profile" }))
       })
@@ -132,7 +123,7 @@ it.layer(platformServices, { timeout: "30 seconds" })((it) => {
         const terminal = yield* TestTerminal.make()
         const context = yield* Layer.build(terminal.layer)
         const fallback = CliPrompt.fallback(select, { argument: "project", flag: undefined, otherwise: "guest" })
-        const answered = yield* Prompt.isPrompt(fallback) ? Effect.die("expected a fallback effect") : fallback
+        const answered = yield* Prompt.isPrompt(fallback) ? fixtureDefect("expected a fallback effect") : fallback
         const pipe1 = yield* answered.pipe(Effect.provideContext(context))
         assert.strictEqual(pipe1, "guest")
       })

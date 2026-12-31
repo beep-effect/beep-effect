@@ -48,6 +48,7 @@ import { Sha256Hex } from "@beep/schema"
 import { it } from "@beep/test-runner"
 import { fcRuns } from "@beep/test-runner/FastCheckRuns"
 
+import { fixtureDefect } from "./support/RepoCliFixture.ts"
 import { provideSpawner } from "./support/ScriptedProcess.ts"
 
 const decodeBakeConfig = S.decodeEffect(BakeConfig)
@@ -371,7 +372,7 @@ describe("runner image manifest checks", () => {
         { ...bakeOptions(), check: true, manifest: O.some("image.json") },
         {
           ...stubService(true),
-          check: () => Effect.die("manifest mode must not query the live image")
+          check: () => fixtureDefect("manifest mode must not query the live image")
         }
       )
     })
@@ -382,7 +383,7 @@ describe("runner image manifest checks", () => {
       const error = yield* Effect.flip(
         runBakeCommandForTesting(
           { ...bakeOptions(), check: true, manifest: O.some("image.json") },
-          { ...stubService(false), check: () => Effect.die("manifest mode must not query the live image") }
+          { ...stubService(false), check: () => fixtureDefect("manifest mode must not query the live image") }
         )
       )
       expect(error.message).toBe("runners bake --check: intended AMI manifest is stale.")
@@ -679,10 +680,10 @@ describe("runner bake planning and argv", () => {
           )
           const captured = spawnArgv(spawner)
           const runInstances = yield* A.findFirst(captured, A.contains("run-instances")).pipe(
-            O.match({ onNone: () => Effect.die("missing run-instances"), onSome: Effect.succeed })
+            O.match({ onNone: () => fixtureDefect("missing run-instances"), onSome: Effect.succeed })
           )
           const createImage = yield* A.findFirst(captured, A.contains("create-image")).pipe(
-            O.match({ onNone: () => Effect.die("missing create-image"), onSome: Effect.succeed })
+            O.match({ onNone: () => fixtureDefect("missing create-image"), onSome: Effect.succeed })
           )
 
           expect(baked.amiId).toBe(bakedAmiId)

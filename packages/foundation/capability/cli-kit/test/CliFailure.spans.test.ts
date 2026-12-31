@@ -20,22 +20,14 @@ import type { CliFailureOptions, CliLogOptions, FailureDetails } from "@beep/cli
 import { CliFailure, CliRuntime, Render } from "@beep/cli-kit"
 import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem"
 
+import { fixtureTerminal } from "./helpers/cliFixture.ts"
+
 const platformServices = Layer.mergeAll(
   Layer.mock(ChildProcessSpawner.ChildProcessSpawner, {}),
   MemoryFileSystem.layer,
   Path.layer,
   Stdio.layerTest({ stdinIsTerminal: Effect.succeed(false), stdoutIsTerminal: Effect.succeed(false) }),
-  Layer.succeed(
-    Terminal.Terminal,
-    Terminal.make({
-      columns: Effect.succeed(80),
-      rows: Effect.succeed(24),
-      size: Effect.die("unused"),
-      readInput: Effect.die("unused"),
-      readLine: Effect.die("unused"),
-      display: () => Effect.void
-    })
-  )
+  Layer.succeed(Terminal.Terminal, fixtureTerminal())
 )
 
 class TestError extends S.TaggedError<TestError, { readonly brand: unique symbol }>()("TestError", {
@@ -303,17 +295,7 @@ it.layer(platformServices, { timeout: "30 seconds" })((it) => {
   describe("CliRuntime.main's env.spans", () => {
     const platform = Layer.mergeAll(
       Stdio.layerTest({ stdinIsTerminal: Effect.succeed(false), stdoutIsTerminal: Effect.succeed(false) }),
-      Layer.succeed(
-        Terminal.Terminal,
-        Terminal.make({
-          columns: Effect.succeed(100),
-          rows: Effect.succeed(24),
-          size: Effect.die("unused"),
-          readInput: Effect.die("unused"),
-          readLine: Effect.die("unused"),
-          display: () => Effect.void
-        })
-      )
+      Layer.succeed(Terminal.Terminal, fixtureTerminal({ columns: Effect.succeed(100) }))
     )
 
     const runTool = Effect.fn("runTool")(function* (

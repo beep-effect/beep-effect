@@ -228,6 +228,7 @@ import {
   vitestCoverageMetrics
 } from "./support/CoverageBaselines.ts"
 import { runGit } from "./support/Git.ts"
+import { fixtureDefect } from "./support/RepoCliFixture.ts"
 import { provideSpawner } from "./support/ScriptedProcess.ts"
 
 const PosInt = S.Int.check(S.isGreaterThan(0, { message: "Expected a positive integer" }))
@@ -5051,7 +5052,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
             }
           ])
           const withFailingConsumer = yield* compare(89, 1).pipe(
-            Effect.provideService(CoverageDiagnostics, { record: () => Effect.die("diagnostic consumer failed") })
+            Effect.provideService(CoverageDiagnostics, { record: () => fixtureDefect("diagnostic consumer failed") })
           )
           expect(withFailingConsumer).toEqual(regression)
         })

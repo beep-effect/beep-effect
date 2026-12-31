@@ -52,6 +52,8 @@ import { Sha256HexFromBytes } from "@beep/schema/Sha256"
 import { it } from "@beep/test-runner"
 import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem"
 
+import { fixtureDefect } from "./support/RepoCliFixture.ts"
+
 const MAILBOX = "drawings@example.test"
 const CONVERSATION = "AAQkConv1"
 const SUBJECT = "Synthetic round two sheets"
@@ -142,7 +144,7 @@ const ATTACHMENTS: Readonly<Record<string, ReadonlyArray<unknown>>> = {
 }
 
 const unused = Effect.fnUntraced(function* () {
-  return yield* Effect.die("not used by drawings intake")
+  return yield* fixtureDefect("not used by drawings intake")
 })
 
 const notFound = (status: number) => M365Error.failEffectFromReason("response status", { status, resource: "messages" })

@@ -10,6 +10,7 @@ import { EffectSuggestion } from "@beep/repo-cli/commands/EffectIdioms"
 import { findRepoRoot } from "@beep/repo-utils"
 
 import { FIXTURE_GIT_ENV, gitFixture } from "./CommandTest.ts"
+import { fixtureDefect } from "./RepoCliFixture.ts"
 
 export const DEMO_FILE = "packages/demo/src/Demo.ts"
 
@@ -57,7 +58,7 @@ export const runFixtureGit = Effect.fn("EffectReviewFixture.git")(function* (
     env: FIXTURE_GIT_ENV
   })
   const exitCode = yield* child.exitCode
-  return yield* exitCode === 0 ? Effect.void : Effect.die(`git ${A.join(args, " ")} exited ${exitCode}`)
+  return yield* exitCode === 0 ? Effect.void : fixtureDefect(`git ${A.join(args, " ")} exited ${exitCode}`)
 }, Effect.scoped)
 
 export const commitFixture = Effect.fn("EffectReviewFixture.commit")(function* (root: string) {

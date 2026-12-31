@@ -19,6 +19,7 @@ import shardCoverageModule, { ShardCoverageProvider } from "@beep/repo-cli/comma
 import { CoverageRawFile } from "@beep/repo-cli/test/Quality"
 
 import { hostNodeExecutable } from "./helpers/native-node.ts"
+import { fixtureDefect } from "./support/RepoCliFixture.ts"
 
 const encode = S.encodeEffect(S.fromJsonString(S.Unknown))
 const decodeReport = S.decodeUnknownEffect(S.fromJsonString(S.Record(S.String, CoverageRawFile)))
@@ -110,7 +111,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer), { timeout: "60 se
           )
           const provider = yield* Effect.promise(() => Promise.resolve(shardCoverageModule.getProvider()))
           if (!(provider instanceof ShardCoverageProvider)) {
-            return yield* Effect.die("The module must supply the shard provider.")
+            return yield* fixtureDefect("The module must supply the shard provider.")
           }
           provider.initialize(context)
           const found = yield* Effect.promise(() => provider.getUntestedFiles(loaded))
