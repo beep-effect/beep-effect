@@ -2,8 +2,53 @@
 
 `bun run beep ci workflow-lint` checks parsed workflows for writer-environment isolation, trusted caller guards, explicit artifact retention and non-cancelling main-push concurrency. `bun run beep ci held-group` reports an old waiting main Check run with a pending successor, includes its pending-deployment count and exits nonzero. API errors and truncated results report unknown, never clean. Neither command changes GitHub settings or cancels runs.
 
-`bun run beep ci ruleset --capture` reads ruleset 10240248, compares required contexts with `CI_LANE_DESCRIPTORS` (a lane behind `Gate` counts as `Gate`) and regenerates the dated context snapshot. `--check` performs the read-only comparison. Knip's context, job and descriptor must be removed in the orchestrator's coordinated merge window; recapture immediately afterward.
+`bun run beep ci ruleset --capture` reads ruleset 10240248, compares required contexts with `CI_LANE_DESCRIPTORS` (a lane behind `Gate` counts as `Gate`) and regenerates the dated context snapshot. `--check` performs the read-only comparison.
 On pull requests, `--check` also accepts live contexts matching the snapshot at `BEEP_CI_PR_BASE_SHA` and reports the proposed additions and removals so the required-check change can merge before InfraGithub applies it.
+
+## Merge queue on main
+
+Read the rules that actually apply with
+`gh api repos/beep-effect/beep-effect/rules/branches/main`. A `merge_queue`
+entry switches `bun run beep pr merge <number> --head <full-sha>` to enqueue.
+Keep using that command in either mode. An `ENQUEUED` response gives a
+position. Verify the eventual merge commit separately. If admission returns
+an ambiguous error, check queue membership before trying again.
+
+### Before enabling
+
+1. Save the live JSON for ruleset 10240248 and the applied branch rules
+   outside the checkout with private permissions. Run
+   `bun run beep ci ruleset --check`. Stop on drift or an existing queue.
+2. Leave the infrastructure-managed ruleset intact. Rehearse a separate
+   branch ruleset with only the merge queue rule, no bypass actors and one
+   unused exact branch name. Enable it, read it back, disable it and remove
+   that rehearsal ruleset. Compare the original writable fields again.
+3. Check that the Check workflow accepts `merge_group.checks_requested`.
+   Gate runs even when a dependency fails. Secret Scanning runs unconditionally.
+   The full group profile selects Security, including dependency review.
+   Run the gate, event-base and runner-security tests before rollout.
+4. Target only `refs/heads/main` with the separate rule. Use squash, ALLGREEN,
+   one build and one entry per merge, zero batching delay and a 60-minute
+   check timeout. Save its ID and disabled request body privately. Verify
+   that the applied rules add only the queue.
+
+### Verify and reverse
+
+Use a reviewed change for the first admission. Confirm a stale head is
+refused. For a withdrawal test, apply `owner-merge-hold` while checks are
+running and confirm the queue entry disappears and the PR remains open.
+Remove the test hold only after verifying withdrawal. Admit the current
+head through the gate again. Check Gate, Secret Scanning and Security on
+the **merge group head SHA** and compare the landed tree with that candidate.
+A green PR run alone cannot prove this.
+
+If a required context fails to report, the group identity differs or a hold
+fails, stop admissions and withdraw queued entries before disabling the rule.
+Verify its ID, target and sole rule against the saved copy. PUT the disabled
+body to `repos/beep-effect/beep-effect/rulesets/<queue-id>`. Compare the
+applied branch rules with the saved baseline and run
+`bun run beep ci ruleset --check` again. Preserve unrelated changes and
+investigate differences before resuming direct gated merges.
 
 ## Job time budget
 
