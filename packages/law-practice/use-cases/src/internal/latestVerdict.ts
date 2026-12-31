@@ -10,14 +10,18 @@
 
 import * as A from "effect/Array"
 import * as DateTime from "effect/DateTime"
+import * as Effect from "effect/Effect"
 import { dual, flow, pipe } from "effect/Function"
 import * as HashMap from "effect/HashMap"
 import * as Num from "effect/Number"
 import * as O from "effect/Option"
 import * as Order from "effect/Order"
+import * as S from "effect/Schema"
 
 import type { ReviewBatchId, ReviewItemId, VerdictRow } from "@beep/law-practice-domain"
 import { Verdict } from "@beep/law-practice-domain"
+
+import { ReviewRevisionExhaustedError } from "./ReviewRevisionExhausted.errors.ts"
 
 type LogRow = { readonly itemId: ReviewItemId; readonly recordedAt: DateTime.Utc; readonly revision: number }
 
@@ -29,10 +33,14 @@ const isJudgementRow = (row: VerdictRow): boolean => O.isNone(row.lockedAt)
 
 const laterRow = <Row extends LogRow>(current: Row, next: Row): Row => (isMoreRecent(current, next) ? current : next)
 
-const revisionAfter = (rows: ReadonlyArray<LogRow>): number =>
+const isRevision = S.is(S.Int)
+
+const revisionAfter = (itemId: ReviewItemId, rows: ReadonlyArray<LogRow>) =>
   pipe(
     A.map(rows, (row) => row.revision),
-    A.match({ onEmpty: () => 1, onNonEmpty: flow(A.max(Num.Order), Num.increment) })
+    A.match({ onEmpty: () => 1, onNonEmpty: flow(A.max(Num.Order), Num.increment) }),
+    O.liftPredicate(isRevision),
+    (revision) => Effect.fromOption(revision, () => ReviewRevisionExhaustedError.make({ itemId }))
   )
 
 /**
@@ -75,18 +83,22 @@ export const latestRowByItem = <Row extends LogRow>(rows: ReadonlyArray<Row>): H
  * **Example** (Number the first answer)
  *
  * ```ts
+ * import * as Effect from "effect/Effect"
  * import { nextItemRevision } from "./latestVerdict.ts"
  *
- * console.log(nextItemRevision([], "question:1")) // 1
+ * console.log(Effect.runSync(nextItemRevision([], "question:1"))) // 1
  * ```
  *
  * @category reading
  */
 export const nextItemRevision: {
-  (itemId: ReviewItemId): (rows: ReadonlyArray<LogRow>) => number
-  (rows: ReadonlyArray<LogRow>, itemId: ReviewItemId): number
-} = dual(2, (rows: ReadonlyArray<LogRow>, itemId: ReviewItemId): number =>
-  revisionAfter(A.filter(rows, (row) => row.itemId === itemId))
+  (itemId: ReviewItemId): (rows: ReadonlyArray<LogRow>) => Effect.Effect<number, ReviewRevisionExhaustedError>
+  (rows: ReadonlyArray<LogRow>, itemId: ReviewItemId): Effect.Effect<number, ReviewRevisionExhaustedError>
+} = dual(2, (rows: ReadonlyArray<LogRow>, itemId: ReviewItemId) =>
+  revisionAfter(
+    itemId,
+    A.filter(rows, (row) => row.itemId === itemId)
+  )
 )
 
 /**
@@ -165,18 +177,29 @@ export const latestBatchRow: {
  * **Example** (Number the first verdict)
  *
  * ```ts
+ * import * as Effect from "effect/Effect"
  * import { nextRevision } from "./latestVerdict.ts"
  *
- * console.log(nextRevision([], "claim-finding:1", "sitting-1")) // 1
+ * console.log(Effect.runSync(nextRevision([], "claim-finding:1", "sitting-1"))) // 1
  * ```
  *
  * @category reading
  */
 export const nextRevision: {
-  (itemId: ReviewItemId, batchId: ReviewBatchId): (rows: ReadonlyArray<VerdictRow>) => number
-  (rows: ReadonlyArray<VerdictRow>, itemId: ReviewItemId, batchId: ReviewBatchId): number
-} = dual(3, (rows: ReadonlyArray<VerdictRow>, itemId: ReviewItemId, batchId: ReviewBatchId): number =>
-  revisionAfter(A.filter(rows, (row) => row.itemId === itemId && row.batchId === batchId))
+  (
+    itemId: ReviewItemId,
+    batchId: ReviewBatchId
+  ): (rows: ReadonlyArray<VerdictRow>) => Effect.Effect<number, ReviewRevisionExhaustedError>
+  (
+    rows: ReadonlyArray<VerdictRow>,
+    itemId: ReviewItemId,
+    batchId: ReviewBatchId
+  ): Effect.Effect<number, ReviewRevisionExhaustedError>
+} = dual(3, (rows: ReadonlyArray<VerdictRow>, itemId: ReviewItemId, batchId: ReviewBatchId) =>
+  revisionAfter(
+    itemId,
+    A.filter(rows, (row) => row.itemId === itemId && row.batchId === batchId)
+  )
 )
 
 /**

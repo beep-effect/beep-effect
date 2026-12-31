@@ -13,6 +13,7 @@ import type * as HashMap from "effect/HashMap"
 import type { AnswerRow, ReviewItemId } from "@beep/law-practice-domain"
 
 import { $LawPracticeUseCasesId } from "../internal/LawPracticeUseCasesId.ts"
+import type { ReviewRevisionExhaustedError } from "../internal/ReviewRevisionExhausted.errors.ts"
 import type { AnswerLogError, QuestionNotFoundError, UnknownQuestionOptionError } from "./QuestionQueue.errors.ts"
 import type { DigestSelection, QuestionReviewItem, RecordAnswerInput } from "./QuestionQueue.schemas.ts"
 
@@ -114,12 +115,16 @@ export interface QuestionQueueShape {
    * clock's current time, and return the appended row. Reading the log and
    * appending run under one permit. Fails with `QuestionNotFoundError` when
    * the answer names another item and with `UnknownQuestionOptionError` when a
-   * `decided` answer names an option the item does not offer.
+   * `decided` answer names an option the item does not offer. An exhausted revision counter
+   * fails with `ReviewRevisionExhaustedError` before any append.
    */
   readonly recordAnswer: (input: {
     readonly item: QuestionReviewItem
     readonly answer: RecordAnswerInput
-  }) => Effect.Effect<AnswerRow, QuestionNotFoundError | UnknownQuestionOptionError | AnswerLogError>
+  }) => Effect.Effect<
+    AnswerRow,
+    QuestionNotFoundError | UnknownQuestionOptionError | AnswerLogError | ReviewRevisionExhaustedError
+  >
 }
 
 /**

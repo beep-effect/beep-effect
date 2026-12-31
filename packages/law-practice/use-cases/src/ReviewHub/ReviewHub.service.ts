@@ -33,6 +33,7 @@ import type {
 } from "../ReviewQueue/ReviewQueue.errors.ts"
 import type { RecordVerdictInput, ReviewQueueShape } from "../ReviewQueue/ReviewQueue.ports.ts"
 import { ReviewQueue } from "../ReviewQueue/ReviewQueue.ports.ts"
+import type { ReviewRevisionExhaustedError } from "../internal/ReviewRevisionExhausted.errors.ts"
 import { ReviewHubToolError } from "./ReviewHub.errors.ts"
 import { ReviewHub } from "./ReviewHub.ports.ts"
 import type { LockBatchRequest, OpenItemsRequest, RecordAnswerRequest } from "./ReviewHub.schemas.ts"
@@ -40,6 +41,7 @@ import { OpenItems } from "./ReviewHub.schemas.ts"
 
 type HubFailure =
   | AnswerLogError
+  | ReviewRevisionExhaustedError
   | QuestionNotFoundError
   | ReviewItemRepairRequiredError
   | ReviewItemStoreError
@@ -54,6 +56,11 @@ const storeUnavailable = ({ _tag, operation }: AnswerLogError | ReviewItemStoreE
 const toolError = (failure: HubFailure): ReviewHubToolError =>
   Match.valueTags(failure, {
     AnswerLogError: storeUnavailable,
+    ReviewRevisionExhaustedError: ({ itemId }) =>
+      ReviewHubToolError.make({
+        code: "repair-required",
+        message: `Item ${itemId} has reached the review revision limit.`
+      }),
     QuestionNotFoundError: ({ itemId }) =>
       ReviewHubToolError.make({ code: "not-found", message: `No question ${itemId} is waiting for this answer.` }),
     ReviewItemRepairRequiredError: ({ itemId }) =>
