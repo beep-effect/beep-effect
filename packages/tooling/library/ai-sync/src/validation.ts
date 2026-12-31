@@ -14,10 +14,10 @@ import * as S from "effect/Schema"
 import * as SchemaIssue from "effect/SchemaIssue"
 import * as Toml from "effect/encoding/Toml"
 
-import { $AiSyncId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 import { O, Str } from "@beep/utils"
 
+import { $AiSyncId } from "./internal/AiSyncId.ts"
 import type { AiSyncValidatedConfigPath, AiSyncValidationSchemaId, ValidateRepoConfigInput } from "./models.ts"
 import { AiSyncError, AiSyncValidationResult, ValidateRepoConfig } from "./models.ts"
 import { ClaudeMcpJson, ClaudeSettings, CodexConfig, NormalizedAgentInstructionDocument } from "./schemas.ts"
