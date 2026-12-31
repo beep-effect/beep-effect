@@ -14,6 +14,8 @@ import { StepExec } from "@beep/repo-cli/test/PackageScripts"
 import { it } from "@beep/test-runner"
 import { currentHostPlatform } from "@beep/utils"
 
+import { fixtureDefect } from "./support/RepoCliFixture.ts"
+
 const $I = $RepoCliId.create("test/bun-spawn-env-parity")
 const ConformanceReport = S.Struct({
   success: S.Boolean,
@@ -64,7 +66,7 @@ const hostNodeExecutable = Effect.gen(function* () {
       return executable
     }
   }
-  return yield* Effect.die("No host Node executable found on PATH; Bun's node shim cannot qualify Node parity.")
+  return yield* fixtureDefect("No host Node executable found on PATH; Bun's node shim cannot qualify Node parity.")
 }).pipe(Effect.withSpan("SpawnEnvParity.hostNodeExecutable"))
 
 const decodeReport = S.decodeUnknownEffect(S.fromJsonString(ConformanceReport))

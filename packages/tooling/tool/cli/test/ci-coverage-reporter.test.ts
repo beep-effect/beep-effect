@@ -21,6 +21,8 @@ import { StepExec } from "@beep/repo-cli/test/PackageScripts"
 import { CoverageRuntimeReceipt } from "@beep/repo-cli/test/Quality"
 import { currentHostPlatform } from "@beep/utils"
 
+import { fixtureDefect } from "./support/RepoCliFixture.ts"
+
 const hostNodeExecutable = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem
   const path = yield* Path.Path
@@ -47,7 +49,7 @@ const hostNodeExecutable = Effect.gen(function* () {
   )
   return yield* O.match(found, {
     onSome: Effect.succeed,
-    onNone: () => Effect.die("Native Node is required for the reporter runtime proof; PATH only supplied Bun shims.")
+    onNone: () => fixtureDefect("Native Node is required for the reporter runtime proof; PATH only supplied Bun shims.")
   })
 })
 

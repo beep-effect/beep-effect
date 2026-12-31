@@ -24,6 +24,7 @@ import { it } from "@beep/test-runner"
 import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem"
 
 import { expectReportedExit } from "./support/CommandTest.ts"
+import { fixtureDefect } from "./support/RepoCliFixture.ts"
 import { provideSpawner } from "./support/ScriptedProcess.ts"
 
 afterEach(() => vi.unstubAllGlobals())
@@ -185,7 +186,7 @@ it.layer(runtimeLayer, { timeout: "30 seconds" })("Bun runtime preflight I/O", (
       const error = yield* checkBunRuntimeVersion(root).pipe(
         Effect.provideService(
           ChildProcessSpawner.ChildProcessSpawner,
-          ChildProcessSpawner.make(() => Effect.die("must not spawn"))
+          ChildProcessSpawner.make(() => fixtureDefect("must not spawn"))
         ),
         Effect.flip
       )

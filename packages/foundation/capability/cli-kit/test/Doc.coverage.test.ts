@@ -12,6 +12,8 @@ import { Block, Doc, Inline } from "@beep/cli-kit/Doc"
 import { Status } from "@beep/cli-kit/Status"
 import { fcRuns } from "@beep/test-runner/FastCheckRuns"
 
+import { fixtureDefect } from "./helpers/cliFixture.ts"
+
 const blockAst = SchemaAST.isSuspend(Block.ast) ? Block.ast.thunk() : Block.ast
 const overflowField = O.getOrUndefined(
   SchemaAST.isUnion(blockAst)
@@ -35,7 +37,7 @@ it.effect.prop(
       const value1 = yield* S.encodeEffect(Block)(block)
       const decoded = yield* argument(value1)
       if (decoded._tag !== "List") {
-        return yield* Effect.die("List must retain its tag")
+        return yield* fixtureDefect("List must retain its tag")
       }
       assertDefined(decoded.overflow)
       for (const hidden of [0, 3]) {
@@ -82,7 +84,7 @@ it.effect("Block's total callback, generated past union-member selection, surviv
         )
       : O.none()
     if (O.isNone(field)) {
-      return yield* Effect.die("Block must declare its total callback")
+      return yield* fixtureDefect("Block must declare its total callback")
     }
     const schema = S.make<S.Codec<(counters: ReadonlyArray<Counter.Encoded>) => number>>(field.value.type)
     const [total] = yield* Arbitrary.sampleEffect(Arbitrary.schema(schema), { count: 1, seed: 0 })
@@ -94,7 +96,7 @@ it.effect("Block's total callback, generated past union-member selection, surviv
     const value2 = yield* S.encodeEffect(Block)(block)
     const decoded = yield* argument1(value2)
     if (decoded._tag !== "Counts") {
-      return yield* Effect.die("Counts must retain its tag")
+      return yield* fixtureDefect("Counts must retain its tag")
     }
     assert.strictEqual(Doc.total(block), expected)
     assert.strictEqual(Doc.total(decoded), expected)

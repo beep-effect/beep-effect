@@ -49,6 +49,8 @@ import { HistoryItemQuery, HistoryScope } from "@beep/repo-gate-run/GateHistoryR
 import type { GateHistoryStoreShape } from "@beep/repo-gate-run/GateHistoryStore"
 import { GateHistoryStore, makeGateHistoryStore } from "@beep/repo-gate-run/GateHistoryStore"
 
+import { fixtureDefect } from "./support/RepoCliFixture.ts"
+
 const isBunRuntime = P.isNotUndefined(process.versions.bun)
 
 const E = GateEvent.cases
@@ -141,7 +143,7 @@ const failingStore = GateHistoryStore.of({
 
 const dyingStore = GateHistoryStore.of({
   importBaseline: Effect.fn("GateHistoryStore.importBaseline")(function* () {
-    return yield* Effect.die("unused")
+    return yield* fixtureDefect("unused")
   }),
   ingest: Effect.fn("GateHistoryStore.ingest")(function* () {
     return yield* Effect.die(new Error("store vanished\nsecond line"))
@@ -150,10 +152,10 @@ const dyingStore = GateHistoryStore.of({
     return yield* Effect.die(new Error("store vanished"))
   }),
   runs: Effect.fn("GateHistoryStore.runs")(function* () {
-    return yield* Effect.die("unused")
+    return yield* fixtureDefect("unused")
   }),
   series: Effect.fn("GateHistoryStore.series")(function* () {
-    return yield* Effect.die("unused")
+    return yield* fixtureDefect("unused")
   })
 })
 

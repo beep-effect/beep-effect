@@ -15,6 +15,8 @@ import { Git } from "@beep/git/Git"
 import { pruneTsgoBackups, versionSyncCommand } from "@beep/repo-cli/commands/VersionSync"
 import { it } from "@beep/test-runner"
 
+import { fixtureDefect } from "./support/RepoCliFixture.ts"
+
 const runVersionSync = Command.runWith(versionSyncCommand, { version: "0.0.0" })
 
 const lines = (logged: ReadonlyArray<unknown>) => A.map(logged, (line) => `${line}`)
@@ -68,12 +70,15 @@ it.layer(platformWithGit, { timeout: "60 seconds" })("repo maintenance commands 
       yield* fs.makeDirectory(path.join(invalid, "node_modules"))
       yield* fs.writeFileString(path.join(invalid, "node_modules", "@typescript"), "not a directory")
       yield* pruneTsgoBackups(invalid).pipe(warningsAsErrors)
-      const defective = FileSystem.makeNoop({ exists: () => Effect.die("injected defect") })
+      const defective = FileSystem.makeNoop({ exists: () => fixtureDefect("injected defect") })
       yield* pruneTsgoBackups(fresh).pipe(warningsAsErrors, Effect.provideService(FileSystem.FileSystem, defective))
+      const nonError = FileSystem.makeNoop({ exists: () => Effect.die(404) })
+      yield* pruneTsgoBackups(fresh).pipe(warningsAsErrors, Effect.provideService(FileSystem.FileSystem, nonError))
       const warned = yield* prunePrefixed
-      expect(warned).toHaveLength(2)
+      expect(warned).toHaveLength(3)
       expect(warned[0]).toMatch(/^\[prune-tsgo-backups\] skipped: .+$/u)
       expect(warned[1]).toBe("[prune-tsgo-backups] skipped: injected defect")
+      expect(warned[2]).toBe("[prune-tsgo-backups] skipped: 404")
     })
   )
 })

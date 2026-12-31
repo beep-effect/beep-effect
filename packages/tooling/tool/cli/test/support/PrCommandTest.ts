@@ -19,6 +19,7 @@ import * as TestConsole from "effect/testing/TestConsole"
 
 import type { ScriptedSpawner } from "@beep/commands/ScriptedSpawner"
 
+import { fixtureTerminal } from "./RepoCliFixture.ts"
 import { provideSpawner } from "./ScriptedProcess.ts"
 
 /** The services a command tree asks for, with an empty file system. */
@@ -27,17 +28,7 @@ export const PrCliLayer = Layer.mergeAll(
   Path.layer,
   SecureRandom.layerWebCrypto,
   Stdio.layerTest({}),
-  Layer.succeed(
-    Terminal.Terminal,
-    Terminal.make({
-      columns: Effect.succeed(80),
-      rows: Effect.succeed(24),
-      size: Effect.die("unused"),
-      readInput: Effect.die("unused"),
-      readLine: Effect.die("unused"),
-      display: () => Effect.void
-    })
-  )
+  Layer.succeed(Terminal.Terminal, fixtureTerminal("unused"))
 )
 
 /** Runs a command against the scripted programs and answers with the lines it printed. */

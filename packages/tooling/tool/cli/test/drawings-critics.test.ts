@@ -76,6 +76,7 @@ import { it } from "@beep/test-runner"
 import { fcRuns } from "@beep/test-runner/FastCheckRuns"
 import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem"
 
+import { fixtureDefect } from "./support/RepoCliFixture.ts"
 import { commandArgs } from "./support/commandArgs.ts"
 
 const UnknownJson = S.fromJsonString(S.Unknown)
@@ -814,7 +815,7 @@ const fakeSeats = ChildProcessSpawner.make((command) =>
         MutableHashMap.set(spawnedForceKill, key, command.options.forceKillAfter)
         return fakeSeatHandle(command)
       })
-    : Effect.die("unexpected piped command")
+    : fixtureDefect("unexpected piped command")
 )
 
 const SeatsLayer = DrawingCritics.layer.pipe(
@@ -899,7 +900,7 @@ const finishSequence = <A, E>(fiber: Fiber.Fiber<A, E>, minutesLeft: number): Ef
         onSome: () => Fiber.join(fiber),
         onNone: () =>
           minutesLeft === 0
-            ? Effect.die(`the critic sequence was still running after ${SEQUENCE_TEST_MINUTES} test minutes`)
+            ? fixtureDefect(`the critic sequence was still running after ${SEQUENCE_TEST_MINUTES} test minutes`)
             : TestClock.adjust("1 minute").pipe(Effect.andThen(finishSequence(fiber, minutesLeft - 1)))
       })
     )
