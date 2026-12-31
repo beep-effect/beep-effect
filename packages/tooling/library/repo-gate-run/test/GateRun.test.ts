@@ -31,6 +31,7 @@ import type { GateRecorderShape } from "@beep/repo-gate-run/GateRecorder"
 import { GateRecorder, RunSource } from "@beep/repo-gate-run/GateRecorder"
 import { GateRunRequest, fallbackReport, runGate } from "@beep/repo-gate-run/GateRun"
 import { $RepoGateRunId } from "@beep/repo-gate-run/internal/RepoGateRunId"
+import { fixtureDefect } from "@beep/test-runner/Fixture"
 
 import { eventsSource, failedTest, linesOf, packageTarget, testRunEvents } from "./support/fixtures.ts"
 
@@ -138,7 +139,7 @@ describe("runGate", () => {
       GateHistory.layerNone,
       recorderOf(
         Effect.fn("test.record")(function* () {
-          return yield* Effect.die("recorder bug")
+          return yield* fixtureDefect("recorder bug")
         })
       )
     ),
@@ -284,7 +285,7 @@ describe("runGate", () => {
         GateHistory,
         GateHistory.of({
           read: Effect.fn("test.read")(function* () {
-            return yield* Effect.die("history store corrupt")
+            return yield* fixtureDefect("history store corrupt")
           })
         })
       )

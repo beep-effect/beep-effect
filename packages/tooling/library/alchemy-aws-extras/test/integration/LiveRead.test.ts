@@ -21,6 +21,7 @@ import { ComputeOptimizerEnrollmentType } from "@beep/alchemy-aws-extras/Compute
 import { CostAllocationTagType } from "@beep/alchemy-aws-extras/CostAllocationTag"
 import { CostOptimizationHubEnrollmentType } from "@beep/alchemy-aws-extras/CostOptimizationHubEnrollment"
 import { Providers, providers } from "@beep/alchemy-aws-extras/Providers"
+import { fixtureDefect } from "@beep/test-runner/Fixture"
 import { atRegistration } from "@beep/test-runner/Registration"
 
 const live = atRegistration(Config.Boolean("BEEP_ALCHEMY_AWS_EXTRAS_LIVE").pipe(Config.withDefault(false)))
@@ -57,7 +58,7 @@ type ReadWithNamedFailure = (input: {
 const readAttributes = Effect.fn("LiveRead.readAttributes")(function* (type: string, olds: object) {
   const collection = yield* Providers
   const read: ReadWithNamedFailure | undefined = collection.get(type)?.read
-  if (read === undefined) return yield* Effect.die(`no read for ${type}`)
+  if (read === undefined) return yield* fixtureDefect(`no read for ${type}`)
   return yield* read({ id: type, fqn: type, instanceId: "live-read", olds, output: undefined })
 })
 

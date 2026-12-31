@@ -22,6 +22,7 @@ import {
   mcpbCacheDirectory,
   mcpbWindowsRuntime
 } from "@beep/mcpb-kit"
+import { fixtureDefect } from "@beep/test-runner/Fixture"
 import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem"
 
 const spec = McpbPackageSpec.make({
@@ -95,15 +96,15 @@ const commandEnvironment = Layer.mergeAll(
     Terminal.make({
       columns: Effect.succeed(80),
       rows: Effect.succeed(24),
-      readInput: Effect.die("Unexpected terminal input"),
-      readLine: Effect.die("Unexpected terminal input"),
-      size: Effect.die("Unexpected terminal resize subscription"),
+      readInput: fixtureDefect("Unexpected terminal input"),
+      readLine: fixtureDefect("Unexpected terminal input"),
+      size: fixtureDefect("Unexpected terminal resize subscription"),
       display: () => Effect.void
     })
   ),
   Layer.succeed(
     ChildProcessSpawner.ChildProcessSpawner,
-    ChildProcessSpawner.make(() => Effect.die("Unexpected process execution"))
+    ChildProcessSpawner.make(() => fixtureDefect("Unexpected process execution"))
   ),
   Digest.layerWebCrypto,
   ConfigProvider.layer(ConfigProvider.fromUnknown({ XDG_CACHE_HOME: cacheHome }))
