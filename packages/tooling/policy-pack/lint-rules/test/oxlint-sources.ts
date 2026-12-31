@@ -1480,6 +1480,39 @@ export const OXLINT_SOURCES: {
     ]
   },
 
+  "no-switch": {
+    invalid: [
+      { source: "/**\n * - > ```ts\n *   > switch (x) {}\n *   > ```\n */\nexport const x = 1", count: 1 },
+      { source: "/**\n * - ```ts\n *     switch (x) {}\n *     ```\n */\nexport const x = 1", count: 1 },
+      { source: "/**\n * > 12) ~~~js\n * >     switch (x) {}\n * >     ~~~\n */\nexport const x = 1", count: 1 },
+      { source: "/**\n * + * ```ts\n *     switch (x) {}\n *     ```\n */\nexport const x = 1", count: 1 },
+      { source: "/**\n * ```ts\n * switch (x) {}\n */\nexport const x = 1", count: 1 },
+      {
+        source:
+          "/**\n * ```typescript jsx\n * const x = <A/>; switch (x) { case 1: break }\n * ```\n */\nexport const y = 1",
+        count: 1
+      },
+      { source: "/**\n * > ```ts\n * > switch (x) { case 1: break }\n * > ```\n */\nexport const y = 1", count: 1 },
+      { source: "switch (x) { case 1: break }", count: 1 },
+      { source: "/**\n * ```ts\n * switch (x) { case 1: break }\n * ````\n */\nexport const x = 1", count: 1 },
+      {
+        source: "/**\n * ```tsx\n * const a = <A/>; switch (x) { case 1: break }\n * ```\n */\nexport const x = 1",
+        count: 1
+      },
+      { source: "/**\n * ~~~js\n * switch (x) { case 1: break }\n * ~~~\n */\nexport const x = 1", count: 1 }
+    ],
+    valid: [
+      { source: "/**\n * 1. ~~~text\n *     switch (x) {}\n *     ~~~\n */\nexport const x = 1", count: 0 },
+      { source: "/**\n * -```ts\n *     switch (x) {}\n *     ```\n */\nexport const x = 1", count: 0 },
+      { source: "/**\n * ```txt\n * ~~~ts\n * switch (x) {}\n * ~~~\n */\nexport const x = 1", count: 0 },
+      { source: "// switch (x) {}", count: 0 },
+      { source: '/** switch (x) {} */ export const s = "switch (x) {}"', count: 0 },
+      { source: '/**\n * ```ts\n * const text = "switch (x) {}"\n * ```\n */\nexport const x = 1', count: 0 },
+      { source: "/**\n * ```txt\n * switch (x) { case 1: break }\n * ```\n */\nexport const x = 1", count: 0 },
+      { source: "/**\n * ```ts\n * const a = 1\n * ```\n */\nexport const x = 1", count: 0 },
+      { source: "api.switch(x)", count: 0 }
+    ]
+  },
   "no-global-process-runtime": {
     invalid: [
       { scenario: "Bare global process.platform.", count: 1, source: `export const p = process.platform;` },
