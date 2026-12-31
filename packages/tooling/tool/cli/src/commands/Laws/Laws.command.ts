@@ -65,7 +65,7 @@ const collectMarker = (file: string, findings: Array<typeof MarkerFinding.Type>)
   let width = 0
   let separator = 0
   const recordSeparator = (text: string, line: number) => {
-    if (text.length === 7 && !/\.mdx?$/iu.test(file)) findings.push(MarkerFinding.make({ file, line }))
+    if (text.length === 7 && (width === 7 || !/\.mdx?$/iu.test(file))) findings.push(MarkerFinding.make({ file, line }))
     else if (text.length === width) separator = line
   }
   return (text: string, line: number) => {
