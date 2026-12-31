@@ -36,6 +36,7 @@ import {
   DocketLedgerRecord,
   DocketNeedsReview
 } from "@beep/intake-domain/Docket/values/DocketLedger.value"
+import { VerdictRow } from "@beep/law-practice-domain"
 import { isCurrentReviewItem } from "@beep/law-practice-domain/values/ReviewItem"
 import { DocketModelAccessError } from "@beep/law-practice-use-cases/DocketIntake"
 import { OpenItems } from "@beep/law-practice-use-cases/ReviewHub"
@@ -166,6 +167,7 @@ const connectHub = Effect.flatMap(endpoint, connectAt)
 
 const isLocked = S.is(S.Struct({ code: S.Literal("locked") }))
 const decodeHubUrl = S.decodeEffect(S.String.check(S.isPattern(/^http:\/\/127\.0\.0\.1:[1-9][0-9]{0,4}\/mcp$/)))
+const decodeVerdict = S.decodeEffect(S.fromJsonString(VerdictRow))
 const coldHubFile = NodeURL.fileURLToPath(new URL("./support/ColdHub.child.ts", import.meta.url))
 const coldHub = Effect.fn("test.coldHub")(function* (cwd: string) {
   const child = yield* ChildProcess.make("bun", [coldHubFile], { cwd, stdout: "pipe", stderr: "inherit" })
@@ -173,7 +175,7 @@ const coldHub = Effect.fn("test.coldHub")(function* (cwd: string) {
   const line = yield* Effect.fromOption(marker)
   const url = yield* decodeHubUrl(line)
   const { rpc } = yield* connectAt(url)
-  return { lock: rpc["tools/call"]({ name: "review_lock_batch", arguments: { batchId: "A" } }) }
+  return { rpc, lock: rpc["tools/call"]({ name: "review_lock_batch", arguments: { batchId: "A" } }) }
 })
 
 const coldLock = (cwd: string) =>
@@ -272,9 +274,14 @@ describe("@beep/practice-service serve", () => {
     )
   })
 
-  it.layer(Layer.mergeAll(serveLayer(hubEnv), Platform, Reactivity.layer, Digest.layerWebCrypto), {
-    timeout: "20 seconds"
-  })((it) => {
+  const journalHubLayer = Layer.mergeAll(
+    serveLayer(hubEnv),
+    BunChildProcessSpawner.layer.pipe(Layer.provideMerge(Platform)),
+    Reactivity.layer,
+    Digest.layerWebCrypto
+  )
+
+  it.layer(journalHubLayer, { timeout: "20 seconds" })((it) => {
     it.effect("keeps the selected verdict writer across hub retry and refuses fallback after sealing", () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem
@@ -285,7 +292,8 @@ describe("@beep/practice-service serve", () => {
         yield* fs.writeFileString(file, history)
         yield* fs.writeFileString(`${file}.lock`, "synthetic handover", { flag: "wx" })
         const input = yield* snapshot(new TextEncoder().encode(history))
-        yield* Effect.gen(function* () {
+        yield* fs.writeFile(path.join(dir, "frozen.jsonl"), input.bytes)
+        const restored = yield* Effect.gen(function* () {
           yield* resumeVerdictImport({ ...input, limit: 1 })
           const verdictLog = yield* hubJournal(input)
           const starts = yield* Ref.make(0)
@@ -341,22 +349,40 @@ describe("@beep/practice-service serve", () => {
           expect(exported.position).toBe(3)
           expect(exported.bytes).toEqual(sealed)
           yield* Fiber.interrupt(service)
+          return exported
         }).pipe(journal(path.join(dir, "candidate.sqlite")), Effect.scoped)
+        yield* fs.writeFileString(`${file}.lock`, "synthetic handover", { flag: "wx" })
+        yield* fs.writeFile(file, restored.bytes)
+        yield* releaseVerifiedHistory(dir, restored.position)
+        yield* Effect.gen(function* () {
+          const { rpc, lock } = yield* coldHub(dir)
+          const denied = yield* Effect.flatMap(lock, hubError)
+          expect(denied).toStrictEqual({ code: "locked", message: "Review batch A is locked." })
+          const recorded = yield* rpc["tools/call"]({
+            name: "review_record_verdict",
+            arguments: { itemId: "kg-answer:1", batchId: "B", verdict: "right" }
+          })
+          expect(recorded.isError).toBe(false)
+        }).pipe(Effect.scoped)
+        const written = yield* fs.readFileString(file)
+        const prefix = new TextDecoder().decode(restored.bytes)
+        expect(Str.startsWith(prefix)(written)).toBe(true)
+        const row = yield* decodeVerdict(Str.slice(prefix.length)(written))
+        expect(row).toMatchObject({ itemId: "kg-answer:1", batchId: "B", verdict: "right", revision: 1 })
+        expect(O.isNone(row.lockedAt)).toBe(true)
+        const restarted = yield* coldHub(dir)
+        const locked = yield* restarted.rpc["tools/call"]({ name: "review_lock_batch", arguments: { batchId: "B" } })
+        expect(locked.isError).toBe(false)
+        const final = yield* fs.readFileString(file)
+        expect(Str.startsWith(written)(final)).toBe(true)
+        const copied = yield* decodeVerdict(Str.slice(written.length)(final))
+        expect(O.isSome(copied.lockedAt)).toBe(true)
+        expect(copied).toStrictEqual(VerdictRow.make({ ...row, revision: 2, lockedAt: copied.lockedAt }))
       })
     )
   })
 
-  it.layer(
-    Layer.mergeAll(
-      serveLayer(hubEnv),
-      BunChildProcessSpawner.layer.pipe(Layer.provideMerge(Platform)),
-      Reactivity.layer,
-      Digest.layerWebCrypto
-    ),
-    {
-      timeout: "20 seconds"
-    }
-  )((it) => {
+  it.layer(journalHubLayer, { timeout: "20 seconds" })((it) => {
     it.effect("allows exactly one of two running hubs to lock the restored batch after rollback", () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem
