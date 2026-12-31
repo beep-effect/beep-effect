@@ -336,9 +336,9 @@ jq -e '.state == "running" and ((.lastSuccessAt // "1970-01-01T00:00:00Z") | sub
 
 The journal uses shorter labels than the status file. A stopped docket loop can report
 `model: rejected`, the intake stage or the store operation. A hub restart reports `server`
-for an unclassified server failure. A failed daily notice reports the mailbox operation or
-`delivery`. Other failures may show `startup`, `defect` or `interrupted`. No label includes
-a setting value or raw exception.
+for an unclassified server failure. A failed daily notice reports the mailbox operation,
+`store: OPERATION` for a review item store failure, or `delivery`. Other failures may show
+`startup`, `defect` or `interrupted`. No label includes a setting value or raw exception.
 
 An outage never stops the loop: it goes on by itself when the provider is back. To start a stopped
 loop again, fix the cause and restart the service.

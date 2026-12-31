@@ -64,7 +64,6 @@ const schemaLabel = (error: S.SchemaError) => {
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const failureLabel = (fallback: "startup" | "server" | "delivery") => (cause: Cause.Cause<unknown>) =>
   O.match(Cause.findErrorOption(cause), {
