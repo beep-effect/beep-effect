@@ -2356,6 +2356,15 @@
       "@beep/matters-domain/Access/values/MatterAccess.value": [
         "./packages/matters/domain/src/Access/values/MatterAccess.value.ts"
       ],
+      "@beep/matters-domain/Graph/values/EdgePredicate.value": [
+        "./packages/matters/domain/src/Graph/values/EdgePredicate.value.ts"
+      ],
+      "@beep/matters-domain/Graph/values/NodeKind.value": [
+        "./packages/matters/domain/src/Graph/values/NodeKind.value.ts"
+      ],
+      "@beep/matters-domain/Graph/values/ProvenanceKind.value": [
+        "./packages/matters/domain/src/Graph/values/ProvenanceKind.value.ts"
+      ],
       "@beep/matters-domain/Matters.model": [
         "./packages/matters/domain/src/Matters.model.ts"
       ],

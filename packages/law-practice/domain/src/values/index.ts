@@ -45,18 +45,6 @@ export * from "./DocketDeadline/index.ts"
  */
 export * from "./KgAttributionSource/index.ts"
 /**
- * Practice knowledge-graph edge-predicate exports.
- *
- * @category value-objects
- */
-export * from "./KgEdgePredicate/index.ts"
-/**
- * Practice knowledge-graph node-kind exports.
- *
- * @category value-objects
- */
-export * from "./KgNodeKind/index.ts"
-/**
  * Matter scope bindings and staffing grants.
  *
  * @category value-objects
@@ -68,12 +56,6 @@ export * from "./MatterScope/index.ts"
  * @category value-objects
  */
 export * from "./PracticeKgEpistemicStatus/index.ts"
-/**
- * Practice knowledge-graph provenance-kind exports.
- *
- * @category value-objects
- */
-export * from "./PracticeKgProvenanceKind/index.ts"
 /**
  * **Example** (Import the question value objects)
  *
