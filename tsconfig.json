@@ -1120,6 +1120,12 @@
       "@beep/mcpb-kit/index": [
         "./packages/tooling/library/mcpb-kit/src/index.ts"
       ],
+      "@beep/observability/catalog": [
+        "./packages/foundation/capability/observability/src/catalog/index.ts"
+      ],
+      "@beep/observability/server": [
+        "./packages/foundation/capability/observability/src/server/index.ts"
+      ],
       "@beep/commands": [
         "./packages/drivers/commands/src/index.ts"
       ],
@@ -2415,6 +2421,12 @@
       ],
       "@beep/github-actions/index": [
         "./packages/drivers/github-actions/src/index.ts"
+      ],
+      "@beep/github-commands/CommandNeutralizer": [
+        "./packages/foundation/modeling/github-commands/src/CommandNeutralizer.ts"
+      ],
+      "@beep/github-commands/WorkflowCommand": [
+        "./packages/foundation/modeling/github-commands/src/WorkflowCommand.ts"
       ],
       "@beep/github/GitHubApp": [
         "./packages/drivers/github/src/GitHubApp.ts"

@@ -356,7 +356,7 @@ printf '%s\\n' "$@" > "$BEEP_CREATE_PACKAGE_BUN_ARGS_FILE"
       version: "0.0.0",
       exports: {
         ".": "./src/index.ts",
-        "./*": "./src/*.ts"
+        "./index": "./src/index.ts"
       }
     })
     yield* writeJsonFile(path.join(identityDir, "tsconfig.json"), {
@@ -442,7 +442,7 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
       references: ["packages/foundation/modeling/identity"],
       paths: {
         "@beep/identity": ["./packages/foundation/modeling/identity/src/index.ts"],
-        "@beep/identity/*": ["./packages/foundation/modeling/identity/src/*"]
+        "@beep/identity/index": ["./packages/foundation/modeling/identity/src/index.ts"]
       },
       syncpackSources: ["package.json", "packages/foundation/*/*/package.json"]
     } satisfies RootConfigOptions
@@ -452,7 +452,7 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
       references: ["packages/foundation/modeling/identity"],
       paths: {
         "@beep/identity": ["./packages/foundation/modeling/identity/src/index.ts"],
-        "@beep/identity/*": ["./packages/foundation/modeling/identity/src/*"]
+        "@beep/identity/index": ["./packages/foundation/modeling/identity/src/index.ts"]
       },
       syncpackSources: ["package.json", "packages/foundation/*/*/package.json"]
     } satisfies RootConfigOptions
@@ -462,7 +462,7 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
       references: ["packages/foundation/modeling/identity"],
       paths: {
         "@beep/identity": ["./packages/foundation/modeling/identity/src/index.ts"],
-        "@beep/identity/*": ["./packages/foundation/modeling/identity/src/*"]
+        "@beep/identity/index": ["./packages/foundation/modeling/identity/src/index.ts"]
       },
       syncpackSources: ["package.json", "packages/foundation/modeling/identity/package.json"]
     } satisfies RootConfigOptions
@@ -659,7 +659,7 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
             const rootTsconfig = yield* decodeTsconfigPaths(readJsoncFile10)
             expect(rootTsconfig.compilerOptions.paths).toMatchObject({
               "@beep/identity": ["./packages/foundation/modeling/identity/src/index.ts"],
-              "@beep/identity/*": ["./packages/foundation/modeling/identity/src/*"],
+              "@beep/identity/index": ["./packages/foundation/modeling/identity/src/index.ts"],
               "@beep/example-domain": ["./packages/example-domain/src/index.ts"]
             })
             expect(rootTsconfig.compilerOptions.paths["@beep/example-domain/*"]).toBeUndefined()
@@ -918,7 +918,7 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
             references: ["packages/foundation/modeling/identity"],
             paths: {
               "@beep/identity": ["./packages/foundation/modeling/identity/src/index.ts"],
-              "@beep/identity/*": ["./packages/foundation/modeling/identity/src/*"]
+              "@beep/identity/index": ["./packages/foundation/modeling/identity/src/index.ts"]
             },
             syncpackSources: ["package.json", "packages/foundation/modeling/identity/package.json"]
           },
@@ -1120,7 +1120,7 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
             const rootTsconfig = yield* decodeTsconfigPaths(readJsoncFile42)
             expect(rootTsconfig.compilerOptions.paths).toMatchObject({
               "@beep/identity": ["./packages/foundation/modeling/identity/src/index.ts"],
-              "@beep/identity/*": ["./packages/foundation/modeling/identity/src/*"],
+              "@beep/identity/index": ["./packages/foundation/modeling/identity/src/index.ts"],
               "@beep/schema-kit": ["./packages/foundation/modeling/schema-kit/src/index.ts"]
             })
             expect(rootTsconfig.compilerOptions.paths["@beep/schema-kit/*"]).toBeUndefined()
@@ -1148,9 +1148,9 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
             references: ["packages/foundation/modeling/identity", "packages/tooling/tool/cli"],
             paths: {
               "@beep/identity": ["./packages/foundation/modeling/identity/src/index.ts"],
-              "@beep/identity/*": ["./packages/foundation/modeling/identity/src/*"],
+              "@beep/identity/index": ["./packages/foundation/modeling/identity/src/index.ts"],
               "@beep/repo-cli": ["./packages/tooling/tool/cli/src/index.ts"],
-              "@beep/repo-cli/*": ["./packages/tooling/tool/cli/src/*"]
+              "@beep/repo-cli/index": ["./packages/tooling/tool/cli/src/index.ts"]
             },
             syncpackSources: [
               "package.json",
@@ -1166,7 +1166,7 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
                 version: "0.0.0",
                 exports: {
                   ".": "./src/index.ts",
-                  "./*": "./src/*.ts"
+                  "./index": "./src/index.ts"
                 }
               })
               yield* writeJsonFile(path.join(rootDir, "packages", "tooling", "tool", "cli", "tsconfig.json"), {
@@ -1234,7 +1234,7 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
             references: ["packages/foundation/modeling/identity"],
             paths: {
               "@beep/identity": ["./packages/foundation/modeling/identity/src/index.ts"],
-              "@beep/identity/*": ["./packages/foundation/modeling/identity/src/*"]
+              "@beep/identity/index": ["./packages/foundation/modeling/identity/src/index.ts"]
             },
             syncpackSources: ["package.json", "packages/foundation/*/*/package.json"]
           },
@@ -1409,7 +1409,7 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
             references: ["packages/foundation/modeling/identity"],
             paths: {
               "@beep/identity": ["./packages/foundation/modeling/identity/src/index.ts"],
-              "@beep/identity/*": ["./packages/foundation/modeling/identity/src/*"]
+              "@beep/identity/index": ["./packages/foundation/modeling/identity/src/index.ts"]
             },
             syncpackSources: ["package.json", "packages/foundation/*/*/package.json", "packages/drivers/*/package.json"]
           },
@@ -1463,7 +1463,7 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
             references: ["packages/foundation/modeling/identity"],
             paths: {
               "@beep/identity": ["./packages/foundation/modeling/identity/src/index.ts"],
-              "@beep/identity/*": ["./packages/foundation/modeling/identity/src/*"]
+              "@beep/identity/index": ["./packages/foundation/modeling/identity/src/index.ts"]
             },
             syncpackSources: [
               "package.json",
