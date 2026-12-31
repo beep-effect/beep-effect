@@ -3688,30 +3688,6 @@
             "functions": 0
           }
         },
-        "packages/law-practice/domain/src/values/MatterScope/MatterScope.model.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
-        "packages/law-practice/domain/src/values/MatterScope/index.ts": {
-          "lines": 100,
-          "statements": 100,
-          "branches": 100,
-          "functions": 100,
-          "uncovered": {
-            "lines": 0,
-            "statements": 0,
-            "branches": 0,
-            "functions": 0
-          }
-        },
         "packages/law-practice/domain/src/values/Question/Question.model.ts": {
           "lines": 100,
           "statements": 100,
@@ -5426,6 +5402,18 @@
           }
         },
         "packages/matters/domain/src/Access/values/MatterAccess.value.ts": {
+          "lines": 100,
+          "statements": 100,
+          "branches": 100,
+          "functions": 100,
+          "uncovered": {
+            "lines": 0,
+            "statements": 0,
+            "branches": 0,
+            "functions": 0
+          }
+        },
+        "packages/matters/domain/src/Access/values/MatterScope.value.ts": {
           "lines": 100,
           "statements": 100,
           "branches": 100,

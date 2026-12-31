@@ -27,12 +27,6 @@ export * from "./AnswerRow/index.ts"
  */
 export { CalendarDate } from "@beep/shared-domain"
 /**
- * Matter scope bindings and staffing grants.
- *
- * @category value-objects
- */
-export * from "./MatterScope/index.ts"
-/**
  * **Example** (Import the question value objects)
  *
  * ```ts

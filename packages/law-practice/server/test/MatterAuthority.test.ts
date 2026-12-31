@@ -12,12 +12,6 @@ import * as Str from "effect/String"
 import * as Tracer from "effect/Tracer"
 
 import {
-  LawPrincipalId,
-  MatterGrant,
-  MatterScope,
-  PracticeKgFamilyKey
-} from "@beep/law-practice-domain/values/MatterScope"
-import {
   EmptyMatterAuthorityConfig,
   MatterAccessKindAttribute,
   MatterAccessOutcomeAttribute,
@@ -26,6 +20,12 @@ import {
   MatterWallLive
 } from "@beep/law-practice-server/MatterAuthority"
 import { GrantedScopes, LawPrincipal, MatterAuthority } from "@beep/law-practice-use-cases/MatterWall"
+import {
+  LawPrincipalId,
+  MatterGrant,
+  MatterScope,
+  PracticeKgFamilyKey
+} from "@beep/matters-domain/Access/values/MatterScope.value"
 import * as LawPractice from "@beep/shared-domain/identity/LawPractice"
 import { it } from "@beep/test-runner"
 import { fcRuns } from "@beep/test-runner/FastCheckRuns"

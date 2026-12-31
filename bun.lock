@@ -938,6 +938,7 @@
         "@beep/matters-contract": "workspace:^",
         "@beep/schema": "workspace:^",
         "@beep/shared-domain": "workspace:^",
+        "@beep/text": "workspace:^",
         "effect": "catalog:",
       },
       "devDependencies": {

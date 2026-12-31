@@ -12,7 +12,6 @@ import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
 import { DuckDb, DuckDbConnectionOptions } from "@beep/duckdb"
-import { MailFolderBinding, PracticeKgFamilyKey } from "@beep/law-practice-domain/values/MatterScope"
 import {
   GraphTextSourceSpec,
   PracticeKgCatalogRow,
@@ -28,6 +27,7 @@ import {
   practiceKgReadScopeOf
 } from "@beep/law-practice-server"
 import { GrantedScopes } from "@beep/law-practice-use-cases/MatterWall"
+import { MailFolderBinding, PracticeKgFamilyKey } from "@beep/matters-domain/Access/values/MatterScope.value"
 import { fcRuns, it, provideScopedLayer } from "@beep/test-runner"
 
 const archive = `sha256:${Str.repeat(64)("c")}`

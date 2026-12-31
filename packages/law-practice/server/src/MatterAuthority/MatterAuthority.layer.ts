@@ -15,10 +15,10 @@ import * as O from "effect/Option"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import type { MatterAccessKind, PracticeKgFamilyKey } from "@beep/law-practice-domain/values/MatterScope"
-import { LawPrincipalId, MatterGrant, MatterScope } from "@beep/law-practice-domain/values/MatterScope"
 import { GrantedScopes, LawPrincipal, MatterAccess, MatterAuthority } from "@beep/law-practice-use-cases/MatterWall"
 import { Target, WallPolicy, bindsOneMatterPerKey, openMatterWall } from "@beep/matters-domain"
+import type { MatterAccessKind, PracticeKgFamilyKey } from "@beep/matters-domain/Access/values/MatterScope.value"
+import { LawPrincipalId, MatterGrant, MatterScope } from "@beep/matters-domain/Access/values/MatterScope.value"
 import type * as LawPractice from "@beep/shared-domain/identity/LawPractice"
 import type { UserId } from "@beep/shared-domain/identity/Shared"
 

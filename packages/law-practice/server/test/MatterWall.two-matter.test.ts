@@ -20,14 +20,6 @@ import * as McpServer from "effect/ai/McpServer"
 
 import { DuckDb, DuckDbConnectionOptions } from "@beep/duckdb"
 import {
-  LawPrincipalId,
-  MailFolderBinding,
-  MatterGrant,
-  MatterScope,
-  PracticeKgFamilyKey,
-  ScopeRef
-} from "@beep/law-practice-domain/values/MatterScope"
-import {
   PracticeKgOptions,
   PracticeKgProjectionsLive,
   PracticeKgToolkitLayer,
@@ -37,6 +29,14 @@ import { MatterAuthorityConfig, MatterWallLive } from "@beep/law-practice-server
 import { loadPracticeKgBundleContext, makePracticeKgHostResourcesLayer } from "@beep/law-practice-server/PracticeKgHost"
 import { NoticeMessage } from "@beep/law-practice-use-cases/DailyNotice"
 import { PracticeKgToolResult } from "@beep/law-practice-use-cases/server"
+import {
+  LawPrincipalId,
+  MailFolderBinding,
+  MatterGrant,
+  MatterScope,
+  PracticeKgFamilyKey,
+  ScopeRef
+} from "@beep/matters-domain/Access/values/MatterScope.value"
 import * as Pglite from "@beep/pglite"
 import * as LawPractice from "@beep/shared-domain/identity/LawPractice"
 import { fcRuns, it, provideScopedLayer } from "@beep/test-runner"
