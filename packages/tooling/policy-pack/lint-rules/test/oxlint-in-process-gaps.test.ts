@@ -393,17 +393,25 @@ describe("oxlint rules in process", () => {
     }
   })
 
-  it("reports imported record counts and string defects in source and examples", () => {
-    for (const name of ["no-record-key-count", "no-string-defect"] as const) {
-      for (const { source, count } of OXLINT_SOURCES[name].invalid) {
+  it("reports imported cause squashing, record counts and string defects", () => {
+    for (const name of ["no-cause-squash", "no-record-key-count", "no-string-defect"] as const) {
+      const cases = OXLINT_SOURCES[name]
+      for (const { source, count } of name === "no-cause-squash" ? [...cases.invalid, ...cases.valid] : cases.invalid) {
         const { program: ast, comments } = parseSync("fixture.ts", source)
         const reports: Array<unknown> = []
         const bindings = A.flatMap(ast.body, (parent) =>
           parent.type === "ImportDeclaration" ? A.map(parent.specifiers, (node) => ({ node, parent })) : []
         )
+        const parameters: Array<ReadonlyArray<string>> = []
         const scope = {
           upper: null,
-          set: { get: (name: string) => ({ defs: A.filter(bindings, ({ node }) => node.local.name === name) }) }
+          set: {
+            get: (name: string) => ({
+              defs: A.some(parameters, A.contains(name))
+                ? []
+                : A.filter(bindings, ({ node }) => node.local.name === name)
+            })
+          }
         }
         const rule = createRule(name, "fixture.ts", reports, singleQuoted, scope, {
           ast,
@@ -412,6 +420,27 @@ describe("oxlint rules in process", () => {
         })
         rule.Program?.(ast as never)
         new Visitor({
+          ExportAllDeclaration: (node) => rule.ExportAllDeclaration?.(node as never),
+          FunctionDeclaration: (parent) => {
+            parameters.push(A.flatMap(parent.params, (param) => (param.type === "Identifier" ? [param.name] : [])))
+            for (const param of parent.params) {
+              if (param.type === "ObjectPattern") rule.ObjectPattern?.({ ...param, parent } as never)
+            }
+          },
+          "FunctionDeclaration:exit": () => {
+            parameters.pop()
+          },
+          ExportNamedDeclaration: (node) => rule.ExportNamedDeclaration?.(node as never),
+          ImportDeclaration: (node) => rule.ImportDeclaration?.(node as never),
+          VariableDeclarator: (parent) => {
+            if (parent.id.type === "ObjectPattern") rule.ObjectPattern?.({ ...parent.id, parent } as never)
+          },
+          AssignmentExpression: (parent) => {
+            if (parent.left.type === "ObjectPattern") rule.ObjectPattern?.({ ...parent.left, parent } as never)
+          },
+          AssignmentPattern: (parent) => {
+            if (parent.left.type === "ObjectPattern") rule.ObjectPattern?.({ ...parent.left, parent } as never)
+          },
           MemberExpression: (node) => rule.MemberExpression?.({ ...node, parent: statement } as never),
           CallExpression: (node) => rule.CallExpression?.(node as never)
         }).visit(ast)

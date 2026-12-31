@@ -24,6 +24,7 @@ import type * as Terminal from "effect/Terminal"
 import * as CliError from "effect/cli/CliError"
 
 import { CommandNeutralizer } from "@beep/github-commands/CommandNeutralizer"
+import { firstFailureOrDefect } from "@beep/utils/Errors"
 import * as O from "@beep/utils/Option"
 
 import { Cancelled } from "./Cancelled.ts"
@@ -623,7 +624,9 @@ export abstract class CliRuntime {
             if (Cause.hasInterruptsOnly(cause))
               return yield* Effect.failCause(Cause.fromReasons<Error>(A.filter(cause.reasons, Cause.isInterruptReason)))
 
-            const error = Cause.squash(cause)
+            const error = O.getOrElse(firstFailureOrDefect(cause), () =>
+              CliRuntimeError.make({ message: "Empty cause" })
+            )
 
             if (S.is(ExitRequested)(error)) return yield* error
 

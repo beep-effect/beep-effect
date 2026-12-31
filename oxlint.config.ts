@@ -176,6 +176,7 @@ const config: OxlintConfig = {
     "beep/no-comments": "error",
     "beep/no-inline-suppression": "error",
     "beep/no-record-key-count": "error",
+    "beep/no-cause-squash": "error",
     "beep/no-string-defect": "error",
     "beep/no-switch": "error",
     "beep/no-js-extension-imports": "error",
@@ -294,6 +295,10 @@ const config: OxlintConfig = {
     {
       files: ["packages/tooling/tool/cli/src/commands/Git/internal/InertCommand.ts"],
       rules: { "oxc/only-used-in-recursion": "off" }
+    },
+    {
+      files: ["**/test/**", "**/tests/**", "**/__tests__/**", "**/*.{test,spec}.*"],
+      rules: { "beep/no-cause-squash": "off" }
     },
     {
       files: ["**/test/**/*.{ts,tsx,mts,cts}", "**/*.{test,spec}.{ts,tsx,mts,cts,js,jsx,mjs,cjs}"],

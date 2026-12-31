@@ -594,6 +594,24 @@ describe("root oxlint config", () => {
         ])
       })
     )
+    it.effect("rejects cause squashing in application and test-kit source but allows test helpers", () =>
+      Effect.gen(function* () {
+        const planted = 'import * as C from "effect/Cause"\nexport const flatten = C.squash'
+        const rows = yield* lintWithRootConfig([
+          ["apps/x/src/main.ts", planted],
+          ["packages/tooling/test-kit/test-runner/src/internal/ports.ts", planted],
+          ["packages/x/test/helpers.ts", planted],
+          ["apps/x/src/main.test.ts", planted],
+          ["apps/x/src/main.spec.ts", planted],
+          ["apps/x/__tests__/helpers.ts", planted],
+          ["apps/x/tests/helpers.ts", planted]
+        ])
+        expect(rows).toEqual([
+          "apps/x/src/main.ts:2 beep(no-cause-squash) error",
+          "packages/tooling/test-kit/test-runner/src/internal/ports.ts:2 beep(no-cause-squash) error"
+        ])
+      })
+    )
 
     it.effect("checks cause coercion in application and package production sources", () =>
       Effect.gen(function* () {

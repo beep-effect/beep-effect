@@ -1499,6 +1499,35 @@ export const OXLINT_SOURCES: {
     ]
   },
 
+  "no-cause-squash": {
+    invalid: [
+      { source: 'export * from "effect/Cause"', count: 1 },
+      { source: 'export * as Cause from "effect/Cause"', count: 1 },
+      { source: 'export { squash as flatten } from "effect/Cause"', count: 1 },
+      { source: 'import * as Cause from "effect/Cause"; Cause.squash(cause)', count: 1 },
+      {
+        source: 'import * as C from "effect/Cause"; pipe(cause, C.squash); (C as typeof C)?.["squash"](cause)',
+        count: 2
+      },
+      { source: 'import { squash as flatten } from "effect/Cause"; flatten(cause)', count: 1 },
+      { source: 'import * as C from "effect/Cause"; const { squash: flatten } = C; ({["squash"]: f} = C)', count: 2 },
+      { source: 'import * as C from "effect/Cause"; function f({squash} = C) {}', count: 1 }
+    ],
+    valid: [
+      { source: 'export * from "other"; export { squash } from "other"', count: 0 },
+      { source: 'export type * from "effect/Cause"; export type { Cause } from "effect/Cause"', count: 0 },
+      { source: 'export { pretty } from "effect/Cause"; export function run({ squash }) { squash() }', count: 0 },
+      { source: 'import * as C from "effect/Cause"; const { pretty } = C; const { squash } = other.api', count: 0 },
+      {
+        source: 'import * as C from "effect/Cause"; C.pretty(cause); C.findErrorOption(cause); C[squash](cause)',
+        count: 0
+      },
+      { source: 'import * as C from "effect/Cause"; function f(C) { C.squash(x); const { squash } = C }', count: 0 },
+      { source: 'import { squash } from "other"; squash(cause)', count: 0 },
+      { source: 'import type { squash } from "effect/Cause"; type T = typeof squash', count: 0 },
+      { source: 'import * as C from "effect/Cause"; const { [squash]: fn } = C', count: 0 }
+    ]
+  },
   "no-string-defect": {
     invalid: [
       {
