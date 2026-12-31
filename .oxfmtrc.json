@@ -123,7 +123,6 @@
     "explorations/**",
     "ledgers/coverage.regression-baseline.jsonc",
     "ledgers/fallow.health.regression-baseline.jsonc",
-    "ledgers/test-typecheck.blindspot-baseline.jsonc",
     "packages/foundation/modeling/identity/registry/**",
     "/tsconfig.json",
     "/tsconfig.packages.json"
