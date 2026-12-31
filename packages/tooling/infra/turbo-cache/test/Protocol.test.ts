@@ -6,6 +6,8 @@ import * as S from "effect/Schema"
 
 import { Credential, Route, artifactHandler, operationOf, routeFor } from "@beep/infra-turbo-cache/Protocol"
 
+import { unexpectedAccess } from "./CacheFixture.ts"
+
 const bunTimingSafeEqualStub = (left: ArrayBuffer, right: ArrayBuffer): boolean => {
   const a = new Uint8Array(left)
   const b = new Uint8Array(right)
@@ -44,7 +46,7 @@ const credentials: ReadonlyArray<Credential> = [
   })
 ]
 
-const untouched = () => Effect.die("storage must not be reached")
+const untouched = () => unexpectedAccess("storage must not be reached")
 const handle = artifactHandler({ bucket: { get: untouched, head: untouched, put: untouched }, credentials })
 
 const ErrorBody = S.Struct({ error: S.Struct({ code: S.String, message: S.String }) })

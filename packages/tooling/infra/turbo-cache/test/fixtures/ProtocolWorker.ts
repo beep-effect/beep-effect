@@ -7,7 +7,9 @@ import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as Redacted from "effect/Redacted";
 import * as Str from "effect/String";
 
-const forbiddenStorage = () => Effect.die("Unauthorized request reached storage");
+import { unexpectedAccess } from "../CacheFixture.ts";
+
+const forbiddenStorage = () => unexpectedAccess("Unauthorized request reached storage");
 
 /** Fixed test-only tokens: `alpha` writes and reads its team, `beta-reader` only reads team `beta`. */
 export const fixtureCredentials: ReadonlyArray<Credential> = [

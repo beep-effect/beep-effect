@@ -320,8 +320,12 @@ export interface ArtifactHandlerOptions<R = RuntimeContext> {
  * ```ts
  * import { artifactHandler } from "@beep/infra-turbo-cache/Protocol"
  * import * as Effect from "effect/Effect"
+ * import * as S from "effect/Schema"
  *
- * const untouched = () => Effect.die("storage must not be reached")
+ * class UnexpectedStorage extends S.TaggedError<UnexpectedStorage, { readonly brand: unique symbol }>()(
+ *   "UnexpectedStorage", {}
+ * ) {}
+ * const untouched = () => Effect.die(UnexpectedStorage.make({}))
  * const handle = artifactHandler({ bucket: { get: untouched, head: untouched, put: untouched }, credentials: [] })
  * const status = handle(new Request("https://cache.example.test/v8/artifacts/abc?slug=beep")).pipe(
  *   Effect.map((response) => response.status)
