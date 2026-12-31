@@ -27,6 +27,7 @@ import noManualEffectRuntimeInTests from "./no-manual-effect-runtime-in-tests.ts
 import noOpaqueInstanceFields from "./no-opaque-instance-fields.ts"
 import noRecordKeyCount from "./no-record-key-count.ts"
 import noUncheckedConstruction from "./no-unchecked-construction.ts"
+import noUnguardedScope from "./no-unguarded-scope.ts"
 
 /**
  * **Example** (Confirm that the compatibility map is empty)
@@ -99,6 +100,7 @@ export default definePlugin({
     "no-inline-schema-compile": noInlineSchemaCompile,
     "no-inline-suppression": noInlineSuppression,
     "no-record-key-count": noRecordKeyCount,
+    "no-unguarded-scope": noUnguardedScope,
     "no-js-extension-imports": noJsExtensionImports,
     "no-manual-effect-runtime-in-tests": noManualEffectRuntimeInTests,
     "no-opaque-instance-fields": noOpaqueInstanceFields
