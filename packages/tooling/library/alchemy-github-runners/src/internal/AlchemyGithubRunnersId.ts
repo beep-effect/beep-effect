@@ -23,12 +23,12 @@ import { $BeepId } from "@beep/identity/Root"
  * **Example** (Derive a runner fleet identifier)
  *
  * ```ts
- * import { $AlchemyGithubRunnersId } from "@beep/alchemy-github-runners/internal/AlchemyGithubRunnersId"
+ * import { strictEqual } from "node:assert"
+ * import { $AlchemyGithubRunnersId } from "./AlchemyGithubRunnersId.ts"
  *
- * console.log($AlchemyGithubRunnersId.make("RunnerFleet"))
+ * strictEqual($AlchemyGithubRunnersId.make("RunnerFleet"), "@beep/alchemy-github-runners/RunnerFleet")
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $AlchemyGithubRunnersId = /*#__PURE__*/ $BeepId.create("alchemy-github-runners")

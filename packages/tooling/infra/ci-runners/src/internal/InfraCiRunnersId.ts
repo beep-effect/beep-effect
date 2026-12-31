@@ -23,12 +23,12 @@ import { $BeepId } from "@beep/identity/Root"
  * **Example** (Derive a stack identifier)
  *
  * ```ts
- * import { $InfraCiRunnersId } from "@beep/infra-ci-runners/internal/InfraCiRunnersId"
+ * import { strictEqual } from "node:assert"
+ * import { $InfraCiRunnersId } from "./InfraCiRunnersId.ts"
  *
- * console.log($InfraCiRunnersId.make("Reaper"))
+ * strictEqual($InfraCiRunnersId.make("Reaper"), "@beep/infra-ci-runners/Reaper")
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const $InfraCiRunnersId = /*#__PURE__*/ $BeepId.create("infra-ci-runners")

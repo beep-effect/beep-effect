@@ -83,10 +83,17 @@ bunx @beep/repo-cli codegen [package-dir]
 
 ### `quality package-verify`
 
-Run package-local `beep:lint`, `beep:check`, and `beep:test` scripts in
-parallel for a single workspace package. `--quick` runs lint and check only.
-When no package argument is provided, the command uses the current Git working
-tree to auto-detect exactly one changed package.
+Verify one or more workspace packages in sequence. Omit the package name
+when the Git working tree identifies exactly one changed package.
+
+For packages with a `beep:lint` script, lint runs that script first and
+then applies the repository's `lint:oxlint` to the package directory,
+including tests. Without `beep:lint`, the lint step is skipped.
+
+Full verification runs lint, the filtered repository audit and the type
+check for documentation examples in order. A lint failure skips both
+later steps. `--quick` runs lint and check concurrently. The check builds
+upstream dependencies before running the package's `beep:check` script.
 
 ```bash
 bun run beep quality package-verify @beep/repo-cli
@@ -95,8 +102,7 @@ bun run pkg:verify @beep/repo-cli
 bun run pkg:verify:quick @beep/repo-cli
 ```
 
-The root `pkg:verify` aliases point at this command; their implementation lives
-inside `@beep/repo-cli`, not in repository-level scripts.
+The root `pkg:verify` aliases invoke this command in `@beep/repo-cli`.
 
 ### Root Quality Aliases
 
