@@ -14,6 +14,7 @@ import * as Cause from "effect/Cause"
 import * as Console from "effect/Console"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
+import * as O from "effect/Option"
 import * as P from "effect/Predicate"
 import * as Runtime from "effect/Runtime"
 import * as Str from "effect/String"
@@ -24,11 +25,17 @@ import type * as SecureRandom from "effect/crypto/SecureRandom"
 import { drainThenExit } from "@beep/repo-cli-kit/cli/ExitDrain"
 import { renderCliFailure } from "@beep/repo-cli-kit/cli/FailureRendering"
 import { streamConsole } from "@beep/repo-cli-kit/cli/Stdout"
+import { firstFailureOrDefect } from "@beep/utils/Errors"
 
 import { corpusRestoreCommand } from "./CorpusRestore.command.ts"
 import { CorpusCommandError } from "./CorpusRestore.errors.ts"
 
 const runCorpusRestore = Command.runWith(corpusRestoreCommand, { version: "0.0.0" })
+
+const diagnostic = (cause: Cause.Cause<unknown>) =>
+  O.getOrElse(firstFailureOrDefect(cause), () => ({
+    message: Cause.hasInterruptsOnly(cause) ? "All fibers interrupted without error" : "Empty cause"
+  }))
 
 /**
  * Build the corpus restore CLI's main effect over a platform layer.
@@ -72,7 +79,7 @@ export const corpusRestoreMain = <E>({
     Effect.scoped,
     Effect.tapCause((cause) =>
       Effect.forEach(
-        renderCliFailure(argv)(Cause.squash(cause), { cause }),
+        renderCliFailure(argv)(diagnostic(cause), { cause }),
         (line) =>
           Console.error(Str.replaceAll(Str.replaceAll(line, "##[", "##\u200b["), /^([\s\u0085]*)::/gm, "$1\u200b::")),
         {

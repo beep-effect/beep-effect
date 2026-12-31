@@ -174,6 +174,20 @@ describe("CliRuntime.reportFailures", () => {
     })
   )
 
+  it.effect("renders an empty cause with the runtime fallback and preserves the original cause", () =>
+    Effect.gen(function* () {
+      const seen: Array<unknown> = []
+      const { err } = yield* run(Effect.failCause(Cause.empty), {
+        render: (error, details) => {
+          seen.push(details.cause)
+          return String(error)
+        }
+      })
+      assert.deepStrictEqual(seen, [Cause.empty])
+      assert.deepStrictEqual(err, ["Error: Empty cause"])
+    })
+  )
+
   it.effect("leaves an interrupt alone", () =>
     Effect.gen(function* () {
       const { out, err, exit } = yield* run(Effect.interrupt)

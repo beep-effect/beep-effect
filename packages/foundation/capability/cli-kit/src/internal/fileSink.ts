@@ -1,5 +1,5 @@
 import * as A from "effect/Array"
-import * as Cause from "effect/Cause"
+import type * as Cause from "effect/Cause"
 import * as Console from "effect/Console"
 import * as Effect from "effect/Effect"
 import * as Exit from "effect/Exit"
@@ -15,6 +15,7 @@ import * as Result from "effect/Result"
 import type * as Scope from "effect/Scope"
 
 import { CommandNeutralizer } from "@beep/github-commands/CommandNeutralizer"
+import { renderCauseMessage } from "@beep/utils/Errors"
 
 import { sanitize } from "../Fmt.ts"
 import { formatNdjson, passes } from "./diagnostics.ts"
@@ -97,10 +98,9 @@ export const makeFileSink: {
         const exit = yield* Effect.exit(append(batch))
         if (Exit.isFailure(exit)) {
           disabled = true
-          const message = Result.try(() => {
-            const error = Cause.squash(exit.cause)
-            return String(P.isError(error) ? error.message : error)
-          }).pipe(Result.getOrElse(() => "unprintable filesystem error"))
+          const message = Result.try(() =>
+            renderCauseMessage((error) => String(P.isError(error) ? error.message : error))(exit.cause)
+          ).pipe(Result.getOrElse(() => "unprintable filesystem error"))
           const line = sanitize(`diagnostics log file ${path} failed: ${message}; further file logging disabled`)
           yield* Effect.withFiber((self) => Console.error(underActions(self) ? CommandNeutralizer.text(line) : line))
         }
