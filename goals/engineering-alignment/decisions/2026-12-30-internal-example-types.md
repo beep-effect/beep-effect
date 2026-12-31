@@ -11,3 +11,9 @@ now selects examples for apps, packages and nested CLI commands. The regression
 fixture checks the original source line for both kinds of internal directory.
 
 This checks types only. Runtime assertions still require execution.
+
+For runtime verification, accept direct sibling TypeScript imports in explicitly
+marked internal examples. Keep parent paths and nested paths excluded. Unmarked
+examples retain the original purity rules so the marker planner cannot opt
+relative imports into execution. Apply the same check to report counts and
+findings. Revert the classification change to restore the blanket exclusion.
