@@ -33,17 +33,22 @@ it.layer(NodeTestLayer, { timeout: "60 seconds" })((it) => {
         function* () {
           const root = yield* temporaryWorkingDirectory
           yield* writeProjectFile("guide.md", `${example + block}\nTitle\n=======\n`)
+          yield* writeProjectFile("list.md", `- Example\n  ~~~diff\n  quoted\n    ~~~\n\n${block}`)
           yield* writeProjectFile("source.ts", "/**\n=======\n>>>>>>> main\n*/")
           yield* gitFixture(root)
           yield* writeProjectFile("untracked.txt", block)
           yield* run(["conflict-markers"])
           const lines = yield* TestConsole.logLines
-          expect(lines).toContain("[conflict-markers] findings=6")
+          expect(lines).toContain("[conflict-markers] findings=10")
           for (const location of [
             "guide.md:13",
             "guide.md:15",
             "guide.md:16",
             "guide.md:18",
+            "list.md:6",
+            "list.md:8",
+            "list.md:9",
+            "list.md:11",
             "source.ts:2",
             "source.ts:3"
           ]) {

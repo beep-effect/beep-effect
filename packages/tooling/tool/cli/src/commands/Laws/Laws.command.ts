@@ -17,6 +17,7 @@ import { failWithReportedExit } from "@beep/repo-cli-kit/cli/ExitCodeError"
 import { printCommandJson } from "@beep/repo-cli-kit/cli/Json"
 import { printLines } from "@beep/repo-cli-kit/cli/Printer"
 
+import { flattenNodes, markdownBlocks } from "../../internal/markdown/MarkdownNodes.ts"
 import { ConflictMarkersExecutionError } from "./Laws.errors.ts"
 import { PrivateHomePathsOptions } from "./PrivateHomePaths.model.ts"
 import { formatPrivateHomePathFinding, runPrivateHomePaths } from "./PrivateHomePaths.ts"
@@ -51,19 +52,13 @@ const reportLawSummary = Effect.fn("reportLawSummary")(function* (options: {
 })
 
 const marker = /^(?:<{7} |[|]{7} |={7}$|>{7} )/mu
-const fenceLine = /^ {0,3}(`{3,}|~{3,})(.*)$/u
-const nextFence = (current: string, text: string): string => {
-  const [, delimiter = "", info = ""] = fenceLine.exec(text) ?? []
-  if (current !== "") return Str.startsWith(current)(delimiter) && Str.trim(info) === "" ? "" : current
-  return Str.startsWith("`")(delimiter) && Str.includes("`")(info) ? "" : delimiter
-}
-
-const markdownMarkers = () => {
-  let fence = ""
+const markdownMarkers = (content: string) => {
+  const examples = A.flatMap(flattenNodes(markdownBlocks(content)), (node) =>
+    node.type === "code" && node.position !== undefined ? [node.position] : []
+  )
   let open = false
-  return (text: string): boolean => {
-    fence = nextFence(fence, text)
-    if (fence !== "" || !marker.test(text)) return false
+  return (text: string, line: number): boolean => {
+    if (!marker.test(text) || A.some(examples, ({ start, end }) => start.line <= line && line <= end.line)) return false
     if (text === "=======") return open
     if (Str.startsWith("<")(text)) open = true
     if (Str.startsWith(">")(text)) open = false
@@ -74,12 +69,12 @@ const markdownMarkers = () => {
 const MarkerFinding = S.Struct({ file: S.String, line: S.Int })
 const scanMarkers = (file: string, content: string): ReadonlyArray<typeof MarkerFinding.Type> => {
   if (!marker.test(content)) return []
-  const isMarker = /\.mdx?$/iu.test(file) ? markdownMarkers() : (text: string) => marker.test(text)
+  const isMarker = /\.mdx?$/iu.test(file) ? markdownMarkers(content) : (text: string) => marker.test(text)
   const findings: Array<typeof MarkerFinding.Type> = []
   let line = 0
   for (const text of Str.split(/\r?\n/u)(content)) {
     line += 1
-    if (!isMarker(text)) continue
+    if (!isMarker(text, line)) continue
     findings.push(MarkerFinding.make({ file, line }))
   }
   return findings
