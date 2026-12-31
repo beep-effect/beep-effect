@@ -55,7 +55,6 @@ import * as Effect from "effect/Effect"
 import * as FileSystem from "effect/FileSystem"
 import { constant, dual, identity, pipe } from "effect/Function"
 import * as HashMap from "effect/HashMap"
-import * as Layer from "effect/Layer"
 import * as MutableHashMap from "effect/MutableHashMap"
 import * as O from "effect/Option"
 import * as Order from "effect/Order"
@@ -3384,30 +3383,3 @@ export const makeInspectableWith = (options: EngineOptions): Effect.Effect<Inspe
       }
     })
   )
-
-/**
- * Provides a fresh case-sensitive in-memory file system through the FileSystem service.
- *
- * **Details**
- *
- * The provided volume starts with the root directory and `/tmp`; operations in
- * the same layer build share its state.
- *
- * **Example** (Provide the file system to a text-writing program)
- *
- * ```ts
- * import * as Effect from "effect/Effect"
- * import * as FileSystem from "effect/FileSystem"
- * import { layer } from "./volume.ts"
- *
- * const program = Effect.gen(function* () {
- *   const fileSystem = yield* FileSystem.FileSystem
- *   yield* fileSystem.writeFileString("/message.txt", "provided")
- *   return yield* fileSystem.readFileString("/message.txt")
- * })
- * console.log(await Effect.runPromise(Effect.provide(program, layer))) // provided
- * ```
- *
- * @category layers
- */
-export const layer = Layer.effect(FileSystem.FileSystem, make)
