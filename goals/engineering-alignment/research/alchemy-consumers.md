@@ -153,3 +153,39 @@ made the vendor check identify the mismatched Domain hash. Changing the
 archive path also prevented frozen installation, but Bun reported a glob
 resolution error, so only the vendor check localized the fault. Restoring
 the original lock restored offline installation and all 29 pin checks.
+
+## Reversing the dependency pin at 0430d555e8c
+
+Two clean Linux x64 exports of the same Beep revision exercised the previous
+Alchemy build and the restored current build. Neither used a deployed state store.
+The [state format constraint](../../../decisions/2026-12-29-alchemy-vendored-from-one-commit.md)
+still applies to deployed infrastructure.
+
+To reproduce the previous build, start with a source archive of `0430d555e8c`.
+Replace the 29 tarballs, sources.json and vendor README with the copies from
+`081df38a5f62`, the parent of the dependency update. Keep the current consumer
+type check and both patches. In package.json and bun.lock change the pin suffix
+from `d9b514b` to `a9196b9`, including patch keys. For each archive replace its
+lockfile integrity value with the SHA-512 value from the matching archive row
+in the older lockfile. This keeps unrelated dependency updates in place.
+
+Run the frozen install and both domain profiles above in a fresh network namespace.
+Run the eight consumer suites listed above with only loopback enabled. Restore
+the current build from a fresh archive of `0430d555e8c` and repeat with separate
+installation directories and solver caches. Both installs used Bun 1.5.0 with
+a populated registry cache. Both retained their lockfile bytes and passed
+the vendor check for 29 archives and the consumer type check.
+
+| Check | Previous a9196b9 | Restored d9b514b |
+| --- | ---: | ---: |
+| Consumer tests including the AWS deletion patch | 616 | 616 |
+| Intake, Matters and Review tests, PR profile | 214 | 214 |
+| Intake, Matters and Review tests, nightly profile | 214 | 214 |
+| Nightly model assertions accepted | 15 | 15 |
+
+The installed Linux Symbolic binaries differed (SHA-256 prefixes `febdb0543ad2`
+and `4a43540c2d24`). For each profile, sorting the Vitest assertions by
+`[fullName, status, meta]` gave byte-identical results across pins, including
+the proof and bounded search metadata. Consumer names and statuses matched.
+No test failed or was pending. This exercise covers dependency reversal using
+retained archives. It did not contact the upstream build service or deploy.
