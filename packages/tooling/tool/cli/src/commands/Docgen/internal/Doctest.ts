@@ -1236,7 +1236,7 @@ export const DoctestFenceRewriterLive = Layer.effect(
  * import * as Effect from "effect/Effect";
  * import * as Layer from "effect/Layer";
  * const layer = makeDoctestAnalyzerLayer({
- *   analyze: () => Effect.dieMessage("analysis is not used in this fixture"),
+ *   analyze: () => Effect.die("analysis is not used in this fixture"),
  *   validateMarkedAssertions: () => Effect.void
  * })
  * console.log(Layer.isLayer(layer))

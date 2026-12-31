@@ -292,7 +292,7 @@ const collectWorkspaceIdentityEntries = Effect.fn("IdentityRegistration.collectW
  * **Example** (Access identity registration helpers)
  *
  * ```ts
- * import { CreatePackageIdentityRegistration } from "@beep/repo-cli/commands/CreatePackage/internal/IdentityRegistration"
+ * import { CreatePackageIdentityRegistration } from "./IdentityRegistration.ts"
  *
  * console.log(CreatePackageIdentityRegistration.toIdentityAccessorName("repo-cli"))
  * ```
