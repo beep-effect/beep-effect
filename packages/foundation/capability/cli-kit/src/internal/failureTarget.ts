@@ -35,7 +35,7 @@ const $I = $CliKitId.create("internal/failureTarget")
  * **Example** (Inspect the schema)
  *
  * ```ts
- * import { FailureTarget } from "@beep/cli-kit/internal/failureTarget"
+ * import { FailureTarget } from "./failureTarget.ts"
  *
  * console.log(typeof FailureTarget.make) // function
  * ```
@@ -72,7 +72,7 @@ export class FailureTarget extends S.Opaque<FailureTarget, { readonly brand: uni
  * **Example** (Refer to the plain input)
  *
  * ```ts
- * import type { FailureTarget } from "@beep/cli-kit/internal/failureTarget"
+ * import type { FailureTarget } from "./failureTarget.ts"
  *
  * const accepts = (_value: FailureTarget.Encoded) => true
  * console.log(typeof accepts) // function
@@ -93,7 +93,7 @@ export declare namespace FailureTarget {
  * **Example** (Validate plain options)
  *
  * ```ts
- * import { FailureSettings } from "@beep/cli-kit/internal/failureTarget"
+ * import { FailureSettings } from "./failureTarget.ts"
  * import * as S from "effect/Schema"
  *
  * console.log(S.is(FailureSettings)({ spans: "off" })) // true
@@ -125,7 +125,7 @@ export class FailureSettings extends S.Opaque<FailureSettings, { readonly brand:
  * **Example** (Refer to the plain input)
  *
  * ```ts
- * import { FailureSettings } from "@beep/cli-kit/internal/failureTarget"
+ * import { FailureSettings } from "./failureTarget.ts"
  * import * as S from "effect/Schema"
  *
  * const plain: FailureSettings.Encoded = { spans: "off" }
@@ -154,7 +154,7 @@ export declare namespace FailureSettings {
  * **Example** (Read a missing failure target cell)
  *
  * ```ts
- * import { FailureTargetCell } from "@beep/cli-kit/internal/failureTarget"
+ * import { FailureTargetCell } from "./failureTarget.ts"
  * import * as Effect from "effect/Effect"
  *
  * console.log(Effect.runSync(FailureTargetCell)) // undefined
@@ -172,7 +172,7 @@ export const FailureTargetCell = Context.Reference<
  * **Example** (Inspect the plain fallback policy)
  *
  * ```ts
- * import { fallbackTarget } from "@beep/cli-kit/internal/failureTarget"
+ * import { fallbackTarget } from "./failureTarget.ts"
  *
  * console.log(fallbackTarget.format) // plain
  * console.log(fallbackTarget.ctx.neutralizeWorkflowCommands) // true
@@ -229,7 +229,7 @@ const build = Effect.fn("FailureTarget.build")(function* (
  * **Example** (Refresh without a reporting cell)
  *
  * ```ts
- * import { refreshFailureTarget } from "@beep/cli-kit/internal/failureTarget"
+ * import { refreshFailureTarget } from "./failureTarget.ts"
  * import * as Effect from "effect/Effect"
  *
  * console.log(Effect.runSync(refreshFailureTarget())) // undefined
@@ -267,7 +267,7 @@ export const refreshFailureTarget: {
  * **Example** (Read the fallback without services)
  *
  * ```ts
- * import { currentTarget } from "@beep/cli-kit/internal/failureTarget"
+ * import { currentTarget } from "./failureTarget.ts"
  * import * as Effect from "effect/Effect"
  *
  * console.log(Effect.runSync(currentTarget).format) // plain
@@ -301,9 +301,9 @@ const withoutStatus = (doc: Document): Document =>
  * **Example** (Render an empty cause)
  *
  * ```ts
- * import { linesOf } from "@beep/cli-kit/internal/failureTarget"
+ * import { linesOf } from "./failureTarget.ts"
  * import * as Cause from "effect/Cause"
- * import { fallbackTarget } from "@beep/cli-kit/internal/failureTarget"
+ * import { fallbackTarget } from "./failureTarget.ts"
  *
  * console.log(JSON.stringify(linesOf(Cause.empty, fallbackTarget))) // []
  * ```
@@ -357,7 +357,7 @@ export const linesOf: {
  * **Example** (Split consumer output into safe lines)
  *
  * ```ts
- * import { guardConsumerLines } from "@beep/cli-kit/internal/failureTarget"
+ * import { guardConsumerLines } from "./failureTarget.ts"
  * import * as Effect from "effect/Effect"
  *
  * console.log(JSON.stringify(Effect.runSync(guardConsumerLines(["first\nsecond"])))) // ["first","second"]
@@ -380,7 +380,7 @@ export const guardConsumerLines = (lines: ReadonlyArray<string>): Effect.Effect<
  * **Example** (Render an empty cause without services)
  *
  * ```ts
- * import { plainFailureLines } from "@beep/cli-kit/internal/failureTarget"
+ * import { plainFailureLines } from "./failureTarget.ts"
  * import * as Cause from "effect/Cause"
  *
  * console.log(JSON.stringify(plainFailureLines(Cause.empty))) // []
@@ -411,7 +411,7 @@ const isSpanSetting = S.is(SpanSetting)
  * **Example** (Prefer the explicit span setting)
  *
  * ```ts
- * import { readSpans } from "@beep/cli-kit/internal/failureTarget"
+ * import { readSpans } from "./failureTarget.ts"
  * import * as Effect from "effect/Effect"
  *
  * console.log(Effect.runSync(readSpans("off", undefined)).spans) // off

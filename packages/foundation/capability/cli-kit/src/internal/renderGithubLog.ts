@@ -66,7 +66,7 @@ const blockLines: {
  * **Example** (Render a paragraph)
  *
  * ```ts
- * import { renderGithubLog } from "@beep/cli-kit/internal/renderGithubLog"
+ * import { renderGithubLog } from "./renderGithubLog.ts"
  * import { Doc } from "@beep/cli-kit/Doc"
  * import { Render } from "@beep/cli-kit/Render"
  * const ctx = Render.contextOf({ audience: "human", color: "none" })

@@ -25,7 +25,7 @@ import * as P from "effect/Predicate"
  * **Example** (Read numeric and empty headers)
  *
  * ```ts
- * import { headerString } from "@beep/github/internal/headers";
+ * import { headerString } from "./headers.ts";
  *
  * console.log(headerString({ "x-ratelimit-remaining": 5 }, "x-ratelimit-remaining")) // 5
  * console.log(headerString({ "retry-after": "" }, "retry-after")) // undefined
@@ -54,7 +54,7 @@ export const headerString: {
  * **Example** (Truncate a delay and reject a non-finite value)
  *
  * ```ts
- * import { headerNumber } from "@beep/github/internal/headers";
+ * import { headerNumber } from "./headers.ts";
  *
  * console.log(headerNumber({ "retry-after": "2.9" }, "retry-after")) // 2
  * console.log(headerNumber({ "retry-after": "Infinity" }, "retry-after")) // undefined
@@ -94,7 +94,7 @@ export const headerNumber: {
  * **Example** (Prefer retry-after over the primary reset)
  *
  * ```ts
- * import { retryAfterMillisFrom } from "@beep/github/internal/headers";
+ * import { retryAfterMillisFrom } from "./headers.ts";
  *
  * const headers = {
  *   "retry-after": "2",

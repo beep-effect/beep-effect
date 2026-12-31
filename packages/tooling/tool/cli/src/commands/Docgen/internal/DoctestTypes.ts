@@ -5,7 +5,6 @@ import * as HashMap from "effect/HashMap"
 import * as N from "effect/Number"
 import * as Order from "effect/Order"
 import * as Path from "effect/Path"
-import * as P from "effect/Predicate"
 import * as Result from "effect/Result"
 import * as S from "effect/Schema"
 
@@ -137,13 +136,6 @@ export const exampleTypeFaults: {
   )
 })
 
-const hasCheckedExamples: (file: string) => boolean = P.every([
-  isDoctestSourcePath,
-  P.some([Str.startsWith("packages/"), Str.startsWith("apps/")]),
-  P.not(Str.includes("/src/internal/")),
-  P.not((file: string) => Str.startsWith("packages/tooling/tool/cli/")(file) && Str.includes("/internal/")(file))
-])
-
 const asAnalysisError =
   (subject: string) =>
   (error: DoctestAnalysisError | { readonly _tag: string; readonly message: string }): DoctestAnalysisError =>
@@ -207,7 +199,7 @@ const packageExamples = Effect.fn("Doctest.packageExamples")(function* (repoRoot
     pipe(
       files,
       A.map((file) => `${packageRoot}/${file}`),
-      A.filter(hasCheckedExamples),
+      A.filter(isDoctestSourcePath),
       A.sort(Order.String)
     ),
     Effect.fnUntraced(function* (file) {
@@ -243,8 +235,8 @@ const selectPackages = Effect.fn("Doctest.selectPackages")(function* (repoRoot: 
  * **Details**
  *
  * The compiler runs once for each package that has examples. An unused name is no fault in an
- * example. A fence marked `skip-type-checking` is left out, and so are the apps, the `src/internal`
- * folders and the CLI's own `internal` folders: nobody outside can import that code.
+ * example. Only fences marked `skip-type-checking` opt out. Internal modules can use relative
+ * imports without adding public entry points.
  *
  * @internal
  * @category testing

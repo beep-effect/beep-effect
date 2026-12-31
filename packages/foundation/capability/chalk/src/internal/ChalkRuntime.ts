@@ -274,7 +274,7 @@ const createBuilder = (
  * **Example** (Create chalk with level zero)
  *
  * ```ts
- * import { makeCreateChalk } from "@beep/chalk/Chalk"
+ * import { makeCreateChalk } from "./ChalkRuntime.ts"
  *
  * const createChalk = makeCreateChalk(false)
  * const chalk = createChalk({ level: 0 })

@@ -14,4 +14,4 @@ Doctest runs only the fences marked `import.meta.vitest`. Only the generator of 
 
 It writes each TypeScript fence to a scratch folder, except a fence marked `skip-type-checking`, runs the compiler once per package with one shared setting, and reports each fault at its line in the source. It reads what the generator read, and also the packages, files and test kits that the generator left out. An example resolves `./Module.ts` as the module it documents does.
 
-It leaves out the apps, each `src/internal` folder and the `internal` folders of this package, as the generator did: nobody outside can import that code. An unused name in an example is no fault.
+Apps and internal modules use the same source filter as public packages. An example can import a private sibling by relative path through the compiler’s shared source roots. An unused name in an example is no fault.
