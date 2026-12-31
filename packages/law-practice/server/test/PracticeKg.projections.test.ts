@@ -24,7 +24,6 @@ import * as McpServer from "effect/ai/McpServer"
 import * as SqlClient from "effect/sql/SqlClient"
 
 import { DuckDb, DuckDbConnectionOptions } from "@beep/duckdb"
-import { MailFolderBinding, PracticeKgFamilyKey } from "@beep/law-practice-domain/values/MatterScope"
 import {
   PRACTICE_KG_MCP_INSTRUCTIONS,
   PracticeKgAttributeDocumentsInput,
@@ -60,6 +59,7 @@ import {
   PracticeKgToolError,
   PracticeKgToolResult
 } from "@beep/law-practice-use-cases/server"
+import { MailFolderBinding, PracticeKgFamilyKey } from "@beep/matters-domain/Access/values/MatterScope.value"
 import { conformance2026 } from "@beep/mcp-kit/test/Conformance"
 import * as Pglite from "@beep/pglite"
 import { fcRuns, it, provideScopedLayer } from "@beep/test-runner"

@@ -16,6 +16,15 @@ export {
 } from "./References/LookupReference.rules.ts"
 export { matchPracticeKgMatterReferences, resolveMatterSubject } from "./References/MatchReferences.rules.ts"
 export { PracticeKgMatterReferenceHit } from "./References/values/PracticeKgMatterReferenceHit.value.ts"
+export {
+  ScopeRef,
+  LawPrincipalId,
+  MatterAccessKind,
+  PracticeKgFamilyKey,
+  MailFolderBinding,
+  MatterScope,
+  MatterGrant
+} from "./Access/values/MatterScope.value.ts"
 export { KgEdgePredicate } from "./Graph/values/EdgePredicate.value.ts"
 export { KgNodeKind } from "./Graph/values/NodeKind.value.ts"
 export { PracticeKgProvenanceKind } from "./Graph/values/ProvenanceKind.value.ts"

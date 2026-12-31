@@ -7,7 +7,7 @@
 
 import * as S from "effect/Schema"
 
-import { MatterScope } from "@beep/law-practice-domain/values/MatterScope"
+import { MatterScope } from "@beep/matters-domain/Access/values/MatterScope.value"
 
 import { $LawPracticeUseCasesId } from "../internal/LawPracticeUseCasesId.ts"
 

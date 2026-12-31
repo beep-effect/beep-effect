@@ -485,3 +485,15 @@ A frozen offline install retained patched Domain declarations after switching
 to an unpatched branch. Comparing the installed Query declaration to the
 archive exposed the mismatch. Reinstall the affected dependency in isolation
 and compare the emitted files before relying on a negative control.
+
+### Moving the last marked example between packages
+
+On #4278, moving the scope example to Matters left law practice with no
+marked example. Running `bun run beep lint package-scripts --write` reported
+zero drift but retained the old `beep:doctest` implementation. The CLI's
+`doctest-lane.test.ts` still classified that package as an owner and failed
+discovery. Flag orphaned implementations during generation so a move can
+retire the old task or give it another executable example in the same change.
+
+PR #4279 addresses this by retiring the generated command when the last marked
+example moves and reporting custom commands for review.

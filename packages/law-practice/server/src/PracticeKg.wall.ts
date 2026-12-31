@@ -11,8 +11,8 @@ import { dual } from "effect/Function"
 import * as Order from "effect/Order"
 import * as S from "effect/Schema"
 
-import { MailFolderBinding, PracticeKgFamilyKey } from "@beep/law-practice-domain/values/MatterScope"
 import type { GrantedScopes } from "@beep/law-practice-use-cases/MatterWall"
+import { MailFolderBinding, PracticeKgFamilyKey } from "@beep/matters-domain/Access/values/MatterScope.value"
 
 import { $LawPracticeServerId } from "./internal/LawPracticeServerId.ts"
 import { sqlStringLiteral } from "./internal/Sql.ts"
@@ -115,7 +115,7 @@ const inList = (expression: string, values: ReadonlyArray<string>): string =>
  * **Example** (Filter by one granted family)
  *
  * ```ts
- * import { PracticeKgFamilyKey } from "@beep/law-practice-domain/values/MatterScope"
+ * import { PracticeKgFamilyKey } from "@beep/matters-domain/Access/values/MatterScope.value"
  * import { PracticeKgReadScope, practiceKgFamilyKeyFilter } from "@beep/law-practice-server"
  *
  * const scope = PracticeKgReadScope.cases.Walled.make({ familyKeys: [PracticeKgFamilyKey.make({ client: "2001", family: "20001" })], mailFolders: [] })
@@ -147,7 +147,7 @@ export const practiceKgFamilyKeyFilter: {
  * **Example** (Filter by a granted family's client)
  *
  * ```ts
- * import { PracticeKgFamilyKey } from "@beep/law-practice-domain/values/MatterScope"
+ * import { PracticeKgFamilyKey } from "@beep/matters-domain/Access/values/MatterScope.value"
  * import { PracticeKgReadScope, practiceKgClientFilter } from "@beep/law-practice-server"
  *
  * const scope = PracticeKgReadScope.cases.Walled.make({ familyKeys: [PracticeKgFamilyKey.make({ client: "2001", family: "20001" })], mailFolders: [] })
@@ -183,7 +183,7 @@ export const practiceKgClientFilter: {
  * **Example** (Filter by one bound folder)
  *
  * ```ts
- * import { MailFolderBinding } from "@beep/law-practice-domain/values/MatterScope"
+ * import { MailFolderBinding } from "@beep/matters-domain/Access/values/MatterScope.value"
  * import { PracticeKgReadScope, practiceKgMailFolderFilter } from "@beep/law-practice-server"
  *
  * const scope = PracticeKgReadScope.cases.Walled.make({
