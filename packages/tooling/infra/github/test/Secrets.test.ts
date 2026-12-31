@@ -90,6 +90,10 @@ scenario(
       const config = recordingConfig({ CI: "true" })
       const exit = yield* Effect.exit(stack.deploy(config.program))
       const text = Exit.match(exit, { onSuccess: () => "deployed", onFailure: Cause.pretty })
+      if (Exit.isFailure(exit)) {
+        expect(Cause.hasDies(exit.cause)).toBe(true)
+        expect(Cause.squash(exit.cause)).toMatchObject({ _tag: "SecretsDeploymentFromCI" })
+      }
       expect(text).toContain("InfraGithubSecrets deploys from a workstation under op run, never from CI.")
       expect(config.loaded).not.toContain("FLEET_WATCH_APP_PRIVATE_KEY")
       expect(fake.writes()).toEqual([])

@@ -29,6 +29,20 @@ import { $InfraGithubId } from "./internal/InfraGithubId.ts"
 
 const $I = $InfraGithubId.create("Secrets")
 
+class SecretsDeploymentFromCI extends S.TaggedError<SecretsDeploymentFromCI, { readonly brand: unique symbol }>(
+  $I`SecretsDeploymentFromCI`
+)(
+  "SecretsDeploymentFromCI",
+  {},
+  $I.annoteError<SecretsDeploymentFromCI>("SecretsDeploymentFromCI", {
+    description: "A CI process attempted to run the workstation-only GitHub secrets deployment."
+  })
+) {
+  override get message() {
+    return "InfraGithubSecrets deploys from a workstation under op run, never from CI."
+  }
+}
+
 /**
  * The logical id a secret declares under: its environment and its name.
  *
@@ -224,7 +238,7 @@ export const secretsProgram = Effect.gen(function* () {
   }
   const ci = yield* Config.option(Config.String("CI"))
   if (O.isSome(ci) && ci.value !== "") {
-    return yield* Effect.die("InfraGithubSecrets deploys from a workstation under op run, never from CI.")
+    return yield* Effect.die(SecretsDeploymentFromCI.make({}))
   }
   yield* Config.Literal("workstation", "INFRA_GITHUB_SECRETS_PLANE")
   const entries = yield* Effect.forEach(
