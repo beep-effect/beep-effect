@@ -40,7 +40,7 @@ const isWrite = (node: ESTree.MemberExpression): boolean => {
 }
 
 const direct = (node: ESTree.CallExpression) =>
-  !node.optional && node.typeArguments === null && !A.some(node.arguments, (arg) => arg.type === "SpreadElement")
+  !node.optional && !A.some(node.arguments, (arg) => arg.type === "SpreadElement")
 
 /**
  * Report key arrays used only for their count, including short Effect pipelines.

@@ -1504,6 +1504,7 @@ export const OXLINT_SOURCES: {
   "no-record-key-count": {
     invalid: [
       { count: 1, source: 'import * as R from "effect/Record"; R.keys(row).length' },
+      { count: 1, source: 'import * as R from "effect/Record"; R.keys<string, unknown>(patch).length' },
       {
         count: 1,
         source:

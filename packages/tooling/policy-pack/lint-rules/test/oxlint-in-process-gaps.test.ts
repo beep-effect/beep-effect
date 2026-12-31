@@ -226,6 +226,26 @@ const manualRuntimeReports = (
 const processExit = () => call(member(identifier("process"), "exit"))
 
 describe("oxlint rules in process", () => {
+  it("reports record key counts through namespace and named imports", () => {
+    for (const { source, count } of OXLINT_SOURCES["no-record-key-count"].invalid) {
+      const ast = parseSync("fixture.ts", source).program
+      const reports: Array<unknown> = []
+      const bindings = A.flatMap(ast.body, (parent) =>
+        parent.type === "ImportDeclaration" ? A.map(parent.specifiers, (node) => ({ node, parent })) : []
+      )
+      const scope = {
+        upper: null,
+        set: { get: (name: string) => ({ defs: A.filter(bindings, ({ node }) => node.local.name === name) }) }
+      }
+      const rule = createRule("no-record-key-count", "fixture.ts", reports, singleQuoted, scope, { ast })
+      new Visitor({
+        MemberExpression: (node) => rule.MemberExpression?.({ ...node, parent: statement } as never),
+        CallExpression: (node) => rule.CallExpression?.(node as never)
+      }).visit(ast)
+      expect(reports, source).toHaveLength(count)
+    }
+  })
+
   const checkProgram = (
     name:
       | "component-names"

@@ -521,7 +521,7 @@ const make = (client: GitHubClient["Service"]): GitHubRepositoryShape => {
     settings,
     updateSettings: Effect.fn("GitHubRepository.updateSettings")(function* (patch: RepositoryPatch) {
       const { owner, repo } = yield* Repo
-      yield* Effect.annotateCurrentSpan({ owner, repo, fields: R.keys<string, unknown>(patch).length })
+      yield* Effect.annotateCurrentSpan({ owner, repo, fields: R.size<string, unknown>(patch) })
       return yield* client.request("PATCH /repos/{owner}/{repo}", { ...preparePatch({ ...patch }), owner, repo })
     }),
     defaultBranch: Effect.map(settings, (repository) => repository.default_branch),
