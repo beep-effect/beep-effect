@@ -44,7 +44,7 @@ const Head = S.Struct({ owner: S.NonEmptyString, attempts: Count, position: Coun
 const isHead = S.is(Head)
 const isAction = S.is(Action)
 
-/** A writer cannot continue when its database or ownership has changed.
+/** The writer could not validate a request, recover the journal or complete a write.
  *
  * **Example** (Identify an expired writer)
  *
