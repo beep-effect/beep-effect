@@ -80,7 +80,6 @@ const $I = $RepoCliId.create("commands/Ci/CiBinaryPinSync")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const CiBinaryPinSyncOutcome = LiteralKit(["stale", "current", "merged", "supersede", "blocked"]).pipe(
   $I.annoteSchema("CiBinaryPinSyncOutcome", {
@@ -92,7 +91,6 @@ export const CiBinaryPinSyncOutcome = LiteralKit(["stale", "current", "merged", 
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type CiBinaryPinSyncOutcome = typeof CiBinaryPinSyncOutcome.Type
 
@@ -110,7 +108,6 @@ export type CiBinaryPinSyncOutcome = typeof CiBinaryPinSyncOutcome.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CiBinaryPinSyncResult extends S.Opaque<CiBinaryPinSyncResult, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -158,7 +155,6 @@ const WORKFLOWS_PATH = ".github/workflows"
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class BeepCiRelease extends S.Opaque<BeepCiRelease, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -218,7 +214,6 @@ const isUnmerged = (entry: { readonly x: string; readonly y: string }): boolean 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CiBinaryPinSyncRequest extends S.Opaque<CiBinaryPinSyncRequest, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -462,6 +457,9 @@ const mergeAndClassify = Effect.fnUntraced(function* (
  * through a `Git` whose spawner applies this, covering commit-msg, pre-merge-commit, post-merge and
  * any other hook, whatever installed them.
  *
+ * - `hooks` — An empty directory for `core.hooksPath`.
+ * - Result — The command transformer.
+ *
  * **Example** (Disable hooks on one git command)
  *
  * ```ts
@@ -472,10 +470,7 @@ const mergeAndClassify = Effect.fnUntraced(function* (
  * console.log(command._tag) // "StandardCommand"
  * ```
  *
- * @param hooks - An empty directory for `core.hooksPath`.
- * @returns The command transformer.
  * @category combinators
- * @since 0.0.0
  */
 export const withHooksPath =
   (hooks: string) =>
@@ -547,6 +542,9 @@ const withoutRepoHooks = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
  * redacted argv (a URL's userinfo never survives it), the exit code and git's stderr, and the sync
  * sends no URL at all.
  *
+ * - `request` — The checkout, base ref, resolved release and release list.
+ * - Result — The decision; `merged` leaves a new local head to push.
+ *
  * **Example** (Sync a branch checkout)
  *
  * ```ts
@@ -555,10 +553,7 @@ const withoutRepoHooks = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
  * console.log(typeof syncCiBinaryPinBranch) // "function"
  * ```
  *
- * @param request - The checkout, base ref, resolved release and release list.
- * @returns The decision; `merged` leaves a new local head to push.
  * @category use-cases
- * @since 0.0.0
  */
 export const syncCiBinaryPinBranch = Effect.fn("Ci.syncCiBinaryPinBranch")(function* (input: CiBinaryPinSyncRequest) {
   return yield* withoutRepoHooks(syncBranch(input))
@@ -696,7 +691,6 @@ const runBinaryPinSync = Effect.fn("Ci.binaryPinSync")(function* (options: {
  * ```
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export const ciBinaryPinSyncCommand = Command.make(
   "binary-pin-sync",

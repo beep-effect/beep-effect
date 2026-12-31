@@ -87,7 +87,6 @@ const syncVersions = Effect.fn("VersionSync.syncVersions")(function* (
  * ```
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export const versionSyncCommand = Command.make(
   "version-sync",

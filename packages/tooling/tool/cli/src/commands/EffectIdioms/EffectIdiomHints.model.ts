@@ -37,7 +37,6 @@ const $I = $RepoCliId.create("commands/EffectIdioms/EffectIdiomHints.model")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class EffectIdiomTell extends S.Opaque<EffectIdiomTell, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -68,7 +67,6 @@ export class EffectIdiomTell extends S.Opaque<EffectIdiomTell, { readonly brand:
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const EFFECT_IDIOM_TELLS: ReadonlyArray<EffectIdiomTell> = [
   EffectIdiomTell.make({
@@ -104,7 +102,6 @@ export const EFFECT_IDIOM_TELLS: ReadonlyArray<EffectIdiomTell> = [
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class EffectIdiomHint extends S.Opaque<EffectIdiomHint, { readonly brand: unique symbol }>()(
   S.Struct({

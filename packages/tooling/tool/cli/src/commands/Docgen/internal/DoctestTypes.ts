@@ -52,19 +52,7 @@ type ExampleFile = {
   readonly codeStartLine: number
 }
 
-/**
- * Turns each TypeScript fence of a source file into a file of its own beside that source file.
- *
- * **Details**
- *
- * The path is relative to the package and keeps the source folder, so an example of an internal
- * module can import it as `./Module.ts`.
- *
- * @internal
- * @category testing
- * @since 0.0.0
- */
-export const exampleFilesOfSource: {
+const exampleFilesOfSource: {
   (
     packageRoot: string,
     source: string
@@ -105,9 +93,7 @@ const decodeCompilerFault = S.decodeUnknownOption(
  * An example can import a source file that has a fault of its own. `locate` turns the path the
  * compiler prints for such a file into the path to report.
  *
- * @internal
  * @category testing
- * @since 0.0.0
  */
 export const exampleTypeFaults: {
   (
@@ -236,11 +222,9 @@ const selectPackages = Effect.fn("Doctest.selectPackages")(function* (repoRoot: 
  *
  * The compiler runs once for each package that has examples. An unused name is no fault in an
  * example. Only fences marked `skip-type-checking` opt out. Internal modules can use relative
- * imports without adding public entry points.
+ * imports without adding public entry points. Each example is checked beside its source file.
  *
- * @internal
  * @category testing
- * @since 0.0.0
  */
 export const checkExampleTypes = Effect.fn("Doctest.checkExampleTypes")(
   function* (repoRoot: string, filter: O.Option<string>) {

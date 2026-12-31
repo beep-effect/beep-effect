@@ -56,7 +56,6 @@ const ExampleFenceExtension = LiteralKit([".ts", ".tsx"]).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ExampleFence extends S.Opaque<ExampleFence, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -137,6 +136,9 @@ const readFence = (content: string, node: MarkdownNode): Result.Result<ReadonlyA
  * A fence marked `skip-type-checking` is left out. The result fails with one line of text when the
  * Markdown cannot be parsed or a fence is never closed.
  *
+ * - `content` — Markdown source text.
+ * - Result — The type-checked fences in document order, or the parse error as text.
+ *
  * **Example** (Count the examples of a text)
  *
  * ```ts
@@ -147,10 +149,7 @@ const readFence = (content: string, node: MarkdownNode): Result.Result<ReadonlyA
  * console.log(Result.getOrThrow(exampleFences(text)).length) // 1
  * ```
  *
- * @param content - Markdown source text.
- * @returns The type-checked fences in document order, or the parse error as text.
  * @category parsing
- * @since 0.0.0
  */
 // decision: markdown-example-fences
 export const exampleFences = (content: string): Result.Result<ReadonlyArray<ExampleFence>, string> => {

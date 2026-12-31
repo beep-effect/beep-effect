@@ -8,7 +8,6 @@
  * Judge-rubric lens drift lint utilities.
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export {
   diffJudgeRubricFamily,
@@ -18,33 +17,28 @@ export {
 } from "./JudgeRubric.ts"
 /**
  * @category cli-commands
- * @since 0.0.0
  */
 export * from "./Lint.command.ts"
 /**
  * Public command module export.
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export * from "./Lint.errors.ts"
 /**
  * Root policy sweep command export.
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export * from "./LintPolicy.command.ts"
 /**
  * Workspace scripts policy command export.
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export * from "./PackageScripts.command.ts"
 /**
  * @category cli-commands
- * @since 0.0.0
  */
 export {
   collectTestTypecheckBlindSpots,
@@ -62,14 +56,12 @@ export {
  * Schema topology lint utilities.
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export * from "./SchemaTopology.ts"
 /**
  * Check-overlay allowlist lint utilities.
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export {
   collectTsconfigOverlayViolations,

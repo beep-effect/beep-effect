@@ -529,7 +529,6 @@ const gitRef = Effect.fn("CoverageArtifacts.gitRef")(function* (repoRoot: string
  * console.log(Effect.isEffect(identity))
  * ```
  * @category constructors
- * @since 0.0.0
  */
 export const resolveCoverageProducerIdentity = Effect.fn("CoverageArtifacts.resolveIdentity")(function* (
   repoRoot: string,
@@ -613,7 +612,6 @@ const discoverInvocationSources = Effect.fn("CoverageArtifacts.discoverInvocatio
  * console.log(Effect.isEffect(discoverCoverageArtifactSources("/repo", "packages/example")))
  * ```
  * @category filesystem
- * @since 0.0.0
  */
 export const discoverCoverageArtifactSources = Effect.fn("CoverageArtifacts.discoverSources")(function* (
   repoRoot: string,
@@ -1158,7 +1156,6 @@ const actualTests = Effect.fn("CoverageArtifacts.actualTests")(function* (
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const verifyCoverageInvocationRun = Effect.fn("CoverageArtifacts.verifyInvocationRun")(function* (
   repoRoot: string,
@@ -1195,6 +1192,9 @@ const validateRuntimeReceipt = Effect.fn("CoverageArtifacts.validateRuntimeRecei
 /**
  * Name one canonical invocation of a package, whichever shard or partition ran it.
  *
+ * - `selection` — The package and the id of its invocation.
+ * - Result — The package name and invocation id, joined by a colon.
+ *
  * **Example** (Key a package's first invocation)
  *
  * ```ts import.meta.vitest name="Key a package's first invocation"
@@ -1203,11 +1203,7 @@ const validateRuntimeReceipt = Effect.fn("CoverageArtifacts.validateRuntimeRecei
  * packageInvocationKey({ packageName: "@beep/example", invocationId: "0" }) // => "@beep/example:0"
  * ```
  *
- * @param selection - The package and the id of its invocation.
- * @returns The package name and invocation id, joined by a colon.
- * @internal
  * @category utilities
- * @since 0.0.0
  */
 export const packageInvocationKey = (
   selection: Pick<CoverageProducerPackage, "invocationId" | "packageName">
@@ -1293,7 +1289,6 @@ const checkCheckout = Effect.fn("CoverageArtifacts.checkCheckout")(function* (
  * console.log(typeof writeCoverageProducerArtifact) // function
  * ```
  * @category filesystem
- * @since 0.0.0
  */
 export const writeCoverageProducerArtifact = Effect.fn("CoverageArtifacts.writeProducer")(function* (
   repoRoot: string,
@@ -1665,7 +1660,6 @@ const COVERAGE_VALIDATION_WIDTH = 4
  * console.log(typeof collectCoverageProducerArtifacts) // function
  * ```
  * @category filesystem
- * @since 0.0.0
  */
 // decision: coverage-producer-validation-width-four
 export const collectCoverageProducerArtifacts = Effect.fn("CoverageArtifacts.collect")(function* (
@@ -1802,7 +1796,6 @@ export const collectCoverageProducerArtifacts = Effect.fn("CoverageArtifacts.col
  * console.log(typeof compareCoverageProducerArtifacts) // function
  * ```
  * @category use-cases
- * @since 0.0.0
  */
 export const compareCoverageProducerArtifacts = Effect.fn("CoverageArtifacts.compare")(function* (
   repoRoot: string,

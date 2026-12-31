@@ -98,7 +98,6 @@ const copied = Effect.fn("RepoCli.Vendor.copied")(function* ({
  * ```
  *
  * @category effects
- * @since 0.0.0
  */
 export const installWithoutRegistry = Effect.fn("RepoCli.Vendor.installWithoutRegistry")(function* ({
   root,

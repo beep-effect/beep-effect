@@ -83,7 +83,6 @@ const STATE_FILE_MODE = 0o600
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export interface IdiomScanner<H = unknown> {
   accepts(file: string): boolean
@@ -126,6 +125,10 @@ type KeyedHint = {
  * Parse a TypeScript source file once for every scanner, as a module, in TSX
  * mode for a `.tsx` file.
  *
+ * - `file` — The file path; only its extension is read.
+ * - `text` — The file's full text.
+ * - Result — The `oxc-parser` result, errors included.
+ *
  * **Example** (Parse a small module)
  *
  * ```ts import.meta.vitest name="Parse a small module"
@@ -135,11 +138,7 @@ type KeyedHint = {
  * parsed.errors.length // => 0
  * ```
  *
- * @param file - The file path; only its extension is read.
- * @param text - The file's full text.
- * @returns The `oxc-parser` result, errors included.
  * @category parsing
- * @since 0.0.0
  */
 export const parseIdiomSource: {
   (text: string): (file: string) => ParseResult
@@ -265,6 +264,11 @@ const listedKeys = (scanners: ReadonlyArray<IdiomScanner>, fresh: ReadonlyArray<
  * Each scanner with new hints contributes one message, in scanner order,
  * joined by newlines.
  *
+ * - `scanners` — The scanners to run, in message order.
+ * - `stdin` — The raw hook payload.
+ * - `statePath` — The file that remembers hints already shown, if any.
+ * - Result — The JSON line to print, or none.
+ *
  * **Example** (Ignore a payload that does not decode)
  *
  * ```ts import.meta.vitest name="Ignore a payload that does not decode"
@@ -276,12 +280,7 @@ const listedKeys = (scanners: ReadonlyArray<IdiomScanner>, fresh: ReadonlyArray<
  * Effect.isEffect(program) // => true
  * ```
  *
- * @param scanners - The scanners to run, in message order.
- * @param stdin - The raw hook payload.
- * @param statePath - The file that remembers hints already shown, if any.
- * @returns The JSON line to print, or none.
  * @category use-cases
- * @since 0.0.0
  */
 export const idiomHookOutput = Effect.fn("IdiomHook.idiomHookOutput")(
   function* (scanners: ReadonlyArray<IdiomScanner>, stdin: string, statePath: O.Option<string>) {
@@ -329,6 +328,10 @@ export const idiomHookOutput = Effect.fn("IdiomHook.idiomHookOutput")(
  * An unset or empty state variable means no state file, so every hint is
  * shown. The program never fails.
  *
+ * - `scanners` — The scanners to run, in message order.
+ * - `stateEnv` — Environment variable naming the state file.
+ * - Result — A program that prints at most one line.
+ *
  * **Example** (Build the program for no scanners)
  *
  * ```ts import.meta.vitest name="Build the program for no scanners"
@@ -338,11 +341,7 @@ export const idiomHookOutput = Effect.fn("IdiomHook.idiomHookOutput")(
  * Effect.isEffect(idiomHookMain([], "BEEP_IDIOM_STATE")) // => true
  * ```
  *
- * @param scanners - The scanners to run, in message order.
- * @param stateEnv - Environment variable naming the state file.
- * @returns A program that prints at most one line.
  * @category use-cases
- * @since 0.0.0
  */
 export const idiomHookMain = Effect.fn("IdiomHook.idiomHookMain")(function* (
   scanners: ReadonlyArray<IdiomScanner>,

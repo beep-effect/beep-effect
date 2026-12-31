@@ -105,7 +105,6 @@ const collectInto = <E>(stream: Stream.Stream<Uint8Array, E>, printed: Ref.Ref<s
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const DRAWING_CRITIC_PROMPT_TEMPLATE = "packages/tooling/tool/cli/src/commands/Drawings/drawing-critic-prompt.md"
 
@@ -131,7 +130,6 @@ const SCRUBBED_ENV = HashSet.fromIterable([
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const CRITIC_HARD_RULES =
   "Hard rules for this run: read only; do not create, modify or delete any file; do not run git or browse the web. Your final message must be the JSON document itself: no prose, no fences."
@@ -159,7 +157,6 @@ export const CRITIC_HARD_RULES =
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const CRITIC_CLAUDE_LIMITS: Readonly<Record<"CLAUDE_CODE_MAX_OUTPUT_TOKENS" | "MAX_THINKING_TOKENS", string>> = {
   CLAUDE_CODE_MAX_OUTPUT_TOKENS: "96000",
@@ -180,13 +177,15 @@ export const CRITIC_CLAUDE_LIMITS: Readonly<Record<"CLAUDE_CODE_MAX_OUTPUT_TOKEN
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const CRITIC_TIME_LIMIT_EXIT_CODE = 124
 
 /**
  * Parse one `--zoom` flag value `fig:x,y,width,height:label` into a
  * {@link CriticZoom}.
+ *
+ * - `text` — One zoom flag in fig:x,y,width,height:label form, using pixel coordinates.
+ * - Result — An effect yielding a validated zoom, or a command error for malformed or invalid values.
  *
  * **Example** (A wall crop of FIG. 1)
  *
@@ -197,10 +196,7 @@ export const CRITIC_TIME_LIMIT_EXIT_CODE = 124
  * Effect.runPromise(parseZoomFlag("1:500,1500,1700,1400:walls")).then((zoom) => console.log(zoom.label)) // "walls"
  * ```
  *
- * @param text - One zoom flag in fig:x,y,width,height:label form, using pixel coordinates.
- * @returns An effect yielding a validated zoom, or a command error for malformed or invalid values.
  * @category parsing
- * @since 0.0.0
  */
 export const parseZoomFlag = (text: string): Effect.Effect<CriticZoom, DrawingsCommandError> =>
   pipe(
@@ -237,6 +233,9 @@ const GROK_REFUSING = "refusing to start"
  * Every other failure (auth, quota, a crash, another sandbox refusal) is not
  * matched, so its run is recorded as it always was.
  *
+ * - `stderr` — Everything the Grok CLI wrote to stderr for one failed run.
+ * - Result — The unavailable-seat record with the denied path when one is named, or None for any other failure.
+ *
  * **Example** (The refusal Grok prints)
  *
  * ```ts
@@ -250,10 +249,7 @@ const GROK_REFUSING = "refusing to start"
  * console.log(O.flatMap(grokSandboxRefusal(stderr), (seat) => seat.path)) // Some("/run/example/runtime.sock")
  * ```
  *
- * @param stderr - Everything the Grok CLI wrote to stderr for one failed run.
- * @returns The unavailable-seat record with the denied path when one is named, or None for any other failure.
  * @category parsing
- * @since 0.0.0
  */
 export const grokSandboxRefusal = (stderr: string): O.Option<CriticSeatUnavailable> =>
   Str.includes(GROK_DENY_PATH)(stderr) &&
@@ -312,6 +308,9 @@ const missingSeatLines = (runs: ReadonlyArray<CriticRunRecord>): ReadonlyArray<s
  * One line of `beep drawings critics run` output for a seat's run: its exit
  * code and findings, or why it ended without a report.
  *
+ * - `run` — One seat's run record from a loop.
+ * - Result — The seat's order, name, and either its exit code and finding count or the reason it ended without a report.
+ *
  * **Example** (A seat stopped at its time limit)
  *
  * ```ts
@@ -339,10 +338,7 @@ const missingSeatLines = (runs: ReadonlyArray<CriticRunRecord>): ReadonlyArray<s
  * console.log(criticRunLine(run)) // "3. claude-fable-5.2: stopped at its time limit, no report (the seat ran past its 90-minute limit and was stopped)"
  * ```
  *
- * @param run - One seat's run record from a loop.
- * @returns The seat's order, name, and either its exit code and finding count or the reason it ended without a report.
  * @category formatting
- * @since 0.0.0
  */
 export const criticRunLine = (run: CriticRunRecord): string =>
   O.match(run.unavailable, {
@@ -361,6 +357,9 @@ export const criticRunLine = (run: CriticRunRecord): string =>
  *
  * Naming the missing seats first keeps a later reviewer, and the judge, from
  * looking for a report that does not exist.
+ *
+ * - `input` — The reports written so far, in seat order, and the run records of the loop's seats.
+ * - Result — Markdown naming each seat that did not run or did not finish, then every earlier finding, stance, and unassessed item.
  *
  * **Example** (A loop whose Grok seat could not start)
  *
@@ -384,10 +383,7 @@ export const criticRunLine = (run: CriticRunRecord): string =>
  * console.log(loopSummaryMarkdown({ reports: [], runs: [grok] }).includes("grok-4.7 (ids G-…) did not run")) // true
  * ```
  *
- * @param input - The reports written so far, in seat order, and the run records of the loop's seats.
- * @returns Markdown naming each seat that did not run or did not finish, then every earlier finding, stance, and unassessed item.
  * @category formatting
- * @since 0.0.0
  */
 export const loopSummaryMarkdown = (input: {
   readonly reports: ReadonlyArray<CriticReport>
@@ -433,6 +429,9 @@ export const loopSummaryMarkdown = (input: {
  * observation, basis, and fix, plus each reviewer's stance on the findings
  * before it. {@link loopSummaryMarkdown} adds the seats that could not run.
  *
+ * - `reports` — Earlier reviewer reports in the order later reviewers should read them.
+ * - Result — Markdown preserving findings, prior assessments, and unassessed items in report order, with no missing-seat section.
+ *
  * **Example** (No earlier reports)
  *
  * ```ts
@@ -441,10 +440,7 @@ export const loopSummaryMarkdown = (input: {
  * console.log(priorSummaryMarkdown([]).startsWith("# Findings already reported")) // true
  * ```
  *
- * @param reports - Earlier reviewer reports in the order later reviewers should read them.
- * @returns Markdown preserving findings, prior assessments, and unassessed items in report order, with no missing-seat section.
  * @category formatting
- * @since 0.0.0
  */
 export const priorSummaryMarkdown = (reports: ReadonlyArray<CriticReport>): string =>
   loopSummaryMarkdown({ reports, runs: [] })
@@ -452,6 +448,9 @@ export const priorSummaryMarkdown = (reports: ReadonlyArray<CriticReport>): stri
 /**
  * The id-and-category view of earlier reports a synthetic-scope reviewer gets
  * instead of the full summary, so no matter detail reaches it.
+ *
+ * - `reports` — Earlier reports whose finding identifiers and categories may reach synthetic reviewers.
+ * - Result — Markdown listing finding ids, categories, and bases while excluding the full matter summary.
  *
  * **Example** (No earlier reports)
  *
@@ -461,10 +460,7 @@ export const priorSummaryMarkdown = (reports: ReadonlyArray<CriticReport>): stri
  * console.log(priorIdsMarkdown([]).startsWith("# Finding ids already reported")) // true
  * ```
  *
- * @param reports - Earlier reports whose finding identifiers and categories may reach synthetic reviewers.
- * @returns Markdown listing finding ids, categories, and bases while excluding the full matter summary.
  * @category formatting
- * @since 0.0.0
  */
 export const priorIdsMarkdown = (reports: ReadonlyArray<CriticReport>): string =>
   A.join(
@@ -516,6 +512,9 @@ const OUTPUT_CAP = /exceeded the (\d+) output token maximum/
  * message names; the result carries no limit when the message names none.
  * A finished run, or a run that ended on any other API error, is not matched.
  *
+ * - `stdout` — Everything `claude -p` wrote to stdout for one run.
+ * - Result — The seat record with the cap its message names, or None for any other ending.
+ *
  * **Example** (The stop the CLI prints)
  *
  * ```ts
@@ -526,10 +525,7 @@ const OUTPUT_CAP = /exceeded the (\d+) output token maximum/
  * console.log(O.flatMap(claudeOutputLimit(stdout), (seat) => seat.limit)) // Some({ amount: 64000, unit: "output-tokens" })
  * ```
  *
- * @param stdout - Everything `claude -p` wrote to stdout for one run.
- * @returns The seat record with the cap its message names, or None for any other ending.
  * @category parsing
- * @since 0.0.0
  */
 export const claudeOutputLimit = (stdout: string): O.Option<CriticSeatUnavailable> =>
   pipe(
@@ -591,6 +587,9 @@ const seatStop = (
  * report. The outermost-braces fallback applies only when the output is neither
  * JSON nor has a line that is a JSON object with a string `type`.
  *
+ * - `input` — Reviewer route and its captured output, including any route-specific wrapper.
+ * - Result — The extracted report JSON text, or None when no report document can be located.
+ *
  * **Example** (A Grok wrapper)
  *
  * ```ts
@@ -611,10 +610,7 @@ const seatStop = (
  * console.log(O.getOrElse(extractReportText({ route: "claude", text: envelope }), () => "")) // {"reviewer":"x"}
  * ```
  *
- * @param input - Reviewer route and its captured output, including any route-specific wrapper.
- * @returns The extracted report JSON text, or None when no report document can be located.
  * @category parsing
- * @since 0.0.0
  */
 export const extractReportText = (input: { readonly route: CriticRoute; readonly text: string }): O.Option<string> => {
   const outermost = (text: string): O.Option<string> => {
@@ -680,6 +676,9 @@ export const extractReportText = (input: { readonly route: CriticRoute; readonly
  * critics run resolves every path before it calls this, so only a direct
  * caller can hit that throw.
  *
+ * - `input` — Reviewer configuration, pack paths, prompt, attachments, workspace choices, and environment.
+ * - Result — The executable, arguments, working directory, environment, and report source for the selected reviewer route.
+ *
  * **Example** (The Grok route reads the schema inline)
  *
  * ```ts
@@ -691,10 +690,7 @@ export const extractReportText = (input: { readonly route: CriticRoute; readonly
  * console.log(invocation.executable) // "grok"
  * ```
  *
- * @param input - Reviewer configuration, pack paths, prompt, attachments, workspace choices, and environment.
- * @returns The executable, arguments, working directory, environment, and report source for the selected reviewer route.
  * @category constructors
- * @since 0.0.0
  */
 export const criticInvocation = (input: {
   readonly reviewer: CriticReviewer
@@ -844,7 +840,6 @@ export const criticInvocation = (input: {
  * What the critic service does.
  *
  * @category services
- * @since 0.0.0
  */
 export interface DrawingCriticsShape {
   readonly buildPack: (request: CriticPackRequest) => Effect.Effect<CriticPackManifest, DrawingsCommandError>
@@ -1433,7 +1428,6 @@ const processEnvironment = (): Readonly<Record<string, string>> =>
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export class DrawingCritics extends Context.Service<DrawingCritics, DrawingCriticsShape>()($I`DrawingCritics`) {
   /**
@@ -1448,7 +1442,6 @@ export class DrawingCritics extends Context.Service<DrawingCritics, DrawingCriti
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layer: Layer.Layer<
     DrawingCritics,
@@ -1473,7 +1466,6 @@ export class DrawingCritics extends Context.Service<DrawingCritics, DrawingCriti
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const DEFAULT_CRITIC_REVIEWERS: ReadonlyArray<CriticReviewer> = [
   CriticReviewer.make({
@@ -1521,6 +1513,9 @@ export const DEFAULT_CRITIC_REVIEWERS: ReadonlyArray<CriticReviewer> = [
 /**
  * Resolve `--reviewers` names against the default sequence.
  *
+ * - `names` — Reviewer names in the desired execution order; every name must match a default reviewer.
+ * - Result — An effect yielding reviewers in requested order, or a command error naming an unknown reviewer.
+ *
  * **Example** (Two of the five)
  *
  * ```ts
@@ -1530,10 +1525,7 @@ export const DEFAULT_CRITIC_REVIEWERS: ReadonlyArray<CriticReviewer> = [
  * Effect.runPromise(selectReviewers(["grok-4.7", "claude-opus-5.6"])).then((rs) => console.log(rs.length)) // 2
  * ```
  *
- * @param names - Reviewer names in the desired execution order; every name must match a default reviewer.
- * @returns An effect yielding reviewers in requested order, or a command error naming an unknown reviewer.
  * @category constructors
- * @since 0.0.0
  */
 export const selectReviewers = (
   names: ReadonlyArray<string>

@@ -30,7 +30,6 @@ const $I = $RepoCliId.create("commands/Quality/internal/TurboLaneDigest")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const TurboSummaryCacheStatus = LiteralKit(["HIT", "MISS"]).pipe(
   $I.annoteSchema("TurboSummaryCacheStatus", { description: "Turbo run-summary cache status for one task." })
@@ -59,7 +58,6 @@ const TurboSummaryExecution = S.Struct({ exitCode: S.Finite.pipe(S.NullOr, S.opt
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class TurboSummaryTask extends S.Opaque<TurboSummaryTask, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -92,7 +90,6 @@ export class TurboSummaryTask extends S.Opaque<TurboSummaryTask, { readonly bran
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class TurboRunSummary extends S.Opaque<TurboRunSummary, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -117,7 +114,6 @@ export class TurboRunSummary extends S.Opaque<TurboRunSummary, { readonly brand:
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class TurboLaneTaskHash extends S.Opaque<TurboLaneTaskHash, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -153,7 +149,6 @@ export class TurboLaneTaskHash extends S.Opaque<TurboLaneTaskHash, { readonly br
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class TurboLaneDigest extends S.Opaque<TurboLaneDigest, { readonly brand: unique symbol }>()(
   S.Struct({ digest: S.String, summaryIds: S.Array(S.String), tasks: S.Array(TurboLaneTaskHash) }).pipe(
@@ -214,6 +209,10 @@ const selectTasks = (summary: TurboRunSummary, taskNames: ReadonlyArray<string>)
  * exit code (ruling 72): a failed task's hash is part of the digest, so a red run and a green run
  * of the same inputs share one key.
  *
+ * - `summary` — A decoded Turbo run summary.
+ * - `taskNames` — Bare task names (`lint:holds`, never `//#lint:holds`) to fold.
+ * - Result — The digest, or `None` when no selected task exists.
+ *
  * **Example** (Digest two root tasks)
  *
  * ```ts
@@ -231,11 +230,7 @@ const selectTasks = (summary: TurboRunSummary, taskNames: ReadonlyArray<string>)
  * console.log(Effect.isEffect(digest)) // true
  * ```
  *
- * @param summary - A decoded Turbo run summary.
- * @param taskNames - Bare task names (`lint:holds`, never `//#lint:holds`) to fold.
- * @returns The digest, or `None` when no selected task exists.
  * @category mapping
- * @since 0.0.0
  */
 export const turboLaneDigestFromSummary: {
   (
@@ -277,6 +272,11 @@ const newestRowsByTask = (rows: ReadonlyArray<TurboLaneTaskHash>): ReadonlyArray
  * the fold (ruling 72): a red run folds the tasks it ran, and the digest is recorded as an
  * observation, never as a reuse source.
  *
+ * - `repoRoot` — Repository root that owns `.turbo/runs`.
+ * - `startedAtIso` — ISO timestamp the lane step started at; older summaries are ignored.
+ * - `taskNames` — Bare task names the lane invoked.
+ * - Result — The folded digest, or `None` when no fresh summary covers the tasks.
+ *
  * **Example** (Digest after a lane step)
  *
  * ```ts
@@ -287,12 +287,7 @@ const newestRowsByTask = (rows: ReadonlyArray<TurboLaneTaskHash>): ReadonlyArray
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
- * @param repoRoot - Repository root that owns `.turbo/runs`.
- * @param startedAtIso - ISO timestamp the lane step started at; older summaries are ignored.
- * @param taskNames - Bare task names the lane invoked.
- * @returns The folded digest, or `None` when no fresh summary covers the tasks.
  * @category decoding
- * @since 0.0.0
  */
 export const readTurboLaneDigest = Effect.fn("QualityTasks.readTurboLaneDigest")(function* (
   repoRoot: string,
@@ -356,7 +351,6 @@ export const readTurboLaneDigest = Effect.fn("QualityTasks.readTurboLaneDigest")
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const TURBO_LANE_LEDGER_ENV = "BEEP_TURBO_LANE_LEDGER"
 
@@ -367,6 +361,9 @@ export const TURBO_LANE_LEDGER_ENV = "BEEP_TURBO_LANE_LEDGER"
  *
  * An empty declaration list folds to `None`, so a child that ran no direct Turbo step reports no
  * digest rather than an empty one.
+ *
+ * - `digests` — Digests in the order the child declared them.
+ * - Result — The folded digest, or `None` when nothing was declared.
  *
  * **Example** (A later declaration overrides an earlier hash)
  *
@@ -383,10 +380,7 @@ export const TURBO_LANE_LEDGER_ENV = "BEEP_TURBO_LANE_LEDGER"
  * console.log(O.getOrElse(O.map(folded, (digest) => digest.tasks[0]?.hash), () => "none")) // "h2"
  * ```
  *
- * @param digests - Digests in the order the child declared them.
- * @returns The folded digest, or `None` when nothing was declared.
  * @category folding
- * @since 0.0.0
  */
 export const foldTurboLaneDigests = Effect.fnUntraced(function* (digests: ReadonlyArray<TurboLaneDigest>) {
   if (A.isReadonlyArrayEmpty(digests)) return O.none<TurboLaneDigest>()
@@ -412,7 +406,6 @@ export const foldTurboLaneDigests = Effect.fnUntraced(function* (digests: Readon
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const TurboLaneLedgerRow = S.Union([
   S.TaggedStruct("declared", { digest: TurboLaneDigest }),
@@ -423,7 +416,6 @@ export const TurboLaneLedgerRow = S.Union([
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type TurboLaneLedgerRow = typeof TurboLaneLedgerRow.Type
 
@@ -449,6 +441,9 @@ const appendLedgerRow = Effect.fn("QualityTasks.appendLedgerRow")(function* (
 /**
  * Append one declared digest to a wrapper lane ledger, creating the ledger directory on demand.
  *
+ * - `ledgerPath` — The JSONL file the parent named through `TURBO_LANE_LEDGER_ENV`.
+ * - `digest` — The digest of one direct Turbo step the child ran.
+ *
  * **Example** (Declare a digest)
  *
  * ```ts
@@ -458,10 +453,7 @@ const appendLedgerRow = Effect.fn("QualityTasks.appendLedgerRow")(function* (
  * console.log(Effect.isEffect(appendTurboLaneLedger("/tmp/lane-ledger.jsonl", digest))) // true
  * ```
  *
- * @param ledgerPath - The JSONL file the parent named through `TURBO_LANE_LEDGER_ENV`.
- * @param digest - The digest of one direct Turbo step the child ran.
  * @category encoding
- * @since 0.0.0
  */
 export const appendTurboLaneLedger = Effect.fn("QualityTasks.appendTurboLaneLedger")(function* (
   ledgerPath: string,
@@ -474,6 +466,9 @@ export const appendTurboLaneLedger = Effect.fn("QualityTasks.appendTurboLaneLedg
  * Append the close record of one streaming group: how many direct Turbo steps it attempted to
  * declare. The parent accepts the ledger only when every attempt has its declaration.
  *
+ * - `ledgerPath` — The JSONL file the parent named through `TURBO_LANE_LEDGER_ENV`.
+ * - `attempted` — Direct Turbo steps this group tried to declare, declared or not.
+ *
  * **Example** (Close a ledger)
  *
  * ```ts
@@ -482,10 +477,7 @@ export const appendTurboLaneLedger = Effect.fn("QualityTasks.appendTurboLaneLedg
  * console.log(Effect.isEffect(closeTurboLaneLedger("/tmp/lane-ledger.jsonl", 1))) // true
  * ```
  *
- * @param ledgerPath - The JSONL file the parent named through `TURBO_LANE_LEDGER_ENV`.
- * @param attempted - Direct Turbo steps this group tried to declare, declared or not.
  * @category encoding
- * @since 0.0.0
  */
 export const closeTurboLaneLedger = Effect.fn("QualityTasks.closeTurboLaneLedger")(function* (
   ledgerPath: string,
@@ -503,6 +495,9 @@ export const closeTurboLaneLedger = Effect.fn("QualityTasks.closeTurboLaneLedger
  * close record, or whose close records name more attempts than there are declarations, reads as
  * `None`: a child that failed to declare one step never yields a partial digest.
  *
+ * - `ledgerPath` — The JSONL file the parent named through `TURBO_LANE_LEDGER_ENV`.
+ * - Result — The folded digest, or `None` when the ledger is absent, unclosed, or incomplete.
+ *
  * **Example** (Read a ledger)
  *
  * ```ts
@@ -511,10 +506,7 @@ export const closeTurboLaneLedger = Effect.fn("QualityTasks.closeTurboLaneLedger
  * console.log(Effect.isEffect(readTurboLaneLedger("/tmp/lane-ledger.jsonl"))) // true
  * ```
  *
- * @param ledgerPath - The JSONL file the parent named through `TURBO_LANE_LEDGER_ENV`.
- * @returns The folded digest, or `None` when the ledger is absent, unclosed, or incomplete.
  * @category decoding
- * @since 0.0.0
  */
 export const readTurboLaneLedger = Effect.fn("QualityTasks.readTurboLaneLedger")(function* (ledgerPath: string) {
   const fs = yield* FileSystem.FileSystem

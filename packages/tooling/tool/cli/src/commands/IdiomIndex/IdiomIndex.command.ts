@@ -28,10 +28,10 @@ import type { IdiomIndexDrift, IdiomIndexFile } from "./IdiomIndex.model.ts"
  * index as the `--check` failure names it (`module index`) and `source` what it
  * is generated from (`installed Effect packages`).
  *
- * @typeParam E - The error of the generate, diff and write programs.
- * @typeParam R - The services those programs need.
+ * - `E` — The error of the generate, diff and write programs.
+ * - `R` — The services those programs need.
+ *
  * @category models
- * @since 0.0.0
  */
 export interface IdiomIndexCommandOptions<E, R> {
   readonly command: string
@@ -59,6 +59,9 @@ export interface IdiomIndexCommandOptions<E, R> {
  * Callers pass the result straight to `Command.make("index", ...)` so the
  * static command-surface scan sees the command name and both flag names.
  *
+ * - `options` — The index directory `--write` regenerates, and the index and source the `--check` description names.
+ * - Result — The `write` and `check` flag config.
+ *
  * **Example** (Build the index flags of an index)
  *
  * ```ts import.meta.vitest name="Build the index flags of an index"
@@ -68,10 +71,7 @@ export interface IdiomIndexCommandOptions<E, R> {
  * Object.keys(flags) // => ["write", "check"]
  * ```
  *
- * @param options - The index directory `--write` regenerates, and the index and source the `--check` description names.
- * @returns The `write` and `check` flag config.
  * @category cli-commands
- * @since 0.0.0
  */
 export const idiomIndexFlags = (
   options: Pick<IdiomIndexCommandOptions<unknown, unknown>, "committedIndex" | "directory" | "source">
@@ -97,6 +97,9 @@ export const idiomIndexFlags = (
  * non-zero when the directory differs from the generated files. Passing both
  * flags exits non-zero before anything is generated.
  *
+ * - `options` — The index's names and its generate, diff and write programs.
+ * - Result — The handler for `Command.make("index", idiomIndexFlags(...), ...)`.
+ *
  * **Example** (Build the index subcommand of an index)
  *
  * ```ts import.meta.vitest name="Build the index subcommand of an index"
@@ -118,10 +121,7 @@ export const idiomIndexFlags = (
  * command.name // => "index"
  * ```
  *
- * @param options - The index's names and its generate, diff and write programs.
- * @returns The handler for `Command.make("index", idiomIndexFlags(...), ...)`.
  * @category cli-commands
- * @since 0.0.0
  */
 export const idiomIndexHandler = <E, R>(options: IdiomIndexCommandOptions<E, R>) => {
   const driftLine = (drift: IdiomIndexDrift): string => `${drift.change}: ${options.directory}/${drift.file}`

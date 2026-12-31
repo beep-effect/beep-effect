@@ -1,7 +1,6 @@
 /**
  * Coverage artifacts produced by the hosted unit test executions.
  *
- * @internal
  * @packageDocumentation
  * @since 0.0.0
  */
@@ -561,7 +560,6 @@ const recountCoveragePackages = Effect.fn("CiCoverage.recountCoveragePackages")(
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const ciCoveragePlan = Effect.fn("CiCoverage.plan")(function* (repoRoot: string, options: CiLaneRunOptions) {
   if (options.filter !== undefined) {
@@ -588,7 +586,6 @@ export const ciCoveragePlan = Effect.fn("CiCoverage.plan")(function* (repoRoot: 
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const runCiCoveragePartition = Effect.fn("CiCoverage.runPartition")(function* (
   repoRoot: string,
@@ -865,7 +862,6 @@ const runCompoundSegment = Effect.fnUntraced(function* ([step, entry]: readonly 
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const runCiCoverageComparison = Effect.fn("CiCoverage.compare")(function* (
   repoRoot: string,
@@ -940,7 +936,6 @@ export const runCiCoverageComparison = Effect.fn("CiCoverage.compare")(function*
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const ciCoverageTestArgs: ReadonlyArray<string> = [
   "--",

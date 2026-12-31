@@ -10,7 +10,6 @@
  * specifiers resolve through each package's `exports` map; other bare
  * specifiers are external and end the walk.
  *
- * @internal
  * @packageDocumentation
  * @since 0.0.0
  */
@@ -36,9 +35,7 @@ import { PolicyClosure, PolicyFingerprintError } from "./PolicyFingerprintGraph.
  * The file tree a closure is computed from, addressed by repo-relative
  * POSIX paths.
  *
- * @internal
  * @category services
- * @since 0.0.0
  */
 export interface PolicySourceTree {
   /** Every file under a directory, recursively, as repo-relative paths. */
@@ -100,6 +97,10 @@ const collectDynamicImports = (collector: SyntaxCollector, node: ts.Node): void 
  * `opaqueDynamicImport` marks a module holding an `import()` whose specifier is
  * not a literal, so its target cannot be read from the source.
  *
+ * - `file` — Repo-relative module path; `.tsx` selects the TSX parser.
+ * - `text` — Module source text.
+ * - Result — The module's runtime edges.
+ *
  * **Example** (Read a module's runtime edges)
  *
  * ```ts
@@ -109,12 +110,7 @@ const collectDynamicImports = (collector: SyntaxCollector, node: ts.Node): void 
  * console.log(syntax.edges.length) // 1
  * ```
  *
- * @param file - Repo-relative module path; `.tsx` selects the TSX parser.
- * @param text - Module source text.
- * @returns The module's runtime edges.
- * @internal
  * @category parsing
- * @since 0.0.0
  */
 export const moduleSyntax: {
   (text: string): (file: string) => ModuleSyntax
@@ -175,6 +171,10 @@ const recordSubpath = (record: Readonly<Record<string, unknown>>, key: string): 
  * `exports` or `imports` map, with single-`*` patterns and Bun's runtime
  * conditions.
  *
+ * - `map` — A manifest's `exports` or `imports` value.
+ * - `key` — The subpath key to resolve.
+ * - Result — The target path relative to the package directory, or `none`.
+ *
  * **Example** (Resolve a wildcard subpath)
  *
  * ```ts
@@ -184,12 +184,7 @@ const recordSubpath = (record: Readonly<Record<string, unknown>>, key: string): 
  * console.log(O.getOrUndefined(resolvePackageSubpath({ "./*": "./src/*.ts" }, "./A"))) // "./src/A.ts"
  * ```
  *
- * @param map - A manifest's `exports` or `imports` value.
- * @param key - The subpath key to resolve.
- * @returns The target path relative to the package directory, or `none`.
- * @internal
  * @category parsing
- * @since 0.0.0
  */
 export const resolvePackageSubpath: {
   (key: string): (map: unknown) => O.Option<string>
@@ -202,6 +197,9 @@ export const resolvePackageSubpath: {
 /**
  * Join repo-relative POSIX path parts, resolving `.` and `..` segments.
  *
+ * - `parts` — Path parts, each possibly holding several segments.
+ * - Result — The normalized repo-relative path.
+ *
  * **Example** (Resolve a relative path)
  *
  * ```ts
@@ -210,11 +208,7 @@ export const resolvePackageSubpath: {
  * console.log(joinPath("packages/a/src", "../tsconfig.json")) // "packages/a/tsconfig.json"
  * ```
  *
- * @param parts - Path parts, each possibly holding several segments.
- * @returns The normalized repo-relative path.
- * @internal
  * @category utilities
- * @since 0.0.0
  */
 export const joinPath = (...parts: ReadonlyArray<string>): string =>
   A.join(
@@ -228,6 +222,9 @@ export const joinPath = (...parts: ReadonlyArray<string>): string =>
 /**
  * The directory part of a repo-relative POSIX file path.
  *
+ * - `file` — A repo-relative file path.
+ * - Result — Its directory, or `""` for a root-level file.
+ *
  * **Example** (Take a file's directory)
  *
  * ```ts
@@ -236,11 +233,7 @@ export const joinPath = (...parts: ReadonlyArray<string>): string =>
  * console.log(directoryOf("packages/a/tsconfig.json")) // "packages/a"
  * ```
  *
- * @param file - A repo-relative file path.
- * @returns Its directory, or `""` for a root-level file.
- * @internal
  * @category utilities
- * @since 0.0.0
  */
 export const directoryOf = (file: string): string => A.join(A.dropRight(Str.split(file, "/"), 1), "/")
 
@@ -273,6 +266,9 @@ interface PolicyGraphOptions {
  * entry. An unresolvable relative import fails the computation instead of
  * dropping a module.
  *
+ * - `options` — The source tree, the workspaces specifiers may enter, and an optional module parser.
+ * - Result — The graph reader: workspace lookup and the module closure.
+ *
  * **Example** (Create a graph reader)
  *
  * ```ts
@@ -285,12 +281,7 @@ interface PolicyGraphOptions {
  * console.log(typeof graph.moduleClosure) // "function"
  * ```
  *
- * @param options - The source tree, the workspaces specifiers may enter, and an
- *   optional module parser.
- * @returns The graph reader: workspace lookup and the module closure.
- * @internal
  * @category constructors
- * @since 0.0.0
  */
 export const makePolicyGraph = ({ parseModule = moduleSyntax, tree, workspaces }: PolicyGraphOptions) => {
   const byName = HashMap.fromIterable(A.map(workspaces, (workspace) => [workspace.name, workspace] as const))

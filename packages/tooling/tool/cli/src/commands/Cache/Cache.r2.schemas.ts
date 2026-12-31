@@ -26,9 +26,7 @@ const $I = $RepoCliId.create("commands/Cache/Cache.r2.schemas")
  * console.assert(CacheR2FleetStatus.is.enrolled("enrolled"))
  * ```
  *
- * @internal
  * @category schemas
- * @since 0.0.0
  */
 export const CacheR2FleetStatus = LiteralKit(["planned", "legacy-use-beep-turbo", "enrolled", "blocked"]).pipe(
   $I.annoteSchema("CacheR2FleetStatus", {
@@ -37,9 +35,7 @@ export const CacheR2FleetStatus = LiteralKit(["planned", "legacy-use-beep-turbo"
 )
 
 /**
- * @internal
  * @category models
- * @since 0.0.0
  */
 export type CacheR2FleetStatus = typeof CacheR2FleetStatus.Type
 
@@ -52,9 +48,7 @@ export type CacheR2FleetStatus = typeof CacheR2FleetStatus.Type
  * console.assert("mode" in CacheR2FleetRow.fields)
  * ```
  *
- * @internal
  * @category schemas
- * @since 0.0.0
  */
 export class CacheR2FleetRow extends S.Opaque<CacheR2FleetRow, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -79,9 +73,7 @@ export class CacheR2FleetRow extends S.Opaque<CacheR2FleetRow, { readonly brand:
  * console.assert("applied" in CacheR2FleetReceipt.fields)
  * ```
  *
- * @internal
  * @category schemas
- * @since 0.0.0
  */
 export class CacheR2FleetReceipt extends S.Opaque<CacheR2FleetReceipt, { readonly brand: unique symbol }>()(
   S.Struct({ recorded_utc: S.String, applied: S.Boolean, checkouts: S.Array(CacheR2FleetRow) }).pipe(
@@ -107,9 +99,7 @@ export class CacheR2FleetReceipt extends S.Opaque<CacheR2FleetReceipt, { readonl
  * console.assert(request.apply === false)
  * ```
  *
- * @internal
  * @category schemas
- * @since 0.0.0
  */
 export class CacheR2FleetRequest extends S.Opaque<CacheR2FleetRequest, { readonly brand: unique symbol }>()(
   S.Struct({

@@ -72,7 +72,6 @@ const $I = $RepoCliId.create("commands/Quality/internal/CoverageRegression")
  * Path to the committed coverage regression baseline.
  *
  * @category constants
- * @since 0.0.0
  */
 export const coverageRegressionBaselinePath = "ledgers/coverage.regression-baseline.jsonc"
 
@@ -80,7 +79,6 @@ export const coverageRegressionBaselinePath = "ledgers/coverage.regression-basel
  * Exact baseline regeneration command rendered in the generated baseline.
  *
  * @category constants
- * @since 0.0.0
  */
 export const coverageRegressionRegenerationCommand = "bun run coverage:baseline:write"
 
@@ -94,6 +92,9 @@ export const coverageRegressionRegenerationCommand = "bun run coverage:baseline:
  * untouched. It is the remediation the ratchet prints for a regression, and
  * the only regeneration form that does not spend the full workspace run.
  *
+ * - `packageNames` — Coverage owners whose rows should be re-measured and merged.
+ * - Result — The exact command line to run from the repository root.
+ *
  * **Example** (Two packages)
  *
  * ```ts
@@ -103,10 +104,7 @@ export const coverageRegressionRegenerationCommand = "bun run coverage:baseline:
  * // "bun run coverage -- --filter=@beep/identity --filter=@beep/oip-web --write-baseline"
  * ```
  *
- * @param packageNames - Coverage owners whose rows should be re-measured and merged.
- * @returns The exact command line to run from the repository root.
  * @category constants
- * @since 0.0.0
  */
 export const coverageScopedBaselineWriteCommand = (packageNames: ReadonlyArray<string>): string =>
   `bun run coverage -- ${A.join(
@@ -118,7 +116,6 @@ export const coverageScopedBaselineWriteCommand = (packageNames: ReadonlyArray<s
  * Percentage-point tolerance used when comparing Vitest floating-point pct output.
  *
  * @category constants
- * @since 0.0.0
  */
 export const coverageRegressionEpsilon = 0.001
 
@@ -215,7 +212,6 @@ const coverageConfigurationError = (message: string, cause: unknown): DomainErro
  * the package count flat.
  *
  * @category models
- * @since 0.0.0
  */
 export class CoverageUncoveredCounts extends S.Opaque<
   CoverageUncoveredCounts,
@@ -256,7 +252,6 @@ export class CoverageUncoveredCounts extends S.Opaque<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CoverageFileBaseline extends S.Opaque<
   CoverageFileBaseline,
@@ -318,7 +313,6 @@ const CoverageRepoRelativeFiles = S.Record(S.String, CoverageFileBaseline)
  * newly untested code into another file produce the same summary.
  *
  * @category models
- * @since 0.0.0
  */
 export class CoveragePackageBaseline extends S.Opaque<
   CoveragePackageBaseline,
@@ -343,7 +337,6 @@ export class CoveragePackageBaseline extends S.Opaque<
 
 /**
  * @category models
- * @since 0.0.0
  */
 export class CoverageTieredMinimum extends S.Opaque<
   CoverageTieredMinimum,
@@ -367,7 +360,6 @@ export class CoverageTieredMinimum extends S.Opaque<
  * Committed package coverage regression baseline document.
  *
  * @category models
- * @since 0.0.0
  */
 export class CoverageRegressionBaseline extends S.Opaque<
   CoverageRegressionBaseline,
@@ -454,7 +446,6 @@ const baselineDecodeError = (cause: unknown): DomainError =>
 
 /**
  * @category models
- * @since 0.0.0
  */
 export class VitestCoverageMetric extends S.Opaque<
   VitestCoverageMetric,
@@ -494,7 +485,6 @@ const ValidVitestCoverageMetric = VitestCoverageMetric.check(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export class VitestCoverageSummaryTotal extends S.Opaque<
   VitestCoverageSummaryTotal,
@@ -535,7 +525,6 @@ type VitestCoverageSummary = typeof VitestCoverageSummary.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CoverageUncoveredLines extends S.Opaque<CoverageUncoveredLines, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -563,7 +552,6 @@ export class CoverageUncoveredLines extends S.Opaque<CoverageUncoveredLines, { r
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CoverageSnapshotEntry extends S.Opaque<
   CoverageSnapshotEntry,
@@ -595,7 +583,6 @@ export class CoverageSnapshotEntry extends S.Opaque<
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const CoverageBaselineRowDisposition = LiteralKit(["replaced", "held", "added", "pruned"]).pipe(
   $I.annoteSchema("CoverageBaselineRowDisposition", {
@@ -608,7 +595,6 @@ export const CoverageBaselineRowDisposition = LiteralKit(["replaced", "held", "a
  *
  * @see {@link CoverageBaselineRowDisposition} for the runtime schema and literal helpers.
  * @category type-level
- * @since 0.0.0
  */
 export type CoverageBaselineRowDisposition = typeof CoverageBaselineRowDisposition.Type
 
@@ -646,7 +632,6 @@ export type CoverageBaselineRowDisposition = typeof CoverageBaselineRowDispositi
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CoverageBaselineChangeSet extends S.Opaque<
   CoverageBaselineChangeSet,
@@ -699,7 +684,6 @@ export class CoverageBaselineChangeSet extends S.Opaque<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CoverageBaselineWritePlan extends S.Opaque<
   CoverageBaselineWritePlan,
@@ -737,7 +721,6 @@ const CoverageComparisonFailureFields = {
  * that withheld it.
  *
  * @category models
- * @since 0.0.0
  */
 export class CoverageBaselineDropFailure extends S.Opaque<
   CoverageBaselineDropFailure,
@@ -760,7 +743,6 @@ export class CoverageBaselineDropFailure extends S.Opaque<
 
 /**
  * @category models
- * @since 0.0.0
  */
 export class CoverageNewUncoveredFileFailure extends S.Opaque<
   CoverageNewUncoveredFileFailure,
@@ -784,7 +766,6 @@ export class CoverageNewUncoveredFileFailure extends S.Opaque<
  * the diagnostic.
  *
  * @category models
- * @since 0.0.0
  */
 export class CoverageRaisedRowFailure extends S.Opaque<
   CoverageRaisedRowFailure,
@@ -833,7 +814,6 @@ export class CoverageRaisedRowFailure extends S.Opaque<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CoveragePackageRowRemovedFailure extends S.Opaque<
   CoveragePackageRowRemovedFailure,
@@ -880,7 +860,6 @@ export class CoveragePackageRowRemovedFailure extends S.Opaque<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CoverageLoweredFloor extends S.Opaque<
   CoverageLoweredFloor,
@@ -936,7 +915,6 @@ export class CoverageLoweredFloor extends S.Opaque<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CoverageMeasuredRowProposal extends S.Opaque<
   CoverageMeasuredRowProposal,
@@ -975,7 +953,6 @@ export class CoverageMeasuredRowProposal extends S.Opaque<
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const CoverageComparisonFailure = S.Union([
   CoverageBaselineDropFailure,
@@ -994,7 +971,6 @@ export const CoverageComparisonFailure = S.Union([
  *
  * @see {@link CoverageComparisonFailure} for runtime decoding and tag discrimination.
  * @category type-level
- * @since 0.0.0
  */
 export type CoverageComparisonFailure = typeof CoverageComparisonFailure.Type
 
@@ -1014,7 +990,6 @@ export type CoverageComparisonFailure = typeof CoverageComparisonFailure.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CoverageComparisonResult extends S.Opaque<
   CoverageComparisonResult,
@@ -1091,7 +1066,6 @@ export class CoverageComparisonResult extends S.Opaque<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CoverageComparisonBaselines extends S.Opaque<
   CoverageComparisonBaselines,
@@ -1130,7 +1104,6 @@ const hasCoverageScript = (info: WorkspacePackageInfo): boolean =>
  * Find workspace packages that have neither a coverage script nor a named exemption.
  *
  * @category testing
- * @since 0.0.0
  */
 export const coverageDispositionGapsForTesting: {
   (
@@ -1365,7 +1338,7 @@ const isExistingCounterlessCoverageSource = Effect.fn("CoverageRegression.isExis
  *   Effect.map((entries) => entries.length === 0)
  * )
  * ```
- * @internal @category testing @since 0.0.0
+ * @category testing
  */
 export const completeCounterlessCoverageFilesForTesting = Effect.fn("CoverageRegression.completeCounterlessFiles")(
   function* (repoRoot: string, baseline: CoverageRegressionBaseline, entries: ReadonlyArray<CoverageSnapshotEntry>) {
@@ -1414,7 +1387,7 @@ export const completeCounterlessCoverageFilesForTesting = Effect.fn("CoverageReg
  *   Effect.map((error) => error.message)
  * )
  * ```
- * @internal @category testing @since 0.0.0
+ * @category testing
  */
 export const planCoverageFileIdentityAdditions = Effect.fn("CoverageRegression.planFileIdentityAdditions")(function* (
   previousPackages: Readonly<Record<string, CoveragePackageBaseline>>,
@@ -1529,6 +1502,11 @@ const readCoverageSummary = Effect.fn("CoverageRegression.readCoverageSummary")(
  * normalization used by snapshot collection without requiring a workspace
  * discovery fixture.
  *
+ * - `repoRoot` — Absolute repository root.
+ * - `packageRoot` — Absolute workspace package root used for relative summary keys.
+ * - `summaryText` — JSON text emitted by Vitest's coverage-summary reporter.
+ * - Result — Package coverage totals and per-file provenance.
+ *
  * **Example** (Decode one file summary)
  *
  * ```ts
@@ -1552,12 +1530,7 @@ const readCoverageSummary = Effect.fn("CoverageRegression.readCoverageSummary")(
  * Effect.runPromise(program).then(console.log) // 100
  * ```
  *
- * @param repoRoot - Absolute repository root.
- * @param packageRoot - Absolute workspace package root used for relative summary keys.
- * @param summaryText - JSON text emitted by Vitest's coverage-summary reporter.
- * @returns Package coverage totals and per-file provenance.
  * @category testing
- * @since 0.0.0
  */
 export const coveragePackageBaselineFromSummaryForTesting = Effect.fn(
   "CoverageRegression.coveragePackageBaselineFromSummaryForTesting"
@@ -1595,9 +1568,9 @@ const maybeSnapshotEntry = Effect.fn("CoverageRegression.maybeSnapshotEntry")(fu
 /**
  * Remove stale package coverage directories before a ratchet run.
  *
- * @param repoRoot - Repository root.
+ * - `repoRoot` — Repository root.
+ *
  * @category filesystem
- * @since 0.0.0
  */
 export const cleanCoverageRegressionOutputs = Effect.fn("CoverageRegression.cleanCoverageRegressionOutputs")(function* (
   repoRoot: string
@@ -1620,10 +1593,10 @@ export const cleanCoverageRegressionOutputs = Effect.fn("CoverageRegression.clea
 /**
  * Collect package coverage percentages from generated Vitest summaries.
  *
- * @param repoRoot - Repository root.
- * @returns Sorted snapshot entries for packages that emitted coverage summaries.
+ * - `repoRoot` — Repository root.
+ * - Result — Sorted snapshot entries for packages that emitted coverage summaries.
+ *
  * @category filesystem
- * @since 0.0.0
  */
 export const collectCoverageSnapshot = Effect.fn("CoverageRegression.collectCoverageSnapshot")(function* (
   repoRoot: string
@@ -1734,7 +1707,6 @@ const coverageUnmeasuredPackageNames = (
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CoverageBaselineWriteOptions extends S.Opaque<
   CoverageBaselineWriteOptions,
@@ -1778,6 +1750,12 @@ export class CoverageBaselineWriteOptions extends S.Opaque<
  * names land on `carriedUnmeasured` for the report to print, because a carry
  * nobody mentions reads as an adoption that happened.
  *
+ * - `previousPackages` — Package rows from the committed schema-v2 baseline.
+ * - `entries` — Full-workspace package rows measured by the current run.
+ * - `changeSet` — Changed-owner adoption set, full-run reasons, and comparison-base provenance.
+ * - `options` — Whether to replace every measured row, and whether unmeasured committed rows are carried instead of pruned.
+ * - Result — Rows to write, one disposition for every measured or pruned package, and the adoption-set packages this run never measured.
+ *
  * **Example** (Hold an unchanged measured package)
  *
  * ```ts
@@ -1811,13 +1789,7 @@ export class CoverageBaselineWriteOptions extends S.Opaque<
  * console.log(plan.packages["@beep/example"]?.lines) // 80
  * ```
  *
- * @param previousPackages - Package rows from the committed schema-v2 baseline.
- * @param entries - Full-workspace package rows measured by the current run.
- * @param changeSet - Changed-owner adoption set, full-run reasons, and comparison-base provenance.
- * @param options - Whether to replace every measured row, and whether unmeasured committed rows are carried instead of pruned.
- * @returns Rows to write, one disposition for every measured or pruned package, and the adoption-set packages this run never measured.
  * @category utilities
- * @since 0.0.0
  */
 export const planCoverageBaselineWrite: {
   (
@@ -1886,12 +1858,12 @@ export const planCoverageBaselineWrite: {
  * gains another measures the same number while still deleting an entry, so a
  * count check waves it through.
  *
- * @param previousNames - Packages the committed baseline records.
- * @param measuredNames - Packages this run produced a summary for.
- * @param workspaceNames - Packages that currently exist and run coverage.
- * @returns Baseline entries that are still live packages but went unmeasured.
+ * - `previousNames` — Packages the committed baseline records.
+ * - `measuredNames` — Packages this run produced a summary for.
+ * - `workspaceNames` — Packages that currently exist and run coverage.
+ * - Result — Baseline entries that are still live packages but went unmeasured.
+ *
  * @category testing
- * @since 0.0.0
  */
 export const baselineEntriesLostByReplacement: {
   (
@@ -1961,6 +1933,10 @@ const rationaleRecordEquivalence = S.toEquivalence(S.Record(S.String, S.NonEmpty
  * Provenance fields (`generated_at`, `git_sha`, `command`) never affect the
  * verdict and are ignored.
  *
+ * - `previous` — Baseline document at the comparison base.
+ * - `current` — Baseline document under test.
+ * - Result — Sorted present (added or changed) and removed row package names; `None` when a non-row field changed.
+ *
  * **Example** (One changed row)
  *
  * ```ts
@@ -2007,11 +1983,7 @@ const rationaleRecordEquivalence = S.toEquivalence(S.Record(S.String, S.NonEmpty
  * console.log(coverageBaselineRowDelta(document(50), document(60))) // Some({ present: ["@beep/example"], removed: [] })
  * ```
  *
- * @param previous - Baseline document at the comparison base.
- * @param current - Baseline document under test.
- * @returns Sorted present (added or changed) and removed row package names; `None` when a non-row field changed.
  * @category utilities
- * @since 0.0.0
  */
 export const coverageBaselineRowDelta: {
   (current: CoverageRegressionBaseline): (previous: CoverageRegressionBaseline) => O.Option<CoverageBaselineRowDelta>
@@ -2064,6 +2036,10 @@ export const coverageBaselineRowDelta: {
  * the ref's tip would compare against rows `main` changed after the branch
  * diverged.
  *
+ * - `repoRoot` — Repository root.
+ * - `base` — Git revision the pull request is compared against.
+ * - Result — Package names whose rows changed, or `None` when the change is not row-only.
+ *
  * **Example** (Build the delta effect)
  *
  * ```ts
@@ -2072,11 +2048,7 @@ export const coverageBaselineRowDelta: {
  * console.log(Effect.isEffect(coverageBaselineRowDeltaFromBase(process.cwd(), "origin/main"))) // true
  * ```
  *
- * @param repoRoot - Repository root.
- * @param base - Git revision the pull request is compared against.
- * @returns Package names whose rows changed, or `None` when the change is not row-only.
  * @category utilities
- * @since 0.0.0
  */
 export const coverageBaselineRowDeltaFromBase = Effect.fn("CoverageRegression.coverageBaselineRowDeltaFromBase")(
   function* (
@@ -2106,6 +2078,9 @@ export const coverageBaselineRowDeltaFromBase = Effect.fn("CoverageRegression.co
  * Only regeneration planning ignores it, so rerunning the writer does not make
  * its own prior output authorize package-row adoption or a full-reason notice.
  *
+ * - `changedFiles` — Repository-relative changed paths collected for regeneration planning.
+ * - Result — Changed paths excluding the coverage baseline artifact.
+ *
  * **Example** (Ignore the writer's own output)
  *
  * ```ts
@@ -2119,10 +2094,7 @@ export const coverageBaselineRowDeltaFromBase = Effect.fn("CoverageRegression.co
  * ) // ["packages/example/src/Index.ts"]
  * ```
  *
- * @param changedFiles - Repository-relative changed paths collected for regeneration planning.
- * @returns Changed paths excluding the coverage baseline artifact.
  * @category filtering
- * @since 0.0.0
  */
 export const coverageBaselineWriterChangedFiles: (changedFiles: ReadonlyArray<string>) => ReadonlyArray<string> =
   A.filter((filePath) => !Str.equivalence(filePath, coverageRegressionBaselinePath))
@@ -2139,7 +2111,6 @@ export const coverageBaselineWriterChangedFiles: (changedFiles: ReadonlyArray<st
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const coverageBaselineChangeSetFromChangedFiles = Effect.fn(
   "CoverageRegression.coverageBaselineChangeSetFromChangedFiles"
@@ -2197,6 +2168,9 @@ const coverageBaselineChangeSetFromBase = Effect.fn("CoverageRegression.coverage
  * as a failure, so callers can fall back to a full measurement and say why.
  * The local coverage default and the ratchet comparison share this one rule.
  *
+ * - `repoRoot` — Repository root directory.
+ * - Result — The merge-base commit, or `None` when it cannot be resolved.
+ *
  * **Example** (Fall back when no merge base resolves)
  *
  * ```ts
@@ -2206,10 +2180,7 @@ const coverageBaselineChangeSetFromBase = Effect.fn("CoverageRegression.coverage
  * console.log(Effect.isEffect(originMainMergeBase("/repo"))) // true
  * ```
  *
- * @param repoRoot - Repository root directory.
- * @returns The merge-base commit, or `None` when it cannot be resolved.
  * @category utilities
- * @since 0.0.0
  */
 export const originMainMergeBase = Effect.fn("CoverageRegression.originMainMergeBase")(function* (
   repoRoot: string
@@ -2410,7 +2381,6 @@ const readComparisonBaseline = Effect.fn("CoverageRegression.readComparisonBasel
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 export const readCoverageComparisonBaselineForTesting = readComparisonBaseline
 
@@ -2525,6 +2495,10 @@ const coverageBaselineDispositionCount = (
  * alone retain the changed-owner summary and recommend that explicit escape
  * hatch when every floor truly should be re-measured.
  *
+ * - `plan` — Planned package rows, dispositions, and change-set context.
+ * - `replaceAll` — Whether the operator explicitly requested whole-document replacement.
+ * - Result — One complete coverage-ratchet console line.
+ *
  * **Example** (Summarize a held-row plan)
  *
  * ```ts
@@ -2546,11 +2520,7 @@ const coverageBaselineDispositionCount = (
  * console.log(coverageBaselineWriteSummary(plan, false))
  * ```
  *
- * @param plan - Planned package rows, dispositions, and change-set context.
- * @param replaceAll - Whether the operator explicitly requested whole-document replacement.
- * @returns One complete coverage-ratchet console line.
  * @category utilities
- * @since 0.0.0
  */
 export const coverageBaselineWriteSummary: {
   (replaceAll: boolean): (plan: CoverageBaselineWritePlan) => string
@@ -2643,6 +2613,10 @@ const coverageCarriedUnmeasuredLines = (carriedUnmeasured: ReadonlyArray<string>
  * adoption. Every raised value is named because the hosted pull-request run
  * judges exactly those rows.
  *
+ * - `plan` — The plan the write applied.
+ * - `previousPackages` — Package rows the committed document carried before the write.
+ * - Result — One disposition line per measured package, any carried-unmeasured notice, then the raised-value report.
+ *
  * **Example** (An empty plan reports nothing to adopt)
  *
  * ```ts
@@ -2656,11 +2630,7 @@ const coverageCarriedUnmeasuredLines = (carriedUnmeasured: ReadonlyArray<string>
  * console.log(coverageBaselineWriteReport(plan, {})) // []
  * ```
  *
- * @param plan - The plan the write applied.
- * @param previousPackages - Package rows the committed document carried before the write.
- * @returns One disposition line per measured package, any carried-unmeasured notice, then the raised-value report.
  * @category formatting
- * @since 0.0.0
  */
 export const coverageBaselineWriteReport: {
   (
@@ -2781,6 +2751,11 @@ const validateUnscopedCoverageSnapshot = Effect.fn("CoverageRegression.validateU
  * the write holds no committed row; scoped merges and held-row plans keep the
  * last one, since the run did not measure the whole document.
  *
+ * - `repoRoot` — Repository root.
+ * - `scoped` — Whether the coverage run was intentionally filtered or affected-scoped.
+ * - `expectedPackageNames` — Exact scoped package names that must emit summaries before the baseline is written.
+ * - `options` — Choose whole-row replacement or an exact scoped additions-only identity write.
+ *
  * **Example** (Build an unscoped write effect)
  *
  * ```ts
@@ -2790,12 +2765,7 @@ const validateUnscopedCoverageSnapshot = Effect.fn("CoverageRegression.validateU
  * console.log(Effect.isEffect(write)) // true
  * ```
  *
- * @param repoRoot - Repository root.
- * @param scoped - Whether the coverage run was intentionally filtered or affected-scoped.
- * @param expectedPackageNames - Exact scoped package names that must emit summaries before the baseline is written.
- * @param options - Choose whole-row replacement or an exact scoped additions-only identity write.
  * @category use-cases
- * @since 0.0.0
  */
 export const writeCoverageRegressionBaseline = Effect.fn("CoverageRegression.writeCoverageRegressionBaseline")(
   function* (
@@ -2924,6 +2894,9 @@ export const writeCoverageRegressionBaseline = Effect.fn("CoverageRegression.wri
  * writes refuse it: v1 must be regenerated in full before any row-level edit is
  * meaningful.
  *
+ * - `repoRoot` — Repository root.
+ * - `packageName` — Workspace package name (`@beep/...`) whose rows are removed.
+ *
  * **Example** (Subtract a deleted workspace's rows)
  *
  * ```ts
@@ -2933,10 +2906,7 @@ export const writeCoverageRegressionBaseline = Effect.fn("CoverageRegression.wri
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
- * @param repoRoot - Repository root.
- * @param packageName - Workspace package name (`@beep/...`) whose rows are removed.
  * @category use-cases
- * @since 0.0.0
  */
 export const subtractPackageFromCoverageRegressionBaseline = Effect.fn(
   "CoverageRegression.subtractPackageFromCoverageRegressionBaseline"
@@ -3748,7 +3718,6 @@ const compareCoverage = (
  * Pure coverage baseline comparison exposed for package-local tests.
  *
  * @category testing
- * @since 0.0.0
  */
 export const compareCoverageRegressionSnapshotsForTesting: {
   (
@@ -3772,6 +3741,11 @@ export const compareCoverageRegressionSnapshotsForTesting: {
 /**
  * Pure comparison that also judges the rows a pull request raised against its
  * own proposed values, exposed for package-local tests.
+ *
+ * - `baselines` — Base floors plus the branch's own document.
+ * - `actuals` — Coverage summaries produced by the run.
+ * - `scoped` — Whether the run was intentionally filtered or affected-scoped.
+ * - Result — Regression findings including raised rows the run did not reach.
  *
  * **Example** (Judge a branch that proposes the base document unchanged)
  *
@@ -3804,12 +3778,7 @@ export const compareCoverageRegressionSnapshotsForTesting: {
  * console.log(result.raisedRowsJudged) // 0
  * ```
  *
- * @param baselines - Base floors plus the branch's own document.
- * @param actuals - Coverage summaries produced by the run.
- * @param scoped - Whether the run was intentionally filtered or affected-scoped.
- * @returns Regression findings including raised rows the run did not reach.
  * @category testing
- * @since 0.0.0
  */
 export const compareCoverageRegressionSnapshotsWithProposedForTesting: {
   (
@@ -3834,6 +3803,11 @@ export const compareCoverageRegressionSnapshotsWithProposedForTesting: {
  * Compare a scoped snapshot while requiring every explicitly selected package
  * to have emitted a coverage summary.
  *
+ * - `baseline` — Committed coverage baseline.
+ * - `actuals` — Coverage summaries produced by the scoped run.
+ * - `expectedPackageNames` — Exact selected coverage owners.
+ * - Result — Regression, missing-summary, and new-package findings.
+ *
  * **Example** (Require a selected package summary)
  *
  * ```ts
@@ -3853,12 +3827,7 @@ export const compareCoverageRegressionSnapshotsWithProposedForTesting: {
  * console.log(result.missingActuals)
  * ```
  *
- * @param baseline - Committed coverage baseline.
- * @param actuals - Coverage summaries produced by the scoped run.
- * @param expectedPackageNames - Exact selected coverage owners.
- * @returns Regression, missing-summary, and new-package findings.
  * @category testing
- * @since 0.0.0
  */
 export const compareCoverageRegressionSnapshotsForExpectedPackagesForTesting: {
   (
@@ -3933,6 +3902,9 @@ const renderCoverageFailure = (failure: CoverageComparisonFailure): string =>
 /**
  * Render coverage comparison failures with bounded, control-free paths.
  *
+ * - `failures` — Typed coverage comparison failures.
+ * - Result — Operator-facing diagnostic lines.
+ *
  * **Example** (Render a baseline drop)
  *
  * ```ts
@@ -3952,10 +3924,7 @@ const renderCoverageFailure = (failure: CoverageComparisonFailure): string =>
  * console.log(renderCoverageFailuresForTesting([failure])[0])
  * ```
  *
- * @param failures - Typed coverage comparison failures.
- * @returns Operator-facing diagnostic lines.
  * @category testing
- * @since 0.0.0
  */
 export const renderCoverageFailuresForTesting = (
   failures: ReadonlyArray<CoverageComparisonFailure>
@@ -3992,6 +3961,10 @@ const uncoveredAt = (failure: CoverageComparisonFailure, ranges: ReadonlyArray<s
  * ranges, the first twenty of them. A package failure, and a snapshot read
  * from Vitest summaries, have no line data and print the failure alone.
  *
+ * - `failures` — Typed coverage comparison failures.
+ * - `uncovered` — Uncovered lines by repo-relative file path.
+ * - Result — Operator-facing diagnostic lines.
+ *
  * **Example** (Name an uncovered branch)
  *
  * ```ts import.meta.vitest name="Name an uncovered branch"
@@ -4017,11 +3990,7 @@ const uncoveredAt = (failure: CoverageComparisonFailure, ranges: ReadonlyArray<s
  * printed[1] // => "    uncovered branches at packages/example/src/index.ts:41-42,60"
  * ```
  *
- * @param failures - Typed coverage comparison failures.
- * @param uncovered - Uncovered lines by repo-relative file path.
- * @returns Operator-facing diagnostic lines.
  * @category formatting
- * @since 0.0.0
  */
 export const renderLocatedCoverageFailures: {
   (
@@ -4065,6 +4034,9 @@ const renderLoweredFloor = (floor: CoverageLoweredFloor): string =>
  * it is printed in both directions: through the ratchet's tighten slot when the
  * run passes, and inside the regression block when it fails.
  *
+ * - `result` — Comparison result the ratchet is about to report.
+ * - Result — The lowered-floor block, empty when no floor was lowered.
+ *
  * **Example** (Nothing was lowered)
  *
  * ```ts
@@ -4083,10 +4055,7 @@ const renderLoweredFloor = (floor: CoverageLoweredFloor): string =>
  * console.log(renderCoverageLoweredFloors(clean)) // []
  * ```
  *
- * @param result - Comparison result the ratchet is about to report.
- * @returns The lowered-floor block, empty when no floor was lowered.
  * @category formatting
- * @since 0.0.0
  */
 export const renderCoverageLoweredFloors = (result: CoverageComparisonResult): ReadonlyArray<string> =>
   A.match(result.loweredFloors, {
@@ -4106,6 +4075,9 @@ export const renderCoverageLoweredFloors = (result: CoverageComparisonResult): R
  * row for a reported path, encoded through {@link CoverageFileBaseline} so the
  * field order matches the baseline writer's own output.
  *
+ * - `result` — Comparison result the ratchet is about to report.
+ * - Result — The measured-row block, empty when no failure named a path.
+ *
  * **Example** (Nothing failed, so nothing is proposed)
  *
  * ```ts
@@ -4124,10 +4096,7 @@ export const renderCoverageLoweredFloors = (result: CoverageComparisonResult): R
  * console.log(renderCoverageMeasuredRowProposals(clean)) // []
  * ```
  *
- * @param result - Comparison result the ratchet is about to report.
- * @returns The measured-row block, empty when no failure named a path.
  * @category formatting
- * @since 0.0.0
  */
 export const renderCoverageMeasuredRowProposals = (result: CoverageComparisonResult): ReadonlyArray<string> =>
   A.match(result.measuredProposals, {
@@ -4364,6 +4333,9 @@ const droppedRowRemediation = (result: CoverageComparisonResult): ReadonlyArray<
  * gets the restore-or-open-a-restore-pull-request paragraph instead, naming no
  * command: the scoped writer holds packages the push did not change.
  *
+ * - `result` — Comparison result the ratchet is about to enforce.
+ * - Result — Remediation lines, empty when no package floor regressed.
+ *
  * **Example** (Nothing regressed)
  *
  * ```ts
@@ -4382,10 +4354,7 @@ const droppedRowRemediation = (result: CoverageComparisonResult): ReadonlyArray<
  * console.log(renderCoverageRemediation(clean)) // []
  * ```
  *
- * @param result - Comparison result the ratchet is about to enforce.
- * @returns Remediation lines, empty when no package floor regressed.
  * @category formatting
- * @since 0.0.0
  */
 export const renderCoverageRemediation = (result: CoverageComparisonResult): ReadonlyArray<string> => [
   ...droppedRowRemediation(result),
@@ -4446,14 +4415,13 @@ export const renderCoverageRemediation = (result: CoverageComparisonResult): Rea
  * at the base floor. A green run still reports the floors it accepted and the
  * measured values that would tighten them.
  *
- * @param repoRoot - Repository root.
- * @param scoped - Whether the coverage run was intentionally filtered or affected-scoped.
- * @param expectedPackageNames - Exact scoped package names that must emit summaries.
- * @param validatedActuals - Sealed artifact snapshots; omission reads package-local coverage reports.
- * @param base - Base the comparison pins; omission falls back to `TURBO_SCM_BASE`, and neither
- *   judges every row at the committed floors.
+ * - `repoRoot` — Repository root.
+ * - `scoped` — Whether the coverage run was intentionally filtered or affected-scoped.
+ * - `expectedPackageNames` — Exact scoped package names that must emit summaries.
+ * - `validatedActuals` — Sealed artifact snapshots; omission reads package-local coverage reports.
+ * - `base` — Base the comparison pins; omission falls back to `TURBO_SCM_BASE`, and neither judges every row at the committed floors.
+ *
  * @category use-cases
- * @since 0.0.0
  */
 export const compareCoverageRegressionBaseline = Effect.fn("CoverageRegression.compareCoverageRegressionBaseline")(
   function* (

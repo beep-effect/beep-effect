@@ -21,7 +21,6 @@
  * "is this failure flaky". A caller deciding to rerun owns that policy and the
  * budget that bounds it.
  *
- * @internal
  * @packageDocumentation
  * @since 0.0.0
  */
@@ -70,7 +69,6 @@ const $I = $RepoCliId.create("internal/github/JobShape")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const GithubJobShapeClass = LiteralKit(["setup-5xx", "runner-loss", "install-failure"]).pipe(
   $I.annoteSchema("GithubJobShapeClass", {
@@ -81,7 +79,6 @@ export const GithubJobShapeClass = LiteralKit(["setup-5xx", "runner-loss", "inst
 
 /**
  * @category type-level
- * @since 0.0.0
  */
 export type GithubJobShapeClass = typeof GithubJobShapeClass.Type
 
@@ -101,7 +98,6 @@ export type GithubJobShapeClass = typeof GithubJobShapeClass.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const GithubJobTime = S.NullOr(S.String).pipe(
   $I.annoteSchema("GithubJobTime", {
@@ -113,7 +109,6 @@ export const GithubJobTime = S.NullOr(S.String).pipe(
 
 /**
  * @category type-level
- * @since 0.0.0
  */
 export type GithubJobTime = typeof GithubJobTime.Type
 
@@ -136,7 +131,6 @@ export type GithubJobTime = typeof GithubJobTime.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class GithubJobStepRecord extends S.Opaque<GithubJobStepRecord, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -174,7 +168,6 @@ const githubJobRecordStepsDefault = A.empty()
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class GithubJobRecord extends S.Opaque<GithubJobRecord, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -198,6 +191,9 @@ const SETUP_STEP_NAME_PATTERN = /^set up (?:job|runner)\b/u
 /**
  * Lower-case a nullable GitHub conclusion, keeping absence as `None`.
  *
+ * - `conclusion` — Conclusion string as returned by a GitHub job API.
+ * - Result — The lower-cased conclusion, or `None` when it was null.
+ *
  * **Example** (Read an absent conclusion)
  *
  * ```ts
@@ -206,10 +202,7 @@ const SETUP_STEP_NAME_PATTERN = /^set up (?:job|runner)\b/u
  * console.log(githubConclusion(null))
  * ```
  *
- * @param conclusion - Conclusion string as returned by a GitHub job API.
- * @returns The lower-cased conclusion, or `None` when it was null.
  * @category utilities
- * @since 0.0.0
  */
 export const githubConclusion = (conclusion: string | null): O.Option<string> =>
   pipe(O.fromNullishOr(conclusion), O.map(Str.toLowerCase))
@@ -273,6 +266,9 @@ const installFailedBeforeAnyLane = (steps: ReadonlyArray<GithubJobStepRecord>): 
  * `install-failure`. Callers that rerun on a match must bound the rerun; this
  * function reports shape, not flakiness.
  *
+ * - `job` — One job record from either GitHub job API.
+ * - Result — The matched shape class, or `None` when the record proves neither.
+ *
  * **Example** (Recognize a control-plane setup failure)
  *
  * ```ts
@@ -288,10 +284,7 @@ const installFailedBeforeAnyLane = (steps: ReadonlyArray<GithubJobStepRecord>): 
  * console.log(detectGithubJobShapeClass(job))
  * ```
  *
- * @param job - One job record from either GitHub job API.
- * @returns The matched shape class, or `None` when the record proves neither.
  * @category diagnostics
- * @since 0.0.0
  */
 export const detectGithubJobShapeClass = (job: GithubJobRecord): O.Option<GithubJobShapeClass> => {
   if (!O.exists(githubConclusion(job.conclusion), (value) => value === "failure")) {
@@ -323,6 +316,9 @@ export const detectGithubJobShapeClass = (job: GithubJobRecord): O.Option<Github
  * concluded `failure` is real output, and its job is not runner loss whatever
  * the annotation says.
  *
+ * - `job` — One job record from either GitHub job API.
+ * - Result — `true` when at least one step concluded `failure`.
+ *
  * **Example** (Refuse a job with a failed step)
  *
  * ```ts
@@ -338,10 +334,7 @@ export const detectGithubJobShapeClass = (job: GithubJobRecord): O.Option<Github
  * console.log(githubJobHasFailedStep(job)) // true
  * ```
  *
- * @param job - One job record from either GitHub job API.
- * @returns `true` when at least one step concluded `failure`.
  * @category predicates
- * @since 0.0.0
  */
 export const githubJobHasFailedStep = (job: GithubJobRecord): boolean =>
   A.some(job.steps, (step) => O.exists(githubConclusion(step.conclusion), (value) => value === "failure"))

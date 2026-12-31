@@ -74,6 +74,10 @@ const decodeTurboRuntimePlanJson = S.decodeUnknownEffect(S.fromJsonString(TurboR
  * A selected executable must already be verified by the caller. Resolution only
  * canonicalizes its path; it neither grants trust nor installs a client.
  *
+ * - `root` — Workspace root used for installed client discovery.
+ * - `executable` — An optional caller-verified native executable.
+ * - Result — The canonical native executable path.
+ *
  * **Example** (Plan native client resolution)
  *
  * ```ts
@@ -82,11 +86,7 @@ const decodeTurboRuntimePlanJson = S.decodeUnknownEffect(S.fromJsonString(TurboR
  * console.assert(Effect.isEffect(resolveCacheTurboBinary("/repo")))
  * ```
  *
- * @param root - Workspace root used for installed client discovery.
- * @param executable - An optional caller-verified native executable.
- * @returns The canonical native executable path.
  * @category queries
- * @since 0.0.0
  */
 export const resolveCacheTurboBinary = Effect.fn("Cache.resolveTurboBinary")(function* (
   root: string,
@@ -166,7 +166,6 @@ const hashBytes = S.decodeEffect(Sha256HexFromBytes)
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 export const joinCacheCensusPlan = Effect.fn("CacheCensus.joinPlan")(function* (
   workspaces: ReadonlyArray<CacheCensusWorkspace>,
@@ -240,7 +239,6 @@ const decodeTurboWorkspaceListJson = S.decodeUnknownEffect(S.fromJsonString(Turb
  * ```
  *
  * @category queries
- * @since 0.0.0
  */
 export const cacheTaskSelectionArgs = Effect.fn("Cache.taskSelectionArgs")(function* (args: ReadonlyArray<string>) {
   if (!O.exists(A.head(args), (arg) => arg === "run")) {
@@ -314,6 +312,11 @@ export const cacheTaskSelectionArgs = Effect.fn("Cache.taskSelectionArgs")(funct
  * environment mode. This neither calculates an identity nor grants reuse. A caller-selected executable must already be verified;
  * native launcher inference is disabled so it cannot delegate to an installed client.
  *
+ * - `repoRoot` — Workspace root whose scripts and native task inputs are inspected.
+ * - `args` — Execution arguments to convert to a read-only native plan.
+ * - `executable` — An optional caller-verified client whose input semantics must be retained.
+ * - Result — The selected nodes with exact native inputs and resolved task configuration.
+ *
  * **Example** (Select a package and its task dependencies)
  *
  * ```ts
@@ -323,12 +326,7 @@ export const cacheTaskSelectionArgs = Effect.fn("Cache.taskSelectionArgs")(funct
  * console.assert(Effect.isEffect(collectCacheTaskSelection(".", ["run", "lint", "--filter=@beep/identity"])))
  * ```
  *
- * @param repoRoot - Workspace root whose scripts and native task inputs are inspected.
- * @param args - Execution arguments to convert to a read-only native plan.
- * @param executable - An optional caller-verified client whose input semantics must be retained.
- * @returns The selected nodes with exact native inputs and resolved task configuration.
  * @category queries
- * @since 0.0.0
  */
 export const collectCacheTaskSelection = Effect.fn("Cache.collectTaskSelection")(function* (
   repoRoot: string,
@@ -391,7 +389,6 @@ export const collectCacheTaskSelection = Effect.fn("Cache.collectTaskSelection")
  * ```
  *
  * @category queries
- * @since 0.0.0
  */
 export const collectCacheWorkspaces = Effect.fn("Cache.collectCacheWorkspaces")(function* (
   repoRoot: string,

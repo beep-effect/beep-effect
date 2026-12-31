@@ -64,7 +64,6 @@ const $I = $RepoCliId.create("commands/Gate/GateRuntime")
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class GateToolExit extends S.TaggedError<GateToolExit, { readonly brand: unique symbol }>($I`GateToolExit`)(
   "GateToolExit",
@@ -76,7 +75,7 @@ export class GateToolExit extends S.TaggedError<GateToolExit, { readonly brand: 
   /**
    * The process exits with the tool's own code.
    *
-   * @returns The exit code the tool returned.
+   * - Result — The exit code the tool returned.
    */
   override get [Runtime.errorExitCode](): number {
     return this.exitCode
@@ -96,7 +95,6 @@ export class GateToolExit extends S.TaggedError<GateToolExit, { readonly brand: 
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class GateNotAPackage extends S.TaggedError<GateNotAPackage, { readonly brand: unique symbol }>(
   $I`GateNotAPackage`
@@ -135,7 +133,6 @@ const isAudienceKind = S.is(AudienceKind)
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class AudienceArgs extends S.Opaque<AudienceArgs, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -153,6 +150,9 @@ export class AudienceArgs extends S.Opaque<AudienceArgs, { readonly brand: uniqu
  * `--human`, `--ci` and `--audience=<kind>` select the console; everything
  * else goes to the tool.
  *
+ * - `args` — The task's arguments after its name, as typed.
+ * - Result — The audience flags given and the arguments for the tool.
+ *
  * **Example** (Split the flags off)
  *
  * ```ts
@@ -162,10 +162,7 @@ export class AudienceArgs extends S.Opaque<AudienceArgs, { readonly brand: uniqu
  * console.log(split.flags.agent, split.rest) // [ true ] [ "--bail=1" ]
  * ```
  *
- * @param args - The task's arguments after its name, as typed.
- * @returns The audience flags given and the arguments for the tool.
  * @category utilities
- * @since 0.0.0
  */
 export const splitAudienceArgs = (args: ReadonlyArray<string>): AudienceArgs => {
   const named = (flag: string) =>
@@ -200,7 +197,6 @@ export const splitAudienceArgs = (args: ReadonlyArray<string>): AudienceArgs => 
  * ```
  *
  * @category use-cases
- * @since 0.0.0
  */
 export const consoleSettings = Effect.fn("Gate.consoleSettings")(function* (flags: AudienceFlagInput) {
   const audience = yield* withLayer(
@@ -231,7 +227,6 @@ export const consoleSettings = Effect.fn("Gate.consoleSettings")(function* (flag
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class GateServicesConfig extends S.Opaque<GateServicesConfig, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -250,6 +245,9 @@ export class GateServicesConfig extends S.Opaque<GateServicesConfig, { readonly 
  * over the record store at the repository root, no history (the history
  * goal supplies it), and the console for the settings.
  *
+ * - `config` — The repository root records are written under, and the console settings.
+ * - Result — A function that provides the services to a gate program.
+ *
  * **Example** (Provide the gate services)
  *
  * ```ts
@@ -262,10 +260,7 @@ export class GateServicesConfig extends S.Opaque<GateServicesConfig, { readonly 
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
- * @param config - The repository root records are written under, and the console settings.
- * @returns A function that provides the services to a gate program.
  * @category use-cases
- * @since 0.0.0
  */
 export const withGateServices =
   (config: GateServicesConfig) =>
@@ -292,7 +287,6 @@ export const withGateServices =
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CapturedRun extends S.Opaque<CapturedRun, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -317,6 +311,9 @@ const concatChunks = (chunks: ReadonlyArray<Uint8Array>): Uint8Array => {
 /**
  * Run a tool to the end and keep its whole output; nothing is printed.
  *
+ * - `input` — The executable, its arguments, the directory it runs in, and environment overrides.
+ * - Result — The exit code and the output.
+ *
  * **Example** (Capture a package script)
  *
  * ```ts
@@ -326,10 +323,7 @@ const concatChunks = (chunks: ReadonlyArray<Uint8Array>): Uint8Array => {
  * console.log(Effect.isEffect(captureRun({ command: "bun", args: ["run", "beep:check"], cwd: "/repo/packages/a" }))) // true
  * ```
  *
- * @param input - The executable, its arguments, the directory it runs in, and environment overrides.
- * @returns The exit code and the output.
  * @category use-cases
- * @since 0.0.0
  */
 export const captureRun = Effect.fn("Gate.captureRun")(function* (input: {
   readonly command: string
@@ -358,6 +352,10 @@ export const captureRun = Effect.fn("Gate.captureRun")(function* (input: {
 /**
  * The size of a stored record's raw log, or none when the log is absent.
  *
+ * - `repoRoot` — The repository root.
+ * - `target` — Whose record.
+ * - Result — The log's size in bytes, or none.
+ *
  * **Example** (Read a package record's log size)
  *
  * ```ts
@@ -369,11 +367,7 @@ export const captureRun = Effect.fn("Gate.captureRun")(function* (input: {
  * console.log(Effect.isEffect(storedLogBytes("/repo", target))) // true
  * ```
  *
- * @param repoRoot - The repository root.
- * @param target - Whose record.
- * @returns The log's size in bytes, or none.
  * @category use-cases
- * @since 0.0.0
  */
 export const storedLogBytes = Effect.fn("Gate.storedLogBytes")(function* (repoRoot: string, target: RecordTarget) {
   const fs = yield* FileSystem.FileSystem
@@ -388,6 +382,11 @@ export const storedLogBytes = Effect.fn("Gate.storedLogBytes")(function* (repoRo
  * Print the console of a stored record: read it back, name its record and
  * raw log with the log's size, and render it for the settings.
  *
+ * - `repoRoot` — The repository root.
+ * - `target` — Whose record.
+ * - `settings` — The console settings.
+ * - Result — The record rendered.
+ *
  * **Example** (Render a package record)
  *
  * ```ts
@@ -400,12 +399,7 @@ export const storedLogBytes = Effect.fn("Gate.storedLogBytes")(function* (repoRo
  * console.log(Effect.isEffect(renderStoredRecord("/repo", target, ConsoleSettings.make({ audience: "agent" })))) // true
  * ```
  *
- * @param repoRoot - The repository root.
- * @param target - Whose record.
- * @param settings - The console settings.
- * @returns The record rendered.
  * @category use-cases
- * @since 0.0.0
  */
 export const renderStoredRecord = Effect.fn("Gate.renderStoredRecord")(function* (
   repoRoot: string,
@@ -432,6 +426,9 @@ export const renderStoredRecord = Effect.fn("Gate.renderStoredRecord")(function*
 /**
  * Fail with {@link GateToolExit} when the tool exited non-zero.
  *
+ * - `failure` — The gate, the package and the tool's exit code.
+ * - Result — Succeeds on zero.
+ *
  * **Example** (Pass a clean exit)
  *
  * ```ts
@@ -441,10 +438,7 @@ export const renderStoredRecord = Effect.fn("Gate.renderStoredRecord")(function*
  * console.log(Effect.isEffect(exitWithTool(GateToolExit.make({ gate: "check", subject: "@beep/text", exitCode: 0 })))) // true
  * ```
  *
- * @param failure - The gate, the package and the tool's exit code.
- * @returns Succeeds on zero.
  * @category use-cases
- * @since 0.0.0
  */
 export const exitWithTool = Effect.fn("Gate.exitWithTool")(function* (failure: GateToolExit) {
   if (failure.exitCode !== 0) return yield* failure
@@ -471,7 +465,6 @@ export const exitWithTool = Effect.fn("Gate.exitWithTool")(function* (failure: G
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class EventRun extends S.Opaque<EventRun, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -523,6 +516,9 @@ const recordWithHistory = (config: GateServicesConfig, run: EventRun, target: Ga
  * prints one line on standard error and changes neither the console nor the
  * exit code.
  *
+ * - `config` — The repository root and the console settings.
+ * - Result — A function that records one run and returns what the gate printed.
+ *
  * **Example** (Record a run)
  *
  * ```ts
@@ -541,10 +537,7 @@ const recordWithHistory = (config: GateServicesConfig, run: EventRun, target: Ga
  * console.log(Effect.isEffect(recordEventRun(config)(run))) // true
  * ```
  *
- * @param config - The repository root and the console settings.
- * @returns A function that records one run and returns what the gate printed.
  * @category use-cases
- * @since 0.0.0
  */
 export const recordEventRun = (config: GateServicesConfig) =>
   Effect.fn("Gate.recordEventRun")(function* (run: EventRun) {

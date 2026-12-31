@@ -18,8 +18,6 @@
  * the root package. That is the longest-prefix ownership `WorkspaceDiscovery`
  * computes over a checkout, evaluated against a bare commit, which the
  * discovery service cannot read.
- *
- * @since 0.0.0
  */
 
 import * as A from "effect/Array"
@@ -74,7 +72,6 @@ const $I = $RepoCliId.create("commands/Ci/RouteClassify")
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const ChangedPathStatus = LiteralKit(["A", "D", "M", "T", "U", "X", "B"]).pipe(
   $I.annoteSchema("ChangedPathStatus", {
@@ -84,7 +81,6 @@ export const ChangedPathStatus = LiteralKit(["A", "D", "M", "T", "U", "X", "B"])
 
 /**
  * @category type-level
- * @since 0.0.0
  */
 export type ChangedPathStatus = typeof ChangedPathStatus.Type
 
@@ -99,7 +95,6 @@ export type ChangedPathStatus = typeof ChangedPathStatus.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ChangedPathEntry extends S.Opaque<ChangedPathEntry, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -137,7 +132,6 @@ export class ChangedPathEntry extends S.Opaque<ChangedPathEntry, { readonly bran
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ClassifyDiff extends S.Opaque<ClassifyDiff, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -168,7 +162,6 @@ export class ClassifyDiff extends S.Opaque<ClassifyDiff, { readonly brand: uniqu
  * ```
  *
  * @category type-level
- * @since 0.0.0
  */
 export type RouteReadAt<R = never> = (ref: string, path: string) => Effect.Effect<O.Option<string>, RouteError, R>
 
@@ -205,6 +198,9 @@ const kitEntryPaths = (entry: NameStatusEntry): ReadonlyArray<ChangedPathEntry> 
  * copy becomes an addition of its target; every other change keeps its
  * name-status letter.
  *
+ * - `entries` — The kit's name-status listing.
+ * - Result — The changed-path entries in listing order.
+ *
  * **Example** (Split a rename)
  *
  * ```ts import.meta.vitest name="Split a rename"
@@ -219,10 +215,7 @@ const kitEntryPaths = (entry: NameStatusEntry): ReadonlyArray<ChangedPathEntry> 
  * A.map(entries, (entry) => `${entry.status} ${entry.path}`) // => ["M bun.lock", "D old.md", "A new.md"]
  * ```
  *
- * @param entries - The kit's name-status listing.
- * @returns The changed-path entries in listing order.
  * @category parsing
- * @since 0.0.0
  */
 export const changedPathEntriesFromKit: (entries: ReadonlyArray<NameStatusEntry>) => ReadonlyArray<ChangedPathEntry> =
   A.flatMap(kitEntryPaths)
@@ -342,7 +335,6 @@ const PATH_RULES: ReadonlyArray<readonly [ChangeAtomKind, P.Predicate<PathFacts>
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const pathAtomKind: {
   (ownerDirectory: O.Option<string>): (path: string) => ChangeAtomKind
@@ -822,7 +814,6 @@ const shortSha = Str.slice(0, 12)
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const classifyChangedPaths = Effect.fn("RouteClassify.classifyChangedPaths")(function* <R>(
   diff: ClassifyDiff,
@@ -942,7 +933,6 @@ const classifyCommitRange = Effect.fn("RouteClassify.classifyCommitRange")(funct
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const ChangeClassifierLive: Layer.Layer<
   ChangeClassifier,

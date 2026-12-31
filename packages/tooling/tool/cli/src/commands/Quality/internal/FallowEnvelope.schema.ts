@@ -4,7 +4,6 @@
  * Single source of truth for the Fallow report envelope wire shape that
  * `FallowQuality.command.ts` writes and reads back.
  *
- * @internal
  * @packageDocumentation
  * @since 0.0.0
  */
@@ -20,9 +19,7 @@ import { $RepoCliId } from "../../../internal/RepoCliId.ts"
 const $I = $RepoCliId.create("commands/Quality/internal/FallowEnvelope")
 
 /**
- * @internal
  * @category schema
- * @since 0.0.0
  */
 export const FallowFeatureFamily = LiteralKit([
   "audit",
@@ -41,14 +38,16 @@ export const FallowFeatureFamily = LiteralKit([
 /**
  * Decoded Fallow feature family value.
  *
- * @internal
  * @category schema
- * @since 0.0.0
  */
 export type FallowFeature = typeof FallowFeatureFamily.Type
 
 /**
  * Return the fixed envelope filename for a Fallow feature and execution mode.
+ *
+ * - `feature` — The Fallow feature family the envelope belongs to.
+ * - `advisory` — Whether the envelope was produced in advisory mode.
+ * - Result — The fixed envelope filename for the feature and mode.
  *
  * **Example** (Resolve a check-mode envelope filename)
  *
@@ -59,11 +58,7 @@ export type FallowFeature = typeof FallowFeatureFamily.Type
  * // "audit.check.json"
  * ```
  *
- * @param feature - The Fallow feature family the envelope belongs to.
- * @param advisory - Whether the envelope was produced in advisory mode.
- * @returns The fixed envelope filename for the feature and mode.
  * @category utilities
- * @since 0.0.0
  */
 export const fallowEnvelopeFileName: {
   (advisory: boolean): (feature: FallowFeature) => string
@@ -73,9 +68,7 @@ export const fallowEnvelopeFileName: {
 /**
  * Attribution kind retained by repo-cli Fallow envelopes.
  *
- * @internal
  * @category schema
- * @since 0.0.0
  */
 export const FindingAttributionKind = LiteralKit(["introduced", "inherited-adjacent", "not-applicable"]).pipe(
   $I.annoteSchema("FallowFindingAttributionKind", {
@@ -84,9 +77,7 @@ export const FindingAttributionKind = LiteralKit(["introduced", "inherited-adjac
 )
 
 /**
- * @internal
  * @category schema
- * @since 0.0.0
  */
 export const FallowEnvelopeStatus = LiteralKit([
   "ok",
@@ -101,9 +92,7 @@ export const FallowEnvelopeStatus = LiteralKit([
 )
 
 /**
- * @internal
  * @category schema
- * @since 0.0.0
  */
 export const FallowFailureEnvelopeStatus = LiteralKit([
   "tool-failed",
@@ -117,9 +106,7 @@ export const FallowFailureEnvelopeStatus = LiteralKit([
 )
 
 /**
- * @internal
  * @category schema
- * @since 0.0.0
  */
 export const PositiveExitStatus = S.Int.pipe(S.brand("PositiveExitStatus"))
   .check(
@@ -137,9 +124,7 @@ export const PositiveExitStatus = S.Int.pipe(S.brand("PositiveExitStatus"))
 /**
  * Equivalence over Fallow finding attribution kinds.
  *
- * @internal
  * @category equivalence
- * @since 0.0.0
  */
 export const sameAttributionKind: {
   (that: typeof FindingAttributionKind.Type): (self: typeof FindingAttributionKind.Type) => boolean
@@ -149,9 +134,7 @@ export const sameAttributionKind: {
 /**
  * Equivalence over Fallow envelope status discriminators.
  *
- * @internal
  * @category equivalence
- * @since 0.0.0
  */
 export const sameEnvelopeStatus: {
   (that: typeof FallowEnvelopeStatus.Type): (self: typeof FallowEnvelopeStatus.Type) => boolean
@@ -161,9 +144,7 @@ export const sameEnvelopeStatus: {
 /**
  * Equivalence over Fallow feature families.
  *
- * @internal
  * @category equivalence
- * @since 0.0.0
  */
 export const sameFeatureFamily: {
   (that: FallowFeature): (self: FallowFeature) => boolean
@@ -171,9 +152,7 @@ export const sameFeatureFamily: {
 } = dual(2, S.toEquivalence(FallowFeatureFamily))
 
 /**
- * @internal
  * @category schema
- * @since 0.0.0
  */
 export class FindingAttributionSummary extends S.Opaque<FindingAttributionSummary, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -188,9 +167,7 @@ export class FindingAttributionSummary extends S.Opaque<FindingAttributionSummar
 ) {}
 
 /**
- * @internal
  * @category schema
- * @since 0.0.0
  */
 export class FallowReportFinding extends S.Opaque<FallowReportFinding, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -209,9 +186,7 @@ export class FallowReportFinding extends S.Opaque<FallowReportFinding, { readonl
 ) {}
 
 /**
- * @internal
  * @category schema
- * @since 0.0.0
  */
 export class FallowReportPayload extends S.Opaque<FallowReportPayload, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -225,9 +200,7 @@ export class FallowReportPayload extends S.Opaque<FallowReportPayload, { readonl
 ) {}
 
 /**
- * @internal
  * @category schema
- * @since 0.0.0
  */
 export const FallowAttributionKinds = S.NonEmptyArray(FindingAttributionKind).pipe(
   $I.annoteSchema("FallowAttributionKinds", {
@@ -236,18 +209,14 @@ export const FallowAttributionKinds = S.NonEmptyArray(FindingAttributionKind).pi
 )
 
 /**
- * @internal
  * @category schema
- * @since 0.0.0
  */
 export type FallowAttributionKinds = typeof FallowAttributionKinds.Type
 
 /**
  * Common metadata required on every Fallow report envelope variant.
  *
- * @internal
  * @category schema
- * @since 0.0.0
  */
 export const FallowReportBaseFields = {
   schemaVersion: S.tag("fallow-report-envelope/v1"),
@@ -265,9 +234,7 @@ export const FallowReportBaseFields = {
 }
 
 /**
- * @internal
  * @category schema
- * @since 0.0.0
  */
 export class FallowReportOk extends S.Opaque<FallowReportOk, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -283,9 +250,7 @@ export class FallowReportOk extends S.Opaque<FallowReportOk, { readonly brand: u
 ) {}
 
 /**
- * @internal
  * @category schema
- * @since 0.0.0
  */
 export class FallowReportToolFailed extends S.Opaque<FallowReportToolFailed, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -301,9 +266,7 @@ export class FallowReportToolFailed extends S.Opaque<FallowReportToolFailed, { r
 ) {}
 
 /**
- * @internal
  * @category schema
- * @since 0.0.0
  */
 export class FallowReportInvalidJson extends S.Opaque<FallowReportInvalidJson, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -319,9 +282,7 @@ export class FallowReportInvalidJson extends S.Opaque<FallowReportInvalidJson, {
 ) {}
 
 /**
- * @internal
  * @category schema
- * @since 0.0.0
  */
 export class FallowReportInvalidReport extends S.Opaque<FallowReportInvalidReport, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -337,9 +298,7 @@ export class FallowReportInvalidReport extends S.Opaque<FallowReportInvalidRepor
 ) {}
 
 /**
- * @internal
  * @category schema
- * @since 0.0.0
  */
 export class FallowReportBaseResolutionFailed extends S.Opaque<
   FallowReportBaseResolutionFailed,
@@ -358,10 +317,9 @@ export class FallowReportBaseResolutionFailed extends S.Opaque<
 ) {}
 
 /**
- * @internal
- * @returns Schema union for decoded Fallow report envelopes.
+ * Schema union for decoded Fallow report envelopes.
+ *
  * @category schema
- * @since 0.0.0
  */
 export const FallowReportEnvelope = FallowEnvelopeStatus.mapMembers(
   Tuple.evolve([
@@ -379,8 +337,6 @@ export const FallowReportEnvelope = FallowEnvelopeStatus.mapMembers(
 )
 
 /**
- * @internal
  * @category schema
- * @since 0.0.0
  */
 export type FallowReportEnvelope = typeof FallowReportEnvelope.Type

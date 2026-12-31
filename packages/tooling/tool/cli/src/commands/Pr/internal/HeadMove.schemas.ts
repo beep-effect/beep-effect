@@ -33,7 +33,6 @@ const $I = $RepoCliId.create("commands/Pr/internal/HeadMove.schemas")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const YeetHeadMoveChange = LiteralKit([
   "lane-push",
@@ -49,7 +48,7 @@ export const YeetHeadMoveChange = LiteralKit([
   "not-base-merge",
   "merge-conflict"
 ]).pipe($I.annoteSchema("YeetHeadMoveChange", { description: "The failed invariant of a head rewrite." }))
-/** The failed rewrite invariant. @category type-level @since 0.0.0 */
+/** The failed rewrite invariant. @category type-level */
 export type YeetHeadMoveChange = typeof YeetHeadMoveChange.Type
 
 /**
@@ -62,7 +61,6 @@ export type YeetHeadMoveChange = typeof YeetHeadMoveChange.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class YeetHeadMoveRequest extends S.Opaque<YeetHeadMoveRequest, { readonly brand: unique symbol }>()(
   S.Struct({ before: S.NonEmptyString, after: S.NonEmptyString, base: S.NonEmptyString }).pipe(
@@ -81,7 +79,6 @@ export class YeetHeadMoveRequest extends S.Opaque<YeetHeadMoveRequest, { readonl
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class YeetHeadMoveUnchanged extends S.Opaque<YeetHeadMoveUnchanged, { readonly brand: unique symbol }>()(
   S.TaggedStruct("unchanged", {
@@ -105,7 +102,6 @@ export class YeetHeadMoveUnchanged extends S.Opaque<YeetHeadMoveUnchanged, { rea
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class YeetHeadMoveChanged extends S.Opaque<YeetHeadMoveChanged, { readonly brand: unique symbol }>()(
   S.TaggedStruct("changed", {
@@ -126,7 +122,6 @@ export class YeetHeadMoveChanged extends S.Opaque<YeetHeadMoveChanged, { readonl
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class YeetHeadMoveUnknown extends S.Opaque<YeetHeadMoveUnknown, { readonly brand: unique symbol }>()(
   S.TaggedStruct("unknown", { before: S.NonEmptyString, after: S.NonEmptyString, reason: S.NonEmptyString }).pipe(
@@ -145,13 +140,12 @@ export class YeetHeadMoveUnknown extends S.Opaque<YeetHeadMoveUnknown, { readonl
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const YeetHeadMove = S.Union([YeetHeadMoveUnchanged, YeetHeadMoveChanged, YeetHeadMoveUnknown]).pipe(
   S.toTaggedUnion("_tag"),
   $I.annoteSchema("YeetHeadMove", { description: "Proof, refusal or unreadable evidence for a head move." })
 )
-/** The exhaustive head-move verdict. @category type-level @since 0.0.0 */
+/** The exhaustive head-move verdict. @category type-level */
 export type YeetHeadMove = typeof YeetHeadMove.Type
 
 /**
@@ -170,7 +164,6 @@ export type YeetHeadMove = typeof YeetHeadMove.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class YeetBaseMergeUnchanged extends S.Opaque<YeetBaseMergeUnchanged, { readonly brand: unique symbol }>()(
   S.TaggedStruct("unchanged", {
@@ -201,11 +194,10 @@ export class YeetBaseMergeUnchanged extends S.Opaque<YeetBaseMergeUnchanged, { r
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const YeetBaseMerge = S.Union([YeetBaseMergeUnchanged, YeetHeadMoveChanged, YeetHeadMoveUnknown]).pipe(
   S.toTaggedUnion("_tag"),
   $I.annoteSchema("YeetBaseMerge", { description: "Proof, refusal or unreadable evidence for a base merge." })
 )
-/** The exhaustive base-merge verdict. @category type-level @since 0.0.0 */
+/** The exhaustive base-merge verdict. @category type-level */
 export type YeetBaseMerge = typeof YeetBaseMerge.Type

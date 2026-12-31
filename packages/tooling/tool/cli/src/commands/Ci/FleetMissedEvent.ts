@@ -65,6 +65,9 @@ type FleetHookSources = readonly [FleetHookSourceEntry, ...Array<FleetHookSource
  * The pools the check watches at the projection's phase, from the
  * generated caps of `packages/tooling/infra/ci-runners/src/Config.ts`.
  *
+ * - `projection` — The generated caps.
+ * - Result — Each pool's name, label and cap in the projected phase.
+ *
  * **Example** (The production caps)
  *
  * ```ts
@@ -73,10 +76,7 @@ type FleetHookSources = readonly [FleetHookSourceEntry, ...Array<FleetHookSource
  * console.log(fleetPoolCaps(fleetPoolCapsProjection).map((pool) => pool.cap)) // [2, 48]
  * ```
  *
- * @param projection - The generated caps.
- * @returns Each pool's name, label and cap in the projected phase.
  * @category configuration
- * @since 0.0.0
  */
 export const fleetPoolCaps = (projection: typeof FleetPoolCapsInput.Encoded): ReadonlyArray<FleetPoolCap> =>
   A.map(projection.pools, (pool) =>
@@ -95,13 +95,16 @@ export const fleetPoolCaps = (projection: typeof FleetPoolCapsInput.Encoded): Re
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const productionFleetPools: ReadonlyArray<FleetPoolCap> = fleetPoolCaps(fleetPoolCapsProjection)
 
 /**
  * The hook source in effect at a time: the last entry effective at or
  * before it.
+ *
+ * - `sources` — The configuration, oldest entry first.
+ * - `at` — The time, usually a job's creation.
+ * - Result — The source in effect.
  *
  * **Example** (Before and after the 6b switch)
  *
@@ -115,11 +118,7 @@ export const productionFleetPools: ReadonlyArray<FleetPoolCap> = fleetPoolCaps(f
  * console.log(hookSourceAt(sources, 999)._tag, hookSourceAt(sources, 1000)._tag) // RepositoryHook NoHook
  * ```
  *
- * @param sources - The configuration, oldest entry first.
- * @param at - The time, usually a job's creation.
- * @returns The source in effect.
  * @category configuration
- * @since 0.0.0
  */
 export const hookSourceAt: {
   (at: number): (sources: FleetHookSources) => FleetHookSource
@@ -152,6 +151,9 @@ const startedOnRunner = (job: FleetJob): O.Option<number> =>
 /**
  * The nearest-rank 95th percentile of a sample.
  *
+ * - `values` — The sample.
+ * - Result — Its 95th percentile, or `None` for an empty sample.
+ *
  * **Example** (Twenty samples)
  *
  * ```ts
@@ -160,16 +162,16 @@ const startedOnRunner = (job: FleetJob): O.Option<number> =>
  * console.log(percentile95(Array.from({ length: 20 }, (_, i) => i + 1))) // { _id: 'Option', _tag: 'Some', value: 19 }
  * ```
  *
- * @param values - The sample.
- * @returns Its 95th percentile, or `None` for an empty sample.
  * @category utilities
- * @since 0.0.0
  */
 export const percentile95 = (values: ReadonlyArray<number>): O.Option<number> =>
   A.get(A.sort(values, Order.Number), Math.ceil(0.95 * A.length(values)) - 1)
 
 /**
  * Observe one pool from the two runner reads and the jobs read.
+ *
+ * - `input` — The pool, the first runner read's time, both runner reads, every job read and the time.
+ * - Result — The pool's counts, cap state, idle runners (both reads), not-busy runners (second read), progress and the p95 queue-to-start of the jobs that started in the two-hour window.
  *
  * **Example** (An empty pool below cap)
  *
@@ -180,11 +182,7 @@ export const percentile95 = (values: ReadonlyArray<number>): O.Option<number> =>
  * console.log(observeFleetPool({ pool, firstReadAt: 0, firstRead: [], secondRead: [], jobs: [], now: 0 }).atCap) // false
  * ```
  *
- * @param input - The pool, the first runner read's time, both runner reads, every job read and the time.
- * @returns The pool's counts, cap state, idle runners (both reads), not-busy runners (second read), progress and
- * the p95 queue-to-start of the jobs that started in the two-hour window.
  * @category use-cases
- * @since 0.0.0
  */
 export const observeFleetPool = (input: {
   readonly pool: FleetPoolCap
@@ -224,6 +222,9 @@ export const observeFleetPool = (input: {
  * The window a job's `queued` delivery lands in: from its creation minus
  * two minutes to its creation plus five.
  *
+ * - `job` — The queued job.
+ * - Result — The window's start and end.
+ *
  * **Example** (A job created at ten minutes)
  *
  * ```ts
@@ -243,10 +244,7 @@ export const observeFleetPool = (input: {
  * console.log(deliveryWindow(job)) // { start: 480000, end: 900000 }
  * ```
  *
- * @param job - The queued job.
- * @returns The window's start and end.
  * @category use-cases
- * @since 0.0.0
  */
 export const deliveryWindow = (job: FleetJob): { readonly start: number; readonly end: number } => ({
   start: job.createdAt - FLEET_THRESHOLDS.deliveryLead,
@@ -255,6 +253,10 @@ export const deliveryWindow = (job: FleetJob): { readonly start: number; readonl
 
 /**
  * The `queued` deliveries inside a job's window, in listing order.
+ *
+ * - `job` — The queued job.
+ * - `deliveries` — The deliveries the walk read.
+ * - Result — The job's candidate deliveries.
  *
  * **Example** (Only the window's queued deliveries)
  *
@@ -282,11 +284,7 @@ export const deliveryWindow = (job: FleetJob): { readonly start: number; readonl
  * console.log(candidates.map((candidate) => candidate.id)) // ["1"]
  * ```
  *
- * @param job - The queued job.
- * @param deliveries - The deliveries the walk read.
- * @returns The job's candidate deliveries.
  * @category use-cases
- * @since 0.0.0
  */
 export const deliveryCandidates: {
   (deliveries: ReadonlyArray<FleetHookDelivery>): (job: FleetJob) => ReadonlyArray<FleetHookDelivery>
@@ -305,6 +303,9 @@ export const deliveryCandidates: {
 /**
  * Whether a delivery reached its endpoint with a 2xx response.
  *
+ * - `delivery` — A hook delivery.
+ * - Result — Whether its status code is 2xx.
+ *
  * **Example** (A 502 is not delivered)
  *
  * ```ts
@@ -315,10 +316,7 @@ export const deliveryCandidates: {
  * console.log(isSuccessfulDelivery(delivery)) // false
  * ```
  *
- * @param delivery - A hook delivery.
- * @returns Whether its status code is 2xx.
  * @category predicates
- * @since 0.0.0
  */
 export const isSuccessfulDelivery = (delivery: FleetHookDelivery): boolean =>
   delivery.statusCode >= 200 && delivery.statusCode < 300
@@ -339,6 +337,9 @@ export const isSuccessfulDelivery = (delivery: FleetHookDelivery): boolean =>
  * the listing then ended. Only a covered window with every candidate read
  * gives `DeliveryFailed` (a non-2xx candidate naming the job) or
  * `NotDelivered`.
+ *
+ * - `input` — The job, its hook, the walk's deliveries, oldest time, failure and end, and the detail reads.
+ * - Result — The job's evidence.
  *
  * **Example** (A complete walk with no delivery)
  *
@@ -369,10 +370,7 @@ export const isSuccessfulDelivery = (delivery: FleetHookDelivery): boolean =>
  * console.log(evidence._tag) // "NotDelivered"
  * ```
  *
- * @param input - The job, its hook, the walk's deliveries, oldest time, failure and end, and the detail reads.
- * @returns The job's evidence.
  * @category use-cases
- * @since 0.0.0
  */
 export const judgeDeliveryEvidence = (input: {
   readonly job: FleetJob
@@ -439,6 +437,9 @@ export const judgeDeliveryEvidence = (input: {
  * Whether delivery evidence shows no 2xx `queued` delivery: a failed
  * delivery, or none in a window the walk read in full.
  *
+ * - `evidence` — The job's delivery evidence.
+ * - Result — Whether it makes the job `MissedDelivery`.
+ *
  * **Example** (A failed delivery is missed)
  *
  * ```ts
@@ -448,16 +449,16 @@ export const judgeDeliveryEvidence = (input: {
  * console.log(isMissedDeliveryEvidence(evidence)) // true
  * ```
  *
- * @param evidence - The job's delivery evidence.
- * @returns Whether it makes the job `MissedDelivery`.
  * @category predicates
- * @since 0.0.0
  */
 export const isMissedDeliveryEvidence = (evidence: FleetDeliveryEvidence): boolean =>
   FleetDeliveryEvidence.guards.DeliveryFailed(evidence) || FleetDeliveryEvidence.guards.NotDelivered(evidence)
 
 /**
  * The classification delivery evidence gives a `NoLaunch`.
+ *
+ * - `evidence` — The job's delivery evidence.
+ * - Result — `lost`, `unknown` or `gate`; `None` for a missed delivery, which is the `MissedDelivery` verdict.
  *
  * **Example** (A 2xx delivery and no launch is lost)
  *
@@ -468,10 +469,7 @@ export const isMissedDeliveryEvidence = (evidence: FleetDeliveryEvidence): boole
  * console.log(classifyFleetEvidence(evidence)) // { _id: 'Option', _tag: 'Some', value: 'lost' }
  * ```
  *
- * @param evidence - The job's delivery evidence.
- * @returns `lost`, `unknown` or `gate`; `None` for a missed delivery, which is the `MissedDelivery` verdict.
  * @category use-cases
- * @since 0.0.0
  */
 export const classifyFleetEvidence = (evidence: FleetDeliveryEvidence): O.Option<FleetClassification> =>
   FleetDeliveryEvidence.match(evidence, {
@@ -485,6 +483,10 @@ export const classifyFleetEvidence = (evidence: FleetDeliveryEvidence): O.Option
 /**
  * Whether the deliveries must be read for a job: its source at creation is a
  * repository hook and it is old enough for its delivery to be due.
+ *
+ * - `queued` — The queued job with its hook source at creation.
+ * - `now` — The check's time.
+ * - Result — Whether the walk must reach this job.
  *
  * **Example** (Due at five minutes)
  *
@@ -527,11 +529,7 @@ export const classifyFleetEvidence = (evidence: FleetDeliveryEvidence): O.Option
  * console.log(needsDeliveryEvidence(queued, 299999), needsDeliveryEvidence(queued, 300000)) // false true
  * ```
  *
- * @param queued - The queued job with its hook source at creation.
- * @param now - The check's time.
- * @returns Whether the walk must reach this job.
  * @category use-cases
- * @since 0.0.0
  */
 export const needsDeliveryEvidence: {
   (now: number): (queued: FleetQueuedJob) => boolean
@@ -572,6 +570,9 @@ const noLaunchReason = (input: {
  * booted keeps the job `Waiting`. `Waiting` is every below-cap job no earlier
  * verdict holds for, with or without progress.
  *
+ * - `input` — The pool observation, the job's creation, age, launches, rank and evidence, and the pool's oldest queued age.
+ * - Result — The first verdict that holds.
+ *
  * **Example** (Waiting with three launches for rank four)
  *
  * ```ts
@@ -589,10 +590,7 @@ const noLaunchReason = (input: {
  * console.log(verdict._tag) // "Waiting"
  * ```
  *
- * @param input - The pool observation, the job's creation, age, launches, rank and evidence, and the pool's oldest queued age.
- * @returns The first verdict that holds.
  * @category use-cases
- * @since 0.0.0
  */
 export const decideFleetVerdict = (input: {
   readonly observation: FleetPoolObservation
@@ -648,6 +646,9 @@ export const decideFleetVerdict = (input: {
  * created in the last two hours: an older active run's start never covers a
  * newer job's rank.
  *
+ * - `input` — The observations, every job read, the lookback runs, the hook sources and the time.
+ * - Result — One entry per queued pool job.
+ *
  * **Example** (Rank one queued heavy job)
  *
  * ```ts
@@ -688,10 +689,7 @@ export const decideFleetVerdict = (input: {
  * console.log(queued.map((entry) => entry.rank)) // [1]
  * ```
  *
- * @param input - The observations, every job read, the lookback runs, the hook sources and the time.
- * @returns One entry per queued pool job.
  * @category use-cases
- * @since 0.0.0
  */
 export const queuedFleetJobs = (input: {
   readonly observations: ReadonlyArray<FleetPoolObservation>
@@ -723,6 +721,10 @@ export const queuedFleetJobs = (input: {
 
 /**
  * Give a queued job its finding from its delivery evidence.
+ *
+ * - `queued` — The job with its rank, launches and source.
+ * - `evidence` — Its delivery evidence, when it was read or is the gate's.
+ * - Result — The job with its verdict, its evidence and the classification of that evidence.
  *
  * **Example** (A delivered job waiting at cap)
  *
@@ -769,11 +771,7 @@ export const queuedFleetJobs = (input: {
  * console.log(finding.verdict._tag) // "WaitingAtCap"
  * ```
  *
- * @param queued - The job with its rank, launches and source.
- * @param evidence - Its delivery evidence, when it was read or is the gate's.
- * @returns The job with its verdict, its evidence and the classification of that evidence.
  * @category use-cases
- * @since 0.0.0
  */
 export const fleetJobFinding: {
   (evidence: O.Option<FleetDeliveryEvidence>): (queued: FleetQueuedJob) => FleetJobFinding
@@ -820,6 +818,9 @@ const evidenceLabel = (evidence: O.Option<FleetDeliveryEvidence>): string =>
 /**
  * A verdict with its facts, as the summary prints it.
  *
+ * - `verdict` — A finding's verdict, with the runner ids or launch counts it names.
+ * - Result — Its label.
+ *
  * **Example** (A Waiting verdict)
  *
  * ```ts
@@ -828,10 +829,7 @@ const evidenceLabel = (evidence: O.Option<FleetDeliveryEvidence>): string =>
  * console.log(fleetVerdictLabel(FleetVerdict.cases.Waiting.make({ launches: 3, rank: 4 }))) // "Waiting (3 launch(es), rank 4)"
  * ```
  *
- * @param verdict - A finding's verdict, with the runner ids or launch counts it names.
- * @returns Its label.
  * @category use-cases
- * @since 0.0.0
  */
 export const fleetVerdictLabel = (verdict: FleetVerdict): string =>
   FleetVerdict.match(verdict, {
@@ -859,6 +857,10 @@ const cancelAndRerun = (repository: string, runId: number): ReadonlyArray<string
  * cancel-and-rerun pair, marked as the gate's call because it reruns the
  * whole run. `gh run rerun --failed`
  * refuses an in-progress run and is never printed for a queued job.
+ *
+ * - `repository` — The `owner/name` repository.
+ * - `finding` — The alerting job's finding.
+ * - Result — The remedy lines.
  *
  * **Example** (Redeliver a delivered job)
  *
@@ -905,11 +907,7 @@ const cancelAndRerun = (repository: string, runId: number): ReadonlyArray<string
  * console.log(fleetRemedies("beep-effect/beep-effect", finding).length) // 1
  * ```
  *
- * @param repository - The `owner/name` repository.
- * @param finding - The alerting job's finding.
- * @returns The remedy lines.
  * @category use-cases
- * @since 0.0.0
  */
 export const fleetRemedies: {
   (finding: FleetJobFinding): (repository: string) => ReadonlyArray<string>
@@ -936,6 +934,9 @@ export const fleetRemedies: {
 /**
  * Assemble the report of one run.
  *
+ * - `input` — The repository, time, observations, findings, previous run, GitHub request count and listing notes.
+ * - Result — The report the summary and the exit code are built from.
+ *
  * **Example** (Count the GitHub reads)
  *
  * ```ts
@@ -952,10 +953,7 @@ export const fleetRemedies: {
  * console.log(report.githubRequests) // 7
  * ```
  *
- * @param input - The repository, time, observations, findings, previous run, GitHub request count and listing notes.
- * @returns The report the summary and the exit code are built from.
  * @category use-cases
- * @since 0.0.0
  */
 export const fleetCheckReport = (input: {
   readonly repository: string
@@ -969,6 +967,9 @@ export const fleetCheckReport = (input: {
 
 /**
  * The alerting findings of a report.
+ *
+ * - `report` — One run's observations, findings and previous check run.
+ * - Result — Its findings whose verdict alerts.
  *
  * **Example** (A quiet run)
  *
@@ -986,10 +987,7 @@ export const fleetCheckReport = (input: {
  * console.log(fleetAlerts(report).length) // 0
  * ```
  *
- * @param report - One run's observations, findings and previous check run.
- * @returns Its findings whose verdict alerts.
  * @category use-cases
- * @since 0.0.0
  */
 export const fleetAlerts = (report: FleetCheckReport): ReadonlyArray<FleetJobFinding> =>
   A.filter(report.findings, (finding) => isFleetAlert(finding.verdict))
@@ -1039,6 +1037,9 @@ const p95Label = (report: FleetCheckReport): string =>
  * Render the step summary of a report: one green line, or every alert with
  * its evidence and remedies.
  *
+ * - `report` — One run's observations, findings and previous check run.
+ * - Result — The Markdown summary.
+ *
  * **Example** (A green run)
  *
  * ```ts
@@ -1054,10 +1055,7 @@ const p95Label = (report: FleetCheckReport): string =>
  * console.log(renderFleetCheckSummary(report).startsWith("fleet missed-event check: green")) // true
  * ```
  *
- * @param report - One run's observations, findings and previous check run.
- * @returns The Markdown summary.
  * @category use-cases
- * @since 0.0.0
  */
 export const renderFleetCheckSummary = (report: FleetCheckReport): string => {
   const alerts = fleetAlerts(report)
@@ -1111,6 +1109,10 @@ export const renderFleetCheckSummary = (report: FleetCheckReport): string => {
  * run pending behind this one is left out. Without a run id, as for a local
  * run, every run is earlier.
  *
+ * - `runs` — The workflow's recent runs.
+ * - `currentRunId` — This run's id, when it runs in Actions.
+ * - Result — The earlier runs, newest first.
+ *
  * **Example** (Leave out this run and a newer one)
  *
  * ```ts
@@ -1125,11 +1127,7 @@ export const renderFleetCheckSummary = (report: FleetCheckReport): string => {
  * console.log(earlierFleetRuns(runs, O.some(6)).map((run) => run.id)) // [5]
  * ```
  *
- * @param runs - The workflow's recent runs.
- * @param currentRunId - This run's id, when it runs in Actions.
- * @returns The earlier runs, newest first.
  * @category use-cases
- * @since 0.0.0
  */
 export const earlierFleetRuns: {
   (currentRunId: O.Option<number>): (runs: ReadonlyArray<FleetWorkflowRun>) => ReadonlyArray<FleetWorkflowRun>
@@ -1146,6 +1144,9 @@ export const earlierFleetRuns: {
  * When a check that ran started: at its first-read job when it reused that
  * job's read, at its own job otherwise.
  *
+ * - `job` — The check job that ran.
+ * - Result — Epoch milliseconds of the check's start.
+ *
  * **Example** (A discarded first read)
  *
  * ```ts import.meta.vitest name="A discarded first read"
@@ -1157,10 +1158,7 @@ export const earlierFleetRuns: {
  * fleetCheckStart({ ...job, reusedFirstRead: true }) // => 0
  * ```
  *
- * @param job - The check job that ran.
- * @returns Epoch milliseconds of the check's start.
  * @category use-cases
- * @since 0.0.0
  */
 export const fleetCheckStart = (job: typeof FleetCheckJob.cases.Ran.Type): number =>
   job.reusedFirstRead ? O.getOrElse(job.firstReadStartedAt, () => job.startedAt) : job.startedAt
@@ -1168,6 +1166,10 @@ export const fleetCheckStart = (job: typeof FleetCheckJob.cases.Ran.Type): numbe
 /**
  * The checking run a workflow run and its check job make, when the check job
  * ran.
+ *
+ * - `run` — The workflow run.
+ * - `job` — Its check job's state.
+ * - Result — The checking run, or none.
  *
  * **Example** (A guard-skipped run is no checking run)
  *
@@ -1179,11 +1181,7 @@ export const fleetCheckStart = (job: typeof FleetCheckJob.cases.Ran.Type): numbe
  * console.log(checkingRun(run, FleetCheckJob.cases.Ran.make({ startedAt: 60000 }))._tag) // "Some"
  * ```
  *
- * @param run - The workflow run.
- * @param job - Its check job's state.
- * @returns The checking run, or none.
  * @category use-cases
- * @since 0.0.0
  */
 export const checkingRun: {
   (job: FleetCheckJob): (run: FleetWorkflowRun) => O.Option<FleetCheckingRun>
@@ -1204,6 +1202,9 @@ export const checkingRun: {
  * A `workflow_dispatch` always runs. A previous run that could not be read
  * runs too: the guard fails open. No previous checking run runs.
  *
+ * - `input` — The starting event, the time and the previous checking run or why it is unreadable.
+ * - Result — Run or skip.
+ *
  * **Example** (A check started three minutes ago)
  *
  * ```ts
@@ -1218,10 +1219,7 @@ export const checkingRun: {
  * console.log(decision._tag) // "Skip"
  * ```
  *
- * @param input - The starting event, the time and the previous checking run or why it is unreadable.
- * @returns Run or skip.
  * @category use-cases
- * @since 0.0.0
  */
 export const fleetGuardDecision = (input: {
   readonly event: string
@@ -1247,6 +1245,10 @@ export const fleetGuardDecision = (input: {
 /**
  * The guard's one-line verdict for the log.
  *
+ * - `decision` — Run with its reason, or Skip with the checking run it found.
+ * - `now` — Epoch milliseconds the guard decided at, for the skipped run's age.
+ * - Result — `fleet missed-event guard: run; <reason>` or the skip line naming the run and window.
+ *
  * **Example** (A skip)
  *
  * ```ts
@@ -1257,11 +1259,7 @@ export const fleetGuardDecision = (input: {
  * // fleet missed-event guard: skip; check run 5 started 3m00s ago, inside the 8m00s window
  * ```
  *
- * @param decision - Run with its reason, or Skip with the checking run it found.
- * @param now - Epoch milliseconds the guard decided at, for the skipped run's age.
- * @returns `fleet missed-event guard: run; <reason>` or the skip line naming the run and window.
  * @category use-cases
- * @since 0.0.0
  */
 export const renderFleetGuardDecision: {
   (now: number): (decision: FleetGuardDecision) => string
@@ -1277,6 +1275,9 @@ export const renderFleetGuardDecision: {
 /**
  * A first read's one line for the log.
  *
+ * - `read` — The read to describe.
+ * - Result — The line, naming the number of runners and when the read ended.
+ *
  * **Example** (A read of an empty fleet)
  *
  * ```ts import.meta.vitest name="A read of an empty fleet"
@@ -1286,10 +1287,7 @@ export const renderFleetGuardDecision: {
  * renderFleetFirstRead(read) // => "fleet first read: 0 fleet runners at 1970-01-01T00:00:00.900Z"
  * ```
  *
- * @param read - The read to describe.
- * @returns The line, naming the number of runners and when the read ended.
  * @category use-cases
- * @since 0.0.0
  */
 export const renderFleetFirstRead = (read: FleetFirstRead): string =>
   `fleet first read: ${A.length(read.runners)} fleet runners at ${formatTime(read.endedAt)}`
@@ -1307,6 +1305,9 @@ const decodeFirstRead = S.decodeResult(S.fromJsonString(FleetFirstRead))
  * gap apart. A read that does not decode, ends in the future or is older than
  * `FLEET_THRESHOLDS.firstReadMaxAge` is discarded.
  *
+ * - `input` — The time and the saved read's JSON text.
+ * - Result — Reuse with the gap left, or both reads with the reason.
+ *
  * **Example** (A read four minutes old)
  *
  * ```ts import.meta.vitest name="A read four minutes old"
@@ -1317,10 +1318,7 @@ const decodeFirstRead = S.decodeResult(S.fromJsonString(FleetFirstRead))
  * decision._tag === "Reuse" ? decision.gapLeft : -1 // => 60000
  * ```
  *
- * @param input - The time and the saved read's JSON text.
- * @returns Reuse with the gap left, or both reads with the reason.
  * @category use-cases
- * @since 0.0.0
  */
 export const fleetFirstReadDecision = (input: {
   readonly now: number
@@ -1344,6 +1342,9 @@ export const fleetFirstReadDecision = (input: {
 /**
  * The first-read decision's one line for the log.
  *
+ * - `decision` — Reuse with the saved read, or both reads with the reason.
+ * - Result — The line, naming the reused read's end and the gap left, or the reason.
+ *
  * **Example** (A discarded read)
  *
  * ```ts import.meta.vitest name="A discarded read"
@@ -1354,10 +1355,7 @@ export const fleetFirstReadDecision = (input: {
  * line // => "fleet first read: the saved read does not decode; taking both reads"
  * ```
  *
- * @param decision - Reuse with the saved read, or both reads with the reason.
- * @returns The line, naming the reused read's end and the gap left, or the reason.
  * @category use-cases
- * @since 0.0.0
  */
 export const renderFleetFirstReadDecision = (decision: FleetFirstReadDecision): string =>
   FleetFirstReadDecision.match(decision, {
@@ -1375,6 +1373,9 @@ export const renderFleetFirstReadDecision = (decision: FleetFirstReadDecision): 
  * The gap ends at this run's check start, or at `checkedAt` when that is
  * unknown. A job counts when it was created after the previous check
  * started and no later than the gap's end.
+ *
+ * - `input` — The previous checking run, this run's check start, the fleet jobs read and the check time.
+ * - Result — The report's previous run.
  *
  * **Example** (A gap with one fleet job)
  *
@@ -1401,10 +1402,7 @@ export const renderFleetFirstReadDecision = (decision: FleetFirstReadDecision): 
  * console.log(previous._tag) // "Found"
  * ```
  *
- * @param input - The previous checking run, this run's check start, the fleet jobs read and the check time.
- * @returns The report's previous run.
  * @category use-cases
- * @since 0.0.0
  */
 export const fleetPreviousRun = (input: {
   readonly previous: O.Option<FleetCheckingRun>
@@ -1430,6 +1428,9 @@ export const fleetPreviousRun = (input: {
  * gap from check start to check start longer than 30 minutes with at least
  * one fleet job created inside it.
  *
+ * - `previousRun` — The report's previous run.
+ * - Result — `true` for a finding.
+ *
  * **Example** (A quiet hour is information only)
  *
  * ```ts
@@ -1445,10 +1446,7 @@ export const fleetPreviousRun = (input: {
  * console.log(isCadenceGapFinding(quiet)) // false
  * ```
  *
- * @param previousRun - The report's previous run.
- * @returns `true` for a finding.
  * @category use-cases
- * @since 0.0.0
  */
 export const isCadenceGapFinding = (previousRun: FleetPreviousRun): boolean =>
   FleetPreviousRun.guards.Found(previousRun) &&

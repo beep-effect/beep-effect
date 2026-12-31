@@ -137,7 +137,6 @@ const answerThreads = Effect.fn("Pr.answerThreads")(function* (cwd: string, { dr
  * ```
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export const replyCommand = Command.make(
   "reply",

@@ -85,6 +85,7 @@ import {
   CoverageComparisonFailure,
   CoverageDiagnostic,
   CoverageDiagnostics,
+  CoverageEnvironment,
   CoverageFileBaseline,
   CoveragePackageBaseline,
   CoverageRegressionBaseline,
@@ -717,6 +718,10 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "30 seconds" })((it) => {
   describe("CI coverage artifact planning", () => {
     it("keeps ordinary tests enabled while supplying deterministic coverage inputs", () => {
       const env = coverageProducerEnvironment()
+      const isCoverageEnvironment = S.is(CoverageEnvironment)
+      expect(isCoverageEnvironment(env)).toBe(true)
+      expect(isCoverageEnvironment({ ...env, TERM_PROGRAM: null })).toBe(false)
+      expect(isCoverageEnvironment({ ...env, CI: true })).toBe(false)
       expect(env.CI).toBe("true")
       expect(env.GITHUB_ACTIONS).toBe("true")
       expect(env.VITEST_COVERAGE_RATCHET).toBeUndefined()

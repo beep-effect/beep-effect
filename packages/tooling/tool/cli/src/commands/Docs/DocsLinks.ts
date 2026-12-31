@@ -61,7 +61,6 @@ const BEEP_COMMAND =
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DeadDocReference extends S.Opaque<DeadDocReference, { readonly brand: unique symbol }>()(
   S.Struct({ file: S.String, line: PosInt, message: S.String }).pipe(
@@ -134,6 +133,9 @@ const unknownCommands = (
  * Links are read outside code, commands only inside it. A command is checked up to its first flag,
  * placeholder or argument. Markdown that the parser cannot read gives one finding on line 1.
  *
+ * - `input` — The document with its path and text, whether its commands are ours, the files and folders of the checkout, the link resolver, and the root command.
+ * - Result — The dead references in line order.
+ *
  * **Example** (Refuse a link to a file that is gone)
  *
  * ```ts import.meta.vitest name="Refuse a link to a file that is gone"
@@ -154,11 +156,7 @@ const unknownCommands = (
  * dead[0]?.message // => "dead link: c.md"
  * ```
  *
- * @param input - The document with its path and text, whether its commands are ours, the files and
- * folders of the checkout, the link resolver, and the root command.
- * @returns The dead references in line order.
  * @category utilities
- * @since 0.0.0
  */
 export const findDeadDocReferences = (input: {
   readonly file: string
@@ -208,6 +206,10 @@ const withFolders = (files: ReadonlyArray<string>): HashSet.HashSet<string> =>
  * A link target counts as present when Git tracks it or would add it, so a sparse checkout gives the
  * same answer as a full one.
  *
+ * - `repoRoot` — Repository root directory.
+ * - `root` — The root command whose tree names every known command.
+ * - Result — The number of documents read and their dead references.
+ *
  * **Example** (Build the check for a checkout)
  *
  * ```ts import.meta.vitest name="Build the check for a checkout"
@@ -218,11 +220,7 @@ const withFolders = (files: ReadonlyArray<string>): HashSet.HashSet<string> =>
  * Effect.isEffect(readDeadDocReferences("/repo", Command.make("beep"))) // => true
  * ```
  *
- * @param repoRoot - Repository root directory.
- * @param root - The root command whose tree names every known command.
- * @returns The number of documents read and their dead references.
  * @category utilities
- * @since 0.0.0
  */
 export const readDeadDocReferences = Effect.fn("Docs.readDeadDocReferences")(function* (
   repoRoot: string,

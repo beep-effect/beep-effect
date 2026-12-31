@@ -303,7 +303,6 @@ const collectWorkspaceIdentityEntries = Effect.fn("IdentityRegistration.collectW
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const CreatePackageIdentityRegistration = {
   accessorExportPattern,

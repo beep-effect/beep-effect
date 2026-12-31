@@ -87,7 +87,6 @@ const ROUND_DIR = /^round-[1-9][0-9]*$/
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export interface DrawingReviewShape {
   readonly deliver: (request: DeliverRequest) => Effect.Effect<DeliveryWritten, DrawingsCommandError>
@@ -121,6 +120,9 @@ const decoder = new TextDecoder()
  * file with no recorded hash reads as `None`; so does an unrecorded file when
  * `draftAllowed` (a dispositions draft put in the round before planning).
  *
+ * - `input` — The file, the hash round.json records for it, and whether an unrecorded file is a draft.
+ * - Result — The file's text when it exists and matches, `None` when absent.
+ *
  * **Example** (Read inventory.json of a round)
  *
  * ```ts
@@ -131,10 +133,7 @@ const decoder = new TextDecoder()
  * console.log(text)
  * ```
  *
- * @param input - The file, the hash round.json records for it, and whether an unrecorded file is a draft.
- * @returns The file's text when it exists and matches, `None` when absent.
  * @category services
- * @since 0.0.0
  */
 export const readRoundFile = Effect.fn("DrawingReview.readRoundFile")(function* (input: {
   readonly file: string
@@ -691,7 +690,6 @@ const makeService = Effect.fn("DrawingReview.makeService")(function* () {
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export class DrawingReview extends Context.Service<DrawingReview, DrawingReviewShape>()($I`DrawingReview`) {
   /**
@@ -708,7 +706,6 @@ export class DrawingReview extends Context.Service<DrawingReview, DrawingReviewS
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layer: Layer.Layer<DrawingReview, never, PdfTools | FileSystem.FileSystem | Path.Path> = Layer.effect(
     DrawingReview,

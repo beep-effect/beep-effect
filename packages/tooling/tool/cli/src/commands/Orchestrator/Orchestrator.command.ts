@@ -187,7 +187,6 @@ const handoverCommand = Command.make(
  * ```
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export const orchestratorCommand = Command.make("orchestrator").pipe(
   Command.withDescription("Show, take and pass on the orchestrator role of this workstation."),

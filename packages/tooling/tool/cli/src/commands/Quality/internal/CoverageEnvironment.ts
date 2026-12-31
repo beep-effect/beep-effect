@@ -1,7 +1,6 @@
 /**
  * Shared deterministic environments for coverage execution and source discovery.
  *
- * @internal
  * @packageDocumentation
  * @since 0.0.0
  */
@@ -26,9 +25,7 @@ const $I = $RepoCliId.create("commands/Quality/internal/CoverageEnvironment")
  * console.log(`Node ${coverageNodeVersion}`)
  * ```
  *
- * @internal
  * @category constants
- * @since 0.0.0
  */
 export const coverageNodeVersion = "22.23.4"
 
@@ -48,9 +45,7 @@ export const coverageNodeVersion = "22.23.4"
  * console.log(S.is(CoverageEnvironment)({ CI: "true", TERM_PROGRAM: undefined })) // true
  * ```
  *
- * @internal
  * @category models
- * @since 0.0.0
  */
 export const CoverageEnvironment = S.Record(S.String, S.UndefinedOr(S.String)).pipe(
   $I.annoteSchema("CoverageEnvironment", {
@@ -59,9 +54,7 @@ export const CoverageEnvironment = S.Record(S.String, S.UndefinedOr(S.String)).p
 )
 
 /**
- * @internal
  * @category type-level
- * @since 0.0.0
  */
 export type CoverageEnvironment = typeof CoverageEnvironment.Type
 
@@ -106,16 +99,15 @@ const coverageFastCheckSeed = (): string =>
  * spawn time, and the prebuild step never receives this record, so main
  * pushes keep their remote-cache reads for the build graph.
  *
+ * - Result — Deterministic hosted environment overrides with the standalone coverage ratchet enabled.
+ *
  * **Example** (Inspect standalone ratchet mode)
  * ```ts
  * import { coverageEnvironment } from "./CoverageEnvironment.ts"
  * console.log(coverageEnvironment().VITEST_COVERAGE_RATCHET) // "1"
  * ```
  *
- * @returns Deterministic hosted environment overrides with the standalone coverage ratchet enabled.
- * @internal
  * @category utilities
- * @since 0.0.0
  */
 export const coverageEnvironment = (): CoverageEnvironment => ({
   BEEP_FC_SEED: coverageFastCheckSeed(),
@@ -137,14 +129,14 @@ export const coverageEnvironment = (): CoverageEnvironment => ({
  * execute. Clear it for the combined producer: explicit Vitest coverage arguments
  * enable instrumentation, and the separate artifact consumer enforces the ratchet.
  *
+ * - Result — Deterministic coverage overrides that keep ordinary unit test cases enabled.
+ *
  * **Example** (Inspect the pinned seed)
  * ```ts
  * import { coverageProducerEnvironment } from "@beep/repo-cli/commands/Quality/Tasks"
  * console.log(coverageProducerEnvironment().VITEST_COVERAGE_RATCHET) // undefined
  * ```
- * @returns Deterministic coverage overrides that keep ordinary unit test cases enabled.
  * @category utilities
- * @since 0.0.0
  */
 export const coverageProducerEnvironment = (): CoverageEnvironment => ({
   ...coverageEnvironment(),

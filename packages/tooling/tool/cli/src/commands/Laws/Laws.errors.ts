@@ -30,7 +30,6 @@ const messageWithCause = (message: string, cause: unknown): string =>
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class PrivateHomePathsExecutionError extends S.TaggedError<
   PrivateHomePathsExecutionError,

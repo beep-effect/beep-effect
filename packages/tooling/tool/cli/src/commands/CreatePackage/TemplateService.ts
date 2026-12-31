@@ -31,7 +31,6 @@ const $I = $RepoCliId.create("commands/CreatePackage/TemplateService")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class TemplateSpec extends S.Opaque<TemplateSpec, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -56,7 +55,6 @@ export class TemplateSpec extends S.Opaque<TemplateSpec, { readonly brand: uniqu
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class RenderedTemplate extends S.Opaque<RenderedTemplate, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -81,7 +79,6 @@ export class RenderedTemplate extends S.Opaque<RenderedTemplate, { readonly bran
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class TemplateRenderRequest extends S.Opaque<TemplateRenderRequest, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -110,7 +107,6 @@ export class TemplateRenderRequest extends S.Opaque<TemplateRenderRequest, { rea
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type TemplateServiceShape = {
   readonly renderTemplates: (
@@ -131,12 +127,13 @@ export type TemplateServiceShape = {
  * ```
  *
  * @category ports
- * @since 0.0.0
  */
 export class TemplateService extends Context.Service<TemplateService, TemplateServiceShape>()($I`TemplateService`) {}
 
 /**
  * Construct the default template service implementation.
+ *
+ * - Result — Template renderer backed by Handlebars.
  *
  * **Example** (Create default template service)
  *
@@ -147,9 +144,7 @@ export class TemplateService extends Context.Service<TemplateService, TemplateSe
  * console.log("renderTemplates" in service) // true
  * ```
  *
- * @returns Template renderer backed by Handlebars.
  * @category models
- * @since 0.0.0
  */
 export const createTemplateService = (): TemplateServiceShape => {
   const hbs = Handlebars.create()

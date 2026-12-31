@@ -1,7 +1,6 @@
 /**
  * Vitest coverage provider module for one shard of a package's test files.
  *
- * @internal
  * @packageDocumentation
  * @since 0.0.0
  */
@@ -32,14 +31,15 @@ import type { CoverageProviderModule } from "vitest/node"
  * new ShardCoverageProvider().name // => "v8"
  * ```
  *
- * @internal
  * @category adapters
- * @since 0.0.0
  */
 // decision: coverage-shard-splits-unloaded-sources
 export class ShardCoverageProvider extends V8CoverageProvider {
   /**
    * List the sources without test coverage that this shard reports as zero.
+   *
+   * - `testedFiles` — Absolute paths of the sources the shard's tests loaded.
+   * - Result — The absolute paths of the other configured sources in this shard's share.
    *
    * **Example** (Name the inherited hook)
    *
@@ -49,10 +49,7 @@ export class ShardCoverageProvider extends V8CoverageProvider {
    * typeof new ShardCoverageProvider().getUntestedFiles // => "function"
    * ```
    *
-   * @param testedFiles - Absolute paths of the sources the shard's tests loaded.
-   * @returns The absolute paths of the other configured sources in this shard's share.
    * @category adapters
-   * @since 0.0.0
    */
   override getUntestedFiles(testedFiles: Array<string>): Promise<Array<string>> {
     const { root, shard } = this.ctx.config
@@ -88,9 +85,7 @@ export class ShardCoverageProvider extends V8CoverageProvider {
  * provider.name // => "v8"
  * ```
  *
- * @internal
  * @category adapters
- * @since 0.0.0
  */
 const shardCoverageModule: CoverageProviderModule = {
   startCoverage: (options) => v8CoverageModule.startCoverage?.(options),
