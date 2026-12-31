@@ -71,7 +71,7 @@ export const OpenItemsTool = annotateFourHints(
 export const RecordVerdictTool = annotateFourHints(
   Tool.make("review_record_verdict", {
     description:
-      "Record the attorney's verdict (right, wrong, partly or withdrawn) on one review item in a batch. Fails with code locked when the batch is locked.",
+      "Record the attorney's verdict (right, wrong, partly or withdrawn) on one review item in a batch. Returns locked for a locked batch and repair-required for an unrepaired legacy quote or an exhausted revision counter.",
     failure: ReviewHubToolError,
     failureMode: "return",
     parameters: RecordVerdictInput,
@@ -96,7 +96,7 @@ export const RecordVerdictTool = annotateFourHints(
 export const LockBatchTool = annotateFourHints(
   Tool.make("review_lock_batch", {
     description:
-      "Lock one review batch and return its lock row. Fails with code not-found when the batch has no verdicts and locked when it is already locked.",
+      "Lock one review batch and return its lock row. Fails with code not-found when the batch has no verdicts, locked when it is already locked, or repair-required when the closing item has exhausted its revisions.",
     failure: ReviewHubToolError,
     failureMode: "return",
     parameters: LockBatchRequest,
@@ -121,7 +121,7 @@ export const LockBatchTool = annotateFourHints(
 export const RecordAnswerTool = annotateFourHints(
   Tool.make("review_record_answer", {
     description:
-      "Record the attorney's answer to one stored question. Fails with code not-found when no such question is stored, repair-required when the stored question is a legacy import whose quote must be repaired first, and unknown-option when the answer names an option the question does not offer.",
+      "Record the attorney's answer to one stored question. Fails with code not-found when no such question is stored, repair-required for an unrepaired legacy quote or an exhausted revision counter, and unknown-option when the answer names an option the question does not offer.",
     failure: ReviewHubToolError,
     failureMode: "return",
     parameters: RecordAnswerRequest,

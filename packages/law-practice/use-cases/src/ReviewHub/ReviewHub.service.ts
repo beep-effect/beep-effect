@@ -129,7 +129,8 @@ const makeReviewHub = (store: ReviewItemStoreShape, reviews: ReviewQueueShape, q
  * keeps the store's order; an imported legacy item awaiting repair is always
  * listed. `recordAnswer` answers only a stored current `question` item and
  * refuses an imported one with `repair-required`; `recordVerdict` refuses a
- * verdict on an imported item the same way before the batch lock is checked. Every failure is mapped to its code: a missing question or an empty
+ * verdict on an imported item the same way before the batch lock is checked. An exhausted revision counter also
+ * returns `repair-required` for an answer, verdict or lock. The hub maps a missing question or an empty
  * batch to `not-found`, a locked batch to `locked`, an option the question
  * does not offer to `unknown-option`, and any store failure to
  * `store-unavailable`. The hub never writes the calendar.
