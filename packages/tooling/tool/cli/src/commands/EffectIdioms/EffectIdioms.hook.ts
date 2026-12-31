@@ -34,7 +34,6 @@ import { EFFECT_IDIOM_HINT_LIMIT, renderEffectIdiomHintMessage } from "./EffectI
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const effectIdiomScanner: IdiomScanner<EffectIdiomHint> = {
   id: "effect-idiom",

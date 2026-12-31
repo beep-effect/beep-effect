@@ -42,7 +42,6 @@ const $I = $RepoCliId.create("commands/Ci/CiPartitions.schemas")
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const CI_UNIT_BIN_SERIAL_BUDGET_SECONDS = 360
 
@@ -64,7 +63,6 @@ export const CI_UNIT_BIN_SERIAL_BUDGET_SECONDS = 360
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const CI_UNIT_BIN_START_FIRST_SECONDS = 30
 
@@ -91,7 +89,6 @@ export const CI_UNIT_BIN_START_FIRST_SECONDS = 30
  *
  * @see {@link divideTestFiles} for how the shards use the timings.
  * @category models
- * @since 0.0.0
  */
 export class VitestFileTimings extends S.Opaque<VitestFileTimings, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -117,7 +114,6 @@ export class VitestFileTimings extends S.Opaque<VitestFileTimings, { readonly br
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const CiShardedPartitionFamily = LiteralKit(["repo-cli"]).pipe(
   $I.annoteSchema("CiShardedPartitionFamily", {
@@ -138,7 +134,6 @@ export const CiShardedPartitionFamily = LiteralKit(["repo-cli"]).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type CiShardedPartitionFamily = typeof CiShardedPartitionFamily.Type
 
@@ -168,7 +163,6 @@ export type CiShardedPartitionFamily = typeof CiShardedPartitionFamily.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CiShardedPartitionSource extends S.Opaque<CiShardedPartitionSource, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -197,7 +191,6 @@ export class CiShardedPartitionSource extends S.Opaque<CiShardedPartitionSource,
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const CI_SHARDED_PARTITION_SOURCES: ReadonlyArray<CiShardedPartitionSource> = [
   CiShardedPartitionSource.make({
@@ -224,7 +217,6 @@ export const CI_SHARDED_PARTITION_SOURCES: ReadonlyArray<CiShardedPartitionSourc
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CiPartitionFileTiming extends S.Opaque<CiPartitionFileTiming, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -253,7 +245,6 @@ export class CiPartitionFileTiming extends S.Opaque<CiPartitionFileTiming, { rea
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CiPartitionPackageTiming extends S.Opaque<CiPartitionPackageTiming, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -280,7 +271,6 @@ export class CiPartitionPackageTiming extends S.Opaque<CiPartitionPackageTiming,
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CiPartitionRunTimings extends S.Opaque<CiPartitionRunTimings, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -305,7 +295,6 @@ export class CiPartitionRunTimings extends S.Opaque<CiPartitionRunTimings, { rea
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ParsedHostedTestUnitLog extends S.Opaque<ParsedHostedTestUnitLog, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -330,7 +319,6 @@ export class ParsedHostedTestUnitLog extends S.Opaque<ParsedHostedTestUnitLog, {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const CiPartitionBudgetStatus = LiteralKit(["within", "over"]).pipe(
   $I.annoteSchema("CiPartitionBudgetStatus", {
@@ -349,7 +337,6 @@ export const CiPartitionBudgetStatus = LiteralKit(["within", "over"]).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type CiPartitionBudgetStatus = typeof CiPartitionBudgetStatus.Type
 
@@ -371,7 +358,6 @@ export type CiPartitionBudgetStatus = typeof CiPartitionBudgetStatus.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CiPartitionBudgetRow extends S.Opaque<CiPartitionBudgetRow, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -399,7 +385,6 @@ export class CiPartitionBudgetRow extends S.Opaque<CiPartitionBudgetRow, { reado
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CiPartitionRebalanceReport extends S.Opaque<
   CiPartitionRebalanceReport,

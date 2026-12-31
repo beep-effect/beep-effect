@@ -43,7 +43,6 @@ const EXCLUDED_PATH =
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class IdiomTextSpan extends S.Opaque<IdiomTextSpan, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -60,6 +59,9 @@ export class IdiomTextSpan extends S.Opaque<IdiomTextSpan, { readonly brand: uni
  * Whether an idiom scanner reads the file at this path: TypeScript source
  * that is not a test, a declaration file or generated output.
  *
+ * - `file` — The edited file's path.
+ * - Result — `true` for hinted TypeScript source.
+ *
  * **Example** (Accept source and refuse tests)
  *
  * ```ts import.meta.vitest name="Accept source and refuse tests"
@@ -70,16 +72,16 @@ export class IdiomTextSpan extends S.Opaque<IdiomTextSpan, { readonly brand: uni
  * isIdiomHintPath("packages/demo/src/Fleet.gen.ts") // => false
  * ```
  *
- * @param file - The edited file's path.
- * @returns `true` for hinted TypeScript source.
  * @category predicates
- * @since 0.0.0
  */
 export const isIdiomHintPath = (file: string): boolean => SOURCE_EXTENSION.test(file) && !EXCLUDED_PATH.test(file)
 
 /**
  * The offset of the first character of every line of a text, in order,
  * breaking lines where TypeScript does: at CRLF, CR, LF, U+2028 and U+2029.
+ *
+ * - `text` — The file's full text.
+ * - Result — One offset per line.
  *
  * **Example** (Find line starts)
  *
@@ -90,10 +92,7 @@ export const isIdiomHintPath = (file: string): boolean => SOURCE_EXTENSION.test(
  * idiomLineStarts("ab\r\ncd\rx") // => [0, 4, 7]
  * ```
  *
- * @param text - The file's full text.
- * @returns One offset per line.
  * @category parsing
- * @since 0.0.0
  */
 export const idiomLineStarts = (text: string): ReadonlyArray<number> =>
   A.filter(
@@ -105,6 +104,10 @@ export const idiomLineStarts = (text: string): ReadonlyArray<number> =>
  * The 1-based line holding a character offset, given the
  * {@link idiomLineStarts} of its text.
  *
+ * - `starts` — The line starts of the text.
+ * - `offset` — A character offset into the text.
+ * - Result — The 1-based line number.
+ *
  * **Example** (Find the line of an offset)
  *
  * ```ts import.meta.vitest name="Find the line of an offset"
@@ -113,11 +116,7 @@ export const idiomLineStarts = (text: string): ReadonlyArray<number> =>
  * idiomLineAt(idiomLineStarts("ab\ncd\n"), 4) // => 2
  * ```
  *
- * @param starts - The line starts of the text.
- * @param offset - A character offset into the text.
- * @returns The 1-based line number.
  * @category parsing
- * @since 0.0.0
  */
 export const idiomLineAt: {
   (offset: number): (starts: ReadonlyArray<number>) => number
@@ -143,6 +142,9 @@ const uniqueSpanOf =
  * built once per file, so each fragment is located a single time however many
  * nodes a scanner tests.
  *
+ * - `source` — The edited file and its written fragments.
+ * - Result — Whether a node's `[start, end)` range may be hinted.
+ *
  * **Example** (Test many nodes against one Edit)
  *
  * ```ts import.meta.vitest name="Test many nodes against one Edit"
@@ -156,10 +158,7 @@ const uniqueSpanOf =
  * wrote({ start: 0, end: 11 }) // => false
  * ```
  *
- * @param source - The edited file and its written fragments.
- * @returns Whether a node's `[start, end)` range may be hinted.
  * @category predicates
- * @since 0.0.0
  */
 export const idiomWrittenCover = (
   source: Pick<IdiomScanSource, "text" | "written">

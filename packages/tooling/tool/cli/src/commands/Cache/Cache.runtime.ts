@@ -54,7 +54,6 @@ const isReadOrLocalMode = S.is(CacheAccessMode.pick(["remote:r", "local:r", "loc
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const resolveCacheSigningPosture = Effect.fn("Cache.resolveSigningPosture")(function* (
   request: CacheSigningRequest
@@ -170,7 +169,6 @@ const runtimeSigningPlan = Effect.fn("Cache.runtimeSigningPlan")(function* (
  * ```
  *
  * @category commands
- * @since 0.0.0
  */
 export const runCacheRuntimeTasks = Effect.fn("Cache.runRuntimeTasks")(function* (
   root: string,

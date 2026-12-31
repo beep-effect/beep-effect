@@ -27,7 +27,6 @@ const $I = $RepoCliId.create("commands/Ci/JobBudget.schemas")
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const CI_JOB_BUDGET_SECONDS = 240
 
@@ -47,7 +46,6 @@ export const CI_JOB_BUDGET_SECONDS = 240
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CiJobBudgetWorkflow extends S.Opaque<CiJobBudgetWorkflow, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -71,7 +69,6 @@ export class CiJobBudgetWorkflow extends S.Opaque<CiJobBudgetWorkflow, { readonl
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CiJobBudgetWorkflowsPage extends S.Opaque<CiJobBudgetWorkflowsPage, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -111,7 +108,6 @@ export class CiJobBudgetWorkflowsPage extends S.Opaque<CiJobBudgetWorkflowsPage,
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CiJobBudgetRun extends S.Opaque<CiJobBudgetRun, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -141,7 +137,6 @@ export class CiJobBudgetRun extends S.Opaque<CiJobBudgetRun, { readonly brand: u
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CiJobBudgetRunsPage extends S.Opaque<CiJobBudgetRunsPage, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -169,7 +164,6 @@ export class CiJobBudgetRunsPage extends S.Opaque<CiJobBudgetRunsPage, { readonl
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const CiJobBudgetPopulation = LiteralKit(["main", "pull-request"]).pipe(
   $I.annoteSchema("CiJobBudgetPopulation", {
@@ -188,7 +182,6 @@ export const CiJobBudgetPopulation = LiteralKit(["main", "pull-request"]).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type CiJobBudgetPopulation = typeof CiJobBudgetPopulation.Type
 
@@ -202,7 +195,6 @@ export type CiJobBudgetPopulation = typeof CiJobBudgetPopulation.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CiJobBudgetRunJobs extends S.Opaque<CiJobBudgetRunJobs, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -226,7 +218,6 @@ export class CiJobBudgetRunJobs extends S.Opaque<CiJobBudgetRunJobs, { readonly 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CiJobBudgetSample extends S.Opaque<CiJobBudgetSample, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -256,7 +247,6 @@ export class CiJobBudgetSample extends S.Opaque<CiJobBudgetSample, { readonly br
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const CiJobBudgetVerdict = LiteralKit(["over-budget", "within-budget", "too-few-runs", "unlisted"]).pipe(
   $I.annoteSchema("CiJobBudgetVerdict", {
@@ -276,7 +266,6 @@ export const CiJobBudgetVerdict = LiteralKit(["over-budget", "within-budget", "t
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type CiJobBudgetVerdict = typeof CiJobBudgetVerdict.Type
 
@@ -299,7 +288,6 @@ export type CiJobBudgetVerdict = typeof CiJobBudgetVerdict.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CiJobBudgetRow extends S.Opaque<CiJobBudgetRow, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -329,7 +317,6 @@ export class CiJobBudgetRow extends S.Opaque<CiJobBudgetRow, { readonly brand: u
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CiJobBudgetReport extends S.Opaque<CiJobBudgetReport, { readonly brand: unique symbol }>()(
   S.Struct({

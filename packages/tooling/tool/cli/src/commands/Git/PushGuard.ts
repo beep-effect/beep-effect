@@ -816,6 +816,10 @@ const decodeInput = S.decodeUnknownOption(S.fromJsonString(PushGuardInput))
  * `main`. A payload that does not decode, or a Bash
  * call with no push, gives none.
  *
+ * - `stdin` — The raw hook payload.
+ * - `home` — The folder `~` names, when known.
+ * - Result — The refusal to print, or none.
+ *
  * **Example** (Refuse a push to main)
  *
  * ```ts import.meta.vitest name="Refuse a push to main"
@@ -829,11 +833,7 @@ const decodeInput = S.decodeUnknownOption(S.fromJsonString(PushGuardInput))
  * O.isSome(refusal) // => true
  * ```
  *
- * @param stdin - The raw hook payload.
- * @param home - The folder `~` names, when known.
- * @returns The refusal to print, or none.
  * @category use-cases
- * @since 0.0.0
  */
 export const pushGuardOutput = Effect.fn("Git.pushGuardOutput")(function* (stdin: string, home: O.Option<string>) {
   const input = decodeInput(stdin)
@@ -891,7 +891,6 @@ export const pushGuardOutput = Effect.fn("Git.pushGuardOutput")(function* (stdin
  * ```
  *
  * @category use-cases
- * @since 0.0.0
  */
 export const pushGuardMain: Effect.Effect<void, never, Stdio.Stdio | Git> = Effect.gen(function* () {
   const stdio = yield* Stdio.Stdio

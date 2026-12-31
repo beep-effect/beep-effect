@@ -183,7 +183,6 @@ import {
 export { QualityTaskStep } from "@beep/repo-cli-kit/process/index"
 /**
  * @category errors
- * @since 0.0.0
  */
 export {
   QualityTaskConfigurationError,
@@ -361,7 +360,6 @@ const parseTestLaneSelection = (args: ReadonlyArray<string>): TestLaneSelectionS
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const parseTestLaneSelectionForTesting = parseTestLaneSelection
 
@@ -405,6 +403,10 @@ const parsePackageJson = manifestParser(["name", "scripts"])
  * read here: `workspaceTaskOwners` takes them from `@beep/repo-workspaces`
  * `WorkspacePatterns` (4-A2).
  *
+ * - `content` — `package.json` text.
+ * - `filePath` — Path named in a failure.
+ * - Result — The manifest through `RepoManifest`.
+ *
  * **Example** (Read a package's scripts)
  *
  * ```ts
@@ -415,11 +417,7 @@ const parsePackageJson = manifestParser(["name", "scripts"])
  * console.log(manifest.scripts) // { check: "tsc" }
  * ```
  *
- * @param content - `package.json` text.
- * @param filePath - Path named in a failure.
- * @returns The manifest through `RepoManifest`.
  * @category parsing
- * @since 0.0.0
  */
 export const readQualityTaskManifest = Effect.fn("QualityTasks.readQualityTaskManifest")(function* (
   content: string,
@@ -602,6 +600,10 @@ const unsplitIntegrationTaskArgs = Effect.fn("QualityTasks.unsplitIntegrationTas
  * packages instead of being dropped from it. A package whose generated script would find
  * no integration test file is left out.
  *
+ * - `repoRoot` — Root whose workspace manifests define integration script owners.
+ * - `args` — Caller scope and task arguments, preserved after any owner exclusions.
+ * - Result — No arguments when there are no unsplit owners; otherwise the plain lane's scoped arguments.
+ *
  * **Example** (Prepare affected integration arguments)
  *
  * ```ts
@@ -611,11 +613,7 @@ const unsplitIntegrationTaskArgs = Effect.fn("QualityTasks.unsplitIntegrationTas
  * console.log(Effect.isEffect(unsplitIntegrationTaskArgsForTesting(".", ["--affected"]))) // true
  * ```
  *
- * @param repoRoot - Root whose workspace manifests define integration script owners.
- * @param args - Caller scope and task arguments, preserved after any owner exclusions.
- * @returns No arguments when there are no unsplit owners; otherwise the plain lane's scoped arguments.
  * @category utilities
- * @since 0.0.0
  */
 export const unsplitIntegrationTaskArgsForTesting = unsplitIntegrationTaskArgs
 
@@ -667,7 +665,6 @@ const workspaceTaskArgs = Effect.fn("QualityTasks.workspaceTaskArgs")(function* 
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const workspaceTaskFiltersForTesting = workspaceTaskFilters
 
@@ -834,6 +831,10 @@ const coverageGraphClosure = (
  * owner. Unsupported and unmatched selectors keep the conservative long-pole
  * Vitest topology.
  *
+ * - `owners` — Complete workspace inventory, including packages without coverage.
+ * - `selector` — Turbo name, name glob, or directory selector with graph operators.
+ * - Result — Sorted selected names, or None for unsupported or unmatched selectors.
+ *
  * **Example** (Resolve an exact package)
  *
  * ```ts
@@ -843,11 +844,7 @@ const coverageGraphClosure = (
  * console.log(result._tag) // "None"
  * ```
  *
- * @param owners - Complete workspace inventory, including packages without coverage.
- * @param selector - Turbo name, name glob, or directory selector with graph operators.
- * @returns Sorted selected names, or None for unsupported or unmatched selectors.
  * @category utilities
- * @since 0.0.0
  */
 export const resolveCoverageSelector: {
   (owners: ReadonlyArray<CoverageScopeOwner>, selector: string): O.Option<ReadonlyArray<string>>
@@ -895,6 +892,9 @@ const coverageSelectorPackageNames = (
  * satisfy, which is why the full shards, scoped writes, and the narrow ratchet
  * invocation all read their argv from here.
  *
+ * - `packageNames` — Coverage owners this invocation measures.
+ * - Result — The passthrough delimiter followed by the Vitest topology flags.
+ *
  * **Example** (A long-pole selection earns two workers)
  *
  * ```ts
@@ -904,10 +904,7 @@ const coverageSelectorPackageNames = (
  * // [ "--", "--fileParallelism=true", "--maxWorkers=2" ]
  * ```
  *
- * @param packageNames - Coverage owners this invocation measures.
- * @returns The passthrough delimiter followed by the Vitest topology flags.
  * @category utilities
- * @since 0.0.0
  */
 export const coverageVitestTopologyArgs = (packageNames: ReadonlyArray<string>): ReadonlyArray<string> => [
   "--",
@@ -990,6 +987,10 @@ const validateCoverageFileIdentityTaskOptions = Effect.fn("QualityTasks.validate
  * The row-delta line reports the baseline diff only; the planner's scope line is
  * the authority on what runs, since a row can still force `full` or `noop`.
  *
+ * - `repoRoot` — Absolute repository root containing the workspace manifest.
+ * - `base` — Git revision the three-dot range starts from, usually the merge base.
+ * - Result — The full, selected or no-op coverage scope for the range.
+ *
  * **Example** (Build the affected-scope effect)
  *
  * ```ts
@@ -998,11 +999,7 @@ const validateCoverageFileIdentityTaskOptions = Effect.fn("QualityTasks.validate
  * console.log(Effect.isEffect(resolveAffectedCoverageScope("/repo", "origin/main"))) // true
  * ```
  *
- * @param repoRoot - Absolute repository root containing the workspace manifest.
- * @param base - Git revision the three-dot range starts from, usually the merge base.
- * @returns The full, selected or no-op coverage scope for the range.
  * @category utilities
- * @since 0.0.0
  */
 export const resolveAffectedCoverageScope = Effect.fn("QualityTasks.resolveAffectedCoverageScope")(function* (
   repoRoot: string,
@@ -1125,6 +1122,10 @@ const isCoverageExplicitScopeArg = (arg: string): boolean =>
  *
  * `--full` is coverage-owned and never reaches Turbo.
  *
+ * - `args` — Root coverage arguments before any control flag is stripped.
+ * - `ci` — Whether the process runs under CI.
+ * - Result — The scope mode the root resolver applies.
+ *
  * **Example** (A bare local run is affected, CI is full)
  *
  * ```ts
@@ -1135,11 +1136,7 @@ const isCoverageExplicitScopeArg = (arg: string): boolean =>
  * console.log(resolveCoverageScopeMode(["--filter=@beep/schema"], false)) // "explicit"
  * ```
  *
- * @param args - Root coverage arguments before any control flag is stripped.
- * @param ci - Whether the process runs under CI.
- * @returns The scope mode the root resolver applies.
  * @category utilities
- * @since 0.0.0
  */
 export const resolveCoverageScopeMode: {
   (ci: boolean): (args: ReadonlyArray<string>) => CoverageScopeMode
@@ -1224,6 +1221,10 @@ const resolveRootCoverageTaskOptions = Effect.fn("QualityTasks.resolveRootCovera
  * row is never its own floor. `--full` beside a scope-pinning flag is refused, so
  * the first `[beep-cli]` line never claims a full proof over a scoped run.
  *
+ * - `repoRoot` — Repository root used for merge-base and workspace discovery.
+ * - `args` — Root coverage passthrough arguments.
+ * - Result — The resolved coverage options after the scope default is applied.
+ *
  * **Example** (Build a root resolution effect)
  *
  * ```ts
@@ -1232,11 +1233,7 @@ const resolveRootCoverageTaskOptions = Effect.fn("QualityTasks.resolveRootCovera
  * console.log(Effect.isEffect(resolveRootCoverageTaskOptionsForTesting("/repo", ["--full"]))) // true
  * ```
  *
- * @param repoRoot - Repository root used for merge-base and workspace discovery.
- * @param args - Root coverage passthrough arguments.
- * @returns The resolved coverage options after the scope default is applied.
  * @category testing
- * @since 0.0.0
  */
 export const resolveRootCoverageTaskOptionsForTesting = Effect.fn(
   "QualityTasks.resolveRootCoverageTaskOptionsForTesting"
@@ -1254,7 +1251,6 @@ export const resolveRootCoverageTaskOptionsForTesting = Effect.fn(
  * console.log(S.is(CiCoverageArtifactPlan)({})) // false
  * ```
  * @category models
- * @since 0.0.0
  */
 export class CiCoverageArtifactPlan extends S.Opaque<CiCoverageArtifactPlan, { readonly brand: unique symbol }>()(
   S.Struct({ identity: CoverageProducerIdentity, owners: S.Array(CoverageScopeOwner), scoped: S.Boolean }).pipe(
@@ -1274,7 +1270,6 @@ export class CiCoverageArtifactPlan extends S.Opaque<CiCoverageArtifactPlan, { r
  * console.log(Effect.isEffect(resolveCiCoverageScope("/repo", ["--affected"], "HEAD"))) // true
  * ```
  * @category utilities
- * @since 0.0.0
  */
 export const resolveCiCoverageScope = Effect.fn("QualityTasks.resolveCiCoverageScope")(function* (
   repoRoot: string,
@@ -1305,7 +1300,6 @@ export const resolveCiCoverageScope = Effect.fn("QualityTasks.resolveCiCoverageS
  * console.log(Effect.isEffect(resolveCiCoverageArtifactPlan("/repo", [])))
  * ```
  * @category utilities
- * @since 0.0.0
  */
 export const resolveCiCoverageArtifactPlan = Effect.fn("QualityTasks.resolveCiCoverageArtifactPlan")(function* (
   repoRoot: string,
@@ -1332,6 +1326,10 @@ export const resolveCiCoverageArtifactPlan = Effect.fn("QualityTasks.resolveCiCo
  * deliberate re-measure path: it adopts every package the run measured, and the
  * hosted pull-request run judges every row it raises.
  *
+ * - `repoRoot` — Repository root used if affected scope requires workspace discovery.
+ * - `args` — Root coverage passthrough arguments to validate.
+ * - Result — The resolved coverage options after scope validation.
+ *
  * **Example** (Build a validation effect)
  *
  * ```ts
@@ -1340,11 +1338,7 @@ export const resolveCiCoverageArtifactPlan = Effect.fn("QualityTasks.resolveCiCo
  * console.log(Effect.isEffect(validateCoverageTaskArgsForTesting("/repo", ["--write-baseline"]))) // true
  * ```
  *
- * @param repoRoot - Repository root used if affected scope requires workspace discovery.
- * @param args - Root coverage passthrough arguments to validate.
- * @returns The resolved coverage options after scope validation.
  * @category testing
- * @since 0.0.0
  */
 export const validateCoverageTaskArgsForTesting = Effect.fn("QualityTasks.validateCoverageTaskArgsForTesting")(
   function* (repoRoot: string, args: ReadonlyArray<string>) {
@@ -1397,7 +1391,6 @@ const turboStepLocalEnv: {
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const turboStepLocalEnvForTesting = turboStepLocalEnv
 
@@ -1553,7 +1546,6 @@ const withoutUnusableRemoteCache: {
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const withoutUnusableRemoteCacheForTesting = withoutUnusableRemoteCache
 
@@ -1584,7 +1576,6 @@ export const withoutUnusableRemoteCacheForTesting = withoutUnusableRemoteCache
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 export const turboSecretSessionStepForTesting = turboSecretSessionStep
 
@@ -1802,7 +1793,6 @@ const withCheckGateLogs = Effect.fn("QualityTasks.withCheckGateLogs")(function* 
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 export const withCheckGateLogsForTesting = withCheckGateLogs
 
@@ -2197,7 +2187,6 @@ const collectStreamingStepFailures = Effect.fn("QualityTasks.collectStreamingSte
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type QualityTaskLaneInput = readonly [id: string, step: QualityTaskStep, inputDigest: O.Option<string>]
 
@@ -2388,6 +2377,9 @@ const journalGithubCheckLaneOutcome = Effect.fnUntraced(function* (
  * lanes share a pool. Each entry keeps the lane's index in the wave so results
  * still fold in declaration order.
  *
+ * - `lanes` — Lanes of one wave in execution order.
+ * - Result — Segments in execution order; every lane appears exactly once with its wave index.
+ *
  * **Example** (An exclusive lane splits its neighbours)
  *
  * ```ts
@@ -2401,10 +2393,7 @@ const journalGithubCheckLaneOutcome = Effect.fnUntraced(function* (
  * console.log(A.map(githubCheckWaveSegments(lanes), A.length)) // [1, 1, 1]
  * ```
  *
- * @param lanes - Lanes of one wave in execution order.
- * @returns Segments in execution order; every lane appears exactly once with its wave index.
  * @category utilities
- * @since 0.0.0
  */
 export const githubCheckWaveSegments = (
   lanes: ReadonlyArray<GithubCheckLaneSpec>
@@ -2700,6 +2689,11 @@ const emitGithubCheckRunReport = Effect.fn("QualityTasks.emitGithubCheckRunRepor
  * the GitHub-check report is written to its own file beside the lane report
  * instead of stdout.
  *
+ * - `label` — Group label rendered in CLI output.
+ * - `waves` — Static lane waves in execution order.
+ * - `failurePolicy` — Whether a red stops subsequent scheduling.
+ * - `concurrency` — Lanes run at once inside one wave (D9: 4 for the cheap tier, 1 for pre-push).
+ *
  * **Example** (Run an empty battery)
  *
  * ```ts
@@ -2708,12 +2702,7 @@ const emitGithubCheckRunReport = Effect.fn("QualityTasks.emitGithubCheckRunRepor
  * console.log(Effect.isEffect(runQualityTaskGithubCheckLaneWaves("pre-push", [], "fail-fast"))) // true
  * ```
  *
- * @param label - Group label rendered in CLI output.
- * @param waves - Static lane waves in execution order.
- * @param failurePolicy - Whether a red stops subsequent scheduling.
- * @param concurrency - Lanes run at once inside one wave (D9: 4 for the cheap tier, 1 for pre-push).
  * @category workflows
- * @since 0.0.0
  */
 export const runQualityTaskGithubCheckLaneWaves = Effect.fn("QualityTasks.runGithubCheckLaneWaves")(function* (
   label: string,
@@ -2869,6 +2858,13 @@ const boundedRootTurboStep = (
  * `VITEST_MAX_WORKERS` in the step environment; a `ci` plan has none, so the
  * hosted step environment is unchanged.
  *
+ * - `cwd` — Repository root directory.
+ * - `label` — Log prefix the runner prints for the step.
+ * - `tasks` — Turbo tasks to run.
+ * - `args` — Caller arguments, possibly carrying `--concurrency`.
+ * - `plan` — The concurrency plan to bound the step by.
+ * - Result — The `turbo run` step with its width and environment.
+ *
  * **Example** (Bound a local test graph)
  *
  * ```ts
@@ -2883,14 +2879,7 @@ const boundedRootTurboStep = (
  * console.log(boundedRootTurboStepForTesting("/repo", "test:unit", ["test"], [], plan).env?.VITEST_MAX_WORKERS) // "3"
  * ```
  *
- * @param cwd - Repository root directory.
- * @param label - Log prefix the runner prints for the step.
- * @param tasks - Turbo tasks to run.
- * @param args - Caller arguments, possibly carrying `--concurrency`.
- * @param plan - The concurrency plan to bound the step by.
- * @returns The `turbo run` step with its width and environment.
  * @category testing
- * @since 0.0.0
  */
 export const boundedRootTurboStepForTesting: {
   (
@@ -2939,7 +2928,6 @@ export const boundedRootTurboStepForTesting: {
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 export const turboStepForTesting: {
   (
@@ -3152,16 +3140,16 @@ const listRootDocsCacheKeyFiles = Effect.fnUntraced(function* (repoRoot: string,
  * result cache; this digest records the documentation inputs for plan consumers.
  * Missing inputs yield the unkeyed sentinel.
  *
+ * - `repoRoot` — Repository root directory.
+ * - Result — A deterministic input digest.
+ *
  * **Example** (Identify documentation inputs)
  * ```ts
  * import { rootDocsCacheKey } from "./Tasks.ts"
  * import * as Effect from "effect/Effect"
  * console.log(Effect.isEffect(rootDocsCacheKey("/repo")))
  * ```
- * @param repoRoot - Repository root directory.
- * @returns A deterministic input digest.
  * @category utilities
- * @since 0.0.0
  */
 export const rootDocsCacheKey = Effect.fn("QualityTasks.rootDocsCacheKey")(
   function* (repoRoot: string) {
@@ -3431,6 +3419,14 @@ const runPolicyStages = Effect.fn("QualityTasks.runPolicyStages")(function* (
 /**
  * Build the repo-wide root lint policy subprocess steps.
  *
+ * - `repoRoot` — Repository root directory.
+ * - `files` — Compatibility input; Turbo now owns file selection from the caller base.
+ * - `base` — Caller base for the affected deprecated-API lint; omitted for full scope.
+ * - `hosted` — Whether the plan is a hosted (CI) plan; a local full-scope plan leaves the git-delta checks to the hosted run. Defaults to the live CI detection.
+ * - `docsCacheKey` — Documentation input digest; the runtime digests the docs configuration sources, a pure plan carries `unkeyed`.
+ * - `options` — Runtime-resolved documentation config and Turbo target probe; a pure plan lints with the source docs config and keeps the per-package deprecated-API task.
+ * - Result — Planned subprocess steps for policy-only lint verification.
+ *
  * **Example** (Run a quality task)
  *
  * ```ts
@@ -3439,18 +3435,7 @@ const runPolicyStages = Effect.fn("QualityTasks.runPolicyStages")(function* (
  * console.log(rootLintPolicyStepsForTesting("/repo").map((step) => step.label))
  * ```
  *
- * @param repoRoot - Repository root directory.
- * @param files - Compatibility input; Turbo now owns file selection from the caller base.
- * @param base - Caller base for the affected deprecated-API lint; omitted for full scope.
- * @param hosted - Whether the plan is a hosted (CI) plan; a local full-scope plan leaves the
- *   git-delta checks to the hosted run. Defaults to the live CI detection.
- * @param docsCacheKey - Documentation input digest; the runtime digests the docs
- *   configuration sources, a pure plan carries `unkeyed`.
- * @param options - Runtime-resolved documentation config and Turbo target probe; a pure plan
- *   lints with the source docs config and keeps the per-package deprecated-API task.
- * @returns Planned subprocess steps for policy-only lint verification.
  * @category utilities
- * @since 0.0.0
  */
 export const rootLintPolicyStepsForTesting: {
   (
@@ -3513,6 +3498,10 @@ type LintPolicyStagesRequest = LintPolicyPlanOptions & {
  * one stage, where the root Turbo tasks share one graph. It plans the same
  * checks as the staged form.
  *
+ * - `repoRoot` — Repository root directory.
+ * - `request` — Scope base (omitted for full scope), hosted posture (defaults to the live CI detection), documentation config and Turbo target probe, with an optional concurrency plan for deterministic profile tests.
+ * - Result — The plan's stages; each stage's steps run abreast.
+ *
  * **Example** (Inspect the changed-scope stages)
  *
  * ```ts
@@ -3522,13 +3511,7 @@ type LintPolicyStagesRequest = LintPolicyPlanOptions & {
  * console.log(stages.map((stage) => stage.map((step) => step.label)))
  * ```
  *
- * @param repoRoot - Repository root directory.
- * @param request - Scope base (omitted for full scope), hosted posture (defaults to the live CI
- *   detection), documentation config and Turbo target probe, with an optional concurrency plan
- *   for deterministic profile tests.
- * @returns The plan's stages; each stage's steps run abreast.
  * @category utilities
- * @since 0.0.0
  */
 export const rootLintPolicyStagesForTesting: {
   (request: LintPolicyStagesRequest): (repoRoot: string) => ReadonlyArray<ReadonlyArray<QualityTaskStep>>
@@ -3633,6 +3616,10 @@ const runRootLintPolicyTaskInternal = Effect.fn("QualityTasks.runRootLintPolicyT
  * selects the same packages. On a hosted run, an
  * unreadable or malformed ruleset snapshot fails the lane.
  *
+ * - `full` — Run the full-repo sweep instead of the changed-scope default; the command decides this from `--full` or `CI`, so the task never reads the environment.
+ * - `base` — Caller base for the affected deprecated-API lint.
+ * - Result — The lint policy battery effect.
+ *
  * **Example** (Use runRootLintPolicyTask)
  *
  * ```ts
@@ -3643,12 +3630,7 @@ const runRootLintPolicyTaskInternal = Effect.fn("QualityTasks.runRootLintPolicyT
  * console.log(Effect.isEffect(program))
  * ```
  *
- * @param full - Run the full-repo sweep instead of the changed-scope default; the
- *   command decides this from `--full` or `CI`, so the task never reads the environment.
- * @param base - Caller base for the affected deprecated-API lint.
- * @returns The lint policy battery effect.
  * @category tasks
- * @since 0.0.0
  */
 export const runRootLintPolicyTask: {
   (full?: boolean): Effect.Effect<void, QualityTaskError, QualityTaskEnvironment>
@@ -3826,6 +3808,10 @@ const rootStepsFor = (
  * per-package `audit` script; CI forces every graph fresh and a local run reuses
  * caches.
  *
+ * - `repoRoot` — Repository root directory.
+ * - `invocation` — Parsed quality invocation.
+ * - Result — Planned subprocess steps.
+ *
  * **Example** (Run a quality task)
  *
  * ```ts
@@ -3839,11 +3825,7 @@ const rootStepsFor = (
  * console.log(steps.length > 0) // true
  * ```
  *
- * @param repoRoot - Repository root directory.
- * @param invocation - Parsed quality invocation.
- * @returns Planned subprocess steps.
  * @category utilities
- * @since 0.0.0
  */
 export const rootQualityStepsForTesting: {
   (repoRoot: string, invocation: QualityTaskInvocation): ReadonlyArray<QualityTaskStep>
@@ -3952,6 +3934,12 @@ const coverageSelectedSteps = (
  * like the full lane: one prebuild filtered to the selected owners, then
  * weighted `--only` shards with verifier-equivalent Vitest worker counts.
  *
+ * - `repoRoot` — Repository root directory.
+ * - `packageNames` — Exact selected coverage owners, dependents included.
+ * - `args` — Turbo arguments the planner already resolved for the selection.
+ * - `options` — Whether the run is hosted (`CI=true` in production) and whether it regenerates the baseline.
+ * - Result — One ratchet step, or a prebuild step followed by the selected shards.
+ *
  * **Example** (Inspect a narrow selection)
  *
  * ```ts
@@ -3961,13 +3949,7 @@ const coverageSelectedSteps = (
  * console.log(steps.length) // 1
  * ```
  *
- * @param repoRoot - Repository root directory.
- * @param packageNames - Exact selected coverage owners, dependents included.
- * @param args - Turbo arguments the planner already resolved for the selection.
- * @param options - Whether the run is hosted (`CI=true` in production) and whether it regenerates the baseline.
- * @returns One ratchet step, or a prebuild step followed by the selected shards.
  * @category testing
- * @since 0.0.0
  */
 export const coverageSelectedStepsForTesting: {
   (
@@ -4021,6 +4003,11 @@ export const coverageSelectedStepsForTesting: {
  * Without planner-supplied owners, the Vitest topology is read from the Turbo
  * filters.
  *
+ * - `repoRoot` — Repository root directory.
+ * - `args` — Caller-visible coverage args, `--` passthrough included.
+ * - `owners` — Optional workspace graph for exercising direct selector resolution.
+ * - Result — The ratchet or baseline-write coverage step.
+ *
  * **Example** (Inspect the ratchet step)
  *
  * ```ts
@@ -4029,12 +4016,7 @@ export const coverageSelectedStepsForTesting: {
  * console.log(coverageStepForTesting("/repo", []).label) // "coverage:ratchet"
  * ```
  *
- * @param repoRoot - Repository root directory.
- * @param args - Caller-visible coverage args, `--` passthrough included.
- * @param owners - Optional workspace graph for exercising direct selector resolution.
- * @returns The ratchet or baseline-write coverage step.
  * @category testing
- * @since 0.0.0
  */
 export const coverageStepForTesting: {
   (repoRoot: string, args: ReadonlyArray<string>, owners?: ReadonlyArray<CoverageScopeOwner>): QualityTaskStep
@@ -4063,6 +4045,12 @@ export const coverageStepForTesting: {
  * resolved (environment, then the fleet host-budget file, then the
  * derivation), or the synchronous local plan when none is passed.
  *
+ * - `repoRoot` — Repository root directory.
+ * - `packageNames` — Coverage-owning workspace package names.
+ * - `args` — Parsed Turbo arguments supplied by the caller.
+ * - `plan` — The concurrency plan bounding the local widths.
+ * - Result — One prebuild step followed by the weighted coverage shard steps.
+ *
  * **Example** (Preserve caller cache controls)
  *
  * ```ts
@@ -4072,13 +4060,7 @@ export const coverageStepForTesting: {
  * console.log(steps[0]?.args)
  * ```
  *
- * @param repoRoot - Repository root directory.
- * @param packageNames - Coverage-owning workspace package names.
- * @param args - Parsed Turbo arguments supplied by the caller.
- * @param plan - The concurrency plan bounding the local widths.
- * @returns One prebuild step followed by the weighted coverage shard steps.
  * @category testing
- * @since 0.0.0
  */
 export const coverageFullStepsForTesting: {
   (
@@ -4121,6 +4103,9 @@ const runFullShardedCoverage = Effect.fn("QualityTasks.runFullShardedCoverage")(
  * pinned `--concurrency=1`: then they run one after another, like the
  * prebuild before them, so a forced worker run holds one Turbo task at a time.
  *
+ * - `args` — Caller-visible coverage args.
+ * - Result — The shard group concurrency.
+ *
  * **Example** (Serial shards under concurrency 1)
  *
  * ```ts
@@ -4130,10 +4115,7 @@ const runFullShardedCoverage = Effect.fn("QualityTasks.runFullShardedCoverage")(
  * console.log(coverageShardConcurrencyForTesting([])) // 10
  * ```
  *
- * @param args - Caller-visible coverage args.
- * @returns The shard group concurrency.
  * @category testing
- * @since 0.0.0
  */
 export const coverageShardConcurrencyForTesting = (args: ReadonlyArray<string>): number =>
   requestsSerialTurbo(args) ? 1 : COVERAGE_FULL_SHARD_COUNT
@@ -4195,6 +4177,11 @@ const compareRootCoverage = (
  * local run to its merge base); options without one fall back to `TURBO_SCM_BASE`, so a
  * dirty baseline row in the working tree never becomes its own floor.
  *
+ * - `repoRoot` — Repository root holding the committed baseline.
+ * - `options` — Resolved root coverage options.
+ * - `validatedActuals` — Measured snapshots; omission reads package-local reports.
+ * - Result — The ratchet verdict effect.
+ *
  * **Example** (Build a comparison effect)
  *
  * ```ts
@@ -4207,12 +4194,7 @@ const compareRootCoverage = (
  * console.log(Effect.isEffect(compared)) // true
  * ```
  *
- * @param repoRoot - Repository root holding the committed baseline.
- * @param options - Resolved root coverage options.
- * @param validatedActuals - Measured snapshots; omission reads package-local reports.
- * @returns The ratchet verdict effect.
  * @category testing
- * @since 0.0.0
  */
 export const compareRootCoverageForTesting = Effect.fn("QualityTasks.compareRootCoverageForTesting")(function* (
   repoRoot: string,
@@ -4378,6 +4360,9 @@ const withTurboSummary = (args: ReadonlyArray<string>): ReadonlyArray<string> =>
  * Turbo rejects a repeated flag, so a caller's own `--summarize` is kept and
  * never added twice.
  *
+ * - `args` — Turbo arguments a root gate step is about to run with.
+ * - Result — The arguments with exactly one run-summary flag, the caller's own kept.
+ *
  * **Example** (Keep a caller's own flag)
  *
  * ```ts
@@ -4387,10 +4372,7 @@ const withTurboSummary = (args: ReadonlyArray<string>): ReadonlyArray<string> =>
  * console.log(withTurboSummaryForTesting(["--affected"])) // ["--affected", "--summarize"]
  * ```
  *
- * @param args - Turbo arguments a root gate step is about to run with.
- * @returns The arguments with exactly one run-summary flag, the caller's own kept.
  * @category testing
- * @since 0.0.0
  */
 export const withTurboSummaryForTesting = withTurboSummary
 
@@ -4448,7 +4430,6 @@ const settleQuarantine = Effect.fn("QualityTasks.settleQuarantine")(function* (
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 export const settleQuarantineForTesting = settleQuarantine
 
@@ -4619,6 +4600,9 @@ type QualityTaskError =
  * policy subcommand: the lint command group runs it or refuses it, so a
  * misspelled subcommand never starts the repo-wide sweep.
  *
+ * - `argv` — Raw command arguments after the binary name.
+ * - Result — Parsed invocation or `None` when another command group should handle it.
+ *
  * **Example** (Run a quality task)
  *
  * ```ts
@@ -4628,10 +4612,7 @@ type QualityTaskError =
  * const handled = O.isSome(invocation)
  * ```
  *
- * @param argv - Raw command arguments after the binary name.
- * @returns Parsed invocation or `None` when another command group should handle it.
  * @category utilities
- * @since 0.0.0
  */
 export const parseQualityTaskInvocation = (argv: ReadonlyArray<string>): O.Option<QualityTaskInvocation> => {
   const parseCommand = ([command, ...rawArgs]: A.NonEmptyReadonlyArray<string>): O.Option<QualityTaskInvocation> => {
@@ -4706,6 +4687,9 @@ const runQualityTaskInternal = Effect.fn("QualityTasks.runQualityTask")(function
  * gate command (an infra package keeps its own `tsrs -b` check); audience flags
  * select that gate console without reaching the tool.
  *
+ * - `invocation` — Parsed quality task invocation.
+ * - Result — The task run; a root task under the live concurrency plan.
+ *
  * **Example** (Run a quality task)
  *
  * ```ts
@@ -4714,10 +4698,7 @@ const runQualityTaskInternal = Effect.fn("QualityTasks.runQualityTask")(function
  * const program = runQualityTask(QualityTaskInvocation.make({ task: "check", args: [], fix: false }))
  * ```
  *
- * @param invocation - Parsed quality task invocation.
- * @returns The task run; a root task under the live concurrency plan.
  * @category use-cases
- * @since 0.0.0
  */
 export const runQualityTask: (
   invocation: QualityTaskInvocation
@@ -4726,6 +4707,9 @@ export const runQualityTask: (
 /**
  * Run a quality task directly from a raw argv vector.
  *
+ * - `argv` — Raw command arguments after the binary name.
+ * - Result — `true` when the invocation was handled by the quality adapter.
+ *
  * **Example** (Run a quality task)
  *
  * ```ts
@@ -4733,10 +4717,7 @@ export const runQualityTask: (
  * const program = runQualityTaskIfRequested(["build", "--affected"])
  * ```
  *
- * @param argv - Raw command arguments after the binary name.
- * @returns `true` when the invocation was handled by the quality adapter.
  * @category use-cases
- * @since 0.0.0
  */
 export const runQualityTaskIfRequested: (
   argv: ReadonlyArray<string>
@@ -4753,6 +4734,9 @@ export const runQualityTaskIfRequested: (
 /**
  * Run a subprocess and capture all output. Exposed for focused unit tests.
  *
+ * - `step` — Step to run.
+ * - Result — Captured combined stdout/stderr and exit code.
+ *
  * **Example** (Run a quality task)
  *
  * ```ts
@@ -4767,16 +4751,17 @@ export const runQualityTaskIfRequested: (
  * )
  * ```
  *
- * @param step - Step to run.
- * @returns Captured combined stdout/stderr and exit code.
  * @category utilities
- * @since 0.0.0
  */
 export const collectStepOutput = (step: QualityTaskStep) =>
   collectStepOutputInternal(step).pipe(Effect.map(({ output, exitCode }) => ({ output, exitCode })))
 
 /**
  * Run a bounded quality task group. Exposed for focused unit tests.
+ *
+ * - `label` — Group label rendered in CLI output.
+ * - `steps` — Subprocess steps to execute.
+ * - `concurrency` — Maximum number of steps to run at once.
  *
  * **Example** (Run a quality task)
  *
@@ -4786,17 +4771,16 @@ export const collectStepOutput = (step: QualityTaskStep) =>
  * console.log(Effect.isEffect(runQualityTaskStepGroup("lint", [], 1))) // true
  * ```
  *
- * @param label - Group label rendered in CLI output.
- * @param steps - Subprocess steps to execute.
- * @param concurrency - Maximum number of steps to run at once.
  * @category use-cases
- * @since 0.0.0
  */
 export const runQualityTaskStepGroup = runStepGroup
 
 /**
  * Run independent quality task subprocess steps sequentially while streaming
  * output, then fail with all subprocess failures.
+ *
+ * - `label` — Group label rendered in CLI output.
+ * - `steps` — Subprocess steps to execute.
  *
  * **Example** (Run a quality task)
  *
@@ -4806,10 +4790,7 @@ export const runQualityTaskStepGroup = runStepGroup
  * console.log(Effect.isEffect(runQualityTaskStreamingStepGroup("lint", []))) // true
  * ```
  *
- * @param label - Group label rendered in CLI output.
- * @param steps - Subprocess steps to execute.
  * @category use-cases
- * @since 0.0.0
  */
 export const runQualityTaskStreamingStepGroup = runStreamingStepGroup
 
@@ -4827,6 +4808,9 @@ export const runQualityTaskStreamingStepGroup = runStreamingStepGroup
  * its neighbours', so a red step prints it even when it wrote nothing. Flake
  * quarantine does not apply to a buffered step.
  *
+ * - `label` — Group label rendered in CLI output.
+ * - `steps` — Subprocess steps to execute.
+ *
  * **Example** (Run a buffered group)
  *
  * ```ts
@@ -4835,10 +4819,7 @@ export const runQualityTaskStreamingStepGroup = runStreamingStepGroup
  * console.log(Effect.isEffect(runQualityTaskBufferedStepGroup("test", []))) // true
  * ```
  *
- * @param label - Group label rendered in CLI output.
- * @param steps - Subprocess steps to execute.
  * @category use-cases
- * @since 0.1.0
  */
 export const runQualityTaskBufferedStepGroup = Effect.fn("QualityTasks.runQualityTaskBufferedStepGroup")(function* (
   label: string,
@@ -4860,7 +4841,6 @@ export const runQualityTaskBufferedStepGroup = Effect.fn("QualityTasks.runQualit
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 export const collectGithubCheckLaneWavesForTesting = collectGithubCheckLaneWaves
 
@@ -4877,12 +4857,15 @@ export const collectGithubCheckLaneWavesForTesting = collectGithubCheckLaneWaves
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 export const collectQualityTaskLaneRunsForTesting = collectQualityTaskLaneRuns
 
 /**
  * Run a bounded quality task group. Exposed for focused unit tests.
+ *
+ * - `label` — Group label rendered in CLI output.
+ * - `steps` — Subprocess steps to execute.
+ * - `concurrency` — Maximum number of steps to run at once.
  *
  * **Example** (Run a quality task)
  *
@@ -4892,17 +4875,16 @@ export const collectQualityTaskLaneRunsForTesting = collectQualityTaskLaneRuns
  * console.log(Effect.isEffect(runQualityTaskStepGroupForTesting("lint", [], 1))) // true
  * ```
  *
- * @param label - Group label rendered in CLI output.
- * @param steps - Subprocess steps to execute.
- * @param concurrency - Maximum number of steps to run at once.
  * @category testing
- * @since 0.0.0
  */
 export const runQualityTaskStepGroupForTesting = runQualityTaskStepGroup
 
 /**
  * Run independent quality task subprocess steps sequentially while streaming
  * output. Exposed for focused unit tests.
+ *
+ * - `label` — Group label rendered in CLI output.
+ * - `steps` — Subprocess steps to execute.
  *
  * **Example** (Run a quality task)
  *
@@ -4912,10 +4894,7 @@ export const runQualityTaskStepGroupForTesting = runQualityTaskStepGroup
  * console.log(Effect.isEffect(runQualityTaskStreamingStepGroupForTesting("lint", []))) // true
  * ```
  *
- * @param label - Group label rendered in CLI output.
- * @param steps - Subprocess steps to execute.
  * @category testing
- * @since 0.0.0
  */
 export const runQualityTaskStreamingStepGroupForTesting = runQualityTaskStreamingStepGroup
 
@@ -4931,6 +4910,9 @@ export const runQualityTaskStreamingStepGroupForTesting = runQualityTaskStreamin
  * direct Turbo step, passed or failed, so a failed lane is recorded against the
  * key it would have reused.
  *
+ * - `ledger` — The ledger path the parent named, if any.
+ * - `outcome` — The finished step.
+ *
  * **Example** (Declare without a ledger)
  *
  * ```ts
@@ -4944,10 +4926,7 @@ export const runQualityTaskStreamingStepGroupForTesting = runQualityTaskStreamin
  * console.log(Effect.isEffect(recordTurboLaneLedgerRowForTesting(O.none(), outcome))) // true
  * ```
  *
- * @param ledger - The ledger path the parent named, if any.
- * @param outcome - The finished step.
  * @category testing
- * @since 0.0.0
  */
 export const recordTurboLaneLedgerRowForTesting = recordTurboLaneLedgerRow
 
@@ -4962,6 +4941,9 @@ export const recordTurboLaneLedgerRowForTesting = recordTurboLaneLedgerRow
  * one (ruling 72), so it carries the digest of the work it ran. A wrapper
  * lane's ledger is removed once read, pass or fail.
  *
+ * - `outcome` — The finished lane step.
+ * - `declared` — The digest the executor already declared, if any.
+ *
  * **Example** (A declared digest wins)
  *
  * ```ts
@@ -4974,15 +4956,14 @@ export const recordTurboLaneLedgerRowForTesting = recordTurboLaneLedgerRow
  * console.log(Effect.isEffect(resolveLaneInputDigestForTesting(outcome, O.some("abc")))) // true
  * ```
  *
- * @param outcome - The finished lane step.
- * @param declared - The digest the executor already declared, if any.
  * @category testing
- * @since 0.0.0
  */
 export const resolveLaneInputDigestForTesting = resolveLaneInputDigest
 
 /**
  * Collect existing changed files for the root lint fix fast path.
+ *
+ * - `repoRoot` — Repository root directory.
  *
  * **Example** (Run a quality task)
  *
@@ -4993,9 +4974,7 @@ export const resolveLaneInputDigestForTesting = resolveLaneInputDigest
  * console.log(result) // rendered command output
  * ```
  *
- * @param repoRoot - Repository root directory.
  * @category utilities
- * @since 0.0.0
  */
 export const collectLintFixChangedFilesForTesting = collectExistingWorkingTreeChangedFiles
 
@@ -5004,12 +4983,14 @@ export const collectLintFixChangedFilesForTesting = collectExistingWorkingTreeCh
  * affected coverage. Exposed for focused integration tests.
  *
  * @category testing
- * @since 0.0.0
  */
 export const collectCoverageChangedFilesForTesting = collectChangedFiles
 
 /**
  * Build the root lint fix changed-file step. Exposed for focused unit tests.
+ *
+ * - `repoRoot` — Repository root directory.
+ * - `files` — Changed files to pass to Oxfmt.
  *
  * **Example** (Run a quality task)
  *
@@ -5018,10 +4999,7 @@ export const collectCoverageChangedFilesForTesting = collectChangedFiles
  * console.log(lintFixChangedStepForTesting("/repo", ["src/example.ts"]))
  * ```
  *
- * @param repoRoot - Repository root directory.
- * @param files - Changed files to pass to Oxfmt.
  * @category utilities
- * @since 0.0.0
  */
 export const lintFixChangedStepForTesting: {
   (files: ReadonlyArray<string>): (repoRoot: string) => QualityTaskStep

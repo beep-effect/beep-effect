@@ -32,7 +32,6 @@ const $I = $RepoCliId.create("commands/Docgen/Doctest.schemas")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class FenceLocation extends S.Opaque<FenceLocation, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -70,7 +69,6 @@ export class FenceLocation extends S.Opaque<FenceLocation, { readonly brand: uni
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ScannedDoctestFence extends S.Opaque<ScannedDoctestFence, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -100,7 +98,6 @@ export class ScannedDoctestFence extends S.Opaque<ScannedDoctestFence, { readonl
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const FenceLanguage = LiteralKit(["ts", "typescript", "tsx"]).pipe(
   $I.annoteSchema("FenceLanguage", {
@@ -113,7 +110,6 @@ export const FenceLanguage = LiteralKit(["ts", "typescript", "tsx"]).pipe(
  *
  * @see {@link FenceLanguage} for the runtime schema and accepted literals.
  * @category type-level
- * @since 0.0.0
  */
 export type FenceLanguage = typeof FenceLanguage.Type
 
@@ -130,7 +126,6 @@ export type FenceLanguage = typeof FenceLanguage.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class FenceInfo extends S.Opaque<FenceInfo, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -158,7 +153,6 @@ export class FenceInfo extends S.Opaque<FenceInfo, { readonly brand: unique symb
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const ImpurityReason = LiteralKit([
   "process-env",
@@ -182,7 +176,6 @@ export const ImpurityReason = LiteralKit([
  *
  * @see {@link ImpurityReason} for the runtime schema and accepted literals.
  * @category type-level
- * @since 0.0.0
  */
 export type ImpurityReason = typeof ImpurityReason.Type
 
@@ -199,7 +192,6 @@ export type ImpurityReason = typeof ImpurityReason.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PureFence extends S.Opaque<PureFence, { readonly brand: unique symbol }>()(
   S.TaggedStruct("pure", {}).pipe(
@@ -220,7 +212,6 @@ export class PureFence extends S.Opaque<PureFence, { readonly brand: unique symb
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ImpureFence extends S.Opaque<ImpureFence, { readonly brand: unique symbol }>()(
   S.TaggedStruct("impure", {
@@ -242,7 +233,6 @@ export class ImpureFence extends S.Opaque<ImpureFence, { readonly brand: unique 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class TypeOnlyFence extends S.Opaque<TypeOnlyFence, { readonly brand: unique symbol }>()(
   S.TaggedStruct("typeOnly", {}).pipe(
@@ -266,7 +256,6 @@ export class TypeOnlyFence extends S.Opaque<TypeOnlyFence, { readonly brand: uni
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const PurityVerdict = S.Union([PureFence, ImpureFence, TypeOnlyFence]).pipe(
   $I.annoteSchema("PurityVerdict", {
@@ -277,7 +266,6 @@ export const PurityVerdict = S.Union([PureFence, ImpureFence, TypeOnlyFence]).pi
 /**
  * @see {@link PurityVerdict} for the runtime schema and union members.
  * @category type-level
- * @since 0.0.0
  */
 export type PurityVerdict = typeof PurityVerdict.Type
 
@@ -294,7 +282,6 @@ export type PurityVerdict = typeof PurityVerdict.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ConsoleRewrite extends S.Opaque<ConsoleRewrite, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -329,7 +316,6 @@ export class ConsoleRewrite extends S.Opaque<ConsoleRewrite, { readonly brand: u
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class MarkPlan extends S.Opaque<MarkPlan, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -360,7 +346,6 @@ export class MarkPlan extends S.Opaque<MarkPlan, { readonly brand: unique symbol
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const DoctestFindingKind = LiteralKit([
   "pure-unmarked",
@@ -382,7 +367,6 @@ export const DoctestFindingKind = LiteralKit([
  *
  * @see {@link DoctestFindingKind} for the runtime schema and accepted literals.
  * @category type-level
- * @since 0.0.0
  */
 export type DoctestFindingKind = typeof DoctestFindingKind.Type
 
@@ -405,7 +389,6 @@ export type DoctestFindingKind = typeof DoctestFindingKind.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DoctestFinding extends S.Opaque<DoctestFinding, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -442,7 +425,6 @@ export class DoctestFinding extends S.Opaque<DoctestFinding, { readonly brand: u
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DoctestCounts extends S.Opaque<DoctestCounts, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -472,7 +454,6 @@ export class DoctestCounts extends S.Opaque<DoctestCounts, { readonly brand: uni
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DoctestCliConfig extends S.Opaque<DoctestCliConfig, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -517,7 +498,6 @@ export class DoctestCliConfig extends S.Opaque<DoctestCliConfig, { readonly bran
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DoctestReport extends S.Opaque<DoctestReport, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -549,7 +529,6 @@ export class DoctestReport extends S.Opaque<DoctestReport, { readonly brand: uni
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ExampleTypeFault extends S.Opaque<ExampleTypeFault, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -580,7 +559,6 @@ export class ExampleTypeFault extends S.Opaque<ExampleTypeFault, { readonly bran
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ExampleTypesReport extends S.Opaque<ExampleTypesReport, { readonly brand: unique symbol }>()(
   S.Struct({

@@ -51,7 +51,6 @@ type EffectChangedFile = typeof EffectChangedFile.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class EffectChange extends S.Opaque<EffectChange, { readonly brand: unique symbol }>()(
   S.Struct({ source: EffectChangeSource, files: S.Array(EffectChangedFile) }).pipe(
@@ -154,6 +153,10 @@ const addedCodeOf = (file: string, text: string, patch: string): ReadonlyArray<s
  * generated files and declaration files are left out. Added code lines leave
  * out blank lines, imports, comments and lone brackets.
  *
+ * - `repoRoot` — Absolute repository root.
+ * - `since` — The commit whose later commits are the change.
+ * - Result — The change, largest patch first.
+ *
  * **Example** (Build the program that reads the change)
  *
  * ```ts import.meta.vitest name="Build the program that reads the change"
@@ -164,11 +167,7 @@ const addedCodeOf = (file: string, text: string, patch: string): ReadonlyArray<s
  * Effect.isEffect(readEffectChange(process.cwd(), O.none())) // => true
  * ```
  *
- * @param repoRoot - Absolute repository root.
- * @param since - The commit whose later commits are the change.
- * @returns The change, largest patch first.
  * @category use-cases
- * @since 0.0.0
  */
 export const readEffectChange = Effect.fn("EffectReview.readChange")(function* (
   repoRoot: string,

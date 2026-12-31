@@ -29,6 +29,9 @@ import {
 /**
  * Extract the index from the installed effect and render its files.
  *
+ * - `repoRoot` — Absolute repository root.
+ * - Result — The eight slices and the README.
+ *
  * **Example** (Build the program that counts the generated files)
  *
  * ```ts import.meta.vitest name="Build the program that counts the generated files"
@@ -40,10 +43,7 @@ import {
  * Effect.isEffect(program) // => true
  * ```
  *
- * @param repoRoot - Absolute repository root.
- * @returns The eight slices and the README.
  * @category use-cases
- * @since 0.0.0
  */
 export const generateSchemaIndexFiles = Effect.fn("SchemaIdioms.generateSchemaIndexFiles")(function* (
   repoRoot: string
@@ -60,6 +60,10 @@ const indexDirectory = Effect.fn("SchemaIdioms.indexDirectory")(function* (repoR
 /**
  * Compare the committed index directory against generated files.
  *
+ * - `repoRoot` — Absolute repository root.
+ * - `files` — The files the installed effect generates.
+ * - Result — Every drift, sorted by file name; empty when the directory is current.
+ *
  * **Example** (Build the program that checks the committed index)
  *
  * ```ts import.meta.vitest name="Build the program that checks the committed index"
@@ -70,11 +74,7 @@ const indexDirectory = Effect.fn("SchemaIdioms.indexDirectory")(function* (repoR
  * Effect.isEffect(program) // => true
  * ```
  *
- * @param repoRoot - Absolute repository root.
- * @param files - The files the installed effect generates.
- * @returns Every drift, sorted by file name; empty when the directory is current.
  * @category use-cases
- * @since 0.0.0
  */
 export const diffSchemaIndexFiles = Effect.fn("SchemaIdioms.diffSchemaIndexFiles")(function* (
   repoRoot: string,
@@ -88,6 +88,10 @@ export const diffSchemaIndexFiles = Effect.fn("SchemaIdioms.diffSchemaIndexFiles
  * Write the generated files into the index directory and delete committed
  * Markdown files nothing generates.
  *
+ * - `repoRoot` — Absolute repository root.
+ * - `files` — The files to write.
+ * - Result — The drift that was repaired.
+ *
  * **Example** (Build the program that regenerates the index)
  *
  * ```ts import.meta.vitest name="Build the program that regenerates the index"
@@ -98,11 +102,7 @@ export const diffSchemaIndexFiles = Effect.fn("SchemaIdioms.diffSchemaIndexFiles
  * Effect.isEffect(program) // => true
  * ```
  *
- * @param repoRoot - Absolute repository root.
- * @param files - The files to write.
- * @returns The drift that was repaired.
  * @category use-cases
- * @since 0.0.0
  */
 export const writeSchemaIndexFiles = Effect.fn("SchemaIdioms.writeSchemaIndexFiles")(function* (
   repoRoot: string,
@@ -115,6 +115,10 @@ export const writeSchemaIndexFiles = Effect.fn("SchemaIdioms.writeSchemaIndexFil
 /**
  * Read the committed slice a lookup topic names.
  *
+ * - `repoRoot` — Absolute repository root.
+ * - `topic` — The wire type or role topic.
+ * - Result — The slice's Markdown text.
+ *
  * **Example** (Build the program that reads the number slice)
  *
  * ```ts import.meta.vitest name="Build the program that reads the number slice"
@@ -125,11 +129,7 @@ export const writeSchemaIndexFiles = Effect.fn("SchemaIdioms.writeSchemaIndexFil
  * Effect.isEffect(program) // => true
  * ```
  *
- * @param repoRoot - Absolute repository root.
- * @param topic - The wire type or role topic.
- * @returns The slice's Markdown text.
  * @category use-cases
- * @since 0.0.0
  */
 export const readSchemaIndexSlice = Effect.fn("SchemaIdioms.readSchemaIndexSlice")(function* (
   repoRoot: string,
@@ -151,6 +151,9 @@ export const readSchemaIndexSlice = Effect.fn("SchemaIdioms.readSchemaIndexSlice
 /**
  * Read one file and render its name-tell hints as the advisory message.
  *
+ * - `file` — Path of the TypeScript file, absolute or relative to the working directory.
+ * - Result — The message, or none when the file has no hints.
+ *
  * **Example** (Build the program that hints a file)
  *
  * ```ts import.meta.vitest name="Build the program that hints a file"
@@ -161,10 +164,7 @@ export const readSchemaIndexSlice = Effect.fn("SchemaIdioms.readSchemaIndexSlice
  * Effect.isEffect(program) // => true
  * ```
  *
- * @param file - Path of the TypeScript file, absolute or relative to the working directory.
- * @returns The message, or none when the file has no hints.
  * @category use-cases
- * @since 0.0.0
  */
 export const hintSchemaIdiomsFile = Effect.fn("SchemaIdioms.hintSchemaIdiomsFile")(function* (file: string) {
   const fs = yield* FileSystem.FileSystem

@@ -43,9 +43,7 @@ interface RoutePlanRegistryShape {
  * console.log(Effect.runSync(profile).docsOnly) // true
  * ```
  *
- * @internal
  * @category services
- * @since 0.0.0
  */
 export class RoutePlanRegistry extends Context.Service<RoutePlanRegistry, RoutePlanRegistryShape>()(
   $I`RoutePlanRegistry`
@@ -60,6 +58,9 @@ export class RoutePlanRegistry extends Context.Service<RoutePlanRegistry, RouteP
  * The answers live as long as the returned function. A reading that throws is
  * not remembered.
  *
+ * - `read` — Pure function of its key.
+ * - Result — The same function, computing the answer for each distinct key once.
+ *
  * **Example** (Read one path twice)
  *
  * ```ts import.meta.vitest name="Read one path twice"
@@ -72,11 +73,7 @@ export class RoutePlanRegistry extends Context.Service<RoutePlanRegistry, RouteP
  * isMarkdown("README.md") // => true
  * ```
  *
- * @param read - Pure function of its key.
- * @returns The same function, computing the answer for each distinct key once.
- * @internal
  * @category utilities
- * @since 0.0.0
  */
 export const oncePerKey = <Answer>(read: (key: string) => Answer): ((key: string) => Answer) => {
   const known = MutableHashMap.empty<string, Answer>()
@@ -199,9 +196,7 @@ const rules = RoutePlanRules.make({
  * console.log(routePlanRegistry.isGlobalCoverageInput("bun.lock")) // true
  * ```
  *
- * @internal
  * @category services
- * @since 0.0.0
  */
 export const routePlanRegistry: RoutePlanRegistryShape = {
   rules,
@@ -224,8 +219,6 @@ export const routePlanRegistry: RoutePlanRegistryShape = {
  * console.log(Effect.runSync(query.pipe(Effect.provide(RoutePlanRegistryLive)))) // true
  * ```
  *
- * @internal
  * @category layers
- * @since 0.0.0
  */
 export const RoutePlanRegistryLive = Layer.succeed(RoutePlanRegistry, routePlanRegistry)

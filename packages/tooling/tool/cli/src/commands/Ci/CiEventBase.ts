@@ -61,7 +61,6 @@ const PULL_REQUEST_EVENT = "pull_request"
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const CI_LANE_DEFAULT_BASE = "origin/main"
 
@@ -95,7 +94,6 @@ export const CI_LANE_DEFAULT_BASE = "origin/main"
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CiEventBaseFacts extends S.Opaque<CiEventBaseFacts, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -126,7 +124,6 @@ export class CiEventBaseFacts extends S.Opaque<CiEventBaseFacts, { readonly bran
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CiEventBaseMergeFirstParent extends S.Opaque<
   CiEventBaseMergeFirstParent,
@@ -153,7 +150,6 @@ export class CiEventBaseMergeFirstParent extends S.Opaque<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CiEventBasePullRequestBase extends S.Opaque<
   CiEventBasePullRequestBase,
@@ -178,7 +174,6 @@ export class CiEventBasePullRequestBase extends S.Opaque<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CiEventBaseEventCommit extends S.Opaque<CiEventBaseEventCommit, { readonly brand: unique symbol }>()(
   S.TaggedStruct("event-commit", { sha: S.String }).pipe(
@@ -197,7 +192,6 @@ export class CiEventBaseEventCommit extends S.Opaque<CiEventBaseEventCommit, { r
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CiEventBaseMergeGroup extends S.Opaque<CiEventBaseMergeGroup, { readonly brand: unique symbol }>()(
   S.TaggedStruct("merge-group-base", { sha: CommitSha }).pipe(
@@ -219,7 +213,6 @@ export class CiEventBaseMergeGroup extends S.Opaque<CiEventBaseMergeGroup, { rea
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const CiEventBase = S.Union([
   CiEventBaseMergeGroup,
@@ -237,7 +230,6 @@ export const CiEventBase = S.Union([
  * The resolved lane base and how it was chosen.
  *
  * @category type-level
- * @since 0.0.0
  */
 export type CiEventBase = typeof CiEventBase.Type
 
@@ -271,6 +263,9 @@ const provenMergeFirstParent = (facts: CiEventBaseFacts): Result.Result<string, 
  * The merge commit is verified when HEAD is `GITHUB_SHA` and has exactly two parents, the second
  * being `pull_request.head.sha`; its first parent is then the merged base.
  *
+ * - `facts` — Event and checkout facts read for this invocation.
+ * - Result — The resolved base, tagged with how it was chosen.
+ *
  * **Example** (Diff a pull request against its merge commit's first parent)
  *
  * ```ts
@@ -289,10 +284,7 @@ const provenMergeFirstParent = (facts: CiEventBaseFacts): Result.Result<string, 
  * console.log(Effect.runSync(resolveCiEventBase(facts)).sha) // "base"
  * ```
  *
- * @param facts - Event and checkout facts read for this invocation.
- * @returns The resolved base, tagged with how it was chosen.
  * @category use-cases
- * @since 0.0.0
  */
 export const resolveCiEventBase = Effect.fn("CiEventBase.resolve")(function* (
   facts: CiEventBaseFacts
@@ -338,6 +330,9 @@ export const resolveCiEventBase = Effect.fn("CiEventBase.resolve")(function* (
 /**
  * Render the one log line that records which base a lane used and why.
  *
+ * - `base` — The resolved base.
+ * - Result — A `[ci]` log line naming the base and its source.
+ *
  * **Example** (Render a stale event base)
  *
  * ```ts
@@ -348,10 +343,7 @@ export const resolveCiEventBase = Effect.fn("CiEventBase.resolve")(function* (
  * // [ci] base base: first parent of the pull request merge commit; pull_request.base.sha old differs
  * ```
  *
- * @param base - The resolved base.
- * @returns A `[ci]` log line naming the base and its source.
  * @category formatting
- * @since 0.0.0
  */
 export const renderCiEventBase = (base: CiEventBase): string =>
   `[ci] base ${base.sha}: ${CiEventBase.match(base, {
@@ -380,7 +372,6 @@ const readEventValue = (name: string) => Effect.map(configStringOption(name), O.
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const ciPullRequestBaseSha = readEventValue("BEEP_CI_PR_BASE_SHA")
 
@@ -392,6 +383,9 @@ export const ciPullRequestBaseSha = readEventValue("BEEP_CI_PR_BASE_SHA")
  * Parents are read as `HEAD^1` to `HEAD^3`; a parent git cannot name, such as `HEAD^3` of a
  * two-parent merge, is absent rather than an error.
  *
+ * - `repoRoot` — Repository root of the checkout.
+ * - Result — The facts {@link resolveCiEventBase} decides from.
+ *
  * **Example** (Read facts for the current checkout)
  *
  * ```ts
@@ -401,10 +395,7 @@ export const ciPullRequestBaseSha = readEventValue("BEEP_CI_PR_BASE_SHA")
  * console.log(Effect.isEffect(readCiEventBaseFacts("/repo"))) // true
  * ```
  *
- * @param repoRoot - Repository root of the checkout.
- * @returns The facts {@link resolveCiEventBase} decides from.
  * @category use-cases
- * @since 0.0.0
  */
 export const readCiEventBaseFacts = Effect.fn("CiEventBase.readFacts")(function* (repoRoot: string) {
   const git = yield* Git
@@ -434,6 +425,9 @@ export const readCiEventBaseFacts = Effect.fn("CiEventBase.readFacts")(function*
 /**
  * Resolve, log and return the event base of the checkout at `repoRoot`.
  *
+ * - `repoRoot` — Repository root of the checkout.
+ * - Result — The resolved base.
+ *
  * **Example** (Resolve the base for a checkout)
  *
  * ```ts
@@ -443,10 +437,7 @@ export const readCiEventBaseFacts = Effect.fn("CiEventBase.readFacts")(function*
  * console.log(Effect.isEffect(resolveCiEventBaseAt("/repo"))) // true
  * ```
  *
- * @param repoRoot - Repository root of the checkout.
- * @returns The resolved base.
  * @category use-cases
- * @since 0.0.0
  */
 export const resolveCiEventBaseAt = Effect.fn("CiEventBase.resolveAt")(function* (repoRoot: string) {
   const facts = yield* readCiEventBaseFacts(repoRoot)
@@ -473,6 +464,10 @@ export const resolveCiEventBaseAt = Effect.fn("CiEventBase.resolveAt")(function*
  * With it the base is resolved from the workflow event, and an explicit
  * `--base` is refused instead of silently replaced.
  *
+ * - `base` — The `--base` flag, if given.
+ * - `eventBase` — Whether `--event-base` was given.
+ * - Result — The base sha or ref the lane diffs against.
+ *
  * **Example** (Keep an explicit base)
  *
  * ```ts
@@ -483,11 +478,7 @@ export const resolveCiEventBaseAt = Effect.fn("CiEventBase.resolveAt")(function*
  * console.log(Effect.isEffect(resolveCiLaneBase(O.some("origin/main"), false))) // true
  * ```
  *
- * @param base - The `--base` flag, if given.
- * @param eventBase - Whether `--event-base` was given.
- * @returns The base sha or ref the lane diffs against.
  * @category use-cases
- * @since 0.0.0
  */
 export const resolveCiLaneBase = Effect.fn("CiEventBase.resolveLaneBase")(function* (
   base: O.Option<string>,

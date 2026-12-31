@@ -94,7 +94,6 @@ const decodeDependencyDigest = S.decodeUnknownEffect(CacheDependencyTree.fields.
  * ```
  *
  * @category queries
- * @since 0.0.0
  */
 export const inspectCacheDependencyTree = Effect.fn("CacheDependencies.inspect")(function* (
   root: string,

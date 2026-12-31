@@ -44,7 +44,6 @@ const $I = $AlchemyVercelId.create("EnvVar")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const EnvTarget = LiteralKit(["production", "preview", "development"]).pipe(
   $I.annoteSchema("EnvTarget", {
@@ -54,7 +53,6 @@ export const EnvTarget = LiteralKit(["production", "preview", "development"]).pi
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type EnvTarget = typeof EnvTarget.Type
 
@@ -74,7 +72,6 @@ export type EnvTarget = typeof EnvTarget.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const EnvVarType = LiteralKit(["plain", "encrypted", "sensitive"]).pipe(
   $I.annoteSchema("EnvVarType", {
@@ -84,7 +81,6 @@ export const EnvVarType = LiteralKit(["plain", "encrypted", "sensitive"]).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type EnvVarType = typeof EnvVarType.Type
 
@@ -100,7 +96,6 @@ export type EnvVarType = typeof EnvVarType.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const EnvKey = S.String.check(
   S.isPattern(/^[A-Za-z_][A-Za-z0-9_]*$/, {
@@ -116,7 +111,6 @@ export const EnvKey = S.String.check(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type EnvKey = typeof EnvKey.Type
 
@@ -140,7 +134,6 @@ export type EnvKey = typeof EnvKey.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const EnvVarValueSource = S.Struct({
   config: EnvKey.annotateKey({ description: "Config key read at deploy time; its value is never stored." })
@@ -152,7 +145,6 @@ export const EnvVarValueSource = S.Struct({
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type EnvVarValueSource = typeof EnvVarValueSource.Type
 
@@ -194,7 +186,6 @@ export type EnvVarValueSource = typeof EnvVarValueSource.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const EnvVarProps = S.Struct({
   project: S.NonEmptyString.annotateKey({ description: "Id or name of the project that holds the variable." }),
@@ -218,7 +209,6 @@ export const EnvVarProps = S.Struct({
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type EnvVarProps = typeof EnvVarProps.Type
 
@@ -242,7 +232,6 @@ export type EnvVarProps = typeof EnvVarProps.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class EnvVarRequestBody extends S.Opaque<EnvVarRequestBody, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -279,7 +268,6 @@ export class EnvVarRequestBody extends S.Opaque<EnvVarRequestBody, { readonly br
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class EnvVarAttributes extends S.Opaque<EnvVarAttributes, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -318,7 +306,6 @@ export class EnvVarAttributes extends S.Opaque<EnvVarAttributes, { readonly bran
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class EnvVarTypeNotApplied extends S.TaggedError<EnvVarTypeNotApplied, { readonly brand: unique symbol }>(
   $I`EnvVarTypeNotApplied`
@@ -347,7 +334,6 @@ export class EnvVarTypeNotApplied extends S.TaggedError<EnvVarTypeNotApplied, { 
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class EnvVarValueMissing extends S.TaggedError<EnvVarValueMissing, { readonly brand: unique symbol }>(
   $I`EnvVarValueMissing`
@@ -365,7 +351,6 @@ export class EnvVarValueMissing extends S.TaggedError<EnvVarValueMissing, { read
  * Resource type of {@link EnvVar}.
  *
  * @category resources
- * @since 0.0.0
  */
 export interface EnvVar extends Resource<"Vercel.EnvVar", EnvVarProps, EnvVarAttributes, never, Providers> {}
 
@@ -416,7 +401,6 @@ const EnvVarClass = Resource<EnvVar>("Vercel.EnvVar")
  * ```
  *
  * @category resources
- * @since 0.0.0
  */
 export const EnvVar: DeclaredResource<EnvVar> = EnvVarClass
 
@@ -592,7 +576,6 @@ const valueFromRotated = Effect.fn("Vercel.EnvVar.valueFromRotated")(function* (
  * ```
  *
  * @category providers
- * @since 0.0.0
  */
 export const EnvVarProvider = Provider.succeed(EnvVarClass, {
   stables: ["envId", "projectId"],

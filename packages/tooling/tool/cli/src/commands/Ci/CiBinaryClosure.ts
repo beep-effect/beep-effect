@@ -90,7 +90,6 @@ const decodeTsconfigExtends = decodeJsoncText(TsconfigExtends)
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CiBinaryClosureFile extends S.Opaque<CiBinaryClosureFile, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -120,7 +119,6 @@ export class CiBinaryClosureFile extends S.Opaque<CiBinaryClosureFile, { readonl
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CiBinaryClosure extends S.Opaque<CiBinaryClosure, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -220,6 +218,9 @@ const closurePaths = Effect.fnUntraced(function* (source: PolicyGraphSource) {
  * and `.bun-version`, which fix every external package and the compiler, `bunfig.toml`, the compile
  * recipe and the workflow that publishes the binary.
  *
+ * - `source` — The source tree, its workspaces, and an optional module parser shared across closures of nearly the same tree.
+ * - Result — The closure with its digest.
+ *
  * **Example** (Prepare a closure computation)
  *
  * ```ts
@@ -231,11 +232,7 @@ const closurePaths = Effect.fnUntraced(function* (source: PolicyGraphSource) {
  * console.log(Effect.isEffect(ciBinaryClosureOf({ tree, workspaces: [] }))) // true
  * ```
  *
- * @param source - The source tree, its workspaces, and an optional module parser shared across
- *   closures of nearly the same tree.
- * @returns The closure with its digest.
  * @category use-cases
- * @since 0.0.0
  */
 export const ciBinaryClosureOf: (
   source: PolicyGraphSource
@@ -259,6 +256,9 @@ export const ciBinaryClosureOf: (
 /**
  * Compute the CI binary closure of the live checkout under `root`.
  *
+ * - `root` — The repository root.
+ * - Result — The closure with its digest.
+ *
  * **Example** (Prepare the live computation)
  *
  * ```ts
@@ -268,10 +268,7 @@ export const ciBinaryClosureOf: (
  * console.log(Effect.isEffect(computeCiBinaryClosure("/repo"))) // true
  * ```
  *
- * @param root - The repository root.
- * @returns The closure with its digest.
  * @category use-cases
- * @since 0.0.0
  */
 export const computeCiBinaryClosure = Effect.fn("Ci.computeCiBinaryClosure")(function* (root: string) {
   const tree = yield* livePolicySourceTree(root)
@@ -311,7 +308,6 @@ const writeClosure = Effect.fnUntraced(
  * ```
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export const ciBinaryClosureCommand = Command.make(
   "binary-closure",

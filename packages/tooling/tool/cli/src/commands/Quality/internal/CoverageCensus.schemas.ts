@@ -1,7 +1,6 @@
 /**
  * Wire contract between the coverage comparator and its warm census processes.
  *
- * @internal
  * @packageDocumentation
  * @since 0.0.0
  */
@@ -26,9 +25,7 @@ const $I = $RepoCliId.create("commands/Quality/internal/CoverageCensus.schemas")
  * request.provider // => "v8"
  * ```
  *
- * @internal
  * @category models
- * @since 0.0.0
  */
 export class CoverageCensusRequest extends S.Opaque<CoverageCensusRequest, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -53,9 +50,7 @@ export class CoverageCensusRequest extends S.Opaque<CoverageCensusRequest, { rea
  * entry._tag // => "refused"
  * ```
  *
- * @internal
  * @category schemas
- * @since 0.0.0
  */
 export const CoverageCensusEntry = S.TaggedUnion({
   listed: { testFiles: S.Array(S.String), sources: S.Array(S.String) },
@@ -66,7 +61,7 @@ export const CoverageCensusEntry = S.TaggedUnion({
   })
 )
 
-/** @internal @category type-level @since 0.0.0 */
+/** @category type-level */
 export type CoverageCensusEntry = typeof CoverageCensusEntry.Type
 
 /**
@@ -79,9 +74,7 @@ export type CoverageCensusEntry = typeof CoverageCensusEntry.Type
  * receipt.runtimeVersion // => "22.23.4"
  * ```
  *
- * @internal
  * @category models
- * @since 0.0.0
  */
 export class CoverageCensusReceipt extends S.Opaque<CoverageCensusReceipt, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -110,9 +103,7 @@ export class CoverageCensusReceipt extends S.Opaque<CoverageCensusReceipt, { rea
  * invocation.testRuntime // => "bun"
  * ```
  *
- * @internal
  * @category models
- * @since 0.0.0
  */
 export class CoverageCensusInvocation extends S.Opaque<CoverageCensusInvocation, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -151,9 +142,7 @@ export class CoverageCensusInvocation extends S.Opaque<CoverageCensusInvocation,
  * answer.sources.length // => 1
  * ```
  *
- * @internal
  * @category models
- * @since 0.0.0
  */
 export class CoverageCensusAnswer extends S.Opaque<CoverageCensusAnswer, { readonly brand: unique symbol }>()(
   S.Struct({

@@ -47,7 +47,6 @@ const $I = $RepoCliId.create("commands/Ci/CiBinaryPin")
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const CI_BINARY_PIN_FILE = ".github/actions/fetch-beep-ci/action.yml"
 
@@ -65,7 +64,6 @@ export const CI_BINARY_PIN_FILE = ".github/actions/fetch-beep-ci/action.yml"
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const BeepCiReleaseTag = S.String.check(
   S.isPattern(/^beep-ci-[0-9a-f]{12}$/u, {
@@ -83,7 +81,6 @@ export const BeepCiReleaseTag = S.String.check(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type BeepCiReleaseTag = typeof BeepCiReleaseTag.Type
 
@@ -102,7 +99,6 @@ export type BeepCiReleaseTag = typeof BeepCiReleaseTag.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CiBinaryPin extends S.Opaque<CiBinaryPin, { readonly brand: unique symbol }>()(
   S.Struct({ tag: BeepCiReleaseTag, sha256: Sha256Hex }).pipe(
@@ -123,6 +119,9 @@ const decodeCiBinaryPin = S.decodeUnknownEffect(CiBinaryPin)
  * message starts with `Invalid pin:`, so every pin command reports a bad
  * flag the same way.
  *
+ * - `flags` — The `--tag` and `--sha256` flag values.
+ * - Result — The decoded pin.
+ *
  * **Example** (Decode pin flags)
  *
  * ```ts
@@ -133,10 +132,7 @@ const decodeCiBinaryPin = S.decodeUnknownEffect(CiBinaryPin)
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
- * @param flags - The `--tag` and `--sha256` flag values.
- * @returns The decoded pin.
  * @category constructors
- * @since 0.0.0
  */
 export const decodeCiBinaryPinFlags = (flags: typeof CiBinaryPin.Encoded) =>
   decodeCiBinaryPin({ tag: flags.tag, sha256: flags.sha256 }).pipe(
@@ -173,6 +169,10 @@ const rewritePinLine = Effect.fnUntraced(function* (text: string, key: string, v
  * none or more than one line for either key.
  * Each key is one `KEY: value` line under a step's `env:` block, and its value is a single token.
  *
+ * - `text` — The action file's contents.
+ * - `pin` — The release to pin.
+ * - Result — The rewritten text and the tag and sha256 it pinned before.
+ *
  * **Example** (Rewrite a pin)
  *
  * ```ts
@@ -187,11 +187,7 @@ const rewritePinLine = Effect.fnUntraced(function* (text: string, key: string, v
  * console.log(typeof program) // "object"
  * ```
  *
- * @param text - The action file's contents.
- * @param pin - The release to pin.
- * @returns The rewritten text and the tag and sha256 it pinned before.
  * @category use-cases
- * @since 0.0.0
  */
 export const rewriteCiBinaryPin = Effect.fn("Ci.rewriteCiBinaryPin")(function* (text: string, pin: CiBinaryPin) {
   const tag = yield* rewritePinLine(text, TAG_KEY, pin.tag)
@@ -248,7 +244,6 @@ const runBinaryPin = Effect.fn("Ci.binaryPin")(function* (options: {
  * ```
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export const ciBinaryPinCommand = Command.make(
   "binary-pin",

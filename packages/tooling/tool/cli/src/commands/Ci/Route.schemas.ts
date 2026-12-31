@@ -10,8 +10,6 @@
  * names the atom kinds that can change one lane's verdict; `unknown` is on
  * every footprint, so at the all-`unknown` record the route equals "run every
  * lane". The route selects lanes and never reorders them.
- *
- * @since 0.0.0
  */
 
 import * as A from "effect/Array"
@@ -41,7 +39,6 @@ const OptionalText = S.String.pipe(S.OptionFromOptionalKey, S.withConstructorDef
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const CHANGE_ATOM_KIND_VALUES = [
   "src:module",
@@ -89,7 +86,6 @@ export const CHANGE_ATOM_KIND_VALUES = [
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const ChangeAtomKind = LiteralKit(CHANGE_ATOM_KIND_VALUES).pipe(
   $I.annoteSchema("ChangeAtomKind", {
@@ -99,7 +95,6 @@ export const ChangeAtomKind = LiteralKit(CHANGE_ATOM_KIND_VALUES).pipe(
 
 /**
  * @category schemas
- * @since 0.0.0
  */
 export type ChangeAtomKind = typeof ChangeAtomKind.Type
 
@@ -124,7 +119,6 @@ export type ChangeAtomKind = typeof ChangeAtomKind.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ChangeAtom extends S.Opaque<ChangeAtom, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -151,7 +145,6 @@ export class ChangeAtom extends S.Opaque<ChangeAtom, { readonly brand: unique sy
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ChangeSet extends S.Opaque<ChangeSet, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -179,7 +172,6 @@ export class ChangeSet extends S.Opaque<ChangeSet, { readonly brand: unique symb
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const FootprintPropagation = LiteralKit(["none", "reverse-deps", "covered-pkgs"]).pipe(
   $I.annoteSchema("FootprintPropagation", {
@@ -190,7 +182,6 @@ export const FootprintPropagation = LiteralKit(["none", "reverse-deps", "covered
 
 /**
  * @category schemas
- * @since 0.0.0
  */
 export type FootprintPropagation = typeof FootprintPropagation.Type
 
@@ -226,7 +217,6 @@ export type FootprintPropagation = typeof FootprintPropagation.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CheckFootprint extends S.Opaque<CheckFootprint, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -268,7 +258,6 @@ export class CheckFootprint extends S.Opaque<CheckFootprint, { readonly brand: u
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const RouteRefinementMode = LiteralKit(["shadow", "enforced"]).pipe(
   $I.annoteSchema("RouteRefinementMode", {
@@ -278,7 +267,6 @@ export const RouteRefinementMode = LiteralKit(["shadow", "enforced"]).pipe(
 
 /**
  * @category schemas
- * @since 0.0.0
  */
 export type RouteRefinementMode = typeof RouteRefinementMode.Type
 
@@ -310,7 +298,6 @@ export type RouteRefinementMode = typeof RouteRefinementMode.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class RouteRefinement extends S.Opaque<RouteRefinement, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -350,7 +337,6 @@ export class RouteRefinement extends S.Opaque<RouteRefinement, { readonly brand:
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const RouteDecision = LiteralKit(["selected", "skipped", "shadow-skipped"]).pipe(
   $I.annoteSchema("RouteDecision", {
@@ -361,7 +347,6 @@ export const RouteDecision = LiteralKit(["selected", "skipped", "shadow-skipped"
 
 /**
  * @category schemas
- * @since 0.0.0
  */
 export type RouteDecision = typeof RouteDecision.Type
 
@@ -376,7 +361,6 @@ export type RouteDecision = typeof RouteDecision.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class RouteLaneDecision extends S.Opaque<RouteLaneDecision, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -408,7 +392,6 @@ export class RouteLaneDecision extends S.Opaque<RouteLaneDecision, { readonly br
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const RouteTaskOutcome = LiteralKit(["pass", "fail", "not-run", "unknown"]).pipe(
   $I.annoteSchema("RouteTaskOutcome", {
@@ -419,7 +402,6 @@ export const RouteTaskOutcome = LiteralKit(["pass", "fail", "not-run", "unknown"
 
 /**
  * @category schemas
- * @since 0.0.0
  */
 export type RouteTaskOutcome = typeof RouteTaskOutcome.Type
 
@@ -437,7 +419,6 @@ export type RouteTaskOutcome = typeof RouteTaskOutcome.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class HostedTaskOutcome extends S.Opaque<HostedTaskOutcome, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -460,7 +441,6 @@ export class HostedTaskOutcome extends S.Opaque<HostedTaskOutcome, { readonly br
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const RouteErrorReason = LiteralKit(["git", "classify", "footprint"]).pipe(
   $I.annoteSchema("RouteErrorReason", {
@@ -470,7 +450,6 @@ export const RouteErrorReason = LiteralKit(["git", "classify", "footprint"]).pip
 
 /**
  * @category schemas
- * @since 0.0.0
  */
 export type RouteErrorReason = typeof RouteErrorReason.Type
 
@@ -485,7 +464,6 @@ export type RouteErrorReason = typeof RouteErrorReason.Type
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class RouteError extends S.TaggedError<RouteError, { readonly brand: unique symbol }>($I`RouteError`)(
   "RouteError",

@@ -86,7 +86,6 @@ const $I = $RepoCliId.create("commands/Ci/CiGateProjection")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CiProjectionLimits extends S.Opaque<CiProjectionLimits, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -116,7 +115,6 @@ export class CiProjectionLimits extends S.Opaque<CiProjectionLimits, { readonly 
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const ciProjectionLimits: CiProjectionLimits = CiProjectionLimits.make({
   annotationsPerLevelPerStep: GITHUB_ANNOTATIONS_PER_LEVEL_PER_STEP,
@@ -141,7 +139,6 @@ export const ciProjectionLimits: CiProjectionLimits = CiProjectionLimits.make({
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CiProjectionRequest extends S.Opaque<CiProjectionRequest, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -168,7 +165,6 @@ export class CiProjectionRequest extends S.Opaque<CiProjectionRequest, { readonl
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class AnnotationTally extends S.Opaque<AnnotationTally, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -197,7 +193,6 @@ export class AnnotationTally extends S.Opaque<AnnotationTally, { readonly brand:
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CiProjection extends S.Opaque<CiProjection, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -447,6 +442,9 @@ const footerBlocks = (request: CiProjectionRequest, tally: AnnotationTally, omit
  * directory; an absolute path names no repository file and carries no
  * position.
  *
+ * - `request` — The records, artifact name and annotations already used.
+ * - Result — The summary, log and tally.
+ *
  * **Example** (Render an empty projection)
  *
  * ```ts
@@ -456,10 +454,7 @@ const footerBlocks = (request: CiProjectionRequest, tally: AnnotationTally, omit
  * console.log(projection.log) // ""
  * ```
  *
- * @param request - The records, artifact name and annotations already used.
- * @returns The summary, log and tally.
  * @category utilities
- * @since 0.0.0
  */
 export const renderCiProjection = (request: CiProjectionRequest): CiProjection => {
   const records = A.sort(request.records, byRedFirst)
@@ -509,7 +504,6 @@ export const renderCiProjection = (request: CiProjectionRequest): CiProjection =
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export interface CiGateProjectionShape {
   readonly render: (request: CiProjectionRequest) => CiProjection
@@ -529,7 +523,6 @@ export interface CiGateProjectionShape {
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export class CiGateProjection extends Context.Service<CiGateProjection, CiGateProjectionShape>()($I`CiGateProjection`) {
   /**
@@ -545,7 +538,6 @@ export class CiGateProjection extends Context.Service<CiGateProjection, CiGatePr
    * ```
    *
    * @category layers
-   * @since 0.0.0
    */
   static readonly layer: Layer.Layer<CiGateProjection> = Layer.succeed(
     CiGateProjection,
@@ -564,6 +556,11 @@ export class CiGateProjection extends Context.Service<CiGateProjection, CiGatePr
  * record prints one line and appends nothing. The artifact name and the
  * annotation count are checked before the checkout is searched.
  *
+ * - `repoRoot` — The job's checkout.
+ * - `artifact` — The name of the artifact that uploads the records.
+ * - `annotationsUsed` — Annotations earlier steps of the job wrote.
+ * - Result — The projection, when there was a record to project.
+ *
  * **Example** (Inspect the use case)
  *
  * ```ts
@@ -572,12 +569,7 @@ export class CiGateProjection extends Context.Service<CiGateProjection, CiGatePr
  * console.log(typeof appendGateReports) // "function"
  * ```
  *
- * @param repoRoot - The job's checkout.
- * @param artifact - The name of the artifact that uploads the records.
- * @param annotationsUsed - Annotations earlier steps of the job wrote.
- * @returns The projection, when there was a record to project.
  * @category use-cases
- * @since 0.0.0
  */
 export const appendGateReports = Effect.fn("CiGateProjection.appendGateReports")(function* (
   repoRoot: string,
@@ -610,6 +602,10 @@ export const appendGateReports = Effect.fn("CiGateProjection.appendGateReports")
  * `.beep/ci/annotations-used.json`; a job whose steps wrote none has no file
  * and spent none.
  *
+ * - `repoRoot` — The job's checkout.
+ * - `given` — The `--annotations-used` count, when one was given.
+ * - Result — How many annotations the job already wrote.
+ *
  * **Example** (Take the given count)
  *
  * ```ts
@@ -619,11 +615,7 @@ export const appendGateReports = Effect.fn("CiGateProjection.appendGateReports")
  * console.log(typeof resolveAnnotationsUsed("/home/alice/beep-effect", O.some(3))) // "object"
  * ```
  *
- * @param repoRoot - The job's checkout.
- * @param given - The `--annotations-used` count, when one was given.
- * @returns How many annotations the job already wrote.
  * @category use-cases
- * @since 0.0.0
  */
 export const resolveAnnotationsUsed: {
   (
@@ -654,7 +646,6 @@ export const resolveAnnotationsUsed: {
  * ```
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export const ciAppendGateReportsCommand = Command.make(
   "append-gate-reports",

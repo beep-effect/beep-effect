@@ -262,6 +262,11 @@ const renderTurboSummary = (repoRoot: string, summaryPath: string, run: TurboSum
 /**
  * Append the latest Turbo run summary to GitHub step summary or stdout.
  *
+ * - `explicitPath` — Optional explicit Turbo summary path.
+ * - `includeAll` — Whether to append every summary in `.turbo/runs` instead of only the newest.
+ * - Result — Effect that renders the summary.
+ * - Effects — Locates the repository root, reads Turbo summary JSON, reads `GITHUB_STEP_SUMMARY`, then appends Markdown to that file through `ActionOutputs.summary` or logs it to stdout.
+ *
  * **Example** (Append Turbo summary program)
  *
  * ```ts
@@ -277,12 +282,7 @@ const renderTurboSummary = (repoRoot: string, summaryPath: string, run: TurboSum
  * Effect.runPromise(program).then(() => console.log("summary appended"))
  * ```
  *
- * @param explicitPath - Optional explicit Turbo summary path.
- * @param includeAll - Whether to append every summary in `.turbo/runs` instead of only the newest.
- * @returns Effect that renders the summary.
- * @effects Locates the repository root, reads Turbo summary JSON, reads `GITHUB_STEP_SUMMARY`, then appends Markdown to that file through `ActionOutputs.summary` or logs it to stdout.
  * @category use-cases
- * @since 0.0.0
  */
 export const appendTurboSummary = Effect.fn("Ci.appendTurboSummary")(function* (
   explicitPath: O.Option<string>,
@@ -352,7 +352,6 @@ const appendTurboSummaryCommand = Command.make(
  * ```
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export const ciCommand = Command.make("ci", {}, () =>
   printLines([

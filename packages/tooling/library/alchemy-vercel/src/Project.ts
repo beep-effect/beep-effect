@@ -40,7 +40,6 @@ const $I = $AlchemyVercelId.create("Project")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const GitProvider = LiteralKit(["github", "gitlab", "bitbucket"]).pipe(
   $I.annoteSchema("GitProvider", {
@@ -50,7 +49,6 @@ export const GitProvider = LiteralKit(["github", "gitlab", "bitbucket"]).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type GitProvider = typeof GitProvider.Type
 
@@ -75,7 +73,6 @@ export type GitProvider = typeof GitProvider.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const DeploymentProtection = LiteralKit([
   "none",
@@ -91,7 +88,6 @@ export const DeploymentProtection = LiteralKit([
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type DeploymentProtection = typeof DeploymentProtection.Type
 
@@ -107,7 +103,6 @@ export type DeploymentProtection = typeof DeploymentProtection.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const NodeVersion = LiteralKit(["24.x", "22.x", "20.x", "18.x"]).pipe(
   $I.annoteSchema("NodeVersion", {
@@ -117,7 +112,6 @@ export const NodeVersion = LiteralKit(["24.x", "22.x", "20.x", "18.x"]).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type NodeVersion = typeof NodeVersion.Type
 
@@ -133,7 +127,6 @@ export type NodeVersion = typeof NodeVersion.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const ProjectGitRepository = S.Struct({
   type: GitProvider,
@@ -146,7 +139,6 @@ export const ProjectGitRepository = S.Struct({
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type ProjectGitRepository = typeof ProjectGitRepository.Type
 
@@ -172,7 +164,6 @@ export type ProjectGitRepository = typeof ProjectGitRepository.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const ProjectProps = S.Struct({
   name: S.optionalKey(
@@ -205,7 +196,6 @@ export const ProjectProps = S.Struct({
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type ProjectProps = typeof ProjectProps.Type
 
@@ -221,7 +211,6 @@ export type ProjectProps = typeof ProjectProps.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ProjectLink extends S.Opaque<ProjectLink, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -253,7 +242,6 @@ export class ProjectLink extends S.Opaque<ProjectLink, { readonly brand: unique 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ProjectAttributes extends S.Opaque<ProjectAttributes, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -295,7 +283,6 @@ export class ProjectAttributes extends S.Opaque<ProjectAttributes, { readonly br
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class ProjectRepositoryMismatch extends S.TaggedError<
   ProjectRepositoryMismatch,
@@ -318,7 +305,6 @@ export class ProjectRepositoryMismatch extends S.TaggedError<
  * Resource type of {@link Project}.
  *
  * @category resources
- * @since 0.0.0
  */
 export interface Project extends Resource<"Vercel.Project", ProjectProps, ProjectAttributes, never, Providers> {}
 
@@ -358,7 +344,6 @@ const ProjectClass = Resource<Project>("Vercel.Project")
  * ```
  *
  * @category resources
- * @since 0.0.0
  */
 export const Project: DeclaredResource<Project> = ProjectClass
 
@@ -498,7 +483,6 @@ const projectPatch = (name: string, news: ProjectProps, current: ProjectAttribut
  * ```
  *
  * @category providers
- * @since 0.0.0
  */
 export const ProjectProvider = Provider.succeed(ProjectClass, {
   stables: ["projectId", "accountId"],

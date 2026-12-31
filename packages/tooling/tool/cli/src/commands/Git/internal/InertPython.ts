@@ -10,7 +10,6 @@
  * here. Every other name is one the script binds itself or a builtin that runs
  * no code. Text in quotes is data, except what an f-string holds in braces.
  *
- * @internal
  * @packageDocumentation
  * @since 0.0.0
  */
@@ -147,11 +146,10 @@ const refusedName = (code: string): O.Option<string> =>
  * What a Python script holds that could start a program, or none when it can
  * only read, change and write text.
  *
- * @internal
- * @param script - The script, as Python reads it.
- * @returns The first part that is not proven harmless.
+ * - `script` — The script, as Python reads it.
+ * - Result — The first part that is not proven harmless.
+ *
  * @category use-cases
- * @since 0.0.0
  */
 export const pythonDoubt = (script: string): O.Option<string> => {
   if (COOKIE.test(script)) return O.some("a Python script that names its own encoding")

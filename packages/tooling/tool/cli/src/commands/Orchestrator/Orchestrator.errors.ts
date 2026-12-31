@@ -26,7 +26,6 @@ const $I = $RepoCliId.create("commands/Orchestrator/Orchestrator.errors")
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class OrchestratorError extends S.TaggedError<OrchestratorError, { readonly brand: unique symbol }>(
   $I`OrchestratorError`

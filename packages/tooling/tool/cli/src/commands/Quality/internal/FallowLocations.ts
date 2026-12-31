@@ -2,7 +2,6 @@
  * Where the findings of a raw Fallow report are: the lines a failed Fallow
  * lane prints, since its envelope only counts findings by rule.
  *
- * @internal
  * @packageDocumentation
  * @since 0.0.0
  */
@@ -32,7 +31,6 @@ const $I = $RepoCliId.create("commands/Quality/internal/FallowLocations")
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const FALLOW_LOCATIONS_MAX = 20
 
@@ -108,6 +106,9 @@ const everyRule = (document: unknown): ReadonlyArray<RuleFinding> =>
  * Whether any file is under a `src` directory, so that a clone between the
  * files blocks an audit.
  *
+ * - `files` — Paths with either separator.
+ * - Result — Whether any of them is a source file.
+ *
  * **Example** (A clone between two tests)
  *
  * ```ts import.meta.vitest name="A clone between two tests"
@@ -116,10 +117,7 @@ const everyRule = (document: unknown): ReadonlyArray<RuleFinding> =>
  * filesTouchSource(["packages/a/test/a.test.ts", "packages/a/test/b.test.ts"]) // => false
  * ```
  *
- * @param files - Paths with either separator.
- * @returns Whether any of them is a source file.
  * @category predicates
- * @since 0.0.0
  */
 export const filesTouchSource: (files: ReadonlyArray<string>) => boolean = A.some(
   flow(Str.replaceAll("\\", "/"), Str.includes("/src/"))
@@ -211,6 +209,10 @@ const locationLine = ({ rule, finding }: RuleFinding): O.Option<string> =>
  * because they do not block. Past {@link FALLOW_LOCATIONS_MAX} lines, a last
  * line counts the rest. A feature that never blocks has no line.
  *
+ * - `document` — The raw report, decoded from JSON.
+ * - `feature` — The Fallow feature that printed the report.
+ * - Result — The located findings, in report order.
+ *
  * **Example** (Locate a complexity finding)
  *
  * ```ts import.meta.vitest name="Locate a complexity finding"
@@ -221,11 +223,7 @@ const locationLine = ({ rule, finding }: RuleFinding): O.Option<string> =>
  * lines // => ["  - src/a.ts:3 complexity run (cognitive 14, cyclomatic 9)"]
  * ```
  *
- * @param document - The raw report, decoded from JSON.
- * @param feature - The Fallow feature that printed the report.
- * @returns The located findings, in report order.
  * @category utilities
- * @since 0.0.0
  */
 export const fallowFindingLocations: {
   (feature: FallowFeature): (document: unknown) => ReadonlyArray<string>

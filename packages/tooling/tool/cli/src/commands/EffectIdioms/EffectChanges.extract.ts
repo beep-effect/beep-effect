@@ -52,7 +52,6 @@ import { readEffectLeaves } from "./EffectIdioms.extract.ts"
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const EFFECT_CHANGES_FILE = ".claude/skills/effect-first-development/references/recent-changes.md"
 
@@ -260,6 +259,10 @@ const installedEffectRoot = Effect.fnUntraced(function* (repoRoot: string) {
  * Compare an unpacked earlier `effect` package with the installed one and
  * render the list of recent changes.
  *
+ * - `repoRoot` — Absolute repository root whose installed `effect` is compared.
+ * - `earlierRoot` — Directory of the unpacked earlier package.
+ * - Result — The Markdown list, one heading per module and one line per change.
+ *
  * **Example** (Build the program that renders the list)
  *
  * ```ts import.meta.vitest name="Build the program that renders the list"
@@ -269,11 +272,7 @@ const installedEffectRoot = Effect.fnUntraced(function* (repoRoot: string) {
  * Effect.isEffect(renderEffectChanges(process.cwd(), "/tmp/earlier/package")) // => true
  * ```
  *
- * @param repoRoot - Absolute repository root whose installed `effect` is compared.
- * @param earlierRoot - Directory of the unpacked earlier package.
- * @returns The Markdown list, one heading per module and one line per change.
  * @category use-cases
- * @since 0.0.0
  */
 export const renderEffectChanges = Effect.fn("EffectChanges.render")(function* (repoRoot: string, earlierRoot: string) {
   const installedRoot = yield* installedEffectRoot(repoRoot)
@@ -336,6 +335,10 @@ const listedModules = (list: string): ReadonlyArray<ListedModule> =>
  * the release it names, a module that is not installed and a name the module
  * does not export. Reads nothing outside the repository.
  *
+ * - `repoRoot` — Absolute repository root whose installed `effect` is read.
+ * - `list` — The text of the list.
+ * - Result — One line per problem; empty when the list is current.
+ *
  * **Example** (Build the program that checks a list)
  *
  * ```ts import.meta.vitest name="Build the program that checks a list"
@@ -345,11 +348,7 @@ const listedModules = (list: string): ReadonlyArray<ListedModule> =>
  * Effect.isEffect(effectChangesProblems(process.cwd(), "# Recent changes in Effect\n")) // => true
  * ```
  *
- * @param repoRoot - Absolute repository root whose installed `effect` is read.
- * @param list - The text of the list.
- * @returns One line per problem; empty when the list is current.
  * @category validation
- * @since 0.0.0
  */
 export const effectChangesProblems = Effect.fn("EffectChanges.problems")(function* (repoRoot: string, list: string) {
   const installedRoot = yield* installedEffectRoot(repoRoot)
@@ -381,6 +380,10 @@ export const effectChangesProblems = Effect.fn("EffectChanges.problems")(functio
 /**
  * The part of the list that covers the Effect modules a change uses.
  *
+ * - `list` — The text of the list.
+ * - `code` — Code whose `effect/*` specifiers and `Module.` names, with the repo's aliases, are looked up.
+ * - Result — The matching sections, or an empty string.
+ *
  * **Example** (Select one module)
  *
  * ```ts import.meta.vitest name="Select one module"
@@ -390,11 +393,7 @@ export const effectChangesProblems = Effect.fn("EffectChanges.problems")(functio
  * recentChangesFor(list, 'import * as A from "effect/Array"') // => "## effect/Array\n\n- `one(self)`: One."
  * ```
  *
- * @param list - The text of the list.
- * @param code - Code whose `effect/*` specifiers and `Module.` names, with the repo's aliases, are looked up.
- * @returns The matching sections, or an empty string.
  * @category use-cases
- * @since 0.0.0
  */
 export const recentChangesFor: {
   (code: string): (list: string) => string

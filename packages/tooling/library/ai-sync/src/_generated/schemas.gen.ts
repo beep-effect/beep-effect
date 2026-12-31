@@ -26,7 +26,6 @@ const $I = $AiSyncId.create("_generated/schemas.gen");
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class CodexMcpServer extends S.Class<CodexMcpServer, { readonly brand: unique symbol }>($I`CodexMcpServer`)(
   {
@@ -54,7 +53,6 @@ export class CodexMcpServer extends S.Class<CodexMcpServer, { readonly brand: un
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class CodexSkillEntry extends S.Class<CodexSkillEntry, { readonly brand: unique symbol }>($I`CodexSkillEntry`)(
   {
@@ -82,7 +80,6 @@ export class CodexSkillEntry extends S.Class<CodexSkillEntry, { readonly brand: 
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class CodexSkills extends S.Class<CodexSkills, { readonly brand: unique symbol }>($I`CodexSkills`)(
   {
@@ -110,7 +107,6 @@ export class CodexSkills extends S.Class<CodexSkills, { readonly brand: unique s
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class CodexConfig extends S.Class<CodexConfig, { readonly brand: unique symbol }>($I`CodexConfig`)(
   {
@@ -147,7 +143,6 @@ export class CodexConfig extends S.Class<CodexConfig, { readonly brand: unique s
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class McpJsonServer extends S.Class<McpJsonServer, { readonly brand: unique symbol }>($I`McpJsonServer`)(
   {
@@ -183,7 +178,6 @@ export class McpJsonServer extends S.Class<McpJsonServer, { readonly brand: uniq
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class ClaudeMcpJson extends S.Class<ClaudeMcpJson, { readonly brand: unique symbol }>($I`ClaudeMcpJson`)(
   {
@@ -210,7 +204,6 @@ export class ClaudeMcpJson extends S.Class<ClaudeMcpJson, { readonly brand: uniq
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class ClaudeSettings extends S.Class<ClaudeSettings, { readonly brand: unique symbol }>($I`ClaudeSettings`)(
   {

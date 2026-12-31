@@ -43,6 +43,10 @@ const TABLES_FILE = "packages/tooling/tool/cli/src/commands/EffectIdioms/EffectM
  * it, and doubled when both do. A needs or exclusion key that is not
  * installed is stale, and so is an overlay key the index does not list.
  *
+ * - `installed` — The extracted modules.
+ * - `tables` — The curated tables to check.
+ * - Result — One line per problem: unplaced, doubled, then stale entries.
+ *
  * **Example** (Find an unplaced module)
  *
  * ```ts import.meta.vitest name="Find an unplaced module"
@@ -64,11 +68,7 @@ const TABLES_FILE = "packages/tooling/tool/cli/src/commands/EffectIdioms/EffectM
  * effectModuleTableProblems(installed, tables)[0] // => "unplaced: effect/Schedule is in neither the needs nor the exclusion table"
  * ```
  *
- * @param installed - The extracted modules.
- * @param tables - The curated tables to check.
- * @returns One line per problem: unplaced, doubled, then stale entries.
  * @category validation
- * @since 0.0.0
  */
 export const effectModuleTableProblems: {
   (tables: EffectModuleTables): (installed: EffectInstalledModules) => ReadonlyArray<string>
@@ -125,6 +125,10 @@ const exclusionOf =
  * Join the installed modules with the curated tables into the module index,
  * or fail naming every module the tables do not place exactly once.
  *
+ * - `installed` — The extracted modules, sorted by specifier.
+ * - `tables` — The curated tables, normally {@link EFFECT_MODULE_TABLES}.
+ * - Result — The index, keeping the installed order.
+ *
  * **Example** (Classify against the curated tables)
  *
  * ```ts import.meta.vitest name="Classify against the curated tables"
@@ -136,11 +140,7 @@ const exclusionOf =
  * Effect.isEffect(classifyEffectModules(installed, EFFECT_MODULE_TABLES)) // => true
  * ```
  *
- * @param installed - The extracted modules, sorted by specifier.
- * @param tables - The curated tables, normally {@link EFFECT_MODULE_TABLES}.
- * @returns The index, keeping the installed order.
  * @category use-cases
- * @since 0.0.0
  */
 export const classifyEffectModules: {
   (
@@ -180,6 +180,9 @@ export const classifyEffectModules: {
 /**
  * Extract the installed modules, classify them and render the index files.
  *
+ * - `repoRoot` — Absolute repository root.
+ * - Result — The twenty-three need slices and the README.
+ *
  * **Example** (Build the program that counts the generated module index files)
  *
  * ```ts import.meta.vitest name="Build the program that counts the generated module index files"
@@ -191,10 +194,7 @@ export const classifyEffectModules: {
  * Effect.isEffect(program) // => true
  * ```
  *
- * @param repoRoot - Absolute repository root.
- * @returns The twenty-three need slices and the README.
  * @category use-cases
- * @since 0.0.0
  */
 export const generateEffectModuleIndexFiles = Effect.fn("EffectIdioms.generateEffectModuleIndexFiles")(function* (
   repoRoot: string
@@ -212,6 +212,10 @@ const indexDirectory = Effect.fn("EffectIdioms.indexDirectory")(function* (repoR
 /**
  * Compare the committed module index directory against generated files.
  *
+ * - `repoRoot` — Absolute repository root.
+ * - `files` — The files the installed packages generate.
+ * - Result — Every drift, sorted by file name; empty when the directory is current.
+ *
  * **Example** (Build the program that checks the committed module index)
  *
  * ```ts import.meta.vitest name="Build the program that checks the committed module index"
@@ -222,11 +226,7 @@ const indexDirectory = Effect.fn("EffectIdioms.indexDirectory")(function* (repoR
  * Effect.isEffect(program) // => true
  * ```
  *
- * @param repoRoot - Absolute repository root.
- * @param files - The files the installed packages generate.
- * @returns Every drift, sorted by file name; empty when the directory is current.
  * @category use-cases
- * @since 0.0.0
  */
 export const diffEffectModuleIndexFiles = Effect.fn("EffectIdioms.diffEffectModuleIndexFiles")(function* (
   repoRoot: string,
@@ -240,6 +240,10 @@ export const diffEffectModuleIndexFiles = Effect.fn("EffectIdioms.diffEffectModu
  * Write the generated files into the module index directory and delete
  * committed Markdown files nothing generates.
  *
+ * - `repoRoot` — Absolute repository root.
+ * - `files` — The files to write.
+ * - Result — The drift that was repaired.
+ *
  * **Example** (Build the program that regenerates the module index)
  *
  * ```ts import.meta.vitest name="Build the program that regenerates the module index"
@@ -250,11 +254,7 @@ export const diffEffectModuleIndexFiles = Effect.fn("EffectIdioms.diffEffectModu
  * Effect.isEffect(program) // => true
  * ```
  *
- * @param repoRoot - Absolute repository root.
- * @param files - The files to write.
- * @returns The drift that was repaired.
  * @category use-cases
- * @since 0.0.0
  */
 export const writeEffectModuleIndexFiles = Effect.fn("EffectIdioms.writeEffectModuleIndexFiles")(function* (
   repoRoot: string,
@@ -267,6 +267,10 @@ export const writeEffectModuleIndexFiles = Effect.fn("EffectIdioms.writeEffectMo
 /**
  * Read the committed slice of one need.
  *
+ * - `repoRoot` — Absolute repository root.
+ * - `need` — The need whose slice to read.
+ * - Result — The slice's Markdown text.
+ *
  * **Example** (Build the program that reads the resilience slice)
  *
  * ```ts import.meta.vitest name="Build the program that reads the resilience slice"
@@ -277,11 +281,7 @@ export const writeEffectModuleIndexFiles = Effect.fn("EffectIdioms.writeEffectMo
  * Effect.isEffect(program) // => true
  * ```
  *
- * @param repoRoot - Absolute repository root.
- * @param need - The need whose slice to read.
- * @returns The slice's Markdown text.
  * @category use-cases
- * @since 0.0.0
  */
 export const readEffectModuleIndexSlice = Effect.fn("EffectIdioms.readEffectModuleIndexSlice")(function* (
   repoRoot: string,

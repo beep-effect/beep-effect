@@ -10,6 +10,5 @@
  * The scanner list, the state variable and the hook program.
  *
  * @category use-cases
- * @since 0.0.0
  */
 export * from "./IdiomHints.hook.ts"

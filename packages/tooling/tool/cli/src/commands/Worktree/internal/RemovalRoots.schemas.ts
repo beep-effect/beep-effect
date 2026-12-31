@@ -38,7 +38,6 @@ const $I = $RepoCliId.create("commands/Worktree/internal/RemovalRoots.schemas")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const WorktreeRemovalRootKind = LiteralKit(["managed", "nested", "t3", "fleet"]).pipe(
   $I.annoteSchema("WorktreeRemovalRootKind", {
@@ -48,7 +47,6 @@ export const WorktreeRemovalRootKind = LiteralKit(["managed", "nested", "t3", "f
 
 /**
  * @category type-level
- * @since 0.0.0
  */
 export type WorktreeRemovalRootKind = typeof WorktreeRemovalRootKind.Type
 
@@ -72,7 +70,6 @@ export type WorktreeRemovalRootKind = typeof WorktreeRemovalRootKind.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class WorktreeRemovalRoot extends S.Opaque<WorktreeRemovalRoot, { readonly brand: unique symbol }>()(
   S.Struct({

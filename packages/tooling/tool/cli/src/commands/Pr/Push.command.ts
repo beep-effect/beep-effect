@@ -76,7 +76,6 @@ const pushBranch = Effect.fn("Pr.pushBranch")(function* (cwd: string) {
  * ```
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export const pushCommand = Command.make("push", {}, () =>
   pushBranch(process.cwd()).pipe(

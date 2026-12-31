@@ -27,7 +27,6 @@ const $I = $AiSyncId.create("models")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const AiSyncAgentId = LiteralKit([
   "claude-code",
@@ -54,7 +53,6 @@ export const AiSyncAgentId = LiteralKit([
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type AiSyncAgentId = typeof AiSyncAgentId.Type
 
@@ -67,7 +65,6 @@ export type AiSyncAgentId = typeof AiSyncAgentId.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const AiSyncDomainId = LiteralKit([
   "skills",
@@ -98,7 +95,6 @@ export const AiSyncDomainId = LiteralKit([
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type AiSyncDomainId = typeof AiSyncDomainId.Type
 
@@ -111,7 +107,6 @@ export type AiSyncDomainId = typeof AiSyncDomainId.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const AiSyncSourceTier = LiteralKit(["tier_1", "tier_2", "tier_3", "tier_4"]).pipe(
   $I.annoteSchema("AiSyncSourceTier", {
@@ -129,7 +124,6 @@ export const AiSyncSourceTier = LiteralKit(["tier_1", "tier_2", "tier_3", "tier_
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type AiSyncSourceTier = typeof AiSyncSourceTier.Type
 
@@ -144,7 +138,6 @@ export type AiSyncSourceTier = typeof AiSyncSourceTier.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const AiSyncDriftMechanism = LiteralKit([
   "version",
@@ -169,7 +162,6 @@ export const AiSyncDriftMechanism = LiteralKit([
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type AiSyncDriftMechanism = typeof AiSyncDriftMechanism.Type
 
@@ -186,7 +178,6 @@ export type AiSyncDriftMechanism = typeof AiSyncDriftMechanism.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const AiSyncSourceId = S.String.check(
   S.isPattern(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, {
@@ -211,7 +202,6 @@ export const AiSyncSourceId = S.String.check(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type AiSyncSourceId = typeof AiSyncSourceId.Type
 
@@ -226,7 +216,6 @@ export type AiSyncSourceId = typeof AiSyncSourceId.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const AiSyncSourceUrl = S.String.check(
   S.isPattern(/^https?:\/\/\S+$/, {
@@ -251,7 +240,6 @@ export const AiSyncSourceUrl = S.String.check(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type AiSyncSourceUrl = typeof AiSyncSourceUrl.Type
 
@@ -266,7 +254,6 @@ export type AiSyncSourceUrl = typeof AiSyncSourceUrl.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const AiSyncVersionPin = S.NonEmptyString.pipe(
   S.brand("AiSyncVersionPin"),
@@ -287,7 +274,6 @@ export const AiSyncVersionPin = S.NonEmptyString.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type AiSyncVersionPin = typeof AiSyncVersionPin.Type
 
@@ -304,7 +290,6 @@ export type AiSyncVersionPin = typeof AiSyncVersionPin.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const AiSyncContentHash = Sha256Hex.pipe(
   $I.annoteSchema("AiSyncContentHash", {
@@ -326,7 +311,6 @@ export const AiSyncContentHash = Sha256Hex.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type AiSyncContentHash = typeof AiSyncContentHash.Type
 
@@ -367,7 +351,6 @@ class AiSyncSourceMetadataIdentity extends S.Opaque<AiSyncSourceMetadataIdentity
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class AiSyncSourceMetadata extends S.Opaque<AiSyncSourceMetadata, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -432,7 +415,6 @@ export class AiSyncSourceMetadata extends S.Opaque<AiSyncSourceMetadata, { reado
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class AiSyncDriftFinding extends S.Opaque<AiSyncDriftFinding, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -457,7 +439,6 @@ export class AiSyncDriftFinding extends S.Opaque<AiSyncDriftFinding, { readonly 
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const AiSyncValidatedConfigPath = LiteralKit([
   ".codex/config.toml",
@@ -482,7 +463,6 @@ export const AiSyncValidatedConfigPath = LiteralKit([
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export type AiSyncValidatedConfigPath = typeof AiSyncValidatedConfigPath.Type
 
@@ -496,7 +476,6 @@ export type AiSyncValidatedConfigPath = typeof AiSyncValidatedConfigPath.Type
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const AiSyncValidationSchemaId = LiteralKit([
   "codex-config",
@@ -520,7 +499,6 @@ export const AiSyncValidationSchemaId = LiteralKit([
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export type AiSyncValidationSchemaId = typeof AiSyncValidationSchemaId.Type
 
@@ -538,7 +516,6 @@ export type AiSyncValidationSchemaId = typeof AiSyncValidationSchemaId.Type
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export class ValidateRepoConfigInput extends S.Opaque<ValidateRepoConfigInput, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -561,7 +538,6 @@ export class ValidateRepoConfigInput extends S.Opaque<ValidateRepoConfigInput, {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class AiSyncDriftReport extends S.Opaque<AiSyncDriftReport, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -587,7 +563,6 @@ export class AiSyncDriftReport extends S.Opaque<AiSyncDriftReport, { readonly br
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export class AiSyncValidationResult extends S.Opaque<AiSyncValidationResult, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -610,7 +585,6 @@ export class AiSyncValidationResult extends S.Opaque<AiSyncValidationResult, { r
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class AiSyncError extends S.TaggedError<AiSyncError, { readonly brand: unique symbol }>($I`AiSyncError`)(
   "AiSyncError",
@@ -640,7 +614,6 @@ export class AiSyncError extends S.TaggedError<AiSyncError, { readonly brand: un
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export const ValidateRepoConfig = Fn({
   input: ValidateRepoConfigInput,
@@ -665,6 +638,5 @@ export const ValidateRepoConfig = Fn({
  * ```
  *
  * @category validation
- * @since 0.0.0
  */
 export type ValidateRepoConfig = typeof ValidateRepoConfig.Type

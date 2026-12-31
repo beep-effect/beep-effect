@@ -32,7 +32,6 @@ const $I = $RepoCliId.create("commands/IdiomIndex/IdiomIndex.model")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class IdiomIndexFile extends S.Opaque<IdiomIndexFile, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -57,7 +56,6 @@ export class IdiomIndexFile extends S.Opaque<IdiomIndexFile, { readonly brand: u
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const IdiomIndexDriftChange = LiteralKit(["missing", "changed", "extra"]).pipe(
   $I.annoteSchema("IdiomIndexDriftChange", {
@@ -68,7 +66,6 @@ export const IdiomIndexDriftChange = LiteralKit(["missing", "changed", "extra"])
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type IdiomIndexDriftChange = typeof IdiomIndexDriftChange.Type
 
@@ -83,7 +80,6 @@ export type IdiomIndexDriftChange = typeof IdiomIndexDriftChange.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class IdiomIndexDrift extends S.Opaque<IdiomIndexDrift, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -196,7 +192,6 @@ const runtimeExportTarget = (target: unknown): typeof RuntimeExportTarget.Type |
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const RuntimePackageExports = S.Record(S.String, PackageExportEntry).pipe(
   S.decodeTo(
@@ -214,6 +209,5 @@ export const RuntimePackageExports = S.Record(S.String, PackageExportEntry).pipe
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type RuntimePackageExports = typeof RuntimePackageExports.Type

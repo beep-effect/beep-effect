@@ -87,7 +87,6 @@ const runCommand = Command.make("run").pipe(
  * ```
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export const gateCommand = Command.make("gate").pipe(
   Command.withDescription("Gate reports: run a gate, print its console from the record"),

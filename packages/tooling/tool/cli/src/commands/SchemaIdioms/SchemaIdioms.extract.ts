@@ -131,6 +131,9 @@ const moduleFileOf = (probe: SourceFile, specifier: string): Effect.Effect<Sourc
  * Shorten checker type text: drop `import("…")` qualifiers down to the module
  * name and collapse whitespace.
  *
+ * - `text` — Type text printed by the TypeScript checker.
+ * - Result — The text with module-qualified names and single spaces.
+ *
  * **Example** (Shorten an imported type)
  *
  * ```ts import.meta.vitest name="Shorten an imported type"
@@ -139,10 +142,7 @@ const moduleFileOf = (probe: SourceFile, specifier: string): Effect.Effect<Sourc
  * normalizeTypeText('import("effect/DateTime").Utc') // => "DateTime.Utc"
  * ```
  *
- * @param text - Type text printed by the TypeScript checker.
- * @returns The text with module-qualified names and single spaces.
  * @category formatting
- * @since 0.0.0
  */
 export const normalizeTypeText: (text: string) => string = flow(
   Str.replace(IMPORTED_TYPE_QUALIFIER, "$1."),
@@ -156,6 +156,9 @@ export const normalizeTypeText: (text: string) => string = flow(
  *
  * **Details**
  *
+ * - `description` — JSDoc description text without its block tags.
+ * - Result — The summary sentence, or none when no paragraph is prose.
+ *
  * Paragraphs that open a section (`**Details**`, `**Example** (…)`) are
  * skipped. A description with no prose paragraph has no summary.
  *
@@ -168,10 +171,7 @@ export const normalizeTypeText: (text: string) => string = flow(
  * O.getOrThrow(jsDocSummary("Decodes a {@link Duration}. More text.\n\n**Details**\n\nIgnored.")) // => "Decodes a Duration."
  * ```
  *
- * @param description - JSDoc description text without its block tags.
- * @returns The summary sentence, or none when no paragraph is prose.
  * @category parsing
- * @since 0.0.0
  */
 export const jsDocSummary = (description: string): O.Option<string> =>
   pipe(
@@ -316,6 +316,9 @@ const readSourceDocs = Effect.fn("SchemaIdioms.readSourceDocs")(function* (
  * it is given) a combinator. Entries are sorted by name and carry no paths, so
  * the output depends only on the installed effect.
  *
+ * - `repoRoot` — Absolute repository root whose `node_modules/effect` is indexed.
+ * - Result — The sorted index and the installed effect version.
+ *
  * **Example** (Build the extraction program)
  *
  * ```ts import.meta.vitest name="Build the extraction program"
@@ -326,10 +329,7 @@ const readSourceDocs = Effect.fn("SchemaIdioms.readSourceDocs")(function* (
  * Effect.isEffect(program) // => true
  * ```
  *
- * @param repoRoot - Absolute repository root whose `node_modules/effect` is indexed.
- * @returns The sorted index and the installed effect version.
  * @category use-cases
- * @since 0.0.0
  */
 export const extractSchemaIndex = Effect.fn("SchemaIdioms.extractSchemaIndex")(function* (repoRoot: string) {
   const path = yield* Path.Path

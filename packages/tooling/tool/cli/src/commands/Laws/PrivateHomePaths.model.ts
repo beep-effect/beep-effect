@@ -50,7 +50,6 @@ const $I = $RepoCliId.create("commands/Laws/PrivateHomePaths.model")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const PrivateHomePathRule = LiteralKit(["private-home-path", "exemption-count-mismatch"]).pipe(
   $I.annoteSchema("PrivateHomePathRule", {
@@ -60,7 +59,6 @@ export const PrivateHomePathRule = LiteralKit(["private-home-path", "exemption-c
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type PrivateHomePathRule = typeof PrivateHomePathRule.Type
 
@@ -93,7 +91,6 @@ export type PrivateHomePathRule = typeof PrivateHomePathRule.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const PlaceholderHomeUser = LiteralKit([
   "a",
@@ -164,7 +161,6 @@ export const PlaceholderHomeUser = LiteralKit([
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type PlaceholderHomeUser = typeof PlaceholderHomeUser.Type
 
@@ -192,7 +188,6 @@ export type PlaceholderHomeUser = typeof PlaceholderHomeUser.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const HomeRouteSegment = LiteralKit([
   "about",
@@ -220,7 +215,6 @@ export const HomeRouteSegment = LiteralKit([
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type HomeRouteSegment = typeof HomeRouteSegment.Type
 
@@ -247,7 +241,6 @@ export type HomeRouteSegment = typeof HomeRouteSegment.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PrivateHomePathExemption extends S.Opaque<PrivateHomePathExemption, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -281,7 +274,6 @@ export class PrivateHomePathExemption extends S.Opaque<PrivateHomePathExemption,
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const privateHomePathExemptions: ReadonlyArray<PrivateHomePathExemption> = []
 
@@ -304,7 +296,6 @@ export const privateHomePathExemptions: ReadonlyArray<PrivateHomePathExemption> 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PrivateHomePathFinding extends S.Opaque<PrivateHomePathFinding, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -342,7 +333,6 @@ export class PrivateHomePathFinding extends S.Opaque<PrivateHomePathFinding, { r
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PrivateHomePathsOptions extends S.Opaque<PrivateHomePathsOptions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -389,7 +379,6 @@ export class PrivateHomePathsOptions extends S.Opaque<PrivateHomePathsOptions, {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PrivateHomePathsSummary extends S.Opaque<PrivateHomePathsSummary, { readonly brand: unique symbol }>()(
   S.Struct({

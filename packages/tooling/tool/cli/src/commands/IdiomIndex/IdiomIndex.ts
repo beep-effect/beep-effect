@@ -50,6 +50,12 @@ const committedMarkdown = Effect.fnUntraced(function* <E>(
  * Markdown file nothing generates is `extra`. A directory that does not exist
  * reports every generated file as missing.
  *
+ * - `directory` — Absolute path of the committed directory.
+ * - `label` — The directory as named in error messages.
+ * - `mapError` — Maps a file system failure and its message to the caller's error.
+ * - `files` — The files the generator produces.
+ * - Result — Every drift, sorted by file name; empty when the directory is current.
+ *
  * **Example** (Build the program that checks a directory)
  *
  * ```ts import.meta.vitest name="Build the program that checks a directory"
@@ -61,13 +67,7 @@ const committedMarkdown = Effect.fnUntraced(function* <E>(
  * Effect.isEffect(program) // => true
  * ```
  *
- * @param directory - Absolute path of the committed directory.
- * @param label - The directory as named in error messages.
- * @param mapError - Maps a file system failure and its message to the caller's error.
- * @param files - The files the generator produces.
- * @returns Every drift, sorted by file name; empty when the directory is current.
  * @category use-cases
- * @since 0.0.0
  */
 export const diffIdiomIndexDirectory = Effect.fn("IdiomIndex.diffIdiomIndexDirectory")(function* <E>(
   directory: string,
@@ -110,6 +110,12 @@ export const diffIdiomIndexDirectory = Effect.fn("IdiomIndex.diffIdiomIndexDirec
  * Only missing and changed files are written; the directory is created first
  * when it does not exist. Files other than `.md` are left alone.
  *
+ * - `directory` — Absolute path of the committed directory.
+ * - `label` — The directory as named in error messages.
+ * - `mapError` — Maps a file system failure and its message to the caller's error.
+ * - `files` — The files to write.
+ * - Result — The drift that was repaired.
+ *
  * **Example** (Build the program that rewrites a directory)
  *
  * ```ts import.meta.vitest name="Build the program that rewrites a directory"
@@ -121,13 +127,7 @@ export const diffIdiomIndexDirectory = Effect.fn("IdiomIndex.diffIdiomIndexDirec
  * Effect.isEffect(program) // => true
  * ```
  *
- * @param directory - Absolute path of the committed directory.
- * @param label - The directory as named in error messages.
- * @param mapError - Maps a file system failure and its message to the caller's error.
- * @param files - The files to write.
- * @returns The drift that was repaired.
  * @category use-cases
- * @since 0.0.0
  */
 export const writeIdiomIndexDirectory = Effect.fn("IdiomIndex.writeIdiomIndexDirectory")(function* <E>(
   directory: string,
@@ -169,6 +169,12 @@ export const writeIdiomIndexDirectory = Effect.fn("IdiomIndex.writeIdiomIndexDir
  * A missing file, unreadable JSON and a schema mismatch all fail through
  * `mapError` with the same message, so each caller names what it was reading.
  *
+ * - `packageRoot` — Absolute path of the installed package directory.
+ * - `schema` — The manifest fields to decode.
+ * - `mapError` — Maps a read or decode failure and its message to the caller's error.
+ * - `message` — The failure message.
+ * - Result — The decoded manifest fields.
+ *
  * **Example** (Read the installed effect version)
  *
  * ```ts import.meta.vitest name="Read the installed effect version"
@@ -182,13 +188,7 @@ export const writeIdiomIndexDirectory = Effect.fn("IdiomIndex.writeIdiomIndexDir
  * Effect.isEffect(program) // => true
  * ```
  *
- * @param packageRoot - Absolute path of the installed package directory.
- * @param schema - The manifest fields to decode.
- * @param mapError - Maps a read or decode failure and its message to the caller's error.
- * @param message - The failure message.
- * @returns The decoded manifest fields.
  * @category use-cases
- * @since 0.0.0
  */
 export const readPackageManifest = Effect.fn("IdiomIndex.readPackageManifest")(function* <A, E>(
   packageRoot: string,

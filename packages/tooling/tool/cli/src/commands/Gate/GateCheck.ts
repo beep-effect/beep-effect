@@ -153,6 +153,9 @@ const runTool = Effect.fnUntraced(function* (dir: string, location: PackageLocat
 /**
  * Locate the package a directory is, or fail with {@link GateNotAPackage}.
  *
+ * - `dir` — The absolute package directory.
+ * - Result — Its location.
+ *
  * **Example** (Require a package)
  *
  * ```ts
@@ -162,10 +165,7 @@ const runTool = Effect.fnUntraced(function* (dir: string, location: PackageLocat
  * console.log(Effect.isEffect(requirePackage("/repo/packages/a"))) // true
  * ```
  *
- * @param dir - The absolute package directory.
- * @returns Its location.
  * @category use-cases
- * @since 0.0.0
  */
 export const requirePackage = Effect.fn("Gate.requirePackage")(function* (dir: string) {
   const located = yield* locatePackage(dir)
@@ -175,6 +175,10 @@ export const requirePackage = Effect.fn("Gate.requirePackage")(function* (dir: s
 /**
  * Run the `check` gate of the package in `dir`, print its console and fail
  * with the compiler's exit code when it is not zero.
+ *
+ * - `dir` — The absolute package directory.
+ * - `flags` — The audience flags given, if any.
+ * - Result — Succeeds when the compiler exited 0.
  *
  * **Example** (Check a package)
  *
@@ -186,11 +190,7 @@ export const requirePackage = Effect.fn("Gate.requirePackage")(function* (dir: s
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
- * @param dir - The absolute package directory.
- * @param flags - The audience flags given, if any.
- * @returns Succeeds when the compiler exited 0.
  * @category use-cases
- * @since 0.0.0
  */
 export const runCheckGate = Effect.fn("Gate.runCheckGate")(function* (dir: string, flags: AudienceFlagInput) {
   const location = yield* requirePackage(dir)

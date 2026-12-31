@@ -40,7 +40,6 @@ type QualityScriptCommandErrorOptions =
  * ```
  *
  * @category error-handling
- * @since 0.0.0
  */
 export class CatalogUsageError extends S.TaggedError<CatalogUsageError, { readonly brand: unique symbol }>(
   $I`CatalogUsageError`
@@ -90,7 +89,6 @@ export class CatalogUsageError extends S.TaggedError<CatalogUsageError, { readon
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class QualityScriptCommandError extends S.TaggedError<
   QualityScriptCommandError,
@@ -153,7 +151,6 @@ export class QualityScriptCommandError extends S.TaggedError<
  * ```
  *
  * @category error-handling
- * @since 0.0.0
  */
 export class QualityTaskFailed extends S.TaggedError<QualityTaskFailed, { readonly brand: unique symbol }>(
   $I`QualityTaskFailed`
@@ -209,7 +206,6 @@ export class QualityTaskFailed extends S.TaggedError<QualityTaskFailed, { readon
  * ```
  *
  * @category error-handling
- * @since 0.0.0
  */
 export class QualityTaskGroupFailed extends S.TaggedError<QualityTaskGroupFailed, { readonly brand: unique symbol }>(
   $I`QualityTaskGroupFailed`
@@ -258,7 +254,6 @@ export class QualityTaskGroupFailed extends S.TaggedError<QualityTaskGroupFailed
  * ```
  *
  * @category error-handling
- * @since 0.0.0
  */
 export class QualityTaskConfigurationError extends S.TaggedError<
   QualityTaskConfigurationError,
@@ -293,7 +288,6 @@ export class QualityTaskConfigurationError extends S.TaggedError<
  * ```
  *
  * @category error-handling
- * @since 0.0.0
  */
 export class UnexpectedQualityTaskFailure extends S.TaggedError<
   UnexpectedQualityTaskFailure,
@@ -332,7 +326,6 @@ export class UnexpectedQualityTaskFailure extends S.TaggedError<
  * ```
  *
  * @category error-handling
- * @since 0.0.0
  */
 export const qualityGitErrorAdapter: GitCommandErrorAdapter<QualityScriptCommandError> = {
   onSpawnFailure: (commandLine) =>

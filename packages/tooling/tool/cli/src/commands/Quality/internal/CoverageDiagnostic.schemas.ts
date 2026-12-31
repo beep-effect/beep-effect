@@ -14,9 +14,7 @@ const $I = $RepoCliId.create("commands/Quality/internal/CoverageDiagnostic.schem
  * console.log(CoverageMetricName.Enum.lines)
  * ```
  *
- * @internal
  * @category schemas
- * @since 0.0.0
  */
 export const CoverageMetricName = LiteralKit(["branches", "functions", "lines", "statements"]).pipe(
   $I.annoteSchema("CoverageMetricName", {
@@ -24,7 +22,7 @@ export const CoverageMetricName = LiteralKit(["branches", "functions", "lines", 
   })
 )
 
-/** @internal @category type-level @since 0.0.0 */
+/** @category type-level */
 export type CoverageMetricName = typeof CoverageMetricName.Type
 
 const packageFields = { packageName: S.String, packagePath: S.String }
@@ -47,9 +45,7 @@ const metricFields = { ...packageFields, metric: CoverageMetricName, filePath: S
  * console.log(row._tag) // "missing-baseline"
  * ```
  *
- * @internal
  * @category schemas
- * @since 0.0.0
  */
 export const CoverageDiagnostic = S.TaggedUnion({
   regression: {
@@ -75,5 +71,5 @@ export const CoverageDiagnostic = S.TaggedUnion({
   })
 )
 
-/** @internal @category type-level @since 0.0.0 */
+/** @category type-level */
 export type CoverageDiagnostic = typeof CoverageDiagnostic.Type

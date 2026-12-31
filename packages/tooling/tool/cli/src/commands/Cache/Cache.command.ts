@@ -78,7 +78,6 @@ const readOptional = Effect.fn("Cache.readOptional")(function* (root: string, ta
  * ```
  *
  * @category commands
- * @since 0.0.0
  */
 export const configureCacheRemoteReads = Effect.fn("Cache.remoteReads")(
   function* (checkout: string, request: CacheRemoteReadsRequest) {
@@ -214,6 +213,5 @@ const cacheCommandDefinition = Command.make("cache", {}, () =>
  * ```
  *
  * @category commands
- * @since 0.0.0
  */
 export const cacheCommand = cacheCommandDefinition

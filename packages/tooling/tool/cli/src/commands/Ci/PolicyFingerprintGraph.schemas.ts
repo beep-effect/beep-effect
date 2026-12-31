@@ -25,7 +25,6 @@ const $I = $RepoCliId.create("commands/Lint/PolicyFingerprint.schemas")
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class PolicyFingerprintError extends S.TaggedError<PolicyFingerprintError, { readonly brand: unique symbol }>()(
   $I`PolicyFingerprintError`,
@@ -53,7 +52,6 @@ export class PolicyFingerprintError extends S.TaggedError<PolicyFingerprintError
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PolicyWorkspace extends S.Opaque<PolicyWorkspace, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -80,7 +78,6 @@ export class PolicyWorkspace extends S.Opaque<PolicyWorkspace, { readonly brand:
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PolicyClosure extends S.Opaque<PolicyClosure, { readonly brand: unique symbol }>()(
   S.Struct({

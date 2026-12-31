@@ -57,7 +57,6 @@ const $I = $RepoCliId.create("commands/Pr/internal/ReviewWindow")
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const YEET_REVIEW_WINDOW_DEFAULT: Duration.Duration = Duration.minutes(20)
 
@@ -73,7 +72,6 @@ export const YEET_REVIEW_WINDOW_DEFAULT: Duration.Duration = Duration.minutes(20
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const YEET_REVIEW_WINDOW_ENV = "BEEP_YEET_REVIEW_WINDOW" as const
 
@@ -113,7 +111,6 @@ const CarryStepPresenceCheck = S.makeFilter(
  * console.log(YeetReviewWindowCarry.make({ rewrites: 1, rootSha: "root" }).merges) // 0
  * ```
  * @category models
- * @since 0.0.0
  */
 export class YeetReviewWindowCarry extends S.Opaque<YeetReviewWindowCarry, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -164,7 +161,6 @@ class WindowCarryEvidence extends S.Opaque<WindowCarryEvidence, { readonly brand
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class YeetReviewWindowOpen extends S.Opaque<YeetReviewWindowOpen, { readonly brand: unique symbol }>()(
   S.TaggedStruct("open", {
@@ -193,7 +189,6 @@ export class YeetReviewWindowOpen extends S.Opaque<YeetReviewWindowOpen, { reado
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class YeetReviewWindowElapsed extends S.Opaque<YeetReviewWindowElapsed, { readonly brand: unique symbol }>()(
   S.TaggedStruct("elapsed", {
@@ -219,7 +214,6 @@ export class YeetReviewWindowElapsed extends S.Opaque<YeetReviewWindowElapsed, {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class YeetReviewWindowUnknown extends S.Opaque<YeetReviewWindowUnknown, { readonly brand: unique symbol }>()(
   S.TaggedStruct("unknown", { reason: S.NonEmptyString }).pipe(
@@ -243,7 +237,6 @@ export class YeetReviewWindowUnknown extends S.Opaque<YeetReviewWindowUnknown, {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const YeetReviewWindow = S.Union([YeetReviewWindowOpen, YeetReviewWindowElapsed, YeetReviewWindowUnknown]).pipe(
   S.toTaggedUnion("_tag"),
@@ -256,7 +249,6 @@ export const YeetReviewWindow = S.Union([YeetReviewWindowOpen, YeetReviewWindowE
  * The state of a pull request's review window at one read.
  *
  * @category type-level
- * @since 0.0.0
  */
 export type YeetReviewWindow = typeof YeetReviewWindow.Type
 
@@ -268,6 +260,9 @@ export type YeetReviewWindow = typeof YeetReviewWindow.Type
  * Only an `elapsed` window does. An unread window (`None`) and an `unknown`
  * one both hold the gate: a missing or failed read is never an elapsed window.
  *
+ * - `window` — The review window read, when one was taken.
+ * - Result — Whether the window has elapsed.
+ *
  * **Example** (An unread window holds the gate)
  *
  * ```ts
@@ -277,10 +272,7 @@ export type YeetReviewWindow = typeof YeetReviewWindow.Type
  * console.log(yeetReviewWindowElapsed(O.none())) // false
  * ```
  *
- * @param window - The review window read, when one was taken.
- * @returns Whether the window has elapsed.
  * @category predicates
- * @since 0.0.0
  */
 export const yeetReviewWindowElapsed: (window: O.Option<YeetReviewWindow>) => boolean = O.exists(
   S.is(YeetReviewWindowElapsed)
@@ -305,6 +297,9 @@ interface YeetReviewWindowInstants {
  * is `open` while less than the window has passed and `elapsed` from the exact
  * instant the full window has passed.
  *
+ * - `instants` — The clock reading, the two anchors, and the window length.
+ * - Result — The open or elapsed window, naming the anchor it counts from.
+ *
  * **Example** (A push seven minutes ago leaves thirteen minutes)
  *
  * ```ts
@@ -321,10 +316,7 @@ interface YeetReviewWindowInstants {
  * console.log(window._tag === "open" ? window.remainingMs : 0) // 780000
  * ```
  *
- * @param instants - The clock reading, the two anchors, and the window length.
- * @returns The open or elapsed window, naming the anchor it counts from.
  * @category utilities
- * @since 0.0.0
  */
 export const decideYeetReviewWindow = (
   instants: YeetReviewWindowInstants
@@ -365,6 +357,9 @@ const renderCarry = (carried: O.Option<YeetReviewWindowCarry>): string =>
 /**
  * Render a review window as the one line status and the monitor print.
  *
+ * - `window` — The review window read.
+ * - Result — The line naming the state, the time left, and the anchor.
+ *
  * **Example** (Render an open window)
  *
  * ```ts
@@ -378,10 +373,7 @@ const renderCarry = (carried: O.Option<YeetReviewWindowCarry>): string =>
  * console.log(line.startsWith("review window open: 7 min left")) // true
  * ```
  *
- * @param window - The review window read.
- * @returns The line naming the state, the time left, and the anchor.
  * @category formatting
- * @since 0.0.0
  */
 export const renderYeetReviewWindow = (window: YeetReviewWindow): string =>
   YeetReviewWindow.match(window, {
@@ -676,15 +668,15 @@ const readYeetReviewWindowEvidence = Effect.fn("Yeet.readYeetReviewWindowEvidenc
  * A commit pushed to another branch earlier already has check suites, so a
  * plain (non-force) push of it is counted from that first receipt.
  *
+ * - `target` — Pull number, pinned head, and optional already-read pull.
+ * - Result — The shared open, elapsed, or unknown decision.
+ *
  * **Example** (Reference the window reader)
  * ```ts
  * import { readYeetReviewWindow } from "./ReviewWindow.ts"
  * console.log(typeof readYeetReviewWindow) // "function"
  * ```
- * @param target - Pull number, pinned head, and optional already-read pull.
- * @returns The shared open, elapsed, or unknown decision.
  * @category workflows
- * @since 0.0.0
  */
 export const readYeetReviewWindow = Effect.fn("Yeet.readYeetReviewWindow")((target: YeetReviewWindowTarget) =>
   readYeetReviewWindowEvidence(target).pipe(Effect.map((evidence) => evidence.result))
