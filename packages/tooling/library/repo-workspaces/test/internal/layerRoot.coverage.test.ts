@@ -1,6 +1,5 @@
-import { assert, it, vi } from "@effect/vitest"
-import { assertExitFailure, assertNone, assertSome } from "@effect/vitest/utils"
-import * as Cause from "effect/Cause"
+import { assert, expect, it, vi } from "@effect/vitest"
+import { assertNone, assertSome } from "@effect/vitest/utils"
 import * as Effect from "effect/Effect"
 import { dual } from "effect/Function"
 import * as P from "effect/Predicate"
@@ -58,15 +57,31 @@ it.effect("a runtime without an ambient cwd dies instead of searching from /", (
       )
     }
     const process = globalThis.process
-    const noAmbientCwd = Cause.die("repo-workspaces: no ambient current directory; pass an explicit cwd")
+    const noAmbientCwd = {
+      _tag: "Failure",
+      cause: {
+        reasons: [
+          {
+            _tag: "Die",
+            defect: {
+              _tag: "AmbientCwdUnavailableError",
+              message: "repo-workspaces: no ambient current directory; pass an explicit cwd"
+            }
+          }
+        ]
+      }
+    }
     yield* Effect.gen(function* () {
       vi.stubGlobal("process", {})
       const withoutCwd = yield* Effect.exit(findLayerRoot(roots, undefined))
-      assertExitFailure(withoutCwd, noAmbientCwd)
+      expect(withoutCwd).toMatchObject(noAmbientCwd)
       vi.stubGlobal("process", undefined)
       const withoutProcess = yield* Effect.exit(findLayerRoot(roots, undefined))
-      assertExitFailure(withoutProcess, noAmbientCwd)
+      expect(withoutProcess).toMatchObject(noAmbientCwd)
+      assert.deepStrictEqual(calls, [])
+      const explicit = yield* findLayerRoot(roots, { cwd: "/explicit" })
+      assert.strictEqual(explicit, "/explicit")
     }).pipe(Effect.ensuring(Effect.sync(() => vi.stubGlobal("process", process))))
-    assert.deepStrictEqual(calls, [])
+    assert.deepStrictEqual(calls, ["/explicit"])
   })
 )
