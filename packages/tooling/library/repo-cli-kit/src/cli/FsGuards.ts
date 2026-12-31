@@ -958,7 +958,7 @@ export const hashFileChunkBytes = 1024 * 1024
  * import * as Effect from "effect/Effect";
  * import { hashFileSha256 } from "@beep/repo-cli-kit/cli/FsGuards"
  *
- * const onError = (cause: unknown) => new Error(`hash failed: ${cause}`)
+ * const onError = (cause: unknown) => new Error("Failed to hash file", { cause })
  * console.log(Effect.isEffect(hashFileSha256("/tmp/example.txt", onError)))
  * console.log(Effect.isEffect(hashFileSha256(onError)("/tmp/example.txt")))
  * ```
