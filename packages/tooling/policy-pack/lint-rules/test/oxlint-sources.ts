@@ -1501,6 +1501,25 @@ export const OXLINT_SOURCES: {
     ]
   },
 
+  "no-switch": {
+    invalid: [
+      { source: "switch (x) { case 1: break }", count: 1 },
+      { source: "/**\n * ```ts\n * switch (x) { case 1: break }\n * ````\n */\nexport const x = 1", count: 1 },
+      {
+        source: "/**\n * ```tsx\n * const a = <A/>; switch (x) { case 1: break }\n * ```\n */\nexport const x = 1",
+        count: 1
+      },
+      { source: "/**\n * ~~~js\n * switch (x) { case 1: break }\n * ~~~\n */\nexport const x = 1", count: 1 }
+    ],
+    valid: [
+      { source: "// switch (x) {}", count: 0 },
+      { source: '/** switch (x) {} */ export const s = "switch (x) {}"', count: 0 },
+      { source: '/**\n * ```ts\n * const text = "switch (x) {}"\n * ```\n */\nexport const x = 1', count: 0 },
+      { source: "/**\n * ```txt\n * switch (x) { case 1: break }\n * ```\n */\nexport const x = 1", count: 0 },
+      { source: "/**\n * ```ts\n * const a = 1\n * ```\n */\nexport const x = 1", count: 0 },
+      { source: "api.switch(x)", count: 0 }
+    ]
+  },
   "no-record-key-count": {
     invalid: [
       { count: 1, source: 'import * as R from "effect/Record"; R.keys(row).length' },

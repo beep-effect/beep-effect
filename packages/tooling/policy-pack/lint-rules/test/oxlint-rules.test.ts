@@ -548,6 +548,19 @@ describe("root oxlint config", () => {
       })
     )
 
+    it.effect("rejects switches in source, tests and examples at their actual line", () =>
+      Effect.gen(function* () {
+        const rows = yield* lintWithRootConfig([
+          ["packages/x/src/a.ts", "/**\n * ```ts\n * switch (x) { case 1: break }\n * ```\n */\nexport const x = 1"],
+          ["packages/x/test/b.test.ts", "switch (x) { case 1: break; default: break }"],
+          ["packages/x/src/generated/c.ts", "switch (x) { case 1: break; default: break }"]
+        ])
+        expect(rows).toEqual([
+          "packages/x/src/a.ts:3 beep(no-switch) error",
+          "packages/x/test/b.test.ts:1 beep(no-switch) error"
+        ])
+      })
+    )
     it.effect("requires Record.size for key counts in maintained source and tests", () =>
       Effect.gen(function* () {
         const planted = 'import * as R from "effect/Record";\nexport const count = R.keys({ slot: 1 }).length'
