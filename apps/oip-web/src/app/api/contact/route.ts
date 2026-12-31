@@ -73,7 +73,6 @@ const jsonContactResponse = (request: Request): Effect.Effect<Response> =>
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const POST: (request: Request) => Promise<Response> = (request) =>
   Effect.runPromise(isJsonContactSubmission(request) ? jsonContactResponse(request) : contactRequestResponse(request))

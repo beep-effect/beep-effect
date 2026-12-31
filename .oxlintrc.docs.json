@@ -27,6 +27,7 @@
     "**/*.stories.tsx",
     "**/test/**/*",
     "!packages/foundation/*/*/src/test/**/*.test-kit.ts",
+    "!apps/*/src/**/test/**/*.test-kit.ts",
     "**/tests/**",
     "packages/tooling/*/*/scripts/**",
     "packages/tooling/*/*/src/internal/**",
@@ -48,6 +49,7 @@
   "overrides": [
     {
       "files": [
+        "apps/*/src/**/*.{ts,tsx}",
         "packages/drivers/github/src/**/*.{ts,tsx}",
         "packages/drivers/hubspot/src/**/*.{ts,tsx}",
         "packages/drivers/m365/src/**/*.{ts,tsx}",

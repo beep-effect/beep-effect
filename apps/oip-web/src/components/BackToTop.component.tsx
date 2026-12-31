@@ -74,7 +74,6 @@ const scrollToTopAtom = Atom.writable(thunkUndefined, () => {
  * ```
  *
  * @category components
- * @since 0.0.0
  */
 export function BackToTop() {
   const visible = useAtomValue(backToTopVisibleAtom)

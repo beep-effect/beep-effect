@@ -69,7 +69,6 @@ const comparisonAgainst = (path: Path.Path, dir: string) => (next: PracticeKgMat
  * ```
  *
  * @category commands
- * @since 0.0.0
  */
 export const verifyCommand = Command.make(
   "verify",

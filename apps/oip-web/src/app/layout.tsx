@@ -156,7 +156,6 @@ function VercelInsights() {
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const instant = false
 
@@ -172,7 +171,6 @@ export const instant = false
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const metadata: Metadata = {
   metadataBase: new URL(siteMetadata.siteUrl),
@@ -248,7 +246,6 @@ export const metadata: Metadata = {
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export default function RootLayout({
   children

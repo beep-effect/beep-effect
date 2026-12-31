@@ -17,7 +17,6 @@
  * ```
  *
  * @category components
- * @since 0.0.0
  */
 export function Home() {
   return (

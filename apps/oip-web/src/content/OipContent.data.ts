@@ -363,7 +363,6 @@ const rawOipSiteContent = {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const oipSiteContent = Result.getOrThrow(decodeOipSiteContentResult(rawOipSiteContent))
 
@@ -379,7 +378,6 @@ export const oipSiteContent = Result.getOrThrow(decodeOipSiteContentResult(rawOi
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const launchReviewGates = {
   clientLogos: needsReview("Every client mark needs permission or publication comfort before launch."),

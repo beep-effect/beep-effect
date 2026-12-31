@@ -126,7 +126,6 @@ class BeepNextMdxConfigOptions extends S.Opaque<BeepNextMdxConfigOptions, { read
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const BeepNextMdxConfig = S.Union([S.Literal(false), BeepNextMdxConfigOptions]).pipe(
   $I.annoteSchema("BeepNextMdxConfig", {
@@ -181,7 +180,6 @@ class BeepNextPwaConfigOptions extends S.Opaque<BeepNextPwaConfigOptions, { read
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const BeepNextPwaConfig = S.Union([S.Literal(false), BeepNextPwaConfigOptions]).pipe(
   $I.annoteSchema("BeepNextPwaConfig", {
@@ -240,7 +238,6 @@ class BeepNextConfigOptions extends S.Opaque<BeepNextConfigOptions, { readonly b
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type BeepNextConfigOptionsInput = Omit<typeof BeepNextConfigOptions.Encoded, "env"> & {
   readonly env?: unknown
@@ -258,7 +255,6 @@ export type BeepNextConfigOptionsInput = Omit<typeof BeepNextConfigOptions.Encod
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type NextConfigPlugin = (config: NextConfigFromNext) => NextConfigFromNext
 
@@ -423,13 +419,17 @@ const makeBaseConfig = (options: BeepNextConfigOptions): NextConfigFromNext => {
  * ```
  *
  * @category decoding
- * @since 0.0.0
  */
 export const decodeBeepNextConfigEnv: (input: unknown) => Effect.Effect<BeepNextConfigEnv, S.SchemaError> =
   BeepNextConfigEnv.decodeEffect
 
 /**
  * Synchronously decode an environment snapshot for the shared Next.js preset.
+ *
+ * **Details**
+ *
+ * - `env` — Unknown environment snapshot containing shared preset toggles.
+ * - Result — The decoded environment toggle object.
  *
  * **Example** (Sync decoding PWA toggle)
  *
@@ -439,10 +439,7 @@ export const decodeBeepNextConfigEnv: (input: unknown) => Effect.Effect<BeepNext
  * console.log(env)
  * ```
  *
- * @param env - Unknown environment snapshot containing shared preset toggles.
- * @returns The decoded environment toggle object.
  * @category constructors
- * @since 0.0.0
  */
 export const defineBeepNextConfigEnv = (env: unknown): BeepNextConfigEnv =>
   Result.getOrThrowWith(decodeBeepNextConfigEnvResult(env), schemaIssueToError)
@@ -461,7 +458,6 @@ export const defineBeepNextConfigEnv = (env: unknown): BeepNextConfigEnv =>
  * ```
  *
  * @category combinators
- * @since 0.0.0
  */
 export const composeNextConfig: {
   (config: NextConfigFromNext, plugins: ReadonlyArray<NextConfigPlugin>): NextConfigFromNext
@@ -476,6 +472,11 @@ export const composeNextConfig: {
 /**
  * Build the shared repo-owned Next.js base config before plugin wrapping.
  *
+ * **Details**
+ *
+ * - `options` — User-authored shared Next.js preset options.
+ * - Result — The shared base Next.js configuration before plugin wrapping.
+ *
  * **Example** (Building shared base config)
  *
  * ```ts
@@ -487,10 +488,7 @@ export const composeNextConfig: {
  * console.log(config)
  * ```
  *
- * @param options - User-authored shared Next.js preset options.
- * @returns The shared base Next.js configuration before plugin wrapping.
  * @category constructors
- * @since 0.0.0
  */
 export const makeBeepNextBaseConfig = (options: BeepNextConfigOptionsInput): NextConfigFromNext =>
   makeBaseConfig(Result.getOrThrowWith(decodeBeepNextConfigOptionsResult(options), schemaIssueToError))
@@ -502,6 +500,9 @@ export const makeBeepNextBaseConfig = (options: BeepNextConfigOptionsInput): Nex
  *
  * The canonical composition order is MDX, then PWA, then bundle analyzer.
  * Secure headers are added to the base config before those plugin wrappers.
+ *
+ * - `options` — User-authored shared Next.js preset options.
+ * - Result — The fully composed shared Next.js configuration.
  *
  * **Example** (Defining full preset config)
  *
@@ -515,10 +516,7 @@ export const makeBeepNextBaseConfig = (options: BeepNextConfigOptionsInput): Nex
  * console.log(config)
  * ```
  *
- * @param options - User-authored shared Next.js preset options.
- * @returns The fully composed shared Next.js configuration.
  * @category constructors
- * @since 0.0.0
  */
 export const defineBeepNextConfig = (options: BeepNextConfigOptionsInput): NextConfigFromNext => {
   const decoded = Result.getOrThrowWith(decodeBeepNextConfigOptionsResult(options), schemaIssueToError)

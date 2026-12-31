@@ -19,7 +19,6 @@ import { PublicOrigin } from "./PublicOrigin.schema.ts"
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const apexHost = new URL(PublicOrigin.literal).hostname
 
@@ -35,6 +34,5 @@ export const apexHost = new URL(PublicOrigin.literal).hostname
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const wwwHost = `www.${apexHost}`
