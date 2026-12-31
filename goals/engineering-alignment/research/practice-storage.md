@@ -96,6 +96,24 @@ batch must refuse a lock. All three refusals leave the bytes unchanged.
 These cases establish old-reader behavior only. Import policy must still
 account for inconsistent input before activation.
 
+## Committed writes and visible reads
+
+Run `bun run --bun vitest run test/OpenItems.test.ts` in
+[`packages/review/domain`](../../../packages/review/domain) and
+`bun run --bun vitest run test/VerdictJournal.test.ts` in
+[`packages/review/host`](../../../packages/review/host). Both use synthetic judgments.
+
+| Boundary | Observation |
+| --- | --- |
+| Command receipt | The same command ID and input return the original receipt after a projection timeout. Changed input fails with `CommandIdReused`. The next accepted write spends revision 2. A signature authenticates the stream and version independently of delivery. |
+| Production projection on a manual platform | A strong verdict command can return before `LatestVerdicts` catches up. An ordinary query can still return the old queue. An explicit `caughtUp` wait reports `ConsistencyTimeout` with the missing stream and version. An `atLeast` query waits for delivery and returns the updated queue. |
+| Test-only Alchemy view | `BatchActivity.waitFor` reports `WaitTimeout` when no judgment satisfies its predicate. After the initial history drains, a client with `DefaultConsistency` set to `strong` waits for view delivery. The predicate then succeeds. Switching the default to `eventual` made the pending-command assertion fail. |
+| SQLite replay | Stalling the host drain during import replay or replay of a new write triggers the five-second `TimeoutError`. The writer remains usable. A fresh snapshot recovers the expected log length, withdrawal position, revision and open item. |
+
+The fixture view consumes real ReviewBatch events. It belongs only to the
+test model. Callers of the Review model that need immediate visibility
+must still pass the judgment receipt to the dependent query.
+
 ## Synthetic recovery and rollback evidence
 
 The following checks use temporary directories and synthetic histories.

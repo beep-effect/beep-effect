@@ -6,6 +6,7 @@ import * as HashMap from "effect/HashMap"
 import * as Layer from "effect/Layer"
 import * as O from "effect/Option"
 import * as R from "effect/Result"
+import * as S from "effect/Schema"
 import * as TestClock from "effect/testing/TestClock"
 
 import * as Domain from "@alchemy.run/domain"
@@ -196,3 +197,54 @@ it.layer(ReviewMemory)("Historical reads", (it) => {
     })
   )
 })
+
+class BatchActivity extends Domain.View("BatchActivity", {
+  from: [ReviewBatch],
+  key: S.String,
+  keyOf: { ReviewBatch: () => "activity" },
+  state: S.Struct({ recorded: S.Boolean }),
+  initial: { recorded: false },
+  evolve: { VerdictRecorded: () => ({ recorded: true }) }
+}) {}
+
+class ActivityModel extends Domain.Model("ActivityModel", {
+  aggregates: [ReviewBatch],
+  views: [BatchActivity]
+}) {}
+
+class ActivityApi extends Domain.Api("ActivityApi", {
+  model: ActivityModel,
+  commands: ["RecordVerdict"],
+  queries: [],
+  streams: [],
+  views: []
+}) {}
+
+it.effect("reports a missed view predicate and satisfies it after a strong verdict command", () =>
+  Effect.gen(function* () {
+    const memory = InMemory.make({ manual: true })
+    const services = yield* ActivityModel.layer(Layer.empty).pipe(Layer.provide(memory.layer), Layer.build)
+    const api = yield* ActivityApi.clientInProcess.pipe(
+      Effect.provideService(Domain.DefaultConsistency, "strong"),
+      Effect.provide(services)
+    )
+    const view = yield* Effect.provide(BatchActivity, services)
+    const key = "activity"
+    const input = { judgment: judgment("A", 100, "right") }
+    const wait = view.waitFor(key, { recorded: true }, { timeout: "25 millis" })
+    const missed = yield* Effect.forkChild(Effect.flip(wait))
+    yield* TestClock.adjust("50 millis")
+    const failure = yield* Fiber.join(missed)
+    expect(failure).toMatchObject({ _tag: "WaitTimeout", view: "BatchActivity", key })
+    yield* memory.control.drain
+    const pending = yield* Effect.forkChild(api.RecordVerdict(input, { commandId: "activity" }))
+    yield* TestClock.adjust("1 second")
+    expect(pending.pollUnsafe()).toBeUndefined()
+    yield* memory.control.drain
+    yield* TestClock.adjust("1 second")
+    const receipt = yield* Fiber.join(pending)
+    expect(receipt).toMatchObject({ stream: "ReviewBatch/A", version: 1 })
+    const visible = yield* wait
+    expect(visible).toEqual({ recorded: true })
+  })
+)
