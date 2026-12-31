@@ -948,7 +948,7 @@ const buildTimeAudience: {
           Layer.provide(Layer.succeed(CurrentRuntimeEnv, detected))
         )
       ),
-      provideBuilt(cliLoggerLayer([]))
+      Effect.provideService(References.MinimumLogLevel, "None")
     )
   }
 )

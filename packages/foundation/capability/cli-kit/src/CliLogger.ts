@@ -181,7 +181,8 @@ export abstract class CliLogger {
    *
    * **Details**
    *
-   * `Logger.layer` **replaces** rather than merges, so nothing is emitted twice.
+   * The layer replaces inherited loggers and records one `cli.log` event per log on an active local span.
+   * Only the log level reaches the span, keeping messages, annotations and causes private.
    *
    * Merge this into the layer you provide to the whole program rather than
    * providing it beneath: merged, it also covers lines emitted during layer

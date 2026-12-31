@@ -13,6 +13,7 @@ import * as S from "effect/Schema"
 import * as Stdio from "effect/Stdio"
 import * as Str from "effect/String"
 import * as Terminal from "effect/Terminal"
+import * as Tracer from "effect/Tracer"
 import * as Command from "effect/cli/Command"
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
 
@@ -397,6 +398,25 @@ it.layer(platformServices, { timeout: "30 seconds" })((it) => {
         })
       )
     }
+
+    it.effect("traces only the real audience warning across both startup probes", () =>
+      Effect.gen(function* () {
+        const events: Array<unknown> = []
+        const tracer = Tracer.make({
+          span(options) {
+            const span = new Tracer.NativeSpan(options)
+            span.event = (name, _time, attributes) => {
+              if (name === "cli.log") events.push(attributes)
+            }
+            return span
+          }
+        })
+        const err = yield* run({ TOOL_AUDIENCE: "bogus" }, {}).pipe(Effect.withTracer(tracer))
+        assert.lengthOf(err, 1)
+        assert.include(err[0], "TOOL_AUDIENCE=bogus")
+        assert.deepStrictEqual(events, [{ "effect.logLevel": "Warn" }])
+      })
+    )
 
     it.effect("agent with diagnostics on: still exactly one warning, in NDJSON", () =>
       Effect.gen(function* () {
