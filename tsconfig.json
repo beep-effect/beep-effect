@@ -1695,8 +1695,35 @@
       "@beep/corpus-restore": [
         "./packages/tooling/tool/corpus-restore/src/index.ts"
       ],
-      "@beep/corpus-restore/*": [
-        "./packages/tooling/tool/corpus-restore/src/*"
+      "@beep/corpus-restore/CorpusRestore.command": [
+        "./packages/tooling/tool/corpus-restore/src/CorpusRestore.command.ts"
+      ],
+      "@beep/corpus-restore/CorpusRestore.errors": [
+        "./packages/tooling/tool/corpus-restore/src/CorpusRestore.errors.ts"
+      ],
+      "@beep/corpus-restore/CorpusRestore.flags": [
+        "./packages/tooling/tool/corpus-restore/src/CorpusRestore.flags.ts"
+      ],
+      "@beep/corpus-restore/CorpusRestore.launcher": [
+        "./packages/tooling/tool/corpus-restore/src/CorpusRestore.launcher.ts"
+      ],
+      "@beep/corpus-restore/CorpusRestore.main": [
+        "./packages/tooling/tool/corpus-restore/src/CorpusRestore.main.ts"
+      ],
+      "@beep/corpus-restore/CorpusRestore.recyclebin": [
+        "./packages/tooling/tool/corpus-restore/src/CorpusRestore.recyclebin.ts"
+      ],
+      "@beep/corpus-restore/CorpusRestore.schemas": [
+        "./packages/tooling/tool/corpus-restore/src/CorpusRestore.schemas.ts"
+      ],
+      "@beep/corpus-restore/CorpusRestore.service": [
+        "./packages/tooling/tool/corpus-restore/src/CorpusRestore.service.ts"
+      ],
+      "@beep/corpus-restore/bin": [
+        "./packages/tooling/tool/corpus-restore/src/bin.ts"
+      ],
+      "@beep/corpus-restore/index": [
+        "./packages/tooling/tool/corpus-restore/src/index.ts"
       ],
       "@beep/corpus-restore/test/CorpusRestore": [
         "./packages/tooling/tool/corpus-restore/src/test/CorpusRestore.test-kit.ts"
