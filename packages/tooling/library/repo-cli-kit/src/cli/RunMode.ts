@@ -34,7 +34,6 @@ const RunModeKit = LiteralKit(["check", "write", "dry-run"])
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const RunMode = RunModeKit.pipe(
   $I.annoteSchema("RunMode", {
@@ -54,13 +53,11 @@ export const RunMode = RunModeKit.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const RunModeMatch: typeof RunModeKit.match = RunModeKit.match
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type RunMode = typeof RunMode.Type
 
@@ -74,6 +71,10 @@ type RunModeCandidates = ReadonlyArray<readonly [enabled: boolean, mode: RunMode
  *
  * Order the candidates by priority; the first `true` flag wins.
  *
+ * - `candidates` — Ordered `[enabled, mode]` pairs, highest priority first.
+ * - `fallback` — Mode returned when no candidate flag is set.
+ * - Result — The resolved run mode.
+ *
  * **Example** (Resolve first enabled mode)
  *
  * ```ts
@@ -84,11 +85,7 @@ type RunModeCandidates = ReadonlyArray<readonly [enabled: boolean, mode: RunMode
  * console.log(resolveRunMode("check")([[false, "dry-run"], [true, "write"]]))
  * ```
  *
- * @param candidates - Ordered `[enabled, mode]` pairs, highest priority first.
- * @param fallback - Mode returned when no candidate flag is set.
- * @returns The resolved run mode.
  * @category queries
- * @since 0.0.0
  */
 export const resolveRunMode: {
   (fallback: RunMode): (candidates: RunModeCandidates) => RunMode

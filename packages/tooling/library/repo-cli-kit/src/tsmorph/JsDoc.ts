@@ -16,6 +16,9 @@ import { Str, thunkEmptyStr } from "@beep/utils"
 /**
  * Extract leading JSDoc text attached to a declaration node.
  *
+ * - `node` — The declaration node.
+ * - Result — The leading JSDoc text, or an empty string when there is none.
+ *
  * **Example** (Read a variable's leading JSDoc)
  *
  * ```ts
@@ -27,10 +30,7 @@ import { Str, thunkEmptyStr } from "@beep/utils"
  * console.log(leadingJsDocText(source.getVariableDeclarationOrThrow("value")).includes("A value"))
  * ```
  *
- * @param node - The declaration node.
- * @returns The leading JSDoc text, or an empty string when there is none.
  * @category parsing
- * @since 0.0.0
  */
 export const leadingJsDocText = (node: Node): string =>
   pipe(
@@ -44,6 +44,9 @@ export const leadingJsDocText = (node: Node): string =>
 /**
  * Return the top-level file overview JSDoc block, when one exists.
  *
+ * - `sourceFile` — The source file to read.
+ * - Result — The overview block, when the file starts with one.
+ *
  * **Example** (Read the file overview block)
  *
  * ```ts
@@ -56,10 +59,7 @@ export const leadingJsDocText = (node: Node): string =>
  * console.log(O.getOrUndefined(topFileoverview(source))?.includes("File docs."))
  * ```
  *
- * @param sourceFile - The source file to read.
- * @returns The overview block, when the file starts with one.
  * @category parsing
- * @since 0.0.0
  */
 export const topFileoverview = (sourceFile: SourceFile): O.Option<string> => {
   const text = sourceFile.getFullText()

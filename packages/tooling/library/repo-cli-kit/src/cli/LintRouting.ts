@@ -2,7 +2,6 @@
  * Dependency-free lint subcommand routing data shared by the CLI entrypoint and
  * the Quality schema domain.
  *
- * @internal
  * @packageDocumentation
  * @since 0.0.0
  */
@@ -19,7 +18,6 @@
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 const LINT_POLICY_SUBCOMMANDS = [
   "coverage-owners",

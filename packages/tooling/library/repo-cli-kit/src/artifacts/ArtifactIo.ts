@@ -47,6 +47,9 @@ const stringifyJsonPretty = SchemaGetter.stringifyJson({ space: 2 })
  * stays on the error channel so callers map it with their own tagged error
  * (for example `QualityScriptCommandError.mapError("...")`).
  *
+ * - `value` — JSON-compatible value to render.
+ * - Result — Effect yielding deterministically formatted JSONC text ending in a single newline.
+ *
  * **Example** (Trailing newline on JSONC)
  *
  * ```ts
@@ -57,11 +60,7 @@ const stringifyJsonPretty = SchemaGetter.stringifyJson({ space: 2 })
  * console.log(text.endsWith("\n")) // true
  * ```
  *
- * @param value - JSON-compatible value to render.
- * @returns Effect yielding deterministically formatted JSONC text ending in a
- * single newline.
  * @category formatting
- * @since 0.0.0
  */
 export const formatJsonc = Effect.fn("ArtifactIo.formatJsonc")(function* (value: unknown) {
   const rendered = yield* SchemaGetter.run(stringifyJsonPretty, O.some(value), {})
@@ -76,6 +75,9 @@ export const formatJsonc = Effect.fn("ArtifactIo.formatJsonc")(function* (value:
  * Standardizes reads on `decodeJsoncText`. The read and decode phases are mapped separately
  * so callers keep their existing `Failed to read ...` / `Failed to decode ...`
  * message pair.
+ *
+ * - `input` — Absolute artifact path, target schema, and read/decode error factories.
+ * - Result — Effect yielding the decoded document.
  *
  * **Example** (Read artifact with schema)
  *
@@ -95,11 +97,7 @@ export const formatJsonc = Effect.fn("ArtifactIo.formatJsonc")(function* (value:
  * console.log(Effect.isEffect(program))
  * ```
  *
- * @param input - Absolute artifact path, target schema, and read/decode error
- * factories.
- * @returns Effect yielding the decoded document.
  * @category resources
- * @since 0.0.0
  */
 export const readArtifact = Effect.fn("ArtifactIo.readArtifact")(function* <Schema extends S.Top, E>(input: {
   readonly path: string
@@ -122,6 +120,9 @@ export const readArtifact = Effect.fn("ArtifactIo.readArtifact")(function* <Sche
  * end-of-file bytes of each current writer are reproduced exactly. The mkdir
  * and write failures are mapped with the caller-supplied factory.
  *
+ * - `input` — Absolute artifact path, optional header block, body, and an error factory.
+ * - Result — Effect that writes the artifact.
+ *
  * **Example** (Write header and body)
  *
  * ```ts
@@ -138,11 +139,7 @@ export const readArtifact = Effect.fn("ArtifactIo.readArtifact")(function* <Sche
  * console.log(Effect.isEffect(program))
  * ```
  *
- * @param input - Absolute artifact path, optional header block, body, and an
- * error factory.
- * @returns Effect that writes the artifact.
  * @category resources
- * @since 0.0.0
  */
 export const writeArtifact = Effect.fn("ArtifactIo.writeArtifact")(function* <E>(input: {
   readonly path: string
@@ -166,6 +163,9 @@ export const writeArtifact = Effect.fn("ArtifactIo.writeArtifact")(function* <E>
  * `render`, and a single `  - ... N more` line is appended when items were
  * omitted.
  *
+ * - `input` — The items, a per-item renderer, and the inclusive display limit.
+ * - Result — The rendered lines, with a trailing `... N more` line when truncated.
+ *
  * **Example** (Append overflow more line)
  *
  * ```ts
@@ -179,11 +179,7 @@ export const writeArtifact = Effect.fn("ArtifactIo.writeArtifact")(function* <E>
  * console.log(lines) // ["  - a", "  - b", "  - ... 1 more"]
  * ```
  *
- * @param input - The items, a per-item renderer, and the inclusive display
- * limit.
- * @returns The rendered lines, with a trailing `... N more` line when truncated.
  * @category formatting
- * @since 0.0.0
  */
 export const renderTruncatedLines = <Item>(input: {
   readonly items: ReadonlyArray<Item>
