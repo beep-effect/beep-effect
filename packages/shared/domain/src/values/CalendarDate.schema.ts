@@ -1,7 +1,6 @@
-import { $LawPracticeDomainId } from "@beep/identity/packages"
 import { LocalDateFromString } from "@beep/schema/LocalDate"
 
-const $I = $LawPracticeDomainId.create("values/CalendarDate/CalendarDate.model")
+import { StoredIdentity } from "./StoredIdentity.id.ts"
 
 /**
  * **Details**
@@ -22,11 +21,10 @@ const $I = $LawPracticeDomainId.create("values/CalendarDate/CalendarDate.model")
  *
  * @category schemas
  */
-export const CalendarDate = LocalDateFromString.pipe(
-  $I.annoteSchema("CalendarDate", {
-    description: "A day that exists in its month, encoded as an ISO date string (YYYY-MM-DD)."
-  })
-)
+export const CalendarDate = LocalDateFromString.annotate({
+  description: "A day that exists in its month, encoded as an ISO date string (YYYY-MM-DD).",
+  ...StoredIdentity.CalendarDate
+})
 
 /** @category models */
 export type CalendarDate = typeof CalendarDate.Type

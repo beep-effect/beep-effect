@@ -32,7 +32,7 @@ export type FallbackTarget<A> = ({ readonly flag: string } | { readonly argument
  * **Example** (Construct a prompt from a fallback answer)
  *
  * ```ts
- * import { answerWithoutPerson } from "@beep/cli-kit/internal/fallbackAnswer"
+ * import { answerWithoutPerson } from "./fallbackAnswer.ts"
  * import * as Effect from "effect/Effect"
  *
  * const prompt = Effect.runSync(answerWithoutPerson({ flag: "name", otherwise: "Ada" }))

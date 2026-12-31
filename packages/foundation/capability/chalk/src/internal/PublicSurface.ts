@@ -109,7 +109,7 @@ export type ChalkConstructorOptions = typeof ChalkConstructorOptions.Encoded
  * **Example** (Assign constructor base class)
  *
  * ```ts
- * import type { ChalkConstructorBase } from "@beep/chalk/Chalk"
+ * import type { ChalkConstructorBase } from "./PublicSurface.ts"
  *
  * const Base: ChalkConstructorBase = class {}
  * console.log(Base)
@@ -129,7 +129,7 @@ type ChalkConstructorFor<Base extends ChalkConstructorBase> = new (
  * **Example** (Type chalk creator function)
  *
  * ```ts
- * import type { ChalkCreator } from "@beep/chalk/Chalk"
+ * import type { ChalkCreator } from "./PublicSurface.ts"
  *
  * const create: ChalkCreator = () => ({})
  * console.log(create)
@@ -145,7 +145,7 @@ export type ChalkCreator = (options?: ChalkConstructorOptions) => object
  * **Example** (Wrap constructor with creator)
  *
  * ```ts
- * import { makeChalkConstructor } from "@beep/chalk/Chalk"
+ * import { makeChalkConstructor } from "./PublicSurface.ts"
  *
  * const Base = class {}
  * const Chalk = makeChalkConstructor(Base, () => ({}))

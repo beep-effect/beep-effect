@@ -57,7 +57,7 @@ const impactPath = Effect.fn("Pr.impactPath")(function* (
  * **Example** (Refuse an empty change set)
  *
  * ```ts
- * import { modelImpact } from "@beep/repo-cli/commands/Pr/internal/ModelImpact"
+ * import { modelImpact } from "./ModelImpact.ts"
  * import { DependencyGraph } from "@beep/repo-workspaces"
  * import * as Effect from "effect/Effect"
  * import * as O from "effect/Option"

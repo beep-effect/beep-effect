@@ -76,7 +76,7 @@ const findingsOnPage = Effect.fn("Pr.findingsOnPage")(function* (issues: typeof 
  * **Example** (Read an empty page)
  *
  * ```ts
- * import { nightlyFindings } from "@beep/repo-cli/commands/Pr/internal/NightlyFinding"
+ * import { nightlyFindings } from "./NightlyFinding.ts"
  * import * as Effect from "effect/Effect"
  *
  * console.log(Effect.runSync(nightlyFindings([]))) // []
@@ -102,7 +102,7 @@ export const nightlyFindings = Effect.fn("Pr.nightlyFindings")(function* (respon
  * **Example** (Prepare a fresh read)
  *
  * ```ts
- * import { readNightlyFindings } from "@beep/repo-cli/commands/Pr/internal/NightlyFinding"
+ * import { readNightlyFindings } from "./NightlyFinding.ts"
  * import * as Effect from "effect/Effect"
  *
  * console.log(Effect.isEffect(readNightlyFindings())) // true

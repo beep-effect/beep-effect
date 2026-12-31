@@ -48,7 +48,7 @@ import { WorktreeRemovalRoot } from "./RemovalRoots.schemas.ts"
  * import * as O from "effect/Option"
  * import * as Path from "effect/Path"
  *
- * const kinds = Effect.map(Path.Path.asEffect(), (path) =>
+ * const kinds = Effect.map(Path.Path, (path) =>
  *   A.map(
  *     worktreeRemovalRoots({ path, mainCheckout: "/p/beep-effect", home: O.some("/home/u"), configured: O.none() }),
  *     (root) => root.kind
@@ -124,7 +124,7 @@ const worktreeRemovalRootAdmits = (root: WorktreeRemovalRoot, name: string): boo
  * import * as O from "effect/Option"
  * import * as Path from "effect/Path"
  *
- * const count = Effect.map(Path.Path.asEffect(), (path) =>
+ * const count = Effect.map(Path.Path, (path) =>
  *   worktreeRemovalCandidates({
  *     path,
  *     roots: worktreeRemovalRoots({ path, mainCheckout: "/p/beep-effect", home: O.some("/home/u"), configured: O.none() }),

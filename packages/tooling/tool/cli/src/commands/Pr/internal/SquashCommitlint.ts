@@ -35,7 +35,7 @@ const $I = $RepoCliId.create("commands/Pr/internal/SquashCommitlint")
  * **Example** (A one-line squash)
  *
  * ```ts
- * import { SquashCommitMessage } from "@beep/repo-cli/commands/Pr/internal/SquashCommitlint"
+ * import { SquashCommitMessage } from "./SquashCommitlint.ts"
  *
  * const message = SquashCommitMessage.make({ header: "fix(x): y (#7)", body: "" })
  * console.log(message.header) // "fix(x): y (#7)"
@@ -58,7 +58,7 @@ export class SquashCommitMessage extends S.Opaque<SquashCommitMessage, { readonl
  * **Example** (Render a one-line squash)
  *
  * ```ts
- * import { renderSquashCommitMessage, SquashCommitMessage } from "@beep/repo-cli/commands/Pr/internal/SquashCommitlint"
+ * import { renderSquashCommitMessage, SquashCommitMessage } from "./SquashCommitlint.ts"
  *
  * console.log(renderSquashCommitMessage(SquashCommitMessage.make({ header: "fix(x): y (#7)", body: "" })))
  * // "fix(x): y (#7)"
@@ -79,7 +79,7 @@ export const renderSquashCommitMessage = (message: SquashCommitMessage): string 
  * **Example** (Read the limit)
  *
  * ```ts
- * import { COMMITLINT_MAX_LINE_LENGTH } from "@beep/repo-cli/commands/Pr/internal/SquashCommitlint"
+ * import { COMMITLINT_MAX_LINE_LENGTH } from "./SquashCommitlint.ts"
  *
  * console.log(COMMITLINT_MAX_LINE_LENGTH) // 100
  * ```
@@ -103,7 +103,7 @@ export const COMMITLINT_MAX_LINE_LENGTH = 100
  * **Example** (Read the subject budget)
  *
  * ```ts
- * import { SQUASH_COMMIT_SUBJECT_MAX_LENGTH } from "@beep/repo-cli/commands/Pr/internal/SquashCommitlint"
+ * import { SQUASH_COMMIT_SUBJECT_MAX_LENGTH } from "./SquashCommitlint.ts"
  *
  * console.log(SQUASH_COMMIT_SUBJECT_MAX_LENGTH) // 98
  * ```
@@ -120,7 +120,7 @@ export const SQUASH_COMMIT_SUBJECT_MAX_LENGTH = COMMITLINT_MAX_LINE_LENGTH - 2
  * **Example** (A four-digit PR leaves 92 characters)
  *
  * ```ts
- * import { squashPullRequestTitleMaxLength } from "@beep/repo-cli/commands/Pr/internal/SquashCommitlint"
+ * import { squashPullRequestTitleMaxLength } from "./SquashCommitlint.ts"
  *
  * console.log(squashPullRequestTitleMaxLength(1915)) // 92
  * ```
@@ -146,7 +146,7 @@ export const squashPullRequestTitleMaxLength = (prNumber: number): number =>
  * **Example** (Pin a header)
  *
  * ```ts
- * import { pinnedSquashCommitTitle } from "@beep/repo-cli/commands/Pr/internal/SquashCommitlint"
+ * import { pinnedSquashCommitTitle } from "./SquashCommitlint.ts"
  *
  * console.log(pinnedSquashCommitTitle("fix(x): y", 7)) // "fix(x): y (#7)"
  * ```
@@ -175,7 +175,7 @@ export const pinnedSquashCommitTitle: {
  * **Example** (A title edited after the lint)
  *
  * ```ts
- * import { SquashCommitMessage, squashTitleDrift } from "@beep/repo-cli/commands/Pr/internal/SquashCommitlint"
+ * import { SquashCommitMessage, squashTitleDrift } from "./SquashCommitlint.ts"
  * import * as O from "effect/Option"
  *
  * const linted = SquashCommitMessage.make({ header: "fix: old (#7)", body: "" })
@@ -206,7 +206,7 @@ export const squashTitleDrift: {
  * **Example** (Describe a long bullet)
  *
  * ```ts
- * import { SquashCommitlintOffendingLine } from "@beep/repo-cli/commands/Pr/internal/SquashCommitlint"
+ * import { SquashCommitlintOffendingLine } from "./SquashCommitlint.ts"
  *
  * const line = SquashCommitlintOffendingLine.make({ line: 7, length: 102, text: "* docs(doctrine): ..." })
  * console.log(line.line) // 7
@@ -230,7 +230,7 @@ export class SquashCommitlintOffendingLine extends S.Opaque<
  * **Example** (A pass)
  *
  * ```ts
- * import { SquashCommitlintPass } from "@beep/repo-cli/commands/Pr/internal/SquashCommitlint"
+ * import { SquashCommitlintPass } from "./SquashCommitlint.ts"
  *
  * console.log(SquashCommitlintPass.make({})._tag) // "pass"
  * ```
@@ -248,7 +248,7 @@ export class SquashCommitlintPass extends S.Opaque<SquashCommitlintPass, { reado
  * **Example** (The ep47 failure)
  *
  * ```ts
- * import { SquashCommitlintFail, SquashCommitlintOffendingLine } from "@beep/repo-cli/commands/Pr/internal/SquashCommitlint"
+ * import { SquashCommitlintFail, SquashCommitlintOffendingLine } from "./SquashCommitlint.ts"
  *
  * const fail = SquashCommitlintFail.make({
  *   rules: ["footer-max-line-length"],
@@ -278,7 +278,7 @@ export class SquashCommitlintFail extends S.Opaque<SquashCommitlintFail, { reado
  * **Example** (A missing binary)
  *
  * ```ts
- * import { SquashCommitlintUnavailable } from "@beep/repo-cli/commands/Pr/internal/SquashCommitlint"
+ * import { SquashCommitlintUnavailable } from "./SquashCommitlint.ts"
  *
  * console.log(SquashCommitlintUnavailable.make({ detail: "bunx: command not found" })._tag) // "unavailable"
  * ```
@@ -303,7 +303,7 @@ export class SquashCommitlintUnavailable extends S.Opaque<
  * **Example** (Check a verdict)
  *
  * ```ts
- * import { SquashCommitlintPass, SquashCommitlintVerdict } from "@beep/repo-cli/commands/Pr/internal/SquashCommitlint"
+ * import { SquashCommitlintPass, SquashCommitlintVerdict } from "./SquashCommitlint.ts"
  * import * as S from "effect/Schema"
  *
  * console.log(S.is(SquashCommitlintVerdict)(SquashCommitlintPass.make({}))) // true
@@ -335,7 +335,7 @@ export type SquashCommitlintVerdict = typeof SquashCommitlintVerdict.Type
  * **Example** (A passing report)
  *
  * ```ts
- * import { SquashCommitlintPass, SquashCommitlintReport, SquashCommitMessage } from "@beep/repo-cli/commands/Pr/internal/SquashCommitlint"
+ * import { SquashCommitlintPass, SquashCommitlintReport, SquashCommitMessage } from "./SquashCommitlint.ts"
  *
  * const report = SquashCommitlintReport.make({
  *   message: SquashCommitMessage.make({ header: "fix(x): y (#7)", body: "" }),
@@ -377,7 +377,7 @@ const COMMITLINT_URL_LINE = /\bhttps?:\/\/\S+/u
  * **Example** (Find the long bullet)
  *
  * ```ts
- * import { squashCommitlintOffendingLines, SquashCommitMessage } from "@beep/repo-cli/commands/Pr/internal/SquashCommitlint"
+ * import { squashCommitlintOffendingLines, SquashCommitMessage } from "./SquashCommitlint.ts"
  *
  * const long = squashCommitlintOffendingLines(
  *   SquashCommitMessage.make({ header: "fix(x): y (#7)", body: `* ${"a".repeat(100)}` })
@@ -406,7 +406,7 @@ export const squashCommitlintOffendingLines = (
  * **Example** (A passing run)
  *
  * ```ts
- * import { CommitlintRun, SquashCommitMessage } from "@beep/repo-cli/commands/Pr/internal/SquashCommitlint"
+ * import { CommitlintRun, SquashCommitMessage } from "./SquashCommitlint.ts"
  *
  * const run = CommitlintRun.make({
  *   exitCode: 0,
@@ -434,7 +434,7 @@ export class CommitlintRun extends S.Opaque<CommitlintRun, { readonly brand: uni
  * **Example** (Classify the ep47 run)
  *
  * ```ts
- * import { classifyCommitlintRun, CommitlintRun, SquashCommitMessage } from "@beep/repo-cli/commands/Pr/internal/SquashCommitlint"
+ * import { classifyCommitlintRun, CommitlintRun, SquashCommitMessage } from "./SquashCommitlint.ts"
  *
  * const verdict = classifyCommitlintRun(
  *   CommitlintRun.make({
@@ -479,7 +479,7 @@ interface SquashLintCheckout {
  * **Example** (Build the lint effect)
  *
  * ```ts
- * import { lintSquashCommitMessage } from "@beep/repo-cli/commands/Pr/internal/SquashCommitlint"
+ * import { lintSquashCommitMessage } from "./SquashCommitlint.ts"
  *
  * console.log(typeof lintSquashCommitMessage) // "function"
  * ```
@@ -553,7 +553,7 @@ const remedies = (
  * **Example** (Render a pass)
  *
  * ```ts
- * import { renderSquashCommitlintVerdict, SquashCommitlintPass } from "@beep/repo-cli/commands/Pr/internal/SquashCommitlint"
+ * import { renderSquashCommitlintVerdict, SquashCommitlintPass } from "./SquashCommitlint.ts"
  *
  * console.log(renderSquashCommitlintVerdict(SquashCommitlintPass.make({}))) // "pass"
  * ```

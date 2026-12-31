@@ -12,9 +12,9 @@ import * as Effect from "effect/Effect"
 import type * as O from "effect/Option"
 import * as S from "effect/Schema"
 
-import { $LawPracticeUseCasesId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 
+import { $LawPracticeUseCasesId } from "../internal/LawPracticeUseCasesId.ts"
 import type {
   DocketCalendarEntry,
   DocketIntakeState,

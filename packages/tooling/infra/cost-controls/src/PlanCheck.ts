@@ -18,11 +18,11 @@ import * as O from "effect/Option"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $InfraCostControlsId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 
 import { CostAllocationTagKey } from "./Config.ts"
 import { PhysicalNames, SingletonIds } from "./CostControls.ts"
+import { $InfraCostControlsId } from "./internal/InfraCostControlsId.ts"
 
 const $I = $InfraCostControlsId.create("PlanCheck")
 

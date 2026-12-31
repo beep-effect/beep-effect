@@ -25,7 +25,6 @@ import * as O from "effect/Option"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $LawPracticeServerId } from "@beep/identity/packages"
 import { DocketCategory } from "@beep/law-practice-domain/values/DocketDeadline"
 import { docketDayInZone } from "@beep/law-practice-use-cases/DailyNotice"
 import type {
@@ -62,6 +61,8 @@ import {
 } from "@beep/m365"
 import { LiteralKit } from "@beep/schema"
 import { LocalDate, isAfter } from "@beep/schema/LocalDate"
+
+import { $LawPracticeServerId } from "../internal/LawPracticeServerId.ts"
 
 const $I = $LawPracticeServerId.create("DocketIntake/DocketIntake.graph")
 

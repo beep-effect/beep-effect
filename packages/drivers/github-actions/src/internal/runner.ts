@@ -11,7 +11,7 @@ import type { ActionEnvironmentShape } from "../ActionEnvironment.ts"
  * **Example** (Compose a runner-platform lookup)
  *
  * ```ts
- * import { isWindowsRunner } from "@beep/github-actions/internal/runner";
+ * import { isWindowsRunner } from "./runner.ts";
  * import { ActionEnvironment } from "@beep/github-actions/ActionEnvironment";
  * import * as Effect from "effect/Effect";
  *

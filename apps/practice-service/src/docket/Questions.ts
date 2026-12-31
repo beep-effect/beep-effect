@@ -17,7 +17,6 @@ import * as S from "effect/Schema"
 import * as Str from "effect/String"
 import type * as Digest from "effect/crypto/Digest"
 
-import { $PracticeServiceId } from "@beep/identity/packages"
 import { DeadlineReview, QuestionContext, ReviewRequested, ReviewSubmission, submitReviews } from "@beep/intake-domain"
 import { reviewSubmissionLayer } from "@beep/intake-host"
 import { ReviewItem } from "@beep/law-practice-domain"
@@ -30,6 +29,8 @@ import {
   SubmissionUnavailable,
   SubmitQuestion
 } from "@beep/review-contract"
+
+import { $PracticeServiceId } from "../internal/identity.ts"
 
 const $I = $PracticeServiceId.create("docket/Questions")
 const requestFor = (record: DocketLedgerRecord) => {

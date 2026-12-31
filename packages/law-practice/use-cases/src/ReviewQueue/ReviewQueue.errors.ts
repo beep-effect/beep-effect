@@ -7,11 +7,11 @@
 
 import * as S from "effect/Schema"
 
-import { $LawPracticeUseCasesId } from "@beep/identity/packages"
 import { ReviewBatchId } from "@beep/law-practice-domain"
 import { LiteralKit, SchemaUtils } from "@beep/schema"
 
 import { DefectCause } from "../internal/DefectCause.ts"
+import { $LawPracticeUseCasesId } from "../internal/LawPracticeUseCasesId.ts"
 
 const $I = $LawPracticeUseCasesId.create("ReviewQueue/ReviewQueue.errors")
 

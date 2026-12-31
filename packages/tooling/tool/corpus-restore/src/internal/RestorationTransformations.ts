@@ -2432,11 +2432,38 @@ const mailResumeState = Effect.fn("CorpusRestoration.mailResumeState")(function*
 /**
  * Restore the selected mail slice or full mail estate with one-at-a-time libpff attempts.
  *
- * @param options - Frozen preservation label, engine paths, denominator, and resource ceilings.
- * @returns Aggregate store, byte, exception, and unapproved-terminal counts.
- * @effects Requires an independently verified preservation archive, invokes libpff at concurrency one with all-item mode, retains raw attempts, repairs byte-signature mismatches non-destructively, and appends an out-of-repo transformation ledger.
+ * - `options` — Frozen preservation label, engine paths, denominator, and resource ceilings.
+ * - Result — Aggregate store, byte, exception, and unapproved-terminal counts.
+ * - Requires an independently verified preservation archive, invokes libpff at concurrency one with all-item mode, retains raw attempts, repairs byte-signature mismatches non-destructively, and appends an out-of-repo transformation ledger.
+ *
+ * **Example** (Prepare restore mail)
+ *
+ * ```ts
+ * import { strictEqual } from "node:assert"
+ * import * as Effect from "effect/Effect"
+ * import { restoreMailImpl } from "./RestorationTransformations.ts"
+ * import * as S from "effect/Schema"
+ * import { RestorationMailOptions } from "@beep/corpus-restore"
+ *
+ * const PosInt = S.Int.check(S.isGreaterThan(0))
+ *
+ * const options = RestorationMailOptions.make({
+ *   corpusRoot: "fixture/corpus",
+ *   expectedStoreCount: S.Natural.make(1),
+ *   maxAmplificationRatio: 4,
+ *   maxElapsedMillis: PosInt.make(60000),
+ *   maxTotalElapsedMillis: PosInt.make(60000),
+ *   maxTotalOutputBytes: PosInt.make(1073741824),
+ *   pffexportPath: "pffexport",
+ *   scope: "slice",
+ *   tikaJarPath: "fixture/tools/tika/tika-app.jar"
+ * })
+ *
+ * const plan = restoreMailImpl(options)
+ * strictEqual(Effect.isEffect(plan), true)
+ * ```
+ *
  * @category use-cases
- * @since 0.0.0
  */
 export const restoreMailImpl = Effect.fn("CorpusRestoration.restoreMail")(function* (
   options: RestorationMailOptions
@@ -3397,11 +3424,34 @@ const appendRecycleJoins = Effect.fn("CorpusRestoration.appendRecycleJoins")(fun
 /**
  * Reconcile and restore all recycle surfaces through a four-class occurrence join.
  *
- * @param options - Frozen preservation label and expected surface and missing-content denominators.
- * @returns Aggregate occurrence, mapping, exception, and byte counts.
- * @effects Requires an independently verified preservation archive, reads recycle metadata, atomically materializes valid pairs under a sanitized collision-aware path policy, and appends join and mapping rows outside the repo.
+ * - `options` — Frozen preservation label and expected surface and missing-content denominators.
+ * - Result — Aggregate occurrence, mapping, exception, and byte counts.
+ * - Requires an independently verified preservation archive, reads recycle metadata, atomically materializes valid pairs under a sanitized collision-aware path policy, and appends join and mapping rows outside the repo.
+ *
+ * **Example** (Prepare restore recycle)
+ *
+ * ```ts
+ * import { strictEqual } from "node:assert"
+ * import * as Effect from "effect/Effect"
+ * import { restoreRecycleImpl } from "./RestorationTransformations.ts"
+ * import * as S from "effect/Schema"
+ * import { RestorationRecycleOptions } from "@beep/corpus-restore"
+ *
+ * const PosInt = S.Int.check(S.isGreaterThan(0))
+ *
+ * const options = RestorationRecycleOptions.make({
+ *   corpusRoot: "fixture/corpus",
+ *   expectedMissingContentCount: S.Natural.make(13),
+ *   expectedSurfaceCount: S.Natural.make(3),
+ *   maxTotalElapsedMillis: PosInt.make(3600000),
+ *   maxTotalOutputBytes: PosInt.make(1073741824)
+ * })
+ *
+ * const plan = restoreRecycleImpl(options)
+ * strictEqual(Effect.isEffect(plan), true)
+ * ```
+ *
  * @category use-cases
- * @since 0.0.0
  */
 export const restoreRecycleImpl = Effect.fn("CorpusRestoration.restoreRecycle")(function* (
   options: RestorationRecycleOptions
@@ -4248,11 +4298,38 @@ const legacyInterruptedAttemptRoots = (start: FamilyAttemptStart): ReadonlyArray
 /**
  * Convert every distinct preserved legacy-Word digest with declared text, page, and visual fidelity checks.
  *
- * @param options - Pinned converter identity, occurrence denominator, sandbox tool paths, and fidelity ceilings.
- * @returns Aggregate occurrence, distinct-digest terminal, byte, and unapproved counts.
- * @effects Verifies P0, runs the pinned converter inside a network-isolated read-only bubblewrap runtime, invokes Tika and PDF comparison tools, atomically retains derived DOCX files, and appends terminal evidence outside the repo.
+ * - `options` — Pinned converter identity, occurrence denominator, sandbox tool paths, and fidelity ceilings.
+ * - Result — Aggregate occurrence, distinct-digest terminal, byte, and unapproved counts.
+ * - Verifies P0, runs the pinned converter inside a network-isolated read-only bubblewrap runtime, invokes Tika and PDF comparison tools, atomically retains derived DOCX files, and appends terminal evidence outside the repo.
+ *
+ * **Example** (Prepare restore legacy word)
+ *
+ * ```ts
+ * import { strictEqual } from "node:assert"
+ * import * as Effect from "effect/Effect"
+ * import { restoreLegacyWordImpl } from "./RestorationTransformations.ts"
+ * import * as S from "effect/Schema"
+ * import { RestorationLegacyWordOptions } from "@beep/corpus-restore"
+ *
+ * const PosInt = S.Int.check(S.isGreaterThan(0))
+ *
+ * const options = RestorationLegacyWordOptions.make({
+ *   converterPath: "soffice",
+ *   corpusRoot: "fixture/corpus",
+ *   expectedConverterVersion: "LibreOffice 26.2.0.0",
+ *   expectedOccurrenceCount: S.Natural.make(564),
+ *   maxElapsedMillis: PosInt.make(60000),
+ *   maxTotalElapsedMillis: PosInt.make(3600000),
+ *   maxTotalOutputBytes: PosInt.make(1073741824),
+ *   maxVisualRmse: 0,
+ *   tikaJarPath: "fixture/tools/tika/tika-app.jar"
+ * })
+ *
+ * const plan = restoreLegacyWordImpl(options)
+ * strictEqual(Effect.isEffect(plan), true)
+ * ```
+ *
  * @category use-cases
- * @since 0.0.0
  */
 export const restoreLegacyWordImpl = Effect.fn("CorpusRestoration.restoreLegacyWord")(function* (
   options: RestorationLegacyWordOptions
@@ -5154,6 +5231,15 @@ const familyEvidenceAccepted = (
 /**
  * Test-only semantic probes for restoration evidence invariants.
  *
+ * **Example** (Locate the attachmentRepairsReconcile test hook)
+ *
+ * ```ts
+ * import { strictEqual } from "node:assert"
+ * import { restorationTransformationTesting } from "@beep/corpus-restore/test/CorpusRestore"
+ *
+ * strictEqual(typeof restorationTransformationTesting.attachmentRepairsReconcile, "function")
+ * ```
+ *
  * @category testing
  */
 export const restorationTransformationTesting = {
@@ -5399,12 +5485,23 @@ const reconcileAcceptanceUnderClaim = Effect.fn("CorpusRestoration.reconcileAcce
 /**
  * Independently reconcile preservation and all transformation ledgers into four separate immutable acceptance records.
  *
- * @param corpusRoot - Governed corpus home outside the public repository.
- * @param runLabel - Immutable preservation run label used by every transformation family.
- * @returns The four separate PASS records after terminal, child, warning, join, and exception reconciliation.
- * @effects Re-verifies P0, schema-decodes the transformation ledger, writes one atomically promoted acceptance JSON file per family, and refuses any incomplete or unapproved terminal state.
+ * - `corpusRoot` — Governed corpus home outside the public repository.
+ * - `runLabel` — Immutable preservation run label used by every transformation family.
+ * - Result — The four separate PASS records after terminal, child, warning, join, and exception reconciliation.
+ * - Re-verifies P0, schema-decodes the transformation ledger, writes one atomically promoted acceptance JSON file per family, and refuses any incomplete or unapproved terminal state.
+ *
+ * **Example** (Prepare reconcile restoration acceptance)
+ *
+ * ```ts
+ * import { strictEqual } from "node:assert"
+ * import * as Effect from "effect/Effect"
+ * import { reconcileRestorationAcceptanceImpl } from "./RestorationTransformations.ts"
+ *
+ * const plan = reconcileRestorationAcceptanceImpl("fixture", "sample-run")
+ * strictEqual(Effect.isEffect(plan), true)
+ * ```
+ *
  * @category use-cases
- * @since 0.0.0
  */
 export const reconcileRestorationAcceptanceImpl = Effect.fn("CorpusRestoration.reconcileAcceptance")(function* (
   corpusRoot: string,

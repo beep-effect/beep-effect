@@ -9,10 +9,10 @@
 import * as Context from "effect/Context"
 import type * as Effect from "effect/Effect"
 
-import { $LawPracticeUseCasesId } from "@beep/identity/packages"
 import type { MatterAccessKind, PracticeKgFamilyKey, ScopeRef } from "@beep/law-practice-domain/values/MatterScope"
 import type * as Shared from "@beep/shared-domain/identity/Shared"
 
+import { $LawPracticeUseCasesId } from "../internal/LawPracticeUseCasesId.ts"
 import type { GrantedScopes, MatterAccess } from "./MatterWall.values.ts"
 
 const $I = $LawPracticeUseCasesId.create("MatterWall/MatterWall.ports")

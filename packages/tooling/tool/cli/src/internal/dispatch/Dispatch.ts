@@ -157,9 +157,10 @@ export const findCommandGroupRoute = (token: string): O.Option<CommandGroupRoute
  * **Example** (Resolve a group after a flag value)
  *
  * ```ts
+ * import { deepStrictEqual } from "node:assert"
  * import { resolveCommandTarget } from "@beep/repo-cli/test/Dispatch"
  *
- * console.log(resolveCommandTarget(["--log-level", "debug", "ci", "--help"])._tag) // "group"
+ * deepStrictEqual(resolveCommandTarget(["--log-level", "debug", "ci", "--help"]), { _tag: "group", name: "ci" })
  * ```
  *
  * @category utilities

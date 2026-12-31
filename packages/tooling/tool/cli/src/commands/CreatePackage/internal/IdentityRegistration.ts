@@ -138,6 +138,11 @@ const identityPackageRegistrationNeeded = Effect.fn(function* (
 
 const BEEP_SCOPE_PREFIX = "@beep/"
 
+const identityModuleName = (slug: string, workspace: string): string =>
+  /^(?:apps\/[^/]+|packages\/[^/]+\/(?:domain|contract|web|host|local))$/u.test(workspace)
+    ? "identity"
+    : `${Str.pascalCase(slug)}Id`
+
 const accessorExportPattern = (packageName: string): RegExp =>
   new RegExp(`export const \\$${Str.pascalCase(packageName)}Id\\b`, "i")
 
@@ -292,7 +297,7 @@ const collectWorkspaceIdentityEntries = Effect.fn("IdentityRegistration.collectW
  * **Example** (Access identity registration helpers)
  *
  * ```ts
- * import { CreatePackageIdentityRegistration } from "@beep/repo-cli/commands/CreatePackage/internal/IdentityRegistration"
+ * import { CreatePackageIdentityRegistration } from "./IdentityRegistration.ts"
  *
  * console.log(CreatePackageIdentityRegistration.toIdentityAccessorName("repo-cli"))
  * ```
@@ -305,6 +310,7 @@ export const CreatePackageIdentityRegistration = {
   collectWorkspaceIdentityEntries,
   ensureIdentityPackageRegistration,
   identityLeafMismatches,
+  identityModuleName,
   identityPackageRegistrationNeeded,
   missingIdentityRegistrations,
   registeredIdentityComposerSlugs,
