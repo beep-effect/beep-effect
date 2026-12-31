@@ -11,7 +11,9 @@ import {
 import * as Arbitrary from "effect/Arbitrary"
 import * as A from "effect/Array"
 import type * as Brand from "effect/Brand"
+import * as Effect from "effect/Effect"
 import * as HashSet from "effect/HashSet"
+import * as Metric from "effect/Metric"
 import * as O from "effect/Option"
 import * as Result from "effect/Result"
 import * as S from "effect/Schema"
@@ -53,7 +55,8 @@ import {
   isStricterTier,
   mergeDeclarations,
   stricterTier,
-  tierCeiling
+  tierCeiling,
+  withMetricLabels
 } from "@beep/observability/catalog"
 import { it } from "@beep/test-runner"
 import { fcRuns } from "@beep/test-runner/FastCheckRuns"
@@ -576,5 +579,44 @@ describe("kernel declarations", () => {
     deepStrictEqual(conflictTags(mergeDeclarations([declarations([], [event, event])], [])), [
       "DuplicateInstrumentName"
     ])
+  })
+})
+
+describe("catalog metric labels", () => {
+  const catalog = InstrumentCatalog.make(ObservabilityInstruments)
+  const counter = Metric.counter("beep.telemetry.refused")
+  const label = "beep.schema_failure_tag"
+  const reason = "attribute-not-allowed"
+
+  it.effect("snapshots only admitted labels before a later mutation", () =>
+    Effect.gen(function* () {
+      const labels = { [label]: reason }
+      const checked = counter.pipe(withMetricLabels(catalog, "shape-only", labels))
+      assertTrue(O.isSome(checked))
+      labels[label] = "private-canary"
+      yield* Metric.update(O.getOrThrow(checked), 1)
+      const snapshots = yield* Metric.snapshot
+      deepStrictEqual(
+        A.map(snapshots, (point) => point.attributes),
+        [{ [label]: reason }]
+      )
+    }).pipe(Effect.provideService(Metric.MetricRegistry, new Map()))
+  )
+
+  it("rejects other instruments, preset attributes, foreign keys and undeclared values", () => {
+    const check = withMetricLabels(catalog, "standard", { [label]: reason })
+    assertNone(check(Metric.gauge(counter.id)))
+    assertNone(check(Metric.counter("beep.intake.rows")))
+    assertNone(check(Metric.counter(counter.id, { attributes: { private: "canary" } })))
+    assertNone(withMetricLabels(counter, catalog, "shape-only", { [label]: reason, "beep.outcome": "started" }))
+    assertNone(withMetricLabels(counter, catalog, "shape-only", { [label]: "private-canary" }))
+  })
+
+  it("respects the metric tier even for a bounded key without an enumeration", () => {
+    const item = MetricInstrument.make({ ...metric([source]), kind: "up-down-counter", minTier: "standard" })
+    const local = InstrumentCatalog.make({ attributes: [attribute(source)], instruments: [span("Parcels.read"), item] })
+    const rows = Metric.counter(item.name)
+    assertNone(withMetricLabels(rows, local, "shape-only", { [source]: "mail" }))
+    assertTrue(O.isSome(withMetricLabels(rows, local, "standard", { [source]: "mail" })))
   })
 })
