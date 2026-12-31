@@ -10,6 +10,7 @@ import { definePlugin } from "@oxlint/plugins"
 import componentNames from "./component-names.ts"
 import directionClasses from "./direction-classes.ts"
 import { docsRule } from "./docs.ts"
+import metricPlacement from "./metric-placement.ts"
 import modelFileFolder from "./model-file-folder.ts"
 import modelRoleExports from "./model-role-exports.ts"
 import modelRoleImports from "./model-role-imports.ts"
@@ -103,6 +104,7 @@ export default definePlugin({
     "no-exported-data-type-in-domain": noExportedDataTypeInDomain,
     "no-global-process-runtime": noGlobalProcessRuntime,
     "no-inline-schema-compile": noInlineSchemaCompile,
+    "metric-placement": metricPlacement,
     "no-cause-squash": noCauseSquash,
     "no-dropped-tracer": noDroppedTracer,
     "no-string-defect": noStringDefect,

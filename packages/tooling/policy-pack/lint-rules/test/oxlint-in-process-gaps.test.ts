@@ -393,8 +393,14 @@ describe("oxlint rules in process", () => {
     }
   })
 
-  it("checks imported logger layers, cause squashing, record counts and string defects", () => {
-    for (const name of ["no-dropped-tracer", "no-cause-squash", "no-record-key-count", "no-string-defect"] as const) {
+  it("checks metric labels, imported logger layers, cause squashing, record counts and string defects", () => {
+    for (const name of [
+      "metric-placement",
+      "no-dropped-tracer",
+      "no-cause-squash",
+      "no-record-key-count",
+      "no-string-defect"
+    ] as const) {
       const cases = OXLINT_SOURCES[name]
       const boundaries =
         name === "no-dropped-tracer"
@@ -412,8 +418,18 @@ describe("oxlint rules in process", () => {
                 count: 3
               }
             ]
-          : []
-      for (const { source, count, filename = "fixture.ts" } of name === "no-dropped-tracer" ||
+          : name === "metric-placement"
+            ? [
+                {
+                  filename: "packages/foundation/capability/observability/src/catalog/MetricLabels.ts",
+                  source:
+                    'import * as M from "effect/Metric"; M.withAttributes(metric, entries); M.CurrentMetricAttributes; M.counter("x")',
+                  count: 2
+                }
+              ]
+            : []
+      for (const { source, count, filename = "fixture.ts" } of name === "metric-placement" ||
+      name === "no-dropped-tracer" ||
       name === "no-cause-squash"
         ? [...cases.invalid, ...cases.valid, ...boundaries]
         : cases.invalid) {
@@ -455,6 +471,7 @@ describe("oxlint rules in process", () => {
         })
         rule.Program?.(ast as never)
         new Visitor({
+          ImportExpression: (node) => rule.ImportExpression?.(node as never),
           ExportAllDeclaration: (node) => rule.ExportAllDeclaration?.(node as never),
           FunctionDeclaration: (parent) => {
             parameters.push(A.flatMap(parent.params, (param) => (param.type === "Identifier" ? [param.name] : [])))
@@ -476,7 +493,8 @@ describe("oxlint rules in process", () => {
           AssignmentPattern: (parent) => {
             if (parent.left.type === "ObjectPattern") rule.ObjectPattern?.({ ...parent.left, parent } as never)
           },
-          MemberExpression: (node) => rule.MemberExpression?.({ ...node, parent: statement } as never),
+          MemberExpression: (node) =>
+            rule.MemberExpression?.((name === "metric-placement" ? node : { ...node, parent: statement }) as never),
           CallExpression: (node) => rule.CallExpression?.(node as never)
         }).visit(ast)
         expect(reports, source).toHaveLength(count)
