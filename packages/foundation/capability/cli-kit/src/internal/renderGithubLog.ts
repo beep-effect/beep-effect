@@ -65,12 +65,12 @@ const blockLines: {
  *
  * **Example** (Render a paragraph)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Render a paragraph"
  * import { renderGithubLog } from "./renderGithubLog.ts"
  * import { Doc } from "@beep/cli-kit/Doc"
  * import { Render } from "@beep/cli-kit/Render"
  * const ctx = Render.contextOf({ audience: "human", color: "none" })
- * console.log(renderGithubLog([Doc.paragraph("Ready")], ctx)) // Ready
+ * renderGithubLog([Doc.paragraph("Ready")], ctx) // => "Ready"
  * ```
  *
  * @category formatting

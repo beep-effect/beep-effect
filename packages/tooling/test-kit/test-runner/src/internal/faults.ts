@@ -21,7 +21,7 @@ import type {
  * **Example** (Inspect an unknown fault key)
  *
  * ```ts
- * import { UnknownFaultKeyError } from "@beep/test-runner/internal/faults";
+ * import { UnknownFaultKeyError } from "./faults.ts";
  *
  * const error = UnknownFaultKeyError.make({ message: "Unknown fault key: readFileSting" });
  * console.log(error.message); // Unknown fault key: readFileSting
@@ -55,7 +55,7 @@ export class UnknownFaultKeyError extends S.TaggedError<UnknownFaultKeyError, { 
  * **Example** (Validate a registered read fault)
  *
  * ```ts
- * import { assertKnownFaultKeys } from "@beep/test-runner/internal/faults";
+ * import { assertKnownFaultKeys } from "./faults.ts";
  * import * as Effect from "effect/Effect";
  *
  * const target = { readFile: () => Effect.succeed(new Uint8Array()) };
@@ -220,7 +220,7 @@ const wrapFaultyWith = (
  * **Example** (Construct a filesystem with a delegated read)
  *
  * ```ts
- * import { wrapFaulty } from "@beep/test-runner/internal/faults";
+ * import { wrapFaulty } from "./faults.ts";
  * import * as Effect from "effect/Effect";
  * import * as FileSystem from "effect/FileSystem";
  *
@@ -262,7 +262,7 @@ export const wrapFaulty: {
  * **Example** (Fail a glob walk through a directory-read fault)
  *
  * ```ts
- * import { wrapFaultyDerivingGlob } from "@beep/test-runner/internal/faults";
+ * import { wrapFaultyDerivingGlob } from "./faults.ts";
  * import * as Effect from "effect/Effect";
  * import * as FileSystem from "effect/FileSystem";
  *

@@ -17,6 +17,40 @@ const environmentReads = (source: string) => {
 
 const oneProvidedRead = { configCalls: 1, providers: 1, otherSyncRuns: 1 }
 
+describe("package test aliases", () => {
+  it("resolves every private test path only in the runner and only by its exact name", () => {
+    const probe = [
+      `const { default: shared } = await import("${SHARED.href}");`,
+      'const { default: local } = await import("../vitest.config.ts");',
+      'const { fileURLToPath } = await import("node:url");',
+      'const { default: tests } = await import("../tsconfig.test.json");',
+      "const resolve = (config, id) => config.resolve.alias.flatMap(({ find, replacement }) => {",
+      '  const matches = typeof find === "string" ? id === find || id.startsWith(find + "/") : find.test(id);',
+      "  return matches ? [id.replace(find, replacement)] : [];",
+      "});",
+      'const { deepStrictEqual, ok } = await import("node:assert");',
+      "const paths = tests.compilerOptions.paths;",
+      'ok(paths["@beep/test-runner/internal/seed"]);',
+      "for (const [name, targets] of Object.entries(paths)) {",
+      '  ok(!name.includes("*"));',
+      '  const target = fileURLToPath(new URL("../" + targets[0], import.meta.url));',
+      "  deepStrictEqual(resolve(local, name), [target]);",
+      '  deepStrictEqual(resolve(local, name + "/extra"), []);',
+      '  deepStrictEqual(resolve(local, "other/" + name), []);',
+      "  deepStrictEqual(resolve(shared, name), []);",
+      "}",
+      'deepStrictEqual(resolve(local, "@beep/test-runner/internal/future"), []);'
+    ]
+    const result = Bun.spawnSync({
+      cmd: ["bun", "-e", A.join(probe, "\n")],
+      cwd: import.meta.dirname,
+      stdout: "pipe",
+      stderr: "pipe"
+    })
+    expect(result.success, Str.slice(0, 2000)(result.stderr.toString())).toBe(true)
+  })
+})
+
 describe("the shared configuration's environment reads skip the default ConfigProvider, built once per worker at first use", () => {
   it(
     "leave a variable set after the import visible to the default provider of a fresh process",

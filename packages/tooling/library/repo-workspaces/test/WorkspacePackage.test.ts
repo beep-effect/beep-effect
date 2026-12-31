@@ -60,6 +60,12 @@ describe("WorkspacePackage", () => {
     assert.strictEqual(WorkspacePackage.make({ name: "plain", ...base }).unscopedName, "plain")
   })
 
+  it("preserves a name beginning with @ when no slash separates a scope", () => {
+    const pkg = WorkspacePackage.make({ name: "@standalone", ...base })
+    assertNone(pkg.scope)
+    assert.strictEqual(pkg.unscopedName, "@standalone")
+  })
+
   it("allDependencies merges all four kinds", () => {
     assert.deepStrictEqual(R.keys(utils.allDependencies).sort(), [
       "@types/node",

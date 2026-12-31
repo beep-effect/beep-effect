@@ -26,11 +26,11 @@ const $I = $CliKitId.create("Token")
  *
  * **Example** (Validate a bright colour)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Validate a bright colour"
  * import { NamedColor } from "@beep/cli-kit/Token"
  * import * as S from "effect/Schema"
  *
- * console.log(S.is(NamedColor)("redBright")) // true
+ * S.is(NamedColor)("redBright") // => true
  * ```
  *
  * @category schemas
@@ -72,11 +72,11 @@ export type NamedColor = typeof NamedColor.Type
  *
  * **Example** (Validate a foreground and text attribute)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Validate a foreground and text attribute"
  * import { Style } from "@beep/cli-kit/Token"
  * import * as S from "effect/Schema"
  *
- * console.log(S.is(Style)({ fg: "#abc", bold: true })) // true
+ * S.is(Style)({ fg: "#abc", bold: true }) // => true
  * ```
  *
  * @category schemas
@@ -111,12 +111,12 @@ export class Style extends S.Opaque<Style, { readonly brand: unique symbol }>()(
 /**
  * **Example** (Refer to the plain input)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Refer to the plain input"
  * import { Style } from "@beep/cli-kit/Token"
  * import * as S from "effect/Schema"
  *
  * const plain: Style.Encoded = { fg: "red", bold: true }
- * console.log(S.is(Style)(plain)) // true
+ * S.is(Style)(plain) // => true
  * ```
  *
  * @category type-level
@@ -133,11 +133,11 @@ export declare namespace Style {
  *
  * **Example** (Validate a semantic token)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Validate a semantic token"
  * import { TokenName } from "@beep/cli-kit/Token"
  * import * as S from "effect/Schema"
  *
- * console.log(S.is(TokenName)("warning")) // true
+ * S.is(TokenName)("warning") // => true
  * ```
  *
  * @category schemas
@@ -175,10 +175,10 @@ const DEFAULTS: Readonly<Record<TokenName, Style.Encoded>> = {
  *
  * **Example** (Construct and resolve a style)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Construct and resolve a style"
  * import { Token } from "@beep/cli-kit/Token"
  *
- * console.log(Token.resolve(Token.hex("#abc")).fg) // #abc
+ * Token.resolve(Token.hex("#abc")).fg // => "#abc"
  * ```
  *
  * @category constructors
@@ -196,10 +196,10 @@ export class Token {
    *
    * **Example** (Inspect the shared success style)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Inspect the shared success style"
    * import { Token } from "@beep/cli-kit/Token"
    *
-   * console.log(Token.defaults.success.fg) // green
+   * Token.defaults.success.fg // => "green"
    * ```
    *
    * @category constants
@@ -220,11 +220,11 @@ export class Token {
    *
    * **Example** (Resolve defaults and overrides)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Resolve defaults and overrides"
    * import { Token } from "@beep/cli-kit/Token"
    *
-   * console.log(Token.resolve("success").fg) // green
-   * console.log(Token.resolve("success", { success: { fg: "blue" } }).fg) // blue
+   * Token.resolve("success").fg // => "green"
+   * Token.resolve("success", { success: { fg: "blue" } }).fg // => "blue"
    * ```
    *
    * @category getters
@@ -249,10 +249,10 @@ export class Token {
    *
    * **Example** (Construct a hex foreground)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Construct a hex foreground"
    * import { Token } from "@beep/cli-kit/Token"
    *
-   * console.log(Token.hex("#123456").fg) // #123456
+   * Token.hex("#123456").fg // => "#123456"
    * ```
    *
    * @category constructors
@@ -266,10 +266,10 @@ export class Token {
    *
    * **Example** (Construct a named foreground)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Construct a named foreground"
    * import { Token } from "@beep/cli-kit/Token"
    *
-   * console.log(Token.named("redBright").fg) // redBright
+   * Token.named("redBright").fg // => "redBright"
    * ```
    *
    * @category constructors
@@ -283,11 +283,11 @@ export class Token {
    *
    * **Example** (Keep an explicit style identity)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Keep an explicit style identity"
    * import { Token } from "@beep/cli-kit/Token"
    *
    * const style = { bold: true }
-   * console.log(Token.style(style) === style) // true
+   * Token.style(style) === style // => true
    * ```
    *
    * @category constructors

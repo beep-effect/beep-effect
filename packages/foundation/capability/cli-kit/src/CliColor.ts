@@ -32,11 +32,11 @@ import { TerminalEnv } from "@beep/runtime-env"
  *
  * **Example** (Construct the shared color decision)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Construct the shared color decision"
  * import { CliColor } from "@beep/cli-kit/CliColor";
  * import * as Effect from "effect/Effect";
  *
- * console.log(Effect.isEffect(CliColor.enabled)); // true
+ * Effect.isEffect(CliColor.enabled) // => true
  * ```
  *
  * @category utilities
@@ -49,11 +49,11 @@ export class CliColor {
    *
    * **Example** (Inspect the deferred color decision)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Inspect the deferred color decision"
    * import { CliColor } from "@beep/cli-kit/CliColor";
    * import * as Effect from "effect/Effect";
    *
-   * console.log(Effect.isEffect(CliColor.enabled)); // true
+   * Effect.isEffect(CliColor.enabled) // => true
    * ```
    *
    * @category queries
@@ -90,22 +90,22 @@ export class CliColor {
    *
    * **Example** (Build a formatter with a custom version line)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Build a formatter with a custom version line"
    * import { CliColor } from "@beep/cli-kit/CliColor";
    * import * as Layer from "effect/Layer";
    *
    * const formatter = CliColor.formatterLayer({ formatVersion: (version) => `tool ${version}` });
-   * console.log(Layer.isLayer(formatter)); // true
+   * Layer.isLayer(formatter) // => true
    * ```
    *
    * **Example** (Summarise global flags below the root command)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Summarise global flags below the root command"
    * import { CliColor } from "@beep/cli-kit/CliColor";
    * import * as Layer from "effect/Layer";
    *
    * const formatter = CliColor.formatterLayer({}, { globalFlags: "summary" });
-   * console.log(Layer.isLayer(formatter)); // true
+   * Layer.isLayer(formatter) // => true
    * ```
    *
    * @category layers
