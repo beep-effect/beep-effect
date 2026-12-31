@@ -22,7 +22,6 @@ import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
 import { DuckDb } from "@beep/duckdb"
-import { PracticeKgEpistemicStatus } from "@beep/law-practice-domain/values"
 import type { PracticeKgCorrespondentLookupRequest } from "@beep/law-practice-use-cases/server"
 import {
   PracticeKgContactLinkSource,
@@ -36,6 +35,7 @@ import {
 } from "@beep/law-practice-use-cases/server"
 import { PracticeKgMatterLookupError } from "@beep/matters-contract"
 import { LiteralKit } from "@beep/schema"
+import { PracticeKgEpistemicStatus } from "@beep/shared-domain"
 
 import { PracticeKgContact } from "./PracticeKg.contacts.ts"
 import { PracticeKgProjectionError } from "./PracticeKg.errors.ts"

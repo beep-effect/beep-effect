@@ -27,18 +27,6 @@ export * from "./AnswerRow/index.ts"
  */
 export { CalendarDate } from "@beep/shared-domain"
 /**
- * Practice knowledge-graph attribution-source exports.
- *
- * @category value-objects
- */
-export * from "./KgAttributionSource/index.ts"
-/**
- * Practice knowledge-graph epistemic-status exports.
- *
- * @category value-objects
- */
-export * from "./PracticeKgEpistemicStatus/index.ts"
-/**
  * **Example** (Import the question value objects)
  *
  * ```ts

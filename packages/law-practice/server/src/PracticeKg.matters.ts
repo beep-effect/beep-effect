@@ -15,7 +15,6 @@ import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
 import { DuckDb } from "@beep/duckdb"
-import { KgAttributionSource, PracticeKgEpistemicStatus } from "@beep/law-practice-domain/values"
 import type { PracticeKgMatterLookupRequest } from "@beep/matters-contract"
 import {
   PracticeKgMatter,
@@ -29,6 +28,7 @@ import {
   matchPracticeKgMatterReferences as matchReferences,
   normalizeMatterReference
 } from "@beep/matters-domain"
+import { KgAttributionSource, PracticeKgEpistemicStatus } from "@beep/shared-domain"
 import * as O from "@beep/utils/Option"
 
 import { PracticeKgProjectionError } from "./PracticeKg.errors.ts"

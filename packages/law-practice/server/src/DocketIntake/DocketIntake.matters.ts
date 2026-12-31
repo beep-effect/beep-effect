@@ -21,7 +21,6 @@ import {
   MatterSuggested,
   MatterUnique
 } from "@beep/intake-domain/Docket/values/MatterLookupResult.value"
-import { KgAttributionSource, PracticeKgEpistemicStatus } from "@beep/law-practice-domain/values"
 import { DocketIntakeError, DocketMatterLookup } from "@beep/law-practice-use-cases/DocketIntake"
 import type { PracticeKgMatter, PracticeKgMatterLookupResult } from "@beep/matters-contract"
 import {
@@ -30,6 +29,7 @@ import {
   PracticeKgMatterMatchedOn
 } from "@beep/matters-contract"
 import { matterLookupForms } from "@beep/matters-domain"
+import { KgAttributionSource, PracticeKgEpistemicStatus } from "@beep/shared-domain"
 
 /**
  * Matter lookup that always reports the lookup as unavailable.

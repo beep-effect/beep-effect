@@ -164,11 +164,10 @@ export const StoredMailboxIdentity = {
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const StoredFindingIdentity = {
   ReviewField: stored("law-practice-use-cases/DocketIntake/DocketReview.schemas", "ReviewField"),
   ReviewFindingSeverity: stored("law-practice-use-cases/DocketIntake/DocketReview.schemas", "ReviewFindingSeverity"),
   ReviewFinding: stored("law-practice-use-cases/DocketIntake/DocketReview.schemas", "ReviewFinding"),
   ReviewFindingTrace: stored("law-practice-use-cases/DocketIntake/DocketReview.schemas", "ReviewFindingTrace")
-}
+} as const
