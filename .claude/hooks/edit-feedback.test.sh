@@ -17,6 +17,22 @@ git init -q
 git add "$file" sibling
 index=$(git write-tree)
 pre=$(jq -cn --arg file "$file" '{hook_event_name:"PreToolUse",tool_name:"Write",tool_input:{file_path:$file,content:"import \"z\"; import \"a\"; export const x=1;;"}}')
+(
+  cd packages/example
+  "$sandbox/$hook" <<<"$pre" | jq -es 'length == 1 and (.[0].hookSpecificOutput |
+    (has("updatedInput") | not) and (.additionalContext | contains("incomplete")))' >/dev/null
+  jq --arg file "$sandbox/$file" '.tool_input.file_path=$file' <<<"$pre" |
+    "$sandbox/$hook" | jq -es '.[0].hookSpecificOutput.updatedInput.content != null' >/dev/null
+  jq --arg cwd "$sandbox" '.cwd=$cwd' <<<"$pre" |
+    "$sandbox/$hook" | jq -es '.[0].hookSpecificOutput.updatedInput.content != null' >/dev/null
+)
+for event in PreToolUse PostToolUse; do
+  for change in 'del(.tool_name)' 'del(.tool_input.content)' '.tool_input.content=false' '.cwd=false' '.cwd="."'; do
+    jq --arg event "$event" ".hook_event_name=\$event | $change" <<<"$pre" |
+      "$hook" | jq -es 'length == 1 and (.[0].hookSpecificOutput |
+        (has("updatedInput") | not) and (.additionalContext | contains("incomplete")))' >/dev/null
+  done
+done
 fixed=$("$hook" <<<"$pre")
 jq -e --arg file "$file" '.hookSpecificOutput.updatedInput == {file_path:$file,content:"import \"z\"\nimport \"a\"\nexport const x = 1\n"}' <<<"$fixed" >/dev/null
 again=$(jq -c --argjson fixed "$fixed" '.tool_input=$fixed.hookSpecificOutput.updatedInput' <<<"$pre")

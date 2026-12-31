@@ -247,6 +247,12 @@ empty post-write output. A hook that skipped lint could appear fast. Require
 a diagnostic tied to bytes written during each timed sample. A silent hook
 now fails the first sample.
 
+## Working directory in edit events
+
+Running `edit-feedback.test.sh` from a nested fixture exposed a wrong-file
+lookup when the event omitted its working directory. Test both the caller
+directory and an explicit event directory before accepting relative paths.
+
 ## Shared names during edit feedback
 
 The original hook accepted a hard link in `edit-feedback.test.sh`. A canonical

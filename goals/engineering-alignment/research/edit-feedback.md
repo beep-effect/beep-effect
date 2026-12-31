@@ -129,3 +129,22 @@ sample and 20 warm samples. All 42 returned the required diagnostic.
 The scope's peak memory charge was 224350208 bytes. This measures the hook
 and simulated write. The interval after the hook returns still depends on
 the editor's own revision check.
+
+## Caller directory and Write content
+
+The nested-directory test failed on `0f6f26e4b1f`. Without a working
+directory in the event the hook inspected a same-named path relative to
+the repository root. Resolve the caller before changing directories.
+The safety suite now checks that an ambiguous relative path yields no
+replacement, while an absolute path or an explicit root still works.
+Missing tool names, malformed working directories and missing or non-string
+Write content produce incomplete feedback on both sides of the edit.
+
+Hook SHA-256 `2eed72ea3e567688a8538092fb003993f5ea5d3c9b506fe82aafc3dade705117`
+passed the safety suite and the same scoped benchmark. All 42 samples
+returned a diagnostic. The scope peaked at 200384512 bytes.
+
+| File | Initial | Warm p95 (20 samples) | Peak process RSS |
+| --- | ---: | ---: | ---: |
+| Docket.test.ts | 0.60 s | 0.68 s | 203488 KiB |
+| Quality.command.ts | 0.68 s | 0.68 s | 235840 KiB |

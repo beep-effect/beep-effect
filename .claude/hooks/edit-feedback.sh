@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd -P)
-cd "$root"
 event=PostToolUse
 report() {
   if [[ $event == PreToolUse && $1 == "Edit feedback stale."* ]]; then
@@ -24,9 +23,13 @@ file=$(jq -er '
   strings | select(length > 0 and (test("[[:cntrl:]]") | not))' <<<"$payload") ||
   report "Edit feedback incomplete. No single file path was supplied."
 if [[ $file != /* ]]; then
-  cwd=$(jq -r '.cwd // "."' <<<"$payload")
-  [[ $(realpath -m -- "$cwd") == "$root" ]] || report "Edit feedback incomplete. Relative path outside the checkout root."
+  cwd=$(jq -er --arg caller "$PWD" '
+    if has("cwd") then .cwd else $caller end |
+    strings | select(startswith("/") and (test("[[:cntrl:]]") | not))' <<<"$payload") ||
+    report "Edit feedback incomplete. Relative path needs an absolute working directory."
+  [[ $(realpath -e -- "$cwd") == "$root" ]] || report "Edit feedback incomplete. Relative path outside the checkout root."
 fi
+cd "$root"
 relative=${file#"$root/"}
 case "$relative" in
   apps/*.ts|apps/*.tsx|packages/*.ts|packages/*.tsx) ;;
@@ -45,6 +48,11 @@ while IFS= read -r pattern; do
 done <<<"$exclusions"
 target="$root/$relative"
 [[ $(realpath -m -- "$target") == "$target" ]] || report "Edit feedback skipped a redirected path."
+tool=$(jq -er '.tool_name | strings' <<<"$payload") || report "Edit feedback incomplete. Missing tool name."
+if [[ $tool == Write ]]; then
+  jq -e '.tool_input.content | type == "string"' <<<"$payload" >/dev/null ||
+    report "Edit feedback incomplete. Missing Write content."
+fi
 scratch=$(mktemp -d)
 trap 'rm -rf -- "$scratch"' EXIT
 format_input() {
@@ -66,7 +74,7 @@ pending_revision() {
   fi
 }
 if [[ $event == PreToolUse ]]; then
-  jq -e '.tool_name == "Write" and (.tool_input.content | type == "string")' <<<"$payload" >/dev/null || exit 0
+  [[ $tool == Write ]] || exit 0
   before=$(pending_revision) || report "Edit feedback stale. Cannot verify a single file. Check for hard links or redirects."
   jq -j '.tool_input.content' <<<"$payload" > "$scratch/input"
   formatted=true
@@ -81,7 +89,7 @@ if [[ $event == PreToolUse ]]; then
 fi
 before=$(revision) || report "Edit feedback stale. File removed or replaced."
 cat -- "$target" > "$scratch/input" || report "Edit feedback stale. File removed during read."
-if jq -e '.tool_name == "Write" and (.tool_input.content | type == "string")' <<<"$payload" >/dev/null; then
+if [[ $tool == Write ]]; then
   jq -j '.tool_input.content' <<<"$payload" | cmp -s - "$scratch/input" || report "Edit feedback stale. The submitted bytes changed."
 fi
 format_note=""
