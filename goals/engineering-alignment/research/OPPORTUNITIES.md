@@ -35,6 +35,14 @@ address". Only the fixture tests caught it, because the type check passes.
 Decoding with `S.decodeUnknownOption` fixed it. A lint hint on `S.is` applied
 to a schema whose encoded and decoded types differ would have caught it.
 
+## 2026-12-30 · Private test imports reopened by one alias
+
+A synthetic `@beep/example/*` path resolved a future internal module in the
+shared Vitest converter. The shared config probe in
+`quality-host-budget.test.ts` failed with "Missing expected exception".
+Reject patterns in both keys and targets when converting paths, and keep
+a positive fixture with literal punctuation next to the denials.
+
 ## 2026-12-29 · Bun keeps a stale hash for a local archive
 
 A probe rebuilt a `file:` override's archive under the same path. Both
