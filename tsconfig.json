@@ -982,6 +982,9 @@
       "@beep/test-runner/FastCheckRuns": [
         "./packages/tooling/test-kit/test-runner/src/FastCheckRuns.ts"
       ],
+      "@beep/test-runner/Fixture": [
+        "./packages/tooling/test-kit/test-runner/src/Fixture.ts"
+      ],
       "@beep/test-runner/ImportGraph": [
         "./packages/tooling/test-kit/test-runner/src/ImportGraph.ts"
       ],
