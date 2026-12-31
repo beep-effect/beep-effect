@@ -2,10 +2,13 @@ import { expect, it } from "@effect/vitest"
 import * as A from "effect/Array"
 import * as Effect from "effect/Effect"
 import * as HashMap from "effect/HashMap"
+import * as Layer from "effect/Layer"
 import * as O from "effect/Option"
+import * as Redacted from "effect/Redacted"
 import * as R from "effect/Result"
 
 import * as Domain from "@alchemy.run/domain"
+import { RuntimeContext } from "alchemy/RuntimeContext"
 
 import {
   BatchLocked,
@@ -132,3 +135,48 @@ it.layer(ReviewMemory)("Historical reads", (it) => {
     })
   )
 })
+
+it.effect("checks a signed verdict receipt in a fresh service for the same stream, version and key", () =>
+  Effect.gen(function* () {
+    const secret = Redacted.make("synthetic Review receipt fixture A")
+    const issuer = yield* Layer.build(Layer.merge(ReviewMemory, Domain.SecretReceiptKey(secret)))
+    const api = yield* Effect.provide(ReviewApi.clientInProcess, issuer)
+    const receipt = yield* api.RecordVerdict({ judgment: judgment("A", 100, "right") })
+    const signature = O.getOrThrow(O.fromUndefinedOr(receipt.sig))
+    expect(receipt.commits).toEqual([{ stream: receipt.stream, version: 1, sig: signature }])
+    const verify = Effect.gen(function* () {
+      const key = yield* Domain.ReceiptKey
+      const original = yield* key.verify(receipt, signature)
+      const later = yield* key.verify({ stream: receipt.stream, version: receipt.version + 1 }, signature)
+      const other = yield* key.verify({ stream: "another-batch", version: receipt.version }, signature)
+      return { original, later, other }
+    })
+    const fresh = yield* Layer.build(Layer.merge(RuntimeContext.phantom, Domain.SecretReceiptKey(secret)))
+    const checked = yield* Effect.provide(verify, fresh)
+    expect(checked).toEqual({ original: true, later: false, other: false })
+    const rotated = Domain.SecretReceiptKey(Redacted.make("synthetic Review receipt fixture B"))
+    const replacement = yield* Layer.build(Layer.merge(RuntimeContext.phantom, rotated))
+    const rejected = yield* Effect.provide(verify, replacement)
+    expect(rejected).toEqual({ original: false, later: false, other: false })
+  })
+)
+
+it.layer(Layer.mergeAll(ReviewMemory, RuntimeContext.phantom, Domain.SecretReceiptKey(Effect.fail("unavailable"))))(
+  "Unavailable receipt key",
+  (it) => {
+    it.effect("keeps a committed verdict readable when signing fails", () =>
+      Effect.gen(function* () {
+        const api = yield* ReviewApi.clientInProcess
+        const receipt = yield* api.RecordVerdict({ judgment: judgment("A", 100, "right") })
+        expect(receipt.sig).toBeUndefined()
+        const key = yield* Domain.ReceiptKey
+        const failure = yield* Effect.flip(key.sign(receipt))
+        expect(failure).toBeInstanceOf(Domain.ReceiptKeyError)
+        const write = { stream: receipt.stream, version: 1 }
+        expect(receipt.commits).toEqual([write])
+        const open = yield* api.OpenItems({ items: [item("x")] }, { atLeast: write })
+        expect(open).toEqual([])
+      })
+    )
+  }
+)
