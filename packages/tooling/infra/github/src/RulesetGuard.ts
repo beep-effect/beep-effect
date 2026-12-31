@@ -98,7 +98,6 @@ const LiveRule = S.Union([
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class LiveRuleset extends S.Opaque<LiveRuleset, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -125,6 +124,9 @@ const LiveRulesetJson = S.fromJsonString(LiveRuleset)
  * Decodes a captured ruleset, failing on any key, rule type or value the
  * model does not know: the guard never compares what it could not read.
  *
+ * - `input` — The parsed JSON of a ruleset.
+ * - Result — The decoded ruleset.
+ *
  * **Example** (An unknown rule type fails the decode)
  *
  * ```ts
@@ -139,16 +141,16 @@ const LiveRulesetJson = S.fromJsonString(LiveRuleset)
  * console.log(exit._tag) // "Failure"
  * ```
  *
- * @param input - The parsed JSON of a ruleset.
- * @returns The decoded ruleset.
  * @category parsing
- * @since 0.0.0
  */
 export const decodeLiveRuleset = (input: unknown) =>
   S.decodeUnknownEffect(LiveRuleset)(input, { onExcessProperty: "error" })
 
 /**
  * Decodes a captured ruleset from its JSON text, as strictly as {@link decodeLiveRuleset}.
+ *
+ * - `text` — The JSON text `gh api` wrote.
+ * - Result — The decoded ruleset.
  *
  * **Example** (Decode the text of a capture)
  *
@@ -159,10 +161,7 @@ export const decodeLiveRuleset = (input: unknown) =>
  * console.log(Effect.isEffect(decodeLiveRulesetJson("{}")))
  * ```
  *
- * @param text - The JSON text `gh api` wrote.
- * @returns The decoded ruleset.
  * @category parsing
- * @since 0.0.0
  */
 export const decodeLiveRulesetJson = (text: string) =>
   S.decodeEffect(LiveRulesetJson)(text, { onExcessProperty: "error" })
@@ -181,7 +180,6 @@ export const decodeLiveRulesetJson = (text: string) =>
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class GuardedCheck extends S.Opaque<GuardedCheck, { readonly brand: unique symbol }>()(
   S.Struct({ context: S.String, integrationId: S.OptionFromNullOr(S.Int) }).pipe(
@@ -201,7 +199,6 @@ export class GuardedCheck extends S.Opaque<GuardedCheck, { readonly brand: uniqu
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class GuardedPullRequest extends S.Opaque<GuardedPullRequest, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -231,7 +228,6 @@ export class GuardedPullRequest extends S.Opaque<GuardedPullRequest, { readonly 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class GuardedFields extends S.Opaque<GuardedFields, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -262,7 +258,6 @@ export class GuardedFields extends S.Opaque<GuardedFields, { readonly brand: uni
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class FieldDiff extends S.Opaque<FieldDiff, { readonly brand: unique symbol }>()(
   S.Struct({ field: S.String, planned: S.String, live: S.String }).pipe(
@@ -282,7 +277,6 @@ export class FieldDiff extends S.Opaque<FieldDiff, { readonly brand: unique symb
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class RulesetDrift extends S.TaggedError<RulesetDrift, { readonly brand: unique symbol }>($I`RulesetDrift`)(
   "RulesetDrift",
@@ -308,6 +302,9 @@ const liveChecks = (live: LiveRuleset) =>
  * A `beep-reviewer` entry without an App binding is `None` here and therefore
  * shows up as a difference in the guard, so the deploy refuses it.
  *
+ * - `live` — The decoded live ruleset.
+ * - Result — The live `beep-reviewer` check bound to its App, if there is one.
+ *
  * **Example** (No reviewer check in the live ruleset)
  *
  * ```ts
@@ -322,10 +319,7 @@ const liveChecks = (live: LiveRuleset) =>
  * console.log(O.isNone(liveReviewerCheck(live))) // true
  * ```
  *
- * @param live - The decoded live ruleset.
- * @returns The live `beep-reviewer` check bound to its App, if there is one.
  * @category utilities
- * @since 0.0.0
  */
 export const liveReviewerCheck = (live: LiveRuleset): O.Option<RequiredCheck> =>
   A.findFirst(liveChecks(live), (check) => check.context === reviewerContext).pipe(
@@ -343,6 +337,10 @@ const plannedRuleTypes = (ruleset: MainRuleset) => [
 /**
  * The guarded fields of the body the stack writes.
  *
+ * - `ruleset` — The declared ruleset.
+ * - `liveReviewer` — The live `beep-reviewer` check the body carries.
+ * - Result — The fields the deploy would write.
+ *
  * **Example** (Planned rule types)
  *
  * ```ts
@@ -353,11 +351,7 @@ const plannedRuleTypes = (ruleset: MainRuleset) => [
  * console.log(plannedFields(productionConfig.mainRuleset, O.none()).ruleTypes.length) // 4
  * ```
  *
- * @param ruleset - The declared ruleset.
- * @param liveReviewer - The live `beep-reviewer` check the body carries.
- * @returns The fields the deploy would write.
  * @category utilities
- * @since 0.0.0
  */
 export const plannedFields: {
   (liveReviewer: O.Option<RequiredCheck>): (ruleset: MainRuleset) => GuardedFields
@@ -401,6 +395,9 @@ const noPullRequest = GuardedPullRequest.make({
  * request rule reads as an impossible review count, so it always differs from
  * a planned body (which always has one).
  *
+ * - `live` — The decoded live ruleset.
+ * - Result — The fields GitHub holds now.
+ *
  * **Example** (Read the live conditions)
  *
  * ```ts
@@ -414,10 +411,7 @@ const noPullRequest = GuardedPullRequest.make({
  * console.log(liveFields(live).include) // ["~DEFAULT_BRANCH"]
  * ```
  *
- * @param live - The decoded live ruleset.
- * @returns The fields GitHub holds now.
  * @category utilities
- * @since 0.0.0
  */
 export const liveFields = (live: LiveRuleset): GuardedFields => {
   const pullRequest = A.head(pullRequestOf(live))
@@ -475,6 +469,10 @@ const guardedNames = [
 /**
  * Every guarded field whose planned and live values differ.
  *
+ * - `planned` — The fields the deploy would write.
+ * - `live` — The fields GitHub holds now.
+ * - Result — The differing fields, in a fixed order. An empty array means the deploy changes nothing guarded.
+ *
  * **Example** (Identical fields have no diff)
  *
  * ```ts
@@ -487,11 +485,7 @@ const guardedNames = [
  * console.log(Effect.runSync(diffFields(planned, planned))) // []
  * ```
  *
- * @param planned - The fields the deploy would write.
- * @param live - The fields GitHub holds now.
- * @returns The differing fields, in a fixed order; an empty array when the deploy changes nothing guarded.
  * @category utilities
- * @since 0.0.0
  */
 export const diffFields = Effect.fn("InfraGithub.diffFields")(function* (planned: GuardedFields, live: GuardedFields) {
   const plannedEncoded = yield* encodeFields(planned)
@@ -512,6 +506,10 @@ export const diffFields = Effect.fn("InfraGithub.diffFields")(function* (planned
  * Compares the body the stack would write for the declared ruleset with the
  * live one and fails with {@link RulesetDrift} on any guarded difference except the exact Nix and desktop IPC retirement.
  *
+ * - `ruleset` — The declared ruleset.
+ * - `live` — The decoded live ruleset.
+ * - Result — The approved diff on success.
+ *
  * **Example** (Compose the guard)
  *
  * ```ts
@@ -526,11 +524,7 @@ export const diffFields = Effect.fn("InfraGithub.diffFields")(function* (planned
  * console.log(Effect.isEffect(guardRuleset(productionConfig.mainRuleset, live)))
  * ```
  *
- * @param ruleset - The declared ruleset.
- * @param live - The decoded live ruleset.
- * @returns The approved diff on success.
  * @category workflows
- * @since 0.0.0
  */
 export const guardRuleset = Effect.fn("InfraGithub.guardRuleset")(function* (ruleset: MainRuleset, live: LiveRuleset) {
   const planned = plannedFields(ruleset, liveReviewerCheck(live))
@@ -568,7 +562,6 @@ export const guardRuleset = Effect.fn("InfraGithub.guardRuleset")(function* (rul
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class ReviewerChangedDuringDeploy extends S.TaggedError<
   ReviewerChangedDuringDeploy,
@@ -592,6 +585,11 @@ const reviewerPosition = (check: O.Option<RequiredCheck>) =>
  * difference fails with {@link RulesetDrift}. A switch flipped inside the write
  * guard's single GET-to-PUT round-trip is overwritten and not detected.
  *
+ * - `ruleset` — The declared ruleset.
+ * - `before` — The capture the deploy wrote from.
+ * - `after` — The ruleset read after the deploy.
+ * - Result — The (empty) diff on success.
+ *
  * **Example** (Compose the post-deploy check)
  *
  * ```ts
@@ -606,12 +604,7 @@ const reviewerPosition = (check: O.Option<RequiredCheck>) =>
  * console.log(Effect.isEffect(guardAfterDeploy(productionConfig.mainRuleset, live, live)))
  * ```
  *
- * @param ruleset - The declared ruleset.
- * @param before - The capture the deploy wrote from.
- * @param after - The ruleset read after the deploy.
- * @returns The (empty) diff on success.
  * @category workflows
- * @since 0.0.0
  */
 export const guardAfterDeploy = Effect.fn("InfraGithub.guardAfterDeploy")(function* (
   ruleset: MainRuleset,
@@ -637,6 +630,9 @@ export const guardAfterDeploy = Effect.fn("InfraGithub.guardAfterDeploy")(functi
  * reports what was written and what is live, without asserting the switch must
  * be re-applied, because the difference arose after the write.
  *
+ * - `error` — The post-deploy refusal.
+ * - Result — The line the guard command prints.
+ *
  * **Example** (Render the message)
  *
  * ```ts
@@ -646,10 +642,7 @@ export const guardAfterDeploy = Effect.fn("InfraGithub.guardAfterDeploy")(functi
  * console.log(reviewerMismatchMessage(changed).startsWith("ruleset-guard: beep-reviewer differs")) // true
  * ```
  *
- * @param error - The post-deploy refusal.
- * @returns The line the guard command prints.
  * @category utilities
- * @since 0.0.0
  */
 export const reviewerMismatchMessage = (error: ReviewerChangedDuringDeploy): string =>
   `ruleset-guard: beep-reviewer differs from what the deploy wrote (written: ${error.written}; live now: ${error.live}); confirm the switch position.`

@@ -19,7 +19,6 @@
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const GENERATED_TIER_ONE_SOURCE_METADATA = [
   {

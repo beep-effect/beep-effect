@@ -28,7 +28,6 @@ import { Project, ProjectProvider } from "./Project.ts"
  * ```
  *
  * @category providers
- * @since 0.0.0
  */
 export class Providers extends Provider.ProviderCollection<Providers>()("Vercel") {}
 
@@ -59,7 +58,6 @@ export class Providers extends Provider.ProviderCollection<Providers>()("Vercel"
  * ```
  *
  * @category providers
- * @since 0.0.0
  */
 export const resources = Layer.effect(Providers, Provider.collection([Project, EnvVar, Domain])).pipe(
   Layer.provide(Layer.mergeAll(ProjectProvider, EnvVarProvider, DomainProvider)),
@@ -88,7 +86,6 @@ export const resources = Layer.effect(Providers, Provider.collection([Project, E
  * ```
  *
  * @category providers
- * @since 0.0.0
  */
 export const providers = resources.pipe(
   Layer.provideMerge(Layer.orDie(Credentials.CredentialsFromEnv)),

@@ -34,7 +34,6 @@ const $I = $InfraCostControlsId.create("Config")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const AccountId = S.String.check(
   S.isPattern(
@@ -58,7 +57,6 @@ export const AccountId = S.String.check(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const PositiveUsd = S.Finite.check(S.isGreaterThan(0)).pipe(
   $I.annoteSchema("PositiveUsd", { description: "A finite positive amount in US dollars." })
@@ -78,7 +76,6 @@ export const PositiveUsd = S.Finite.check(S.isGreaterThan(0)).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const CostControlsRegion = LiteralKit(["us-east-1"]).pipe(
   $I.annoteSchema("CostControlsRegion", { description: "The region every cost-control API call targets." })
@@ -86,7 +83,6 @@ export const CostControlsRegion = LiteralKit(["us-east-1"]).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type CostControlsRegion = typeof CostControlsRegion.Type
 
@@ -111,7 +107,6 @@ export type CostControlsRegion = typeof CostControlsRegion.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const NotificationPhase = LiteralKit(["silent", "live"]).pipe(
   $I.annoteSchema("NotificationPhase", {
@@ -121,7 +116,6 @@ export const NotificationPhase = LiteralKit(["silent", "live"]).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type NotificationPhase = typeof NotificationPhase.Type
 
@@ -138,7 +132,6 @@ export type NotificationPhase = typeof NotificationPhase.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const CostAllocationTagKey = LiteralKit([
   "App",
@@ -151,7 +144,6 @@ export const CostAllocationTagKey = LiteralKit([
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type CostAllocationTagKey = typeof CostAllocationTagKey.Type
 
@@ -179,7 +171,6 @@ export type CostAllocationTagKey = typeof CostAllocationTagKey.Type
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export class CostControlsConfig extends S.Opaque<CostControlsConfig, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -197,14 +188,12 @@ export class CostControlsConfig extends S.Opaque<CostControlsConfig, { readonly 
 
 /**
  * @category configuration
- * @since 0.0.0
  */
 export declare namespace CostControlsConfig {
   /**
    * The plain shape a stage configuration is written in.
    *
    * @category configuration
-   * @since 0.0.0
    */
   export type Encoded = typeof CostControlsConfig.Encoded
 }
@@ -221,7 +210,6 @@ export declare namespace CostControlsConfig {
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const productionStage = "prod"
 
@@ -241,7 +229,6 @@ export const productionStage = "prod"
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const productionConfig: CostControlsConfig.Encoded = {
   expectedAccountId: "832907639880",
@@ -265,7 +252,6 @@ export const productionConfig: CostControlsConfig.Encoded = {
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const personalConfig: CostControlsConfig.Encoded = { ...productionConfig, notifications: "silent" }
 
@@ -294,7 +280,6 @@ const splitRecipients = flow(Str.split(","), A.map(Str.trim), A.filter(Str.isNon
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const NotificationRecipients = S.String.pipe(
   S.decodeTo(
@@ -310,7 +295,6 @@ export const NotificationRecipients = S.String.pipe(
  * Decoded recipient list.
  *
  * @category configuration
- * @since 0.0.0
  */
 export type NotificationRecipients = typeof NotificationRecipients.Type
 
@@ -326,7 +310,6 @@ export type NotificationRecipients = typeof NotificationRecipients.Type
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const notificationRecipientsVariable = "COST_CONTROLS_NOTIFICATION_EMAILS"
 
@@ -343,7 +326,6 @@ export const notificationRecipientsVariable = "COST_CONTROLS_NOTIFICATION_EMAILS
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const notificationRecipients = Config.schema(NotificationRecipients, notificationRecipientsVariable).pipe(
   Config.map(A.dedupe)
@@ -352,6 +334,9 @@ export const notificationRecipients = Config.schema(NotificationRecipients, noti
 /**
  * Decode a stage configuration from unknown input, failing with a
  * `SchemaError`.
+ *
+ * - `input` — Untrusted stage configuration.
+ * - Result — The decoded configuration, or a `SchemaError`.
  *
  * **Example** (Reject a negative budget)
  *
@@ -363,10 +348,7 @@ export const notificationRecipients = Config.schema(NotificationRecipients, noti
  * console.log(exit._tag) // "Failure"
  * ```
  *
- * @param input - Untrusted stage configuration.
- * @returns The decoded configuration, or a `SchemaError`.
  * @category configuration
- * @since 0.0.0
  */
 export const decodeCostControlsConfig = (input: unknown): Effect.Effect<CostControlsConfig, S.SchemaError> =>
   S.decodeUnknownEffect(CostControlsConfig)(input)
@@ -375,6 +357,9 @@ export const decodeCostControlsConfig = (input: unknown): Effect.Effect<CostCont
  * Decode the configuration of a stage: `prod` gets {@link productionConfig},
  * every other stage {@link personalConfig}. A configuration that fails its
  * schema stops the stack with a `ConfigError` before any resource is read.
+ *
+ * - `stage` — The Alchemy stage being planned or deployed.
+ * - Result — The stage's validated configuration, or a `ConfigError`.
  *
  * **Example** (Resolve a personal stage)
  *
@@ -386,10 +371,7 @@ export const decodeCostControlsConfig = (input: unknown): Effect.Effect<CostCont
  * console.log(config.notifications) // "silent"
  * ```
  *
- * @param stage - The Alchemy stage being planned or deployed.
- * @returns The stage's validated configuration, or a `ConfigError`.
  * @category configuration
- * @since 0.0.0
  */
 export const resolveStageConfig = Effect.fn("CostControls.resolveStageConfig")(function* (stage: string) {
   return yield* decodeCostControlsConfig(stage === productionStage ? productionConfig : personalConfig).pipe(
