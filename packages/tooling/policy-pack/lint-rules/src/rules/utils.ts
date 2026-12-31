@@ -53,22 +53,32 @@ export const makeIdentifierShadowTracker = (names: ReadonlyArray<string>) => {
     ancestorsOutermostFirst.length = 0
     innermost = MutableHashSet.empty<string>()
   }
+  const recordBinding = (binding: ShadowBinding): void => {
+    if (binding.type === "Identifier") {
+      if (HashSet.has(tracked, binding.name)) MutableHashSet.add(innermost, binding.name)
+    } else if (binding.type === "AssignmentPattern") recordBinding(binding.left)
+    else if (binding.type === "RestElement") recordBinding(binding.argument)
+    else if (binding.type === "TSParameterProperty") recordBinding(binding.parameter)
+    else if (binding.type === "ArrayPattern") {
+      for (const element of binding.elements) {
+        if (element !== null) recordBinding(element)
+      }
+    } else {
+      for (const property of binding.properties) {
+        recordBinding(property.type === "RestElement" ? property.argument : property.value)
+      }
+    }
+  }
   const pushScope = (params: ReadonlyArray<ShadowBinding>) => {
     ancestorsOutermostFirst.push(innermost)
     innermost = MutableHashSet.empty<string>()
-    for (const param of params) {
-      if (param.type === "Identifier" && HashSet.has(tracked, param.name)) MutableHashSet.add(innermost, param.name)
-    }
+    for (const param of params) recordBinding(param)
   }
   const popScope = () => {
     const parent = ancestorsOutermostFirst.pop()
     if (parent !== undefined) innermost = parent
   }
-  const recordDeclarator = (node: { readonly id: ShadowBinding }) => {
-    if (node.id.type === "Identifier" && HashSet.has(tracked, node.id.name)) {
-      MutableHashSet.add(innermost, node.id.name)
-    }
-  }
+  const recordDeclarator = (node: { readonly id: ShadowBinding }) => recordBinding(node.id)
   const isShadowed = (name: string): boolean =>
     MutableHashSet.has(innermost, name) || A.some(ancestorsOutermostFirst, (scope) => MutableHashSet.has(scope, name))
   const visitors = {

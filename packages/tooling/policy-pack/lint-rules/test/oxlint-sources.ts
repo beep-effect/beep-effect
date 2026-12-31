@@ -1487,6 +1487,21 @@ export const OXLINT_SOURCES: {
         source: lines(
           "/**",
           " * ~~~ts",
+          ' * import { die } from "effect/Effect"',
+          ' * for (const die of handlers) { die("local") } die("bad")',
+          ' * for (const die in handlers) { die("local") } die("bad")',
+          ' * for (let die = fn; active; ) die("local"); die("bad")',
+          ' * try {} catch ({ die }) { die("local") } try {} catch {} die("bad")',
+          " * ~~~",
+          " */",
+          "export const x = 1"
+        ),
+        count: 4
+      },
+      {
+        source: lines(
+          "/**",
+          " * ~~~ts",
           ' * import * as Effect from "elsewhere"',
           ' * import * as E from "effect/Effect"',
           ' * E["die"]("bad"); E[die]("ok"); Effect.die("local")',
@@ -1529,6 +1544,15 @@ export const OXLINT_SOURCES: {
           " * ~~~ts",
           ' * import * as E from "effect/Effect"',
           ' * function nested(E) { E.die("local") }',
+          ' * import { die as fail } from "effect/Effect"',
+          ' * function renamed({ die: fail }) { fail("local") }',
+          ' * function object({ E }) { E.die("local") }',
+          ' * function key({ E: local }) { E.die("bad") }',
+          ' * const array = ([, { nested: E = other }]) => E.die("local")',
+          ' * const defaulted = (E = other) => E.die("local")',
+          ' * function rest(...E) { E.die("local") }',
+          ' * { const { x, ...E } = other; E.die("local") }',
+          ' * class Example { constructor(public E = other) { E.die("local") } }',
           ' * const fn = function(E) { E.die("local") }',
           ' * { const E = other; E.die("local") }',
           ' * ((E as typeof E).die as typeof E.die)("bad"); E.die(reason); E.log("ok")',
@@ -1536,10 +1560,22 @@ export const OXLINT_SOURCES: {
           " */",
           "export const x = 1"
         ),
-        count: 1
+        count: 2
       }
     ],
     valid: [
+      {
+        source: lines(
+          "/**",
+          " * ~~~ts",
+          ' * import { die } from "effect/Effect"',
+          ' * function run({ die }: { die: (message: string) => void }) { die("local") }',
+          " * ~~~",
+          " */",
+          "export const x = 1"
+        ),
+        count: 0
+      },
       { source: 'import * as Effect from "effect/Effect"; Effect.die(Failure.make({ message: "bad" }))', count: 0 },
       { source: 'import * as E from "effect/Effect"; E[die]("local")', count: 0 },
       { source: 'import * as Cause from "effect/Cause"; Cause.die("bad")', count: 0 },

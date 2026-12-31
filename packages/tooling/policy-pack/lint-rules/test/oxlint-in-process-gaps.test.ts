@@ -194,7 +194,10 @@ const computedMember = (object: unknown, property: string) => ({
   type: "MemberExpression"
 })
 const params = (...names: ReadonlyArray<string>) =>
-  ({ params: [{ type: "ObjectPattern" }, ...A.map(names, identifier)], type: "FunctionDeclaration" }) as never
+  ({
+    params: [{ type: "ObjectPattern", properties: [] }, ...A.map(names, identifier)],
+    type: "FunctionDeclaration"
+  }) as never
 const declarator = (id: unknown) => ({ id, type: "VariableDeclarator" }) as never
 const namedImports = (source: string, ...names: ReadonlyArray<readonly [imported: string, local: string]>) =>
   ({
@@ -658,7 +661,7 @@ describe("oxlint rules in process", () => {
 
     rule.FunctionDeclaration?.(params())
     rule.VariableDeclarator?.(declarator(identifier("Bun")))
-    rule.VariableDeclarator?.(declarator({ type: "ObjectPattern" }))
+    rule.VariableDeclarator?.(declarator({ type: "ObjectPattern", properties: [] }))
     rule.VariableDeclarator?.(declarator(identifier("unrelated")))
     rule.CallExpression?.(call(member(identifier("Bun"), "exit")))
     rule.CallExpression?.(processExit())

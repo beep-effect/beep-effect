@@ -105,6 +105,7 @@ export default defineRule({
             const matches = (names: MutableHashSet.MutableHashSet<string>, name: string) =>
               !shadow.isShadowed(name) && MutableHashSet.has(names, name)
             const starts: Array<number> = []
+            const enterBlock = () => shadow.pushScope([])
             new Visitor({
               FunctionDeclaration: (node) => shadow.pushScope(node.params),
               "FunctionDeclaration:exit": shadow.popScope,
@@ -113,9 +114,15 @@ export default defineRule({
               ArrowFunctionExpression: (node) => shadow.pushScope(node.params),
               "ArrowFunctionExpression:exit": shadow.popScope,
               VariableDeclarator: shadow.recordDeclarator,
-              BlockStatement() {
-                shadow.pushScope([])
-              },
+              ForStatement: enterBlock,
+              "ForStatement:exit": shadow.popScope,
+              ForInStatement: enterBlock,
+              "ForInStatement:exit": shadow.popScope,
+              ForOfStatement: enterBlock,
+              "ForOfStatement:exit": shadow.popScope,
+              CatchClause: (node) => shadow.pushScope(node.param === null ? [] : [node.param]),
+              "CatchClause:exit": shadow.popScope,
+              BlockStatement: enterBlock,
               "BlockStatement:exit": shadow.popScope,
               CallExpression(node) {
                 const arg = node.arguments[0]
