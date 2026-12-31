@@ -12,9 +12,9 @@ import * as P from "effect/Predicate"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $RepoWorkspacesId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema/LiteralKit"
 
+import { $RepoWorkspacesId } from "./RepoWorkspacesId.ts"
 import { MAX_ENUMERATION_DEPTH } from "./limits.ts"
 import type { TraversalFrame } from "./traverse.ts"
 import { Traversal, badMaxDepthMessage, isPruned, isValidMaxDepth, joinRelative } from "./traverse.ts"
@@ -57,7 +57,7 @@ class EnumeratedDirectory extends S.Opaque<EnumeratedDirectory, { readonly brand
  *
  * ```ts
  * import * as S from "effect/Schema"
- * import { EnumerationFailureKind } from "@beep/repo-workspaces/internal/enumerate"
+ * import { EnumerationFailureKind } from "./enumerate.ts"
  *
  * console.log(S.is(EnumerationFailureKind)("missingBaseDir")) // true
  * console.log(S.is(EnumerationFailureKind)("unknown")) // false
@@ -358,7 +358,7 @@ const resolvedOptionsOf = (options: typeof EnumerateOptions.Encoded = {}) => ({
  *
  * ```ts
  * import * as Effect from "effect/Effect"
- * import { enumerate } from "@beep/repo-workspaces/internal/enumerate"
+ * import { enumerate } from "./enumerate.ts"
  *
  * const globs = ["packages/*"]
  * const program = enumerate("/workspace", globs, { maxDepth: 2 })

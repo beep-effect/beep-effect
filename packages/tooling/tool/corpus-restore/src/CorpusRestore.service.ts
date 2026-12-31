@@ -14,8 +14,6 @@ import type * as Digest from "effect/crypto/Digest"
 import type * as SecureRandom from "effect/crypto/SecureRandom"
 import type * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
 
-import { $CorpusRestoreId } from "@beep/identity/packages"
-
 import type { CorpusCommandError } from "./CorpusRestore.errors.ts"
 import type {
   RestorationAcceptanceRecord,
@@ -26,6 +24,7 @@ import type {
   RestorationRunSummary,
   RestorationVerifyOptions
 } from "./CorpusRestore.schemas.ts"
+import { $CorpusRestoreId } from "./internal/CorpusRestoreId.ts"
 import { preserveRestorationArchiveImpl, verifyRestorationArchiveImpl } from "./internal/Restoration.ts"
 import {
   reconcileRestorationAcceptanceImpl,

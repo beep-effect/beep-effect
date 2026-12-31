@@ -14,7 +14,6 @@ import * as Result from "effect/Result"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import { workspaceManifests } from "@beep/repo-cli-kit/RepoWorkspaces"
 import {
   DECLARATION_CHECK_COMMAND,
@@ -32,6 +31,7 @@ import {
   scaffoldPackageScripts
 } from "@beep/repo-cli-kit/package-scripts/PackageScripts.schemas"
 import { decodeJsoncText } from "@beep/repo-cli-kit/schema/TextCodec"
+import { $RepoCliId } from "@beep/repo-cli/internal/RepoCliId"
 import { StepExec } from "@beep/repo-cli/test/PackageScripts"
 import { FsUtilsLive, findRepoRoot, jsonStringifyPretty } from "@beep/repo-utils"
 import { fcRuns } from "@beep/test-runner/FastCheckRuns"

@@ -30,7 +30,6 @@ import { Node } from "ts-morph"
 
 import { Git } from "@beep/git/Git"
 import { GitCommand } from "@beep/git/GitCommand"
-import { $RepoCliId } from "@beep/identity/packages"
 import { formatJsonc, readArtifact, writeArtifact } from "@beep/repo-cli-kit/artifacts/index"
 import { messageWithCause } from "@beep/repo-cli-kit/cli/CommandErrorFields"
 import { configStringOption } from "@beep/repo-cli-kit/cli/EnvConfig"
@@ -42,6 +41,7 @@ import { LiteralKit } from "@beep/schema"
 import { HUNDRED as HUNDRED_PERCENTAGE, Percentage, ZERO as ZERO_PERCENTAGE } from "@beep/schema/Percentage"
 import { A, Str, thunkFalse, thunkTrue } from "@beep/utils"
 
+import { $RepoCliId } from "../../../internal/RepoCliId.ts"
 import { enforceRatchet } from "../../../internal/ratchet/index.ts"
 import { collectChangedFiles, collectDirtyWorktreeFiles } from "../../../internal/repo-run/ChangedFiles.ts"
 import type { GitCommandErrorAdapter } from "../../../internal/repo-run/GitExec.ts"
@@ -241,13 +241,14 @@ export class CoverageUncoveredCounts extends S.Opaque<
  * **Example** (Record a fully covered file)
  *
  * ```ts
+ * import { Percentage } from "@beep/schema/Percentage"
  * import { CoverageFileBaseline, CoverageUncoveredCounts } from "@beep/repo-cli/test/Quality"
  *
  * const file = CoverageFileBaseline.make({
- *   branches: 100,
- *   functions: 100,
- *   lines: 100,
- *   statements: 100,
+ *   branches: Percentage.make(100),
+ *   functions: Percentage.make(100),
+ *   lines: Percentage.make(100),
+ *   statements: Percentage.make(100),
  *   uncovered: CoverageUncoveredCounts.make({ branches: 0, functions: 0, lines: 0, statements: 0 }),
  * })
  *
@@ -590,7 +591,7 @@ export class CoverageSnapshotEntry extends S.Opaque<
  * ```ts
  * import { CoverageBaselineRowDisposition } from "@beep/repo-cli/test/Quality"
  *
- * console.log(CoverageBaselineRowDisposition.is("held")) // true
+ * console.log(CoverageBaselineRowDisposition.is.held("held")) // true
  * ```
  *
  * @category schemas
@@ -916,6 +917,7 @@ export class CoverageLoweredFloor extends S.Opaque<
  * **Example** (Propose a measured package total)
  *
  * ```ts
+ * import { Percentage } from "@beep/schema/Percentage"
  * import { CoverageFileBaseline, CoverageMeasuredRowProposal, CoverageUncoveredCounts } from "@beep/repo-cli/test/Quality"
  * import * as O from "effect/Option"
  *
@@ -923,10 +925,10 @@ export class CoverageLoweredFloor extends S.Opaque<
  *   packageName: "@beep/example",
  *   filePath: O.none(),
  *   row: CoverageFileBaseline.make({
- *     lines: 90,
- *     statements: 90,
- *     branches: 90,
- *     functions: 90,
+ *     lines: Percentage.make(90),
+ *     statements: Percentage.make(90),
+ *     branches: Percentage.make(90),
+ *     functions: Percentage.make(90),
  *     uncovered: CoverageUncoveredCounts.make({ branches: 1, functions: 1, lines: 1, statements: 1 })
  *   })
  * })
@@ -1779,6 +1781,8 @@ export class CoverageBaselineWriteOptions extends S.Opaque<
  * **Example** (Hold an unchanged measured package)
  *
  * ```ts
+ * import { Percentage } from "@beep/schema/Percentage"
+ * import { CoverageBaselineWriteOptions } from "./CoverageRegression.ts"
  * import {
  *   CoverageBaselineChangeSet,
  *   CoveragePackageBaseline,
@@ -1789,10 +1793,10 @@ export class CoverageBaselineWriteOptions extends S.Opaque<
  *
  * const uncovered = CoverageUncoveredCounts.make({ branches: 0, functions: 0, lines: 0, statements: 0 })
  * const committed = CoveragePackageBaseline.make({
- *   path: "packages/example", branches: 80, functions: 80, lines: 80, statements: 80,
+ *   path: "packages/example", branches: Percentage.make(80), functions: Percentage.make(80), lines: Percentage.make(80), statements: Percentage.make(80),
  *   uncovered, files: {}
  * })
- * const measured = CoveragePackageBaseline.make({ ...committed, lines: 90 })
+ * const measured = CoveragePackageBaseline.make({ ...committed, lines: Percentage.make(90) })
  * const changeSet = CoverageBaselineChangeSet.make({
  *   baseDescription: "dirty worktree only",
  *   packageNames: [],
@@ -1802,7 +1806,7 @@ export class CoverageBaselineWriteOptions extends S.Opaque<
  *   { "@beep/example": committed },
  *   [CoverageSnapshotEntry.make({ packageName: "@beep/example", baseline: measured })],
  *   changeSet,
- *   { replaceAll: false }
+ *   CoverageBaselineWriteOptions.make({ replaceAll: false })
  * )
  * console.log(plan.packages["@beep/example"]?.lines) // 80
  * ```

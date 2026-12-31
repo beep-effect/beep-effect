@@ -12,8 +12,9 @@ import { dual } from "effect/Function"
 import * as Runtime from "effect/Runtime"
 import * as S from "effect/Schema"
 
-import { $RepoCliKitId } from "@beep/identity/packages"
 import { P } from "@beep/utils"
+
+import { $RepoCliKitId } from "../internal/RepoCliKitId.ts"
 
 const $I = $RepoCliKitId.create("cli/ExitCodeError")
 

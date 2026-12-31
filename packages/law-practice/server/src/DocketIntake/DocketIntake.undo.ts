@@ -18,7 +18,6 @@ import * as R from "effect/Record"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $LawPracticeServerId } from "@beep/identity/packages"
 import { DocketCategory } from "@beep/law-practice-domain/values/DocketDeadline"
 import type { DocketIntakeStage } from "@beep/law-practice-use-cases/DocketIntake"
 import {
@@ -31,6 +30,7 @@ import type { M365Error, M365Shape } from "@beep/m365"
 import { M365, M365DeleteEventRequest, M365GetEventRequest, M365GetMessageRequest } from "@beep/m365"
 import { LiteralKit } from "@beep/schema"
 
+import { $LawPracticeServerId } from "../internal/LawPracticeServerId.ts"
 import { rewriteMessageCategories } from "./DocketIntake.graph.ts"
 import { DocketIntakeJournal, DocketJournalEntry, DocketJournalKind, DocketRunId } from "./DocketIntake.journal.ts"
 

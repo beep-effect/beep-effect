@@ -14,12 +14,12 @@
 
 import * as O from "effect/Option"
 
-import { $ObservabilityId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 
 import { IdentitySource, PackageFamily, SignalKind, TelemetryTier } from "./catalog/Catalog.literals.ts"
 import { AttributeKey, InstrumentDeclarations, MetricInstrument } from "./catalog/Catalog.models.ts"
 import { AttributeKeyName, MetricName, PackageName, UcumUnit } from "./catalog/Catalog.names.ts"
+import { $ObservabilityId } from "./internal/ObservabilityId.ts"
 
 const $I = $ObservabilityId.create("Observability.instruments")
 

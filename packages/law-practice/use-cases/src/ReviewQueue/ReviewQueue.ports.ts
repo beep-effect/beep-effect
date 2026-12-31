@@ -10,10 +10,10 @@ import * as Context from "effect/Context"
 import * as Effect from "effect/Effect"
 import * as S from "effect/Schema"
 
-import { $LawPracticeUseCasesId } from "@beep/identity/packages"
 import type { ReviewItem, VerdictRow } from "@beep/law-practice-domain"
 import { ReviewBatchId, ReviewItemId, Verdict } from "@beep/law-practice-domain"
 
+import { $LawPracticeUseCasesId } from "../internal/LawPracticeUseCasesId.ts"
 import type { VerdictBatchEmptyError, VerdictBatchLockedError, VerdictLogError } from "./ReviewQueue.errors.ts"
 
 const $I = $LawPracticeUseCasesId.create("ReviewQueue/ReviewQueue.ports")

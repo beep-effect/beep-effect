@@ -24,7 +24,7 @@
  * **Example** (Normalize a resource identifier)
  *
  * ```ts
- * import { numericId } from "@beep/github/internal/ids";
+ * import { numericId } from "./ids.ts";
  *
  * console.log(numericId(42)) // 42
  * console.log(numericId(42n)) // 42

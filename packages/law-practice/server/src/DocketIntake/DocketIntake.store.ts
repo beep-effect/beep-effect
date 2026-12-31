@@ -19,10 +19,11 @@ import * as Random from "effect/Random"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $LawPracticeServerId } from "@beep/identity/packages"
 import { DocketIntakeError, DocketIntakeState, DocketIntakeStore } from "@beep/law-practice-use-cases/DocketIntake"
 import type { LocalDate } from "@beep/schema/LocalDate"
 import { thunkEmptyStr } from "@beep/utils"
+
+import { $LawPracticeServerId } from "../internal/LawPracticeServerId.ts"
 
 const $I = $LawPracticeServerId.create("DocketIntake/DocketIntake.store")
 

@@ -14,13 +14,13 @@ import * as Order from "effect/Order"
 import * as Path from "effect/Path"
 import * as S from "effect/Schema"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import { workspaceDirectories } from "@beep/repo-cli-kit/RepoWorkspaces"
 import { decodeJsoncText } from "@beep/repo-cli-kit/schema/TextCodec"
 import { FsUtils, GlobOptions } from "@beep/repo-utils"
 import { normalizePath } from "@beep/schema"
 import { A, O } from "@beep/utils"
 
+import { $RepoCliId } from "../../internal/RepoCliId.ts"
 import { PolicyFingerprintError, PolicyWorkspace } from "./PolicyFingerprintGraph.schemas.ts"
 import type { PolicySourceTree } from "./PolicyFingerprintGraph.ts"
 

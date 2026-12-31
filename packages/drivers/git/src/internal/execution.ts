@@ -61,7 +61,7 @@ const isNonBlank = (value: string): boolean => Str.isNonEmpty(Str.trim(value))
  *
  * ```ts import.meta.vitest name="Select a bound local runner"
  * import { GitOptions } from "@beep/git/Git";
- * import { makeWith } from "@beep/git/internal/execution";
+ * import { makeWith } from "./execution.ts";
  * import * as Effect from "effect/Effect";
  *
  * const local = Effect.map(makeWith(GitOptions.make({})), (execution) => execution.runFor);
@@ -92,7 +92,7 @@ export interface Execution {
  *
  * ```ts import.meta.vitest name="Bind a tighter output ceiling"
  * import { GitOptions } from "@beep/git/Git";
- * import { makeWith } from "@beep/git/internal/execution";
+ * import { makeWith } from "./execution.ts";
  * import * as Effect from "effect/Effect";
  *
  * Effect.isEffect(makeWith(GitOptions.make({ maxOutputBytes: 64 * 1024 }))) // => true

@@ -40,7 +40,7 @@ import * as O from "@beep/utils/Option"
  * **Example** (Inspect the SSH environment policy)
  *
  * ```ts
- * import { BASE_ENV } from "@beep/git/internal/sshEnvironment";
+ * import { BASE_ENV } from "./sshEnvironment.ts";
  * console.log(BASE_ENV.GIT_TERMINAL_PROMPT); // "0"
  * ```
  *
@@ -85,7 +85,7 @@ const OPENSSH_PROGRAM = /(?:^|[\\/])ssh(?:\.exe)?$/i
  * **Example** (Inspect the SSH environment policy)
  *
  * ```ts
- * import { OPENSSH_VARIANTS } from "@beep/git/internal/sshEnvironment";
+ * import { OPENSSH_VARIANTS } from "./sshEnvironment.ts";
  * import * as HashSet from "effect/HashSet";
  * console.log(HashSet.has(OPENSSH_VARIANTS, "plink")); // false
  * ```
@@ -144,7 +144,7 @@ const withBatchMode = (command: string): O.Option<string> => {
  * **Example** (Inspect the SSH environment policy)
  *
  * ```ts
- * import { sshEnv } from "@beep/git/internal/sshEnvironment";
+ * import { sshEnv } from "./sshEnvironment.ts";
  * console.log(sshEnv("ssh -i key").GIT_SSH_COMMAND); // "ssh -i key -o BatchMode=yes"
  * ```
  *

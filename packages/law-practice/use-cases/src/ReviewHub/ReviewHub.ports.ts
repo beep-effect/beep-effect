@@ -8,10 +8,10 @@
 import * as Context from "effect/Context"
 import type * as Effect from "effect/Effect"
 
-import { $LawPracticeUseCasesId } from "@beep/identity/packages"
 import type { AnswerRow, VerdictRow } from "@beep/law-practice-domain"
 
 import type { RecordVerdictInput } from "../ReviewQueue/ReviewQueue.ports.ts"
+import { $LawPracticeUseCasesId } from "../internal/LawPracticeUseCasesId.ts"
 import type { ReviewHubToolError } from "./ReviewHub.errors.ts"
 import type { LockBatchRequest, OpenItems, OpenItemsRequest, RecordAnswerRequest } from "./ReviewHub.schemas.ts"
 

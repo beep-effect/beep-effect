@@ -14,7 +14,6 @@ import type * as AST from "effect/SchemaAST"
 import * as SchemaTransformation from "effect/SchemaTransformation"
 import * as Str from "effect/String"
 
-import { $AiSyncId } from "@beep/identity/packages"
 import { LiteralKit, SlugChecks } from "@beep/schema"
 
 import {
@@ -26,6 +25,7 @@ import {
   CodexSkills,
   McpJsonServer
 } from "./_generated/schemas.gen.ts"
+import { $AiSyncId } from "./internal/AiSyncId.ts"
 
 const $I = $AiSyncId.create("schemas")
 

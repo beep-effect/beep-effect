@@ -31,9 +31,10 @@ import { GitHubClient } from "@beep/github/GitHubClient"
 import { GitHubError } from "@beep/github/GitHubError"
 import { Repo } from "@beep/github/Repo"
 import { PageOptions } from "@beep/github/Rest"
-import { $RepoCliId } from "@beep/identity/packages"
 import { LiteralKit } from "@beep/schema"
 import * as OptionUtils from "@beep/utils/Option"
+
+import { $RepoCliId } from "../RepoCliId.ts"
 
 const $I = $RepoCliId.create("internal/github/GithubRest")
 

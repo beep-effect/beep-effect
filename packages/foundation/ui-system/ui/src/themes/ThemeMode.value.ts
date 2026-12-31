@@ -1,8 +1,9 @@
 import * as Bool from "effect/Boolean"
 import { dual } from "effect/Function"
 
-import { $UiId } from "@beep/identity"
 import { LiteralKit } from "@beep/schema"
+
+import { $UiId } from "../internal/UiId.ts"
 
 const $I = $UiId.create("themes/theme-provider")
 /**

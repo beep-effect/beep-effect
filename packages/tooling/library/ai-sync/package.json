@@ -21,16 +21,30 @@
   "sideEffects": [],
   "exports": {
     ".": "./src/index.ts",
-    "./*": "./src/*.ts",
-    "./internal/*": null,
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./_generated/schemas.gen": "./src/_generated/schemas.gen.ts",
+    "./_generated/source-metadata.gen": "./src/_generated/source-metadata.gen.ts",
+    "./drift": "./src/drift.ts",
+    "./generator": "./src/generator.ts",
+    "./index": "./src/index.ts",
+    "./models": "./src/models.ts",
+    "./schemas": "./src/schemas.ts",
+    "./source-map": "./src/source-map.ts",
+    "./validation": "./src/validation.ts"
   },
   "publishConfig": {
     "exports": {
       ".": "./dist/index.js",
-      "./*": "./dist/*.js",
-      "./internal/*": null,
-      "./package.json": "./package.json"
+      "./package.json": "./package.json",
+      "./_generated/schemas.gen": "./dist/_generated/schemas.gen.js",
+      "./_generated/source-metadata.gen": "./dist/_generated/source-metadata.gen.js",
+      "./drift": "./dist/drift.js",
+      "./generator": "./dist/generator.js",
+      "./index": "./dist/index.js",
+      "./models": "./dist/models.js",
+      "./schemas": "./dist/schemas.js",
+      "./source-map": "./dist/source-map.js",
+      "./validation": "./dist/validation.js"
     },
     "access": "public",
     "provenance": true

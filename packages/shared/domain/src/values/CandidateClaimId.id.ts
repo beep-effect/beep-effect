@@ -8,8 +8,7 @@
 
 import * as S from "effect/Schema"
 
-import { $SharedDomainId } from "@beep/identity/packages"
-
+import { $SharedDomainId } from "../internal/identity.ts"
 import { EntityIdValue } from "./EntityIdValue.id.ts"
 
 const $I = $SharedDomainId.create("identity/Epistemic")

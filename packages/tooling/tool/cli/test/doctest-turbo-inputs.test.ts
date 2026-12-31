@@ -14,8 +14,8 @@ import * as Str from "effect/String"
 
 import { Project } from "ts-morph"
 
-import { $RepoCliId } from "@beep/identity/packages"
 import { workspacePackages } from "@beep/repo-cli-kit/RepoWorkspaces"
+import { $RepoCliId } from "@beep/repo-cli/internal/RepoCliId"
 import { StepExec } from "@beep/repo-cli/test/PackageScripts"
 import { FsUtilsLive, computeTransitiveClosure, findRepoRoot, jsonStringifyPretty } from "@beep/repo-utils"
 import { DependencyGraph } from "@beep/repo-workspaces/DependencyGraph"

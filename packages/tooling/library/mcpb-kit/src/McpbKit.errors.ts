@@ -7,8 +7,9 @@
 
 import * as S from "effect/Schema"
 
-import { $McpbKitId } from "@beep/identity/packages"
 import { SchemaUtils } from "@beep/schema"
+
+import { $McpbKitId } from "./internal/McpbKitId.ts"
 
 const $I = $McpbKitId.create("McpbKit.errors")
 

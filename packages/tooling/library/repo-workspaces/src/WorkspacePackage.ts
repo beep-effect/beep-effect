@@ -18,8 +18,7 @@ import * as R from "effect/Record"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { $RepoWorkspacesId } from "@beep/identity/packages"
-
+import { $RepoWorkspacesId } from "./internal/RepoWorkspacesId.ts"
 import { DependencyMap, mergedDependencies } from "./internal/manifestFields.ts"
 
 const $I = $RepoWorkspacesId.create("WorkspacePackage")
