@@ -36,17 +36,16 @@ const decodePackageVersion = S.decodeUnknownEffect(PackageVersion)
 /**
  * Runtime shape exposed by the {@link Occt} service.
  *
- * **Example** (Stub OcctShape service)
+ * **Example** (Report an unavailable kernel)
  *
  * ```ts
- * import type { OcctShape } from "@beep/occt"
- * import * as Effect from "effect/Effect";
- * const service: OcctShape = {
- *   kernel: Effect.die("not implemented"),
- *   project: () => Effect.die("not implemented"),
- *   summarize: () => Effect.die("not implemented")
- * }
- * console.log(service)
+ * import { OcctError, type OcctShape } from "@beep/occt"
+ * import * as Effect from "effect/Effect"
+ *
+ * const kernel: OcctShape["kernel"] = Effect.fail(
+ *   OcctError.make({ reason: "kernel-init", message: "Kernel unavailable" })
+ * )
+ * console.log(Effect.runSync(Effect.flip(kernel)).reason) // kernel-init
  * ```
  *
  * @category services

@@ -23,17 +23,17 @@ const $I = $TechnicalDrawingId.create("TechnicalDrawing.ports")
 /**
  * Shape of the {@link GeometryEngine} port.
  *
- * **Example** (Stub geometry engine)
+ * **Example** (Report an unavailable geometry engine)
  *
  * ```ts
  * import type { GeometryEngineShape } from "@beep/technical-drawing/TechnicalDrawing.ports"
- * import * as Effect from "effect/Effect";
- * const engine: GeometryEngineShape = {
- *   info: Effect.die("not implemented"),
- *   summarize: () => Effect.die("not implemented"),
- *   project: () => Effect.die("not implemented")
- * }
- * console.log(engine)
+ * import { DrawingError } from "@beep/technical-drawing/TechnicalDrawing.errors"
+ * import * as Effect from "effect/Effect"
+ *
+ * const info: GeometryEngineShape["info"] = Effect.fail(
+ *   DrawingError.make({ reason: "geometry", message: "No geometry engine loaded" })
+ * )
+ * console.log(Effect.runSync(Effect.flip(info)).reason) // geometry
  * ```
  *
  * @category ports
@@ -68,18 +68,15 @@ export class GeometryEngine extends Context.Service<GeometryEngine, GeometryEngi
 /**
  * Shape of the {@link PdfBackend} port.
  *
- * **Example** (Stub PDF backend)
+ * **Example** (Read a page from a two-page fixture)
  *
  * ```ts
  * import type { PdfBackendShape } from "@beep/technical-drawing/TechnicalDrawing.ports"
- * import * as Effect from "effect/Effect";
- * const backend: PdfBackendShape = {
- *   svgToPdf: () => Effect.die("not implemented"),
- *   inspect: () => Effect.die("not implemented"),
- *   measurePage: () => Effect.die("not implemented"),
- *   pageText: () => Effect.die("not implemented")
- * }
- * console.log(backend)
+ * import * as Effect from "effect/Effect"
+ *
+ * const pageText: PdfBackendShape["pageText"] = (_, page) =>
+ *   Effect.succeed(page === 1 ? "Cover" : "Figure 1")
+ * console.log(Effect.runSync(pageText("sheet.pdf", 2))) // Figure 1
  * ```
  *
  * @category ports
@@ -126,13 +123,16 @@ export class PdfBackend extends Context.Service<PdfBackend, PdfBackendShape>()($
 /**
  * Shape of the {@link MailReader} port.
  *
- * **Example** (Stub mail reader)
+ * **Example** (Identify a missing approval message)
  *
  * ```ts
  * import type { MailReaderShape } from "@beep/technical-drawing/TechnicalDrawing.ports"
- * import * as Effect from "effect/Effect";
- * const reader: MailReaderShape = { authoredText: () => Effect.die("not implemented") }
- * console.log(reader)
+ * import { DrawingError } from "@beep/technical-drawing/TechnicalDrawing.errors"
+ * import * as Effect from "effect/Effect"
+ *
+ * const authoredText: MailReaderShape["authoredText"] = (id) =>
+ *   Effect.fail(DrawingError.make({ reason: "io", message: `Missing message ${id}` }))
+ * console.log(Effect.runSync(Effect.flip(authoredText("reply-7"))).message) // Missing message reply-7
  * ```
  *
  * @category ports
