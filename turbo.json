@@ -684,7 +684,6 @@
         "{apps,packages}/**/package.json",
         "{apps,packages}/**/tsconfig*.json",
         "{apps,packages}/**/test/**/*.{ts,tsx,mts,cts}",
-        "ledgers/test-typecheck.blindspot-baseline.jsonc",
         "!**/node_modules/**",
         "!**/.beep/**",
         "!**/.turbo/**",

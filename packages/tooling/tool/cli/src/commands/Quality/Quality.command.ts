@@ -1628,9 +1628,8 @@ const resolveTestTsgoPackageGroups = Effect.fn("QualityScriptCommands.resolveTes
  * **Details**
  *
  * Packages whose own `check` script already typechecks every discovered test
- * file are skipped (quality-lane audit 2026-09-09, D1): the lane is the net
- * under `ledgers/test-typecheck.blindspot-baseline.jsonc`, not a second
- * compile of every package, and it shrinks as the baseline shrinks. When every
+ * file are skipped (quality-lane audit 2026-09-09, D1): the lane checks only
+ * packages whose scripts leave test sources uncovered. When every
  * package is covered the lane says so and exits 0 without invoking Turbo.
  *
  * - `repoRoot` — Repository root whose `apps`, `packages`, and `infra` trees are searched.

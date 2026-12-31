@@ -143,8 +143,6 @@ it.layer(testLayer, { concurrent: false, timeout: "5 seconds" })((it) => {
         Effect.andThen(
           temporaryWorkingDirectory,
           Effect.gen(function* () {
-            const fs = yield* FileSystem.FileSystem
-
             yield* writeTestTypecheckPackage({
               directory: "packages/example",
               name: "@beep/example",
@@ -158,12 +156,11 @@ it.layer(testLayer, { concurrent: false, timeout: "5 seconds" })((it) => {
                 { fileName: "tsconfig.test.json", include: ["src", "test"] }
               ]
             })
-            yield* fs.writeFileString(BASELINE_FILE, blindSpotBaselineText({ findings: [] }))
 
-            yield* runLintCommand(["package-test-typecheck", "--baseline", BASELINE_FILE])
+            yield* runLintCommand(["package-test-typecheck"])
 
             const logLines = yield* TestConsole.logLines
-            expect(logLines).toEqual(["[package-test-typecheck] ok: current=0 baseline=0 introduced=0"])
+            expect(logLines).toEqual(["[package-test-typecheck] ok: current=0"])
           })
         ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make)),
       15_000
@@ -239,7 +236,7 @@ it.layer(testLayer, { concurrent: false, timeout: "5 seconds" })((it) => {
     )
 
     it.effect(
-      "treats a baselined blind spot as green",
+      "rejects an uncovered package even when a previous report lists it",
       () =>
         Effect.andThen(
           temporaryWorkingDirectory,
@@ -259,10 +256,12 @@ it.layer(testLayer, { concurrent: false, timeout: "5 seconds" })((it) => {
               })
             )
 
-            yield* runLintCommand(["package-test-typecheck", "--baseline", BASELINE_FILE])
-
-            const logLines = yield* TestConsole.logLines
-            expect(logLines).toEqual(["[package-test-typecheck] ok: current=1 baseline=1 introduced=0"])
+            const exit = yield* Effect.exit(runLintCommand(["package-test-typecheck", "--baseline", BASELINE_FILE]))
+            expectReportedExit(exit)
+            const errors = yield* TestConsole.errorLines
+            expect(A.join(A.map(errors, String), "\n")).toContain(
+              "@beep/example (packages/example) [missing-test-tsconfig]"
+            )
           })
         ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make)),
       15_000
@@ -335,7 +334,7 @@ it.layer(testLayer, { concurrent: false, timeout: "5 seconds" })((it) => {
             yield* runLintCommand(["package-test-typecheck", "--baseline", BASELINE_FILE])
 
             const logLines = yield* TestConsole.logLines
-            expect(logLines).toEqual(["[package-test-typecheck] ok: current=0 baseline=0 introduced=0"])
+            expect(logLines).toEqual(["[package-test-typecheck] ok: current=0"])
           })
         ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make)),
       15_000
@@ -418,7 +417,7 @@ it.layer(testLayer, { concurrent: false, timeout: "5 seconds" })((it) => {
             yield* runLintCommand(["package-test-typecheck", "--baseline", BASELINE_FILE])
 
             const logLines = yield* TestConsole.logLines
-            expect(logLines).toEqual(["[package-test-typecheck] ok: current=0 baseline=0 introduced=0"])
+            expect(logLines).toEqual(["[package-test-typecheck] ok: current=0"])
           })
         ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make)),
       15_000
@@ -491,7 +490,7 @@ it.layer(testLayer, { concurrent: false, timeout: "5 seconds" })((it) => {
             yield* runLintCommand(["package-test-typecheck", "--baseline", BASELINE_FILE])
 
             const logLines = yield* TestConsole.logLines
-            expect(logLines).toEqual(["[package-test-typecheck] ok: current=0 baseline=0 introduced=0"])
+            expect(logLines).toEqual(["[package-test-typecheck] ok: current=0"])
           })
         ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make)),
       15_000
@@ -516,7 +515,10 @@ it.layer(testLayer, { concurrent: false, timeout: "5 seconds" })((it) => {
               blindSpotBaselineText({ findings: [], notes: { "@beep/example": "Deferred deliberately." } })
             )
 
-            yield* runLintCommand(["package-test-typecheck", "--baseline", BASELINE_FILE, "--write-baseline"])
+            const exit = yield* Effect.exit(
+              runLintCommand(["package-test-typecheck", "--baseline", BASELINE_FILE, "--write-baseline"])
+            )
+            expectReportedExit(exit)
 
             const rewritten = yield* fs.readFileString(BASELINE_FILE)
             expect(rewritten).toContain('"@beep/example": "Deferred deliberately."')
