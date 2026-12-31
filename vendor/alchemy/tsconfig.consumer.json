@@ -9,5 +9,5 @@
     "types": ["node"],
     "noEmit": true
   },
-  "files": ["consumer.ts"]
+  "files": ["../../packages/review/domain/test/Alchemy.types.ts"]
 }

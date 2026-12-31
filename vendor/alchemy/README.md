@@ -44,7 +44,7 @@ Packages the Alchemy build does not publish come from the build of Distilled com
 
 Repo Sanity checks code changes after installation. To reproduce it, run
 `bun run tsrs -p vendor/alchemy/tsconfig.consumer.json`.
-This standalone consumer checks the installed declarations with exact optional
+This [standalone consumer](../../packages/review/domain/test/Alchemy.types.ts) checks the installed declarations with exact optional
 properties and library checking enabled. It also checks that a string key stays
 required across all stream and view reads, including a view without a state
 schema. Read offsets are numeric and paged queries use string cursors.

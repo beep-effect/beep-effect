@@ -1,6 +1,7 @@
+import * as S from "effect/Schema"
+
 import * as Domain from "@alchemy.run/domain"
 import type { ReadRpcsOf } from "@alchemy.run/domain/ReadRpcs"
-import * as S from "effect/Schema"
 
 const lookup = Domain.Query("Lookup", { input: { id: S.String }, success: S.String })
 const page = Domain.Query("Page", { input: { id: S.String }, paged: true, success: S.String })
