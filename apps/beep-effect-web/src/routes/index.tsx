@@ -20,7 +20,6 @@ import { Home } from "../screens/Home.screen.tsx"
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const Route = createFileRoute("/")({
   component: Home

@@ -30,7 +30,6 @@ const FileSizeByte = LiteralKit(["b", "B"])
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const FileSizeSuffix = S.TemplateLiteral([FileSizeScale, FileSizeByte]).pipe(
   $I.annoteSchema("FileSizeSuffix", {
@@ -72,7 +71,6 @@ const SizeLimitText = S.TemplateLiteral([S.Finite, FileSizeSuffix]).check(
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const SizeLimit = S.Union([NonNegativeSizeLimitNumber, SizeLimitText]).pipe(
   $I.annoteSchema("SizeLimit", {

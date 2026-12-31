@@ -22,7 +22,6 @@ const components: MDXComponents = {}
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export function useMDXComponents(): MDXComponents {
   return components

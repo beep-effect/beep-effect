@@ -21,7 +21,6 @@ import { oipSiteContent } from "@/content"
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export default function sitemap(): MetadataRoute.Sitemap {
   return [

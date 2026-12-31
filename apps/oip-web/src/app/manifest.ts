@@ -19,7 +19,6 @@ import type { MetadataRoute } from "next"
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {

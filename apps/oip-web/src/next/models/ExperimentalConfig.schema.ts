@@ -236,7 +236,6 @@ const SwcPlugins = S.Tuple([S.String, UnknownRecord]).pipe(S.mutable, S.Array, S
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class ExperimentalConfig extends S.Opaque<ExperimentalConfig, { readonly brand: unique symbol }>()(
   S.Struct({

@@ -61,7 +61,6 @@ type OipContentLoadErrorOptions = {
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class OipContentLoadError extends S.TaggedError<OipContentLoadError, { readonly brand: unique symbol }>(
   $I`OipContentLoadError`
@@ -166,6 +165,10 @@ const loadOipSiteContent = Effect.gen(function* () {
 /**
  * Promise boundary for Next.js server components.
  *
+ * **Details**
+ *
+ * Runs {@link loadOipSiteContent} as the Promise boundary consumed by Next.js server components.
+ *
  * **Example** (Logging site metadata)
  *
  * ```ts
@@ -174,9 +177,6 @@ const loadOipSiteContent = Effect.gen(function* () {
  * getOipSiteContent().then((content) => console.log(content.metadata.siteName))
  * ```
  *
- * @effects Runs {@link loadOipSiteContent} as the Promise boundary consumed by
- * Next.js server components.
  * @category utilities
- * @since 0.0.0
  */
 export const getOipSiteContent = (): Promise<OipSiteContent> => Effect.runPromise(loadOipSiteContent)

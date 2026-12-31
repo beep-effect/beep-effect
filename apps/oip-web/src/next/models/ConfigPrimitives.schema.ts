@@ -46,7 +46,6 @@ class DomainLocale extends S.Opaque<DomainLocale, { readonly brand: unique symbo
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class I18NConfig extends S.Opaque<I18NConfig, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -82,7 +81,6 @@ export class I18NConfig extends S.Opaque<I18NConfig, { readonly brand: unique sy
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class TypeScriptConfig extends S.Opaque<TypeScriptConfig, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -141,7 +139,6 @@ class IncomingRequestLoggingConfig extends S.Opaque<IncomingRequestLoggingConfig
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class LoggingConfig extends S.Opaque<LoggingConfig, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -209,7 +206,6 @@ type LightningCssFeature = typeof LightningCssFeature.Type
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class LightningCssFeatures extends S.Opaque<LightningCssFeatures, { readonly brand: unique symbol }>()(
   S.Struct({
