@@ -346,25 +346,18 @@ const coverageThresholds = undefined
 const escapeRegExp = Str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
 
 const toAliasEntry = (find: string, replacement: string, base: URL): AliasEntry => {
-  const replacementUrl = new URL(replacement, base)
-  const filePathOrHttpUrlPathname =
-    replacementUrl.protocol === "file:" ? NodeURL.fileURLToPath(replacementUrl) : replacementUrl.pathname
-
-  if (!Str.includes("*")(find)) {
-    return {
-      find: new RegExp(`^${escapeRegExp(find)}$`),
-      replacement: filePathOrHttpUrlPathname
-    }
+  if (Str.includes("*")(find) || Str.includes("*")(replacement)) {
+    throw new TypeError(`Vitest aliases require exact paths. Received ${find} -> ${replacement}`)
   }
-
   return {
-    find: new RegExp(`^${Str.replace("\\*", "(.*)")(escapeRegExp(find))}$`),
-    replacement: Str.replaceAll("*", "$1")(filePathOrHttpUrlPathname)
+    find: new RegExp(`^${escapeRegExp(find)}$`),
+    replacement: modulePath(new URL(replacement, base))
   }
 }
 
 /**
- * Convert a TypeScript paths map to Vitest aliases relative to its config.
+ * Convert exact TypeScript paths to Vitest aliases relative to their config.
+ * Wildcards in module names or file targets fail configuration loading.
  *
  * **Example** (Keep test aliases local to the package)
  *
