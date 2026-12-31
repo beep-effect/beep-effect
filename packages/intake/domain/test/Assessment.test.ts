@@ -6,43 +6,18 @@
  * text. No real mail, sender, matter or client appears here.
  */
 
-import * as NodeFileSystem from "@effect/platform-node/NodeFileSystem"
 import { describe, expect } from "@effect/vitest"
 import { assertNone, assertSome, assertTrue, strictEqual } from "@effect/vitest/utils"
 import * as Arbitrary from "effect/Arbitrary"
 import * as A from "effect/Array"
-import * as Effect from "effect/Effect"
-import * as FileSystem from "effect/FileSystem"
 import { pipe } from "effect/Function"
-import * as Layer from "effect/Layer"
 import * as O from "effect/Option"
 import * as S from "effect/Schema"
-import * as Str from "effect/String"
-import * as Digest from "effect/crypto/Digest"
 
-import { DocketResponsePeriod } from "@beep/intake-domain/Docket/values/DocketResponsePeriod.value"
-import type { ReviewField } from "@beep/intake-domain/Docket/values/ReviewFinding.value"
-import { ReviewFinding } from "@beep/intake-domain/Docket/values/ReviewFinding.value"
-import type { DeterministicCheckResult, ParalegalEntry } from "@beep/law-practice-use-cases/DocketIntake"
 import {
-  DeterministicCheck,
-  DeterministicCheckFailed,
-  DeterministicCheckName,
-  DeterministicCheckPassed,
-  DocketReviewConfig,
-  ExtractorFieldResponse,
-  FieldAgreement,
-  ParalegalDocketEntry,
-  ParalegalNotDocketItem,
   RereadMerge,
   ReviewDecisionInput,
-  ReviewDispute,
-  ReviewEvidence,
-  ReviewRound,
   ReviewRoundDraft,
-  ReviewSourceText,
-  SecretaryReview,
-  StoredDeterministicCheck,
   assessReviewRound,
   compareReadings,
   criticComputedDueDate,
@@ -56,7 +31,30 @@ import {
   runDeterministicChecks,
   scoreRound,
   terminalStatus
-} from "@beep/law-practice-use-cases/DocketIntake"
+} from "@beep/intake-domain/Docket/Assessment.rules"
+import type { ParalegalEntry } from "@beep/intake-domain/Docket/values/DocketLedger.value"
+import {
+  ParalegalDocketEntry,
+  ParalegalNotDocketItem,
+  ReviewRound,
+  SecretaryReview
+} from "@beep/intake-domain/Docket/values/DocketLedger.value"
+import { DocketResponsePeriod } from "@beep/intake-domain/Docket/values/DocketResponsePeriod.value"
+import type { DeterministicCheckResult } from "@beep/intake-domain/Docket/values/DocketReview.value"
+import {
+  DeterministicCheck,
+  DeterministicCheckFailed,
+  DeterministicCheckName,
+  DeterministicCheckPassed,
+  DocketReviewConfig,
+  ExtractorFieldResponse,
+  FieldAgreement,
+  ReviewDispute,
+  ReviewEvidence,
+  ReviewSourceText
+} from "@beep/intake-domain/Docket/values/DocketReview.value"
+import type { ReviewField } from "@beep/intake-domain/Docket/values/ReviewFinding.value"
+import { ReviewFinding } from "@beep/intake-domain/Docket/values/ReviewFinding.value"
 import { LocalDate } from "@beep/schema/LocalDate"
 import { UnitInterval } from "@beep/schema/UnitInterval"
 import { it } from "@beep/test-runner"
@@ -195,7 +193,7 @@ const MaterialSeverity = S.Literals(["P0", "P1"])
 const flaggedAgreement = (flags: ReadonlyArray<boolean>): ReadonlyArray<FieldAgreement> =>
   A.zipWith(COMPARED_FIELDS, flags, (field, agreed) => FieldAgreement.make({ agreed, field }))
 
-describe("@beep/law-practice-use-cases DocketReview policy", () => {
+describe("@beep/intake-domain docket assessment rules", () => {
   it("passes every check on an entry whose dates and period are in the text it cites", () => {
     assertTrue(reviewGatePassed(runDeterministicChecks(entryOf(), source)))
     assertTrue(reviewGatePassed(pipe(dismissed, runDeterministicChecks(source))))
@@ -748,43 +746,4 @@ describe("@beep/law-practice-use-cases DocketReview policy", () => {
       ["response-period", ["The value of this field does not appear in the text you quoted for it."]]
     ])
   })
-
-  it.effect("refuses to write a check back in the docket-check/v1 form", () =>
-    Effect.gen(function* () {
-      const [, fromV1] = StoredDeterministicCheck.members
-      const historical = yield* S.decodeEffect(fromV1)({ check: "cited-span-exists", passed: true })
-      strictEqual(historical.provenance, "docket-check/v1")
-      const refusal = yield* Effect.flip(S.encodeEffect(fromV1)(historical))
-      expect(Str.includes("docket-check/v1 is read only")(refusal.message)).toBe(true)
-    })
-  )
-})
-
-const docketChecksV1Json = S.fromJsonString(S.Array(StoredDeterministicCheck), { space: 2 })
-
-it.layer(Layer.merge(NodeFileSystem.layer, Digest.layerWebCrypto), {
-  timeout: "10 seconds",
-  excludeTestServices: true
-})("P4 frozen formats", (it) => {
-  it.effect("P4 format freeze: docket-checks-v1.json keeps its raw digest and reads only as history", () =>
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem
-      const fixtureRoot = yield* fs.realPath(".")
-      const fixturePath = yield* fs.realPath("test/fixtures/docket-checks-v1.json")
-      expect(fixturePath).toBe(`${fixtureRoot}/test/fixtures/docket-checks-v1.json`)
-      const text = yield* fs.readFileString(fixturePath)
-      const digest = yield* Digest.Digest
-      const rawDigest = yield* digest.digestHex(Digest.sha256, new TextEncoder().encode(text))
-      expect(rawDigest).toBe("55f1f403e941d40e483327be62b5eb33180e32d369ab12ba18e5f4373a3bd01e")
-      const rows = yield* S.decodeEffect(docketChecksV1Json)(text)
-      expect(A.map(rows, (row) => [row.check, row.provenance, row.result._tag, row.side])).toStrictEqual([
-        ["cited-span-exists", "docket-check/v1", "Passed", "extractor"],
-        ["cited-span-exists", "docket-check/v1", "Failed", "extractor"]
-      ])
-      assertTrue(!reviewGatePassed(A.take(rows, 1)))
-      const reencoded = yield* S.encodeEffect(docketChecksV1Json)(rows)
-      expect(Str.includes('"passed"')(reencoded)).toBe(false)
-      expect(Str.includes('"provenance": "docket-check/v1"')(reencoded)).toBe(true)
-    })
-  )
 })

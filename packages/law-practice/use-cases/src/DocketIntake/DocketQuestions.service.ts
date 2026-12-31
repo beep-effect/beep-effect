@@ -18,6 +18,8 @@ import * as Str from "effect/String"
 import * as Digest from "effect/crypto/Digest"
 import * as Hex from "effect/encoding/Hex"
 
+import type { DocketNeedsReview } from "@beep/intake-domain/Docket/values/DocketLedger.value"
+import { DocketIntakeOutcome, DocketNeedsReviewReason } from "@beep/intake-domain/Docket/values/DocketLedger.value"
 import { DocketEntryFlag } from "@beep/intake-domain/Docket/values/QuestionContext.value"
 import type { DocketCandidateDate } from "@beep/intake-domain/Docket/values/TrackedDate.value"
 import { DocketCandidateDateSource } from "@beep/intake-domain/Docket/values/TrackedDate.value"
@@ -29,8 +31,6 @@ import { Order as LocalDateOrder, equals } from "@beep/schema/LocalDate"
 import type { QuestionReviewItem } from "../QuestionQueue/QuestionQueue.schemas.ts"
 import { $LawPracticeUseCasesId } from "../internal/LawPracticeUseCasesId.ts"
 import type { DocketIntakeError } from "./DocketIntake.ports.ts"
-import type { DocketNeedsReview } from "./DocketIntake.schemas.ts"
-import { DocketIntakeOutcome, DocketNeedsReviewReason } from "./DocketIntake.schemas.ts"
 import type { DocketQuestionInput } from "./DocketQuestions.schemas.ts"
 import { DocketQuestionEmail } from "./DocketQuestions.schemas.ts"
 
@@ -296,7 +296,8 @@ const questionFor = (
  * **Example** (Raise no question for a non-docket message)
  *
  * ```ts
- * import { DocketQuestionInput, NotDocketItem, docketQuestion } from "@beep/law-practice-use-cases/DocketIntake"
+ * import { NotDocketItem } from "@beep/intake-domain/Docket/values/DocketLedger.value"
+ * import { DocketQuestionInput, docketQuestion } from "@beep/law-practice-use-cases/DocketIntake"
  *
  * const input = DocketQuestionInput.make({ outcome: NotDocketItem.make({ messageId: "message-1" }) })
  * console.log(docketQuestion(input, "docket-intake:example")._tag) // "None"

@@ -11,10 +11,6 @@
  */
 export * from "./DocketIntake.ports.ts"
 /**
- * @category models
- */
-export * from "./DocketIntake.schemas.ts"
-/**
  * @category services
  */
 export * from "./DocketIntake.service.ts"
@@ -30,11 +26,3 @@ export * from "./DocketQuestions.schemas.ts"
  * @category mapping
  */
 export * from "./DocketQuestions.service.ts"
-/**
- * @category utilities
- */
-export * from "./DocketReview.policy.ts"
-/**
- * @category models
- */
-export * from "./DocketReview.schemas.ts"

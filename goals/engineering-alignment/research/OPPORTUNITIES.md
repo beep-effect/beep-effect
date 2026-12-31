@@ -505,3 +505,12 @@ retire the old task or give it another executable example in the same change.
 
 PR #4279 addresses this by retiring the generated command when the last marked
 example moves and reporting custom commands for review.
+
+## 2026-12-31 · Check applied rules alongside the managed ruleset
+
+While preparing queue admission, `beep ci ruleset --check` verified the
+contexts on 10240248. The CLI reads all rules applied to the branch, while
+InfraGithub compares its managed rule set with its declaration. A queue
+added directly to that declaration's live counterpart would cause drift.
+Compare both views before and after activation. The hosted CI runbook now
+covers the separate queue rule and its reversal.

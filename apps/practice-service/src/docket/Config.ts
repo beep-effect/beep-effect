@@ -10,7 +10,7 @@ import * as Effect from "effect/Effect"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { DocketReviewConfig, ReviewMaxRounds } from "@beep/law-practice-use-cases/DocketIntake"
+import { DocketReviewConfig, ReviewMaxRounds } from "@beep/intake-domain/Docket/values/DocketReview.value"
 import type { M365EnvError } from "@beep/m365"
 import { M365AppOnlyConfigInput, loadM365AppOnlyEnv } from "@beep/m365"
 import { UnitInterval } from "@beep/schema/UnitInterval"

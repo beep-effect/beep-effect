@@ -13,6 +13,7 @@ import * as O from "effect/Option"
 import type * as Path from "effect/Path"
 
 import { makeAnthropicLanguageModelLiveLayer } from "@beep/anthropic"
+import { DocketReviewConfig } from "@beep/intake-domain/Docket/values/DocketReview.value"
 import { DocketKgBundleOptions, makePracticeKgMatterLookupLayer } from "@beep/law-practice-server"
 import {
   DocketFileStoreOptions,
@@ -29,11 +30,7 @@ import {
   makeDocketTrackedDatesCsvLayer
 } from "@beep/law-practice-server/DocketIntake"
 import type { DocketMatterLookup } from "@beep/law-practice-use-cases/DocketIntake"
-import {
-  DocketIntakeConfig,
-  DocketReviewConfig,
-  makeDocketIntakeLayer
-} from "@beep/law-practice-use-cases/DocketIntake"
+import { DocketIntakeConfig, makeDocketIntakeLayer } from "@beep/law-practice-use-cases/DocketIntake"
 import { M365, M365AppOnlyConfigInput } from "@beep/m365"
 
 import type { DocketIntakeAppConfig } from "./Config.ts"

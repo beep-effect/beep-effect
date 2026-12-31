@@ -18,6 +18,12 @@ import * as S from "effect/Schema"
 
 import type { DocketCalendarEntry } from "@beep/intake-domain/Docket/values/DocketCalendarEntry.value"
 import { DocketWrittenEntry } from "@beep/intake-domain/Docket/values/DocketCalendarEntry.value"
+import {
+  DocketIntakeState,
+  ParalegalDocketEntry,
+  ParalegalRevision,
+  SecretaryReview
+} from "@beep/intake-domain/Docket/values/DocketLedger.value"
 import { DocketMessage } from "@beep/intake-domain/Docket/values/DocketMessage.value"
 import { DocketResponsePeriod } from "@beep/intake-domain/Docket/values/DocketResponsePeriod.value"
 import {
@@ -32,15 +38,11 @@ import {
   DocketCalendar,
   DocketIntakeConfig,
   DocketIntakeError,
-  DocketIntakeState,
   DocketIntakeStore,
   DocketMailbox,
   DocketModelAccess,
   DocketParalegal,
   DocketSecretary,
-  ParalegalDocketEntry,
-  ParalegalRevision,
-  SecretaryReview,
   makeDocketIntakeLayer
 } from "@beep/law-practice-use-cases/DocketIntake"
 import { LocalDate } from "@beep/schema/LocalDate"

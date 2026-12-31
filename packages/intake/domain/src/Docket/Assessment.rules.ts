@@ -22,20 +22,15 @@ import * as O from "effect/Option"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { addDocketResponsePeriod } from "@beep/intake-domain/Docket/DocketDeadline.rules"
-import {
-  DocketResponsePeriod,
-  DocketResponsePeriodUnit
-} from "@beep/intake-domain/Docket/values/DocketResponsePeriod.value"
-import type { ReviewFindingSeverity } from "@beep/intake-domain/Docket/values/ReviewFinding.value"
-import { ReviewField, ReviewFinding } from "@beep/intake-domain/Docket/values/ReviewFinding.value"
 import type { LocalDate } from "@beep/schema/LocalDate"
 import { isBefore, equals as sameDate } from "@beep/schema/LocalDate"
 import { UnitInterval } from "@beep/schema/UnitInterval"
+import { StoredAssessmentIdentity } from "@beep/shared-domain/identity/StoredIdentity"
 
-import { $LawPracticeUseCasesId } from "../internal/LawPracticeUseCasesId.ts"
-import { ParalegalEntry, ReviewRound, SecretaryReview } from "./DocketIntake.schemas.ts"
-import type { ReviewTerminalStatus } from "./DocketReview.schemas.ts"
+import { addDocketResponsePeriod } from "./DocketDeadline.rules.ts"
+import { ParalegalEntry, ReviewRound, SecretaryReview } from "./values/DocketLedger.value.ts"
+import { DocketResponsePeriod, DocketResponsePeriodUnit } from "./values/DocketResponsePeriod.value.ts"
+import type { ReviewTerminalStatus } from "./values/DocketReview.value.ts"
 import {
   DeterministicCheck,
   DeterministicCheckFailed,
@@ -50,9 +45,9 @@ import {
   ReviewDispute,
   ReviewEvidence,
   ReviewSourceText
-} from "./DocketReview.schemas.ts"
-
-const $I = $LawPracticeUseCasesId.create("DocketIntake/DocketReview.policy")
+} from "./values/DocketReview.value.ts"
+import type { ReviewFindingSeverity } from "./values/ReviewFinding.value.ts"
+import { ReviewField, ReviewFinding } from "./values/ReviewFinding.value.ts"
 
 const opt = <Sch extends S.Top>(schema: Sch, description: string) =>
   schema.pipe(S.OptionFromOptionalKey, S.withConstructorDefault(Effect.succeedNone), S.annotateKey({ description }))
@@ -96,7 +91,8 @@ const claimedDueDate = (claims: Claims): O.Option<LocalDate> =>
  * **Example** (An entry that is not a docket item has no date)
  *
  * ```ts
- * import { extractorDueDate, ParalegalNotDocketItem } from "@beep/law-practice-use-cases/DocketIntake";
+ * import { ParalegalNotDocketItem } from "@beep/intake-domain/Docket/values/DocketLedger.value";
+ * import { extractorDueDate } from "@beep/intake-domain/Docket/Assessment.rules";
  * import * as O from "effect/Option";
  *
  * console.log(O.isNone(extractorDueDate(ParalegalNotDocketItem.make({ rationale: "Newsletter." })))); // true
@@ -113,7 +109,8 @@ export const extractorDueDate: (entry: ParalegalEntry) => O.Option<LocalDate> = 
  * **Example** (A reading without a period computes no date)
  *
  * ```ts
- * import { criticComputedDueDate, SecretaryReview } from "@beep/law-practice-use-cases/DocketIntake";
+ * import { SecretaryReview } from "@beep/intake-domain/Docket/values/DocketLedger.value";
+ * import { criticComputedDueDate } from "@beep/intake-domain/Docket/Assessment.rules";
  * import * as O from "effect/Option";
  *
  * const reading = SecretaryReview.make({ isDocketItem: true, notes: "No period." });
@@ -132,7 +129,8 @@ export const criticComputedDueDate = (reading: SecretaryReview): O.Option<LocalD
  * **Example** (A reading without a stated date or a period has no date)
  *
  * ```ts
- * import { criticDueDate, SecretaryReview } from "@beep/law-practice-use-cases/DocketIntake";
+ * import { SecretaryReview } from "@beep/intake-domain/Docket/values/DocketLedger.value";
+ * import { criticDueDate } from "@beep/intake-domain/Docket/Assessment.rules";
  * import * as O from "effect/Option";
  *
  * console.log(O.isNone(criticDueDate(SecretaryReview.make({ isDocketItem: true, notes: "No period." })))); // true
@@ -249,8 +247,8 @@ const dueNotBeforeMail = (claims: Claims): boolean =>
 const citedOf = (claims: Claims): string => collapse(O.getOrElse(claims.citedText, () => ""))
 
 const valuesAppearInCitedText = (claims: Claims): boolean =>
-  A.every(reportedDates(claims), (date) => dateAppears(citedOf(claims), date)) &&
-  holds(claims.responsePeriod, (period) => periodAppears(citedOf(claims), period))
+  A.every(reportedDates(claims), (date) => dateAppears(citedOf(claims), date))
+  && holds(claims.responsePeriod, (period) => periodAppears(citedOf(claims), period))
 
 const passagesOf = (cited: string): ReadonlyArray<string> =>
   A.filter(A.map(Str.split("\n")(cited), collapse), Str.isNonEmpty)
@@ -300,11 +298,8 @@ const citedSpanResult = (
  * **Example** (Check an entry that cites nothing)
  *
  * ```ts
- * import {
- *   ParalegalNotDocketItem,
- *   ReviewSourceText,
- *   runDeterministicChecks
- * } from "@beep/law-practice-use-cases/DocketIntake";
+ * import { ParalegalNotDocketItem, ReviewSourceText } from "@beep/intake-domain";
+ * import { runDeterministicChecks } from "@beep/intake-domain/Docket/Assessment.rules";
  *
  * const checks = runDeterministicChecks(
  *   ParalegalNotDocketItem.make({ rationale: "Newsletter." }),
@@ -347,7 +342,9 @@ export const runDeterministicChecks: {
  * **Example** (A reading that cites nothing passes)
  *
  * ```ts
- * import { ReviewSourceText, runCriticChecks, SecretaryReview } from "@beep/law-practice-use-cases/DocketIntake";
+ * import { ReviewSourceText } from "@beep/intake-domain";
+ * import { SecretaryReview } from "@beep/intake-domain/Docket/values/DocketLedger.value";
+ * import { runCriticChecks } from "@beep/intake-domain/Docket/Assessment.rules";
  *
  * const checks = runCriticChecks(
  *   SecretaryReview.make({ isDocketItem: true, notes: "Fixture." }),
@@ -385,7 +382,7 @@ const passedNow = (check: DeterministicCheck): boolean =>
  * **Example** (An empty list passes)
  *
  * ```ts
- * import { reviewGatePassed } from "@beep/law-practice-use-cases/DocketIntake";
+ * import { reviewGatePassed } from "@beep/intake-domain/Docket/Assessment.rules";
  *
  * console.log(reviewGatePassed([])); // true
  * ```
@@ -430,7 +427,8 @@ const referencesRead: (references: ReadonlyArray<string>) => O.Option<HashSet.Ha
  * **Example** (Compare the classification)
  *
  * ```ts
- * import { compareReadings, ParalegalNotDocketItem, SecretaryReview } from "@beep/law-practice-use-cases/DocketIntake";
+ * import { ParalegalNotDocketItem, SecretaryReview } from "@beep/intake-domain/Docket/values/DocketLedger.value";
+ * import { compareReadings } from "@beep/intake-domain/Docket/Assessment.rules";
  *
  * const agreement = compareReadings(
  *   ParalegalNotDocketItem.make({ rationale: "Newsletter." }),
@@ -486,7 +484,8 @@ const agreementShare: (agreement: ReadonlyArray<FieldAgreement>) => number = A.m
  * **Example** (Score a round with nothing to object to)
  *
  * ```ts
- * import { ReviewEvidence, scoreRound } from "@beep/law-practice-use-cases/DocketIntake";
+ * import { ReviewEvidence } from "@beep/intake-domain";
+ * import { scoreRound } from "@beep/intake-domain/Docket/Assessment.rules";
  *
  * console.log(scoreRound(ReviewEvidence.make({ agreement: [], checks: [], findings: [] }))); // 1
  * ```
@@ -495,8 +494,8 @@ const agreementShare: (agreement: ReadonlyArray<FieldAgreement>) => number = A.m
  */
 export const scoreRound = (evidence: ReviewEvidence): UnitInterval =>
   UnitInterval.make(
-    MATERIAL_WEIGHT * (A.some(evidence.findings, isMaterial) ? 0 : 1) +
-      AGREEMENT_WEIGHT * agreementShare(evidence.agreement)
+    MATERIAL_WEIGHT * (A.some(evidence.findings, isMaterial) ? 0 : 1)
+      + AGREEMENT_WEIGHT * agreementShare(evidence.agreement)
   )
 
 /**
@@ -506,12 +505,8 @@ export const scoreRound = (evidence: ReviewEvidence): UnitInterval =>
  * **Example** (Draft a first round)
  *
  * ```ts
- * import {
- *   ParalegalNotDocketItem,
- *   ReviewRoundDraft,
- *   ReviewSourceText,
- *   SecretaryReview
- * } from "@beep/law-practice-use-cases/DocketIntake";
+ * import { ParalegalNotDocketItem, ReviewSourceText, SecretaryReview } from "@beep/intake-domain";
+ * import { ReviewRoundDraft } from "@beep/intake-domain/Docket/Assessment.rules";
  *
  * const draft = ReviewRoundDraft.make({
  *   entry: ParalegalNotDocketItem.make({ rationale: "Newsletter." }),
@@ -538,7 +533,10 @@ export class ReviewRoundDraft extends S.Opaque<ReviewRoundDraft, { readonly bran
     index: ReviewRound.fields.index,
     reading: SecretaryReview.annotateKey({ description: "The critic's own reading for the round." }),
     source: ReviewSourceText.annotateKey({ description: "The text citations are checked against." })
-  }).pipe($I.annoteSchema("ReviewRoundDraft", { description: "What a docket review round is assessed from." }))
+  }).annotate({
+    description: "What a docket review round is assessed from.",
+    ...StoredAssessmentIdentity.ReviewRoundDraft
+  })
 ) {}
 
 const quotedValues = (claims: Claims): ((field: ReviewField) => Claims) =>
@@ -608,13 +606,8 @@ const sourceDateFindings = (reading: SecretaryReview): ReadonlyArray<ReviewFindi
  * **Example** (Assess a round both sides dismiss)
  *
  * ```ts
- * import {
- *   assessReviewRound,
- *   ParalegalNotDocketItem,
- *   ReviewRoundDraft,
- *   ReviewSourceText,
- *   SecretaryReview
- * } from "@beep/law-practice-use-cases/DocketIntake";
+ * import { ParalegalNotDocketItem, ReviewSourceText, SecretaryReview } from "@beep/intake-domain";
+ * import { assessReviewRound, ReviewRoundDraft } from "@beep/intake-domain/Docket/Assessment.rules";
  *
  * const round = assessReviewRound(
  *   ReviewRoundDraft.make({
@@ -665,7 +658,7 @@ export const assessReviewRound = (draft: ReviewRoundDraft): ReviewRound => {
  * **Example** (Read the decision fields)
  *
  * ```ts
- * import { ReviewDecisionInput } from "@beep/law-practice-use-cases/DocketIntake";
+ * import { ReviewDecisionInput } from "@beep/intake-domain/Docket/Assessment.rules";
  *
  * console.log(Object.keys(ReviewDecisionInput.fields));
  * ```
@@ -683,11 +676,10 @@ export class ReviewDecisionInput extends S.Opaque<ReviewDecisionInput, { readonl
     gatePassed: S.Boolean.annotateKey({ description: "Whether every deterministic check of the round passed." }),
     isLastRound: S.Boolean.annotateKey({ description: "Whether the round limit is reached." }),
     round: ReviewRound.annotateKey({ description: "The round being decided." })
-  }).pipe(
-    $I.annoteSchema("ReviewDecisionInput", {
-      description: "What the decision at the end of a docket review round uses."
-    })
-  )
+  }).annotate({
+    description: "What the decision at the end of a docket review round uses.",
+    ...StoredAssessmentIdentity.ReviewDecisionInput
+  })
 ) {}
 
 const disagreedFields = (round: ReviewRound): ReadonlyArray<ReviewField> =>
@@ -720,9 +712,9 @@ const flaggedStatus = (input: ReviewDecisionInput): ReviewTerminalStatus =>
  * **Example** (Read the decision of a round)
  *
  * ```ts
- * import { terminalStatus } from "@beep/law-practice-use-cases/DocketIntake";
+ * import { terminalStatus } from "@beep/intake-domain/Docket/Assessment.rules";
  * import * as O from "effect/Option";
- * import type { ReviewDecisionInput } from "@beep/law-practice-use-cases/DocketIntake";
+ * import type { ReviewDecisionInput } from "@beep/intake-domain/Docket/Assessment.rules";
  *
  * const goesOn = (input: ReviewDecisionInput) => O.isNone(terminalStatus(input));
  * console.log(goesOn);
@@ -835,8 +827,8 @@ const disputeReasons = (round: ReviewRound): ReadonlyArray<DisputeReason> => [
  * **Example** (Read the disputed fields of a round)
  *
  * ```ts
- * import { reviewDisputes } from "@beep/law-practice-use-cases/DocketIntake";
- * import type { ReviewRound } from "@beep/law-practice-use-cases/DocketIntake";
+ * import { reviewDisputes } from "@beep/intake-domain/Docket/Assessment.rules";
+ * import type { ReviewRound } from "@beep/intake-domain/Docket/values/DocketLedger.value";
  *
  * const fields = (round: ReviewRound) => reviewDisputes(round).map((dispute) => dispute.field);
  * console.log(fields);
@@ -876,7 +868,8 @@ const REREAD_FIELDS: ReadonlyArray<ReviewField> = [
  * **Example** (A disputed title is not re-read)
  *
  * ```ts
- * import { rereadFields, ReviewDispute } from "@beep/law-practice-use-cases/DocketIntake";
+ * import { ReviewDispute } from "@beep/intake-domain";
+ * import { rereadFields } from "@beep/intake-domain/Docket/Assessment.rules";
  *
  * console.log(rereadFields([ReviewDispute.make({ field: "title", reasons: ["Names no date type."] })])); // []
  * ```
@@ -895,7 +888,8 @@ export const rereadFields = (disputes: ReadonlyArray<ReviewDispute>): ReadonlyAr
  * **Example** (Make a merge input)
  *
  * ```ts
- * import { RereadMerge, SecretaryReview } from "@beep/law-practice-use-cases/DocketIntake";
+ * import { SecretaryReview } from "@beep/intake-domain/Docket/values/DocketLedger.value";
+ * import { RereadMerge } from "@beep/intake-domain/Docket/Assessment.rules";
  *
  * const reading = SecretaryReview.make({ isDocketItem: true, notes: "Fixture." });
  * console.log(RereadMerge.make({ fields: ["mail-date"], previous: reading, reread: reading }).fields);
@@ -908,7 +902,10 @@ export class RereadMerge extends S.Opaque<RereadMerge, { readonly brand: unique 
     fields: S.Array(ReviewField).annotateKey({ description: "The fields that were read again." }),
     previous: SecretaryReview.annotateKey({ description: "The critic's reading before the re-reading." }),
     reread: SecretaryReview.annotateKey({ description: "What the critic read this time." })
-  }).pipe($I.annoteSchema("RereadMerge", { description: "A critic re-reading to merge into its earlier reading." }))
+  }).annotate({
+    description: "A critic re-reading to merge into its earlier reading.",
+    ...StoredAssessmentIdentity.RereadMerge
+  })
 ) {}
 
 const DATE_FIELDS: ReadonlyArray<ReviewField> = ["mail-date", "due-date"]
@@ -952,7 +949,8 @@ const mergedCitation = (
  * **Example** (Keep a field that was not read again)
  *
  * ```ts
- * import { mergeRereading, RereadMerge, SecretaryReview } from "@beep/law-practice-use-cases/DocketIntake";
+ * import { SecretaryReview } from "@beep/intake-domain/Docket/values/DocketLedger.value";
+ * import { mergeRereading, RereadMerge } from "@beep/intake-domain/Docket/Assessment.rules";
  *
  * const merged = mergeRereading(
  *   RereadMerge.make({

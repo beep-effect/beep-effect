@@ -28,14 +28,11 @@ import * as Str from "effect/String"
 import type { DocketCalendarEntry } from "@beep/intake-domain/Docket/values/DocketCalendarEntry.value"
 import { DocketWrittenEntry } from "@beep/intake-domain/Docket/values/DocketCalendarEntry.value"
 import { DocketCategory } from "@beep/intake-domain/Docket/values/DocketCategory.value"
+import type { DocketIntakeStage } from "@beep/intake-domain/Docket/values/DocketLedger.value"
 import type { DocketSourceFolder } from "@beep/intake-domain/Docket/values/DocketMessage.value"
 import { DocketMessage, DocketSourceDocument } from "@beep/intake-domain/Docket/values/DocketMessage.value"
 import { docketDayInZone } from "@beep/law-practice-use-cases/DailyNotice"
-import type {
-  DocketCalendarShape,
-  DocketIntakeStage,
-  DocketMailboxShape
-} from "@beep/law-practice-use-cases/DocketIntake"
+import type { DocketCalendarShape, DocketMailboxShape } from "@beep/law-practice-use-cases/DocketIntake"
 import { DocketCalendar, DocketIntakeError, DocketMailbox } from "@beep/law-practice-use-cases/DocketIntake"
 import type { GraphAttachment, GraphCategoryColor, GraphEvent, GraphMessage, M365Error, M365Shape } from "@beep/m365"
 import {

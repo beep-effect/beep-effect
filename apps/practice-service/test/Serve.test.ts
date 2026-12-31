@@ -30,13 +30,13 @@ import * as Reactivity from "effect/reactivity/Reactivity"
 import * as TestClock from "effect/testing/TestClock"
 
 import { DocketWrittenEntry } from "@beep/intake-domain/Docket/values/DocketCalendarEntry.value"
-import { isCurrentReviewItem } from "@beep/law-practice-domain/values/ReviewItem"
 import {
   DocketIntakeState,
   DocketLedgerRecord,
-  DocketModelAccessError,
   DocketNeedsReview
-} from "@beep/law-practice-use-cases/DocketIntake"
+} from "@beep/intake-domain/Docket/values/DocketLedger.value"
+import { isCurrentReviewItem } from "@beep/law-practice-domain/values/ReviewItem"
+import { DocketModelAccessError } from "@beep/law-practice-use-cases/DocketIntake"
 import { OpenItems } from "@beep/law-practice-use-cases/ReviewHub"
 import { McpHttpProtocolOptions, connect, layerProtocolHttp } from "@beep/mcp-kit/client"
 import { Judgment, RecordVerdict } from "@beep/review-domain"

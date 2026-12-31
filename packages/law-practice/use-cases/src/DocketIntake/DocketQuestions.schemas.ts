@@ -9,12 +9,12 @@
 import * as Effect from "effect/Effect"
 import * as S from "effect/Schema"
 
+import { DocketIntakeOutcome } from "@beep/intake-domain/Docket/values/DocketLedger.value"
 import { DocketCandidateDate } from "@beep/intake-domain/Docket/values/TrackedDate.value"
 import { SourceRef } from "@beep/law-practice-domain"
 import { CalendarDate } from "@beep/shared-domain"
 
 import { $LawPracticeUseCasesId } from "../internal/LawPracticeUseCasesId.ts"
-import { DocketIntakeOutcome } from "./DocketIntake.schemas.ts"
 
 const $I = $LawPracticeUseCasesId.create("DocketIntake/DocketQuestions.schemas")
 
