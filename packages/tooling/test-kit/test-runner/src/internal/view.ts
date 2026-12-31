@@ -29,8 +29,8 @@ const decoder = new TextDecoder()
  *
  * ```ts
  * import * as Effect from "effect/Effect"
- * import { makeVolumeService } from "@beep/test-runner/internal/view"
- * import { EngineOptions, makeInspectableWith } from "@beep/test-runner/internal/volume"
+ * import { makeVolumeService } from "./view.ts"
+ * import { EngineOptions, makeInspectableWith } from "./volume.ts"
  *
  * const engine = Effect.runSync(makeInspectableWith(EngineOptions.make({ caseSensitive: true })))
  * Effect.runSync(engine.fileSystem.writeFileString("/greeting.txt", "hello"))

@@ -14,8 +14,10 @@ import shared, {
   fcDeepSweepActive,
   packageTestTimeout,
   propertySweepInclude,
+  vitestAliases,
   vitestDoctestActive
 } from "../../../../vitest.shared.ts"
+import tests from "./test/tsconfig.json" with { type: "json" }
 import { repoScanSuites } from "./vitest.repo-scans.config.ts"
 import { makeTimedSequencer } from "./vitest.sequencer.ts"
 import timings from "./vitest.timings.json" with { type: "json" }
@@ -103,12 +105,7 @@ const config = mergeConfig(
   shared,
   defineConfig({
     resolve: {
-      alias: {
-        "@beep/repo-cli/commands": NodeURL.fileURLToPath(new URL("./src/commands", import.meta.url)),
-        "@beep/repo-cli/internal/RepoCliId": NodeURL.fileURLToPath(
-          new URL("./src/internal/RepoCliId.ts", import.meta.url)
-        )
-      }
+      alias: vitestAliases(new URL("./test/tsconfig.json", import.meta.url))(tests.compilerOptions.paths)
     },
     test: {
       env: {

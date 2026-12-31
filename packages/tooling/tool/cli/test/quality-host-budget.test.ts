@@ -312,6 +312,22 @@ describe("quality host budget", () => {
 
   describe("the shared Vitest configuration", () => {
     const SHARED = new URL("../../../../../vitest.shared.ts", import.meta.url)
+    it("keeps literal test aliases exact and rejects wildcard keys and targets", () => {
+      const probe = [
+        'import { strictEqual, throws } from "node:assert";',
+        `const { vitestAliases } = await import("${SHARED.href}");`,
+        'const convert = vitestAliases(new URL("file:///fixture/test/tsconfig.json"));',
+        'const [alias] = convert({ "@beep/example/a.b": ["../src/a.b.ts"] });',
+        'strictEqual(alias.find.test("@beep/example/a.b"), true);',
+        'strictEqual(alias.find.test("@beep/example/axb"), false);',
+        'strictEqual(alias.find.test("@beep/example/a.b/extra"), false);',
+        'throws(() => convert({ "@beep/example/*": ["../src/index.ts"] }), /@beep\\/example/);',
+        'throws(() => convert({ "@beep/example/a": ["../src/*.ts"] }), /src/);'
+      ]
+      const result = Bun.spawnSync({ cmd: ["bun", "-e", A.join(probe, "\n")], stderr: "pipe" })
+      expect(result.success, result.stderr.toString()).toBe(true)
+    })
+
     const CI_SIGNALS = [
       "CI",
       "GITHUB_ACTIONS",

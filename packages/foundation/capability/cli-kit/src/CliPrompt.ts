@@ -33,9 +33,9 @@ const $I = $CliKitId.create("CliPrompt")
  *
  * **Example** (Inspect the target schema)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Inspect the target schema"
  * import { FlagTarget } from "@beep/cli-kit/CliPrompt"
- * console.log(typeof FlagTarget.make) // function
+ * typeof FlagTarget.make // => "function"
  * ```
  *
  * @category schemas
@@ -49,12 +49,12 @@ export class FlagTarget extends S.Opaque<FlagTarget, { readonly brand: unique sy
 ) {}
 /** Companion types for {@link FlagTarget}.
  * **Example** (Inspect the plain input)
- * ```ts
+ * ```ts import.meta.vitest name="Inspect the plain input"
  * import { FlagTarget } from "@beep/cli-kit/CliPrompt"
  * import * as S from "effect/Schema"
  *
  * const plain: FlagTarget.Encoded = { flag: "profile" }
- * console.log(S.is(FlagTarget)(plain)) // true
+ * S.is(FlagTarget)(plain) // => true
  * ```
  * @category type-level
  */
@@ -71,9 +71,9 @@ export declare namespace FlagTarget {
  *
  * **Example** (Inspect the target schema)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Inspect the target schema"
  * import { ArgumentTarget } from "@beep/cli-kit/CliPrompt"
- * console.log(typeof ArgumentTarget.make) // function
+ * typeof ArgumentTarget.make // => "function"
  * ```
  *
  * @category schemas
@@ -91,12 +91,12 @@ export class ArgumentTarget extends S.Opaque<ArgumentTarget, { readonly brand: u
 ) {}
 /** Companion types for {@link ArgumentTarget}.
  * **Example** (Inspect the plain input)
- * ```ts
+ * ```ts import.meta.vitest name="Inspect the plain input"
  * import { ArgumentTarget } from "@beep/cli-kit/CliPrompt"
  * import * as S from "effect/Schema"
  *
  * const plain: ArgumentTarget.Encoded = { argument: "name" }
- * console.log(S.is(ArgumentTarget)(plain)) // true
+ * S.is(ArgumentTarget)(plain) // => true
  * ```
  * @category type-level
  */
@@ -113,11 +113,11 @@ export declare namespace ArgumentTarget {
  *
  * **Example** (Validate the parameter named by a fallback)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Validate the parameter named by a fallback"
  * import { CliPromptTarget } from "@beep/cli-kit/CliPrompt"
  * import * as S from "effect/Schema"
- * console.log(S.is(CliPromptTarget)({ flag: "name" })) // true
- * console.log(S.is(CliPromptTarget)({ argument: "file" })) // true
+ * S.is(CliPromptTarget)({ flag: "name" }) // => true
+ * S.is(CliPromptTarget)({ argument: "file" }) // => true
  * ```
  *
  * @category type-level
@@ -133,12 +133,12 @@ export const CliPromptTarget = S.Union([FlagTarget, ArgumentTarget]).pipe(
 export type CliPromptTarget = typeof CliPromptTarget.Type
 /** Companion types for {@link CliPromptTarget}.
  * **Example** (Inspect plain target input)
- * ```ts
+ * ```ts import.meta.vitest name="Inspect plain target input"
  * import { CliPromptTarget } from "@beep/cli-kit/CliPrompt"
  * import * as S from "effect/Schema"
  *
  * const plain: CliPromptTarget.Encoded = { flag: "profile" }
- * console.log(S.is(CliPromptTarget)(plain)) // true
+ * S.is(CliPromptTarget)(plain) // => true
  * ```
  * @category type-level
  */
@@ -166,12 +166,12 @@ export type CliPromptFallbackOptions<A> = CliPromptTarget.Encoded & {
  *
  * **Example** (Construct a non-interactive prompt fallback)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Construct a non-interactive prompt fallback"
  * import { CliPrompt } from "@beep/cli-kit/CliPrompt"
  * import * as Effect from "effect/Effect"
  * import * as Prompt from "effect/cli/Prompt"
  * const program = CliPrompt.fallback(Prompt.succeed("Ada"), { flag: "name", otherwise: "guest" })
- * console.log(Effect.isEffect(program)) // true
+ * Effect.isEffect(program) // => true
  * ```
  *
  * @category services
@@ -207,12 +207,12 @@ export abstract class CliPrompt {
    *
    * **Example** (Construct a non-interactive prompt fallback)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Construct a non-interactive prompt fallback"
    * import { CliPrompt } from "@beep/cli-kit/CliPrompt"
    * import * as Effect from "effect/Effect"
    * import * as Prompt from "effect/cli/Prompt"
    * const program = CliPrompt.fallback(Prompt.succeed("Ada"), { flag: "name", otherwise: "guest" })
-   * console.log(Effect.isEffect(program)) // true
+   * Effect.isEffect(program) // => true
    * ```
    *
    * @category utilities
@@ -258,12 +258,12 @@ export abstract class CliPrompt {
    *
    * **Example** (Construct the terminal input gate)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Construct the terminal input gate"
    * import { CliPrompt } from "@beep/cli-kit/CliPrompt"
    * import * as Layer from "effect/Layer"
    *
    * const live = CliPrompt.gateTerminal
-   * console.log(Layer.isLayer(live)) // true
+   * Layer.isLayer(live) // => true
    * ```
    *
    * @category layers
@@ -309,12 +309,12 @@ export abstract class CliPrompt {
    *
    * **Example** (Construct the wizard flag gate)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Construct the wizard flag gate"
    * import { CliPrompt } from "@beep/cli-kit/CliPrompt"
    * import * as Layer from "effect/Layer"
    *
    * const live = CliPrompt.gateWizard
-   * console.log(Layer.isLayer(live)) // true
+   * Layer.isLayer(live) // => true
    * ```
    *
    * @category layers

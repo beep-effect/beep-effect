@@ -12,7 +12,13 @@
     "rootDir": ".",
     "sourceMap": false,
     "types": ["node", "bun-types"],
-    "paths": { "@beep/repo-workspaces/internal/*": ["./src/internal/*.ts"] }
+    "paths": {
+      "@beep/repo-workspaces/internal/dependencyFields": ["./src/internal/dependencyFields.ts"],
+      "@beep/repo-workspaces/internal/enumerate": ["./src/internal/enumerate.ts"],
+      "@beep/repo-workspaces/internal/layerRoot": ["./src/internal/layerRoot.ts"],
+      "@beep/repo-workspaces/internal/manifestFields": ["./src/internal/manifestFields.ts"],
+      "@beep/repo-workspaces/internal/traverse": ["./src/internal/traverse.ts"]
+    }
   },
   "references": [
     {

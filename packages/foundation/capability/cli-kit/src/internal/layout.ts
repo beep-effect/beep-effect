@@ -28,11 +28,11 @@ const $I = $CliKitId.create("internal/layout")
  *
  * **Example** (Validate plain options)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Validate plain options"
  * import { Span } from "./layout.ts"
  * import * as S from "effect/Schema"
  *
- * console.log(S.is(Span)({ text: "hello", token: "accent" })) // true
+ * S.is(Span)({ text: "hello", token: "accent" }) // => true
  * ```
  *
  * @category type-level
@@ -74,12 +74,12 @@ export class Span extends S.Opaque<Span, { readonly brand: unique symbol }>()(
 /**
  * **Example** (Refer to the plain input)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Refer to the plain input"
  * import { Span } from "./layout.ts"
  * import * as S from "effect/Schema"
  *
  * const plain: Span.Encoded = { text: "hello", token: "accent" }
- * console.log(S.is(Span)(plain)) // true
+ * S.is(Span)(plain) // => true
  * ```
  *
  * @category type-level
@@ -159,12 +159,12 @@ const spansOf: {
  *
  * **Example** (Remove escapes while flattening text)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Remove escapes while flattening text"
  * import { flatten } from "./layout.ts"
  * import { Render } from "@beep/cli-kit/Render"
  *
  * const spans = flatten([{ _tag: "Text", value: "\u001b[31mready\u001b[39m" }], Render.contextOf({ audience: "agent" }))
- * console.log(JSON.stringify(spans)) // [{"text":"ready"}]
+ * spans // => [{"text":"ready"}]
  * ```
  *
  * @category formatting
@@ -191,10 +191,10 @@ export const flatten: {
  *
  * **Example** (Measure adjacent plain spans)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Measure adjacent plain spans"
  * import { widthOf } from "./layout.ts"
  *
- * console.log(widthOf([{ text: "界" }, { text: "ok" }])) // 4
+ * widthOf([{ text: "界" }, { text: "ok" }]) // => 4
  * ```
  *
  * @category formatting
@@ -274,10 +274,10 @@ const appendEllipsis = (
  *
  * **Example** (Reserve columns for the truncation marker)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Reserve columns for the truncation marker"
  * import { truncateSpans } from "./layout.ts"
  *
- * console.log(JSON.stringify(truncateSpans([{ text: "world" }], 4, "…"))) // [{"text":"wor…"}]
+ * truncateSpans([{ text: "world" }], 4, "…") // => [{"text":"wor…"}]
  * ```
  *
  * @category formatting
@@ -310,11 +310,11 @@ export const truncateSpans: {
  *
  * **Example** (Render spans without terminal colour)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Render spans without terminal colour"
  * import { paintSpans } from "./layout.ts"
  * import { Render } from "@beep/cli-kit/Render"
  *
- * console.log(paintSpans([{ text: "ready" }], Render.contextOf({ audience: "agent" }))) // ready
+ * paintSpans([{ text: "ready" }], Render.contextOf({ audience: "agent" })) // => "ready"
  * ```
  *
  * @category formatting
@@ -367,11 +367,11 @@ const wordRun = (cells: ReadonlyArray<Cell>, start: number) => {
 /**
  * **Example** (Validate plain options)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Validate plain options"
  * import { WrapOptions } from "./layout.ts"
  * import * as S from "effect/Schema"
  *
- * console.log(S.is(WrapOptions)({ hardBreak: true })) // true
+ * S.is(WrapOptions)({ hardBreak: true }) // => true
  * ```
  *
  * @category type-level
@@ -387,12 +387,12 @@ export class WrapOptions extends S.Opaque<WrapOptions, { readonly brand: unique 
 /**
  * **Example** (Refer to the plain input)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Refer to the plain input"
  * import { WrapOptions } from "./layout.ts"
  * import * as S from "effect/Schema"
  *
  * const plain: WrapOptions.Encoded = { hardBreak: true }
- * console.log(S.is(WrapOptions)(plain)) // true
+ * S.is(WrapOptions)(plain) // => true
  * ```
  *
  * @category type-level
@@ -419,11 +419,11 @@ export declare namespace WrapOptions {
  *
  * **Example** (Wrap at the space between words)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Wrap at the space between words"
  * import { wrapSpans } from "./layout.ts"
  *
  * const lines = wrapSpans([{ text: "hello world" }], 5)
- * console.log(JSON.stringify(lines)) // [[{"text":"hello"}],[{"text":"world"}]]
+ * lines // => [[{"text":"hello"}],[{"text":"world"}]]
  * ```
  *
  * @category formatting

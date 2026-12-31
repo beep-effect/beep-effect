@@ -22,15 +22,34 @@
   "exports": {
     "./package.json": "./package.json",
     ".": "./src/index.ts",
-    "./*": "./src/*.ts",
-    "./internal/*": null,
-    "./packages": "./src/packages.ts"
+    "./Authority": "./src/Authority.ts",
+    "./Defect": "./src/Defect.ts",
+    "./Id": "./src/Id.ts",
+    "./Iri": "./src/Iri.ts",
+    "./PnLocal": "./src/PnLocal.ts",
+    "./Registry": "./src/Registry.ts",
+    "./Root": "./src/Root.ts",
+    "./Term": "./src/Term.ts",
+    "./Vocab": "./src/Vocab.ts",
+    "./index": "./src/index.ts",
+    "./packages": "./src/packages.ts",
+    "./internal/*": null
   },
   "publishConfig": {
     "exports": {
       "./package.json": "./package.json",
       ".": "./dist/index.js",
-      "./*": "./dist/*.js",
+      "./Authority": "./dist/Authority.js",
+      "./Defect": "./dist/Defect.js",
+      "./Id": "./dist/Id.js",
+      "./Iri": "./dist/Iri.js",
+      "./PnLocal": "./dist/PnLocal.js",
+      "./Registry": "./dist/Registry.js",
+      "./Root": "./dist/Root.js",
+      "./Term": "./dist/Term.js",
+      "./Vocab": "./dist/Vocab.js",
+      "./index": "./dist/index.js",
+      "./packages": "./dist/packages.js",
       "./internal/*": null
     },
     "access": "public",

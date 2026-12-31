@@ -58,11 +58,11 @@ type Rgb = readonly [number, number, number]
  *
  * **Example** (Decode a short hexadecimal colour)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Decode a short hexadecimal colour"
  * import { parseHex } from "./ansi.ts"
  * import * as O from "effect/Option"
  *
- * console.log(JSON.stringify(O.getOrUndefined(parseHex("#f80")))) // [255,136,0]
+ * O.getOrUndefined(parseHex("#f80")) // => [255,136,0]
  * ```
  *
  * @category parsing
@@ -104,10 +104,10 @@ const nearestLevel = (value: number): readonly [number, number] => {
  *
  * **Example** (Find the bright red palette index)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Find the bright red palette index"
  * import { nearest256 } from "./ansi.ts"
  *
- * console.log(nearest256([255, 0, 0])) // 196
+ * nearest256([255, 0, 0]) // => 196
  * ```
  *
  * @category formatting
@@ -181,10 +181,10 @@ const wraps: {
  *
  * **Example** (Inspect bold terminal escapes)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Inspect bold terminal escapes"
  * import { paintStyle } from "./ansi.ts"
  *
- * console.log(JSON.stringify(paintStyle({ bold: true }, "basic", "ready"))) // "\u001b[1mready\u001b[22m"
+ * paintStyle({ bold: true }, "basic", "ready") // => "\u001b[1mready\u001b[22m"
  * ```
  *
  * @category formatting
@@ -206,10 +206,10 @@ export const paintStyle: {
  *
  * **Example** (Inspect the foreground opener)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Inspect the foreground opener"
  * import { openSequence } from "./ansi.ts"
  *
- * console.log(JSON.stringify(openSequence({ fg: "red" }, "basic"))) // "\u001b[31m"
+ * openSequence({ fg: "red" }, "basic") // => "\u001b[31m"
  * ```
  *
  * @category formatting

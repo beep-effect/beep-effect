@@ -11,7 +11,16 @@
     "outDir": "dist-test",
     "rootDir": ".",
     "sourceMap": false,
-    "types": ["node", "bun-types"]
+    "types": ["node", "bun-types"],
+    "paths": {
+      "@beep/repo-gate-vitest/internal/ErrorText": ["./src/internal/ErrorText.ts"],
+      "@beep/repo-gate-vitest/internal/GateVitestRun": ["./src/internal/GateVitestRun.ts"],
+      "@beep/repo-gate-vitest/internal/RunLog": ["./src/internal/RunLog.ts"],
+      "@beep/repo-gate-vitest/internal/StrayOutputRecorder": ["./src/internal/StrayOutputRecorder.ts"],
+      "@beep/repo-gate-vitest/internal/Synthesize": ["./src/internal/Synthesize.ts"],
+      "@beep/repo-gate-vitest/internal/TopFrame": ["./src/internal/TopFrame.ts"],
+      "@beep/repo-gate-vitest/internal/VitestShapes": ["./src/internal/VitestShapes.ts"]
+    }
   },
   "references": [
     {

@@ -23,11 +23,11 @@ const $I = $CliKitId.create("internal/logSafety")
  *
  * **Example** (Read the default log trust flag)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Read the default log trust flag"
  * import { TrustedLine } from "./logSafety.ts"
  * import * as Effect from "effect/Effect"
  *
- * console.log(Effect.runSync(TrustedLine)) // false
+ * Effect.runSync(TrustedLine) // => false
  * ```
  *
  * @category configuration
@@ -40,12 +40,12 @@ export const TrustedLine = Context.Reference<boolean>($I`TrustedLine`, { default
  *
  * **Example** (Inspect a fiber without environment services)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Inspect a fiber without environment services"
  * import { underActionsIn } from "./logSafety.ts"
  * import * as Effect from "effect/Effect"
  *
  * const program = Effect.withFiber((fiber) => Effect.succeed(underActionsIn(fiber)))
- * console.log(Effect.runSync(program)) // false
+ * Effect.runSync(program) // => false
  * ```
  *
  * @category predicates
@@ -63,10 +63,10 @@ export const underActionsIn = (fiber: Fiber.Fiber<unknown, unknown>): boolean =>
  *
  * **Example** (Remove escapes from string message parts)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Remove escapes from string message parts"
  * import { sanitizeParts } from "./logSafety.ts"
  *
- * console.log(JSON.stringify(sanitizeParts(["\u001b[31mred\u001b[39m", 42]))) // ["red",42]
+ * sanitizeParts(["\u001b[31mred\u001b[39m", 42]) // => ["red",42]
  * ```
  *
  * @category formatting
@@ -83,11 +83,11 @@ export const sanitizeParts = (message: unknown): unknown => {
  *
  * **Example** (Preserve decoded text while escaping a runner command)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Preserve decoded text while escaping a runner command"
  * import { neutralizeJson } from "./logSafety.ts"
  *
  * const line = neutralizeJson('{"message":"##[warning]"}')
- * console.log(line.includes("##[")) // false
+ * line.includes("##[") // => false
  * ```
  *
  * @category encoding

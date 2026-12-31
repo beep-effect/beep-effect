@@ -18,7 +18,7 @@ import type { ViteUserConfig } from "vitest/config"
 import { configDefaults } from "vitest/config"
 
 import { parseFcSeed } from "@beep/test-runner/FastCheckRuns"
-import { A, P, Str, Struct } from "@beep/utils"
+import { A, P, Str } from "@beep/utils"
 
 import generatedAliasPaths from "./vitest.aliases.generated.json" with { type: "json" }
 
@@ -345,31 +345,42 @@ const coverageThresholds = undefined
 
 const escapeRegExp = Str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
 
-const toAliasEntry = (find: string, replacement: string): AliasEntry => {
-  const replacementUrl = new URL(replacement, projectRootDirectory)
-  const filePathOrHttpUrlPathname =
-    replacementUrl.protocol === "file:" ? NodeURL.fileURLToPath(replacementUrl) : replacementUrl.pathname
-
-  if (!Str.includes("*")(find)) {
-    return {
-      find: new RegExp(`^${escapeRegExp(find)}$`),
-      replacement: filePathOrHttpUrlPathname
-    }
+const toAliasEntry = (find: string, replacement: string, base: URL): AliasEntry => {
+  if (Str.includes("*")(find) || Str.includes("*")(replacement)) {
+    throw new TypeError(`Vitest aliases require exact paths. Received ${find} -> ${replacement}`)
   }
-
   return {
-    find: new RegExp(`^${Str.replace("\\*", "(.*)")(escapeRegExp(find))}$`),
-    replacement: Str.replaceAll("*", "$1")(filePathOrHttpUrlPathname)
+    find: new RegExp(`^${escapeRegExp(find)}$`),
+    replacement: modulePath(new URL(replacement, base))
   }
 }
 
-const rootTsconfigPathEntries = Struct.entries(generatedAliasPaths)
+/**
+ * Convert exact TypeScript paths to Vitest aliases relative to their config.
+ * Wildcards in module names or file targets fail configuration loading.
+ *
+ * **Example** (Keep test aliases local to the package)
+ *
+ * ```ts
+ * import { strictEqual } from "node:assert"
+ * import { vitestAliases } from "./vitest.shared.ts"
+ *
+ * const aliases = vitestAliases(new URL(import.meta.url))({ "@beep/example/test": ["./src/test.ts"] })
+ * strictEqual(aliases.length, 1)
+ * ```
+ *
+ * @category utilities
+ */
+export const vitestAliases =
+  (base: URL) =>
+  (paths: Readonly<Record<string, readonly string[]>>): Array<AliasEntry> =>
+    A.flatMap(
+      A.sortWith(R.toEntries(paths), ([find]) => find.length, Order.flip(Order.Number)),
+      ([find, replacements]: [string, readonly string[]]) =>
+        A.map(replacements, (replacement) => toAliasEntry(find, replacement, base))
+    )
 
-const rootTsconfigAliases = A.flatMap(
-  A.sortWith(rootTsconfigPathEntries, ([find]) => find.length, Order.flip(Order.Number)),
-  ([find, replacements]: [string, readonly string[]]) =>
-    A.map(replacements, (replacement) => toAliasEntry(find, replacement))
-)
+const rootTsconfigAliases = vitestAliases(projectRootDirectory)(generatedAliasPaths)
 
 const GATE_REPORTER = "@beep/repo-gate-vitest/Vitest.reporter"
 const gateReporterActive = !vitestDoctestActive && !fcDeepSweepActive

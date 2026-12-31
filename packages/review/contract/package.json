@@ -21,14 +21,28 @@
   "sideEffects": [],
   "exports": {
     ".": "./src/index.ts",
-    "./*": "./src/*.ts",
+    "./Question/RecordAnswer.payload": "./src/Question/RecordAnswer.payload.ts",
+    "./Question/SubmitQuestion.payload": "./src/Question/SubmitQuestion.payload.ts",
+    "./Queue/ReviewSubmission.port": "./src/Queue/ReviewSubmission.port.ts",
+    "./index": "./src/index.ts",
+    "./values/Judgment.value": "./src/values/Judgment.value.ts",
+    "./values/QuestionFact.value": "./src/values/QuestionFact.value.ts",
+    "./values/QuestionOptions.value": "./src/values/QuestionOptions.value.ts",
+    "./values/SourceRef.value": "./src/values/SourceRef.value.ts",
     "./internal/*": null,
     "./package.json": "./package.json"
   },
   "publishConfig": {
     "exports": {
       ".": "./dist/index.js",
-      "./*": "./dist/*.js",
+      "./Question/RecordAnswer.payload": "./dist/Question/RecordAnswer.payload.js",
+      "./Question/SubmitQuestion.payload": "./dist/Question/SubmitQuestion.payload.js",
+      "./Queue/ReviewSubmission.port": "./dist/Queue/ReviewSubmission.port.js",
+      "./index": "./dist/index.js",
+      "./values/Judgment.value": "./dist/values/Judgment.value.js",
+      "./values/QuestionFact.value": "./dist/values/QuestionFact.value.js",
+      "./values/QuestionOptions.value": "./dist/values/QuestionOptions.value.js",
+      "./values/SourceRef.value": "./dist/values/SourceRef.value.js",
       "./internal/*": null,
       "./package.json": "./package.json"
     },

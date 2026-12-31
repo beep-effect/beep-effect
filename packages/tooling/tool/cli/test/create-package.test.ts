@@ -106,6 +106,7 @@ const ToolingPackageMetadata = S.Struct({
   scripts: S.Record(S.String, S.String)
 })
 const DriverPackageMetadata = S.Struct({
+  exports: S.Record(S.String, S.NullOr(S.String)),
   beep: S.Struct({
     family: S.tag("drivers")
   }),
@@ -659,9 +660,9 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
             expect(rootTsconfig.compilerOptions.paths).toMatchObject({
               "@beep/identity": ["./packages/foundation/modeling/identity/src/index.ts"],
               "@beep/identity/*": ["./packages/foundation/modeling/identity/src/*"],
-              "@beep/example-domain": ["./packages/example-domain/src/index.ts"],
-              "@beep/example-domain/*": ["./packages/example-domain/src/*"]
+              "@beep/example-domain": ["./packages/example-domain/src/index.ts"]
             })
+            expect(rootTsconfig.compilerOptions.paths["@beep/example-domain/*"]).toBeUndefined()
 
             const readJsoncFile11 = yield* readJsoncFile(path.join(rootDir, "tsconfig.packages.json"))
             const packageRefs = yield* decodeTsconfigReferences(readJsoncFile11)
@@ -1069,9 +1070,9 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
             const readJsoncFile39 = yield* readJsoncFile(path.join(rootDir, "tsconfig.json"))
             const rootTsconfig = yield* decodeTsconfigPaths(readJsoncFile39)
             expect(rootTsconfig.compilerOptions.paths).toMatchObject({
-              "@beep/runtime-proof-lab": ["./apps/runtime-proof-lab/src/index.ts"],
-              "@beep/runtime-proof-lab/*": ["./apps/runtime-proof-lab/src/*"]
+              "@beep/runtime-proof-lab": ["./apps/runtime-proof-lab/src/index.ts"]
             })
+            expect(rootTsconfig.compilerOptions.paths["@beep/runtime-proof-lab/*"]).toBeUndefined()
 
             yield* expectIdentityRegistration({ fs, path, rootDir }, "runtime-proof-lab", "RuntimeProofLab")
           })
@@ -1120,9 +1121,9 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
             expect(rootTsconfig.compilerOptions.paths).toMatchObject({
               "@beep/identity": ["./packages/foundation/modeling/identity/src/index.ts"],
               "@beep/identity/*": ["./packages/foundation/modeling/identity/src/*"],
-              "@beep/schema-kit": ["./packages/foundation/modeling/schema-kit/src/index.ts"],
-              "@beep/schema-kit/*": ["./packages/foundation/modeling/schema-kit/src/*"]
+              "@beep/schema-kit": ["./packages/foundation/modeling/schema-kit/src/index.ts"]
             })
+            expect(rootTsconfig.compilerOptions.paths["@beep/schema-kit/*"]).toBeUndefined()
 
             const syncpackConfig = yield* fs.readFileString(path.join(rootDir, "syncpack.config.ts"))
             expect(syncpackConfig).toContain(`"packages/foundation/*/*/package.json"`)
@@ -1429,16 +1430,19 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
               expect(generatedPackage.beep).toEqual({
                 family: "drivers"
               })
-              expect(generatedPackage.publishConfig.exports["."]).toBe("./dist/index.js")
-              expect(generatedPackage.publishConfig.exports["./*"]).toBe("./dist/*.js")
+              expect(generatedPackage.exports).toEqual({ "./package.json": "./package.json", ".": "./src/index.ts" })
+              expect(generatedPackage.publishConfig.exports).toEqual({
+                "./package.json": "./package.json",
+                ".": "./dist/index.js"
+              })
               expect(generatedPackage.scripts).toMatchObject(ExpectedGeneratedQualityScripts)
 
               const readJsoncFile52 = yield* readJsoncFile(path.join(rootDir, "tsconfig.json"))
               const rootTsconfig = yield* decodeTsconfigPaths(readJsoncFile52)
               expect(rootTsconfig.compilerOptions.paths).toMatchObject({
-                "@beep/tika": ["./packages/drivers/tika/src/index.ts"],
-                "@beep/tika/*": ["./packages/drivers/tika/src/*"]
+                "@beep/tika": ["./packages/drivers/tika/src/index.ts"]
               })
+              expect(rootTsconfig.compilerOptions.paths["@beep/tika/*"]).toBeUndefined()
 
               const syncpackConfig = yield* fs.readFileString(path.join(rootDir, "syncpack.config.ts"))
               expect(syncpackConfig).toContain(`"packages/drivers/*/package.json"`)
@@ -1629,6 +1633,10 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
             expect(api).not.toContain("@beep/identity/packages")
             yield* Command.runWith(lintCommand, { version: "0.0.0" })(["identity-registry"])
 
+            yield* fs.writeFileString(
+              path.join(rootDir, "packages", "foundation", "modeling", "fresh-lib", "src", "Private.ts"),
+              "export const privateValue = 1\n"
+            )
             const check = yield* syncTsconfigAtRoot(rootDir, TsconfigSyncRunOptionsCheck.make({ mode: "check" }))
             expect(check.changedFiles).toBe(0)
             const readJsoncFile58 = yield* readJsoncFile(path.join(rootDir, "tsconfig.json"))
@@ -1636,6 +1644,8 @@ export const $IdentityId: Identity.IdentityComposer<"@beep/identity"> = /*#__PUR
             const readJsonFile59 = yield* readJsonFile(aliasesPath)
             expect(readJsonFile59).toEqual(rootPaths.compilerOptions.paths)
             expect(R.keys(rootPaths.compilerOptions.paths)).toContain("@beep/fresh-lib")
+            expect(rootPaths.compilerOptions.paths["@beep/fresh-lib/*"]).toBeUndefined()
+            expect(rootPaths.compilerOptions.paths["@beep/fresh-lib/Private"]).toBeUndefined()
             const boundaries = yield* fs.readFileString(boundariesPath)
             expect(boundaries).toContain(`"packages/foundation/modeling/fresh-lib/src/**"`)
             expect(boundaries).toContain(`"apps/fresh-svc/src/**"`)

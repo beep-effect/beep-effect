@@ -6,7 +6,7 @@
  * and `TURBO_TEAM`. Needs AWS credentials for the state store in the
  * environment (runbook: docs/runbooks/alchemy-infra.md).
  *
- * @internal
+ * @packageDocumentation
  * @since 0.0.0
  */
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime"

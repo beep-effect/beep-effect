@@ -24,7 +24,6 @@ import { TurboCacheOptions, turboCache } from "./TurboCache.ts"
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const resourceNamePrefix = "TurboCache"
 
@@ -40,7 +39,6 @@ export const resourceNamePrefix = "TurboCache"
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const retentionDays = 30
 
@@ -80,7 +78,6 @@ const principalsOfEveryTeam: A.NonEmptyReadonlyArray<Principal> = [
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const cachePolicy = CachePolicy.make({
   teams: [
@@ -118,7 +115,6 @@ export const cachePolicy = CachePolicy.make({
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export default turboCache(
   TurboCacheOptions.make({ main: import.meta.url, policy: cachePolicy, resourceNamePrefix, retentionDays })

@@ -21,15 +21,25 @@
   "sideEffects": [],
   "exports": {
     ".": "./src/index.ts",
-    "./*": "./src/*.ts",
-    "./internal/*": "./src/internal/*.ts",
+    "./Bucket": "./src/Bucket.ts",
+    "./CachePolicy": "./src/CachePolicy.ts",
+    "./Protocol": "./src/Protocol.ts",
+    "./TokenHandoff": "./src/TokenHandoff.ts",
+    "./TurboCache": "./src/TurboCache.ts",
+    "./Worker": "./src/Worker.ts",
+    "./index": "./src/index.ts",
     "./package.json": "./package.json"
   },
   "publishConfig": {
     "exports": {
       ".": "./dist/src/index.js",
-      "./*": "./dist/src/*.js",
-      "./internal/*": "./dist/src/internal/*.js",
+      "./Bucket": "./dist/src/Bucket.js",
+      "./CachePolicy": "./dist/src/CachePolicy.js",
+      "./Protocol": "./dist/src/Protocol.js",
+      "./TokenHandoff": "./dist/src/TokenHandoff.js",
+      "./TurboCache": "./dist/src/TurboCache.js",
+      "./Worker": "./dist/src/Worker.js",
+      "./index": "./dist/src/index.js",
       "./package.json": "./package.json"
     },
     "access": "public",
