@@ -1,7 +1,6 @@
 /**
  * Resolve the coverage source census under the canonical invocation's actual runtime.
  *
- * @internal
  * @packageDocumentation
  * @since 0.0.0
  */
@@ -73,9 +72,7 @@ const configuredSources = Effect.fnUntraced(function* (provider: IstanbulCoverag
  * import * as Effect from "effect/Effect"
  * console.log(Effect.isEffect(CoverageConfig.inspectCoverageRuntimeSources(["vitest", "run"])))
  * ```
- * @internal
  * @category use-cases
- * @since 0.0.0
  */
 export const inspectCoverageRuntimeSources = Effect.fn("CoverageConfig.inspectSources")(function* (
   argv: ReadonlyArray<string>
@@ -190,6 +187,9 @@ const listInvocation = Effect.fnUntraced(function* ({ argv, provider }: Coverage
  * whose configuration cannot be read becomes a `refused` entry, so the
  * caller can name its package.
  *
+ * - `requests` — The commands to resolve, all with this process's runtime and environment.
+ * - Result — The runtime of this process and one entry per request, in request order.
+ *
  * **Example** (Inspect census construction)
  *
  * ```ts import.meta.vitest name="Inspect census construction"
@@ -200,11 +200,7 @@ const listInvocation = Effect.fnUntraced(function* ({ argv, provider }: Coverage
  * Effect.isEffect(CoverageConfig.inspectCoverageCensus([request])) // => true
  * ```
  *
- * @param requests - The commands to resolve, all with this process's runtime and environment.
- * @returns The runtime of this process and one entry per request, in request order.
- * @internal
  * @category use-cases
- * @since 0.0.0
  */
 export const inspectCoverageCensus = Effect.fn("CoverageConfig.inspectCensus")(function* (
   requests: ReadonlyArray<CoverageCensusRequest>
@@ -229,15 +225,14 @@ export const inspectCoverageCensus = Effect.fn("CoverageConfig.inspectCensus")(f
 /**
  * Run the isolated runtime's discovery entry point with its canonical argv.
  *
+ * - `argv` — Child process arguments followed by the canonical Vitest invocation.
+ *
  * **Example** (Inspect the child bootstrap)
  * ```ts
  * import { CoverageConfig } from "@beep/repo-cli/test/Quality"
  * console.log(typeof CoverageConfig.runCoverageConfigRuntimeDiscovery) // "function"
  * ```
- * @param argv - Child process arguments followed by the canonical Vitest invocation.
- * @internal
  * @category processes
- * @since 0.0.0
  */
 export const runCoverageConfigRuntimeDiscovery = (argv: ReadonlyArray<string>): void => {
   NodeRuntime.runMain(
@@ -248,6 +243,8 @@ export const runCoverageConfigRuntimeDiscovery = (argv: ReadonlyArray<string>): 
 /**
  * Run the warm census entry point with one encoded request per argument.
  *
+ * - `argv` — Child process arguments: the executable, then the encoded requests.
+ *
  * **Example** (Inspect the census bootstrap)
  *
  * ```ts import.meta.vitest name="Inspect the census bootstrap"
@@ -256,10 +253,7 @@ export const runCoverageConfigRuntimeDiscovery = (argv: ReadonlyArray<string>): 
  * typeof CoverageConfig.runCoverageCensusProcess // => "function"
  * ```
  *
- * @param argv - Child process arguments: the executable, then the encoded requests.
- * @internal
  * @category processes
- * @since 0.0.0
  */
 export const runCoverageCensusProcess = (argv: ReadonlyArray<string>): void => {
   NodeRuntime.runMain(

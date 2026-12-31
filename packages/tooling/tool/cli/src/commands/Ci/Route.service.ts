@@ -2,8 +2,6 @@
  * Service contracts of the verification route: the change classifier.
  * Its implementation lives in `RouteClassify.ts` and is provided as a layer;
  * nothing here runs a command.
- *
- * @since 0.0.0
  */
 
 import * as Context from "effect/Context"
@@ -29,7 +27,6 @@ const $I = $RepoCliId.create("commands/Ci/Route.service")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ClassifyInput extends S.Opaque<ClassifyInput, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -48,7 +45,6 @@ export class ClassifyInput extends S.Opaque<ClassifyInput, { readonly brand: uni
  * a {@link ChangeSet}.
  *
  * @category services
- * @since 0.0.0
  */
 export interface ChangeClassifierShape {
   /** Classify every changed path between `base` and `head`; unclassifiable hunks are `unknown`, never a failure. */
@@ -72,7 +68,6 @@ export interface ChangeClassifierShape {
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export class ChangeClassifier extends Context.Service<ChangeClassifier, ChangeClassifierShape>()(
   $I`ChangeClassifier`

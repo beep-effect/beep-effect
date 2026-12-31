@@ -87,6 +87,9 @@ const decodeNulBearingText = (content: Uint8Array): string => {
 /**
  * Offsets at which each line of a text starts; the first line starts at 0.
  *
+ * - `content` — The file's text.
+ * - Result — Line start offsets in ascending order.
+ *
  * **Example** (Find line starts)
  *
  * ```ts
@@ -95,10 +98,7 @@ const decodeNulBearingText = (content: Uint8Array): string => {
  * console.log(lineStartOffsets("ab\ncd\n")) // [ 0, 3, 6 ]
  * ```
  *
- * @param content - The file's text.
- * @returns Line start offsets in ascending order.
  * @category utilities
- * @since 0.0.0
  */
 export const lineStartOffsets = (content: string): ReadonlyArray<number> =>
   A.prepend(
@@ -117,6 +117,10 @@ export const lineStartOffsets = (content: string): ReadonlyArray<number> =>
  *
  * Columns count UTF-16 code units from the start of the line.
  *
+ * - `lineStarts` — Offsets from {@link lineStartOffsets}.
+ * - `index` — Match index in the text.
+ * - Result — The 1-based line and column of the index.
+ *
  * **Example** (Locate a match on the second line)
  *
  * ```ts
@@ -134,11 +138,7 @@ export const lineStartOffsets = (content: string): ReadonlyArray<number> =>
  * console.log(pipe(lineStartOffsets("ab\ncd\n"), locateIndex(0))) // { line: 1, column: 1 }
  * ```
  *
- * @param lineStarts - Offsets from {@link lineStartOffsets}.
- * @param index - Match index in the text.
- * @returns The 1-based line and column of the index.
  * @category utilities
- * @since 0.0.0
  */
 export const locateIndex: {
   (index: number): (lineStarts: ReadonlyArray<number>) => { readonly line: number; readonly column: number }
@@ -161,6 +161,9 @@ export const locateIndex: {
 /**
  * Build a git error adapter that reports spawn failures and nonzero exits as plain messages.
  *
+ * - `makeError` — Builds the law's error from a message.
+ * - Result — An adapter that never reports truncation.
+ *
  * **Example** (Adapt a tagged error constructor)
  *
  * ```ts
@@ -172,10 +175,7 @@ export const locateIndex: {
  * // "git ls-files failed with exit code 128."
  * ```
  *
- * @param makeError - Builds the law's error from a message.
- * @returns An adapter that never reports truncation.
  * @category utilities
- * @since 0.0.0
  */
 export const messageGitErrorAdapter = <E>(makeError: (message: string) => E): GitCommandErrorAdapter<E> => ({
   onSpawnFailure: (commandLine) => () => makeError(`Failed to spawn ${commandLine}.`),
@@ -210,6 +210,9 @@ const listTrackedRegularFiles = Effect.fn("TrackedTextFiles.listTrackedRegularFi
  * maps the root lookup and read failures into the law's own error with a
  * message prefix.
  *
+ * - `options` — Repository location, the law's error handling, and scanner.
+ * - Result — Effect with the findings and the number of scanned files.
+ *
  * **Example** (Count TODO markers in tracked files)
  *
  * ```ts
@@ -227,10 +230,7 @@ const listTrackedRegularFiles = Effect.fn("TrackedTextFiles.listTrackedRegularFi
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
- * @param options - Repository location, the law's error handling, and scanner.
- * @returns Effect with the findings and the number of scanned files.
  * @category utilities
- * @since 0.0.0
  */
 export const scanTrackedTextFiles = Effect.fn("TrackedTextFiles.scanTrackedTextFiles")(function* <Finding, E>(options: {
   readonly cwd: string

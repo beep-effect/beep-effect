@@ -27,7 +27,6 @@ const $I = $RepoCliId.create("commands/TsconfigSync/TsconfigSync.errors")
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export class TsconfigSyncDriftError extends S.TaggedError<TsconfigSyncDriftError, { readonly brand: unique symbol }>(
   $I`TsconfigSyncDriftError`
@@ -73,7 +72,6 @@ export class TsconfigSyncDriftError extends S.TaggedError<TsconfigSyncDriftError
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export class TsconfigSyncCycleError extends S.TaggedError<TsconfigSyncCycleError, { readonly brand: unique symbol }>(
   $I`TsconfigSyncCycleError`

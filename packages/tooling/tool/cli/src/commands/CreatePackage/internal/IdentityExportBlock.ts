@@ -11,6 +11,9 @@ import { Str, Text } from "@beep/utils"
 /**
  * Build the identity composer accessor name for a package.
  *
+ * - `packageName` — Workspace package name to derive the composer accessor from.
+ * - Result — The PascalCase identity composer accessor name (e.g. `$RepoCliId`).
+ *
  * **Example** (Derive accessor from package)
  *
  * ```ts
@@ -20,10 +23,7 @@ import { Str, Text } from "@beep/utils"
  * console.log(result) // rendered command output
  * ```
  *
- * @param packageName - Workspace package name to derive the composer accessor from.
- * @returns The PascalCase identity composer accessor name (e.g. `$RepoCliId`).
  * @category utilities
- * @since 0.0.0
  */
 export const toIdentityAccessorName = (packageName: string): string => `$${Str.pascalCase(packageName)}Id`
 
@@ -39,13 +39,15 @@ export const toIdentityAccessorName = (packageName: string): string => `$${Str.p
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const PURE_ANNOTATION = "/*#__PURE__*/"
 
 /**
  * Render the initializer of one registry leaf: an independent, pure-annotated
  * `$I.create("<slug>")` call, so a bundle keeps only the leaves it reads.
+ *
+ * - `packageName` — Workspace package slug the leaf composes from the root.
+ * - Result — The leaf initializer text.
  *
  * **Example** (Render a leaf initializer)
  *
@@ -56,15 +58,15 @@ export const PURE_ANNOTATION = "/*#__PURE__*/"
  * console.log(result) // rendered leaf initializer
  * ```
  *
- * @param packageName - Workspace package slug the leaf composes from the root.
- * @returns The leaf initializer text.
  * @category utilities
- * @since 0.0.0
  */
 export const identityLeafInitializer = (packageName: string): string => `${PURE_ANNOTATION} $I.create("${packageName}")`
 
 /**
  * Render the typed identity composer export block for a package.
+ *
+ * - `packageName` — Workspace package name the exported identity composer targets.
+ * - Result — The rendered TypeScript export block declaring the typed identity composer.
  *
  * **Example** (Render typed export block)
  *
@@ -75,10 +77,7 @@ export const identityLeafInitializer = (packageName: string): string => `${PURE_
  * console.log(result) // rendered command output
  * ```
  *
- * @param packageName - Workspace package name the exported identity composer targets.
- * @returns The rendered TypeScript export block declaring the typed identity composer.
  * @category utilities
- * @since 0.0.0
  */
 export const typedIdentityExportBlock = (packageName: string): string => {
   const accessorName = toIdentityAccessorName(packageName)

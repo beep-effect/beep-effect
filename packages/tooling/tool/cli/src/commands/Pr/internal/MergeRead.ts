@@ -1,7 +1,6 @@
 /**
  * The GitHub reads behind `beep pr merge` and `beep pr list`, handed to the merge decision.
  *
- * @internal
  * @packageDocumentation
  * @since 0.0.0
  */
@@ -54,6 +53,9 @@ const askAgain = ({ retryAfterMillis }: { readonly retryAfterMillis?: number }):
 /**
  * GitHub as the `gh` login sees it, for the repository of a checkout.
  *
+ * - `cwd` — The checkout that names the repository.
+ * - Result — The GitHub services the pull request commands read and merge with.
+ *
  * **Example** (Build the layer of the current checkout)
  *
  * ```ts import.meta.vitest name="Build the layer of the current checkout"
@@ -63,10 +65,7 @@ const askAgain = ({ retryAfterMillis }: { readonly retryAfterMillis?: number }):
  * Layer.isLayer(layerPrGithub(process.cwd())) // => true
  * ```
  *
- * @param cwd - The checkout that names the repository.
- * @returns The GitHub services the pull request commands read and merge with.
  * @category layers
- * @since 0.0.0
  */
 export const layerPrGithub = (cwd: string) =>
   Layer.mergeAll(layerGithubRest, ReviewThread.layer, PullRequest.layer).pipe(
@@ -88,6 +87,9 @@ export const layerPrGithub = (cwd: string) =>
 /**
  * Turns a failed GitHub call into a refusal that says when to ask again, if GitHub said so.
  *
+ * - `what` — The start of the message.
+ * - Result — A function that maps the error of a GitHub call.
+ *
  * **Example** (Refuse on a failed read)
  *
  * ```ts import.meta.vitest name="Refuse on a failed read"
@@ -96,10 +98,7 @@ export const layerPrGithub = (cwd: string) =>
  * typeof orRefuse("#7:") // => "function"
  * ```
  *
- * @param what - The start of the message.
- * @returns A function that maps the error of a GitHub call.
  * @category errors
- * @since 0.0.0
  */
 export const orRefuse = (what: string) =>
   Effect.mapError((error: GitHubError) => PrError.make({ message: `${what} ${error.message}${askAgain(error)}` }))
@@ -145,6 +144,9 @@ const mergeability = (pull: GithubPullRequestRecord): string => O.getOrElse(pull
 /**
  * Reads one open pull request, again a few times while GitHub has not said whether it merges.
  *
+ * - `prNumber` — The number of the pull request.
+ * - Result — The pull request. A closed or merged one is refused.
+ *
  * **Example** (Reference the reader)
  *
  * ```ts import.meta.vitest name="Reference the reader"
@@ -153,10 +155,7 @@ const mergeability = (pull: GithubPullRequestRecord): string => O.getOrElse(pull
  * typeof readPull // => "function"
  * ```
  *
- * @param prNumber - The number of the pull request.
- * @returns The pull request. A closed or merged one is refused.
  * @category services
- * @since 0.0.0
  */
 export const readPull = Effect.fn("Pr.readPull")(function* (prNumber: number) {
   const rest = yield* GithubRest
@@ -226,6 +225,12 @@ const holdsOf = (input: MergeGateInput, { baseRef, stack }: GithubPullRequestRec
  * The review threads are read last. A read that fails is a hold of its own (threads,
  * required checks, review window, commitlint) or fails the whole call.
  *
+ * - `cwd` — The checkout whose commitlint rules and history are used.
+ * - `pull` — The pull request.
+ * - `wantSha` — The commit the caller wants to merge.
+ * - `tolerate` — The checks that are not required and may stay red, each with its reason.
+ * - Result — The question put to the decision, and every hold. No hold means that it may merge.
+ *
  * **Example** (Reference the reader)
  *
  * ```ts import.meta.vitest name="Reference the reader"
@@ -234,13 +239,7 @@ const holdsOf = (input: MergeGateInput, { baseRef, stack }: GithubPullRequestRec
  * typeof judgePull // => "function"
  * ```
  *
- * @param cwd - The checkout whose commitlint rules and history are used.
- * @param pull - The pull request.
- * @param wantSha - The commit the caller wants to merge.
- * @param tolerate - The checks that are not required and may stay red, each with its reason.
- * @returns The question put to the decision, and every hold. No hold means that it may merge.
  * @category services
- * @since 0.0.0
  */
 export const judgePull = Effect.fn("Pr.judgePull")(function* (
   cwd: string,
@@ -291,6 +290,10 @@ export const judgePull = Effect.fn("Pr.judgePull")(function* (
  * A pull request that went back to draft and was marked ready again since the first
  * decision has the same head but a new review window.
  *
+ * - `cwd` — The checkout whose history is used.
+ * - `input` — The question the first decision was made from.
+ * - Result — Every hold that has come up since.
+ *
  * **Example** (Reference the reader)
  *
  * ```ts import.meta.vitest name="Reference the reader"
@@ -299,11 +302,7 @@ export const judgePull = Effect.fn("Pr.judgePull")(function* (
  * typeof judgeAgain // => "function"
  * ```
  *
- * @param cwd - The checkout whose history is used.
- * @param input - The question the first decision was made from.
- * @returns Every hold that has come up since.
  * @category services
- * @since 0.0.0
  */
 export const judgeAgain = Effect.fn("Pr.judgeAgain")(function* (cwd: string, { options, read }: MergeGateInput) {
   const pull = yield* readPull(read.prNumber)

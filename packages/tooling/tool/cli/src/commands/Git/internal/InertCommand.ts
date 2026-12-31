@@ -8,7 +8,6 @@
  * arguments that make it run nothing else. Then no `git push` can start, so a
  * mention of one is text. Anything unlisted is a doubt, never a pass.
  *
- * @internal
  * @packageDocumentation
  * @since 0.0.0
  */
@@ -32,9 +31,7 @@ type Words = ReadonlyArray<ShellWord>
 type Doubt = O.Option<string>
 
 /**
- * @internal
  * @category models
- * @since 0.0.0
  */
 export class CommandMentions extends S.Opaque<CommandMentions, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -541,11 +538,10 @@ const unlessFailing =
 /**
  * Whether a command is one program fed by nothing but its here-document.
  *
- * @internal
- * @param command - The command, as the shell reads it.
- * @returns False too for a command the strict reader cannot read.
+ * - `command` — The command, as the shell reads it.
+ * - Result — False too for a command the strict reader cannot read.
+ *
  * @category predicates
- * @since 0.0.0
  */
 export const readsOnlyItsBody = (command: string): boolean =>
   unlessFailing(false)(() =>
@@ -565,11 +561,10 @@ export const readsOnlyItsBody = (command: string): boolean =>
  * An error thrown on the way is a doubt too. The guard's program prints
  * nothing when it fails, so a thrown error would let the command run.
  *
- * @internal
- * @param mentions - What the whole command's text mentions.
- * @returns A function from the command, as the shell reads it, to the doubt, worded to follow "it could not prove harmless:".
+ * - `mentions` — What the whole command's text mentions.
+ * - Result — A function from the command, as the shell reads it, to the doubt, worded to follow "it could not prove harmless:".
+ *
  * @category use-cases
- * @since 0.0.0
  */
 export const commandDoubtOf =
   (mentions: CommandMentions) =>

@@ -1,7 +1,6 @@
 /**
  * Runtime receipt emitted by the same Vitest process that executes a coverage invocation.
  *
- * @internal
  * @packageDocumentation
  * @since 0.0.0
  */
@@ -71,15 +70,15 @@ const emitReceipt = Effect.fn("CiCoverageReporter.emitReceipt")(function* (
  * const reporter = new CoverageRuntimeReporter()
  * console.log(typeof reporter.onTestRunEnd) // "function"
  * ```
- * @internal
  * @category adapters
- * @since 0.0.0
  */
 export default class CoverageRuntimeReporter implements Reporter {
   #provider: O.Option<unknown> = O.none()
 
   /**
    * Capture the provider from Vitest's resolved invocation configuration.
+   *
+   * - `context` — Vitest context with the resolved coverage configuration.
    *
    * **Example** (Initialize against a resolved configuration)
    * ```ts
@@ -91,9 +90,7 @@ export default class CoverageRuntimeReporter implements Reporter {
    *   await context.close()
    * }
    * ```
-   * @param context - Vitest context with the resolved coverage configuration.
    * @category adapters
-   * @since 0.0.0
    */
   onInit(context: Vitest): void {
     this.#provider = O.some(context.config.coverage.provider)
@@ -102,6 +99,9 @@ export default class CoverageRuntimeReporter implements Reporter {
   /**
    * Write the invocation receipt after Vitest supplies its terminal outcome.
    *
+   * - `args` — Vitest's completed modules, unhandled errors, and completion reason.
+   * - Result — Receipt persistence and scoped runtime disposal, rejecting unsafe or missing configuration.
+   *
    * **Example** (Represent an unsuccessful invocation)
    * ```ts
    * import CoverageRuntimeReporter from "@beep/repo-cli/commands/Ci/CiCoverage.reporter"
@@ -109,10 +109,7 @@ export default class CoverageRuntimeReporter implements Reporter {
    * // Vitest calls this after onInit and supplies the configured receipt environment.
    * const finishFailedInvocation = () => reporter.onTestRunEnd([], [], "failed")
    * ```
-   * @param args - Vitest's completed modules, unhandled errors, and completion reason.
-   * @returns Receipt persistence and scoped runtime disposal, rejecting unsafe or missing configuration.
    * @category adapters
-   * @since 0.0.0
    */
   onTestRunEnd(...[, errors, reason]: Parameters<NonNullable<Reporter["onTestRunEnd"]>>): Promise<void> {
     const runtime = ManagedRuntime.make(NodeServices.layer)

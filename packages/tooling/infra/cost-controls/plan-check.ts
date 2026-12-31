@@ -7,7 +7,7 @@
  * It prints each planned resource with its action and the names (never the values) of the
  * properties it changes, then exits non-zero unless `checkPlan` passes.
  *
- * @internal
+ * @packageDocumentation
  * @since 0.0.0
  */
 import * as BunRuntime from "@effect/platform-bun/BunRuntime"

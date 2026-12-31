@@ -21,7 +21,6 @@ import * as Str from "effect/String"
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const GATE_CHECK = "Gate"
 
@@ -42,7 +41,6 @@ export const GATE_CHECK = "Gate"
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const BEHIND_GATE: ReadonlyArray<string> = [
   "Lint",
@@ -70,6 +68,10 @@ export const BEHIND_GATE: ReadonlyArray<string> = [
  * One red `Gate` does not tell which check failed. A reader that needs each
  * check by name uses this list. Without `Gate` the names stay as they are.
  *
+ * - `contexts` — The names the ruleset requires.
+ * - `reported` — Check names on the head, including individual matrix shards.
+ * - Result — The same names, followed by the checks behind `Gate` when it is one of them.
+ *
  * **Example** (List every check a merge needs)
  *
  * ```ts
@@ -79,11 +81,7 @@ export const BEHIND_GATE: ReadonlyArray<string> = [
  * console.log(withChecksBehindGate(["Security"], [])) // ["Security"]
  * ```
  *
- * @param contexts - The names the ruleset requires.
- * @param reported - Check names on the head, including individual matrix shards.
- * @returns The same names, followed by the checks behind `Gate` when it is one of them.
  * @category utilities
- * @since 0.0.0
  */
 export const withChecksBehindGate: {
   (contexts: ReadonlyArray<string>, reported: ReadonlyArray<string>): ReadonlyArray<string>

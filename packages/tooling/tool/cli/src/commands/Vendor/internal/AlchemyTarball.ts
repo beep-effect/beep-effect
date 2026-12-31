@@ -22,7 +22,6 @@ import { DomainError } from "@beep/repo-utils"
  * One entry of an archive with its body read.
  *
  * @category models
- * @since 0.0.0
  */
 export interface ArchiveEntry {
   readonly header: Tar.Header
@@ -33,7 +32,6 @@ export interface ArchiveEntry {
  * An npm archive read whole: its entries in order, the folder they share, its manifest and its symbolic links.
  *
  * @category models
- * @since 0.0.0
  */
 export interface Archive {
   readonly top: string
@@ -76,7 +74,6 @@ const transformed =
  * ```
  *
  * @category encoding
- * @since 0.0.0
  */
 export const gunzip = transformed(() => new DecompressionStream("gzip"), "The archive is not gzip")
 
@@ -96,12 +93,14 @@ export const gunzip = transformed(() => new DecompressionStream("gzip"), "The ar
  * ```
  *
  * @category encoding
- * @since 0.0.0
  */
 export const gzip = transformed(() => new CompressionStream("gzip"), "The archive could not be packed")
 
 /**
  * The SHA-256 of bytes in lowercase hexadecimal.
+ *
+ * - `bytes` — The bytes to digest.
+ * - Result — The digest as 64 lowercase hex characters.
  *
  * **Example** (Digest nothing)
  *
@@ -114,16 +113,16 @@ export const gzip = transformed(() => new CompressionStream("gzip"), "The archiv
  * console.log(program) // Effect
  * ```
  *
- * @param bytes - The bytes to digest.
- * @returns The digest as 64 lowercase hex characters.
  * @category digests
- * @since 0.0.0
  */
 export const sha256Hex = (bytes: Uint8Array): Effect.Effect<string, never, Digest.Digest> =>
   Effect.flatMap(Digest.Digest, (digest) => digest.digestHex(Digest.sha256, bytes))
 
 /**
  * The integrity `bun.lock` records for bytes: `sha512-` and the base64 SHA-512.
+ *
+ * - `bytes` — The bytes to digest.
+ * - Result — The `sha512-` integrity of the bytes.
  *
  * **Example** (Digest nothing)
  *
@@ -136,10 +135,7 @@ export const sha256Hex = (bytes: Uint8Array): Effect.Effect<string, never, Diges
  * console.log(program) // Effect
  * ```
  *
- * @param bytes - The bytes to digest.
- * @returns The `sha512-` integrity of the bytes.
  * @category digests
- * @since 0.0.0
  */
 export const sha512Integrity = (bytes: Uint8Array): Effect.Effect<string, never, Digest.Digest> =>
   Effect.flatMap(Digest.Digest, (digest) =>
@@ -174,7 +170,6 @@ const readEntries = (tar: Uint8Array): Effect.Effect<ReadonlyArray<ArchiveEntry>
  * ```
  *
  * @category decoding
- * @since 0.0.0
  */
 export const readArchive = Effect.fn("RepoCli.Vendor.readArchive")(function* (gz: Uint8Array) {
   const entries = yield* Effect.flatMap(gunzip(gz), readEntries)
@@ -211,6 +206,9 @@ export const readArchive = Effect.fn("RepoCli.Vendor.readArchive")(function* (gz
 /**
  * Write entries as a gzip tar archive in their order, each with its own header fields, packed with {@link gzip}.
  *
+ * - `entries` — The entries with their headers and bodies.
+ * - Result — The gzip archive.
+ *
  * **Example** (Write one file)
  *
  * ```ts
@@ -221,10 +219,7 @@ export const readArchive = Effect.fn("RepoCli.Vendor.readArchive")(function* (gz
  * Effect.runPromise(writeArchive([{ header, body: new Uint8Array([97]) }])).then((bytes) => console.log(bytes.length > 0)) // true
  * ```
  *
- * @param entries - The entries with their headers and bodies.
- * @returns The gzip archive.
  * @category encoding
- * @since 0.0.0
  */
 export const writeArchive = (entries: ReadonlyArray<ArchiveEntry>): Effect.Effect<Uint8Array, DomainError> =>
   Stream.fromIterable(
@@ -255,6 +250,9 @@ export const writeArchive = (entries: ReadonlyArray<ArchiveEntry>): Effect.Effec
  * The archive a repin keeps: the same entries in the same order, the manifest replaced and the symbolic links left
  * out.
  *
+ * - `manifestRaw` — The text of the manifest the kept archive holds.
+ * - Result — A function from the archive as read to the kept archive's bytes.
+ *
  * **Example** (Keep an archive with a new manifest)
  *
  * ```ts
@@ -270,10 +268,7 @@ export const writeArchive = (entries: ReadonlyArray<ArchiveEntry>): Effect.Effec
  * Effect.runPromise(program).then(console.log) // '{"a":1}'
  * ```
  *
- * @param manifestRaw - The text of the manifest the kept archive holds.
- * @returns A function from the archive as read to the kept archive's bytes.
  * @category encoding
- * @since 0.0.0
  */
 export const keptArchive =
   (manifestRaw: string) =>

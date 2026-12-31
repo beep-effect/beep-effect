@@ -42,7 +42,6 @@ const decodeCompilerPins = S.decodeUnknownOption(S.fromJsonString(CompilerPins))
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class CompilerIdentityMismatch extends S.TaggedError<
   CompilerIdentityMismatch,
@@ -69,6 +68,9 @@ export class CompilerIdentityMismatch extends S.TaggedError<
  * A root manifest whose catalog does not pin both packages has no identity to
  * compare and passes.
  *
+ * - `repoRoot` — The absolute repository root.
+ * - Result — Succeeds when the installed compiler carries both pins.
+ *
  * **Example** (Guard a checkout)
  *
  * ```ts
@@ -78,10 +80,7 @@ export class CompilerIdentityMismatch extends S.TaggedError<
  * console.log(Effect.isEffect(requirePinnedCompiler("/checkout"))) // true
  * ```
  *
- * @param repoRoot - The absolute repository root.
- * @returns Succeeds when the installed compiler carries both pins.
  * @category use-cases
- * @since 0.0.0
  */
 export const requirePinnedCompiler = Effect.fn("Toolchain.requirePinnedCompiler")(function* (
   repoRoot: string,

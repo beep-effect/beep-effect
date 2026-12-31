@@ -46,7 +46,6 @@ const $I = $RepoCliId.create("commands/Ci/CiAnnotationsUsed")
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const GITHUB_ANNOTATIONS_PER_LEVEL_PER_STEP = 10
 
@@ -62,7 +61,6 @@ export const GITHUB_ANNOTATIONS_PER_LEVEL_PER_STEP = 10
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const CI_ANNOTATIONS_USED_PATH = ".beep/ci/annotations-used.json"
 
@@ -76,7 +74,6 @@ export const CI_ANNOTATIONS_USED_PATH = ".beep/ci/annotations-used.json"
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const WorkflowCommandLevel = LiteralKit(["error", "warning", "notice"]).pipe(
   $I.annoteSchema("WorkflowCommandLevel", {
@@ -88,7 +85,6 @@ export const WorkflowCommandLevel = LiteralKit(["error", "warning", "notice"]).p
  * The level a `::error`, `::warning` or `::notice` log line starts with.
  *
  * @category models
- * @since 0.0.0
  */
 export type WorkflowCommandLevel = typeof WorkflowCommandLevel.Type
 
@@ -104,7 +100,6 @@ export type WorkflowCommandLevel = typeof WorkflowCommandLevel.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class WorkflowCommandTally extends S.Opaque<WorkflowCommandTally, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -130,7 +125,6 @@ export class WorkflowCommandTally extends S.Opaque<WorkflowCommandTally, { reado
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const emptyWorkflowCommandTally: WorkflowCommandTally = WorkflowCommandTally.make({
   errors: 0,
@@ -151,7 +145,6 @@ export const emptyWorkflowCommandTally: WorkflowCommandTally = WorkflowCommandTa
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class WorkflowCommandScan extends S.Opaque<WorkflowCommandScan, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -178,7 +171,6 @@ export class WorkflowCommandScan extends S.Opaque<WorkflowCommandScan, { readonl
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CiAnnotationsUsed extends S.Opaque<CiAnnotationsUsed, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -207,6 +199,9 @@ const isLevel = S.is(WorkflowCommandLevel)
  * whitespace, as `::<name>[ <properties>]::<message>`, and matches the name
  * without regard to case. A line with no closing `::` is not a command.
  *
+ * - `line` — One output line.
+ * - Result — Its level, when it writes an annotation.
+ *
  * **Example** (Read three lines)
  *
  * ```ts
@@ -217,10 +212,7 @@ const isLevel = S.is(WorkflowCommandLevel)
  * console.log(workflowCommandLevelOf("plain")._tag) // "None"
  * ```
  *
- * @param line - One output line.
- * @returns Its level, when it writes an annotation.
  * @category utilities
- * @since 0.0.0
  */
 export const workflowCommandLevelOf = (line: string): O.Option<WorkflowCommandLevel> =>
   pipe(
@@ -246,6 +238,10 @@ const countLine = (tally: WorkflowCommandTally, line: string): WorkflowCommandTa
  * The chunk continues the scan's unfinished line; the part after the
  * chunk's last newline is carried to the next chunk.
  *
+ * - `scan` — The scan so far.
+ * - `text` — The next decoded chunk.
+ * - Result — The scan after the chunk.
+ *
  * **Example** (Scan a chunk that splits a line)
  *
  * ```ts
@@ -255,11 +251,7 @@ const countLine = (tally: WorkflowCommandTally, line: string): WorkflowCommandTa
  * console.log(scan.tally.errors, scan.carry) // 1 "::warn"
  * ```
  *
- * @param scan - The scan so far.
- * @param text - The next decoded chunk.
- * @returns The scan after the chunk.
  * @category utilities
- * @since 0.0.0
  */
 export const scanWorkflowCommands: {
   (text: string): (scan: WorkflowCommandScan) => WorkflowCommandScan
@@ -275,6 +267,9 @@ export const scanWorkflowCommands: {
 /**
  * The tally of a finished scan, its unfinished last line counted.
  *
+ * - `scan` — The scan at the end of the output.
+ * - Result — Every annotation command the output wrote.
+ *
  * **Example** (Finish on a line with no newline)
  *
  * ```ts
@@ -283,10 +278,7 @@ export const scanWorkflowCommands: {
  * console.log(finishWorkflowCommandScan(WorkflowCommandScan.make({ carry: "::notice::done", tally: emptyWorkflowCommandTally })).notices) // 1
  * ```
  *
- * @param scan - The scan at the end of the output.
- * @returns Every annotation command the output wrote.
  * @category utilities
- * @since 0.0.0
  */
 export const finishWorkflowCommandScan = (scan: WorkflowCommandScan): WorkflowCommandTally =>
   countLine(scan.tally, scan.carry)
@@ -294,6 +286,9 @@ export const finishWorkflowCommandScan = (scan: WorkflowCommandScan): WorkflowCo
 /**
  * The annotations GitHub shows for one step's commands: each level capped at
  * {@link GITHUB_ANNOTATIONS_PER_LEVEL_PER_STEP}.
+ *
+ * - `tally` — The commands one step wrote.
+ * - Result — The annotations that step created.
  *
  * **Example** (Cap a noisy step)
  *
@@ -303,10 +298,7 @@ export const finishWorkflowCommandScan = (scan: WorkflowCommandScan): WorkflowCo
  * console.log(shownAnnotationsOf(WorkflowCommandTally.make({ errors: 200, warnings: 3, notices: 0 })).errors) // 10
  * ```
  *
- * @param tally - The commands one step wrote.
- * @returns The annotations that step created.
  * @category utilities
- * @since 0.0.0
  */
 export const shownAnnotationsOf = (tally: WorkflowCommandTally): WorkflowCommandTally =>
   WorkflowCommandTally.make({
@@ -318,6 +310,9 @@ export const shownAnnotationsOf = (tally: WorkflowCommandTally): WorkflowCommand
 /**
  * The annotations of every level in a record.
  *
+ * - `used` — A job's record.
+ * - Result — How many annotations the job's lane steps wrote.
+ *
  * **Example** (Total a record)
  *
  * ```ts
@@ -326,10 +321,7 @@ export const shownAnnotationsOf = (tally: WorkflowCommandTally): WorkflowCommand
  * console.log(annotationsUsedTotal(CiAnnotationsUsed.make({ schemaVersion: "ci-annotations-used/v1", errors: 10, warnings: 2, notices: 1 }))) // 13
  * ```
  *
- * @param used - A job's record.
- * @returns How many annotations the job's lane steps wrote.
  * @category utilities
- * @since 0.0.0
  */
 export const annotationsUsedTotal = (used: CiAnnotationsUsed): number => used.errors + used.warnings + used.notices
 
@@ -350,6 +342,9 @@ const encodeRecord = S.encodeEffect(S.fromJsonString(CiAnnotationsUsed))
  * A checkout with no record has spent none. A record that does not decode
  * fails the read, so a broken count is never taken for zero.
  *
+ * - `repoRoot` — The job's checkout.
+ * - Result — The job's record.
+ *
  * **Example** (Inspect the reader)
  *
  * ```ts
@@ -358,10 +353,7 @@ const encodeRecord = S.encodeEffect(S.fromJsonString(CiAnnotationsUsed))
  * console.log(typeof readAnnotationsUsed) // "function"
  * ```
  *
- * @param repoRoot - The job's checkout.
- * @returns The job's record.
  * @category use-cases
- * @since 0.0.0
  */
 export const readAnnotationsUsed = Effect.fn("CiAnnotationsUsed.read")(function* (repoRoot: string) {
   const fs = yield* FileSystem.FileSystem
@@ -380,6 +372,10 @@ export const readAnnotationsUsed = Effect.fn("CiAnnotationsUsed.read")(function*
 /**
  * Add one step's shown annotations to the job's record.
  *
+ * - `repoRoot` — The job's checkout.
+ * - `shown` — The annotations the step created, from {@link shownAnnotationsOf}.
+ * - Result — The job's record after the step.
+ *
  * **Example** (Inspect the writer)
  *
  * ```ts
@@ -388,11 +384,7 @@ export const readAnnotationsUsed = Effect.fn("CiAnnotationsUsed.read")(function*
  * console.log(typeof addAnnotationsUsed) // "function"
  * ```
  *
- * @param repoRoot - The job's checkout.
- * @param shown - The annotations the step created, from {@link shownAnnotationsOf}.
- * @returns The job's record after the step.
  * @category use-cases
- * @since 0.0.0
  */
 export const addAnnotationsUsed = Effect.fn("CiAnnotationsUsed.add")(function* (
   repoRoot: string,

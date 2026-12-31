@@ -113,7 +113,6 @@ class Ruleset extends S.Opaque<Ruleset, { readonly brand: unique symbol }>()(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class HeldRun extends S.Opaque<HeldRun, { readonly brand: unique symbol }>()(
   S.Struct({ id: S.Finite, status: S.String, created_at: S.String, head_branch: S.String }).pipe(
@@ -161,7 +160,6 @@ const encodeSnapshotJson = snapshotJson.pipe(S.encodeUnknownEffect)
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class GithubApiReply extends S.Opaque<GithubApiReply, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -208,7 +206,6 @@ interface GithubPolicyClientShape {
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export class GithubPolicyClient extends Context.Service<GithubPolicyClient, GithubPolicyClientShape>()(
   $I`GithubPolicyClient`
@@ -265,7 +262,6 @@ const makeClient = Effect.fn("CiGovernance.makeClient")(function* (root: string)
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const GithubPolicyClientLive = Layer.effect(
   GithubPolicyClient,
@@ -412,7 +408,6 @@ const jobWorkflowDiagnostics = (file: string, id: string, job: WorkflowJob) => [
  * ```
  *
  * @category diagnostics
- * @since 0.0.0
  */
 export const workflowPolicyDiagnostics = Effect.fn("CiGovernance.workflowPolicyDiagnostics")(function* (
   file: string,
@@ -453,7 +448,6 @@ export const workflowPolicyDiagnostics = Effect.fn("CiGovernance.workflowPolicyD
  * ```
  *
  * @category predicates
- * @since 0.0.0
  */
 export const setupActionSavesNoCache = Effect.fn("CiGovernance.setupActionSavesNoCache")(function* (text: string) {
   const action = yield* decodeYamlTextWith(decodeSetupAction)(text).pipe(
@@ -476,7 +470,6 @@ export const setupActionSavesNoCache = Effect.fn("CiGovernance.setupActionSavesN
  * ```
  *
  * @category parsing
- * @since 0.0.0
  */
 export const workflowJobContexts = Effect.fn("CiGovernance.workflowJobContexts")(function* (
   file: string,
@@ -500,6 +493,10 @@ export const workflowJobContexts = Effect.fn("CiGovernance.workflowJobContexts")
 /**
  * Identify a waiting main Check run older than an hour with a pending successor.
  *
+ * - `runs` — Main Check runs ordered by their GitHub creation timestamps.
+ * - `nowMillis` — Current Unix epoch time in milliseconds.
+ * - Result — Waiting run identifiers whose pending successors indicate a held concurrency group.
+ *
  * **Example** (A healthy run list)
  *
  * ```ts
@@ -507,11 +504,7 @@ export const workflowJobContexts = Effect.fn("CiGovernance.workflowJobContexts")
  * heldGroupRunIds([], 0) // => []
  * ```
  *
- * @param runs - Main Check runs ordered by their GitHub creation timestamps.
- * @param nowMillis - Current Unix epoch time in milliseconds.
- * @returns Waiting run identifiers whose pending successors indicate a held concurrency group.
  * @category diagnostics
- * @since 0.0.0
  */
 export const heldGroupRunIds: {
   (nowMillis: number): (runs: ReadonlyArray<HeldRun>) => ReadonlyArray<number>
@@ -705,6 +698,5 @@ const ciWorkflowPolicyCommand = Command.make(
  * ```
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export const ciGovernanceCommands = [ciRulesetCommand, ciHeldGroupCommand, ciWorkflowPolicyCommand]

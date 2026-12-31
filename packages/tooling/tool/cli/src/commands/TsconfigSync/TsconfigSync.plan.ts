@@ -864,7 +864,6 @@ const toReportedChange = (change: PlannedFileChange): TsconfigSyncChange =>
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const TsconfigSyncPlan = {
   buildWorkspaceDescriptors,

@@ -22,7 +22,6 @@ const someVersionPin = (value: string) => AiSyncVersionPin.makeOption(value)
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const TIER_ONE_SOURCES = [
   AiSyncSourceMetadata.make({

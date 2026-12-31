@@ -81,6 +81,9 @@ const classifyLine: (line: LinePrefix) => LineVerdict = Match.type<LinePrefix>()
  * length, compares in linear time without a capture bound. Equal digests mean
  * equal identities.
  *
+ * - `diff` — Raw `git diff` stdout bytes for one path.
+ * - Result — The hex SHA-256 of the patch identity.
+ *
  * **Example** (Digest a streamed diff)
  *
  * ```ts
@@ -94,10 +97,7 @@ const classifyLine: (line: LinePrefix) => LineVerdict = Match.type<LinePrefix>()
  * console.log(Effect.isEffect(digest)) // true
  * ```
  *
- * @param diff - Raw `git diff` stdout bytes for one path.
- * @returns The hex SHA-256 of the patch identity.
  * @category parsing
- * @since 0.0.0
  */
 export const finalCheckPatchIdentityDigest = <E, R>(
   diff: Stream.Stream<Uint8Array, E, R>
@@ -189,7 +189,6 @@ export const finalCheckPatchIdentityDigest = <E, R>(
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const PATCH_IDENTITY_DIFF_FLAGS: ReadonlyArray<string> = [
   "--no-color",

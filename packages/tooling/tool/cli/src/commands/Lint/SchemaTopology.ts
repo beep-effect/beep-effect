@@ -56,7 +56,6 @@ const PROMOTED_CONCEPT_ROOT_SHIMS = [
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class SchemaTopologyViolation extends S.Opaque<SchemaTopologyViolation, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -381,7 +380,6 @@ const collectTsconfigViolations = Effect.fn("SchemaTopology.collectTsconfigViola
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const collectSchemaTopologyViolations = Effect.fn("SchemaTopology.collectSchemaTopologyViolations")(
   function* (): Effect.fn.Return<ReadonlyArray<SchemaTopologyViolation>, never, FileSystem.FileSystem | Path.Path> {
@@ -415,7 +413,6 @@ export const collectSchemaTopologyViolations = Effect.fn("SchemaTopology.collect
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const runSchemaTopologyLint = Effect.fn("SchemaTopology.runSchemaTopologyLint")(function* () {
   const violations = yield* collectSchemaTopologyViolations()
@@ -443,7 +440,6 @@ export const runSchemaTopologyLint = Effect.fn("SchemaTopology.runSchemaTopology
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const lintSchemaTopologyCommand = Command.make("schema-topology", {}, runSchemaTopologyLint).pipe(
   Command.withDescription("Check @beep/schema source, exports, and root aliases for canonical topology")

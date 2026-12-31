@@ -32,7 +32,6 @@ const $I = $RepoCliId.create("commands/SchemaIdioms/SchemaIdiomHints.model")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const SchemaIdiomKind = LiteralKit([
   "instant",
@@ -51,7 +50,6 @@ export const SchemaIdiomKind = LiteralKit([
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type SchemaIdiomKind = typeof SchemaIdiomKind.Type
 
@@ -66,7 +64,6 @@ export type SchemaIdiomKind = typeof SchemaIdiomKind.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class SchemaPrimitiveHead extends S.Opaque<SchemaPrimitiveHead, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -97,7 +94,6 @@ export class SchemaPrimitiveHead extends S.Opaque<SchemaPrimitiveHead, { readonl
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const SCHEMA_PRIMITIVE_HEADS: ReadonlyArray<SchemaPrimitiveHead> = [
   SchemaPrimitiveHead.make({ name: "String", decodes: "string", wire: "string" }),
@@ -132,7 +128,6 @@ export const SCHEMA_PRIMITIVE_HEADS: ReadonlyArray<SchemaPrimitiveHead> = [
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class SchemaIdiomTell extends S.Opaque<SchemaIdiomTell, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -175,7 +170,6 @@ export class SchemaIdiomTell extends S.Opaque<SchemaIdiomTell, { readonly brand:
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const SCHEMA_IDIOM_TELLS: ReadonlyArray<SchemaIdiomTell> = [
   SchemaIdiomTell.make({
@@ -252,7 +246,6 @@ export const SCHEMA_IDIOM_TELLS: ReadonlyArray<SchemaIdiomTell> = [
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class SchemaIdiomHint extends S.Opaque<SchemaIdiomHint, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -288,7 +281,6 @@ export class SchemaIdiomHint extends S.Opaque<SchemaIdiomHint, { readonly brand:
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class SchemaIdiomHintInput extends S.Opaque<SchemaIdiomHintInput, { readonly brand: unique symbol }>()(
   S.Struct({

@@ -7,11 +7,9 @@
 
 /**
  * @category cli-commands
- * @since 0.0.0
  */
 export * from "./Decisions.command.ts"
 /**
  * @category use-cases
- * @since 0.0.0
  */
 export * from "./Decisions.ts"

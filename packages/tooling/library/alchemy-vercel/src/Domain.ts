@@ -37,7 +37,6 @@ const $I = $AlchemyVercelId.create("Domain")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const RedirectStatusCode = LiteralKit([301, 302, 307, 308]).pipe(
   $I.annoteSchema("RedirectStatusCode", {
@@ -47,7 +46,6 @@ export const RedirectStatusCode = LiteralKit([301, 302, 307, 308]).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type RedirectStatusCode = typeof RedirectStatusCode.Type
 
@@ -76,7 +74,6 @@ export type RedirectStatusCode = typeof RedirectStatusCode.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const DomainProps = S.Struct({
   project: S.NonEmptyString.annotateKey({ description: "Id or name of the project the domain serves." }),
@@ -100,7 +97,6 @@ export const DomainProps = S.Struct({
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type DomainProps = typeof DomainProps.Type
 
@@ -123,7 +119,6 @@ export type DomainProps = typeof DomainProps.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DomainVerification extends S.Opaque<DomainVerification, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -156,7 +151,6 @@ export class DomainVerification extends S.Opaque<DomainVerification, { readonly 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DomainAttributes extends S.Opaque<DomainAttributes, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -179,7 +173,6 @@ export class DomainAttributes extends S.Opaque<DomainAttributes, { readonly bran
  * Resource type of {@link Domain}.
  *
  * @category resources
- * @since 0.0.0
  */
 export interface Domain extends Resource<"Vercel.Domain", DomainProps, DomainAttributes, never, Providers> {}
 
@@ -217,7 +210,6 @@ const DomainClass = Resource<Domain>("Vercel.Domain")
  * ```
  *
  * @category resources
- * @since 0.0.0
  */
 export const Domain: DeclaredResource<Domain> = DomainClass
 
@@ -285,7 +277,6 @@ const routingDiffers = (news: DomainProps, current: DomainAttributes): boolean =
  * ```
  *
  * @category providers
- * @since 0.0.0
  */
 export const DomainProvider = Provider.succeed(DomainClass, {
   stables: ["name", "apexName"],

@@ -31,7 +31,6 @@ import { EFFECT_MODULE_NEEDS } from "./EffectModuleNeeds.model.ts"
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const EFFECT_MODULE_INDEX_DIRECTORY = ".claude/skills/effect-first-development/references/module-index"
 
@@ -47,13 +46,15 @@ export const EFFECT_MODULE_INDEX_DIRECTORY = ".claude/skills/effect-first-develo
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const NO_SUMMARY = "(no summary shipped)"
 
 /**
  * Escape a value for one Markdown table cell: pipes are backslashed and
  * line breaks become spaces.
+ *
+ * - `text` — Free text that may hold pipes or line breaks.
+ * - Result — Text safe to place between two `|` separators.
  *
  * **Example** (Escape a table cell)
  *
@@ -63,15 +64,15 @@ export const NO_SUMMARY = "(no summary shipped)"
  * tableCell("A | B\nC") // => "A \\| B C"
  * ```
  *
- * @param text - Free text that may hold pipes or line breaks.
- * @returns Text safe to place between two `|` separators.
  * @category formatting
- * @since 0.0.0
  */
 export const tableCell: (text: string) => string = flow(Str.replaceAll("|", "\\|"), Str.replace(/\s*\n\s*/g, " "))
 
 /**
  * The slice file a need renders into.
+ *
+ * - `need` — The need whose slice file to name.
+ * - Result — The file name inside {@link EFFECT_MODULE_INDEX_DIRECTORY}.
  *
  * **Example** (Name a slice file)
  *
@@ -81,10 +82,7 @@ export const tableCell: (text: string) => string = flow(Str.replaceAll("|", "\\|
  * needSliceFile("mutable-state") // => "mutable-state.md"
  * ```
  *
- * @param need - The need whose slice file to name.
- * @returns The file name inside {@link EFFECT_MODULE_INDEX_DIRECTORY}.
  * @category formatting
- * @since 0.0.0
  */
 export const needSliceFile = (need: EffectNeed): string => `${need}.md`
 
@@ -163,6 +161,9 @@ const readmeFile = (index: EffectModuleIndex, slices: ReadonlyArray<IdiomIndexFi
  * Render the module index into one slice per need, in need order, then the
  * README, with no timestamps or paths.
  *
+ * - `index` — The classified module index.
+ * - Result — The twenty-three need slices, then `README.md`.
+ *
  * **Example** (Render an empty module index)
  *
  * ```ts import.meta.vitest name="Render an empty module index"
@@ -175,10 +176,7 @@ const readmeFile = (index: EffectModuleIndex, slices: ReadonlyArray<IdiomIndexFi
  * A.length(files) // => 24
  * ```
  *
- * @param index - The classified module index.
- * @returns The twenty-three need slices, then `README.md`.
  * @category formatting
- * @since 0.0.0
  */
 export const renderEffectModuleIndexFiles = (index: EffectModuleIndex): ReadonlyArray<IdiomIndexFile> => {
   const slices = A.map(EffectNeed.literals, (need) => sliceFile(index, need))
@@ -198,7 +196,6 @@ export const renderEffectModuleIndexFiles = (index: EffectModuleIndex): Readonly
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const EFFECT_IDIOM_HINT_LIMIT = 8
 
@@ -209,6 +206,9 @@ const effectHintLine = (hint: EffectIdiomHint): string =>
  * Render effect idiom hints as one advisory message: a header, one line per
  * hint up to {@link EFFECT_IDIOM_HINT_LIMIT}, and the `effect-idioms lookup`
  * command for every need the hinted modules serve.
+ *
+ * - `hints` — The hints new to this session, in line order.
+ * - Result — The advisory message.
  *
  * **Example** (Render one hint)
  *
@@ -226,10 +226,7 @@ const effectHintLine = (hint: EffectIdiomHint): string =>
  * Str.split(renderEffectIdiomHintMessage([hint]), "\n")[1] // => "L4 escapeRegExp: effect/RegExp ships escape"
  * ```
  *
- * @param hints - The hints new to this session, in line order.
- * @returns The advisory message.
  * @category formatting
- * @since 0.0.0
  */
 export const renderEffectIdiomHintMessage = (hints: A.NonEmptyReadonlyArray<EffectIdiomHint>): string => {
   const shown = A.take(hints, EFFECT_IDIOM_HINT_LIMIT)

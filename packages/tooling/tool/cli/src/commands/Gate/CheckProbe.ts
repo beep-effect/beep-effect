@@ -35,7 +35,6 @@ const $I = $RepoCliId.create("commands/Quality/CheckProbe")
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class CheckProbeReadError extends S.TaggedError<CheckProbeReadError, { readonly brand: unique symbol }>(
   $I`CheckProbeReadError`
@@ -74,7 +73,6 @@ const readFailure =
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class UnbuiltReferenceOutputs extends S.TaggedError<UnbuiltReferenceOutputs, { readonly brand: unique symbol }>(
   $I`UnbuiltReferenceOutputs`
@@ -122,7 +120,6 @@ const SOURCE_INDEX_FILE = "index.ts"
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class MissingReferenceOutput extends S.Opaque<MissingReferenceOutput, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -151,6 +148,9 @@ const decodePackageManifestName = S.decodeUnknownEffect(S.fromJsonString(Package
  * Read the `references` of a package's `tsconfig.json`, keeping each
  * reference's `path` only.
  *
+ * - `packageDir` — Absolute package directory holding `tsconfig.json`.
+ * - Result — The reference paths, as written, in declaration order.
+ *
  * **Example** (List a package's references)
  *
  * ```ts
@@ -161,10 +161,7 @@ const decodePackageManifestName = S.decodeUnknownEffect(S.fromJsonString(Package
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
- * @param packageDir - Absolute package directory holding `tsconfig.json`.
- * @returns The reference paths, as written, in declaration order.
  * @category utilities
- * @since 0.0.0
  */
 export const readTsconfigReferences = Effect.fn("CheckProbe.readTsconfigReferences")(function* (
   packageDir: string
@@ -212,7 +209,6 @@ const referencedDeclarationIndex = Effect.fn("CheckProbe.referencedDeclarationIn
  * many packages resolves each `extends` chain once.
  *
  * @category models
- * @since 0.0.0
  */
 export type DeclarationIndexCache = Cache.Cache<string, string, CheckProbeReadError>
 
@@ -235,7 +231,6 @@ export type DeclarationIndexCache = Cache.Cache<string, string, CheckProbeReadEr
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export const makeDeclarationIndexCache: Effect.Effect<DeclarationIndexCache, never, FileSystem.FileSystem | Path.Path> =
   Cache.make({ lookup: referencedDeclarationIndex, capacity: Number.MAX_SAFE_INTEGER })
@@ -251,6 +246,11 @@ export const makeDeclarationIndexCache: Effect.Effect<DeclarationIndexCache, nev
  * `${configDir}` substituted). A project without a `src/index.ts` emits no
  * such file, so its `outDir` itself must exist.
  *
+ * - `relativeTo` — Directory each reported `declarationFile` is made relative to.
+ * - `pkg` — The package's name and absolute directory.
+ * - `declarationIndexes` — The run's declaration-index memo.
+ * - Result — One entry per reference whose declaration output does not exist, in reference order.
+ *
  * **Example** (Probe one package)
  *
  * ```ts
@@ -263,12 +263,7 @@ export const makeDeclarationIndexCache: Effect.Effect<DeclarationIndexCache, nev
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
- * @param relativeTo - Directory each reported `declarationFile` is made relative to.
- * @param pkg - The package's name and absolute directory.
- * @param declarationIndexes - The run's declaration-index memo.
- * @returns One entry per reference whose declaration output does not exist, in reference order.
  * @category use-cases
- * @since 0.0.0
  */
 export const missingReferenceOutputs = Effect.fn("CheckProbe.missingReferenceOutputs")(function* (
   relativeTo: string,
@@ -304,6 +299,9 @@ export const missingReferenceOutputs = Effect.fn("CheckProbe.missingReferenceOut
  * The command that builds a package's upstream closure, as `package-verify`'s
  * `check:build-closure` step runs it.
  *
+ * - `packageName` — Workspace package name.
+ * - Result — The shell command text.
+ *
  * **Example** (Name the fix for one package)
  *
  * ```ts
@@ -312,10 +310,7 @@ export const missingReferenceOutputs = Effect.fn("CheckProbe.missingReferenceOut
  * console.log(packageBuildClosureCommand("@beep/types")) // "bun x turbo run build --filter=@beep/types^..."
  * ```
  *
- * @param packageName - Workspace package name.
- * @returns The shell command text.
  * @category utilities
- * @since 0.0.0
  */
 export const packageBuildClosureCommand = (packageName: string): string => buildClosureCommand(packageName)
 
@@ -340,6 +335,9 @@ const readPackageName = Effect.fn("CheckProbe.readPackageName")(function* (
  * declaration index: the missing count, the first missing output and the
  * build-closure command.
  *
+ * - `name` — The package name.
+ * - Result — The line for every missing declaration index, the first named, without a newline.
+ *
  * **Example** (Name an unbuilt upstream)
  *
  * ```ts
@@ -353,10 +351,7 @@ const readPackageName = Effect.fn("CheckProbe.readPackageName")(function* (
  * console.log(unbuiltReferenceLine("@beep/types")([missing]).startsWith("[beep-cli] @beep/types check")) // true
  * ```
  *
- * @param name - The package name.
- * @returns The line for every missing declaration index, the first named, without a newline.
  * @category utilities
- * @since 0.0.0
  */
 export const unbuiltReferenceLine =
   (name: string) =>
@@ -376,6 +371,9 @@ export const unbuiltReferenceLine =
  * treats as already reported. A package whose manifest has no `name` is named
  * by its directory.
  *
+ * - `packageDir` — Absolute package directory holding `package.json` and `tsconfig.json`.
+ * - Result — Succeeds on a built upstream; fails after printing its one line otherwise.
+ *
  * **Example** (Guard a package check)
  *
  * ```ts
@@ -386,10 +384,7 @@ export const unbuiltReferenceLine =
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
- * @param packageDir - Absolute package directory holding `package.json` and `tsconfig.json`.
- * @returns Succeeds on a built upstream; fails after printing its one line otherwise.
  * @category use-cases
- * @since 0.0.0
  */
 export const checkPackageReferencesBuilt = Effect.fn("CheckProbe.checkPackageReferencesBuilt")(function* (
   packageDir: string

@@ -200,6 +200,9 @@ const byAngleThenOffset = Order.combine(
  * parallel lines; consecutive offsets give the gaps), length, and endpoints,
  * all in mm from the page's top-left corner.
  *
+ * - `input` — Drawing title, provenance hashes, and figure SVGs with coverage descriptions.
+ * - Result — Markdown for `render/RENDER.md` listing shading strokes in millimetres, grouped by figure.
+ *
  * **Example** (A figure with no shading path)
  *
  * ```ts
@@ -209,10 +212,7 @@ const byAngleThenOffset = Order.combine(
  * console.log(table.includes("FIG 1 (front) — 0 shading strokes")) // true
  * ```
  *
- * @param input - Drawing title, provenance hashes, and figure SVGs with coverage descriptions.
- * @returns Markdown for `render/RENDER.md` listing shading strokes in millimetres, grouped by figure.
  * @category formatting
- * @since 0.0.0
  */
 export const strokeTableMarkdown = (input: {
   readonly title: string
@@ -635,6 +635,9 @@ const textLabels = (svg: string, unitsPerMm: number): ReadonlyArray<CriticTextLa
  * only where they overlap facing each other, so two pieces of one broken line are no gap, and
  * facing strokes closer than 0.005 mm are one line drawn twice.
  *
+ * - `input` — The figure number, its view, the SVG's pack path, and the SVG text.
+ * - Result — The figure's sheet size, ink and drawing boxes, path layers, shading statistics, and labels.
+ *
  * **Example** (One 100 mm line on a Letter sheet)
  *
  * ```ts
@@ -645,10 +648,7 @@ const textLabels = (svg: string, unitsPerMm: number): ReadonlyArray<CriticTextLa
  * console.log(figure.layers[0]?.lengthMm) // 100
  * ```
  *
- * @param input - The figure number, its view, the SVG's pack path, and the SVG text.
- * @returns The figure's sheet size, ink and drawing boxes, path layers, shading statistics, and labels.
  * @category utilities
- * @since 0.0.0
  */
 export const figureMeasurements = (input: {
   readonly figure: number
@@ -695,6 +695,9 @@ const pdfBox = ([left, bottom, right, top]: readonly [number, number, number, nu
  * A page that lists no CropBox gets its MediaBox, as the PDF format defines;
  * a page that lists no MediaBox is left out. Pages come back in page order.
  *
+ * - `text` — What `pdfinfo -box` printed.
+ * - Result — Every page's MediaBox and CropBox, in page order.
+ *
  * **Example** (One Letter page)
  *
  * ```ts
@@ -704,10 +707,7 @@ const pdfBox = ([left, bottom, right, top]: readonly [number, number, number, nu
  * console.log(parsePdfInfoBoxes(text)[0]?.cropBox.heightMm) // 279.4
  * ```
  *
- * @param text - What `pdfinfo -box` printed.
- * @returns Every page's MediaBox and CropBox, in page order.
  * @category parsing
- * @since 0.0.0
  */
 export const parsePdfInfoBoxes = (text: string): ReadonlyArray<CriticPdfPage> => {
   const lines = A.fromIterable(
@@ -741,6 +741,9 @@ export const parsePdfInfoBoxes = (text: string): ReadonlyArray<CriticPdfPage> =>
  * wider than its column or a type with a space in it (`CID TrueType`,
  * `Type 1C`) still parses.
  *
+ * - `text` — What `pdffonts` printed.
+ * - Result — One row per font, in the order listed.
+ *
  * **Example** (One embedded subset font)
  *
  * ```ts
@@ -754,10 +757,7 @@ export const parsePdfInfoBoxes = (text: string): ReadonlyArray<CriticPdfPage> =>
  * console.log(parsePdfFonts(text)[0]?.type) // "CID TrueType"
  * ```
  *
- * @param text - What `pdffonts` printed.
- * @returns One row per font, in the order listed.
  * @category parsing
- * @since 0.0.0
  */
 export const parsePdfFonts = (text: string): ReadonlyArray<CriticPdfFont> =>
   pipe(
@@ -849,6 +849,9 @@ const figureSection = (figure: CriticFigureMeasurements): ReadonlyArray<string> 
  * Render measurements as `render/MEASUREMENTS.md`, the file a read-only
  * reviewer reads instead of running `pdfinfo`, `pdffonts`, or a ruler.
  *
+ * - `measurements` — The PDF facts and per-figure measurements of a pack.
+ * - Result — The markdown of `render/MEASUREMENTS.md`.
+ *
  * **Example** (A set with no figures)
  *
  * ```ts
@@ -868,10 +871,7 @@ const figureSection = (figure: CriticFigureMeasurements): ReadonlyArray<string> 
  * console.log(markdown.includes("PDF version: 1.6")) // true
  * ```
  *
- * @param measurements - The PDF facts and per-figure measurements of a pack.
- * @returns The markdown of `render/MEASUREMENTS.md`.
  * @category formatting
- * @since 0.0.0
  */
 export const measurementsMarkdown = (measurements: CriticMeasurements): string => {
   const { pdf } = measurements

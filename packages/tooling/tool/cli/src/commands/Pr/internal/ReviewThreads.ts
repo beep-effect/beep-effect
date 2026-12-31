@@ -1,7 +1,6 @@
 /**
  * The reader of a pull request's review threads.
  *
- * @internal
  * @packageDocumentation
  * @since 0.0.0
  */
@@ -100,9 +99,7 @@ const newestComment = (thread: ThreadNode): O.Option<YeetReviewThreadNewestComme
  * `gh` follows the pages. A failed or partial read fails, so no caller takes it
  * for a pull request without threads.
  *
- * @internal
  * @category queries
- * @since 0.0.0
  */
 export const readReviewThreads = Effect.fn("Pr.readReviewThreads")(function* (cwd: string, number: number) {
   const answer = yield* gh(

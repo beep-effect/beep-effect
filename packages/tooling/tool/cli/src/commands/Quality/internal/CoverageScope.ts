@@ -54,7 +54,6 @@ const COVERAGE_BASELINE_PATH = routePlanRegistry.rules.coverage.baselinePath
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const COVERAGE_GENERATED_STANDARDS_OWNER_ROWS: ReadonlyArray<readonly [string, string, string]> = [
   ["ledgers/fallow.boundaries.generated.jsonc", "ledgers/fallow.boundaries.generated.jsonc", "@beep/repo-cli"],
@@ -93,7 +92,6 @@ export const COVERAGE_GENERATED_STANDARDS_OWNER_ROWS: ReadonlyArray<readonly [st
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const COVERAGE_TOOLING_INPUT_OWNER_ROWS: ReadonlyArray<readonly [string, string, string]> = [
   ...A.map(
@@ -122,7 +120,6 @@ export const COVERAGE_TOOLING_INPUT_OWNER_ROWS: ReadonlyArray<readonly [string, 
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const COVERAGE_SCANNED_OWNER_ROWS: ReadonlyArray<readonly [string, string, string]> = A.appendAll(
   COVERAGE_GENERATED_STANDARDS_OWNER_ROWS,
@@ -235,7 +232,6 @@ const DEFAULT_COVERAGE_TASK_WEIGHT_SECONDS = 15
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CoverageScopeOwner extends S.Opaque<CoverageScopeOwner, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -290,6 +286,9 @@ const workspaceDependencyNames = (
  * it declares the aggregate `coverage` script and depends on workspace
  * packages, so it would otherwise be a dependent of nearly everything.
  *
+ * - `repoRoot` — Absolute repository root containing the workspace manifest.
+ * - Result — Sorted workspace owners and their coverage capability.
+ *
  * **Example** (Build the shared owner effect)
  *
  * ```ts
@@ -298,10 +297,7 @@ const workspaceDependencyNames = (
  * console.log(Effect.isEffect(workspaceCoverageScopeOwners(process.cwd()))) // true
  * ```
  *
- * @param repoRoot - Absolute repository root containing the workspace manifest.
- * @returns Sorted workspace owners and their coverage capability.
  * @category utilities
- * @since 0.0.0
  */
 export const workspaceCoverageScopeOwners = Effect.fn("CoverageScope.workspaceCoverageScopeOwners")(function* (
   repoRoot: string
@@ -334,7 +330,6 @@ export const workspaceCoverageScopeOwners = Effect.fn("CoverageScope.workspaceCo
 
 /**
  * @category models
- * @since 0.0.0
  */
 export class CoverageFullScope extends S.Opaque<CoverageFullScope, { readonly brand: unique symbol }>()(
   S.TaggedStruct("full", { reasons: S.Array(S.String) }).pipe(
@@ -346,7 +341,6 @@ export class CoverageFullScope extends S.Opaque<CoverageFullScope, { readonly br
 
 /**
  * @category models
- * @since 0.0.0
  */
 export class CoverageSelectedScope extends S.Opaque<CoverageSelectedScope, { readonly brand: unique symbol }>()(
   S.TaggedStruct("selected", {
@@ -362,7 +356,6 @@ export class CoverageSelectedScope extends S.Opaque<CoverageSelectedScope, { rea
 
 /**
  * @category models
- * @since 0.0.0
  */
 export class CoverageNoopScope extends S.Opaque<CoverageNoopScope, { readonly brand: unique symbol }>()(
   S.TaggedStruct("noop", {}).pipe(
@@ -386,7 +379,6 @@ export class CoverageNoopScope extends S.Opaque<CoverageNoopScope, { readonly br
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const CoverageAffectedScope = S.Union([CoverageFullScope, CoverageSelectedScope, CoverageNoopScope]).pipe(
   $I.annoteSchema("CoverageAffectedScope", {
@@ -399,7 +391,6 @@ export const CoverageAffectedScope = S.Union([CoverageFullScope, CoverageSelecte
  *
  * @see {@link CoverageAffectedScope} for the runtime schema and variants.
  * @category models
- * @since 0.0.0
  */
 export type CoverageAffectedScope = typeof CoverageAffectedScope.Type
 
@@ -423,7 +414,6 @@ export type CoverageAffectedScope = typeof CoverageAffectedScope.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const CoverageScopeMode = LiteralKit(["affected", "full", "explicit"]).pipe(
   $I.annoteSchema("CoverageScopeMode", {
@@ -443,7 +433,6 @@ export const CoverageScopeMode = LiteralKit(["affected", "full", "explicit"]).pi
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type CoverageScopeMode = typeof CoverageScopeMode.Type
 
@@ -460,7 +449,6 @@ export type CoverageScopeMode = typeof CoverageScopeMode.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CoverageFullShard extends S.Opaque<CoverageFullShard, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -499,6 +487,10 @@ const shardByWeightAscending = Order.combine(
 /**
  * Partition package names into deterministic least-loaded full-run shards.
  *
+ * - `packageNames` — Current workspace owners that define coverage.
+ * - `shardCount` — Positive number of in-job shards.
+ * - Result — Shards sorted by stable one-based index.
+ *
  * **Example** (Plan two coverage shards)
  *
  * ```ts
@@ -508,11 +500,7 @@ const shardByWeightAscending = Order.combine(
  * console.log(shards.length)
  * ```
  *
- * @param packageNames - Current workspace owners that define coverage.
- * @param shardCount - Positive number of in-job shards.
- * @returns Shards sorted by stable one-based index.
  * @category utilities
- * @since 0.0.0
  */
 export const planCoverageFullShards: {
   (shardCount: number): (packageNames: ReadonlyArray<string>) => ReadonlyArray<CoverageFullShard>
@@ -696,6 +684,10 @@ const dependentOriginByPackageName = (
  * name a dependent's seed, so the affected scope and the self-judge scope
  * cannot drift apart about who counts as a dependent.
  *
+ * - `owners` — Current workspace packages with their workspace-internal dependencies.
+ * - `seedPackageNames` — Package names whose exported surface may have changed.
+ * - Result — Sorted unique measurable dependents, excluding the seeds themselves.
+ *
  * **Example** (Find one transitive dependent)
  *
  * ```ts
@@ -713,11 +705,7 @@ const dependentOriginByPackageName = (
  * console.log(coverageDependentOwners(owners, ["@beep/identity"])) // ["@beep/schema"]
  * ```
  *
- * @param owners - Current workspace packages with their workspace-internal dependencies.
- * @param seedPackageNames - Package names whose exported surface may have changed.
- * @returns Sorted unique measurable dependents, excluding the seeds themselves.
  * @category utilities
- * @since 0.0.0
  */
 export const coverageDependentOwners: {
   (seedPackageNames: ReadonlyArray<string>): (owners: ReadonlyArray<CoverageScopeOwner>) => ReadonlyArray<string>
@@ -737,6 +725,9 @@ export const coverageDependentOwners: {
  * full-run shards, so an executor can compare a selected scope against the
  * single-invocation budget with the planner's own currency.
  *
+ * - `packageNames` — Coverage owners to weigh; duplicates count once.
+ * - Result — Estimated sequential seconds for the owners.
+ *
  * **Example** (Weigh two owners)
  *
  * ```ts
@@ -745,10 +736,7 @@ export const coverageDependentOwners: {
  * console.log(coverageScopeWeightSeconds(["@beep/schema", "@beep/types"]) > 0) // true
  * ```
  *
- * @param packageNames - Coverage owners to weigh; duplicates count once.
- * @returns Estimated sequential seconds for the owners.
  * @category utilities
- * @since 0.0.0
  */
 export const coverageScopeWeightSeconds = (packageNames: ReadonlyArray<string>): number =>
   pipe(
@@ -777,6 +765,10 @@ export const coverageScopeWeightSeconds = (packageNames: ReadonlyArray<string>):
  * rows this owner list permits a baseline write to adopt. Only
  * `--replace-all` expands adoption to the whole measured document.
  *
+ * - `owners` — Current workspace packages and whether each defines coverage.
+ * - `changedFiles` — Sorted or unsorted repository-relative changed paths.
+ * - Result — Sorted unique coverage owners for all changed files.
+ *
  * **Example** (Keep a manifest owner in the adoption set)
  *
  * ```ts
@@ -790,11 +782,7 @@ export const coverageScopeWeightSeconds = (packageNames: ReadonlyArray<string>):
  * console.log(changedCoverageOwners([owner], ["packages/example/package.json"])) // ["@beep/example"]
  * ```
  *
- * @param owners - Current workspace packages and whether each defines coverage.
- * @param changedFiles - Sorted or unsorted repository-relative changed paths.
- * @returns Sorted unique coverage owners for all changed files.
  * @category utilities
- * @since 0.0.0
  */
 export const changedCoverageOwners: {
   (changedFiles: ReadonlyArray<string>): (owners: ReadonlyArray<CoverageScopeOwner>) => ReadonlyArray<string>
@@ -825,7 +813,6 @@ export const changedCoverageOwners: {
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const dependentSeedOwners: {
   (owners: ReadonlyArray<CoverageScopeOwner>, changedFiles: ReadonlyArray<string>): ReadonlyArray<string>
@@ -840,7 +827,6 @@ export const dependentSeedOwners: {
 
 /**
  * @category models
- * @since 0.0.0
  */
 export class CoverageSelfJudgeChangedFileExclusion extends S.Opaque<
   CoverageSelfJudgeChangedFileExclusion,
@@ -855,7 +841,6 @@ export class CoverageSelfJudgeChangedFileExclusion extends S.Opaque<
 
 /**
  * @category models
- * @since 0.0.0
  */
 export class CoverageSelfJudgeDependentExclusion extends S.Opaque<
   CoverageSelfJudgeDependentExclusion,
@@ -870,7 +855,6 @@ export class CoverageSelfJudgeDependentExclusion extends S.Opaque<
 
 /**
  * @category models
- * @since 0.0.0
  */
 export class CoverageSelfJudgeGlobalInputExclusion extends S.Opaque<
   CoverageSelfJudgeGlobalInputExclusion,
@@ -907,7 +891,6 @@ export class CoverageSelfJudgeGlobalInputExclusion extends S.Opaque<
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const CoverageSelfJudgeExclusion = S.Union([
   CoverageSelfJudgeChangedFileExclusion,
@@ -925,7 +908,6 @@ export const CoverageSelfJudgeExclusion = S.Union([
  *
  * @see {@link CoverageSelfJudgeExclusion} for runtime decoding and tag discrimination.
  * @category type-level
- * @since 0.0.0
  */
 export type CoverageSelfJudgeExclusion = typeof CoverageSelfJudgeExclusion.Type
 
@@ -950,7 +932,6 @@ export type CoverageSelfJudgeExclusion = typeof CoverageSelfJudgeExclusion.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CoverageSelfJudgeScope extends S.Opaque<CoverageSelfJudgeScope, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -984,6 +965,10 @@ export class CoverageSelfJudgeScope extends S.Opaque<CoverageSelfJudgeScope, { r
  * and the first changed path in sorted order is the one named, so the witness
  * is stable across runs.
  *
+ * - `owners` — Current workspace packages, their coverage capability, and workspace dependencies.
+ * - `changedFiles` — Repository-relative changed paths, committed and dirty.
+ * - Result — The exclusion witnesses keyed by package, plus any global-input witness.
+ *
  * **Example** (A changed source file excludes its own package)
  *
  * ```ts
@@ -998,11 +983,7 @@ export class CoverageSelfJudgeScope extends S.Opaque<CoverageSelfJudgeScope, { r
  * console.log(scope.packageExclusions["@beep/example"]?._tag) // "owns-changed-file"
  * ```
  *
- * @param owners - Current workspace packages, their coverage capability, and workspace dependencies.
- * @param changedFiles - Repository-relative changed paths, committed and dirty.
- * @returns The exclusion witnesses keyed by package, plus any global-input witness.
  * @category utilities
- * @since 0.0.0
  */
 export const planCoverageSelfJudgeScope: {
   (changedFiles: ReadonlyArray<string>): (owners: ReadonlyArray<CoverageScopeOwner>) => CoverageSelfJudgeScope
@@ -1046,6 +1027,10 @@ export const planCoverageSelfJudgeScope: {
  * The witness that stops one package from being judged at a pull request's own
  * rows, or `None` when the package is self-judge eligible.
  *
+ * - `scope` — Exclusion witnesses planned for this change set.
+ * - `packageName` — Workspace package whose rows are being judged.
+ * - Result — The package's own witness, otherwise the global one, otherwise `None`.
+ *
  * **Example** (An untouched package is eligible)
  *
  * ```ts
@@ -1055,11 +1040,7 @@ export const planCoverageSelfJudgeScope: {
  * console.log(O.isNone(coverageSelfJudgeExclusion(CoverageSelfJudgeScope.make({}), "@beep/example"))) // true
  * ```
  *
- * @param scope - Exclusion witnesses planned for this change set.
- * @param packageName - Workspace package whose rows are being judged.
- * @returns The package's own witness, otherwise the global one, otherwise `None`.
  * @category utilities
- * @since 0.0.0
  */
 export const coverageSelfJudgeExclusion: {
   (packageName: string): (scope: CoverageSelfJudgeScope) => O.Option<CoverageSelfJudgeExclusion>
@@ -1092,6 +1073,10 @@ export const coverageSelfJudgeExclusion: {
  * A dependent is adopted because the change it depends on moves its measured
  * rows; a package outside both sets is held at its committed row.
  *
+ * - `owners` — Current workspace packages, their coverage capability, and workspace dependencies.
+ * - `changedFiles` — Sorted or unsorted repository-relative changed paths.
+ * - Result — A deterministic full, selected, or no-op scope.
+ *
  * **Example** (Select a changed owner and its dependent)
  *
  * ```ts
@@ -1114,11 +1099,7 @@ export const coverageSelfJudgeExclusion: {
  * console.log(scope._tag === "selected" ? scope.packageNames : scope._tag) // ["@beep/identity", "@beep/schema"]
  * ```
  *
- * @param owners - Current workspace packages, their coverage capability, and workspace dependencies.
- * @param changedFiles - Sorted or unsorted repository-relative changed paths.
- * @returns A deterministic full, selected, or no-op scope.
  * @category utilities
- * @since 0.0.0
  */
 export const planCoverageAffectedScope: {
   (changedFiles: ReadonlyArray<string>): (owners: ReadonlyArray<CoverageScopeOwner>) => CoverageAffectedScope
@@ -1152,7 +1133,6 @@ const isCoverageBaselinePath = (filePath: string): boolean => filePath === COVER
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CoverageBaselineRowDelta extends S.Opaque<CoverageBaselineRowDelta, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -1204,6 +1184,11 @@ const measurableBaselineRowOwners = (
  * full run. A removed row selects its package only while that package is
  * still measurable, so its next summary is reviewed.
  *
+ * - `owners` — Current workspace packages, their coverage capability, and workspace dependencies.
+ * - `changedFiles` — Sorted or unsorted repository-relative changed paths.
+ * - `baselineRowPackages` — Packages whose baseline rows changed, when the baseline edit was row-only.
+ * - Result — A deterministic full, selected, or no-op scope.
+ *
  * **Example** (A row-only baseline edit selects its package)
  *
  * ```ts
@@ -1227,12 +1212,7 @@ const measurableBaselineRowOwners = (
  * console.log(scope._tag) // "selected"
  * ```
  *
- * @param owners - Current workspace packages, their coverage capability, and workspace dependencies.
- * @param changedFiles - Sorted or unsorted repository-relative changed paths.
- * @param baselineRowPackages - Packages whose baseline rows changed, when the baseline edit was row-only.
- * @returns A deterministic full, selected, or no-op scope.
  * @category utilities
- * @since 0.0.0
  */
 export const planCoverageAffectedScopeWithBaseline: {
   (
@@ -1299,6 +1279,10 @@ export const planCoverageAffectedScopeWithBaseline: {
 /**
  * Derive affected coverage scope from changed files using live workspace ownership.
  *
+ * - `repoRoot` — Absolute repository root containing the workspace manifest.
+ * - `changedFiles` — Repository-relative committed and dirty paths.
+ * - Result — Full, selected, or no-op coverage scope using the shared owner inventory.
+ *
  * **Example** (Build the shared affected-scope effect)
  *
  * ```ts
@@ -1307,11 +1291,7 @@ export const planCoverageAffectedScopeWithBaseline: {
  * console.log(Effect.isEffect(planWorkspaceCoverageAffectedScope(process.cwd(), []))) // true
  * ```
  *
- * @param repoRoot - Absolute repository root containing the workspace manifest.
- * @param changedFiles - Repository-relative committed and dirty paths.
- * @returns Full, selected, or no-op coverage scope using the shared owner inventory.
  * @category utilities
- * @since 0.0.0
  */
 export const planWorkspaceCoverageAffectedScope = Effect.fn("CoverageScope.planWorkspaceCoverageAffectedScope")(
   function* (

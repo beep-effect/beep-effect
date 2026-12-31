@@ -18,7 +18,6 @@ const $I = $RepoCliId.create("commands/Quality/CatalogUsage.service")
  * Operations a catalog usage source provides.
  *
  * @category models
- * @since 0.0.0
  */
 export type CatalogUsageSourceShape = {
   readonly snapshot: (repoRoot: string) => Effect.Effect<CatalogUsageSnapshot, CatalogUsageError>
@@ -43,7 +42,6 @@ export type CatalogUsageSourceShape = {
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export class CatalogUsageSource extends Context.Service<CatalogUsageSource, CatalogUsageSourceShape>()(
   $I`CatalogUsageSource`

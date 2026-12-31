@@ -48,7 +48,6 @@ const WORKSPACE_OUTPUTS = [
  * ```
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export const purgeCommand = Command.make(
   "purge",

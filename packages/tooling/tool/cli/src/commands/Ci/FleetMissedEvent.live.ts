@@ -172,6 +172,9 @@ const checkJobState = (jobs: CheckRunJobs): FleetCheckJob =>
  * Quote every `"id"` integer of a JSON text, so a parse keeps ids above
  * 2^53 exact.
  *
+ * - `text` — A JSON text.
+ * - Result — The text with each `"id"` integer as a string.
+ *
  * **Example** (Keep a delivery id exact)
  *
  * ```ts
@@ -180,15 +183,15 @@ const checkJobState = (jobs: CheckRunJobs): FleetCheckJob =>
  * console.log(quoteJsonIds('[{"id": 3855552300210716674}]')) // [{"id":"3855552300210716674"}]
  * ```
  *
- * @param text - A JSON text.
- * @returns The text with each `"id"` integer as a string.
  * @category utilities
- * @since 0.0.0
  */
 export const quoteJsonIds: (text: string) => string = Str.replace(/"id"\s*:\s*(\d+)/gu, '"id":"$1"')
 
 /**
  * The `cursor` of the `rel="next"` link in a `Link` header.
+ *
+ * - `link` — The `Link` header's value.
+ * - Result — The next page's cursor, when there is a next page.
  *
  * **Example** (Read the next cursor)
  *
@@ -199,10 +202,7 @@ export const quoteJsonIds: (text: string) => string = Str.replace(/"id"\s*:\s*(\
  * console.log(nextLinkCursor(link)) // { _id: 'Option', _tag: 'Some', value: 'v1_9' }
  * ```
  *
- * @param link - The `Link` header's value.
- * @returns The next page's cursor, when there is a next page.
  * @category utilities
- * @since 0.0.0
  */
 export const nextLinkCursor = (link: string): O.Option<string> =>
   pipe(
@@ -369,6 +369,9 @@ const makeLiveReads = Effect.fnUntraced(function* (repository: string) {
  * The live GitHub reads for one `owner/name` repository; org runners are
  * read from its owner.
  *
+ * - `repository` — The `owner/name` repository.
+ * - Result — A layer of {@link FleetGithubReads}.
+ *
  * **Example** (Build the live layer)
  *
  * ```ts
@@ -378,10 +381,7 @@ const makeLiveReads = Effect.fnUntraced(function* (repository: string) {
  * console.log(Layer.isLayer(layerFleetGithubReadsLive("beep-effect/beep-effect"))) // true
  * ```
  *
- * @param repository - The `owner/name` repository.
- * @returns A layer of {@link FleetGithubReads}.
  * @category layers
- * @since 0.0.0
  */
 export const layerFleetGithubReadsLive = (
   repository: string

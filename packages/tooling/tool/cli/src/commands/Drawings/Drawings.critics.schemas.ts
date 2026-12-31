@@ -49,7 +49,6 @@ const CriticRouteBase = LiteralKit(["codex", "grok", "claude", "cursor"])
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const CriticRoute = CriticRouteBase.pipe(
   $I.annoteSchema("CriticRoute", {
@@ -60,7 +59,6 @@ export const CriticRoute = CriticRouteBase.pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type CriticRoute = typeof CriticRoute.Type
 
@@ -80,7 +78,6 @@ const CriticScopeBase = LiteralKit(["matter", "synthetic"])
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const CriticScope = CriticScopeBase.pipe(
   $I.annoteSchema("CriticScope", {
@@ -91,7 +88,6 @@ export const CriticScope = CriticScopeBase.pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type CriticScope = typeof CriticScope.Type
 
@@ -110,7 +106,6 @@ export type CriticScope = typeof CriticScope.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CriticReviewer extends S.Opaque<CriticReviewer, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -146,7 +141,6 @@ const CriticRelationKindBase = LiteralKit(["new", "extends"])
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const CriticRelationKind = CriticRelationKindBase.pipe(
   $I.annoteSchema("CriticRelationKind", { description: "new, or extends an earlier finding of this loop." }),
@@ -169,7 +163,6 @@ export const CriticRelationKind = CriticRelationKindBase.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CriticFindingRelation extends S.Opaque<CriticFindingRelation, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -195,7 +188,6 @@ const CriticFindingScopeBase = LiteralKit(["this-render", "pending-branch"])
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const CriticFindingScope = CriticFindingScopeBase.pipe(
   $I.annoteSchema("CriticFindingScope", { description: "this-render, or pending-branch for items the brief defers." }),
@@ -223,7 +215,6 @@ const CriticCategoryBase = LiteralKit([
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const CriticCategory = CriticCategoryBase.pipe(
   $I.annoteSchema("CriticCategory", { description: "Convention family of a finding." }),
@@ -259,7 +250,6 @@ const Confidence = S.Finite.check(S.isBetween({ minimum: 0, maximum: 1 }))
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CriticFinding extends S.Opaque<CriticFinding, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -298,7 +288,6 @@ const CriticPriorStanceBase = LiteralKit(["confirm", "refute", "cannot-verify"])
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const CriticPriorStance = CriticPriorStanceBase.pipe(
   $I.annoteSchema("CriticPriorStance", {
@@ -319,7 +308,6 @@ export const CriticPriorStance = CriticPriorStanceBase.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CriticPriorAssessment extends S.Opaque<CriticPriorAssessment, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -343,7 +331,6 @@ const CriticVerdictBase = LiteralKit(["accept", "accept-with-fixes", "reject"])
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const CriticVerdict = CriticVerdictBase.pipe(
   $I.annoteSchema("CriticVerdict", { description: "accept, accept-with-fixes, or reject." }),
@@ -365,7 +352,6 @@ export const CriticVerdict = CriticVerdictBase.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CriticReport extends S.Opaque<CriticReport, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -392,6 +378,9 @@ const encodeCriticReportJson = S.encodeEffect(reportCodec)
 /**
  * Decode a critic report from JSON text.
  *
+ * - `text` — JSON document containing one reviewer report.
+ * - Result — An effect yielding the validated report, or a schema decoding failure.
+ *
  * **Example** (Decode an accept)
  *
  * ```ts
@@ -402,15 +391,15 @@ const encodeCriticReportJson = S.encodeEffect(reportCodec)
  * Effect.runPromise(decodeCriticReport(text)).then((r) => console.log(r.verdict)) // "accept"
  * ```
  *
- * @param text - JSON document containing one reviewer report.
- * @returns An effect yielding the validated report, or a schema decoding failure.
  * @category decoding
- * @since 0.0.0
  */
 export const decodeCriticReport = (text: string) => decodeCriticReportJson(text)
 
 /**
  * Encode a critic report as JSON text.
+ *
+ * - `report` — Validated report whose findings and prior assessments will be serialized.
+ * - Result — An effect yielding JSON text suitable for storing as a reviewer report.
  *
  * **Example** (Encode an accept)
  *
@@ -422,10 +411,7 @@ export const decodeCriticReport = (text: string) => decodeCriticReportJson(text)
  * Effect.runPromise(encodeCriticReport(report)).then((text) => console.log(text.length > 0)) // true
  * ```
  *
- * @param report - Validated report whose findings and prior assessments will be serialized.
- * @returns An effect yielding JSON text suitable for storing as a reviewer report.
  * @category encoding
- * @since 0.0.0
  */
 export const encodeCriticReport = (report: CriticReport) => encodeCriticReportJson(report)
 
@@ -436,6 +422,8 @@ export const encodeCriticReport = (report: CriticReport) => encodeCriticReportJs
  * `properties`, `required`, `additionalProperties`, `items`, `enum`, `anyOf`,
  * `description`). Length and range checks stay on the decoder.
  *
+ * - Result — Pretty-printed JSON Schema with definitions inlined and unsupported strict-mode keywords removed.
+ *
  * **Example** (The schema names its required keys)
  *
  * ```ts
@@ -444,9 +432,7 @@ export const encodeCriticReport = (report: CriticReport) => encodeCriticReportJs
  * console.log(JSON.parse(criticReportJsonSchema()).required) // ["reviewer", "verdict", ...]
  * ```
  *
- * @returns Pretty-printed JSON Schema with definitions inlined and unsupported strict-mode keywords removed.
  * @category encoding
- * @since 0.0.0
  */
 export const criticReportJsonSchema = (): string =>
   Result.getOrThrowWith(
@@ -497,7 +483,6 @@ const strictKeywords = (node: unknown): unknown =>
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CriticZoom extends S.Opaque<CriticZoom, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -522,7 +507,6 @@ export class CriticZoom extends S.Opaque<CriticZoom, { readonly brand: unique sy
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CriticPackManifest extends S.Opaque<CriticPackManifest, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -555,6 +539,9 @@ const encodeCriticPackManifestJson = S.encodeEffect(manifestCodec)
 /**
  * Decode a manifest from JSON text.
  *
+ * - `text` — JSON document describing pack hashes and pack-relative input files.
+ * - Result — An effect yielding the validated manifest, or a schema decoding failure.
+ *
  * **Example** (A one-sheet pack)
  *
  * ```ts
@@ -565,15 +552,15 @@ const encodeCriticPackManifestJson = S.encodeEffect(manifestCodec)
  * Effect.runPromise(decodeCriticPackManifest(text)).then((manifest) => console.log(manifest.sheets)) // ["render/pg-1.png"]
  * ```
  *
- * @param text - JSON document describing pack hashes and pack-relative input files.
- * @returns An effect yielding the validated manifest, or a schema decoding failure.
  * @category decoding
- * @since 0.0.0
  */
 export const decodeCriticPackManifest = (text: string) => decodeCriticPackManifestJson(text)
 
 /**
  * Encode a pack manifest as JSON text.
+ *
+ * - `manifest` — Validated pack manifest with paths relative to the pack directory.
+ * - Result — An effect yielding JSON text suitable for the pack.json file.
  *
  * **Example** (Round-trip a pack manifest)
  *
@@ -585,10 +572,7 @@ export const decodeCriticPackManifest = (text: string) => decodeCriticPackManife
  * Effect.runPromise(Effect.flatMap(decodeCriticPackManifest(text), encodeCriticPackManifest)).then(console.log)
  * ```
  *
- * @param manifest - Validated pack manifest with paths relative to the pack directory.
- * @returns An effect yielding JSON text suitable for the pack.json file.
  * @category encoding
- * @since 0.0.0
  */
 export const encodeCriticPackManifest = (manifest: CriticPackManifest) => encodeCriticPackManifestJson(manifest)
 
@@ -619,7 +603,6 @@ const CriticSeatUnavailableReasonBase = LiteralKit(["sandbox-deny-path-unresolve
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const CriticSeatUnavailableReason = CriticSeatUnavailableReasonBase.pipe(
   $I.annoteSchema("CriticSeatUnavailableReason", {
@@ -641,7 +624,6 @@ const CriticSeatLimitUnitBase = LiteralKit(["minutes", "output-tokens"])
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const CriticSeatLimitUnit = CriticSeatLimitUnitBase.pipe(
   $I.annoteSchema("CriticSeatLimitUnit", {
@@ -661,7 +643,6 @@ export const CriticSeatLimitUnit = CriticSeatLimitUnitBase.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CriticSeatLimit extends S.Opaque<CriticSeatLimit, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -714,7 +695,6 @@ export class CriticSeatLimit extends S.Opaque<CriticSeatLimit, { readonly brand:
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CriticSeatUnavailable extends S.Opaque<CriticSeatUnavailable, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -757,7 +737,6 @@ export class CriticSeatUnavailable extends S.Opaque<CriticSeatUnavailable, { rea
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CriticRunRecord extends S.Opaque<CriticRunRecord, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -797,7 +776,6 @@ export class CriticRunRecord extends S.Opaque<CriticRunRecord, { readonly brand:
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CriticLoopRecord extends S.Opaque<CriticLoopRecord, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -815,6 +793,9 @@ const encodeCriticLoopRecordJson = S.encodeEffect(recordCodec)
 /**
  * Decode a record from JSON text.
  *
+ * - `text` — JSON document recording a loop number, sheet-set hash, and reviewer runs.
+ * - Result — An effect yielding the validated loop record, or a schema decoding failure.
+ *
  * **Example** (A loop with no runs yet)
  *
  * ```ts
@@ -825,15 +806,15 @@ const encodeCriticLoopRecordJson = S.encodeEffect(recordCodec)
  * Effect.runPromise(decodeCriticLoopRecord(text)).then((record) => console.log(record.loop)) // 1
  * ```
  *
- * @param text - JSON document recording a loop number, sheet-set hash, and reviewer runs.
- * @returns An effect yielding the validated loop record, or a schema decoding failure.
  * @category decoding
- * @since 0.0.0
  */
 export const decodeCriticLoopRecord = (text: string) => decodeCriticLoopRecordJson(text)
 
 /**
  * Encode a loop record as JSON text.
+ *
+ * - `record` — Validated loop record whose reviewer run order will be preserved.
+ * - Result — An effect yielding JSON text suitable for persisting the loop record.
  *
  * **Example** (Round-trip a loop record)
  *
@@ -845,10 +826,7 @@ export const decodeCriticLoopRecord = (text: string) => decodeCriticLoopRecordJs
  * Effect.runPromise(Effect.flatMap(decodeCriticLoopRecord(text), encodeCriticLoopRecord)).then(console.log)
  * ```
  *
- * @param record - Validated loop record whose reviewer run order will be preserved.
- * @returns An effect yielding JSON text suitable for persisting the loop record.
  * @category encoding
- * @since 0.0.0
  */
 export const encodeCriticLoopRecord = (record: CriticLoopRecord) => encodeCriticLoopRecordJson(record)
 
@@ -880,7 +858,6 @@ const optionalDirectory = (description: string) =>
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CriticPackRequest extends S.Opaque<CriticPackRequest, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -920,7 +897,6 @@ export class CriticPackRequest extends S.Opaque<CriticPackRequest, { readonly br
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CriticRunRequest extends S.Opaque<CriticRunRequest, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -958,7 +934,6 @@ const CriticReportSourceKind = LiteralKit(["file", "stdout"])
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const CriticReportSource = CriticReportSourceKind.toTaggedUnion("kind")({
   file: {
@@ -982,7 +957,6 @@ export const CriticReportSource = CriticReportSourceKind.toTaggedUnion("kind")({
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type CriticReportSource = typeof CriticReportSource.Type
 
@@ -1006,7 +980,6 @@ export type CriticReportSource = typeof CriticReportSource.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CriticInvocation extends S.Opaque<CriticInvocation, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -1050,7 +1023,6 @@ export class CriticInvocation extends S.Opaque<CriticInvocation, { readonly bran
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CriticClaudeResult extends S.Opaque<CriticClaudeResult, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -1091,7 +1063,6 @@ export class CriticClaudeResult extends S.Opaque<CriticClaudeResult, { readonly 
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CriticClaudeOutputLimitStop extends S.Opaque<
   CriticClaudeOutputLimitStop,
@@ -1132,7 +1103,6 @@ export class CriticClaudeOutputLimitStop extends S.Opaque<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CriticClaudeEvent extends S.Opaque<CriticClaudeEvent, { readonly brand: unique symbol }>()(
   S.Struct({

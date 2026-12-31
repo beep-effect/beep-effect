@@ -45,7 +45,6 @@ const UNMEASURED_PATH =
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const EFFECT_IDIOM_SOURCE_LIMIT = 400_000
 
@@ -54,6 +53,9 @@ export const EFFECT_IDIOM_SOURCE_LIMIT = 400_000
  * that {@link isIdiomHintPath} accepts and that lies in the population the
  * tells were measured on, so not build output, generated code, fixtures,
  * stories, benchmarks, end-to-end specs or vendored and reference trees.
+ *
+ * - `file` — The edited file's path.
+ * - Result — `true` when the scanner reads the file.
  *
  * **Example** (Skip a story)
  *
@@ -64,10 +66,7 @@ export const EFFECT_IDIOM_SOURCE_LIMIT = 400_000
  * isEffectIdiomHintPath("src/Layout.stories.tsx") // => false
  * ```
  *
- * @param file - The edited file's path.
- * @returns `true` when the scanner reads the file.
  * @category predicates
- * @since 0.0.0
  */
 export const isEffectIdiomHintPath = (file: string): boolean => isIdiomHintPath(file) && !UNMEASURED_PATH.test(file)
 
@@ -134,6 +133,10 @@ const importedModules = (parsed: ParseResult): HashSet.HashSet<string> =>
  * lies inside the written fragment (see {@link idiomWrittenCover}). A declaration
  * takes the first tell its name matches. Hints are sorted by line.
  *
+ * - `source` — The edited file, its text and its written fragments.
+ * - `parsed` — The file's `oxc-parser` result.
+ * - Result — The hints, sorted by line.
+ *
  * **Example** (Hint a hand-rolled clamp)
  *
  * ```ts import.meta.vitest name="Hint a hand-rolled clamp"
@@ -148,11 +151,7 @@ const importedModules = (parsed: ParseResult): HashSet.HashSet<string> =>
  * A.map(hints, (hint) => hint.module) // => ["effect/Number"]
  * ```
  *
- * @param source - The edited file, its text and its written fragments.
- * @param parsed - The file's `oxc-parser` result.
- * @returns The hints, sorted by line.
  * @category use-cases
- * @since 0.0.0
  */
 export const effectIdiomHintsOfParse: {
   (parsed: ParseResult): (source: IdiomScanSource) => ReadonlyArray<EffectIdiomHint>

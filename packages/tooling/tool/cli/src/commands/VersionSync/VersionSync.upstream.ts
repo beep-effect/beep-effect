@@ -49,6 +49,9 @@ const download = Effect.fn("VersionSync.download")(function* (url: string, file:
 /**
  * Read the published checksum of the linux-x64 build of a Bun release.
  *
+ * - `version` — Release to look up, such as `1.5.0`.
+ * - Result — The 64 hexadecimal digits listed for `bun-linux-x64.zip`.
+ *
  * **Example** (Describe the lookup)
  *
  * ```ts
@@ -58,10 +61,7 @@ const download = Effect.fn("VersionSync.download")(function* (url: string, file:
  * console.log(lookup)
  * ```
  *
- * @param version - Release to look up, such as `1.5.0`.
- * @returns The 64 hexadecimal digits listed for `bun-linux-x64.zip`.
  * @category use-cases
- * @since 0.0.0
  */
 export const bunChecksum = Effect.fn("VersionSync.bunChecksum")(function* (version: string) {
   const file = ".bun-linux-x64.sha256"
@@ -75,6 +75,9 @@ export const bunChecksum = Effect.fn("VersionSync.bunChecksum")(function* (versi
 /**
  * Read the commit an Effect release was made from.
  *
+ * - `version` — Release to look up, such as `4.2.2`.
+ * - Result — The 40 hexadecimal digits GitHub gives for the release tag.
+ *
  * **Example** (Describe the lookup)
  *
  * ```ts
@@ -84,10 +87,7 @@ export const bunChecksum = Effect.fn("VersionSync.bunChecksum")(function* (versi
  * console.log(lookup)
  * ```
  *
- * @param version - Release to look up, such as `4.2.2`.
- * @returns The 40 hexadecimal digits GitHub gives for the release tag.
  * @category use-cases
- * @since 0.0.0
  */
 export const effectCommit = Effect.fn("VersionSync.effectCommit")(function* (version: string) {
   const text = yield* download(
@@ -127,6 +127,11 @@ const installedUpstream = Effect.fn("VersionSync.installedUpstream")(function* (
  * The installed package answers when it is the release asked for. Otherwise the release's own file on GitHub does,
  * and without network there is no answer.
  *
+ * - `root` — The repository root.
+ * - `version` — The `@effect/tsgo` version.
+ * - `skipNetwork` — Whether to leave GitHub alone.
+ * - Result — The supported versions, or none when nothing could say.
+ *
  * **Example** (Describe the lookup)
  *
  * ```ts
@@ -136,12 +141,7 @@ const installedUpstream = Effect.fn("VersionSync.installedUpstream")(function* (
  * console.log(lookup)
  * ```
  *
- * @param root - The repository root.
- * @param version - The `@effect/tsgo` version.
- * @param skipNetwork - Whether to leave GitHub alone.
- * @returns The supported versions, or none when nothing could say.
  * @category use-cases
- * @since 0.0.0
  */
 export const patchableTsrs = Effect.fn("VersionSync.patchableTsrs")(function* (
   root: string,

@@ -75,7 +75,6 @@ const $I = $RepoCliId.create("commands/Pr/internal/SuiteShadow")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class HeadWorkflowSuite extends S.Opaque<HeadWorkflowSuite, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -107,7 +106,6 @@ export class HeadWorkflowSuite extends S.Opaque<HeadWorkflowSuite, { readonly br
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const HeadCheckVerdict = LiteralKit(["green", "red", "pending"]).pipe(
   $I.annoteSchema("HeadCheckVerdict", {
@@ -117,7 +115,6 @@ export const HeadCheckVerdict = LiteralKit(["green", "red", "pending"]).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type HeadCheckVerdict = typeof HeadCheckVerdict.Type
 
@@ -148,7 +145,6 @@ export type HeadCheckVerdict = typeof HeadCheckVerdict.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class HeadSuiteCheck extends S.Opaque<HeadSuiteCheck, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -178,7 +174,6 @@ export class HeadSuiteCheck extends S.Opaque<HeadSuiteCheck, { readonly brand: u
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class RequiredShadowInput extends S.Opaque<RequiredShadowInput, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -212,7 +207,6 @@ export class RequiredShadowInput extends S.Opaque<RequiredShadowInput, { readonl
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const HiddenRequiredState = LiteralKit(["red", "shadowed", "pending"]).pipe(
   $I.annoteSchema("HiddenRequiredState", {
@@ -222,7 +216,6 @@ export const HiddenRequiredState = LiteralKit(["red", "shadowed", "pending"]).pi
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type HiddenRequiredState = typeof HiddenRequiredState.Type
 
@@ -270,7 +263,6 @@ export type HiddenRequiredState = typeof HiddenRequiredState.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class HiddenRequiredCheck extends S.Opaque<HiddenRequiredCheck, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -300,7 +292,6 @@ export class HiddenRequiredCheck extends S.Opaque<HiddenRequiredCheck, { readonl
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const SHADOWED_REQUIRED_REMEDY = "push again so that a new run reports it"
 
@@ -312,6 +303,10 @@ export const SHADOWED_REQUIRED_REMEDY = "push again so that a new run reports it
  * A run for another head sha, or one GitHub reported without a check suite
  * id, is dropped: its suite cannot shadow anything, and its check runs count
  * as they always have.
+ *
+ * - `runs` — The REST workflow runs listed for the head.
+ * - `headSha` — The head commit the runs were listed for.
+ * - Result — One suite per run of the head that names its check suite.
  *
  * **Example** (Keep the head's runs)
  *
@@ -337,11 +332,7 @@ export const SHADOWED_REQUIRED_REMEDY = "push again so that a new run reports it
  * console.log(headWorkflowSuites("def")([run]).length) // 0
  * ```
  *
- * @param runs - The REST workflow runs listed for the head.
- * @param headSha - The head commit the runs were listed for.
- * @returns One suite per run of the head that names its check suite.
  * @category mappers
- * @since 0.0.0
  */
 export const headWorkflowSuites: {
   (headSha: string): (runs: ReadonlyArray<GithubWorkflowRunRecord>) => ReadonlyArray<HeadWorkflowSuite>
@@ -421,6 +412,10 @@ const rulesetReadsSuite = (suites: ReadonlyArray<HeadWorkflowSuite>): ((checkSui
  * reported, as the gates read it before #3133: a red in a replaced suite stays
  * that check's red and still holds the merge.
  *
+ * - `suites` — The head's workflow runs with their check suites.
+ * - `requiredContexts` — The base ruleset's required contexts.
+ * - Result — Whether the gates count a check run of the given name in the given suite.
+ *
  * **Example** (An optional red in the replaced admitted suite still counts)
  *
  * ```ts
@@ -444,11 +439,7 @@ const rulesetReadsSuite = (suites: ReadonlyArray<HeadWorkflowSuite>): ((checkSui
  * console.log(gateCountsCheck(["Heavy / Check"])(suites)("Heavy / Check", O.some(20))) // true
  * ```
  *
- * @param suites - The head's workflow runs with their check suites.
- * @param requiredContexts - The base ruleset's required contexts.
- * @returns Whether the gates count a check run of the given name in the given suite.
  * @category predicates
- * @since 0.0.0
  */
 export const gateCountsCheck: {
   (
@@ -515,7 +506,6 @@ const hiddenContext = (
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const HeadWorkflowSuitesField = S.Array(HeadWorkflowSuite).pipe(
   S.withConstructorDefault(Effect.succeed(A.empty<HeadWorkflowSuite>())),
@@ -525,6 +515,9 @@ export const HeadWorkflowSuitesField = S.Array(HeadWorkflowSuite).pipe(
 /**
  * Judge a gate's required contexts from its own check-run records: each run becomes a
  * {@link HeadSuiteCheck} under the gate's verdict, then {@link hiddenRequiredChecks} decides.
+ *
+ * - `read` — The required contexts, the gate's check runs, the head's workflow suites and the gate's verdict for one run.
+ * - Result — The required contexts no live run reports, each judged by its newest hidden copy.
  *
  * **Example** (No hidden required check without suites)
  *
@@ -541,11 +534,7 @@ export const HeadWorkflowSuitesField = S.Array(HeadWorkflowSuite).pipe(
  * console.log(hidden.length) // 0
  * ```
  *
- * @param read - The required contexts, the gate's check runs, the head's workflow suites and the
- * gate's verdict for one run.
- * @returns The required contexts no live run reports, each judged by its newest hidden copy.
  * @category decisions
- * @since 0.0.0
  */
 export const hiddenRequiredChecksOf = <
   Run extends {
@@ -596,6 +585,9 @@ export const hiddenRequiredChecksOf = <
  * otherwise (see {@link HiddenRequiredState}). An older green copy never
  * hides a newer red one.
  *
+ * - `input` — The required contexts, the head's check runs and its workflow runs.
+ * - Result — One entry per hidden required context, in ruleset order.
+ *
  * **Example** (A newer skipped run hides an older green suite)
  *
  * ```ts
@@ -631,10 +623,7 @@ export const hiddenRequiredChecksOf = <
  * console.log(hidden.map((entry) => [entry.state, entry.replacedBy.runId])) // [["shadowed", 2]]
  * ```
  *
- * @param input - The required contexts, the head's check runs and its workflow runs.
- * @returns One entry per hidden required context, in ruleset order.
  * @category workflows
- * @since 0.0.0
  */
 export const hiddenRequiredChecks = (input: RequiredShadowInput): ReadonlyArray<HiddenRequiredCheck> => {
   const replaced = replacedSuites(input.suites)
@@ -682,6 +671,9 @@ const renderHiddenGroup = (group: A.NonEmptyReadonlyArray<HiddenRequiredCheck>):
  * conclusion), the replaced suites their newest copy sits in, and the run that
  * replaced them.
  *
+ * - `hidden` — The hidden required contexts.
+ * - Result — The clauses joined with `; `, empty for no entries.
+ *
  * **Example** (One shadowing run)
  *
  * ```ts
@@ -717,10 +709,7 @@ const renderHiddenGroup = (group: A.NonEmptyReadonlyArray<HiddenRequiredCheck>):
  * // "Heavy / Check=failure failed only in check suite 10, replaced by newer .github/workflows/heavy-admit.yml pull_request run 2 (skipped)"
  * ```
  *
- * @param hidden - The hidden required contexts.
- * @returns The clauses joined with `; `, empty for no entries.
  * @category formatting
- * @since 0.0.0
  */
 export const renderHiddenRequiredChecks = (hidden: ReadonlyArray<HiddenRequiredCheck>): string =>
   A.join(

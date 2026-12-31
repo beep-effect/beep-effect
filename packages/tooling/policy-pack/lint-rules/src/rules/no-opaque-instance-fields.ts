@@ -54,7 +54,6 @@ const INSTANCE_MEMBER_MESSAGE = "Classes extending Schema.Opaque must not have i
  * ```
  *
  * @category tools
- * @since 0.0.0
  */
 export default defineRule({
   meta: {

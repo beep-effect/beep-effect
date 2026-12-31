@@ -86,19 +86,16 @@ import { testTsgoPrograms } from "./internal/TestTsgoPrograms.ts"
  * Synthetic tsgo test config fields shared by package workers.
  *
  * @category configuration
- * @since 0.0.0
  */
 export { testTsgoSyntheticConfigTemplate } from "./internal/TestTsgoSyntheticConfig.ts"
 /**
  * @category errors
- * @since 0.0.0
  */
 export { QualityScriptCommandError } from "./Quality.errors.ts"
 /**
  * Public Quality schemas retained at the legacy command-module specifier.
  *
  * @category models
- * @since 0.0.0
  */
 export {
   GithubCheckLaneSpec,
@@ -121,7 +118,6 @@ export {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type QualityProfileDetectionInput = QualityProfileDetectionInputType
 
@@ -137,7 +133,6 @@ export type QualityProfileDetectionInput = QualityProfileDetectionInputType
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 export const githubCheckPrePushExternalLanesForTesting = githubCheckPrePushExternalLanesForTestingImpl
 
@@ -153,7 +148,6 @@ export const githubCheckPrePushExternalLanesForTesting = githubCheckPrePushExter
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 export const githubCheckQualityLanesForTesting = githubCheckQualityLanesForTestingImpl
 
@@ -169,7 +163,6 @@ export const githubCheckQualityLanesForTesting = githubCheckQualityLanesForTesti
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 export const githubCheckRepoSanityLanesForTesting = githubCheckRepoSanityLanesForTestingImpl
 
@@ -185,7 +178,6 @@ export const githubCheckRepoSanityLanesForTesting = githubCheckRepoSanityLanesFo
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const detectQualityProfileForTesting = detectQualityProfileForTestingImpl
 
@@ -201,7 +193,6 @@ export const detectQualityProfileForTesting = detectQualityProfileForTestingImpl
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const qualityProfileConfigForTesting = qualityProfileConfigForTestingImpl
 
@@ -217,7 +208,6 @@ export const qualityProfileConfigForTesting = qualityProfileConfigForTestingImpl
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 export const activeOsvIgnoreIdsForTesting = activeOsvIgnoreIdsForTestingImpl
 
@@ -401,7 +391,6 @@ const runBunWithEnv = (
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 export const qualityCommandPrimitiveHelpersForTesting = {
   normalizeExtraArgs,
@@ -618,7 +607,6 @@ const ensureOriginMain = Effect.fn("QualityScriptCommands.ensureOriginMain")(fun
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 export const ensureOriginMainForTesting = ensureOriginMain
 
@@ -630,6 +618,9 @@ export const ensureOriginMainForTesting = ensureOriginMain
  * locked resolution matches the reviewed version and `effectiveUntil` has not
  * passed. Expired or unmatched entries are dropped so the audit re-flags them.
  *
+ * - `repoRoot` — Repository root directory.
+ * - Result — Effect that exits non-zero when audit fails.
+ *
  * **Example** (Run a quality command)
  *
  * ```ts
@@ -637,10 +628,7 @@ export const ensureOriginMainForTesting = ensureOriginMain
  * const program = runBunAudit("/repo")
  * ```
  *
- * @param repoRoot - Repository root directory.
- * @returns Effect that exits non-zero when audit fails.
  * @category use-cases
- * @since 0.0.0
  */
 export const runBunAudit = Effect.fn("QualityScriptCommands.runBunAudit")(function* (
   repoRoot: string
@@ -751,6 +739,10 @@ type DevQualityStepOptions = { readonly base: string; readonly head: string }
 /**
  * Build the balanced local development quality steps for a repository.
  *
+ * - `repoRoot` — Repository root used as the subprocess working directory.
+ * - `options` — Git range options for the dev quality lane.
+ * - Result — Planned quality task steps for the requested development profile.
+ *
  * **Example** (Run a quality command)
  *
  * ```ts
@@ -768,11 +760,7 @@ type DevQualityStepOptions = { readonly base: string; readonly head: string }
  * console.log(labels) // example value
  * ```
  *
- * @param repoRoot - Repository root used as the subprocess working directory.
- * @param options - Git range options for the dev quality lane.
- * @returns Planned quality task steps for the requested development profile.
  * @category testing
- * @since 0.0.0
  */
 export const devQualityStepsForTesting: {
   (options: DevQualityStepOptions): (repoRoot: string) => ReadonlyArray<QualityTaskStep>
@@ -869,6 +857,9 @@ const HOSTED_OSV_ACTION = /^ +uses: google\/osv-scanner-action\/osv-scanner-acti
  * The workflow holds the only copy of the release, so an automatic bump of the action also moves
  * the local scan.
  *
+ * - `repoRoot` — Repository root directory.
+ * - Result — Effect that yields the release tag, or fails when the workflow pins none.
+ *
  * **Example** (Read the scanner release)
  *
  * ```ts
@@ -877,11 +868,7 @@ const HOSTED_OSV_ACTION = /^ +uses: google\/osv-scanner-action\/osv-scanner-acti
  * const program = hostedOsvScannerVersion("/workspace/beep-effect")
  * ```
  *
- * @param repoRoot - Repository root directory.
- * @returns Effect that yields the release tag, or fails when the workflow pins none.
- * @internal
  * @category queries
- * @since 0.0.0
  */
 export const hostedOsvScannerVersion = Effect.fn("QualityScriptCommands.hostedOsvScannerVersion")(function* (
   repoRoot: string
@@ -1071,6 +1058,9 @@ const runSastScan = Effect.fn("QualityScriptCommands.runSastScan")(function* (
  * uses the vendored offline rules in `.semgrep/first-party.yml`, which keeps CI
  * and the local replay verdict-identical without registry auth.
  *
+ * - `mode` — GitHub check mode to run.
+ * - Result — Effect that executes the requested mode.
+ *
  * **Example** (Run a quality command)
  *
  * ```ts
@@ -1078,10 +1068,7 @@ const runSastScan = Effect.fn("QualityScriptCommands.runSastScan")(function* (
  * const program = runGithubChecks("repo-sanity")
  * ```
  *
- * @param mode - GitHub check mode to run.
- * @returns Effect that executes the requested mode.
  * @category use-cases
- * @since 0.0.0
  */
 export const runGithubChecks = Effect.fn("QualityScriptCommands.runGithubChecks")(function* (
   mode: GithubCheckMode,
@@ -1269,7 +1256,6 @@ const testTsgoTurboSummaryPath = (output: string): O.Option<string> =>
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 export const testTsgoPlanningForTesting = {
   isTestFile: isTestTsgoFile,
@@ -1404,6 +1390,9 @@ const runTestTsgoTurboTasks = Effect.fn("QualityScriptCommands.runTestTsgoTurboT
 /**
  * Collect Effect tsgo diagnostics from command output regardless of process exit code.
  *
+ * - `results` — Completed tsgo command outputs to scan.
+ * - Result — Matching Effect diagnostic output lines.
+ *
  * **Example** (Run a quality command)
  *
  * ```ts
@@ -1411,10 +1400,7 @@ const runTestTsgoTurboTasks = Effect.fn("QualityScriptCommands.runTestTsgoTurboT
  * const diagnostics = collectEffectTsgoDiagnosticLines([{ output: "warning TS90001: effect(service)\\n" }])
  * ```
  *
- * @param results - Completed tsgo command outputs to scan.
- * @returns Matching Effect diagnostic output lines.
  * @category utilities
- * @since 0.0.0
  */
 export const collectEffectTsgoDiagnosticLines: (results: ReadonlyArray<TsgoDiagnosticOutput>) => ReadonlyArray<string> =
   flow(
@@ -1434,6 +1420,9 @@ type TestTsgoTaskOwner = {
 /**
  * Build the actionable preflight failure for discovered packages without the Turbo worker script.
  *
+ * - `groups` — Discovered package owners and whether their manifests expose the task script.
+ * - Result — The preflight failure message, or `None` when every package can run the Turbo worker.
+ *
  * **Example** (Report a missing package task)
  *
  * ```ts
@@ -1444,10 +1433,7 @@ type TestTsgoTaskOwner = {
  * ])
  * ```
  *
- * @param groups - Discovered package owners and whether their manifests expose the task script.
- * @returns The preflight failure message, or `None` when every package can run the Turbo worker.
  * @category testing
- * @since 0.0.0
  */
 export const missingTestTsgoTaskMessageForTesting = (groups: ReadonlyArray<TestTsgoTaskOwner>): O.Option<string> => {
   const missingPackageNames = pipe(
@@ -1548,6 +1534,9 @@ const resolveTsconfigInheritanceBranches = (
  * lane runs; when no package is left, nothing runs. Diagnostics and per-package
  * failures are reported together, and any failure exits red.
  *
+ * - `extraArgs` — Additional arguments passed to tsgo.
+ * - Result — Effect that runs the test-file tsgo lane.
+ *
  * **Example** (Run a quality command)
  *
  * ```ts
@@ -1555,10 +1544,7 @@ const resolveTsconfigInheritanceBranches = (
  * const program = runTestTsgoChecks([])
  * ```
  *
- * @param extraArgs - Additional arguments passed to tsgo.
- * @returns Effect that runs the test-file tsgo lane.
  * @category use-cases
- * @since 0.0.0
  */
 export const runTestTsgoChecks = Effect.fn("QualityScriptCommands.runTestTsgoChecks")(function* (
   extraArgs: unknown
@@ -1647,6 +1633,10 @@ const resolveTestTsgoPackageGroups = Effect.fn("QualityScriptCommands.resolveTes
  * compile of every package, and it shrinks as the baseline shrinks. When every
  * package is covered the lane says so and exits 0 without invoking Turbo.
  *
+ * - `repoRoot` — Repository root whose `apps`, `packages`, and `infra` trees are searched.
+ * - `extraArgs` — Additional arguments passed to tsgo.
+ * - Result — Effect that runs the test-file tsgo lane.
+ *
  * **Example** (Run the lane against a fixture root)
  *
  * ```ts
@@ -1656,11 +1646,7 @@ const resolveTestTsgoPackageGroups = Effect.fn("QualityScriptCommands.resolveTes
  * console.log(Effect.isEffect(runTestTsgoChecksAt("/repo", undefined))) // true
  * ```
  *
- * @param repoRoot - Repository root whose `apps`, `packages`, and `infra` trees are searched.
- * @param extraArgs - Additional arguments passed to tsgo.
- * @returns Effect that runs the test-file tsgo lane.
  * @category use-cases
- * @since 0.0.0
  */
 export const runTestTsgoChecksAt = Effect.fn("QualityScriptCommands.runTestTsgoChecksAt")(function* (
   repoRoot: string,
@@ -1697,6 +1683,8 @@ export const runTestTsgoChecksAt = Effect.fn("QualityScriptCommands.runTestTsgoC
 /**
  * Verify that tsgo reports the Effect diagnostic expected by this repo.
  *
+ * - Result — Effect that performs the smoke check.
+ *
  * **Example** (Run a quality command)
  *
  * ```ts
@@ -1704,9 +1692,7 @@ export const runTestTsgoChecksAt = Effect.fn("QualityScriptCommands.runTestTsgoC
  * const program = runTsgoSmokeCheck()
  * ```
  *
- * @returns Effect that performs the smoke check.
  * @category use-cases
- * @since 0.0.0
  */
 export const runTsgoSmokeCheck = Effect.fn("QualityScriptCommands.runTsgoSmokeCheck")(function* (): Effect.fn.Return<
   void,
@@ -1801,6 +1787,9 @@ export const runTsgoSmokeCheck = Effect.fn("QualityScriptCommands.runTsgoSmokeCh
 /**
  * Predicate deciding whether a tracked file joins the module-tags scan.
  *
+ * - `path` — Path service used to normalize the candidate file path.
+ * - Result — Whether the file belongs in the module-tags scan.
+ *
  * **Example** (Run a quality command)
  *
  * ```ts
@@ -1809,10 +1798,7 @@ export const runTsgoSmokeCheck = Effect.fn("QualityScriptCommands.runTsgoSmokeCh
  * console.log(typeof isModuleTagScannedPathForTesting !== "undefined") // true
  * ```
  *
- * @param path - Path service used to normalize the candidate file path.
- * @returns Whether the file belongs in the module-tags scan.
  * @category testing
- * @since 0.0.0
  */
 export const isModuleTagScannedPathForTesting =
   (path: Path.Path) =>
@@ -1825,6 +1811,8 @@ export const isModuleTagScannedPathForTesting =
  *
  * **Details**
  *
+ * - Result — Effect that performs the module-tag lint.
+ *
  * Doctest finds code only in `**Example** (Title)` sections, so an `@example`
  * block in a package source would never be compiled or run.
  *
@@ -1835,9 +1823,7 @@ export const isModuleTagScannedPathForTesting =
  * const program = runJSDocModuleTagsCheck()
  * ```
  *
- * @returns Effect that performs the module-tag lint.
  * @category use-cases
- * @since 0.0.0
  */
 export const runJSDocModuleTagsCheck = Effect.fn("QualityScriptCommands.runJSDocModuleTagsCheck")(
   function* (): Effect.fn.Return<void, QualityScriptCommandError, QualityScriptEnvironment> {
@@ -2065,7 +2051,6 @@ const catalogUsageCommand = Command.make("catalog-usage", {}, () =>
  * ```
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export const qualityCommand = Command.make("quality", {}, () =>
   printLines([

@@ -21,7 +21,6 @@ const $I = $RepoConfigsId.create("cache/Cache.policy")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class CacheTaskConfiguration extends S.Opaque<CacheTaskConfiguration, { readonly brand: unique symbol }>()(
   S.Struct({

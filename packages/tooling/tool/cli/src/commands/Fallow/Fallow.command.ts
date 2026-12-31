@@ -378,7 +378,6 @@ const renderBoundaryConfig = Effect.fn("Fallow.renderBoundaryConfig")(function* 
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const FALLOW_BOUNDARY_CONFIG_PATH = DEFAULT_BOUNDARY_CONFIG_PATH
 
@@ -390,6 +389,9 @@ export const FALLOW_BOUNDARY_CONFIG_PATH = DEFAULT_BOUNDARY_CONFIG_PATH
  * The text is exactly what `beep fallow boundaries --write` stores, so
  * `beep tsconfig-sync` can plan the same file without spawning the command.
  *
+ * - `repoRoot` — Absolute repository root directory.
+ * - Result — The absolute config path and its expected text.
+ *
  * **Example** (Render the boundary config for a repo root)
  *
  * ```ts
@@ -400,10 +402,7 @@ export const FALLOW_BOUNDARY_CONFIG_PATH = DEFAULT_BOUNDARY_CONFIG_PATH
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
- * @param repoRoot - Absolute repository root directory.
- * @returns The absolute config path and its expected text.
  * @category utilities
- * @since 0.0.0
  */
 export const renderFallowBoundaryConfig = Effect.fn("Fallow.renderFallowBoundaryConfig")(function* (repoRoot: string) {
   const path = yield* Path.Path
@@ -615,7 +614,6 @@ const boundariesCommand = Command.make(
  * ```
  *
  * @category cli-commands
- * @since 0.0.0
  */
 export const fallowCommand = Command.make("fallow", {}, () => Console.log("Available Fallow helpers: boundaries")).pipe(
   Command.withDescription("Fallow quality-tooling helpers"),
