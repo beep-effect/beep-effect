@@ -1488,6 +1488,11 @@ export const OXLINT_SOURCES: {
           "/**",
           " * ~~~ts",
           ' * import { die } from "effect/Effect"',
+          ' * { die("local"); function die() {} }',
+          ' * { class die {} die("local") }',
+          ' * const f = function die() { die("local") }',
+          ' * const cls = class die { fn() { die("local") } }',
+          " * const anon = class {}",
           ' * for (const die of handlers) { die("local") } die("bad")',
           ' * for (const die in handlers) { die("local") } die("bad")',
           ' * for (let die = fn; active; ) die("local"); die("bad")',
@@ -1682,6 +1687,7 @@ export const OXLINT_SOURCES: {
   },
   "no-global-process-runtime": {
     invalid: [
+      { count: 1, source: "const { process } = globalThis; export const platform = process.platform" },
       { scenario: "Bare global process.platform.", count: 1, source: `export const p = process.platform;` },
       { scenario: "globalThis.process.arch.", count: 1, source: `export const a = globalThis.process.arch;` },
       {
@@ -1717,6 +1723,7 @@ export const OXLINT_SOURCES: {
 
   "no-direct-process-io": {
     invalid: [
+      { count: 1, source: "const { process } = globalThis; process.exit(1)" },
       {
         count: 7,
         source: lines(

@@ -109,10 +109,13 @@ export default defineRule({
             new Visitor({
               FunctionDeclaration: (node) => shadow.pushScope(node.params),
               "FunctionDeclaration:exit": shadow.popScope,
-              FunctionExpression: (node) => shadow.pushScope(node.params),
+              FunctionExpression: (node) =>
+                shadow.pushScope(node.id !== null ? [node.id, ...node.params] : node.params),
               "FunctionExpression:exit": shadow.popScope,
               ArrowFunctionExpression: (node) => shadow.pushScope(node.params),
               "ArrowFunctionExpression:exit": shadow.popScope,
+              ClassExpression: (node) => shadow.pushScope(node.id !== null ? [node.id] : []),
+              "ClassExpression:exit": shadow.popScope,
               VariableDeclarator: shadow.recordDeclarator,
               ForStatement: enterBlock,
               "ForStatement:exit": shadow.popScope,
@@ -122,7 +125,14 @@ export default defineRule({
               "ForOfStatement:exit": shadow.popScope,
               CatchClause: (node) => shadow.pushScope(node.param === null ? [] : [node.param]),
               "CatchClause:exit": shadow.popScope,
-              BlockStatement: enterBlock,
+              BlockStatement(node) {
+                enterBlock()
+                for (const statement of node.body) {
+                  if (statement.type === "FunctionDeclaration" || statement.type === "ClassDeclaration") {
+                    for (const id of A.fromNullishOr(statement.id)) shadow.recordDeclarator({ id })
+                  }
+                }
+              },
               "BlockStatement:exit": shadow.popScope,
               CallExpression(node) {
                 const arg = node.arguments[0]

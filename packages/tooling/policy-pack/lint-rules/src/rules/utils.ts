@@ -53,20 +53,17 @@ export const makeIdentifierShadowTracker = (names: ReadonlyArray<string>) => {
     ancestorsOutermostFirst.length = 0
     innermost = MutableHashSet.empty<string>()
   }
+  const recordName = (name: string) => {
+    if (HashSet.has(tracked, name)) MutableHashSet.add(innermost, name)
+  }
   const recordBinding = (binding: ShadowBinding): void => {
-    if (binding.type === "Identifier") {
-      if (HashSet.has(tracked, binding.name)) MutableHashSet.add(innermost, binding.name)
-    } else if (binding.type === "AssignmentPattern") recordBinding(binding.left)
-    else if (binding.type === "RestElement") recordBinding(binding.argument)
-    else if (binding.type === "TSParameterProperty") recordBinding(binding.parameter)
-    else if (binding.type === "ArrayPattern") {
-      for (const element of binding.elements) {
-        if (element !== null) recordBinding(element)
-      }
-    } else {
-      for (const property of binding.properties) {
-        recordBinding(property.type === "RestElement" ? property.argument : property.value)
-      }
+    if (binding.type === "Identifier") return recordName(binding.name)
+    if (binding.type === "AssignmentPattern") return recordBinding(binding.left)
+    if (binding.type === "RestElement") return recordBinding(binding.argument)
+    if (binding.type === "TSParameterProperty") return recordBinding(binding.parameter)
+    if (binding.type === "ArrayPattern") return A.forEach(A.filter([...binding.elements], P.isNotNull), recordBinding)
+    for (const property of binding.properties) {
+      recordBinding(property.type === "RestElement" ? property.argument : property.value)
     }
   }
   const pushScope = (params: ReadonlyArray<ShadowBinding>) => {
@@ -88,7 +85,9 @@ export const makeIdentifierShadowTracker = (names: ReadonlyArray<string>) => {
     "FunctionExpression:exit": popScope,
     ArrowFunctionExpression: (node: ESTree.ArrowFunctionExpression) => pushScope(node.params),
     "ArrowFunctionExpression:exit": popScope,
-    VariableDeclarator: (node: ESTree.VariableDeclarator) => recordDeclarator(node)
+    VariableDeclarator: (node: ESTree.VariableDeclarator) => {
+      if (node.id.type === "Identifier") recordName(node.id.name)
+    }
   }
   return { reset, recordDeclarator, pushScope, popScope, isShadowed, visitors }
 }
