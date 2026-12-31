@@ -35,6 +35,9 @@ const encodeActionRequest = S.encodeEffect(S.fromJsonString(ActionRequestMessage
  * is what bounds the loop: scale-up stops publishing once it reaches the
  * policy's `maxAttempts`.
  *
+ * - `input` — Pool runtime config and the retry message.
+ * - Result — Whether the job was re-queued.
+ *
  * **Example** (Wire the program)
  *
  * ```ts
@@ -43,10 +46,7 @@ const encodeActionRequest = S.encodeEffect(S.fromJsonString(ActionRequestMessage
  * console.log(typeof handleJobRetry)
  * ```
  *
- * @param input - Pool runtime config and the retry message.
- * @returns Whether the job was re-queued.
  * @category use-cases
- * @since 0.0.0
  */
 export const handleJobRetry = Effect.fn("JobRetry.handle")(function* (input: {
   readonly config: PoolRuntimeConfig

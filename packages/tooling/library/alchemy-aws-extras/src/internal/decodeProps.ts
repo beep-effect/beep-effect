@@ -2,7 +2,6 @@
  * Shared props decoding for every provider in the package.
  *
  * @packageDocumentation
- * @internal
  * @since 0.0.0
  */
 
@@ -15,8 +14,7 @@ import { InvalidResourceProps } from "../Errors.ts"
  * Decode resolved resource props through their schema, failing with
  * {@link InvalidResourceProps} before any AWS call.
  *
- * @internal
- * @since 0.0.0
+ * @category validation
  */
 export const decodeProps =
   <A, I>({ resourceType, schema }: { readonly resourceType: string; readonly schema: S.Codec<A, I> }) =>

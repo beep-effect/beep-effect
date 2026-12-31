@@ -2,6 +2,7 @@
  * Which CiRunners deploy role policy version a generator run writes, stated
  * explicitly so a run can never silently write the step-0 document.
  *
+ * @packageDocumentation
  * @since 0.0.0
  */
 
@@ -29,7 +30,6 @@ const $I = $InfraCiRunnersId.create("DeployPolicyVersion")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const DeployPolicyVersion = LiteralKit(["v1", "v2"]).pipe(
   $I.annoteSchema("DeployPolicyVersion", { description: "The deploy role policy version a generator run writes." })
@@ -37,7 +37,6 @@ export const DeployPolicyVersion = LiteralKit(["v1", "v2"]).pipe(
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type DeployPolicyVersion = typeof DeployPolicyVersion.Type
 
@@ -56,7 +55,6 @@ export type DeployPolicyVersion = typeof DeployPolicyVersion.Type
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DeployPolicyVersionRequest extends S.Opaque<
   DeployPolicyVersionRequest,
@@ -87,7 +85,6 @@ export class DeployPolicyVersionRequest extends S.Opaque<
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class DeployPolicyVersionUnstated extends S.TaggedError<
   DeployPolicyVersionUnstated,
@@ -116,7 +113,6 @@ export class DeployPolicyVersionUnstated extends S.TaggedError<
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const DeployPolicyVersionSelection = Fn({
   input: DeployPolicyVersionRequest,
@@ -152,7 +148,6 @@ export const DeployPolicyVersionSelection = Fn({
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const deployPolicyVersion = DeployPolicyVersionSelection.implementEffect((request) =>
   O.match(request.vpcArn, {

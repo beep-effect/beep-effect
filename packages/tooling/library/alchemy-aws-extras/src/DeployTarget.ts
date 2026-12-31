@@ -29,7 +29,6 @@ const $I = $AlchemyAwsExtrasId.create("DeployTarget")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const AwsAccountId = S.String.check(S.isPattern(/^\d{12}$/u)).pipe(
   $I.annoteSchema("AwsAccountId", {
@@ -51,7 +50,6 @@ export const AwsAccountId = S.String.check(S.isPattern(/^\d{12}$/u)).pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DeployTarget extends S.Opaque<DeployTarget, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -73,6 +71,9 @@ export class DeployTarget extends S.Opaque<DeployTarget, { readonly brand: uniqu
  * is a `ConfigError`, the only error an Alchemy stack program may raise; its
  * message names the expected target, never the credentials.
  *
+ * - `target` — The stack's allowed account and region.
+ * - Result — The verified account id, or a `ConfigError`.
+ *
  * **Example** (Guard a stack program)
  *
  * ```ts
@@ -84,10 +85,7 @@ export class DeployTarget extends S.Opaque<DeployTarget, { readonly brand: uniqu
  * console.log(typeof guard) // "object"
  * ```
  *
- * @param target - The stack's allowed account and region.
- * @returns The verified account id, or a `ConfigError`.
  * @category guards
- * @since 0.0.0
  */
 export const requireDeployTarget = Effect.fn("DeployTarget.require")(function* (target: DeployTarget) {
   const { accountId, region } = yield* AWSEnvironment.current

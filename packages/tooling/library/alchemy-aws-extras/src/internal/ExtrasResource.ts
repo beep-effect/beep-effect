@@ -2,7 +2,6 @@
  * Public call surface of the resources in this package.
  *
  * @packageDocumentation
- * @internal
  * @since 0.0.0
  */
 
@@ -23,8 +22,7 @@ import type { ResourceClassLike, ResourceLike } from "alchemy/Resource"
  * repo uses either, so the exported constants are typed through this
  * interface. The runtime value is Alchemy's unchanged constructor.
  *
- * @internal
- * @since 0.0.0
+ * @category type-level
  */
 export interface ExtrasResource<R extends ResourceLike> extends ResourceClassLike<R> {
   ref(id: string, options?: { stage?: string; stack?: string }): Effect.Effect<R>

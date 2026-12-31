@@ -47,7 +47,6 @@ const $I = $AlchemyGithubRunnersId.create("RunnerMessages.models")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ActionRequestMessage extends S.Opaque<ActionRequestMessage, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -87,7 +86,6 @@ export class ActionRequestMessage extends S.Opaque<ActionRequestMessage, { reado
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class QueuedActionRequest extends S.Opaque<QueuedActionRequest, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -116,7 +114,6 @@ export class QueuedActionRequest extends S.Opaque<QueuedActionRequest, { readonl
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class DeregisterRetryMessage extends S.Opaque<DeregisterRetryMessage, { readonly brand: unique symbol }>()(
   S.Struct({

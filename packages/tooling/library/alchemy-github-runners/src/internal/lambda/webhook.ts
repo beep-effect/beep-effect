@@ -1,7 +1,8 @@
 /**
  * Webhook Lambda entry (function URL, payload 2.0).
  *
- * @internal
+ * @packageDocumentation
+ * @since 0.0.0
  */
 
 import * as Effect from "effect/Effect"
@@ -25,7 +26,7 @@ const decodeEvent = S.decodeUnknownEffect(FunctionUrlEvent)
 /**
  * Lambda handler: verify, filter and enqueue one `workflow_job` delivery.
  *
- * @internal
+ * @category configuration
  */
 export const definition = defineLambda({
   config: WebhookRuntimeConfig,
@@ -55,6 +56,6 @@ export const definition = defineLambda({
 /**
  * The Lambda entry point.
  *
- * @internal
+ * @category use-cases
  */
 export const handler = lambdaHandler(definition)
