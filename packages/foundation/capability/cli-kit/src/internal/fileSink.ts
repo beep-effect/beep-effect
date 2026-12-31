@@ -8,6 +8,7 @@ import * as FileSystem from "effect/FileSystem"
 import { dual, pipe } from "effect/Function"
 import type * as LogLevel from "effect/LogLevel"
 import * as Logger from "effect/Logger"
+import * as O from "effect/Option"
 import * as Path from "effect/Path"
 import * as P from "effect/Predicate"
 import * as Queue from "effect/Queue"
@@ -15,6 +16,7 @@ import * as Result from "effect/Result"
 import type * as Scope from "effect/Scope"
 
 import { CommandNeutralizer } from "@beep/github-commands/CommandNeutralizer"
+import { firstFailureOrDefect } from "@beep/utils/Errors"
 
 import { sanitize } from "../Fmt.ts"
 import { formatNdjson, passes } from "./diagnostics.ts"
@@ -97,10 +99,13 @@ export const makeFileSink: {
         const exit = yield* Effect.exit(append(batch))
         if (Exit.isFailure(exit)) {
           disabled = true
-          const message = Result.try(() => {
-            const error = Cause.squash(exit.cause)
-            return String(P.isError(error) ? error.message : error)
-          }).pipe(Result.getOrElse(() => "unprintable filesystem error"))
+          const message = Result.try(() =>
+            O.match(firstFailureOrDefect(exit.cause), {
+              onNone: () =>
+                Cause.hasInterruptsOnly(exit.cause) ? "All fibers interrupted without error" : "Empty cause",
+              onSome: (error) => String(P.isError(error) ? error.message : error)
+            })
+          ).pipe(Result.getOrElse(() => "unprintable filesystem error"))
           const line = sanitize(`diagnostics log file ${path} failed: ${message}; further file logging disabled`)
           yield* Effect.withFiber((self) => Console.error(underActions(self) ? CommandNeutralizer.text(line) : line))
         }
