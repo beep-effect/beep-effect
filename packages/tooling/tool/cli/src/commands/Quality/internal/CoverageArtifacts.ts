@@ -98,6 +98,12 @@ const DocketSearch = S.Struct({
   sequences: S.tag(28),
   states: S.tag(12)
 })
+const BatchSearch = S.Struct({
+  ...exploreBounds,
+  model: S.Literal("Batch"),
+  sequences: S.Literal(5),
+  states: S.Literal(5)
+})
 const ReviewBatchSearch = S.Struct({
   ...exploreBounds,
   model: S.tag("ReviewBatch"),
@@ -109,6 +115,14 @@ const AuthorizeSearch = S.Struct({
   engine: S.tag("enumeration"),
   staffingPairs: S.tag(16),
   reads: S.tag(576)
+})
+const RevisionStepSearch = S.Struct({
+  model: S.Literal("RevisionStep"),
+  engine: S.Literal("enumeration"),
+  items: S.Tuple([S.Literal("x"), S.Literal("y")]),
+  revisions: S.Tuple([S.Literal(1), S.Literal(2), S.Literal(9007199254740990), S.Literal(9007199254740991)]),
+  depth: S.Literal(3),
+  histories: S.Literal(512)
 })
 const QuestionSearch = S.Struct({
   model: S.tag("Question"),
@@ -238,6 +252,20 @@ const modelObligations = [
         )
       },
       {
+        title: "explores the qualification batch across three commands",
+        decodeEvidence: strictEvidence(S.Struct({ modelSearch: BatchSearch })),
+        nightly: {
+          title: "explores the qualification batch across five commands",
+          decodeEvidence: strictEvidence(
+            S.Struct({
+              modelSearch: BatchSearch.pipe(
+                S.fieldsAssign({ ...nightlyBounds, sequences: S.Literal(9), states: S.Literal(9) })
+              )
+            })
+          )
+        }
+      },
+      {
         title: "finds the shortest write after lock when the verdict guard is missing",
         decodeEvidence: strictEvidence(
           S.Struct({
@@ -317,6 +345,24 @@ const modelObligations = [
                   states: S.Literal(7114)
                 })
               )
+            })
+          )
+        }
+      }
+    ]
+  },
+  {
+    owner: "@beep/review-domain",
+    file: "packages/review/domain/test/RevisionStep.search.test.ts",
+    checks: [
+      {
+        title: "checks revision maxima and exhaustion across three observations",
+        decodeEvidence: strictEvidence(S.Struct({ modelSearch: RevisionStepSearch })),
+        nightly: {
+          title: "checks revision maxima and exhaustion across four observations",
+          decodeEvidence: strictEvidence(
+            S.Struct({
+              modelSearch: RevisionStepSearch.pipe(S.fieldsAssign({ depth: S.Literal(4), histories: S.Literal(4096) }))
             })
           )
         }

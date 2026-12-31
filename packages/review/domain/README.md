@@ -44,8 +44,10 @@ helpers directly with one arbitrary prior counter. It proves that replay keeps
 the larger revision for a matching item, preserves an unrelated counter and
 appends the new item. Allocation starts at one for a different item, increments
 a matching revision and refuses to increment the largest safe integer. This
-proof covers one step with one prior counter. Longer lists rely on the
-separate history tests.
+proof covers one step with one prior counter. The [bounded search](test/RevisionStep.search.test.ts)
+checks both items after every prefix using revisions 1, 2 and the two largest
+safe integers. Merge checks cover all 512 three-step histories. Nightly checks
+cover all 4,096 four-step histories. Separate tests exercise larger lists.
 
 ## Open items
 
