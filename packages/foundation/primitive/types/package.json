@@ -22,14 +22,16 @@
   "exports": {
     "./package.json": "./package.json",
     ".": "./src/index.ts",
-    "./*": "./src/*.ts",
+    "./TString.types": "./src/TString.types.ts",
+    "./index": "./src/index.ts",
     "./internal/*": null
   },
   "publishConfig": {
     "exports": {
       "./package.json": "./package.json",
       ".": "./dist/index.js",
-      "./*": "./dist/*.js",
+      "./TString.types": "./dist/TString.types.js",
+      "./index": "./dist/index.js",
       "./internal/*": null
     },
     "access": "public",
