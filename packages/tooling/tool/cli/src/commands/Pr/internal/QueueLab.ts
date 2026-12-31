@@ -60,6 +60,7 @@ export const labSource = Effect.fn("Pr.labSource")(function* (
     pull !== undefined &&
     (pull.baseRef !== "queue-lab" ||
       pull.headRef !== branch ||
+      !O.contains(pull.headRepository, repository) ||
       pull.htmlUrl !== `https://github.com/${repository}/pull/${pull.number}`)
   ) {
     return yield* PrError.make({ message: "The pull request does not match the isolated queue-lab entry." })

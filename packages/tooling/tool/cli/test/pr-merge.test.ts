@@ -347,7 +347,12 @@ it.layer(NodeTestLayer, { timeout: "60 seconds" })("beep pr merge", (it) => {
       { type: "required_status_checks", parameters: { required_status_checks: [{ context: "queue-lab-gate" }] } }
     ]
   }
-  const marker = { base: { ref: "queue-lab", sha: MAIN }, head: { ref: "queue-lab-entry-proof", sha: HEAD } }
+  const marker = {
+    base: { ref: "queue-lab", sha: MAIN },
+    head: { ref: "queue-lab-entry-proof", sha: HEAD, repo: { full_name: "beep-effect/beep-effect" } }
+  }
+  const fork = { ...marker, head: { ...marker.head, repo: { full_name: "other/beep-effect" } } }
+  const missing = { ...marker, head: { ref: marker.head.ref, sha: HEAD } }
   const labAnswers = {
     ...queued,
     ...pullIs(marker),
@@ -412,6 +417,11 @@ it.layer(NodeTestLayer, { timeout: "60 seconds" })("beep pr merge", (it) => {
     { when: "base retargeted", answers: pullIs(marker, marker, { ...marker, base: { ref: "main", sha: MAIN } }) },
     { when: "base moved", answers: pullIs(marker, marker, { ...marker, base: { ref: "queue-lab", sha: PARENT } }) },
     { when: "head moved", answers: pullIs(marker, marker, { ...marker, head: { ...marker.head, sha: PARENT } }) },
+    { when: "fork on first read", answers: pullIs(fork) },
+    { when: "fork on final read", answers: pullIs(marker, marker, fork) },
+    { when: "missing repository on first read", answers: pullIs(missing) },
+    { when: "missing repository on final read", answers: pullIs(marker, marker, missing) },
+    { when: "deleted repository", answers: pullIs({ ...marker, head: { ...marker.head, repo: null } }) },
     { when: "wrong branch", answers: pullIs({ ...marker, head: { ...marker.head, ref: "other" } }) },
     { when: "wrong repository", answers: pullIs({ ...marker, html_url: "https://github.com/other/repo/pull/7" }) },
     { when: "window open", answers: {}, now: SOON_AFTER_READY }
