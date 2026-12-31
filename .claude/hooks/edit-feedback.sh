@@ -84,12 +84,15 @@ if [[ $event == PreToolUse ]]; then
   jq -j '.tool_input.content' <<<"$payload" > "$scratch/input"
   formatted=true
   format_input || formatted=false
+  response=""
+  if [[ $formatted == true ]] && ! cmp -s "$scratch/input" "$scratch/output"; then
+    response=$(jq -c --rawfile content "$scratch/output" \
+      '{hookSpecificOutput:{hookEventName:"PreToolUse",updatedInput:(.tool_input | .content=$content)}}' <<<"$payload") || formatted=false
+  fi
   after=$(pending_revision) || report "Edit feedback stale. Cannot verify a single file after formatting. Check for hard links or redirects."
   [[ $before == "$after" ]] || report "Edit feedback stale. File changed during formatting."
   [[ $formatted == true ]] || report "Formatting incomplete. Check the syntax of the pending write."
-  cmp -s "$scratch/input" "$scratch/output" && exit 0
-  jq -c --rawfile content "$scratch/output" \
-    '{hookSpecificOutput:{hookEventName:"PreToolUse",updatedInput:(.tool_input | .content=$content)}}' <<<"$payload"
+  [[ -z $response ]] || printf '%s\n' "$response"
   exit 0
 fi
 before=$(revision) || report "Edit feedback stale. File removed or replaced."
@@ -106,8 +109,7 @@ elif ! cmp -s "$scratch/input" "$scratch/output"; then
 fi
 status=0
 result=$(node_modules/.bin/oxlint --threads=2 -c oxlint.config.ts --format=json -- "$relative" 2>/dev/null) || status=$?
-after=$(revision) || report "Edit feedback stale. File removed or replaced."
-[[ $before == "$after" ]] || report "Edit feedback stale. File changed during lint."
+complete=true
 [[ $status -le 1 ]] && summary=$(jq -rs --argjson status "$status" --arg file "$relative" '
   def position: type == "number" and . >= 1 and . == floor;
   if length == 1 and (.[0] |
@@ -121,7 +123,10 @@ after=$(revision) || report "Edit feedback stale. File removed or replaced."
     (.[:6][] | "\(.filename):\(.labels[0].span.line):\(.labels[0].span.column) \(.code // "syntax") \(.message) \(.help // "")"),
     (if length > 6 then "Showing 6 of \(length). Run oxlint on the edited file for all findings." else empty end)
   else error("Invalid lint report") end
-' <<<"$result" 2>/dev/null) || report "Edit feedback incomplete. Run oxlint on the edited file."
+' <<<"$result" 2>/dev/null) || complete=false
+after=$(revision) || report "Edit feedback stale. File removed or replaced."
+[[ $before == "$after" ]] || report "Edit feedback stale. File changed during lint."
+[[ $complete == true ]] || report "Edit feedback incomplete. Run oxlint on the edited file."
 if [[ -n $format_note || -n $summary ]]; then
   report "${format_note:+$format_note$'\n'}$summary"
 fi

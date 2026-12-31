@@ -253,6 +253,12 @@ Running `edit-feedback.test.sh` from a nested fixture exposed a wrong-file
 lookup when the event omitted its working directory. Test both the caller
 directory and an explicit event directory before accepting relative paths.
 
+## Changes during response preparation
+
+The response fixture in `edit-feedback.test.sh` changed the target while
+serializing a formatted Write. The hook still returned replacement bytes.
+Test that phase and lint report parsing before treating a revision as current.
+
 ## Redirected writes
 
 The symlink fixture in `edit-feedback.test.sh` checked for the word

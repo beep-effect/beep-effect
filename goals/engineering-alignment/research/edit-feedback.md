@@ -166,3 +166,19 @@ It does not exercise a live editor's final write.
 | --- | ---: | ---: | ---: |
 | Docket.test.ts | 0.70 s | 0.73 s | 216132 KiB |
 | Quality.command.ts | 0.67 s | 1.18 s | 236656 KiB |
+
+## Changes while preparing a response
+
+The fixture runs a competing write after jq serializes the formatted input
+or parses the lint report. The hook rejects the pending Write and reports
+stale post-edit results. Both checks preserve the competing bytes and index.
+The editor must still check the revision when applying the response.
+
+Hook SHA-256 `0a3798bb1a358478392c934ee7891c53df43f55cf8128da060fc8513f09e6ee6`
+passed the fixtures and all 42 scoped samples. The simulated edit path
+peaked at 225386496 bytes in the scope with zero skipped checks.
+
+| File | Initial | Warm p95 (20 samples) | Peak process RSS |
+| --- | ---: | ---: | ---: |
+| Docket.test.ts | 0.52 s | 0.54 s | 236348 KiB |
+| Quality.command.ts | 0.51 s | 0.65 s | 262028 KiB |

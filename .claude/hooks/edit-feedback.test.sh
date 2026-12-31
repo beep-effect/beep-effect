@@ -95,6 +95,26 @@ for mode in fail skip wrong-file missing-location multiple; do
   mode="$mode" "$hook" <<<"$post" | grep -q incomplete
 done
 mode=many "$hook" <<<"$post" | grep -q 'Showing 6 of 7'
+mkdir response-bin
+cat > response-bin/jq <<'JQ'
+#!/usr/bin/env bash
+set -eu
+"$real_jq" "$@"
+case "$*" in
+  *updatedInput*|*"Invalid lint report"*) printf 'competing\n' > packages/example/src/Example.ts ;;
+esac
+JQ
+chmod +x response-bin/jq
+for request in "$pre" "$post"; do
+  real_jq=$(command -v jq) PATH="$sandbox/response-bin:$PATH" mode=clean "$hook" <<<"$request" |
+    jq -es 'length == 1 and (.[0].hookSpecificOutput |
+      (has("updatedInput") | not) and
+      (if .hookEventName == "PreToolUse" then .permissionDecision == "deny"
+       else .additionalContext | contains("stale") end))' >/dev/null
+  [[ $(cat "$file") == competing && $(git write-tree) == "$index" ]]
+  printf 'export const x = 1\n' > "$file"
+done
+echo 'Response construction races passed.'
 for mode in replace edit delete; do
   mode="$mode" "$hook" <<<"$post" | grep -q stale
   case "$mode" in
