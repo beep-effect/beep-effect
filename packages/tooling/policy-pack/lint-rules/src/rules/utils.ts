@@ -16,7 +16,7 @@ import * as P from "effect/Predicate"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import type { ESTree } from "@oxlint/plugins"
+import type { ESTree, Scope } from "@oxlint/plugins"
 
 import { $LintRulesId } from "../internal/LintRulesId.ts"
 
@@ -504,3 +504,49 @@ export const pathMatchesSuffix: {
   (suffix: string): (path: string) => boolean
   (path: string, suffix: string): boolean
 } = dual(2, (path: string, suffix: string): boolean => path === suffix || Str.endsWith(`/${suffix}`)(path))
+
+const imported = (scope: Scope | null, name: string, source: string, member: O.Option<string>): boolean => {
+  if (scope === null) return false
+  const binding = scope.set.get(name)
+  if (binding === undefined) return imported(scope.upper, name, source, member)
+  return A.some(binding.defs, ({ node, parent }) => {
+    if (parent?.type !== "ImportDeclaration" || parent.importKind === "type" || parent.source.value !== source)
+      return false
+    if (O.isNone(member)) return node.type === "ImportNamespaceSpecifier"
+    return (
+      node.type === "ImportSpecifier" &&
+      node.importKind !== "type" &&
+      O.contains(getPropertyName(node.imported), member.value)
+    )
+  })
+}
+
+/**
+ * Match named and namespace imports using the binding visible at each call.
+ *
+ * **Example** (Prepare a matcher for a single module export)
+ *
+ * ```ts
+ * import { importedCallTarget } from "../../src/rules/utils"
+ * import type { ESTree, Scope } from "@oxlint/plugins"
+ *
+ * const scopeMaker = (lookup: (node: ESTree.Node) => Scope) =>
+ *   importedCallTarget(lookup)("effect/Scope", "make")
+ * ```
+ *
+ * @category utilities
+ */
+export const importedCallTarget =
+  (getScope: (node: ESTree.Node) => Scope) =>
+  (source: string, member: string) =>
+  (node: ESTree.Node): boolean => {
+    if (node.type === "Identifier") return imported(getScope(node), node.name, source, O.some(member))
+    return (
+      node.type === "MemberExpression" &&
+      !node.optional &&
+      !node.computed &&
+      node.object.type === "Identifier" &&
+      O.contains(getPropertyName(node.property), member) &&
+      imported(getScope(node.object), node.object.name, source, O.none())
+    )
+  }
