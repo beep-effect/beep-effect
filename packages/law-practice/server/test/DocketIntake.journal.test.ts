@@ -21,6 +21,7 @@ import * as Ref from "effect/Ref"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
+import { DocketMessage } from "@beep/intake-domain/Docket/values/DocketMessage.value"
 import {
   DocketFileStoreOptions,
   DocketIntakeJournal,
@@ -40,7 +41,6 @@ import {
   DocketCalendarEntry,
   DocketIntakeError,
   DocketMailbox,
-  DocketMessage,
   DocketPollReport,
   DocketWrittenEntry
 } from "@beep/law-practice-use-cases/DocketIntake"

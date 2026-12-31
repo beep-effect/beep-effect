@@ -26,20 +26,19 @@ import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
 import { DocketCategory } from "@beep/intake-domain/Docket/values/DocketCategory.value"
+import type { DocketSourceFolder } from "@beep/intake-domain/Docket/values/DocketMessage.value"
+import { DocketMessage, DocketSourceDocument } from "@beep/intake-domain/Docket/values/DocketMessage.value"
 import { docketDayInZone } from "@beep/law-practice-use-cases/DailyNotice"
 import type {
   DocketCalendarEntry,
   DocketCalendarShape,
   DocketIntakeStage,
-  DocketMailboxShape,
-  DocketSourceFolder
+  DocketMailboxShape
 } from "@beep/law-practice-use-cases/DocketIntake"
 import {
   DocketCalendar,
   DocketIntakeError,
   DocketMailbox,
-  DocketMessage,
-  DocketSourceDocument,
   DocketWrittenEntry
 } from "@beep/law-practice-use-cases/DocketIntake"
 import type { GraphAttachment, GraphCategoryColor, GraphEvent, GraphMessage, M365Error, M365Shape } from "@beep/m365"

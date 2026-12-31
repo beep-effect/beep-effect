@@ -23,6 +23,8 @@ import * as S from "effect/Schema"
 import * as Str from "effect/String"
 import * as Digest from "effect/crypto/Digest"
 
+import type { DocketSourceFolder } from "@beep/intake-domain/Docket/values/DocketMessage.value"
+import { DocketMessage, DocketSourceDocument } from "@beep/intake-domain/Docket/values/DocketMessage.value"
 import { DocketResponsePeriod } from "@beep/intake-domain/Docket/values/DocketResponsePeriod.value"
 import type {
   DocketCalendarEntry,
@@ -30,7 +32,6 @@ import type {
   DocketNeedsReviewReason,
   DocketParalegalShape,
   DocketSecretaryShape,
-  DocketSourceFolder,
   MatterLookupResult,
   ParalegalEntry,
   ReviewRoundTrace
@@ -46,14 +47,12 @@ import {
   DocketLedgerRecord,
   DocketMailbox,
   DocketMatterLookup,
-  DocketMessage,
   DocketNeedsReview,
   DocketParalegal,
   DocketPollOptions,
   DocketReviewConfig,
   DocketReviewProgress,
   DocketSecretary,
-  DocketSourceDocument,
   DocketTrackedDates,
   DocketWrittenEntry,
   ExtractorFieldResponse,

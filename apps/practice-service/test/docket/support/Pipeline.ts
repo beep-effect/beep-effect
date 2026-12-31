@@ -16,6 +16,7 @@ import * as Path from "effect/Path"
 import * as Ref from "effect/Ref"
 import * as S from "effect/Schema"
 
+import { DocketMessage } from "@beep/intake-domain/Docket/values/DocketMessage.value"
 import { DocketResponsePeriod } from "@beep/intake-domain/Docket/values/DocketResponsePeriod.value"
 import {
   DocketFileStoreOptions,
@@ -32,7 +33,6 @@ import {
   DocketIntakeState,
   DocketIntakeStore,
   DocketMailbox,
-  DocketMessage,
   DocketModelAccess,
   DocketParalegal,
   DocketSecretary,

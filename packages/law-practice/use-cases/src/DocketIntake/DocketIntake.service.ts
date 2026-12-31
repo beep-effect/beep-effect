@@ -39,6 +39,8 @@ import {
   resolveDocketDueDate
 } from "@beep/intake-domain/Docket/DocketDeadline.rules"
 import { DocketDueDate, DocketDueDateCandidates } from "@beep/intake-domain/Docket/values/DocketDueDate.value"
+import type { DocketMessage, DocketSourceDocument } from "@beep/intake-domain/Docket/values/DocketMessage.value"
+import { DocketSourceFolder } from "@beep/intake-domain/Docket/values/DocketMessage.value"
 import type { DocketReminderRung } from "@beep/intake-domain/Docket/values/DocketReminderLadder.value"
 import type { DocketResponsePeriod } from "@beep/intake-domain/Docket/values/DocketResponsePeriod.value"
 import { extractDocketReferences } from "@beep/matters-domain"
@@ -77,8 +79,6 @@ import type {
   DocketCandidateDateSource,
   DocketEntryFlag,
   DocketEntryKind,
-  DocketMessage,
-  DocketSourceDocument,
   ParalegalDocketEntry,
   ReviewRound,
   TrackedDate
@@ -93,7 +93,6 @@ import {
   DocketNeedsReview,
   DocketNeedsReviewReason,
   DocketReviewProgress,
-  DocketSourceFolder,
   DocketWrittenEntry,
   IntakeFailed,
   MatterLookupResult,

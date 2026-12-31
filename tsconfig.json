@@ -2308,6 +2308,9 @@
       "@beep/intake-domain/Docket/values/DocketDueDate.value": [
         "./packages/intake/domain/src/Docket/values/DocketDueDate.value.ts"
       ],
+      "@beep/intake-domain/Docket/values/DocketMessage.value": [
+        "./packages/intake/domain/src/Docket/values/DocketMessage.value.ts"
+      ],
       "@beep/intake-domain/Docket/values/DocketReminderLadder.value": [
         "./packages/intake/domain/src/Docket/values/DocketReminderLadder.value.ts"
       ],

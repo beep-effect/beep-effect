@@ -19,3 +19,9 @@ export {
   DOCKET_REMINDER_OFFSETS,
   docketReminderLadder
 } from "./Docket/DocketDeadline.rules.ts"
+export {
+  DocketAttachmentRef,
+  DocketSourceFolder,
+  DocketMessage,
+  DocketSourceDocument
+} from "./Docket/values/DocketMessage.value.ts"
