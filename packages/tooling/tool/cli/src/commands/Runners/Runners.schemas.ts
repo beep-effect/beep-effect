@@ -396,7 +396,6 @@ export const BakeCheckReportJson = JsonStringCodec(BakeCheckReport)
  * console.log(response.Parameter.Value)
  * ```
  *
- * @internal
  * @category models
  * @since 0.0.0
  */
@@ -418,7 +417,6 @@ export class AwsGetParameterResponse extends S.Opaque<AwsGetParameterResponse, {
  * console.log(response.Instances[0]?.InstanceId)
  * ```
  *
- * @internal
  * @category models
  * @since 0.0.0
  */
@@ -440,7 +438,6 @@ export class AwsRunInstancesResponse extends S.Opaque<AwsRunInstancesResponse, {
  * console.log(response.ImageId)
  * ```
  *
- * @internal
  * @category models
  * @since 0.0.0
  */
@@ -462,7 +459,6 @@ export class AwsCreateImageResponse extends S.Opaque<AwsCreateImageResponse, { r
  * console.log(tag.Value)
  * ```
  *
- * @internal
  * @category models
  * @since 0.0.0
  */
@@ -486,7 +482,6 @@ export class AwsTag extends S.Opaque<AwsTag, { readonly brand: unique symbol }>(
  * console.log(response.Images.length)
  * ```
  *
- * @internal
  * @category models
  * @since 0.0.0
  */
@@ -509,7 +504,6 @@ export class AwsDescribeImagesResponse extends S.Opaque<AwsDescribeImagesRespons
  * console.log(O.isSome(response.Output))
  * ```
  *
- * @internal
  * @category models
  * @since 0.0.0
  */

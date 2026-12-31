@@ -63,6 +63,10 @@ const diffOptions = (filter: ChangedFileFilter) =>
  * come back trimmed with forward slashes, as the line capture it replaces returned them; a failure
  * is a `DomainError` carrying the kit's command line and exit code.
  *
+ * - `repoRoot` — Absolute repository root.
+ * - `range` — The three-dot range and the diff flags.
+ * - Result — Normalized repo-relative paths, in git's order.
+ *
  * **Example** (Collect the TypeScript changed since origin/main)
  *
  * ```ts
@@ -77,11 +81,7 @@ const diffOptions = (filter: ChangedFileFilter) =>
  * console.log(changed)
  * ```
  *
- * @param repoRoot - Absolute repository root.
- * @param range - The three-dot range and the diff flags.
- * @returns Normalized repo-relative paths, in git's order.
  * @category utilities
- * @since 0.0.0
  */
 export const collectBaseRangeChangedFiles = Effect.fn("ChangedFiles.collectBaseRangeChangedFiles")(function* (
   repoRoot: string,
@@ -111,6 +111,10 @@ export const collectBaseRangeChangedFiles = Effect.fn("ChangedFiles.collectBaseR
  * single broken probe to no files (`"ignore"`), which callers that must tolerate a repository
  * without a `HEAD` commit rely on.
  *
+ * - `repoRoot` — Absolute repository root.
+ * - `options` — Diff flags, pathspecs and the per-probe failure policy.
+ * - Result — Repo-relative paths reported by the dirty-worktree probes, in probe order.
+ *
  * **Example** (Collect dirty TypeScript sources)
  *
  * ```ts
@@ -124,11 +128,7 @@ export const collectBaseRangeChangedFiles = Effect.fn("ChangedFiles.collectBaseR
  * console.log(dirty)
  * ```
  *
- * @param repoRoot - Absolute repository root.
- * @param options - Diff flags, pathspecs and the per-probe failure policy.
- * @returns Repo-relative paths reported by the dirty-worktree probes, in probe order.
  * @category utilities
- * @since 0.0.0
  */
 export const collectDirtyWorktreeFiles = Effect.fn("ChangedFiles.collectDirtyWorktreeFiles")(function* (
   repoRoot: string,
@@ -169,6 +169,11 @@ export const collectDirtyWorktreeFiles = Effect.fn("ChangedFiles.collectDirtyWor
 /**
  * Collect committed and dirty files for a local base range.
  *
+ * - `repoRoot` — Absolute repository root.
+ * - `base` — Git base ref for the three-dot comparison.
+ * - `head` — Git head ref for the three-dot comparison.
+ * - Result — Sorted repo-relative paths from the base range and dirty worktree.
+ *
  * **Example** (Collect local quality scope)
  *
  * ```ts
@@ -178,12 +183,7 @@ export const collectDirtyWorktreeFiles = Effect.fn("ChangedFiles.collectDirtyWor
  * console.log(changed)
  * ```
  *
- * @param repoRoot - Absolute repository root.
- * @param base - Git base ref for the three-dot comparison.
- * @param head - Git head ref for the three-dot comparison.
- * @returns Sorted repo-relative paths from the base range and dirty worktree.
  * @category utilities
- * @since 0.0.0
  */
 export const collectChangedFiles = Effect.fn("ChangedFiles.collectChangedFiles")(function* (
   repoRoot: string,

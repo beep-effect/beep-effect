@@ -1,7 +1,6 @@
 /**
  * Root CLI command definition.
  *
- * @internal
  * @packageDocumentation
  * @since 0.0.0
  */
@@ -56,7 +55,6 @@ import { worktreeCommand } from "./Worktree/index.ts"
  * console.log(A.some(registered, (command) => command.name === "docs")) // true
  * ```
  *
- * @internal
  * @category utilities
  * @since 0.0.0
  */

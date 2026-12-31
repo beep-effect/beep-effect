@@ -33,7 +33,6 @@ import { emptyWhenNotFound } from "./WorkstationState.ts"
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export interface JsonLinesRead<Row> {
   readonly corruptLineCount: number
@@ -43,6 +42,9 @@ export interface JsonLinesRead<Row> {
 /**
  * Split JSON Lines content into the rows that decode and a count of the
  * non-empty lines that do not, so one bad line never hides the history.
+ *
+ * - `decodeOption` — Decodes one line, or none when the line is corrupt.
+ * - Result — A reader from file content to rows and the corrupt-line count.
  *
  * **Example** (Count a corrupt line)
  *
@@ -54,10 +56,7 @@ export interface JsonLinesRead<Row> {
  * console.log(read.rows.length, read.corruptLineCount) // 1 1
  * ```
  *
- * @param decodeOption - Decodes one line, or none when the line is corrupt.
- * @returns A reader from file content to rows and the corrupt-line count.
  * @category parsing
- * @since 0.0.0
  */
 export const partitionJsonLines =
   <Row>(decodeOption: (line: string) => O.Option<Row>) =>
@@ -80,7 +79,6 @@ export const partitionJsonLines =
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export interface JsonLinesStoreOptions<Row, Partition, E> {
   /** Decodes one stored line, or none when it is corrupt. */
@@ -112,7 +110,6 @@ export interface JsonLinesStoreOptions<Row, Partition, E> {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export interface JsonLinesStore<Row, Partition, E> {
   readonly append: (row: Row) => Effect.Effect<void, E>
@@ -128,6 +125,9 @@ export interface JsonLinesStore<Row, Partition, E> {
  * files name sessions, checkouts and people, and belong to one user. A
  * missing file lists as empty; a corrupt line is skipped with one warning.
  *
+ * - `options` — Row codec, partitioning, directory and error mapping.
+ * - Result — The store's `append` and `list`.
+ *
  * **Example** (Describe a store)
  *
  * ```ts
@@ -136,10 +136,7 @@ export interface JsonLinesStore<Row, Partition, E> {
  * console.log(typeof makeJsonLinesStore) // "function"
  * ```
  *
- * @param options - Row codec, partitioning, directory and error mapping.
- * @returns The store's `append` and `list`.
  * @category services
- * @since 0.0.0
  */
 export const makeJsonLinesStore = Effect.fn("JsonLinesStore.make")(function* <Row, Partition, E>(
   options: JsonLinesStoreOptions<Row, Partition, E>

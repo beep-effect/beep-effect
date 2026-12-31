@@ -19,7 +19,6 @@
  * between them select every test source count as coverage — that is what
  * running both actually achieves.
  *
- * @internal
  * @packageDocumentation
  * @since 0.0.0
  */
@@ -76,7 +75,6 @@ const checkScriptName = "check"
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class TestTypecheckCoverage extends S.Class<TestTypecheckCoverage, { readonly brand: unique symbol }>(
   $I`TestTypecheckCoverage`
@@ -99,6 +97,10 @@ export class TestTypecheckCoverage extends S.Class<TestTypecheckCoverage, { read
 /**
  * `true` when the path exists; missing and unreadable paths both read as absent.
  *
+ * - `fs` — File system service.
+ * - `filePath` — Absolute path to probe.
+ * - Result — Whether the path exists.
+ *
  * **Example** (Probe a path)
  *
  * ```ts
@@ -112,11 +114,7 @@ export class TestTypecheckCoverage extends S.Class<TestTypecheckCoverage, { read
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
- * @param fs - File system service.
- * @param filePath - Absolute path to probe.
- * @returns Whether the path exists.
  * @category filesystem
- * @since 0.0.0
  */
 export const pathExists: {
   (fs: FileSystem.FileSystem, filePath: string): Effect.Effect<boolean>
@@ -127,6 +125,10 @@ export const pathExists: {
 
 /**
  * The file's text, or `None` when it is missing or unreadable.
+ *
+ * - `fs` — File system service.
+ * - `filePath` — Absolute path to read.
+ * - Result — The file contents when present.
  *
  * **Example** (Read an optional file)
  *
@@ -141,11 +143,7 @@ export const pathExists: {
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
- * @param fs - File system service.
- * @param filePath - Absolute path to read.
- * @returns The file contents when present.
  * @category filesystem
- * @since 0.0.0
  */
 export const readOptionalText: {
   (fs: FileSystem.FileSystem, filePath: string): Effect.Effect<O.Option<string>>
@@ -156,6 +154,10 @@ export const readOptionalText: {
 
 /**
  * `File`, `Directory`, or `None` when the path is missing or unreadable.
+ *
+ * - `fs` — File system service.
+ * - `currentPath` — Absolute path to classify.
+ * - Result — The file type when the path can be stat'ed.
  *
  * **Example** (Classify a path)
  *
@@ -170,11 +172,7 @@ export const readOptionalText: {
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
- * @param fs - File system service.
- * @param currentPath - Absolute path to classify.
- * @returns The file type when the path can be stat'ed.
  * @category filesystem
- * @since 0.0.0
  */
 export const pathTypeOf: {
   (fs: FileSystem.FileSystem, currentPath: string): Effect.Effect<O.Option<FileSystem.File.Type>>
@@ -185,6 +183,10 @@ export const pathTypeOf: {
 
 /**
  * `true` when the path is a directory; missing paths read as `false`.
+ *
+ * - `fs` — File system service.
+ * - `currentPath` — Absolute path to probe.
+ * - Result — Whether the path is a directory.
  *
  * **Example** (Probe a directory)
  *
@@ -199,11 +201,7 @@ export const pathTypeOf: {
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
- * @param fs - File system service.
- * @param currentPath - Absolute path to probe.
- * @returns Whether the path is a directory.
  * @category filesystem
- * @since 0.0.0
  */
 export const isDirectoryPath: {
   (fs: FileSystem.FileSystem, currentPath: string): Effect.Effect<boolean>
@@ -238,7 +236,6 @@ const workspacePrunedDirectoryNames: ReadonlyArray<string> = [
  * ```
  *
  * @category constants
- * @since 0.0.0
  */
 export const testFixtureSegment = "/test/fixtures/"
 
@@ -248,6 +245,10 @@ export const testFixtureSegment = "/test/fixtures/"
  * **Details**
  * Match dot entries and skip build output, dependencies, unreadable
  * subdirectories and links to directories. Return files only.
+ *
+ * - `searchRoot` — Absolute directory the pattern is resolved against.
+ * - `pattern` — Glob selecting files relative to `searchRoot`.
+ * - Result — Normalized absolute paths of the matching files, sorted.
  *
  * **Example** (List a package's top-level test files)
  *
@@ -259,11 +260,7 @@ export const testFixtureSegment = "/test/fixtures/"
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
- * @param searchRoot - Absolute directory the pattern is resolved against.
- * @param pattern - Glob selecting files relative to `searchRoot`.
- * @returns Normalized absolute paths of the matching files, sorted.
  * @category filesystem
- * @since 0.0.0
  */
 export const expandWorkspaceFiles = Effect.fn("TestTypecheckCoverage.expandWorkspaceFiles")(function* (
   searchRoot: string,
@@ -435,6 +432,11 @@ const packageLocalReferenceConfigs = Effect.fn("TestTypecheckCoverage.packageLoc
  * and each one only sees what is still uncovered, so two partial projects that
  * between them select every test source count as coverage.
  *
+ * - `packageDir` — Absolute, normalized package directory.
+ * - `configPaths` — Absolute tsconfig paths to apply, in order.
+ * - `testSources` — Absolute, normalized test source paths to judge.
+ * - Result — The sources none of the projects select.
+ *
  * **Example** (Judge a package's projects)
  *
  * ```ts
@@ -448,12 +450,7 @@ const packageLocalReferenceConfigs = Effect.fn("TestTypecheckCoverage.packageLoc
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
- * @param packageDir - Absolute, normalized package directory.
- * @param configPaths - Absolute tsconfig paths to apply, in order.
- * @param testSources - Absolute, normalized test source paths to judge.
- * @returns The sources none of the projects select.
  * @category use-cases
- * @since 0.0.0
  */
 export const uncoveredTestSources = Effect.fn("TestTypecheckCoverage.uncoveredTestSources")(function* (
   packageDir: string,
@@ -518,6 +515,11 @@ export const uncoveredTestSources = Effect.fn("TestTypecheckCoverage.uncoveredTe
  * with {@link uncoveredTestSources}. Sources are normalized before judging so
  * callers may pass either raw absolute paths or already-normalized ones.
  *
+ * - `packageDir` — Absolute package directory.
+ * - `scripts` — The package manifest's scripts block.
+ * - `testSources` — Absolute test source paths owned by the package.
+ * - Result — The coverage verdict for those sources.
+ *
  * **Example** (Ask whether a package covers its tests)
  *
  * ```ts
@@ -531,12 +533,7 @@ export const uncoveredTestSources = Effect.fn("TestTypecheckCoverage.uncoveredTe
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
- * @param packageDir - Absolute package directory.
- * @param scripts - The package manifest's scripts block.
- * @param testSources - Absolute test source paths owned by the package.
- * @returns The coverage verdict for those sources.
  * @category use-cases
- * @since 0.0.0
  */
 export const checkScriptTestTypecheckCoverage = Effect.fn("TestTypecheckCoverage.checkScriptTestTypecheckCoverage")(
   function* (

@@ -66,6 +66,12 @@ const makeRepoCommandCapture = (identifier: string, tee: boolean) =>
  * Non-zero exit codes are represented in the returned value. Spawn failures
  * remain typed operational errors.
  *
+ * - `command` — Executable name or path.
+ * - `args` — Command arguments.
+ * - `cwd` — Working directory.
+ * - `env` — Optional environment overrides.
+ * - Result — Captured output and exit code.
+ *
  * **Example** (Run a repo command capture)
  *
  * ```ts
@@ -75,13 +81,7 @@ const makeRepoCommandCapture = (identifier: string, tee: boolean) =>
  * console.log(capture)
  * ```
  *
- * @param command - Executable name or path.
- * @param args - Command arguments.
- * @param cwd - Working directory.
- * @param env - Optional environment overrides.
- * @returns Captured output and exit code.
  * @category execution
- * @since 0.0.0
  */
 export const runRepoCommandCapture = makeRepoCommandCapture("RepoRun.runRepoCommandCapture", false)
 
@@ -90,6 +90,12 @@ export const runRepoCommandCapture = makeRepoCommandCapture("RepoRun.runRepoComm
  *
  * Non-zero exit codes are represented in the returned value. Spawn failures
  * remain typed operational errors.
+ *
+ * - `command` — Executable name or path.
+ * - `args` — Command arguments.
+ * - `cwd` — Working directory.
+ * - `env` — Optional environment overrides.
+ * - Result — Captured output and exit code.
  *
  * **Example** (Run a repo command streaming capture)
  *
@@ -100,13 +106,7 @@ export const runRepoCommandCapture = makeRepoCommandCapture("RepoRun.runRepoComm
  * console.log(capture)
  * ```
  *
- * @param command - Executable name or path.
- * @param args - Command arguments.
- * @param cwd - Working directory.
- * @param env - Optional environment overrides.
- * @returns Captured output and exit code.
  * @category execution
- * @since 0.0.0
  */
 export const runRepoCommandStreamingCapture = makeRepoCommandCapture("RepoRun.runRepoCommandStreamingCapture", true)
 
@@ -136,6 +136,12 @@ const splitOutputText = (stdout: string, stderr: string): string =>
  * `truncated` reports that either stream hit the repo-run bound, applied to
  * each stream.
  *
+ * - `command` — Executable name or path.
+ * - `args` — Command arguments.
+ * - `cwd` — Working directory.
+ * - `env` — Optional environment overrides.
+ * - Result — Parser-facing output, both streams, exit code and truncation flag.
+ *
  * **Example** (Read a pull request's JSON without stderr advice)
  *
  * ```ts
@@ -145,13 +151,7 @@ const splitOutputText = (stdout: string, stderr: string): string =>
  * console.log(capture)
  * ```
  *
- * @param command - Executable name or path.
- * @param args - Command arguments.
- * @param cwd - Working directory.
- * @param env - Optional environment overrides.
- * @returns Parser-facing output, both streams, exit code and truncation flag.
  * @category execution
- * @since 0.0.0
  */
 export const runRepoCommandCaptureSplit = Effect.fn("RepoRun.runRepoCommandCaptureSplit")(function* (
   command: string,

@@ -13,7 +13,7 @@
  * caller, so migrated commands stay byte-identical.
  *
  * The regression stderr blocks and tighten nudges are assembled from
- * {@link @beep/repo-cli-kit/artifacts/ArtifactIo!renderTruncatedLines};
+ * `renderTruncatedLines` in `@beep/repo-cli-kit/artifacts/ArtifactIo`;
  * baseline regeneration is `formatJsonc` + `writeArtifact` from the same
  * module, applied to each command's own `schema_version`-carrying baseline
  * schema.
@@ -40,6 +40,9 @@ import { A, O, pipe } from "@beep/utils"
  * stderr block and fails with its `error`. When none are present the `okLine`
  * is logged, then the `tighten` stdout block when the baseline can be tightened.
  *
+ * - `input` — Ordered regression checks, the ok line, and an optional tighten-baseline block.
+ * - Result — Effect that fails with the first present regression's error.
+ *
  * **Example** (Enforce a ratchet)
  *
  * ```ts
@@ -57,11 +60,7 @@ import { A, O, pipe } from "@beep/utils"
  * console.log(Effect.isEffect(program))
  * ```
  *
- * @param input - Ordered regression checks, the ok line, and an optional
- * tighten-baseline block.
- * @returns Effect that fails with the first present regression's error.
  * @category enforcement
- * @since 0.0.0
  */
 export const enforceRatchet = Effect.fn("RatchetLifecycle.enforceRatchet")(function* <E>(input: {
   readonly regressions: ReadonlyArray<{

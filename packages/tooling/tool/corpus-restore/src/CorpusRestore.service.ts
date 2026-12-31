@@ -55,13 +55,11 @@ type CorpusRestoreServiceRequirements =
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export interface CorpusRestoreServiceShape {
   /**
    * Preserve the ratified corpus state through the resumable archive boundary.
    *
-   * @since 0.0.0
    */
   readonly preserveRestorationArchive: (
     options: RestorationPreserveOptions
@@ -70,7 +68,6 @@ export interface CorpusRestoreServiceShape {
   /**
    * Reconcile preservation and all transformation families into separate immutable acceptance records.
    *
-   * @since 0.0.0
    */
   readonly reconcileRestorationAcceptance: (
     options: RestorationVerifyOptions
@@ -79,7 +76,6 @@ export interface CorpusRestoreServiceShape {
   /**
    * Convert every distinct legacy-Word digest through the pinned sandboxed fidelity pipeline.
    *
-   * @since 0.0.0
    */
   readonly restoreLegacyWord: (
     options: RestorationLegacyWordOptions
@@ -88,14 +84,12 @@ export interface CorpusRestoreServiceShape {
   /**
    * Restore the selected mail slice or full mail estate after preservation passes.
    *
-   * @since 0.0.0
    */
   readonly restoreMail: (options: RestorationMailOptions) => Effect.Effect<RestorationRunSummary, CorpusCommandError>
 
   /**
    * Restore all recycle surfaces through the four-class occurrence join.
    *
-   * @since 0.0.0
    */
   readonly restoreRecycle: (
     options: RestorationRecycleOptions
@@ -104,7 +98,6 @@ export interface CorpusRestoreServiceShape {
   /**
    * Independently reparse and verify a sealed restoration archive.
    *
-   * @since 0.0.0
    */
   readonly verifyRestorationArchive: (
     options: RestorationVerifyOptions
@@ -129,7 +122,6 @@ export interface CorpusRestoreServiceShape {
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export class CorpusRestoreService extends Context.Service<CorpusRestoreService, CorpusRestoreServiceShape>()(
   $I`CorpusRestoreService`
@@ -173,13 +165,16 @@ const makeCorpusRestoreService = Effect.fn("CorpusRestoreService.make")(function
  * ```
  *
  * @category layers
- * @since 0.0.0
  */
 export const CorpusRestoreServiceLive: Layer.Layer<CorpusRestoreService, never, CorpusRestoreServiceRequirements> =
   Layer.effect(CorpusRestoreService, makeCorpusRestoreService())
 
 /**
  * Preserve a ratified corpus snapshot through a resumable, durably synced archive boundary.
+ *
+ * - `options` — Explicit source paths, opening denominators, and approved byte ceilings.
+ * - Result — Aggregate object, byte, elapsed-time, and unapproved-terminal counts.
+ * - Effects — Delegates to `CorpusRestoreService`. The live service reconciles opening evidence, streams bytes into atomic destinations, fsyncs payload and ledger boundaries, and appends provenance.
  *
  * **Example** (Build a preservation program)
  *
@@ -208,11 +203,7 @@ export const CorpusRestoreServiceLive: Layer.Layer<CorpusRestoreService, never, 
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
- * @param options - Explicit source paths, opening denominators, and approved byte ceilings.
- * @returns Aggregate object, byte, elapsed-time, and unapproved-terminal counts.
- * @effects Delegates to `CorpusRestoreService`; the live service reconciles opening evidence, streams bytes into atomic destinations, fsyncs payload and ledger boundaries, and appends provenance.
  * @category use-cases
- * @since 0.0.0
  */
 export const preserveRestorationArchive = Effect.fn("CorpusRestore.preserveRestorationArchive")(function* (
   options: RestorationPreserveOptions
@@ -223,6 +214,10 @@ export const preserveRestorationArchive = Effect.fn("CorpusRestore.preserveResto
 
 /**
  * Reconcile the four restoration families into separate immutable acceptance records.
+ *
+ * - `options` — Corpus root and immutable preservation run label shared by the transformation wave.
+ * - Result — Four separately persisted aggregate-only PASS records.
+ * - Effects — Delegates to `CorpusRestoreService`. The live service re-verifies P0, decodes and reconciles every transformation family, and atomically writes acceptance JSON outside the repo.
  *
  * **Example** (Build final acceptance reconciliation)
  *
@@ -235,11 +230,7 @@ export const preserveRestorationArchive = Effect.fn("CorpusRestore.preserveResto
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
- * @param options - Corpus root and immutable preservation run label shared by the transformation wave.
- * @returns Four separately persisted aggregate-only PASS records.
- * @effects Delegates to `CorpusRestoreService`; the live service re-verifies P0, decodes and reconciles every transformation family, and atomically writes acceptance JSON outside the repo.
  * @category use-cases
- * @since 0.0.0
  */
 export const reconcileRestorationAcceptance = Effect.fn("CorpusRestore.reconcileRestorationAcceptance")(function* (
   options: RestorationVerifyOptions
@@ -250,6 +241,10 @@ export const reconcileRestorationAcceptance = Effect.fn("CorpusRestore.reconcile
 
 /**
  * Restore the selected mail slice or full estate through the public source-path libpff runner.
+ *
+ * - `options` — Frozen engine paths, scope, denominator, and resource ceilings.
+ * - Result — Aggregate mail-store, child-byte, exception, and unapproved-terminal counts.
+ * - Effects — Delegates to `CorpusRestoreService`. The live service verifies P0, invokes libpff serially, preserves raw attempts, repairs attachment types non-destructively, and writes terminal ledgers.
  *
  * **Example** (Build a full mail restoration program)
  *
@@ -274,11 +269,7 @@ export const reconcileRestorationAcceptance = Effect.fn("CorpusRestore.reconcile
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
- * @param options - Frozen engine paths, scope, denominator, and resource ceilings.
- * @returns Aggregate mail-store, child-byte, exception, and unapproved-terminal counts.
- * @effects Delegates to `CorpusRestoreService`; the live service verifies P0, invokes libpff serially, preserves raw attempts, repairs attachment types non-destructively, and writes terminal ledgers.
  * @category use-cases
- * @since 0.0.0
  */
 export const restoreMail = Effect.fn("CorpusRestore.restoreMail")(function* (
   options: RestorationMailOptions
@@ -289,6 +280,10 @@ export const restoreMail = Effect.fn("CorpusRestore.restoreMail")(function* (
 
 /**
  * Convert all distinct legacy-Word digests through a pinned sandboxed fidelity pipeline.
+ *
+ * - `options` — Pinned converter identity, source denominator, sandbox tools, and fidelity ceilings.
+ * - Result — Aggregate occurrence, terminal, byte, and unapproved counts.
+ * - Effects — Delegates to `CorpusRestoreService`. The live service verifies P0, converts distinct CFB digests inside bubblewrap, compares normalized text and rendered pages, and writes terminal ledgers.
  *
  * **Example** (Build legacy-Word restoration)
  *
@@ -313,11 +308,7 @@ export const restoreMail = Effect.fn("CorpusRestore.restoreMail")(function* (
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
- * @param options - Pinned converter identity, source denominator, sandbox tools, and fidelity ceilings.
- * @returns Aggregate occurrence, terminal, byte, and unapproved counts.
- * @effects Delegates to `CorpusRestoreService`; the live service verifies P0, converts distinct CFB digests inside bubblewrap, compares normalized text and rendered pages, and writes terminal ledgers.
  * @category use-cases
- * @since 0.0.0
  */
 export const restoreLegacyWord = Effect.fn("CorpusRestore.restoreLegacyWord")(function* (
   options: RestorationLegacyWordOptions
@@ -328,6 +319,10 @@ export const restoreLegacyWord = Effect.fn("CorpusRestore.restoreLegacyWord")(fu
 
 /**
  * Restore every preserved recycle surface through an occurrence-preserving join.
+ *
+ * - `options` — Frozen preservation label and approved surface and missing-content denominators.
+ * - Result — Aggregate occurrence, mapping, exception, and byte counts.
+ * - Effects — Delegates to `CorpusRestoreService`. The live service verifies P0, performs the four-class join, applies a sanitized collision-aware path policy, and writes durable mapping evidence.
  *
  * **Example** (Build recycle restoration)
  *
@@ -348,11 +343,7 @@ export const restoreLegacyWord = Effect.fn("CorpusRestore.restoreLegacyWord")(fu
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
- * @param options - Frozen preservation label and approved surface and missing-content denominators.
- * @returns Aggregate occurrence, mapping, exception, and byte counts.
- * @effects Delegates to `CorpusRestoreService`; the live service verifies P0, performs the four-class join, applies a sanitized collision-aware path policy, and writes durable mapping evidence.
  * @category use-cases
- * @since 0.0.0
  */
 export const restoreRecycle = Effect.fn("CorpusRestore.restoreRecycle")(function* (
   options: RestorationRecycleOptions
@@ -363,6 +354,10 @@ export const restoreRecycle = Effect.fn("CorpusRestore.restoreRecycle")(function
 
 /**
  * Independently reparse a sealed restoration ledger and verify every terminal destination.
+ *
+ * - `options` — Corpus root and immutable restoration run label.
+ * - Result — Aggregate terminal counts and verified byte measurements.
+ * - Effects — Delegates to `CorpusRestoreService`. The live service reads and schema-decodes the sealed ledger and streams destination bytes without modifying payloads.
  *
  * **Example** (Build an independent verification program)
  *
@@ -375,11 +370,7 @@ export const restoreRecycle = Effect.fn("CorpusRestore.restoreRecycle")(function
  * console.log(Effect.isEffect(program)) // true
  * ```
  *
- * @param options - Corpus root and immutable restoration run label.
- * @returns Aggregate terminal counts and verified byte measurements.
- * @effects Delegates to `CorpusRestoreService`; the live service reads and schema-decodes the sealed ledger and streams destination bytes without modifying payloads.
  * @category use-cases
- * @since 0.0.0
  */
 export const verifyRestorationArchive = Effect.fn("CorpusRestore.verifyRestorationArchive")(function* (
   options: RestorationVerifyOptions
