@@ -911,12 +911,13 @@ export class MemoryFileSystem {
    *
    * **Gotchas**
    *
-   * The entry is built unchecked, as a seed literal is: an invalid mode or
-   * time reaches the volume and fails there, typed, as the same entry spelled
-   * by hand does.
+   * The constructor checks the entry shape and requires numeric values for
+   * `mode` and `mtime` when supplied. The volume rejects invalid permission
+   * bits or timestamps when it applies the seed.
    *
    * - `content` — File contents; strings are UTF-8 encoded.
    * - `options` — `mode`: initial permission bits (default `0o644`).
+   *   `mtime` sets the modification time in milliseconds since the Unix epoch.
    *
    * **Example** (Inspect an explicit file mode)
    *
