@@ -40,10 +40,10 @@ const $I = $CliKitId.create("CliLinks")
  *
  * **Example** (Validate an editor link setting)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Validate an editor link setting"
  * import { EditorLinks } from "@beep/cli-kit/CliLinks";
  * import * as S from "effect/Schema";
- * console.log(S.is(EditorLinks)("vscode")) // true
+ * S.is(EditorLinks)("vscode") // => true
  * ```
  *
  * @category schemas
@@ -69,11 +69,11 @@ export type CliLinksShape = (typeof CliLinks)["Service"]
 /**
  * **Example** (Validate plain options)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Validate plain options"
  * import { CliLinksOptions } from "@beep/cli-kit/CliLinks"
  * import * as S from "effect/Schema"
  *
- * console.log(S.is(CliLinksOptions)({ cwd: "/repo" })) // true
+ * S.is(CliLinksOptions)({ cwd: "/repo" }) // => true
  * ```
  *
  * @category models
@@ -97,12 +97,12 @@ export class CliLinksOptions extends S.Opaque<CliLinksOptions, { readonly brand:
 /**
  * **Example** (Refer to the plain input)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Refer to the plain input"
  * import { CliLinksOptions } from "@beep/cli-kit/CliLinks"
  * import * as S from "effect/Schema"
  *
  * const plain: CliLinksOptions.Encoded = { cwd: "/repo" }
- * console.log(S.is(CliLinksOptions)(plain)) // true
+ * S.is(CliLinksOptions)(plain) // => true
  * ```
  *
  * @category type-level
@@ -117,10 +117,10 @@ export declare namespace CliLinksOptions {
 /**
  * **Example** (Inspect the schema)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Inspect the schema"
  * import { CliLinksLinkerOptions } from "@beep/cli-kit/CliLinks"
  *
- * console.log(typeof CliLinksLinkerOptions.make) // function
+ * typeof CliLinksLinkerOptions.make // => "function"
  * ```
  *
  * @category models
@@ -146,11 +146,11 @@ export class CliLinksLinkerOptions extends S.Opaque<CliLinksLinkerOptions, { rea
 /**
  * **Example** (Refer to the plain input)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Refer to the plain input"
  * import type { CliLinksLinkerOptions } from "@beep/cli-kit/CliLinks"
  *
  * const accepts = (_value: CliLinksLinkerOptions.Encoded) => true
- * console.log(typeof accepts) // function
+ * typeof accepts // => "function"
  * ```
  *
  * @category type-level
@@ -328,12 +328,12 @@ const build: {
  *
  * **Example** (Fix file links for a test)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Fix file links for a test"
  * import { CliLinks } from "@beep/cli-kit/CliLinks"
  * import * as Layer from "effect/Layer"
  *
  * const live = CliLinks.layerTest("file")
- * console.log(Layer.isLayer(live)) // true
+ * Layer.isLayer(live) // => true
  * ```
  *
  * @category services
@@ -366,12 +366,12 @@ export class CliLinks extends Context.Service<
    *
    * **Example** (Build editor-aware links once)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Build editor-aware links once"
    * import { CliLinks } from "@beep/cli-kit/CliLinks"
    * import * as Layer from "effect/Layer"
    *
    * const live = CliLinks.layer({ editorLinks: "auto", cwd: "/project" })
-   * console.log(Layer.isLayer(live)) // true
+   * Layer.isLayer(live) // => true
    * ```
    *
    * @category layers
@@ -395,7 +395,7 @@ export class CliLinks extends Context.Service<
    *
    * **Example** (Resolve an absolute file without a filesystem)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Resolve an absolute file without a filesystem"
    * import { CliLinks } from "@beep/cli-kit/CliLinks"
    * import * as Effect from "effect/Effect"
    * import * as O from "effect/Option"
@@ -404,7 +404,7 @@ export class CliLinks extends Context.Service<
    *   const links = yield* CliLinks
    *   return O.getOrElse(links.target({ file: "/project/main.ts" }), () => "missing")
    * }).pipe(Effect.provide(CliLinks.layerTest("file")))
-   * console.log(Effect.runSync(program)) // file:///project/main.ts
+   * Effect.runSync(program) // => "file:///project/main.ts"
    * ```
    *
    * @category layers
@@ -431,7 +431,7 @@ export class CliLinks extends Context.Service<
    *
    * **Example** (Keep agent labels free of escapes)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Keep agent labels free of escapes"
    * import { CliLinks } from "@beep/cli-kit/CliLinks"
    * import * as O from "effect/Option"
    *
@@ -440,7 +440,7 @@ export class CliLinks extends Context.Service<
    *   hyperlinks: true,
    *   audience: "agent",
    * })
-   * console.log(link({ file: "/project/main.ts" }, "source")) // source
+   * link({ file: "/project/main.ts" }, "source") // => "source"
    * ```
    *
    * @category formatting
@@ -473,12 +473,12 @@ export class CliLinks extends Context.Service<
  *
  * **Example** (Construct links with optional platform services)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Construct links with optional platform services"
  * import { ambientLinksLayer } from "@/CliLinks"
  * import * as Layer from "effect/Layer"
  *
  * const live = ambientLinksLayer({ editorLinks: "file" })
- * console.log(Layer.isLayer(live)) // true
+ * Layer.isLayer(live) // => true
  * ```
  *
  * @category layers

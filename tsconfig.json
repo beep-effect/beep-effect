@@ -1567,11 +1567,26 @@
       "@beep/infra-turbo-cache": [
         "./packages/tooling/infra/turbo-cache/src/index.ts"
       ],
-      "@beep/infra-turbo-cache/*": [
-        "./packages/tooling/infra/turbo-cache/src/*"
+      "@beep/infra-turbo-cache/Bucket": [
+        "./packages/tooling/infra/turbo-cache/src/Bucket.ts"
       ],
-      "@beep/infra-turbo-cache/internal/*": [
-        "./packages/tooling/infra/turbo-cache/src/internal/*"
+      "@beep/infra-turbo-cache/CachePolicy": [
+        "./packages/tooling/infra/turbo-cache/src/CachePolicy.ts"
+      ],
+      "@beep/infra-turbo-cache/Protocol": [
+        "./packages/tooling/infra/turbo-cache/src/Protocol.ts"
+      ],
+      "@beep/infra-turbo-cache/TokenHandoff": [
+        "./packages/tooling/infra/turbo-cache/src/TokenHandoff.ts"
+      ],
+      "@beep/infra-turbo-cache/TurboCache": [
+        "./packages/tooling/infra/turbo-cache/src/TurboCache.ts"
+      ],
+      "@beep/infra-turbo-cache/Worker": [
+        "./packages/tooling/infra/turbo-cache/src/Worker.ts"
+      ],
+      "@beep/infra-turbo-cache/index": [
+        "./packages/tooling/infra/turbo-cache/src/index.ts"
       ],
       "@beep/intake-contract": [
         "./packages/intake/contract/src/index.ts"

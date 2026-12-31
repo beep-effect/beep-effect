@@ -31,12 +31,12 @@ export type FallbackTarget<A> = ({ readonly flag: string } | { readonly argument
  *
  * **Example** (Construct a prompt from a fallback answer)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Construct a prompt from a fallback answer"
  * import { answerWithoutPerson } from "./fallbackAnswer.ts"
  * import * as Effect from "effect/Effect"
  *
  * const prompt = Effect.runSync(answerWithoutPerson({ flag: "name", otherwise: "Ada" }))
- * console.log(Effect.isEffect(prompt)) // true
+ * Effect.isEffect(prompt) // => true
  * ```
  *
  * @category constructors

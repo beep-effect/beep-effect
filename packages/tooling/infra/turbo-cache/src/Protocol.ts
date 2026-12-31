@@ -20,10 +20,9 @@ import * as Str from "effect/String"
 import type { ObjectBody, PutOptions, R2Error, R2Object } from "@alchemy.run/cloudflare/R2/BucketTypes"
 import type { RuntimeContext } from "alchemy/RuntimeContext"
 
-import { $InfraTurboCacheId } from "@beep/identity/packages"
-
 import type { ArtifactOperation } from "./CachePolicy.ts"
 import { Access, ArtifactHash, PrincipalName, TeamSlug, permits } from "./CachePolicy.ts"
+import { $InfraTurboCacheId } from "./internal/InfraTurboCacheId.ts"
 
 const $I = $InfraTurboCacheId.create("Protocol")
 
@@ -44,7 +43,6 @@ const $I = $InfraTurboCacheId.create("Protocol")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class Credential extends S.Opaque<Credential, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -63,7 +61,6 @@ export class Credential extends S.Opaque<Credential, { readonly brand: unique sy
  * test double needs nothing.
  *
  * @category models
- * @since 0.0.0
  */
 export interface Storage<R = RuntimeContext> {
   readonly get: (key: string) => Effect.Effect<ObjectBody | null, R2Error, R>
@@ -99,7 +96,6 @@ const isTeamSlug = S.is(TeamSlug)
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const Route = S.TaggedUnion({
   status: {},
@@ -111,7 +107,6 @@ export const Route = S.TaggedUnion({
 
 /**
  * @category models
- * @since 0.0.0
  */
 export type Route = typeof Route.Type
 
@@ -236,8 +231,8 @@ const readArtifact = Effect.fn("TurboCache.read")(function* <R>(request: Request
 const artifactMethods = ["GET", "HEAD", "PUT"]
 
 /**
- * Classify a request by its method and path; anything outside the protocol is
- * `missing` and never reaches authentication.
+ * Return the endpoint for the incoming request method and path. Requests
+ * outside the protocol return `missing` and never reach authentication.
  *
  * **Example** (Route an artifact upload)
  *
@@ -248,11 +243,7 @@ const artifactMethods = ["GET", "HEAD", "PUT"]
  * console.log(route._tag) // "artifact"
  * ```
  *
- * @param request - The incoming web request.
- * @returns The addressed endpoint, or `missing`.
- *
  * @category utilities
- * @since 0.0.0
  */
 export const routeFor = (request: Request): Route => {
   const { pathname } = new URL(request.url)
@@ -279,10 +270,7 @@ export const routeFor = (request: Request): Route => {
  * console.log(route._tag === "missing" ? "missing" : operationOf(route, request.method)) // "upload"
  * ```
  *
- * @returns The route's policy operation.
- *
  * @category utilities
- * @since 0.0.0
  */
 export const operationOf: {
   (method: string): (route: Exclude<Route, { readonly _tag: "missing" }>) => ArtifactOperation
@@ -302,7 +290,6 @@ export const operationOf: {
  * Options for {@link artifactHandler}.
  *
  * @category models
- * @since 0.0.0
  */
 export interface ArtifactHandlerOptions<R = RuntimeContext> {
   readonly bucket: Storage<R>
@@ -310,7 +297,7 @@ export interface ArtifactHandlerOptions<R = RuntimeContext> {
 }
 
 /**
- * Serve one Turborepo cache request.
+ * Build a handler that maps a Turborepo cache request to its response.
  *
  * **Details**
  *
@@ -342,10 +329,7 @@ export interface ArtifactHandlerOptions<R = RuntimeContext> {
  * console.log(Effect.isEffect(status)) // true
  * ```
  *
- * @returns A handler from a web request to the response it serves.
- *
  * @category constructors
- * @since 0.0.0
  */
 export const artifactHandler = <R>({ bucket, credentials }: ArtifactHandlerOptions<R>) =>
   Effect.fn("TurboCache.request")(function* (request: Request) {
