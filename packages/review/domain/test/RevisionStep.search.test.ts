@@ -17,27 +17,29 @@ const observations = A.map(A.cartesian(items, revisions), ([itemId, revision]) =
   revision
 }))
 
-const explore = (
-  before: typeof State.Type.revisions,
-  history: ReadonlyArray<(typeof observations)[number]>,
-  remaining: number
-): number => {
+type History = ReadonlyArray<(typeof observations)[number]>
+
+const assertPrefix = (after: typeof State.Type.revisions, prefix: History) => {
+  for (const itemId of items) {
+    const maximum = A.reduce(prefix, 0, (highest, entry) =>
+      entry.judgment.itemId === itemId && entry.revision > highest ? entry.revision : highest
+    )
+    expect(A.filter(after, (counter) => counter.itemId === itemId)).toEqual(
+      maximum === 0 ? [] : [{ itemId, revision: maximum }]
+    )
+    expect(nextRevision({ revisions: after, itemId })).toEqual(
+      maximum === 9007199254740991 ? O.none() : O.some(maximum + 1)
+    )
+  }
+}
+
+const explore = (before: typeof State.Type.revisions, history: History, remaining: number): number => {
   if (remaining === 0) return 1
   let histories = 0
   for (const row of observations) {
     const after = advance({ revisions: before, row })
     const prefix = A.append(history, row)
-    for (const itemId of items) {
-      const maximum = A.reduce(prefix, 0, (highest, entry) =>
-        entry.judgment.itemId === itemId && entry.revision > highest ? entry.revision : highest
-      )
-      expect(A.filter(after, (counter) => counter.itemId === itemId)).toEqual(
-        maximum === 0 ? [] : [{ itemId, revision: maximum }]
-      )
-      expect(nextRevision({ revisions: after, itemId })).toEqual(
-        maximum === 9007199254740991 ? O.none() : O.some(maximum + 1)
-      )
-    }
+    assertPrefix(after, prefix)
     histories += explore(after, prefix, remaining - 1)
   }
   return histories
