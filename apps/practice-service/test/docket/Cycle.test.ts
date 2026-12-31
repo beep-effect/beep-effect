@@ -17,10 +17,10 @@ import * as Ref from "effect/Ref"
 import * as Schedule from "effect/Schedule"
 import * as Str from "effect/String"
 
+import { DocketIntakeState } from "@beep/intake-domain/Docket/values/DocketLedger.value"
 import {
   DocketIntake,
   DocketIntakeError,
-  DocketIntakeState,
   DocketIntakeStore,
   DocketModelAccessError
 } from "@beep/law-practice-use-cases/DocketIntake"

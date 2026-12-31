@@ -19,7 +19,8 @@ import * as Random from "effect/Random"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
-import { DocketIntakeError, DocketIntakeState, DocketIntakeStore } from "@beep/law-practice-use-cases/DocketIntake"
+import { DocketIntakeState } from "@beep/intake-domain/Docket/values/DocketLedger.value"
+import { DocketIntakeError, DocketIntakeStore } from "@beep/law-practice-use-cases/DocketIntake"
 import type { LocalDate } from "@beep/schema/LocalDate"
 import { thunkEmptyStr } from "@beep/utils"
 

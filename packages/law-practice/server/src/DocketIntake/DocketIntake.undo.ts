@@ -19,13 +19,9 @@ import * as S from "effect/Schema"
 import * as Str from "effect/String"
 
 import { DocketCategory } from "@beep/intake-domain/Docket/values/DocketCategory.value"
-import type { DocketIntakeStage } from "@beep/law-practice-use-cases/DocketIntake"
-import {
-  DocketIntakeError,
-  DocketIntakeOutcome,
-  DocketIntakeState,
-  DocketIntakeStore
-} from "@beep/law-practice-use-cases/DocketIntake"
+import type { DocketIntakeStage } from "@beep/intake-domain/Docket/values/DocketLedger.value"
+import { DocketIntakeOutcome, DocketIntakeState } from "@beep/intake-domain/Docket/values/DocketLedger.value"
+import { DocketIntakeError, DocketIntakeStore } from "@beep/law-practice-use-cases/DocketIntake"
 import type { M365Error, M365Shape } from "@beep/m365"
 import { M365, M365DeleteEventRequest, M365GetEventRequest, M365GetMessageRequest } from "@beep/m365"
 import { LiteralKit } from "@beep/schema"
@@ -303,7 +299,7 @@ const outcomeEventIds: (outcome: DocketIntakeOutcome) => ReadonlyArray<string> =
  *
  * ```ts
  * import { DocketRunId, planDocketUndo } from "@beep/law-practice-server/DocketIntake";
- * import { DocketIntakeState } from "@beep/law-practice-use-cases/DocketIntake";
+ * import { DocketIntakeState } from "@beep/intake-domain/Docket/values/DocketLedger.value";
  *
  * const program = planDocketUndo({
  *   entries: [],
@@ -420,7 +416,7 @@ export class DocketLedgerClearance extends S.Opaque<DocketLedgerClearance, { rea
  *
  * ```ts
  * import { clearDocketRun, DocketRunId, DocketUndoPlan } from "@beep/law-practice-server/DocketIntake";
- * import { DocketIntakeState } from "@beep/law-practice-use-cases/DocketIntake";
+ * import { DocketIntakeState } from "@beep/intake-domain/Docket/values/DocketLedger.value";
  *
  * const plan = DocketUndoPlan.make({ events: [], messages: [], runId: DocketRunId.make("run-20300109T100000000Z") });
  * console.log(clearDocketRun(DocketIntakeState.make({}), plan).cleared); // 0
@@ -495,7 +491,7 @@ const reportOf = (input: {
  *
  * ```ts
  * import { DocketRunId, DocketUndoPlan, dryRunDocketUndo } from "@beep/law-practice-server/DocketIntake";
- * import { DocketIntakeState } from "@beep/law-practice-use-cases/DocketIntake";
+ * import { DocketIntakeState } from "@beep/intake-domain/Docket/values/DocketLedger.value";
  *
  * const plan = DocketUndoPlan.make({ events: [], messages: [], runId: DocketRunId.make("run-20300109T100000000Z") });
  * console.log(dryRunDocketUndo(plan, DocketIntakeState.make({})).dryRun); // true

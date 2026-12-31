@@ -33,6 +33,19 @@ import * as Digest from "effect/crypto/Digest"
 import * as Hex from "effect/encoding/Hex"
 
 import {
+  RereadMerge,
+  ReviewDecisionInput,
+  ReviewRoundDraft,
+  assessReviewRound,
+  criticComputedDueDate,
+  extractorDueDate,
+  mergeRereading,
+  rereadFields,
+  reviewDisputes,
+  reviewGatePassed,
+  terminalStatus
+} from "@beep/intake-domain/Docket/Assessment.rules"
+import {
   DOCKET_REMINDER_OFFSETS,
   docketDatesDiffer,
   docketReminderLadder,
@@ -41,10 +54,38 @@ import {
 import type { DocketEntryKind } from "@beep/intake-domain/Docket/values/DocketCalendarEntry.value"
 import { DocketCalendarEntry, DocketWrittenEntry } from "@beep/intake-domain/Docket/values/DocketCalendarEntry.value"
 import { DocketDueDate, DocketDueDateCandidates } from "@beep/intake-domain/Docket/values/DocketDueDate.value"
+import type { ParalegalDocketEntry, ReviewRound } from "@beep/intake-domain/Docket/values/DocketLedger.value"
+import {
+  DocketEntered,
+  DocketIntakeOutcome,
+  DocketIntakeState,
+  DocketLedgerRecord,
+  DocketNeedsReview,
+  DocketNeedsReviewReason,
+  DocketReviewProgress,
+  IntakeFailed,
+  NotDocketItem,
+  ParalegalEntry,
+  SecretaryReview
+} from "@beep/intake-domain/Docket/values/DocketLedger.value"
 import type { DocketMessage, DocketSourceDocument } from "@beep/intake-domain/Docket/values/DocketMessage.value"
 import { DocketSourceFolder } from "@beep/intake-domain/Docket/values/DocketMessage.value"
 import type { DocketReminderRung } from "@beep/intake-domain/Docket/values/DocketReminderLadder.value"
 import type { DocketResponsePeriod } from "@beep/intake-domain/Docket/values/DocketResponsePeriod.value"
+import type {
+  DeterministicCheck,
+  ExtractorFieldAction,
+  ExtractorFieldResponse,
+  FieldAgreement,
+  ReviewTerminalStatus
+} from "@beep/intake-domain/Docket/values/DocketReview.value"
+import {
+  DeterministicCheckResult,
+  DocketReviewConfig,
+  ReviewRoundTrace,
+  ReviewSourceText,
+  ReviewVerdict
+} from "@beep/intake-domain/Docket/values/DocketReview.value"
 import { MatterLookupResult } from "@beep/intake-domain/Docket/values/MatterLookupResult.value"
 import type { DocketEntryFlag } from "@beep/intake-domain/Docket/values/QuestionContext.value"
 import type { ReviewField, ReviewFinding } from "@beep/intake-domain/Docket/values/ReviewFinding.value"
@@ -83,47 +124,6 @@ import {
   DocketSecretary,
   DocketTrackedDates
 } from "./DocketIntake.ports.ts"
-import type { ParalegalDocketEntry, ReviewRound } from "./DocketIntake.schemas.ts"
-import {
-  DocketEntered,
-  DocketIntakeOutcome,
-  DocketIntakeState,
-  DocketLedgerRecord,
-  DocketNeedsReview,
-  DocketNeedsReviewReason,
-  DocketReviewProgress,
-  IntakeFailed,
-  NotDocketItem,
-  ParalegalEntry,
-  SecretaryReview
-} from "./DocketIntake.schemas.ts"
-import {
-  RereadMerge,
-  ReviewDecisionInput,
-  ReviewRoundDraft,
-  assessReviewRound,
-  criticComputedDueDate,
-  extractorDueDate,
-  mergeRereading,
-  rereadFields,
-  reviewDisputes,
-  reviewGatePassed,
-  terminalStatus
-} from "./DocketReview.policy.ts"
-import type {
-  DeterministicCheck,
-  ExtractorFieldAction,
-  ExtractorFieldResponse,
-  FieldAgreement,
-  ReviewTerminalStatus
-} from "./DocketReview.schemas.ts"
-import {
-  DeterministicCheckResult,
-  DocketReviewConfig,
-  ReviewRoundTrace,
-  ReviewSourceText,
-  ReviewVerdict
-} from "./DocketReview.schemas.ts"
 
 const $I = $LawPracticeUseCasesId.create("DocketIntake/DocketIntake.service")
 
