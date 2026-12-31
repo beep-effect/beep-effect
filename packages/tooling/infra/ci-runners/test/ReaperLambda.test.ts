@@ -11,8 +11,9 @@ import { RunnerInstance } from "@beep/alchemy-github-runners/RunnerInstance.mode
 import { runtimeConfigEnvName } from "@beep/alchemy-github-runners/RunnerRuntime.models"
 import { ReaperRuntimeConfig } from "@beep/infra-ci-runners/Reaper"
 import { handler, reaperPass } from "@beep/infra-ci-runners/internal/lambda/reaper"
+import { fixtureDefect } from "@beep/test-runner/Fixture"
 
-const unusedCall = () => Effect.die("unused in the reaper Lambda tests")
+const unusedCall = () => fixtureDefect("unused in the reaper Lambda tests")
 
 const terminated: Array<string> = []
 const fleet = Ec2Fleet.of({

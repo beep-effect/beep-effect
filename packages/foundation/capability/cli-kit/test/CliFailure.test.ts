@@ -34,9 +34,8 @@ import { issueEntries } from "@beep/cli-kit/internal/format"
 import { provideBuilt } from "@beep/cli-kit/internal/provideBuilt"
 import type { AudienceKind, StreamEnv } from "@beep/runtime-env"
 import { Audience, TerminalEnv } from "@beep/runtime-env"
+import { fixtureTerminal } from "@beep/test-runner/Fixture"
 import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem"
-
-import { fixtureTerminal } from "./helpers/cliFixture.ts"
 
 const platformServices = Layer.mergeAll(
   Layer.mock(ChildProcessSpawner.ChildProcessSpawner, {}),

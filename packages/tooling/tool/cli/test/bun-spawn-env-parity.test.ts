@@ -12,9 +12,8 @@ import * as Str from "effect/String"
 import { $RepoCliId } from "@beep/repo-cli/internal/RepoCliId"
 import { StepExec } from "@beep/repo-cli/test/PackageScripts"
 import { it } from "@beep/test-runner"
+import { fixtureDefect } from "@beep/test-runner/Fixture"
 import { currentHostPlatform } from "@beep/utils"
-
-import { fixtureDefect } from "./support/RepoCliFixture.ts"
 
 const $I = $RepoCliId.create("test/bun-spawn-env-parity")
 const ConformanceReport = S.Struct({

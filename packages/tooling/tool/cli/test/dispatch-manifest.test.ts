@@ -28,16 +28,15 @@ import {
   rootHelpFormatterLayer
 } from "@beep/repo-cli/test/Dispatch"
 import { it } from "@beep/test-runner"
+import { fixtureDefect, fixtureTerminal } from "@beep/test-runner/Fixture"
 import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem"
 import { A, O, P } from "@beep/utils"
-
-import { fixtureDefect, fixtureTerminal } from "./support/RepoCliFixture.ts"
 
 const HelpRenderLayer = Layer.mergeAll(
   MemoryFileSystem.layer,
   Path.layer,
   Stdio.layerTest({}),
-  Layer.succeed(Terminal.Terminal, fixtureTerminal("Help rendering must not prompt.")),
+  Layer.succeed(Terminal.Terminal, fixtureTerminal({ message: "Help rendering must not prompt." })),
   Layer.succeed(
     ChildProcessSpawner.ChildProcessSpawner,
     ChildProcessSpawner.make(() => fixtureDefect("Help rendering must not spawn subprocesses."))

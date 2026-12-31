@@ -31,6 +31,7 @@ import type { GateRecorderShape } from "@beep/repo-gate-run/GateRecorder"
 import { GateRecorder, RunSource } from "@beep/repo-gate-run/GateRecorder"
 import { GateRunRequest, fallbackReport, runGate } from "@beep/repo-gate-run/GateRun"
 import { $RepoGateRunId } from "@beep/repo-gate-run/internal/RepoGateRunId"
+import { fixtureDefect } from "@beep/test-runner/Fixture"
 
 import { eventsSource, failedTest, linesOf, packageTarget, testRunEvents } from "./support/fixtures.ts"
 
@@ -138,7 +139,7 @@ describe("runGate", () => {
       GateHistory.layerNone,
       recorderOf(
         Effect.fn("test.record")(function* () {
-          return yield* Effect.die("recorder bug")
+          return yield* fixtureDefect("recorder bug")
         })
       )
     ),
@@ -188,6 +189,14 @@ describe("runGate", () => {
   it.layer(services(GateHistory.layerNone), { timeout: "30 seconds" })(
     "RG-1: with a log stream that errors and with events that do not describe a whole run",
     (it) => {
+      it.effect("preserves the exact reason when the log stream fails with a string", () =>
+        Effect.gen(function* () {
+          const result = yield* runGate(red, Stream.fail("pipe closed"))
+          assert.strictEqual(notWritten(linesOf(result.output.text)), "record and raw log unavailable: pipe closed")
+          assert.strictEqual(result.exitCode, 1)
+        })
+      )
+
       it.effect("a log stream failure still prints the console and names no path", () =>
         Effect.gen(function* () {
           const result = yield* runGate(red, Stream.fail({ code: "EPIPE" }))
@@ -284,7 +293,7 @@ describe("runGate", () => {
         GateHistory,
         GateHistory.of({
           read: Effect.fn("test.read")(function* () {
-            return yield* Effect.die("history store corrupt")
+            return yield* fixtureDefect("history store corrupt")
           })
         })
       )

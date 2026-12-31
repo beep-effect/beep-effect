@@ -9,26 +9,17 @@ import * as Command from "effect/cli/Command"
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
 
 import { dryRunFlag, forceFlag, outputFlag, packageFlag, verboseFlag } from "@beep/repo-cli-kit/cli/Flags"
+import { fixtureDefect, fixtureTerminal } from "@beep/test-runner/Fixture"
 import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem"
 
 const TestLayer = Layer.mergeAll(
   MemoryFileSystem.layer,
   Path.layer,
   Stdio.layerTest({}),
-  Layer.succeed(
-    Terminal.Terminal,
-    Terminal.make({
-      columns: Effect.succeed(80),
-      rows: Effect.succeed(24),
-      size: Effect.die("Flag parsing must not prompt."),
-      readInput: Effect.die("Flag parsing must not prompt."),
-      readLine: Effect.die("Flag parsing must not prompt."),
-      display: () => Effect.void
-    })
-  ),
+  Layer.succeed(Terminal.Terminal, fixtureTerminal({ message: "Flag parsing must not prompt." })),
   Layer.succeed(
     ChildProcessSpawner.ChildProcessSpawner,
-    ChildProcessSpawner.make(() => Effect.die("Flag parsing must not spawn subprocesses."))
+    ChildProcessSpawner.make(() => fixtureDefect("Flag parsing must not spawn subprocesses."))
   )
 )
 

@@ -34,6 +34,7 @@ import {
 import { RecordTarget } from "@beep/repo-gate-record/GatePaths"
 import { GateRecordStore } from "@beep/repo-gate-record/GateRecordStore"
 import { agentBudget } from "@beep/repo-gate-run/GateConsole"
+import { fixtureTerminal } from "@beep/test-runner/Fixture"
 
 import recordedJobs from "./fixtures/ci-gate-reports/run-jobs.json" with { type: "json" }
 import {
@@ -46,7 +47,6 @@ import {
   v1Json,
   v2Json
 } from "./support/FeedFixtures.ts"
-import { fixtureTerminal } from "./support/RepoCliFixture.ts"
 import type { RestReply } from "./support/RestRoutes.ts"
 import { provideBuilt, restRoutes, routeTable } from "./support/RestRoutes.ts"
 import { provideSpawner } from "./support/ScriptedProcess.ts"
@@ -193,7 +193,7 @@ const lineOf = (lines: ReadonlyArray<string>, needle: string): number =>
 
 const CommandSupport = Layer.mergeAll(
   Stdio.layerTest({ stdinIsTerminal: Effect.succeed(false), stdoutIsTerminal: Effect.succeed(false) }),
-  Layer.succeed(Terminal.Terminal, fixtureTerminal("unused"))
+  Layer.succeed(Terminal.Terminal, fixtureTerminal({ message: "unused" }))
 )
 
 it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, CommandSupport), { timeout: "60 seconds" })(

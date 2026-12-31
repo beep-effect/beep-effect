@@ -9,6 +9,7 @@ import * as R from "effect/Record"
 import { PracticeKgToolkit } from "@beep/law-practice-server"
 import * as Kit from "@beep/mcpb-kit"
 import { it, provideScopedLayer } from "@beep/test-runner"
+import { fixtureDefect } from "@beep/test-runner/Fixture"
 
 import { PackageFailure } from "../src/PracticeKgMcp.errors.ts"
 import { PRACTICE_KG_EXTENSION_VERSION } from "../src/Version.ts"
@@ -52,7 +53,7 @@ it.effect(
     yield* Effect.promise(() => import("../src/package.ts"))
     const [spec] = packageProgram.mock.calls[0] ?? []
     const [entry] = register.mock.calls[0] ?? []
-    if (spec === undefined || entry === undefined) return yield* Effect.die("Package command was not registered")
+    if (spec === undefined || entry === undefined) return yield* fixtureDefect("Package command was not registered")
     expect(spec.assets).toEqual(["initdb.wasm", "pglite.data", "pglite.wasm"])
     expect(spec.forbiddenArchiveFragments).toEqual(["build.ts", "package.ts", "smoke.ts", "practice-kg-build", "src/"])
     const manifest = Kit.mcpbManifest(
@@ -87,7 +88,7 @@ it.effect(
       "forbidden modules: @opentelemetry/api"
     ]) {
       const outcome = yield* run
-      if (outcome._tag !== "Failure") return yield* Effect.die("Expected packaging refusal")
+      if (outcome._tag !== "Failure") return yield* fixtureDefect("Expected packaging refusal")
       const failure = outcome.failure
       expect(failure).toBeInstanceOf(PackageFailure)
       expect(failure).toMatchObject({ message: expect.stringContaining(message) })

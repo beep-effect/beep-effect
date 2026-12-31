@@ -9,6 +9,7 @@ import * as Stdio from "effect/Stdio"
 import * as TestConsole from "effect/testing/TestConsole"
 
 import { it, provideScopedLayer } from "@beep/test-runner"
+import { fixtureDefect } from "@beep/test-runner/Fixture"
 
 import { SelfCheckFailure } from "../src/PracticeKgMcp.errors.ts"
 import { layerShapeOnlyStderr } from "../src/runtime/Stderr.ts"
@@ -90,7 +91,7 @@ describe("process entrypoint", { concurrent: false }, () => {
         expect(main).not.toHaveBeenCalled()
         runEntrypoint({ isMain: true, program, logger: layerShapeOnlyStderr })
         const [run, options] = main.mock.calls[0] ?? []
-        if (run === undefined) return yield* Effect.die("Missing main")
+        if (run === undefined) return yield* fixtureDefect("Missing main")
         expect(options).toEqual({ disableErrorReporting: true })
         const error = yield* Effect.result(run)
         expect(error).toMatchObject({ _tag: "Failure", failure: refusal })

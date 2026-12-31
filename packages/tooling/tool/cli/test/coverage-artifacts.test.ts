@@ -53,11 +53,11 @@ import {
   writeCoverageProducerArtifact
 } from "@beep/repo-cli/test/Quality"
 import { sha256Hex } from "@beep/repo-utils/Sha256Hex"
+import { fixtureDefect } from "@beep/test-runner/Fixture"
 import { currentHostPlatform } from "@beep/utils"
 
 import { hostNodeExecutable } from "./helpers/native-node.ts"
 import { CoverageDiscoveryReplayLayer } from "./support/CoverageDiscoveryReplay.ts"
-import { fixtureDefect } from "./support/RepoCliFixture.ts"
 
 class CoverageArtifactsTestOperationError extends S.TaggedError<
   CoverageArtifactsTestOperationError,

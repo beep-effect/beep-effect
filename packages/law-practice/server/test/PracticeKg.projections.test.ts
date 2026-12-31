@@ -63,6 +63,7 @@ import { MailFolderBinding, PracticeKgFamilyKey } from "@beep/matters-domain/Acc
 import { conformance2026 } from "@beep/mcp-kit/test/Conformance"
 import * as Pglite from "@beep/pglite"
 import { fcRuns, it, provideScopedLayer } from "@beep/test-runner"
+import { fixtureDefect } from "@beep/test-runner/Fixture"
 
 import { matterWallGrantingLayer } from "./MatterWall.fixtures.ts"
 
@@ -756,12 +757,12 @@ const callingClientStandInForTransportMiddleware = McpServerClient.of({
   protocolVersion: "2025-06-18",
   clientCapabilities: {},
   clientInfo: stubClientInfo,
-  getClient: Effect.die("the fixture client is never dereferenced") as never,
+  getClient: fixtureDefect("the fixture client is never dereferenced"),
   initializePayload: {
     capabilities: {},
     clientInfo: stubClientInfo,
     protocolVersion: "2025-06-18"
-  } as never
+  }
 })
 
 const callToolText = Effect.fn("PracticeKgTest.callToolText")(function* (
@@ -1942,7 +1943,7 @@ const practiceKgConformanceRegistrations = Layer.unwrap(
   Effect.gen(function* () {
     const path = yield* Path.Path
     const bundle = yield* O.match(MutableRef.get(conformanceBundle), {
-      onNone: () => Effect.die("the public conformance layer must own the bundle"),
+      onNone: () => fixtureDefect("the public conformance layer must own the bundle"),
       onSome: Effect.succeed
     })
     const resources = Layer.mergeAll(

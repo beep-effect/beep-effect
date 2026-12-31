@@ -7,10 +7,11 @@ import * as Effect from "effect/Effect"
 import * as Provider from "alchemy/Provider"
 
 import * as Vercel from "@beep/alchemy-vercel"
+import { fixtureDefect } from "@beep/test-runner/Fixture"
 
 import type { TypedRead } from "./Harness.ts"
 
-const unavailable = Effect.die("provider has no read lifecycle")
+const unavailable = fixtureDefect("provider has no read lifecycle")
 
 const readOf = <R extends Vercel.Project | Vercel.EnvVar | Vercel.Domain>(
   read: TypedRead<R> | undefined

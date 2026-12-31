@@ -17,9 +17,9 @@ import * as Command from "effect/cli/Command"
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner"
 
 import { CliRuntime } from "@beep/cli-kit"
+import { fixtureTerminal } from "@beep/test-runner/Fixture"
 import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem"
 
-import { fixtureTerminal } from "./helpers/cliFixture.ts"
 import { LINE_BREAK, isCommand } from "./helpers/runnerCommands.ts"
 
 const Json = S.fromJsonString(S.Unknown)

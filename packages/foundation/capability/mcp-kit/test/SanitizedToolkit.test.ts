@@ -29,6 +29,7 @@ import * as HttpServerRequest from "effect/http/HttpServerRequest"
 import { CurrentMcpCaller, sanitizedToolkit } from "@beep/mcp-kit"
 import { connectHttp, layerConformanceHttp } from "@beep/mcp-kit/test/Conformance"
 import { it } from "@beep/test-runner"
+import { fixtureDefect } from "@beep/test-runner/Fixture"
 
 import { fixtureHost } from "./fixtures/FixtureHost.ts"
 import { StubMcpClientLayer, makeStubMcpClient } from "./fixtures/McpClient.ts"
@@ -135,7 +136,7 @@ const FailureToolkit = Toolkit.make(
 
 const FailureHandlersLive = FailureToolkit.toLayer({
   declared_error_tool: () => Effect.fail(DeclaredErrorFailure.make({ message: "declared refusal" })),
-  die_tool: () => Effect.die("handler defect"),
+  die_tool: () => fixtureDefect("handler defect"),
   dynamic_tool: () => Effect.succeed("dynamic"),
   interrupt_tool: () => Effect.interrupt,
   lenient_params_tool: () => Effect.succeed("ok"),

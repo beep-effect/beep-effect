@@ -22,10 +22,10 @@ import { doctestFenceInfo, doctestSourceMarker, isDoctestSourcePath } from "@bee
 import { StepExec } from "@beep/repo-cli/test/PackageScripts"
 import { workspaceManifests } from "@beep/repo-cli/test/SharedInternals"
 import { FsUtils, FsUtilsLive, findRepoRoot, readPackageJsonFile, toSortedRecord } from "@beep/repo-utils"
+import { fixtureDefect } from "@beep/test-runner/Fixture"
 
 import { currentCheckoutInventory, skipWhenCheckoutPruned } from "./support/CheckoutSkip.ts"
 import { NodeTestLayer } from "./support/CommandTest.ts"
-import { fixtureDefect } from "./support/RepoCliFixture.ts"
 
 import "vitest/config"
 

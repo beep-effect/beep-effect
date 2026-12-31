@@ -18,8 +18,8 @@ import * as SecureRandom from "effect/crypto/SecureRandom"
 import * as TestConsole from "effect/testing/TestConsole"
 
 import type { ScriptedSpawner } from "@beep/commands/ScriptedSpawner"
+import { fixtureTerminal } from "@beep/test-runner/Fixture"
 
-import { fixtureTerminal } from "./RepoCliFixture.ts"
 import { provideSpawner } from "./ScriptedProcess.ts"
 
 /** The services a command tree asks for, with an empty file system. */
@@ -28,7 +28,7 @@ export const PrCliLayer = Layer.mergeAll(
   Path.layer,
   SecureRandom.layerWebCrypto,
   Stdio.layerTest({}),
-  Layer.succeed(Terminal.Terminal, fixtureTerminal("unused"))
+  Layer.succeed(Terminal.Terminal, fixtureTerminal({ message: "unused" }))
 )
 
 /** Runs a command against the scripted programs and answers with the lines it printed. */

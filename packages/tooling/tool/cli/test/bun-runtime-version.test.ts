@@ -21,10 +21,10 @@ import {
 } from "@beep/repo-cli/commands/VersionSync"
 import { FsUtilsLive } from "@beep/repo-utils"
 import { it } from "@beep/test-runner"
+import { fixtureDefect } from "@beep/test-runner/Fixture"
 import { MemoryFileSystem } from "@beep/test-runner/MemoryFileSystem"
 
 import { expectReportedExit } from "./support/CommandTest.ts"
-import { fixtureDefect } from "./support/RepoCliFixture.ts"
 import { provideSpawner } from "./support/ScriptedProcess.ts"
 
 afterEach(() => vi.unstubAllGlobals())

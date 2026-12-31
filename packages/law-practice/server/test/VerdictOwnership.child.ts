@@ -10,12 +10,13 @@ import * as Stream from "effect/Stream"
 
 import { ReviewFilesConfig, makeReviewFilesLayer } from "@beep/law-practice-server/ReviewFiles"
 import { RecordVerdictInput, ReviewQueue, ReviewQueueLive } from "@beep/law-practice-use-cases/ReviewQueue"
+import { fixtureDefect } from "@beep/test-runner/Fixture"
 
 const write = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem
   const io = yield* Stdio.Stdio
   const marker = yield* fs.readFileString("synthetic.fixture")
-  if (marker !== "verdict race") return yield* Effect.die("Missing synthetic fixture")
+  if (marker !== "verdict race") return yield* fixtureDefect("Missing synthetic fixture")
   const paused = FileSystem.FileSystem.of({
     ...fs,
     open: Effect.fn("fixture.open")(function* (path, options) {
@@ -23,7 +24,7 @@ const write = Effect.gen(function* () {
       if (options?.flag === "a+") {
         yield* Console.log("holding")
         const signal = yield* io.stdin.pipe(Stream.decodeText(), Stream.splitLines, Stream.runHead)
-        if (!O.contains(signal, "append")) return yield* Effect.die("Missing append signal")
+        if (!O.contains(signal, "append")) return yield* fixtureDefect("Missing append signal")
       }
       return handle
     })

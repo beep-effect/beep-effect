@@ -1008,6 +1008,7 @@
       },
       "devDependencies": {
         "@beep/sqlite": "workspace:^",
+        "@beep/test-runner": "workspace:^",
         "@effect/platform-node": "catalog:",
         "@effect/sql-sqlite-node": "catalog:",
         "@effect/vitest": "catalog:",
@@ -1047,6 +1048,7 @@
       },
       "devDependencies": {
         "@alchemy.run/test": "catalog:",
+        "@beep/test-runner": "workspace:^",
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
         "bun-types": "catalog:",
@@ -1183,6 +1185,7 @@
       },
       "devDependencies": {
         "@alchemy.run/test": "catalog:",
+        "@beep/test-runner": "workspace:^",
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
         "bun-types": "catalog:",

@@ -38,9 +38,8 @@ import { renderStoredRecord } from "@beep/repo-cli/commands/Gate"
 import { RecordTarget } from "@beep/repo-gate-record/GatePaths"
 import { GateRecordStore } from "@beep/repo-gate-record/GateRecordStore"
 import { ConsoleSettings } from "@beep/repo-gate-run/GateConsole"
+import { fixtureTerminal } from "@beep/test-runner/Fixture"
 import { provideScopedLayer } from "@beep/test-runner/Layer"
-
-import { fixtureTerminal } from "./support/RepoCliFixture.ts"
 
 const ZERO_WIDTH_SPACE = String.fromCodePoint(0x200b)
 const PACKAGE = "packages/foundation/modeling/text"
@@ -119,7 +118,7 @@ const withOutputs = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
 
 const CommandSupport = Layer.mergeAll(
   Stdio.layerTest({ stdinIsTerminal: Effect.succeed(false), stdoutIsTerminal: Effect.succeed(false) }),
-  Layer.succeed(Terminal.Terminal, fixtureTerminal("unused"))
+  Layer.succeed(Terminal.Terminal, fixtureTerminal({ message: "unused" }))
 )
 const runAppendCommand = Command.runWith(ciAppendGateReportsCommand, { version: "0.0.0" })
 
