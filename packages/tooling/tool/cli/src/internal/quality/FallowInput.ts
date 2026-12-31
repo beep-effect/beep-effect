@@ -26,7 +26,6 @@ const decodeRecord = S.decodeUnknownOption(S.Record(S.String, S.Unknown))
  * ```
  *
  * @category parsing
- * @since 0.0.0
  */
 export const csvValues = (value: string): ReadonlyArray<string> =>
   pipe(Str.split(value, ","), A.map(Str.trim), A.filter(Str.isNonEmpty))
@@ -44,7 +43,6 @@ export const csvValues = (value: string): ReadonlyArray<string> =>
  * ```
  *
  * @category parsing
- * @since 0.0.0
  */
 export const unknownRecordProperty: {
   (value: unknown, key: string): O.Option<unknown>
@@ -69,7 +67,6 @@ export const unknownRecordProperty: {
  * ```
  *
  * @category parsing
- * @since 0.0.0
  */
 export const extractJsonDocumentText = (output: string): O.Option<string> =>
   pipe(
