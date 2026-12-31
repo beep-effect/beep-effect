@@ -10,7 +10,14 @@ import * as O from "effect/Option"
 import * as P from "effect/Predicate"
 
 import { defineRule } from "@oxlint/plugins"
-import type { CallExpression, Expression, ImportDeclaration, MemberExpression, Program } from "oxc-parser"
+import type {
+  CallExpression,
+  Expression,
+  ImportDeclaration,
+  MemberExpression,
+  Program,
+  VariableDeclarator
+} from "oxc-parser"
 import { Visitor } from "oxc-parser"
 
 import { reportExamples } from "./example-offsets.ts"
@@ -64,6 +71,60 @@ const bindings = (program: Program) => {
   return { namespaces, functions }
 }
 
+const scopeVariables = (program: Program) => {
+  const declarations = new WeakMap<object, Array<VariableDeclarator>>()
+  const scopes: A.NonEmptyArray<Array<VariableDeclarator>> = [[]]
+  const blocks: A.NonEmptyArray<Array<VariableDeclarator>> = [scopes[0]]
+  declarations.set(program, scopes[0])
+  const enter = (body: object) => {
+    const locals: Array<VariableDeclarator> = []
+    declarations.set(body, locals)
+    scopes.push(locals)
+  }
+  const enterBlock = (node: object) => {
+    const locals = declarations.get(node) ?? []
+    declarations.set(node, locals)
+    blocks.push(locals)
+  }
+  const leaveBlock = () => {
+    blocks.pop()
+  }
+  const enterFunction = (node: { readonly body: object | null }) => enter(node.body ?? node)
+  const leave = () => {
+    scopes.pop()
+  }
+  new Visitor({
+    TSDeclareFunction: enterFunction,
+    "TSDeclareFunction:exit": leave,
+    FunctionDeclaration: enterFunction,
+    "FunctionDeclaration:exit": leave,
+    FunctionExpression: enterFunction,
+    "FunctionExpression:exit": leave,
+    ArrowFunctionExpression: enterFunction,
+    "ArrowFunctionExpression:exit": leave,
+    StaticBlock(node) {
+      enter(node)
+      enterBlock(node)
+    },
+    "StaticBlock:exit"() {
+      leaveBlock()
+      leave()
+    },
+    BlockStatement: enterBlock,
+    "BlockStatement:exit": leaveBlock,
+    ForStatement: enterBlock,
+    "ForStatement:exit": leaveBlock,
+    ForInStatement: enterBlock,
+    "ForInStatement:exit": leaveBlock,
+    ForOfStatement: enterBlock,
+    "ForOfStatement:exit": leaveBlock,
+    VariableDeclaration(node) {
+      A.lastNonEmpty(node.kind === "var" ? scopes : blocks).push(...node.declarations)
+    }
+  }).visit(program)
+  return declarations
+}
+
 const dieMember = (call: MemberExpression) =>
   call.computed
     ? call.property.type === "Literal" && call.property.value === "die"
@@ -106,7 +167,16 @@ export default defineRule({
               !shadow.isShadowed(name) && MutableHashSet.has(names, name)
             const starts: Array<number> = []
             const enterBlock = () => shadow.pushScope([])
+            const hoisted = scopeVariables(program)
+            const enterBody = (node: object) => {
+              enterBlock()
+              for (const declaration of hoisted.get(node) ?? []) shadow.recordDeclarator(declaration)
+            }
             new Visitor({
+              Program: enterBody,
+              "Program:exit": shadow.popScope,
+              StaticBlock: enterBody,
+              "StaticBlock:exit": shadow.popScope,
               FunctionDeclaration: (node) => shadow.pushScope(node.params),
               "FunctionDeclaration:exit": shadow.popScope,
               FunctionExpression: (node) =>
@@ -116,17 +186,16 @@ export default defineRule({
               "ArrowFunctionExpression:exit": shadow.popScope,
               ClassExpression: (node) => shadow.pushScope(node.id !== null ? [node.id] : []),
               "ClassExpression:exit": shadow.popScope,
-              VariableDeclarator: shadow.recordDeclarator,
-              ForStatement: enterBlock,
+              ForStatement: enterBody,
               "ForStatement:exit": shadow.popScope,
-              ForInStatement: enterBlock,
+              ForInStatement: enterBody,
               "ForInStatement:exit": shadow.popScope,
-              ForOfStatement: enterBlock,
+              ForOfStatement: enterBody,
               "ForOfStatement:exit": shadow.popScope,
               CatchClause: (node) => shadow.pushScope(node.param === null ? [] : [node.param]),
               "CatchClause:exit": shadow.popScope,
               BlockStatement(node) {
-                enterBlock()
+                enterBody(node)
                 for (const statement of node.body) {
                   if (statement.type === "FunctionDeclaration" || statement.type === "ClassDeclaration") {
                     for (const id of A.fromNullishOr(statement.id)) shadow.recordDeclarator({ id })
