@@ -93,7 +93,7 @@ rejects a new verdict and the importer refuses the third row with
 | Path | Existing contract |
 | --- | --- |
 | `items.jsonl` | `ReviewItemStore` reads the latest item per ID. [ReviewItemLine](../../../packages/law-practice/server/src/internal/ReviewItemLine.ts) projects untagged v1 rows. An empty legacy quote in a source or fact retains raw input and unresolved locations for repair. Ordinary upsert holds those items. New writes encode a `review-item/v2` envelope with `item`. Preserve `ReviewItemStoreError` for read and upsert failures. |
-| `answers.jsonl` | [QuestionQueue](../../../packages/law-practice/use-cases/src/QuestionQueue/QuestionQueue.service.ts) appends `AnswerRow` with `itemId`, positive item revision, epoch milliseconds `recordedAt` and optional note. States are `decided` with `optionId`, `pending-on-client` with `resurfaceOn` as YYYY-MM-DD, `keep-reminding` and `withdrawn`. Preserve option validation, the digest date rule and `AnswerLogError` on read or append. |
+| `answers.jsonl` | [QuestionQueue](../../../packages/law-practice/use-cases/src/QuestionQueue/QuestionQueue.service.ts) appends `AnswerRow` with `itemId`, positive item revision, epoch milliseconds `recordedAt` and optional note. States are `decided` with `optionId`, `pending-on-client` with `resurfaceOn` as YYYY-MM-DD, `keep-reminding` and `withdrawn`. The file writer holds `answers.jsonl.lock` while checking the history and syncing the append. Preserve option validation, the digest date rule and `AnswerLogError` on read or append. |
 | `verdicts.jsonl` | [ReviewQueue](../../../packages/law-practice/use-cases/src/ReviewQueue/ReviewQueue.service.ts) appends `VerdictRow` with `itemId`, `batchId`, `verdict`, positive `revision`, `recordedAt`, optional nonempty `note` and optional `lockedAt`. Both times are epoch milliseconds. Omit absent keys. Preserve `VerdictLogError` for read and append. A queue permit surrounds read, decision and append within that queue only. |
 | `notice-sent/YYYY-MM-DD` | [DailyNotice](../../../packages/law-practice/use-cases/src/DailyNotice/DailyNotice.service.ts) skips an empty digest. Otherwise [NoticeMailbox](../../../packages/law-practice/server/src/NoticeMailbox/NoticeMailbox.layer.ts) exclusively creates the day file containing the date and LF before sending. An existing claim yields `already-sent`. Other claim failures raise `NoticeMailboxError`. A claim can survive a send failure, so its presence alone cannot establish delivery. |
 
@@ -222,8 +222,9 @@ rollback cases passed.
 
 ## Synthetic writer handoff
 
-The file adapter now takes a separate `verdicts.jsonl.lock` claim for each
-append. This requires every file writer to use the updated adapter. Stop
+The file adapter claims `verdicts.jsonl.lock` for verdicts and
+`answers.jsonl.lock` for answers. Each claim protects one log through its
+synced append. This requires every file writer to use the updated adapter. Stop
 older binaries before freezing a source. A leftover claim blocks writes
 until the owner and log have been reconciled. See the
 [server recovery instructions](../../../packages/law-practice/server/README.md).

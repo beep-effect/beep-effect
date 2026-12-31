@@ -42,6 +42,8 @@ const $I = $LawPracticeUseCasesId.create("QuestionQueue/QuestionQueue.ports")
 export interface AnswerLogShape {
   /** Append one row to the end of the log. A failure may or may not have stored it. */
   readonly append: (row: AnswerRow) => Effect.Effect<void, AnswerLogError>
+  /** File writers compare the snapshot used to assign the revision under their exclusive claim. */
+  readonly appendIfCurrent?: (expected: ReadonlyArray<AnswerRow>, row: AnswerRow) => Effect.Effect<void, AnswerLogError>
   /** Every stored row, in append order. Empty only when the store answered and holds no rows. */
   readonly rows: Effect.Effect<ReadonlyArray<AnswerRow>, AnswerLogError>
 }
