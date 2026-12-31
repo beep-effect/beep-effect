@@ -2413,12 +2413,16 @@ ${scan}`
         pull_request: { branches: ["main", "queue-lab"], types: ["labeled", "enqueued"] }
       })
       expect(yamlAt(workflow, ["permissions"])).toEqual({})
-      expect(yamlAt(workflow, ["jobs", "withdraw", "permissions"])).toEqual({ "pull-requests": "write" })
+      expect(yamlAt(workflow, ["jobs", "withdraw", "permissions"])).toEqual({
+        contents: "write",
+        "pull-requests": "write"
+      })
       expect(yamlAt(workflow, ["jobs", "withdraw", "if"])).toBe(
         "github.event.pull_request.head.repo.full_name == github.repository && (github.event.action == 'enqueued' || github.event.label.name == 'owner-merge-hold')"
       )
       const jobs = yield* workflowJobs(workflow)
       const steps = jobSteps(jobs, "withdraw")
+      expect(text).not.toContain("actions/checkout")
       expect(steps).toHaveLength(1)
       expect(steps[0]?.uses).toMatch(/^actions\/github-script@[a-f0-9]{40}$/)
       const script = yield* S.decodeUnknownEffect(S.String)(

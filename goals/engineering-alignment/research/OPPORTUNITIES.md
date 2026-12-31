@@ -532,3 +532,12 @@ The scripted withdrawal test passed while GitHub restricted the
 and a mocked mutation cannot prove event delivery or token permissions.
 Require a successful job that records the removed entry, then independently
 check that the same PR is open and no longer queued before rollout.
+
+## 2026-12-31 · Exercise dequeue authorization on a held entry
+
+[Run 52961008125](https://github.com/beep-effect/beep-effect/actions/runs/52961008125/job/163973565719)
+read the queued entry for #4292 but failed at `dequeuePullRequest` with
+`Resource not accessible by integration`. Manual withdrawal left the PR
+open and held. Start the lab with one build slot and test the job token
+against a real entry before relying on automatic withdrawal. Restore zero
+build slots on exit.

@@ -7,7 +7,7 @@ reversal: Stop queue admission and disable the withdrawal workflow before restor
 Use labeled and enqueued pull request events without changing the public
 repository's Actions policy. The merge commit supplies the workflow, so
 verify its contents during the isolated rehearsal. Limit the job to
-same-repository heads with pull request write permission, no secrets and
-no checkout. Retain the independent merge-group hold check on main for
+same-repository heads with job-scoped contents and pull request write
+permissions, no additional secrets and no checkout. Retain the independent merge-group hold check on main for
 forks and for changes to the candidate workflow. A successful no-op is
 insufficient evidence of withdrawal.
