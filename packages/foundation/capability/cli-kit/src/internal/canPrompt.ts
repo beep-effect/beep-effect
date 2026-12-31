@@ -12,7 +12,7 @@ import type { TerminalEnvShape } from "@beep/runtime-env"
  *
  * **Example** (Refuse a prompt with redirected input)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Refuse a prompt with redirected input"
  * import { canPrompt } from "./canPrompt.ts"
  * import * as Effect from "effect/Effect"
  * import * as O from "effect/Option"
@@ -23,7 +23,7 @@ import type { TerminalEnvShape } from "@beep/runtime-env"
  *   ...TerminalSnapshot.make({ stdinIsTerminal: false, stdout: stream, stderr: stream }),
  *   width: () => 80,
  * }
- * console.log(Effect.runSync(canPrompt(terminal))) // false
+ * Effect.runSync(canPrompt(terminal)) // => false
  * ```
  *
  * @category predicates

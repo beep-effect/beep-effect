@@ -14,12 +14,12 @@ import { renderDocLines } from "./renderDoc.ts"
  *
  * **Example** (Flatten text to unstyled spans)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Flatten text to unstyled spans"
  * import { plainInline } from "./renderPlain.ts"
  * import { Doc } from "@beep/cli-kit/Doc"
  * import { Render } from "@beep/cli-kit/Render"
  * const ctx = Render.contextOf({ audience: "human", color: "none" })
- * console.log(JSON.stringify(plainInline([Doc.text("Ready")], ctx))) // [{"text":"Ready"}]
+ * plainInline([Doc.text("Ready")], ctx) // => [{"text":"Ready"}]
  * ```
  *
  * @category formatting
@@ -53,12 +53,12 @@ const plain: Flavour = {
  *
  * **Example** (Inspect individual output lines)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Inspect individual output lines"
  * import { renderPlainLines } from "./renderPlain.ts"
  * import { Doc } from "@beep/cli-kit/Doc"
  * import { Render } from "@beep/cli-kit/Render"
  * const ctx = Render.contextOf({ audience: "human", color: "none" })
- * console.log(JSON.stringify(renderPlainLines([Doc.paragraph("Ready")], ctx))) // ["Ready"]
+ * renderPlainLines([Doc.paragraph("Ready")], ctx) // => ["Ready"]
  * ```
  *
  * @category formatting
@@ -75,12 +75,12 @@ export const renderPlainLines: {
  *
  * **Example** (Render a paragraph)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Render a paragraph"
  * import { renderPlain } from "./renderPlain.ts"
  * import { Doc } from "@beep/cli-kit/Doc"
  * import { Render } from "@beep/cli-kit/Render"
  * const ctx = Render.contextOf({ audience: "human", color: "none" })
- * console.log(renderPlain([Doc.paragraph("Ready")], ctx)) // Ready
+ * renderPlain([Doc.paragraph("Ready")], ctx) // => "Ready"
  * ```
  *
  * @category formatting

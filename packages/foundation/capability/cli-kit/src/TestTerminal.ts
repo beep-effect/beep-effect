@@ -28,11 +28,11 @@ const $I = $CliKitId.create("TestTerminal")
  *
  * **Example** (Check a key press)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Check a key press"
  * import { KeyInput } from "@beep/cli-kit/TestTerminal"
  * import * as S from "effect/Schema"
  *
- * console.log(S.is(KeyInput)({ name: "c", ctrl: true })) // true
+ * S.is(KeyInput)({ name: "c", ctrl: true }) // => true
  * ```
  *
  * @category schemas
@@ -69,12 +69,12 @@ export class KeyInput extends S.Opaque<KeyInput, { readonly brand: unique symbol
 /**
  * **Example** (Refer to the plain input)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Refer to the plain input"
  * import { KeyInput } from "@beep/cli-kit/TestTerminal"
  * import * as S from "effect/Schema"
  *
  * const plain: KeyInput.Encoded = { name: "enter" }
- * console.log(S.is(KeyInput)(plain)) // true
+ * S.is(KeyInput)(plain) // => true
  * ```
  *
  * @category type-level
@@ -141,7 +141,7 @@ export interface TestTerminalHandle {
  *
  * **Example** (Inspect untouched queued input)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Inspect untouched queued input"
  * import { TestTerminal } from "@beep/cli-kit/TestTerminal"
  * import * as Effect from "effect/Effect"
  *
@@ -152,7 +152,7 @@ export interface TestTerminalHandle {
  *   const pending = yield* terminal.pending
  *   return reads.keys === 0 && reads.lines === 0 && reads.subscriptions === 0 && pending === 1
  * })
- * console.log(await Effect.runPromise(program)) // true
+ * await Effect.runPromise(program) // => true
  * ```
  *
  * @category testing
@@ -167,7 +167,7 @@ export class TestTerminal {
    *
    * **Example** (Create a terminal with a custom size)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Create a terminal with a custom size"
    * import { TestTerminal } from "@beep/cli-kit/TestTerminal"
    * import * as Effect from "effect/Effect"
    *
@@ -180,7 +180,7 @@ export class TestTerminal {
    *     return yield* terminal.columns
    *   }).pipe(Effect.provide(handle.layer))
    * })
-   * console.log(await Effect.runPromise(program)) // 100
+   * await Effect.runPromise(program) // => 100
    * ```
    *
    * @category constructors

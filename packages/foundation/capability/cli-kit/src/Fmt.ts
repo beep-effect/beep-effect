@@ -20,11 +20,11 @@ const $I = $CliKitId.create("Fmt")
 /**
  * **Example** (Validate plain options)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Validate plain options"
  * import { TruncateOptions } from "@beep/cli-kit/Fmt"
  * import * as S from "effect/Schema"
  *
- * console.log(S.is(TruncateOptions)({ ellipsis: "..." })) // true
+ * S.is(TruncateOptions)({ ellipsis: "..." }) // => true
  * ```
  *
  * @category type-level
@@ -40,12 +40,12 @@ export class TruncateOptions extends S.Opaque<TruncateOptions, { readonly brand:
 /**
  * **Example** (Refer to the plain input)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Refer to the plain input"
  * import { TruncateOptions } from "@beep/cli-kit/Fmt"
  * import * as S from "effect/Schema"
  *
  * const plain: TruncateOptions.Encoded = { ellipsis: "..." }
- * console.log(S.is(TruncateOptions)(plain)) // true
+ * S.is(TruncateOptions)(plain) // => true
  * ```
  *
  * @category type-level
@@ -60,11 +60,11 @@ export declare namespace TruncateOptions {
 /**
  * **Example** (Validate plain options)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Validate plain options"
  * import { PercentOptions } from "@beep/cli-kit/Fmt"
  * import * as S from "effect/Schema"
  *
- * console.log(S.is(PercentOptions)({ digits: 1, scale: 100 })) // true
+ * S.is(PercentOptions)({ digits: 1, scale: 100 }) // => true
  * ```
  *
  * @category type-level
@@ -87,12 +87,12 @@ export class PercentOptions extends S.Opaque<PercentOptions, { readonly brand: u
 /**
  * **Example** (Refer to the plain input)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Refer to the plain input"
  * import { PercentOptions } from "@beep/cli-kit/Fmt"
  * import * as S from "effect/Schema"
  *
  * const plain: PercentOptions.Encoded = { digits: 1, scale: 100 }
- * console.log(S.is(PercentOptions)(plain)) // true
+ * S.is(PercentOptions)(plain) // => true
  * ```
  *
  * @category type-level
@@ -120,10 +120,10 @@ const CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/g
  *
  * **Example** (Remove terminal controls)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Remove terminal controls"
  * import { sanitize } from "@/Fmt"
  *
- * console.log(sanitize("hello\tworld")) // hello world
+ * sanitize("hello\tworld") // => "hello world"
  * ```
  *
  * @category formatting
@@ -168,10 +168,10 @@ const INVISIBLE_FORMAT = /[\u00AD\u061C\u180E\u200B\u200E\u200F\u2028-\u202E\u20
  *
  * **Example** (Strip a hyperlink and a line break)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Strip a hyperlink and a line break"
  * import { stripControls } from "@/Fmt"
  *
- * console.log(stripControls("a\u001B]8;;https://x.test\u0007b\u001B]8;;\u0007\nc")) // abc
+ * stripControls("a\u001B]8;;https://x.test\u0007b\u001B]8;;\u0007\nc") // => "abc"
  * ```
  *
  * @category formatting
@@ -191,10 +191,10 @@ export const stripControls = (input: string): string =>
  *
  * **Example** (Format a test count)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Format a test count"
  * import { Fmt } from "@beep/cli-kit/Fmt"
  *
- * console.log(Fmt.plural(2, "test")) // 2 tests
+ * Fmt.plural(2, "test") // => "2 tests"
  * ```
  *
  * @category formatting
@@ -214,10 +214,10 @@ export abstract class Fmt {
    *
    * **Example** (Sanitize untrusted output)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Sanitize untrusted output"
    * import { Fmt } from "@beep/cli-kit/Fmt"
    *
-   * console.log(Fmt.sanitize("hello\tworld")) // hello world
+   * Fmt.sanitize("hello\tworld") // => "hello world"
    * ```
    *
    * @category formatting
@@ -238,10 +238,10 @@ export abstract class Fmt {
    *
    * **Example** (Keep a hostile author on one line)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Keep a hostile author on one line"
    * import { Fmt } from "@beep/cli-kit/Fmt"
    *
-   * console.log(Fmt.stripControls("mallory\r\n[yeet] approved")) // mallory[yeet] approved
+   * Fmt.stripControls("mallory\r\n[yeet] approved") // => "mallory[yeet] approved"
    * ```
    *
    * @category formatting
@@ -256,10 +256,10 @@ export abstract class Fmt {
    *
    * **Example** (Measure wide characters)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Measure wide characters"
    * import { Fmt } from "@beep/cli-kit/Fmt"
    *
-   * console.log(Fmt.width("界")) // 2
+   * Fmt.width("界") // => 2
    * ```
    *
    * @category formatting
@@ -283,10 +283,10 @@ export abstract class Fmt {
    *
    * **Example** (Fit text to three columns)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Fit text to three columns"
    * import { Fmt } from "@beep/cli-kit/Fmt"
    *
-   * console.log(Fmt.truncate("hello", 3)) // he…
+   * Fmt.truncate("hello", 3) // => "he…"
    * ```
    *
    * @category formatting
@@ -327,10 +327,10 @@ export abstract class Fmt {
    *
    * **Example** (Format minutes and seconds)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Format minutes and seconds"
    * import { Fmt } from "@beep/cli-kit/Fmt"
    *
-   * console.log(Fmt.duration(63000)) // 1m 3s
+   * Fmt.duration(63000) // => "1m 3s"
    * ```
    *
    * @category formatting
@@ -366,10 +366,10 @@ export abstract class Fmt {
    *
    * **Example** (Format a ratio)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Format a ratio"
    * import { Fmt } from "@beep/cli-kit/Fmt"
    *
-   * console.log(Fmt.percent(0.833)) // 83.3%
+   * Fmt.percent(0.833) // => "83.3%"
    * ```
    *
    * @category formatting
@@ -395,10 +395,10 @@ export abstract class Fmt {
    *
    * **Example** (Choose an irregular plural)
    *
-   * ```ts
+   * ```ts import.meta.vitest name="Choose an irregular plural"
    * import { Fmt } from "@beep/cli-kit/Fmt"
    *
-   * console.log(Fmt.plural(2, "child", "children")) // 2 children
+   * Fmt.plural(2, "child", "children") // => "2 children"
    * ```
    *
    * @category formatting

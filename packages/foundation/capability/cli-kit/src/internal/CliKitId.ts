@@ -12,11 +12,10 @@ import { $BeepId } from "@beep/identity/Root"
  *
  * **Example** (Derive the logger options identifier)
  *
- * ```ts
+ * ```ts import.meta.vitest name="Derive the logger options identifier"
  * import { $BeepId } from "@beep/identity/Root"
  *
- * console.log($BeepId.create("cli-kit").create("CliLogger").make("CliLoggerOptions"))
- * // "@beep/cli-kit/CliLogger/CliLoggerOptions"
+ * $BeepId.create("cli-kit").create("CliLogger").make("CliLoggerOptions") // => "@beep/cli-kit/CliLogger/CliLoggerOptions"
  * ```
  *
  * @category configuration
