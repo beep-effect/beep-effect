@@ -25,6 +25,7 @@ import noInlineSuppression from "./no-inline-suppression.ts"
 import noJsExtensionImports from "./no-js-extension-imports.ts"
 import noManualEffectRuntimeInTests from "./no-manual-effect-runtime-in-tests.ts"
 import noOpaqueInstanceFields from "./no-opaque-instance-fields.ts"
+import noRecordKeyCount from "./no-record-key-count.ts"
 
 /**
  * **Example** (Confirm that the compatibility map is empty)
@@ -95,6 +96,7 @@ export default definePlugin({
     "no-global-process-runtime": noGlobalProcessRuntime,
     "no-inline-schema-compile": noInlineSchemaCompile,
     "no-inline-suppression": noInlineSuppression,
+    "no-record-key-count": noRecordKeyCount,
     "no-js-extension-imports": noJsExtensionImports,
     "no-manual-effect-runtime-in-tests": noManualEffectRuntimeInTests,
     "no-opaque-instance-fields": noOpaqueInstanceFields

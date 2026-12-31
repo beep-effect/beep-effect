@@ -1501,6 +1501,42 @@ export const OXLINT_SOURCES: {
     ]
   },
 
+  "no-record-key-count": {
+    invalid: [
+      { count: 1, source: 'import * as R from "effect/Record"; R.keys(row).length' },
+      { count: 1, source: 'import * as R from "effect/Record"; R.keys<string, unknown>(patch).length' },
+      {
+        count: 1,
+        source:
+          'import { keys as ks } from "effect/Record"; import { length as count } from "effect/Array"; count(ks(row))'
+      },
+      {
+        count: 1,
+        source:
+          'import * as R from "effect/Record"; import * as A from "effect/Array"; import { pipe } from "effect/Function"; pipe(row,R.keys,A.length)'
+      },
+      {
+        count: 2,
+        source:
+          'import * as R from "effect/Record"; import * as A from "effect/Array"; import * as F from "effect/Function"; F.pipe(R.keys(row),A.length); F.pipe(row,R.keys).length'
+      }
+    ],
+    valid: [
+      { count: 0, source: 'import * as R from "effect/Record"; R.size(row); R.keys(row).map(f).length' },
+      { count: 0, source: 'import * as R from "effect/Record"; function local(R) { return R.keys(row).length }' },
+      { count: 0, source: 'import * as R from "./other"; R.keys(row).length' },
+      {
+        count: 0,
+        source:
+          'import * as R from "effect/Record"; R.keys(row).length = 0; R.keys(row).length++; other.length(R.keys(row))'
+      },
+      {
+        count: 0,
+        source:
+          'import * as R from "effect/Record"; import * as A from "effect/Array"; import {pipe} from "effect/Function"; pipe(row,R.keys,filter,A.length)'
+      }
+    ]
+  },
   "no-direct-effect-gen-return": {
     invalid: [
       { count: 1, source: "export const f = (n: number) => Effect.gen(function* () {});" },

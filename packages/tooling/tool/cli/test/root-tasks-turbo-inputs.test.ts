@@ -210,7 +210,7 @@ const fixture = Effect.fn("RootTasksFixture.make")(function* () {
     { concurrency: 1 }
   )
   const tasks = R.fromEntries(rootEntries)
-  expect(A.length(rootEntries)).toBe(A.length(R.keys(directInputs)))
+  expect(A.length(rootEntries)).toBe(R.size(directInputs))
   for (const [id, task] of rootEntries) {
     expectRootTaskContract(id, task, manifest.scripts)
   }
