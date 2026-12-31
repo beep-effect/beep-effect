@@ -71,6 +71,7 @@ export const OXLINT_RULES = [
   "no-switch",
   "no-comments",
   "no-inline-suppression",
+  "no-cause-coercion",
   "no-record-key-count",
   "no-unguarded-scope",
   "no-exported-data-type-in-domain"

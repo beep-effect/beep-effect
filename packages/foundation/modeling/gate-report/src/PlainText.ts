@@ -160,8 +160,8 @@ const entryLines = (entry: ConsoleEntry, budget: ConsoleBudget): ReadonlyArray<s
  *
  * @category projections
  */
-export const foldText = (fold: FoldLine): string =>
-  `${fold.code} x${fold.count}: ${fold.cause}.${suffix(fold.fix, (fix) => ` Fix: ${fix}`)}`
+export const foldText = ({ code, count, cause: reason, fix }: FoldLine): string =>
+  `${code} x${count}: ${reason}.${suffix(fix, (text) => ` Fix: ${text}`)}`
 
 const capText = (cap: CapLine): string => `${ELLIPSIS} ${cap.dropped} more in the record`
 

@@ -754,8 +754,8 @@ export class CliLog {
           )
           const name = Str.toUpperCase(record.logLevel)
           const levelText = paintStyle(LEVEL_STYLES[name] ?? {}, color, name)
-          const cause = record.cause.reasons.length > 0 ? `\n${record.cause.pipe(Cause.pretty, sanitize)}` : ""
-          const line = `${Str.slice(11, 23)(record.date.toISOString())} ${levelText}${component} ${message}${cause}`
+          const renderedCause = record.cause.reasons.length > 0 ? `\n${record.cause.pipe(Cause.pretty, sanitize)}` : ""
+          const line = `${Str.slice(11, 23)(record.date.toISOString())} ${levelText}${component} ${message}${renderedCause}`
           return underActions ? CommandNeutralizer.text(line) : line
         }
 
