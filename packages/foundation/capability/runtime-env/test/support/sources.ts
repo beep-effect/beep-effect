@@ -18,7 +18,6 @@ declare global {
  * keyed by their path under `src/` (`RuntimeEnv.ts`, `internal/colorDepth.ts`).
  *
  * @category testing
- * @since 0.0.0
  */
 export const SOURCES: HashMap.HashMap<string, string> = HashMap.fromIterable(
   A.map(
@@ -32,7 +31,6 @@ export const SOURCES: HashMap.HashMap<string, string> = HashMap.fromIterable(
  * package's sources, as a missing-file read would.
  *
  * @category testing
- * @since 0.0.0
  */
 export const sourceOf = (file: string): string =>
   O.getOrThrowWith(HashMap.get(SOURCES, file), () => new Error(`no package source at src/${file}`))
@@ -47,7 +45,6 @@ const readsMatching =
  * duplicates.
  *
  * @category testing
- * @since 0.0.0
  */
 export const envReadsOf: (source: string) => ReadonlyArray<string> = readsMatching(
   /(?<![\w./])env(?:\.([A-Z][A-Za-z_]+)|\[\s*"([A-Za-z_]+)"\s*\])/g
@@ -58,7 +55,6 @@ export const envReadsOf: (source: string) => ReadonlyArray<string> = readsMatchi
  * with duplicates.
  *
  * @category testing
- * @since 0.0.0
  */
 export const anyCaseEnvReadsOf: (source: string) => ReadonlyArray<string> = readsMatching(
   /(?<![\w./])env(?:\.([A-Za-z_]+)|\[\s*"([A-Za-z_]+)"\s*\])/g

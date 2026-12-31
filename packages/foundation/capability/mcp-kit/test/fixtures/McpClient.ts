@@ -5,8 +5,6 @@
  * but it only builds `McpServer` — so any test that drives `server.callTool`
  * directly (rather than through a transport, whose middleware provides the
  * caller per request) dies with `Service not found` unless it supplies its own.
- *
- * @since 0.0.0
  */
 
 import { McpServerClient } from "effect/ai/McpSchema";
@@ -17,8 +15,6 @@ const fixtureClientInfo = { name: "mcp-kit-test-client", version: "0.0.0" };
 
 /**
  * Build a stub caller identity for `clientId`.
- *
- * @since 0.0.0
  */
 export const makeStubMcpClient = (clientId: number) =>
   McpServerClient.of({
@@ -37,7 +33,5 @@ export const makeStubMcpClient = (clientId: number) =>
 /**
  * Layer supplying the default stub caller, for suites that only need
  * `callTool` to dispatch rather than to assert on a specific caller identity.
- *
- * @since 0.0.0
  */
 export const StubMcpClientLayer = Layer.succeed(McpServerClient, makeStubMcpClient(1));

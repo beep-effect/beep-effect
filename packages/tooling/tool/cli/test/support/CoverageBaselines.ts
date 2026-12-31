@@ -36,7 +36,6 @@ type VitestCoverageMetrics = {
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 export const coveragePercentages = (value: number) => ({
   lines: Percentage.make(value),
@@ -57,7 +56,6 @@ export const coveragePercentages = (value: number) => ({
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 export const coverageUncovered = (count: number): CoverageUncoveredCounts => {
   const decoded = S.Natural.make(count)
@@ -81,7 +79,6 @@ export const coverageUncovered = (count: number): CoverageUncoveredCounts => {
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 export const coveragePackageBaseline: {
   (metric?: number): (path: string) => CoveragePackageBaseline
@@ -109,7 +106,6 @@ export const coveragePackageBaseline: {
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 export const coverageFileBaseline: {
   (uncovered: number): (metric: number) => CoverageFileBaseline
@@ -133,7 +129,6 @@ export const coverageFileBaseline: {
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 export const vitestCoverageMetrics: {
   (covered: number, pct: number | "Unknown"): (total: number) => VitestCoverageMetrics
@@ -155,7 +150,6 @@ export const vitestCoverageMetrics: {
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 export const coverageRegressionBaseline = CoverageRegressionBaseline.make({
   schema_version: 2,

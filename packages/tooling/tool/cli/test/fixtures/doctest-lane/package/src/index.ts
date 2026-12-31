@@ -10,7 +10,6 @@ import { dual } from "effect/Function";
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const add: {
   (right: number): (left: number) => number;

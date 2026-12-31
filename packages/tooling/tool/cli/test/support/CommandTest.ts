@@ -28,7 +28,6 @@ export const NodeTestLayer = Layer.provideMerge(Git.layer, Layer.mergeAll(NodeSe
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 export const NodeCommandTestLayer = Layer.mergeAll(NodeTestLayer, NodeCrypto.layer)
 
@@ -55,7 +54,6 @@ export const NodeCommandTestLayer = Layer.mergeAll(NodeTestLayer, NodeCrypto.lay
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 export const withAncestorsHidden =
   (dir: string) =>
@@ -100,7 +98,6 @@ export const withAncestorsHidden =
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 export const temporaryWorkingDirectory = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem
@@ -141,7 +138,6 @@ const FIXTURE_GIT_STEPS: ReadonlyArray<ReadonlyArray<string>> = [
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 export const FIXTURE_GIT_ENV = {
   GIT_DIR: undefined,
@@ -169,7 +165,6 @@ export const FIXTURE_GIT_ENV = {
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 export const gitFixture = Effect.fn("CommandTest.gitFixture")(function* (root: string) {
   for (const args of FIXTURE_GIT_STEPS) {
@@ -208,7 +203,6 @@ export const gitFixture = Effect.fn("CommandTest.gitFixture")(function* (root: s
  * ```
  *
  * @category testing
- * @since 0.0.0
  */
 export const withTempWorkingDirectory = <A, E, R>(
   use: Effect.Effect<A, E, R> | ((root: string) => Effect.Effect<A, E, R>)

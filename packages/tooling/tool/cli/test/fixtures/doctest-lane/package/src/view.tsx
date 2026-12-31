@@ -8,6 +8,5 @@
  * ```
  *
  * @category utilities
- * @since 0.0.0
  */
 export const valueFromTsxHost = 4;

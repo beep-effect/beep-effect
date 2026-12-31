@@ -1,8 +1,6 @@
 /**
  * Fixture proof: a `hard`-gated fixture toolkit vanishes from composition
  * when its env key is absent, and mounts when present.
- *
- * @since 0.0.0
  */
 
 import { assert, describe } from "@effect/vitest"

@@ -2,8 +2,6 @@
  * Shared fixture host for the kit's own client, caller and conformance tests:
  * a small toolkit registered through `sanitizedToolkit`, one titled prompt,
  * and the descriptor the conformance runner consumes.
- *
- * @since 0.0.0
  */
 import {
   ApiKeyRequiredFailure,

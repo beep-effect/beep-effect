@@ -1,7 +1,5 @@
 /**
  * `VERSION` mirrors the package.json `version` field.
- *
- * @since 0.0.0
  */
 
 import { describe, expect } from "@effect/vitest"
