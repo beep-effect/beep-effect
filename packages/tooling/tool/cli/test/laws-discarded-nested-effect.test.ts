@@ -68,7 +68,10 @@ it.layer(NodeTestLayer, { timeout: "60 seconds" })((it) => {
         yield* writeProjectFile("apps/x/src/example.ts", source)
         yield* gitFixture(root)
         const failure = yield* Effect.flip(run([law, "--check"]))
-        expect(failure).toMatchObject({ _tag: "DiscardedNestedEffectError" })
+        expect(failure).toMatchObject({
+          _tag: "DiscardedNestedEffectError",
+          message: expect.stringContaining("Missing project for apps/x/src/example.ts")
+        })
       })
     )
     it.effect(
@@ -93,6 +96,10 @@ it.layer(NodeTestLayer, { timeout: "60 seconds" })((it) => {
           "apps/x/src/safe.ts",
           'import * as E from "effect/Effect"\nE["asVoid"](E.succeed(1))\nE.sync(() => 0).pipe(E.flatten)'
         )
+        yield* writeProjectFile(
+          "apps/x/src/curried.ts",
+          'import * as E from "effect/Effect"\nE.as(0)(E.sync(() => E.log("lost")))\nE.as(0)(E.sync(() => 1))'
+        )
         yield* writeProjectFile("apps/x/src/noop.ts", "const noop = () => 1")
         yield* writeProjectFile("apps/x/src/local.ts", "const sync = () => 1 as number\nvoid (() => sync())()")
         yield* writeProjectFile("apps/x/src/other.ts", 'import * as E from "effect/Effect"\nE.sync(() => 0)')
@@ -104,7 +111,9 @@ it.layer(NodeTestLayer, { timeout: "60 seconds" })((it) => {
         yield* fs.symlink(path.join(repo, "node_modules"), path.join(root, "node_modules"))
         yield* run([law])
         const lines = yield* TestConsole.logLines
-        expect(lines).toContain("[discarded-nested-effect] typed_files=1")
+        expect(lines).toContain("[discarded-nested-effect] typed_files=2")
+        expect(lines).toContain("[discarded-nested-effect] findings=2")
+        expect(lines).toContainEqual(expect.stringContaining("apps/x/src/curried.ts:2:9-"))
         expect(lines).toContainEqual(expect.stringContaining("apps/x/src/example.ts:3:9-3:32"))
       })
     )

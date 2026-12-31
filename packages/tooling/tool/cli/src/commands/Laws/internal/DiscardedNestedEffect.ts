@@ -48,7 +48,7 @@ const syncCall = (value: ts.Expression, matches: Matches) => {
 }
 
 const replacesSuccess = (call: ts.CallExpression, op: ts.Expression, matches: Matches) =>
-  (call.arguments.length === 1 && matches(op, "asVoid")) ||
+  (call.arguments.length === 1 && stage(op, matches)) ||
   (call.arguments.length === 2 && !A.some(call.arguments, ts.isSpreadElement) && matches(op, "as"))
 
 const discarded = (call: ts.CallExpression, matches: Matches) => {
@@ -186,7 +186,8 @@ export const discardedNestedEffects = Effect.fn("Laws.discardedNestedEffects")(f
           if (config === undefined) throw DiscardedNestedEffectError.new(`Missing project for ${file}`)
           return inspect(file, absolute, config)
         },
-        catch: () => DiscardedNestedEffectError.new(`Could not check ${file} in its TypeScript project`)
+        catch: (cause) =>
+          DiscardedNestedEffectError.fromCause(cause, `Could not check ${file} in its TypeScript project`)
       }),
     { concurrency: 1 }
   )

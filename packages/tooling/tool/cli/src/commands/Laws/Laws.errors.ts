@@ -113,7 +113,10 @@ export class DiscardedNestedEffectError extends S.TaggedError<
 ) {
   static readonly new = (message: string): DiscardedNestedEffectError => DiscardedNestedEffectError.make({ message })
 
-  static readonly mapError = Err.mapCauseError<DiscardedNestedEffectError, [message: string]>((cause, message) =>
+  static readonly fromCause = (cause: unknown, message: string) =>
     DiscardedNestedEffectError.new(messageWithCause(message, cause))
+
+  static readonly mapError = Err.mapCauseError<DiscardedNestedEffectError, [message: string]>(
+    DiscardedNestedEffectError.fromCause
   )
 }
