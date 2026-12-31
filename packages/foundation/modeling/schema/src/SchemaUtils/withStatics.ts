@@ -60,11 +60,11 @@ const attachStatics = <S extends object, M extends Record<string, unknown>>(
  * **Example** (Attach companion empty static)
  *
  * ```ts import.meta.vitest name="Attach companion empty static"
- * import { $SchemaId } from "@beep/identity/packages"
+ * import { $BeepId } from "@beep/identity/Root"
  * import * as S from "effect/Schema"
  * import { withStatics } from "@beep/schema/SchemaUtils/withStatics"
  *
- * const $I = $SchemaId.create("Docs")
+ * const $I = $BeepId.create("schema").create("Docs")
  * const MySchema = S.String.pipe(
  *   withStatics(() => ({
  *     empty: ""

@@ -512,10 +512,31 @@ it.layer(testLayer, { concurrent: false, timeout: "20 seconds" })((it) => {
               "packages/widget/src/public.d.ts",
               'export { $WidgetId } from "@beep/identity/packages";'
             )
+            yield* fs.makeDirectory("packages/widget/test", { recursive: true })
+            yield* fs.writeFileString(
+              "packages/widget/test/Widget.test.ts",
+              A.join(
+                [
+                  'import { $BeepId } from "@beep/identity/Root"',
+                  'import type { RegisteredComposers } from "@beep/identity/packages"',
+                  'const local = $BeepId.create("widget")',
+                  'void import("@beep/identity/packages")'
+                ],
+                "\n"
+              )
+            )
             const exit = yield* Effect.exit(runLintCommand(["identity-registry"]))
             expectReportedExit(exit)
             const errors = yield* TestConsole.errorLines
-            expect(errors).toContain("[lint:identity-registry] found 14 violation(s).")
+            expect(errors).toContain("[lint:identity-registry] found 15 violation(s).")
+            expect(
+              A.some(
+                errors,
+                (error) =>
+                  P.isString(error) &&
+                  Str.startsWith("packages/widget/test/Widget.test.ts:4 [leaf-package-registry-import]")(error)
+              )
+            ).toBe(true)
             for (const line of [1, 2]) {
               const prefix = `packages/widget/Tool.ts:${line} [leaf-package-registry-import]`
               expect(A.some(errors, (error) => P.isString(error) && Str.startsWith(prefix)(error))).toBe(true)
