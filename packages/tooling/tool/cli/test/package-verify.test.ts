@@ -92,7 +92,8 @@ const seedWorkspaceRepository = Effect.fn("seedWorkspaceRepository")(function* (
   const encodedJson = yield* encodeJson({
     name: "verify-root",
     private: true,
-    workspaces: ["packages/*"]
+    workspaces: ["packages/*"],
+    scripts: { "lint:oxlint": "true" }
   })
   yield* fs.writeFileString(argument1, encodedJson)
   const argument2 = path.join(packageDir, "package.json")
@@ -321,6 +322,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "5 seconds" })((it) => {
 
               expect(report.packageName).toBe("@beep/demo")
               expect(report.headSha).toMatch(/^[0-9a-f]{40}$/u)
+              expect(report.results[0]?.output).toContain(`bun run lint:oxlint ${path.join(tmpDir, "packages/demo")}`)
               expect(A.map(report.results, (result) => result.ok)).toEqual([true, true])
 
               yield* fs.writeFileString(path.join(tmpDir, ".beep"), "block inbox creation")
@@ -331,19 +333,24 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "5 seconds" })((it) => {
       ).pipe(Effect.provideServiceEffect(Console.Console, TestConsole.make), TestClock.withLive)
     )
 
-    it.effect("stops before audit and examples when the package lint preflight fails", () =>
+    it.effect.each(["beep:lint", "lint:oxlint"])("stops before audit and examples when %s fails", (failure) =>
       Effect.flatMap(temporaryDirectory, (tmpDir) =>
         Effect.gen(function* () {
           const fs = yield* FileSystem.FileSystem
           const path = yield* Path.Path
+          const fail = "sh -c 'printf lint-failed; exit 7' --"
           yield* seedWorkspaceRepository(tmpDir, {
-            "beep:lint": "sh -c 'printf lint-failed; exit 7'"
+            "beep:lint": failure === "beep:lint" ? fail : "true"
           })
           const rootManifest = yield* encodeJson({
             name: "verify-root",
             private: true,
             workspaces: ["packages/*"],
-            scripts: { audit: "touch audit-ran", beep: "touch examples-ran" }
+            scripts: {
+              "lint:oxlint": failure === "lint:oxlint" ? fail : "true",
+              audit: "touch audit-ran",
+              beep: "touch examples-ran"
+            }
           })
           yield* fs.writeFileString(path.join(tmpDir, "package.json"), rootManifest)
           const report = yield* runPackageVerifyAtRootForTesting(tmpDir, {
@@ -388,6 +395,7 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "5 seconds" })((it) => {
             private: true,
             workspaces: ["packages/*"],
             scripts: {
+              "lint:oxlint": "true",
               audit: "printf a >> audit-ran; bun run --cwd packages/demo beep:lint",
               beep: "printf e >> examples-ran"
             }
@@ -466,7 +474,11 @@ it.layer(PlatformLayer, { concurrent: false, timeout: "5 seconds" })((it) => {
             name: "verify-root",
             private: true,
             workspaces: ["packages/*"],
-            scripts: { audit: "sh -c 'printf audit-failed; exit 7' --", beep: "printf e >> examples-ran" }
+            scripts: {
+              "lint:oxlint": "true",
+              audit: "sh -c 'printf audit-failed; exit 7' --",
+              beep: "printf e >> examples-ran"
+            }
           })
           yield* fs.writeFileString(argument5, encodedJson4)
           const report = yield* runPackageVerifyAtRootForTesting(tmpDir, {
