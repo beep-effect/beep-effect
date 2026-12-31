@@ -3230,6 +3230,9 @@ const withPolicyCaptureTimeout =
 
 const policyStage = (...steps: A.NonEmptyReadonlyArray<QualityTaskStep>): LintPolicyStage => steps
 
+const schemaTopologyStep = (repoRoot: string): QualityTaskStep =>
+  repoCliStep(repoRoot, "lint:schema-topology", ["lint", "schema-topology"])
+
 const testTsgoStep = (repoRoot: string): QualityTaskStep =>
   repoCliStep(repoRoot, "quality:test-tsgo", ["quality", "test-tsgo"])
 
@@ -3296,6 +3299,7 @@ const stagedRootGraphStages = (context: LintPolicyContext): ReadonlyArray<LintPo
 const fullScopeTailSteps = (context: LintPolicyContext): LintPolicyStage => [
   docsStep(context),
   deprecatedApisSweepStep(context),
+  schemaTopologyStep(context.repoRoot),
   testTsgoStep(context.repoRoot)
 ]
 
@@ -3335,7 +3339,12 @@ const changedScopeStages = (
   targets: O.Option<LintPolicyAffectedTargets>
 ): ReadonlyArray<LintPolicyStage> => {
   const deprecatedApis = changedScopeDeprecatedApis(context, base, targets)
-  const tail: LintPolicyStage = [docsStep(context), ...deprecatedApis.abreast, testTsgoStep(context.repoRoot)]
+  const tail: LintPolicyStage = [
+    docsStep(context),
+    ...deprecatedApis.abreast,
+    schemaTopologyStep(context.repoRoot),
+    testTsgoStep(context.repoRoot)
+  ]
   return [
     ...(abreast
       ? [policyStage(abreastRootGraphStep(context), ...tail)]

@@ -262,8 +262,20 @@ describe("doctest rewrite planning", () => {
     validateDoctestAssertions("if (true) {\n  1 // => 1\n}", "fixture.ts", 1).pipe(assertNone)
   })
 
-  it.effect("plans canonical metadata and rewrites without mutating the analyzed source", () =>
+  it.effect("rewrites only the example and preserves nested hazard warnings verbatim", () =>
     Effect.gen(function* () {
+      const implementation = A.join(
+        [
+          "export function replay(rows: ReadonlyArray<string>) {",
+          "  // hazard: Sorting by judgment time loses append order when clocks disagree.",
+          "  return rows.map((row, index) => {",
+          "    // hazard: Starting positions at zero collides with the empty checkpoint.",
+          "    return { row, position: index + 1 }",
+          "  })",
+          "}"
+        ],
+        "\n"
+      )
       const source = A.join(
         [
           "/**",
@@ -273,7 +285,7 @@ describe("doctest rewrite planning", () => {
           " * console.log(1 + 1) // 2",
           " * ```",
           " */",
-          "export const value = 2"
+          implementation
         ],
         "\n"
       )
@@ -286,6 +298,7 @@ describe("doctest rewrite planning", () => {
       const rewritten = yield* rewriteDoctestSourceForTesting("packages/example/src/index.ts", source, [plan])
       expect(rewritten).toContain('```ts import.meta.vitest name="Literal result"')
       expect(rewritten).toContain("1 + 1 // => 2")
+      expect(Str.endsWith(rewritten, implementation)).toBe(true)
       expect(source).toContain("console.log(1 + 1) // 2")
 
       const second = yield* analyzeExample(rewritten)
