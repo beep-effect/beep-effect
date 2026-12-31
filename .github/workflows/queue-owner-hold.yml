@@ -2,7 +2,7 @@ name: Queue owner hold
 
 on:
   pull_request_target:
-    branches: [main]
+    branches: [main, queue-lab]
     types: [labeled, enqueued]
 
 permissions: {}
@@ -35,7 +35,8 @@ jobs:
               return repository.pullRequest
             }
             const pull = await read()
-            if (pull.baseRefName !== "main" || !pull.mergeQueueEntry) return
+            if (!["main", "queue-lab"].includes(pull.baseRefName)) return
+            if (pull.baseRefName !== context.payload.pull_request.base.ref || !pull.mergeQueueEntry) return
             await github.graphql(`
               mutation ($id: ID!) {
                 dequeuePullRequest(input: { id: $id }) { mergeQueueEntry { id } }

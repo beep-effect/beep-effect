@@ -2410,7 +2410,7 @@ ${scan}`
       const text = yield* fs.readFileString(`${root}/.github/workflows/queue-owner-hold.yml`)
       const workflow = parseWorkflowYaml(text)
       expect(yamlAt(workflow, ["on"])).toEqual({
-        pull_request_target: { branches: ["main"], types: ["labeled", "enqueued"] }
+        pull_request_target: { branches: ["main", "queue-lab"], types: ["labeled", "enqueued"] }
       })
       expect(yamlAt(workflow, ["permissions"])).toEqual({})
       expect(yamlAt(workflow, ["jobs", "withdraw", "permissions"])).toEqual({ "pull-requests": "write" })
@@ -2432,9 +2432,10 @@ ${scan}`
           "-e",
           `
         import assert from "node:assert/strict"
-        const context = { repo: { owner: "org", repo: "repo" }, payload: { pull_request: { number: 42 } } }
+        const context = { repo: { owner: "org", repo: "repo" }, payload: { pull_request: { number: 42, base: { ref: "main" } } } }
         const withdraw = async github => { ${script} }
-        const exercise = async (held, queued, baseRefName, stuck = false) => {
+        const exercise = async (held, queued, baseRefName, stuck = false, eventBase = baseRefName) => {
+          context.payload.pull_request.base.ref = eventBase
           let mutations = 0
           const github = {
             rest: { issues: { listLabelsOnIssue: "labels" } },
@@ -2461,6 +2462,13 @@ ${scan}`
         assert.equal(await exercise(false, true, "main"), 0)
         assert.equal(await exercise(true, false, "main"), 0)
         assert.equal(await exercise(true, true, "release"), 0)
+        assert.equal(await exercise(true, true, "queue-lab"), 1)
+        assert.equal(await exercise(false, true, "queue-lab"), 0)
+        assert.equal(await exercise(true, false, "queue-lab"), 0)
+        assert.equal(await exercise(true, true, "queue-lab-copy"), 0)
+        assert.equal(await exercise(true, true, "main", false, "queue-lab"), 0)
+        assert.equal(await exercise(true, true, "queue-lab", false, "main"), 0)
+        await assert.rejects(exercise(true, true, "queue-lab", true), /remains queued/)
         await assert.rejects(exercise(true, true, "main", true), /remains queued/)
       `
         ],

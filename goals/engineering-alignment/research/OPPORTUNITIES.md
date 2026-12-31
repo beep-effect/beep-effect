@@ -1,5 +1,15 @@
 # Opportunities
 
+## 2026-12-31 · Check the rehearsal target before testing queue withdrawal
+
+The saved lab rules require `queue-lab-gate`. The withdrawal workflow
+filtered both its event and its live base to `main`, so a lab hold could
+never exercise it. Check both filters against the exact rehearsal branch
+and reject a pull request retargeted between the event and the live read.
+The opening and admission commands also restrict the base to `main`.
+Keep the unrelated lab history separate and test the admission route
+before submitting a synthetic change.
+
 ## 2026-12-29 · Workspace fixtures without process-wide changes
 
 The first boundary fixture passed alone. Package verification then failed in
