@@ -549,12 +549,14 @@ describe("sanitizedToolkit", () => {
         Effect.exit
       )
 
-      assertExitFailure(
-        exit,
-        Cause.die(
+      assertTrue(Exit.isFailure(exit))
+      assertTrue(Cause.hasDies(exit.cause))
+      assert.deepInclude(Cause.squash(exit.cause), {
+        _tag: "StrictDynamicToolError",
+        toolName: "strict_dynamic_tool",
+        message:
           "sanitizedToolkit cannot strictly validate the raw JSON Schema for tool 'strict_dynamic_tool'; use an Effect Schema instead"
-        )
-      )
+      })
       assert.include(
         Cause.pretty(exit.cause),
         "strict_dynamic_tool",

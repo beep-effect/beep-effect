@@ -58,6 +58,23 @@ import * as HttpServerRequest from "effect/http/HttpServerRequest"
 
 import { ToolHandlerPayload, translateApiKeyRequired } from "./ApiKeyRequired.ts"
 import { CurrentMcpCaller, CurrentMcpDispatchAnchor, McpCallerIdentity } from "./McpCaller.ts"
+import { $McpKitId } from "./internal/McpKitId.ts"
+
+const $I = $McpKitId.create("SanitizedSpan")
+
+class StrictDynamicToolError extends S.TaggedError<StrictDynamicToolError, { readonly brand: unique symbol }>(
+  $I`StrictDynamicToolError`
+)(
+  "StrictDynamicToolError",
+  { toolName: S.String },
+  $I.annoteError<StrictDynamicToolError>("StrictDynamicToolError", {
+    description: "Strict tool validation requires an Effect Schema instead of a raw JSON Schema."
+  })
+) {
+  override get message() {
+    return `sanitizedToolkit cannot strictly validate the raw JSON Schema for tool '${this.toolName}'; use an Effect Schema instead`
+  }
+}
 
 const UnknownJson = S.fromJsonString(S.Unknown)
 
@@ -416,9 +433,7 @@ const wireToolSchemas = Effect.fnUntraced(function* (tool: AiTool.Any) {
   const strict = AiTool.getStrictMode(tool) === true
   const rawJsonSchema = AiTool.isDynamic(tool) ? tool.jsonSchema : undefined
   if (strict && rawJsonSchema !== undefined) {
-    return yield* Effect.die(
-      `sanitizedToolkit cannot strictly validate the raw JSON Schema for tool '${tool.name}'; use an Effect Schema instead`
-    )
+    return yield* Effect.die(StrictDynamicToolError.make({ toolName: tool.name }))
   }
   const outputSchema = yield* decodeToolOutputJson(toolJsonSchema(tool.successSchema, false)).pipe(Effect.orDie)
   const inputSchema = yield* decodeToolJson(
