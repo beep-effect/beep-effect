@@ -2048,32 +2048,218 @@
   "@beep/review-domain": [
     "./packages/review/domain/src/index.ts"
   ],
-  "@beep/review-domain/*": [
-    "./packages/review/domain/src/*"
+  "@beep/review-domain/Answer.api": [
+    "./packages/review/domain/src/Answer.api.ts"
+  ],
+  "@beep/review-domain/Question/AnswerQuestion.rules": [
+    "./packages/review/domain/src/Question/AnswerQuestion.rules.ts"
+  ],
+  "@beep/review-domain/Question/AnswerRevisionExhausted.rejection": [
+    "./packages/review/domain/src/Question/AnswerRevisionExhausted.rejection.ts"
+  ],
+  "@beep/review-domain/Question/AnswerStreamMismatch.rejection": [
+    "./packages/review/domain/src/Question/AnswerStreamMismatch.rejection.ts"
+  ],
+  "@beep/review-domain/Question/CurrentAnswers.query": [
+    "./packages/review/domain/src/Question/CurrentAnswers.query.ts"
+  ],
+  "@beep/review-domain/Question/Question.aggregate": [
+    "./packages/review/domain/src/Question/Question.aggregate.ts"
+  ],
+  "@beep/review-domain/Question/Question.state": [
+    "./packages/review/domain/src/Question/Question.state.ts"
+  ],
+  "@beep/review-domain/Question/QuestionNotFound.rejection": [
+    "./packages/review/domain/src/Question/QuestionNotFound.rejection.ts"
+  ],
+  "@beep/review-domain/Question/QuestionsDue.query": [
+    "./packages/review/domain/src/Question/QuestionsDue.query.ts"
+  ],
+  "@beep/review-domain/Question/UnknownQuestionOption.rejection": [
+    "./packages/review/domain/src/Question/UnknownQuestionOption.rejection.ts"
+  ],
+  "@beep/review-domain/Question/commands/AnswerQuestion.command": [
+    "./packages/review/domain/src/Question/commands/AnswerQuestion.command.ts"
+  ],
+  "@beep/review-domain/Question/events/AnswerRecorded.event": [
+    "./packages/review/domain/src/Question/events/AnswerRecorded.event.ts"
+  ],
+  "@beep/review-domain/Replay.api": [
+    "./packages/review/domain/src/Replay.api.ts"
+  ],
+  "@beep/review-domain/Review.model": [
+    "./packages/review/domain/src/Review.model.ts"
+  ],
+  "@beep/review-domain/ReviewBatch/BatchAlreadyLocked.rejection": [
+    "./packages/review/domain/src/ReviewBatch/BatchAlreadyLocked.rejection.ts"
+  ],
+  "@beep/review-domain/ReviewBatch/BatchEmpty.rejection": [
+    "./packages/review/domain/src/ReviewBatch/BatchEmpty.rejection.ts"
+  ],
+  "@beep/review-domain/ReviewBatch/LatestByItem.query": [
+    "./packages/review/domain/src/ReviewBatch/LatestByItem.query.ts"
+  ],
+  "@beep/review-domain/ReviewBatch/LatestVerdicts.projection": [
+    "./packages/review/domain/src/ReviewBatch/LatestVerdicts.projection.ts"
+  ],
+  "@beep/review-domain/ReviewBatch/OpenItems.query": [
+    "./packages/review/domain/src/ReviewBatch/OpenItems.query.ts"
+  ],
+  "@beep/review-domain/ReviewBatch/ReviewBatch.aggregate": [
+    "./packages/review/domain/src/ReviewBatch/ReviewBatch.aggregate.ts"
+  ],
+  "@beep/review-domain/ReviewBatch/ReviewBatch.state": [
+    "./packages/review/domain/src/ReviewBatch/ReviewBatch.state.ts"
+  ],
+  "@beep/review-domain/ReviewBatch/ReviewBatch.transition": [
+    "./packages/review/domain/src/ReviewBatch/ReviewBatch.transition.ts"
+  ],
+  "@beep/review-domain/ReviewBatch/RevisionExhausted.rejection": [
+    "./packages/review/domain/src/ReviewBatch/RevisionExhausted.rejection.ts"
+  ],
+  "@beep/review-domain/ReviewBatch/VerdictRows.memory": [
+    "./packages/review/domain/src/ReviewBatch/VerdictRows.memory.ts"
+  ],
+  "@beep/review-domain/ReviewBatch/VerdictRows.port": [
+    "./packages/review/domain/src/ReviewBatch/VerdictRows.port.ts"
+  ],
+  "@beep/review-domain/ReviewBatch/commands/LockBatch.command": [
+    "./packages/review/domain/src/ReviewBatch/commands/LockBatch.command.ts"
+  ],
+  "@beep/review-domain/ReviewBatch/commands/RecordVerdict.command": [
+    "./packages/review/domain/src/ReviewBatch/commands/RecordVerdict.command.ts"
+  ],
+  "@beep/review-domain/ReviewBatch/events/BatchLocked.event": [
+    "./packages/review/domain/src/ReviewBatch/events/BatchLocked.event.ts"
+  ],
+  "@beep/review-domain/ReviewBatch/events/ReviewBatchEvent.union": [
+    "./packages/review/domain/src/ReviewBatch/events/ReviewBatchEvent.union.ts"
+  ],
+  "@beep/review-domain/ReviewBatch/events/VerdictRecorded.event": [
+    "./packages/review/domain/src/ReviewBatch/events/VerdictRecorded.event.ts"
+  ],
+  "@beep/review-domain/ReviewBatch/values/Judgment.value": [
+    "./packages/review/domain/src/ReviewBatch/values/Judgment.value.ts"
+  ],
+  "@beep/review-domain/Snapshot.api": [
+    "./packages/review/domain/src/Snapshot.api.ts"
+  ],
+  "@beep/review-domain/index": [
+    "./packages/review/domain/src/index.ts"
   ],
   "@beep/review-host": [
     "./packages/review/host/src/index.ts"
   ],
-  "@beep/review-host/*": [
-    "./packages/review/host/src/*"
+  "@beep/review-host/AnswerSnapshot.host": [
+    "./packages/review/host/src/AnswerSnapshot.host.ts"
+  ],
+  "@beep/review-host/LegacyAnswer.adapter": [
+    "./packages/review/host/src/LegacyAnswer.adapter.ts"
+  ],
+  "@beep/review-host/LegacyVerdict.adapter": [
+    "./packages/review/host/src/LegacyVerdict.adapter.ts"
+  ],
+  "@beep/review-host/VerdictImport.host": [
+    "./packages/review/host/src/VerdictImport.host.ts"
+  ],
+  "@beep/review-host/VerdictJournal.host": [
+    "./packages/review/host/src/VerdictJournal.host.ts"
+  ],
+  "@beep/review-host/VerdictPlan.host": [
+    "./packages/review/host/src/VerdictPlan.host.ts"
+  ],
+  "@beep/review-host/VerdictSnapshot.host": [
+    "./packages/review/host/src/VerdictSnapshot.host.ts"
+  ],
+  "@beep/review-host/VerdictWriter.host": [
+    "./packages/review/host/src/VerdictWriter.host.ts"
+  ],
+  "@beep/review-host/index": [
+    "./packages/review/host/src/index.ts"
   ],
   "@beep/review-contract": [
     "./packages/review/contract/src/index.ts"
   ],
-  "@beep/review-contract/*": [
-    "./packages/review/contract/src/*"
+  "@beep/review-contract/Question/RecordAnswer.payload": [
+    "./packages/review/contract/src/Question/RecordAnswer.payload.ts"
+  ],
+  "@beep/review-contract/Question/SubmitQuestion.payload": [
+    "./packages/review/contract/src/Question/SubmitQuestion.payload.ts"
+  ],
+  "@beep/review-contract/Queue/ReviewSubmission.port": [
+    "./packages/review/contract/src/Queue/ReviewSubmission.port.ts"
+  ],
+  "@beep/review-contract/index": [
+    "./packages/review/contract/src/index.ts"
+  ],
+  "@beep/review-contract/values/Judgment.value": [
+    "./packages/review/contract/src/values/Judgment.value.ts"
+  ],
+  "@beep/review-contract/values/QuestionFact.value": [
+    "./packages/review/contract/src/values/QuestionFact.value.ts"
+  ],
+  "@beep/review-contract/values/QuestionOptions.value": [
+    "./packages/review/contract/src/values/QuestionOptions.value.ts"
+  ],
+  "@beep/review-contract/values/SourceRef.value": [
+    "./packages/review/contract/src/values/SourceRef.value.ts"
   ],
   "@beep/intake-domain": [
     "./packages/intake/domain/src/index.ts"
   ],
-  "@beep/intake-domain/*": [
-    "./packages/intake/domain/src/*"
+  "@beep/intake-domain/Docket/Docket.aggregate": [
+    "./packages/intake/domain/src/Docket/Docket.aggregate.ts"
+  ],
+  "@beep/intake-domain/Docket/Docket.state": [
+    "./packages/intake/domain/src/Docket/Docket.state.ts"
+  ],
+  "@beep/intake-domain/Docket/MessageSettled.rejection": [
+    "./packages/intake/domain/src/Docket/MessageSettled.rejection.ts"
+  ],
+  "@beep/intake-domain/Docket/MessageStatus.query": [
+    "./packages/intake/domain/src/Docket/MessageStatus.query.ts"
+  ],
+  "@beep/intake-domain/Docket/QuestionDraft.rules": [
+    "./packages/intake/domain/src/Docket/QuestionDraft.rules.ts"
+  ],
+  "@beep/intake-domain/Docket/ReviewSubmission.port": [
+    "./packages/intake/domain/src/Docket/ReviewSubmission.port.ts"
+  ],
+  "@beep/intake-domain/Docket/commands/AssessMessage.command": [
+    "./packages/intake/domain/src/Docket/commands/AssessMessage.command.ts"
+  ],
+  "@beep/intake-domain/Docket/events/AttemptRecorded.event": [
+    "./packages/intake/domain/src/Docket/events/AttemptRecorded.event.ts"
+  ],
+  "@beep/intake-domain/Docket/events/ReviewRequested.event": [
+    "./packages/intake/domain/src/Docket/events/ReviewRequested.event.ts"
+  ],
+  "@beep/intake-domain/Docket/values/Assessment.value": [
+    "./packages/intake/domain/src/Docket/values/Assessment.value.ts"
+  ],
+  "@beep/intake-domain/Docket/values/DeadlineReview.value": [
+    "./packages/intake/domain/src/Docket/values/DeadlineReview.value.ts"
+  ],
+  "@beep/intake-domain/Docket/values/QuestionContext.value": [
+    "./packages/intake/domain/src/Docket/values/QuestionContext.value.ts"
+  ],
+  "@beep/intake-domain/Intake.model": [
+    "./packages/intake/domain/src/Intake.model.ts"
+  ],
+  "@beep/intake-domain/index": [
+    "./packages/intake/domain/src/index.ts"
   ],
   "@beep/intake-host": [
     "./packages/intake/host/src/index.ts"
   ],
-  "@beep/intake-host/*": [
-    "./packages/intake/host/src/*"
+  "@beep/intake-host/Docket/DocketQuestion.adapter": [
+    "./packages/intake/host/src/Docket/DocketQuestion.adapter.ts"
+  ],
+  "@beep/intake-host/Docket/ReviewSubmission.adapter": [
+    "./packages/intake/host/src/Docket/ReviewSubmission.adapter.ts"
+  ],
+  "@beep/intake-host/index": [
+    "./packages/intake/host/src/index.ts"
   ],
   "@beep/matters-contract": [
     "./packages/matters/contract/src/index.ts"
