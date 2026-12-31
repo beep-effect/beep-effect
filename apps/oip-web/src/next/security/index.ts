@@ -36,7 +36,6 @@ const isFalse = (value: unknown): value is false => Eq.equals(false)(value)
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class SecureHeader extends S.Opaque<SecureHeader, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -93,7 +92,6 @@ const emptySecureHeaders: Array<SecureHeader> = []
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const DEFAULT_BEEP_SECURE_HEADERS: ReadonlyArray<SecureHeader> = defaultBeepSecureHeaders
 
@@ -151,7 +149,6 @@ const SecureHeadersConfigValue = S.Struct({
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const SecureHeadersConfig = S.Union([S.Literal(false), SecureHeadersConfigValue]).pipe(
   $I.annoteSchema("SecureHeadersConfig", {
@@ -193,7 +190,6 @@ type SecureHeadersConfigObjectInput = {
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type SecureHeadersConfigInput = false | SecureHeadersConfigObjectInput
 
@@ -221,6 +217,11 @@ const headerSource = (config: SecureHeadersConfigInput | undefined): string =>
 /**
  * Build the secure header list for the shared Next.js preset.
  *
+ * **Details**
+ *
+ * - `config` — Secure header override or extension settings.
+ * - Result — The secure HTTP header list to attach to the Next.js config.
+ *
  * **Example** (Build secure header list)
  *
  * ```ts
@@ -237,10 +238,7 @@ const headerSource = (config: SecureHeadersConfigInput | undefined): string =>
  * // ["X-Frame-Options: SAMEORIGIN", "X-Beep: 1"]
  * ```
  *
- * @param config - Secure header override or extension settings.
- * @returns The secure HTTP header list to attach to the Next.js config.
  * @category constructors
- * @since 0.0.0
  */
 export const makeSecureHeaders = (config?: SecureHeadersConfigInput): ReadonlyArray<SecureHeader> =>
   pipe(
@@ -258,6 +256,9 @@ export const makeSecureHeaders = (config?: SecureHeadersConfigInput): ReadonlyAr
  * `headers()` function. The shared secure-header route is prepended so app
  * routes remain visible and can add more specific behavior after the baseline.
  *
+ * - `secureHeadersConfig` — Secure header override or extension settings.
+ * - Result — A Next.js configuration with the shared secure-header route prepended.
+ *
  * **Example** (Wrap Next.js config)
  *
  * ```ts
@@ -266,10 +267,7 @@ export const makeSecureHeaders = (config?: SecureHeadersConfigInput): ReadonlyAr
  * console.log(config)
  * ```
  *
- * @param secureHeadersConfig - Secure header override or extension settings.
- * @returns A Next.js configuration with the shared secure-header route prepended.
  * @category combinators
- * @since 0.0.0
  */
 export const withSecureHeaders =
   (secureHeadersConfig?: SecureHeadersConfigInput) =>

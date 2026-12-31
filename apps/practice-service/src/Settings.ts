@@ -24,7 +24,6 @@ const $I = $PracticeServiceId.create("Settings")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class PracticeServiceSwitches extends S.Opaque<PracticeServiceSwitches, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -56,7 +55,6 @@ export class PracticeServiceSwitches extends S.Opaque<PracticeServiceSwitches, {
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const PracticeServiceSwitchesFromEnv: Config.Config<PracticeServiceSwitches> = Config.all({
   docketIntake: Config.Boolean("PRACTICE_SERVICE_DOCKET_INTAKE").pipe(Config.withDefault(false)),
@@ -85,7 +83,6 @@ export const PracticeServiceSwitchesFromEnv: Config.Config<PracticeServiceSwitch
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const ReviewHubDataDirectoryFromEnv: Config.Config<string> =
   Config.NonEmptyString("PRACTICE_REVIEW_HUB_DATA_DIR")

@@ -110,7 +110,6 @@ const runLoops = Effect.fnUntraced(function* <E1, R1, E2, R2, E3, R3, E4, R4>(
  * ```
  *
  * @category workflows
- * @since 0.0.0
  */
 export const serve = Effect.fn("PracticeService.serve")(function* <E1, R1, E2, R2, E3, R3, E4, R4>(
   options: ServeOptions<E1, R1, E2, R2, E3, R3, E4, R4>

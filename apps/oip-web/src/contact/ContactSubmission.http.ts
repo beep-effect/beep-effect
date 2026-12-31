@@ -36,7 +36,6 @@ const contactClientBaseUrl = (): string =>
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class ContactSubmissionAccepted extends S.Opaque<ContactSubmissionAccepted, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -64,7 +63,6 @@ export class ContactSubmissionAccepted extends S.Opaque<ContactSubmissionAccepte
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class ContactSubmissionRejected extends S.Opaque<ContactSubmissionRejected, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -95,7 +93,6 @@ export class ContactSubmissionRejected extends S.Opaque<ContactSubmissionRejecte
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const ContactSubmissionPayload = ContactSubmissionFormPayload.pipe(
   $I.annoteSchema("ContactSubmissionPayload", {
@@ -121,7 +118,6 @@ export const ContactSubmissionPayload = ContactSubmissionFormPayload.pipe(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export type ContactSubmissionPayload = typeof ContactSubmissionPayload.Type
 
@@ -146,7 +142,6 @@ const OipContactHttpApiGroup = HttpApiGroup.make("contact").add(
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export const OipHttpApi = HttpApi.make("OipHttpApi").add(OipContactHttpApiGroup)
 
@@ -163,7 +158,6 @@ export const OipHttpApi = HttpApi.make("OipHttpApi").add(OipContactHttpApiGroup)
  * ```
  *
  * @category services
- * @since 0.0.0
  */
 export class OipContactHttpApiClient extends AtomHttpApi.Service<OipContactHttpApiClient>()(
   $I`OipContactHttpApiClient`,

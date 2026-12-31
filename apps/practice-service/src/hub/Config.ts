@@ -38,7 +38,6 @@ const $I = $PracticeServiceId.create("hub/Config")
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ReviewHubConfig extends S.Opaque<ReviewHubConfig, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -88,7 +87,6 @@ const DEFAULT_PORT = 8787
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const ReviewHubConfigFromEnv: Effect.Effect<ReviewHubConfig, Config.ConfigError | S.SchemaError> = Config.all({
   allowedLogins: Config.String("PRACTICE_REVIEW_HUB_ALLOWED_LOGINS").pipe(Config.map(splitCommaSeparatedTrimmed)),
@@ -120,7 +118,6 @@ export const ReviewHubConfigFromEnv: Effect.Effect<ReviewHubConfig, Config.Confi
  * ```
  *
  * @category models
- * @since 0.0.0
  */
 export class ReviewNoticeConfig extends S.Opaque<ReviewNoticeConfig, { readonly brand: unique symbol }>()(
   S.Struct({
@@ -161,7 +158,6 @@ export class ReviewNoticeConfig extends S.Opaque<ReviewNoticeConfig, { readonly 
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const ReviewNoticeConfigFromEnv: Effect.Effect<ReviewNoticeConfig, Config.ConfigError | S.SchemaError> =
   Config.all({
@@ -192,7 +188,6 @@ export const ReviewNoticeConfigFromEnv: Effect.Effect<ReviewNoticeConfig, Config
  * ```
  *
  * @category configuration
- * @since 0.0.0
  */
 export const reviewNoticeFlags = {
   claudeFolder: Flag.String("claude-folder").pipe(

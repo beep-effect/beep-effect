@@ -24,7 +24,6 @@ type JSONValue = string | number | boolean | Array<JSONValue> | { [key: string]:
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const JSONValue: S.Codec<JSONValue, JSONValue> = S.suspend(() =>
   S.Union([S.String, S.Finite, S.Boolean, JSONValue.pipe(S.Array, S.mutable), S.Record(S.String, JSONValue)])
@@ -144,7 +143,6 @@ class TurbopackRuleMatcherCondition extends S.Opaque<
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const TurbopackRuleCondition: S.Codec<TurbopackRuleCondition, TurbopackRuleCondition> = S.suspend(() =>
   S.Union([
@@ -232,7 +230,6 @@ class TurbopackIgnoredIssue extends S.Opaque<TurbopackIgnoredIssue, { readonly b
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export class TurbopackOptions extends S.Opaque<TurbopackOptions, { readonly brand: unique symbol }>()(
   S.Struct({

@@ -27,7 +27,6 @@ const $I = $PracticeKgMcpId.create("PracticeKgMcp.errors")
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class PackageFailure extends S.TaggedError<PackageFailure, { readonly brand: unique symbol }>(
   $I`PackageFailure`
@@ -55,7 +54,6 @@ export class PackageFailure extends S.TaggedError<PackageFailure, { readonly bra
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class SmokeFailure extends S.TaggedError<SmokeFailure, { readonly brand: unique symbol }>($I`SmokeFailure`)(
   "SmokeFailure",
@@ -86,7 +84,6 @@ export class SmokeFailure extends S.TaggedError<SmokeFailure, { readonly brand: 
  * ```
  *
  * @category errors
- * @since 0.0.0
  */
 export class SelfCheckFailure extends S.TaggedError<SelfCheckFailure, { readonly brand: unique symbol }>(
   $I`SelfCheckFailure`

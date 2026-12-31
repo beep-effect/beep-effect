@@ -52,6 +52,11 @@ const NativeAddonPrefix = "@duckdb/node-bindings-"
 /**
  * Whether a module request names a DuckDB native addon.
  *
+ * **Details**
+ *
+ * - `request` — The specifier passed to `require`.
+ * - Result — `true` for `@duckdb/node-bindings-*` requests.
+ *
  * **Example** (Recognise the addon specifier)
  *
  * ```ts
@@ -61,15 +66,17 @@ const NativeAddonPrefix = "@duckdb/node-bindings-"
  * console.log(isNativeAddonRequest("effect/Effect")) // false
  * ```
  *
- * @param request - The specifier passed to `require`.
- * @returns `true` for `@duckdb/node-bindings-*` requests.
  * @category predicates
- * @since 0.0.0
  */
 export const isNativeAddonRequest: (request: string) => boolean = Str.startsWith(NativeAddonPrefix)
 
 /**
  * The directory that holds an executable path, for POSIX and Windows paths.
+ *
+ * **Details**
+ *
+ * - `executablePath` — Usually `process.execPath`.
+ * - Result — The directory part with its trailing separator, or `.` when the path has no separator.
  *
  * **Example** (Take the executable folder)
  *
@@ -80,11 +87,7 @@ export const isNativeAddonRequest: (request: string) => boolean = Str.startsWith
  * console.log(executableDirectory("/opt/ext/practice-kg-mcp")) // "/opt/ext/"
  * ```
  *
- * @param executablePath - Usually `process.execPath`.
- * @returns The directory part with its trailing separator, or `.` when the
- *   path has no separator.
  * @category utilities
- * @since 0.0.0
  */
 export const executableDirectory = (executablePath: string): string => {
   const cut = O.reduceCompact([Str.lastIndexOf("/")(executablePath), Str.lastIndexOf("\\")(executablePath)], -1, N.max)
@@ -101,6 +104,11 @@ export const executableDirectory = (executablePath: string): string => {
  * `None` means the caller falls back to the
  * default resolution (`NODE_PATH`, then the working directory).
  *
+ * - `request` — The specifier passed to `require`.
+ * - `executablePath` — Usually `process.execPath`.
+ * - `exists` — Checks whether the exact executable-relative addon exists.
+ * - Result — The resolved file, or `None` for other requests or a missing addon.
+ *
  * **Example** (Resolve beside the executable)
  *
  * ```ts
@@ -115,12 +123,7 @@ export const executableDirectory = (executablePath: string): string => {
  * console.log(O.getOrNull(resolved)) // "/opt/ext/node_modules/@duckdb/node-bindings-linux-x64/duckdb.node"
  * ```
  *
- * @param request - The specifier passed to `require`.
- * @param executablePath - Usually `process.execPath`.
- * @param exists - Checks whether the exact executable-relative addon exists.
- * @returns The resolved file, or `None` for other requests or a missing addon.
  * @category use-cases
- * @since 0.0.0
  */
 export const resolveNativeAddon: {
   (executablePath: string, exists: (path: string) => boolean): (request: string) => O.Option<string>
@@ -142,6 +145,9 @@ export const resolveNativeAddon: {
  * Indexes code units rather than iterating code points, so a character
  * outside the Basic Multilingual Plane keeps both of its surrogates.
  *
+ * - `value` — The text to encode.
+ * - Result — The UTF-16 code units followed by a 0 terminator.
+ *
  * **Example** (Encode a folder for `SetDllDirectoryW`)
  *
  * ```ts
@@ -150,10 +156,7 @@ export const resolveNativeAddon: {
  * console.log(Array.from(toWideString("C:"))) // [67, 58, 0]
  * ```
  *
- * @param value - The text to encode.
- * @returns The UTF-16 code units followed by a 0 terminator.
  * @category utilities
- * @since 0.0.0
  */
 export const toWideString = (value: string): Uint16Array =>
   Uint16Array.from({ length: Str.length(value) + 1 }, (_, index) => O.getOrElse(Str.charCodeAt(value, index), () => 0))
@@ -170,6 +173,9 @@ export const toWideString = (value: string): Uint16Array =>
  * logs one line through `Console.error` (without the folder, which names the
  * user) and the addon load then reports the missing DLL.
  *
+ * - `directory` — The folder that holds the addon and its DLLs.
+ * - Result — Whether Windows accepted the folder.
+ *
  * **Example** (Register the addon folder)
  *
  * ```ts
@@ -181,10 +187,7 @@ export const toWideString = (value: string): Uint16Array =>
  * )
  * ```
  *
- * @param directory - The folder that holds the addon and its DLLs.
- * @returns Whether Windows accepted the folder.
  * @category use-cases
- * @since 0.0.0
  */
 export const setDllDirectory = Effect.fnUntraced(function* (directory: string) {
   const registered = yield* Effect.try({
@@ -223,6 +226,9 @@ let dllDirectorySet = false
  * no-ops. Must run before `@duckdb/node-bindings` is evaluated, which is why
  * `NativeAddon.install.ts` is the first import of the host entrypoint.
  *
+ * - `registerDllDirectory` — Adds the resolved addon's folder to the Windows DLL search path. The
+ *   default calls `SetDllDirectoryW` through `bun:ffi`. Tests supply a replacement.
+ *
  * **Example** (Install before DuckDB loads)
  *
  * ```ts
@@ -231,11 +237,7 @@ let dllDirectorySet = false
  * installNativeAddonResolver()
  * ```
  *
- * @param registerDllDirectory - Adds the resolved addon's folder to the
- *   Windows DLL search path; `SetDllDirectoryW` through `bun:ffi` by default,
- *   replaced in tests.
  * @category use-cases
- * @since 0.0.0
  */
 export const installNativeAddonResolver = (
   registerDllDirectory: (directory: string) => Effect.Effect<unknown> = setDllDirectory

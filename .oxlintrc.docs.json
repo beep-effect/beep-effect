@@ -28,6 +28,7 @@
     "**/test/**/*",
     "!packages/foundation/*/*/src/**/test/**/*.test-kit.ts",
     "!packages/drivers/*/src/**/test/**/*.test-kit.ts",
+    "!apps/*/src/**/test/**/*.test-kit.ts",
     "**/tests/**",
     "!packages/{intake,matters,review}/*/src/**/test/**/*.test-kit.ts",
     "packages/tooling/*/*/scripts/**",
@@ -50,6 +51,7 @@
   "overrides": [
     {
       "files": [
+        "apps/*/src/**/*.{ts,tsx}",
         "packages/drivers/*/src/**/*.{ts,tsx}",
         "packages/foundation/*/*/src/**/*.{ts,tsx}",
         "packages/shared/domain/src/**/*.{ts,tsx}",

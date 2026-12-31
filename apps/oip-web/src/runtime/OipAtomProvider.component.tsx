@@ -35,7 +35,6 @@ function OipAtomProviderMount({ children }: OipAtomProviderMountProps) {
  * ```
  *
  * @category providers
- * @since 0.0.0
  */
 export function OipAtomProvider({ children }: OipAtomProviderProps) {
   return (

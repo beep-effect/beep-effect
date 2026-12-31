@@ -77,7 +77,6 @@ const reportRetry = Effect.fnUntraced(function* (error: unknown) {
  * ```
  *
  * @category workflows
- * @since 0.0.0
  */
 export const docketLoop = Effect.fn("DocketIntakeApp.loop")(function* <E1, R1, E2, R2>(options: {
   readonly intake: PracticeServiceWiring<E1, R1, never, never, never, never, never, never>["intake"]

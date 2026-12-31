@@ -44,6 +44,11 @@ const ForbiddenBundleFragments: ReadonlyArray<string> = [
 /**
  * The input module paths of a bundle that match a forbidden fragment.
  *
+ * **Details**
+ *
+ * - `inputs` — Input module paths from a Bun build metafile.
+ * - Result — The forbidden input paths, sorted.
+ *
  * **Example** (Find a forbidden input)
  *
  * ```ts
@@ -53,10 +58,7 @@ const ForbiddenBundleFragments: ReadonlyArray<string> = [
  * // ["node_modules/@opentelemetry/api/index.js"]
  * ```
  *
- * @param inputs - Input module paths from a Bun build metafile.
- * @returns The forbidden input paths, sorted.
  * @category use-cases
- * @since 0.0.0
  */
 export const forbiddenBundleInputs = (inputs: ReadonlyArray<string>): ReadonlyArray<string> =>
   A.sort(
@@ -68,6 +70,11 @@ export const forbiddenBundleInputs = (inputs: ReadonlyArray<string>): ReadonlyAr
  * Bundles `entrypoint` for Bun with a metafile and fails when any input
  * module matches `ForbiddenBundleFragments`.
  *
+ * **Details**
+ *
+ * - `entrypoint` — The host entrypoint the executable is compiled from.
+ * - Result — The number of input modules checked.
+ *
  * **Example** (Check the host entrypoint)
  *
  * ```ts
@@ -77,10 +84,7 @@ export const forbiddenBundleInputs = (inputs: ReadonlyArray<string>): ReadonlyAr
  * console.log(Effect.isEffect(assertBundleGraph("apps/practice-kg-mcp/src/bin.ts"))) // true
  * ```
  *
- * @param entrypoint - The host entrypoint the executable is compiled from.
- * @returns The number of input modules checked.
  * @category use-cases
- * @since 0.0.0
  */
 export const assertBundleGraph = Effect.fn("PracticeKgBundleGraph.assert")(function* (entrypoint: string) {
   const build = yield* Effect.tryPromise({

@@ -21,7 +21,6 @@ import { routeTree } from "../generated/routeTree.gen"
  * ```
  *
  * @category constructors
- * @since 0.0.0
  */
 export function getRouter() {
   return createRouter({

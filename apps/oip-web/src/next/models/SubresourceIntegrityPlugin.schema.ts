@@ -23,7 +23,6 @@ const $I = $OipWebId.create("next/models/SubresourceIntegrityPlugin.schema")
  * ```
  *
  * @category schemas
- * @since 0.0.0
  */
 export const SubresourceIntegrityAlgorithm = LiteralKit(["sha256", "sha384", "sha512"]).pipe(
   $I.annoteSchema("SubresourceIntegrityAlgorithm", {
