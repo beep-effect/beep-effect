@@ -35,7 +35,7 @@ import { RunnerType } from "./RunnerPool.models.ts"
 import type { PoolRuntimeConfig } from "./RunnerRuntime.models.ts"
 import { $AlchemyGithubRunnersId } from "./internal/AlchemyGithubRunnersId.ts"
 import { installationTokenFor } from "./internal/Installation.ts"
-import { providerFields, retryableResponse } from "./internal/ProviderFailure.ts"
+import { responseFailureFields } from "./internal/ProviderFailure.ts"
 
 const $I = $AlchemyGithubRunnersId.create("ScaleDown.program")
 
@@ -110,12 +110,7 @@ const logScaleDownFailure =
     const fields =
       error._tag === "GitHubAppAuthError"
         ? { service: "github", operation: "installationTokenFor", code: null, status: null, retryable: null }
-        : {
-            ...providerFields(error),
-            ...(error._tag === "AwsApiError"
-              ? { service: error.service, retryable: error.retryable }
-              : { service: "github", retryable: retryableResponse(error) })
-          }
+        : responseFailureFields(error)
     return Effect.logWarning(
       "instanceId" in target ? "scale-down: instance operation failed" : "scale-down: runner registry unavailable"
     ).pipe(Effect.annotateLogs({ ...target, tag: error._tag, ...fields }))

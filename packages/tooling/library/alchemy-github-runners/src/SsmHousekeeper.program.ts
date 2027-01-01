@@ -18,7 +18,7 @@ import * as O from "effect/Option"
 
 import type { HousekeeperRuntimeConfig } from "./RunnerRuntime.models.ts"
 import { SsmStore } from "./SsmStore.service.ts"
-import { providerFields } from "./internal/ProviderFailure.ts"
+import { responseFailureFields } from "./internal/ProviderFailure.ts"
 
 const dayMillis = 86_400_000
 
@@ -57,16 +57,15 @@ export const handleSsmHousekeeping = Effect.fn("SsmHousekeeper.handle")(function
     yield* Effect.forEach(
       stale,
       (name) =>
-        ssm.delete(name).pipe(
-          Effect.catch((error) =>
-            Effect.logWarning("housekeeper: stale token deletion failed").pipe(
-              Effect.annotateLogs({
-                ...providerFields(error),
-                retryable: error.retryable
-              })
+        ssm
+          .delete(name)
+          .pipe(
+            Effect.catch((error) =>
+              Effect.logWarning("housekeeper: stale token deletion failed").pipe(
+                Effect.annotateLogs(responseFailureFields(error))
+              )
             )
-          )
-        ),
+          ),
       { concurrency: 1, discard: true }
     )
   }

@@ -1111,6 +1111,9 @@ describe("handleScaleUp configure failures", () => {
             messageId: "m-1",
             jobId: 1,
             reason: "retries-exhausted",
+            service: "sqs",
+            operation: "sendMessage",
+            retryable: true,
             code: "ServiceUnavailable",
             status: 503
           }
@@ -1136,7 +1139,17 @@ describe("handleScaleUp configure failures", () => {
           A.filter(lines, (line) => line.level === "WARN"),
           (line) => line.annotations
         )
-      ).toStrictEqual([{ messageId: "m-1", jobId: 1, code: "ServiceUnavailable", status: 503 }])
+      ).toStrictEqual([
+        {
+          messageId: "m-1",
+          jobId: 1,
+          service: "sqs",
+          operation: "sendMessage",
+          retryable: true,
+          code: "ServiceUnavailable",
+          status: 503
+        }
+      ])
     })
   )
 
