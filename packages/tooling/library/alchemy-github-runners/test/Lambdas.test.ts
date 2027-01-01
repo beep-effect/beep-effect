@@ -201,21 +201,30 @@ describe("Lambda entry points", () => {
     })
   )
 
-  it.effect("reports only the failed record ID for redelivery without logging the failed body", () =>
+  it.effect("continues after a synchronous throw and reports only failed record IDs without logging bodies", () =>
     Effect.gen(function* () {
       const { lines, capture } = captureLogs()
       const loggers = yield* Layer.build(Logger.layer([capture]))
-      const records = yield* sqsEvent(["ok", "private-sentinel"])
+      const records = yield* sqsEvent(["ok", "private-throw", "private-sentinel"])
       const event = SqsEvent.make(records)
-      const result = yield* processRecords(event, (body) => (body === "ok" ? Effect.void : Effect.fail(body))).pipe(
-        Effect.provideContext(loggers)
-      )
-      expect(result).toStrictEqual({ batchItemFailures: [{ itemIdentifier: "m-1" }] })
+      const result = yield* processRecords(event, (body) => {
+        if (body === "private-throw") {
+          throw new Error(body)
+        }
+        return body === "ok" ? Effect.void : Effect.fail(body)
+      }).pipe(Effect.provideContext(loggers))
+      expect(result).toStrictEqual({ batchItemFailures: [{ itemIdentifier: "m-1" }, { itemIdentifier: "m-2" }] })
       expect(lines).toStrictEqual([
         {
           logLevel: "Warn",
           message: ["record failed; SQS will redeliver it"],
-          annotations: { messageId: "m-1", tag: "unknown" },
+          annotations: { messageId: "m-1", tag: "defect" },
+          reasons: []
+        },
+        {
+          logLevel: "Warn",
+          message: ["record failed; SQS will redeliver it"],
+          annotations: { messageId: "m-2", tag: "unknown" },
           reasons: []
         }
       ])
