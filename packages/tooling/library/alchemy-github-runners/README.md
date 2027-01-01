@@ -153,6 +153,12 @@ and to the pool's token path through the KMS encryption context. The mirror
 needs `s3:AbortMultipartUpload` in addition to `s3:PutObject` to clean up
 parts after failed uploads.
 
+A missing object or missing name tag is a normal cache miss. Other tag read
+failures warn and allow a fresh download. If aborting a failed multipart
+upload also fails, the mirror warns and returns the original failure. Check
+for incomplete uploads after an abort warning. Neither warning includes the
+bucket, object key, upload ID or provider message.
+
 The SSM housekeeper and termination watcher each use 256 MB. With the
 128 MB default, their observed peaks were 120 MB and 126 MB respectively
 on 2026-11-20. Housekeeper work grows with the token count.

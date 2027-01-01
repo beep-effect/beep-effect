@@ -45,6 +45,7 @@ import type { RunnerFilter } from "./RunnerInstance.models.ts"
 import { RunnerInstance, RunnerTag, runnerApplicationTagValue } from "./RunnerInstance.models.ts"
 import { ParameterEntry, SsmStore } from "./SsmStore.service.ts"
 import { $AlchemyGithubRunnersId } from "./internal/AlchemyGithubRunnersId.ts"
+import { apiFailureFields } from "./internal/ProviderFailure.ts"
 
 const $I = $AlchemyGithubRunnersId.create("Aws.layer")
 
@@ -487,6 +488,9 @@ const LatestRelease = S.Struct({
   $I.annoteSchema("LatestRelease", { description: "The parts of GitHub's latest-release response the syncer reads." })
 )
 
+const warnMirrorFailure = (message: string) => (error: AwsApiError) =>
+  Effect.logWarning(message).pipe(Effect.annotateLogs({ ...apiFailureFields(error), retryable: error.retryable }))
+
 const mirrorPartSize = 16 * 1024 * 1024
 
 const AssetContentLength = S.NumberFromString.check(S.isInt(), S.isGreaterThan(0)).pipe(
@@ -593,7 +597,14 @@ export const runnerBinariesLive: Layer.Layer<RunnerBinaries, never, AwsServices>
           services,
           "s3",
           "getObjectTagging"
-        )(s3.getObjectTagging({ Bucket: object.bucket, Key: object.key }).pipe(Effect.option))
+        )(s3.getObjectTagging({ Bucket: object.bucket, Key: object.key })).pipe(
+          Effect.tapError((error) =>
+            O.contains(error.code, "NoSuchKey")
+              ? Effect.void
+              : warnMirrorFailure("runner mirror: cached tag read failed")(error)
+          ),
+          Effect.option
+        )
         return O.flatMap(tagging, (output) =>
           O.flatMap(
             A.findFirst(output.TagSet ?? [], (tag) => tag.Key === "name"),
@@ -672,7 +683,9 @@ export const runnerBinariesLive: Layer.Layer<RunnerBinaries, never, AwsServices>
               services,
               "s3",
               "abortMultipartUpload"
-            )(s3.abortMultipartUpload({ ...object, UploadId })).pipe(Effect.ignore)
+            )(s3.abortMultipartUpload({ ...object, UploadId })).pipe(
+              Effect.catch(warnMirrorFailure("runner mirror: multipart abort failed"))
+            )
           )
         )
       })
