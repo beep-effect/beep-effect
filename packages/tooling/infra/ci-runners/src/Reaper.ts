@@ -170,7 +170,19 @@ export const reapExpiredRunners = Effect.fn("CiRunners.reapExpiredRunners")(func
   const reaped = yield* Effect.filter(expired, (instanceId) =>
     ec2.terminate(instanceId).pipe(
       Effect.as(true),
-      Effect.catch((error) => Effect.logWarning("reaper could not terminate", instanceId, error).pipe(Effect.as(false)))
+      Effect.catch(({ _tag, service, operation, code, status }) =>
+        Effect.logWarning("reaper could not terminate").pipe(
+          Effect.annotateLogs({
+            instanceId,
+            tag: _tag,
+            service,
+            operation,
+            code: O.getOrNull(code),
+            status: O.getOrNull(status)
+          }),
+          Effect.as(false)
+        )
+      )
     )
   )
   return ReaperReport.make({ inspected: instances.length, reaped })
