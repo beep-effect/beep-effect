@@ -338,18 +338,19 @@ pass the runner role; nothing earlier exercises `iam:PassRole`. On the first run
 that routes:
 
 1. Test Plan logs `shard-overflow: routed; ...`.
-2. The scale-up log shows the launch:
+2. Check EC2 for new overflow runner instances and search the scale-up log for failures.
 
    ```sh
    aws logs filter-log-events --log-group-name /aws/lambda/beep-fleet-prod-overflow-scale-up \
      --start-time "$(( ($(date +%s) - 3600) * 1000 ))" \
-     --filter-pattern '?"Created instance" ?"Create fleet" ?"PassRole"' \
+     --filter-pattern '?"scale-up: launching runners failed" ?"scale-up: reading runner image failed" ?"scale-up: retrying runner group"' \
      --query 'events[].message' --output text
    ```
 
-   Expect `Created instance(s): i-...`. A `Create fleet request failed.` or
-   `Create fleet did not create every requested instance.` line naming
-   `iam:PassRole` means the scale-up role may not pass the runner role.
+   A refused role pass appears as `UnauthorizedOperation` in the launch
+   warning. Check the scale-up role's `iam:PassRole` permission on the runner
+   role and the other permissions required for the launch. The code alone
+   does not identify which permission was denied.
 3. `Test Unit (<partition>) / Overflow` jobs run on `beep-fleet-ovf-*` runners,
    Coverage Regression finds their evidence, and `Test Unit` passes.
 

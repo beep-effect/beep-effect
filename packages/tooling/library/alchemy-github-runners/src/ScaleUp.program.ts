@@ -196,6 +196,13 @@ export class LaunchOutcome extends S.Opaque<LaunchOutcome, { readonly brand: uni
   }).pipe($I.annoteSchema("LaunchOutcome", { description: "Outcome of one launch attempt." }))
 ) {}
 
+const apiFailureFields = (error: AwsApiError | GitHubApiError) => ({
+  service: error._tag === "AwsApiError" ? error.service : "github",
+  operation: error.operation,
+  code: O.getOrNull(error.code),
+  status: O.getOrNull(error.status)
+})
+
 const failedLaunch = (count: number, retryable: boolean): LaunchOutcome =>
   LaunchOutcome.make({ instanceIds: [], retryable: retryable ? count : 0, nonRetryable: retryable ? 0 : count })
 
@@ -231,9 +238,14 @@ export const launchRunners: (input: FleetLaunchInput) => Effect.Effect<LaunchOut
 )(function* (input) {
   const ec2 = yield* Ec2Fleet
   const attempt = yield* ec2.createFleet(fleetLaunchRequest(input)).pipe(Effect.result)
+  const launchFields = { capacityType: input.capacityType, requested: input.count }
   if (attempt._tag === "Failure") {
     const scaleError = O.exists(attempt.failure.code, (code) => A.contains(input.config.scaleErrors, code))
-    return failedLaunch(input.count, attempt.failure.retryable || scaleError)
+    const retryable = attempt.failure.retryable || scaleError
+    yield* Effect.logWarning("scale-up: launching runners failed").pipe(
+      Effect.annotateLogs({ ...launchFields, ...apiFailureFields(attempt.failure), launched: 0, retryable })
+    )
+    return failedLaunch(input.count, retryable)
   }
   const fleet: FleetLaunchResult = attempt.success
   const missing = input.count - fleet.instanceIds.length
@@ -243,13 +255,23 @@ export const launchRunners: (input: FleetLaunchInput) => Effect.Effect<LaunchOut
   const failover =
     input.capacityType === "spot" &&
     A.some(fleet.errorCodes, (code) => A.contains(input.config.pool.onDemandFailoverErrors, code))
+  const retryable = A.some(fleet.errorCodes, (code) => A.contains(input.config.scaleErrors, code))
+  yield* Effect.logWarning("scale-up: launching runners failed").pipe(
+    Effect.annotateLogs({
+      ...launchFields,
+      operation: "createFleet",
+      launched: fleet.instanceIds.length,
+      errorCodes: A.dedupe(fleet.errorCodes),
+      retryable,
+      failover
+    })
+  )
   if (failover) {
     const onDemand = yield* launchRunners(
       FleetLaunchInput.make({ ...input, count: missing, capacityType: "on-demand" })
     )
     return LaunchOutcome.make({ ...onDemand, instanceIds: A.appendAll(fleet.instanceIds, onDemand.instanceIds) })
   }
-  const retryable = A.some(fleet.errorCodes, (code) => A.contains(input.config.scaleErrors, code))
   return LaunchOutcome.make({
     instanceIds: fleet.instanceIds,
     retryable: retryable ? missing : 0,
@@ -478,7 +500,7 @@ export class ConfigureFailure extends S.Opaque<ConfigureFailure, { readonly bran
   }).pipe($I.annoteSchema("ConfigureFailure", { description: "One launched runner whose configuration failed." }))
 ) {}
 
-const maxLoggedMessage = 512
+const maxDiagnosticLength = 512
 const tokenLike = /[A-Za-z0-9+/=_-]{40,}/gu
 
 const scrubMessage = (message: string, secrets: ReadonlyArray<Redacted.Redacted<string>>): string =>
@@ -488,7 +510,7 @@ const scrubMessage = (message: string, secrets: ReadonlyArray<Redacted.Redacted<
       return Str.isNonEmpty(value) ? Str.replaceAll(value, "<redacted>")(text) : text
     }),
     Str.replaceAll(tokenLike, "<redacted>"),
-    Str.slice(0, maxLoggedMessage)
+    Str.slice(0, maxDiagnosticLength)
   )
 
 const failureOf = (
@@ -517,8 +539,7 @@ const failureAnnotations = (failure: ConfigureFailure) => ({
   operation: failure.operation,
   failureClass: failure.failureClass,
   status: O.getOrNull(failure.status),
-  code: O.getOrNull(failure.code),
-  providerMessage: failure.message
+  code: O.getOrNull(failure.code)
 })
 
 const logConfigureFailure = (failure: ConfigureFailure) =>
@@ -561,8 +582,8 @@ const failEvery = (
  * Other pools share one registration token rendered as `config.sh`
  * arguments, written the same way. A failure for one instance does not stop
  * the others. Every failure is logged once as a warning naming the step, the
- * HTTP status, the provider code and the provider message with secrets
- * masked; a failed instance tag is logged and otherwise ignored. Each
+ * HTTP status, provider code and failure class. Provider messages stay
+ * out of logs. A failed instance tag is logged and otherwise ignored. Each
  * failure records the JIT runner and the token parameter it may leave
  * behind; removing them and terminating the instance is
  * {@link cleanUpFailedRunner}'s job.
@@ -699,14 +720,14 @@ export const cleanUpFailedRunner = Effect.fn("ScaleUp.cleanUpFailedRunner")(func
   const github = yield* GitHubRunners
   const ec2 = yield* Ec2Fleet
   const logCleanupFailure =
-    (operation: ConfigureOperation, extra: Readonly<Record<string, unknown>>) =>
+    (operation: ConfigureOperation, extra: { readonly runnerId?: number } = {}) =>
     (error: AwsApiError | GitHubApiError) =>
       Effect.logWarning("scale-up: cleaning up a runner whose configuration failed failed").pipe(
         Effect.annotateLogs({ ...failureAnnotations(failureOf(failure.instanceId, operation, error)), ...extra })
       )
   yield* O.match(failure.tokenParameter, {
     onNone: () => Effect.void,
-    onSome: (name) => ssm.delete(name).pipe(Effect.catch(logCleanupFailure("deleteToken", { tokenParameter: name })))
+    onSome: (name) => ssm.delete(name).pipe(Effect.catch(logCleanupFailure("deleteToken")))
   })
   yield* O.match(failure.runnerId, {
     onNone: () => Effect.void,
@@ -715,7 +736,7 @@ export const cleanUpFailedRunner = Effect.fn("ScaleUp.cleanUpFailedRunner")(func
         .deleteRunner(input.token, input.owner, runnerId)
         .pipe(Effect.catch(logCleanupFailure("deleteRunner", { runnerId })))
   })
-  yield* ec2.terminate(failure.instanceId).pipe(Effect.catch(logCleanupFailure("terminate", {})))
+  yield* ec2.terminate(failure.instanceId).pipe(Effect.catch(logCleanupFailure("terminate")))
 })
 
 /**
@@ -879,7 +900,6 @@ const deadLetter = Effect.fn("ScaleUp.deadLetter")(function* (
             Effect.annotateLogs({
               messageId: request.messageId,
               jobId: request.message.id,
-              repository: `${request.message.repositoryOwner}/${request.message.repositoryName}`,
               reason,
               code: O.getOrNull(error.code),
               status: O.getOrNull(error.status)
@@ -917,8 +937,7 @@ const publishRetryLogged = (config: PoolRuntimeConfig, request: QueuedActionRequ
           messageId: request.messageId,
           jobId: request.message.id,
           code: O.getOrNull(error.code),
-          status: O.getOrNull(error.status),
-          providerMessage: scrubMessage(error.message, [])
+          status: O.getOrNull(error.status)
         }),
         Effect.as(O.none<JobRetryOutcome>())
       )
@@ -985,7 +1004,15 @@ const scaleUpGroup = Effect.fn("ScaleUp.group")(function* (
 
   const imageId = yield* O.match(config.amiIdParameterName, {
     onNone: () => Effect.succeedNone,
-    onSome: (name) => ssm.get(name).pipe(Effect.map(O.map(Redacted.value)))
+    onSome: (name) =>
+      ssm.get(name).pipe(
+        Effect.map(O.map(Redacted.value)),
+        Effect.tapError((error) =>
+          Effect.logWarning("scale-up: reading runner image failed").pipe(
+            Effect.annotateLogs({ ...apiFailureFields(error), retryable: error.retryable })
+          )
+        )
+      )
   }).pipe(Effect.result)
   const launched: LaunchOutcome =
     imageId._tag === "Failure"
@@ -1150,7 +1177,18 @@ export const handleScaleUp = Effect.fn("ScaleUp.handle")(function* (input: {
     R.values(groups),
     (group) =>
       scaleUpGroup(config, ownerOf({ runnerType: config.runnerType, message: group[0].message }), group).pipe(
-        Effect.orElseSucceed(() => A.map(group, ({ messageId }) => messageId))
+        Effect.catch((error) =>
+          Effect.logWarning("scale-up: retrying runner group").pipe(
+            Effect.annotateLogs({
+              errorTag: error._tag,
+              messageCount: group.length,
+              ...(error._tag === "GitHubAppAuthError"
+                ? { service: "github", operation: "installationToken", code: null, status: null }
+                : apiFailureFields(error))
+            }),
+            Effect.as(A.map(group, ({ messageId }) => messageId))
+          )
+        )
       ),
     { concurrency: 1 }
   )
