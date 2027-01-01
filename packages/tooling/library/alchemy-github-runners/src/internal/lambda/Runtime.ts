@@ -174,16 +174,14 @@ export const lambdaHandler = <SC extends S.Codec<unknown, unknown, never, never>
   const runtime = ManagedRuntime.make(options.layer(config))
   return (event) =>
     runtime.runPromise(
-      options
-        .run(config, event)
-        .pipe(
-          Effect.catchCause((cause) =>
-            Effect.logError("handler failed").pipe(
-              Effect.annotateLogs(failureAnnotations(cause)),
-              Effect.as(options.fallback(event))
-            )
+      Effect.suspend(() => options.run(config, event)).pipe(
+        Effect.catchCause((cause) =>
+          Effect.logError("handler failed").pipe(
+            Effect.annotateLogs(failureAnnotations(cause)),
+            Effect.as(options.fallback(event))
           )
         )
+      )
     )
 }
 

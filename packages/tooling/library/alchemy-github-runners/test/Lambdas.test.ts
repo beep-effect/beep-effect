@@ -721,6 +721,30 @@ describe("Lambda entry points", () => {
     })
   )
 
+  it.effect("lambdaHandler recovers the original batch when program construction throws", () =>
+    Effect.gen(function* () {
+      const encoded = yield* encodePool(poolConfig())
+      const { lines, capture } = captureLogs()
+      const handler = lambdaHandler(
+        defineLambda({
+          config: PoolRuntimeConfig,
+          layer: () => Logger.layer([capture]),
+          run: () => {
+            throw new Error("private-sentinel")
+          },
+          fallback: ScaleUpLambda.definition.fallback,
+          configProvider: ConfigProvider.fromEnvRecord({ [runtimeConfigEnvName]: encoded })
+        })
+      )
+      const batch = { Records: [{ messageId: "retry", body: "private-sentinel" }] }
+      const result = yield* Effect.promise(() => handler(batch))
+      expect(result).toStrictEqual({ batchItemFailures: [{ itemIdentifier: "retry" }] })
+      expect(lines).toStrictEqual([
+        { logLevel: "Error", message: ["handler failed"], annotations: { tag: "defect" }, reasons: [] }
+      ])
+    })
+  )
+
   it.effect("lambdaHandler decodes the config once and falls back when the program fails", () =>
     Effect.gen(function* () {
       const encoded = yield* encodePool(poolConfig())
