@@ -21,7 +21,7 @@ export const definition = defineLambda({
   layer: () => awsLive,
   run: (config) =>
     handleRunnerBinariesSync(config).pipe(
-      Effect.tap((uploaded) => Effect.logInfo("runner binaries", { uploaded })),
+      Effect.tap((uploaded) => Effect.logInfo("runner binaries").pipe(Effect.annotateLogs({ uploaded }))),
       Effect.asVoid
     ),
   fallback: (): void => undefined
