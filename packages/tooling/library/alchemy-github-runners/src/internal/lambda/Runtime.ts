@@ -213,8 +213,8 @@ export const processRecords = Effect.fn("LambdaRuntime.processRecords")(function
       handle(record.body).pipe(
         Effect.as(O.none<string>()),
         Effect.catchCause((cause) =>
-          Effect.logWarning("record failed; SQS will redeliver it", record.messageId).pipe(
-            Effect.annotateLogs(failureAnnotations(cause)),
+          Effect.logWarning("record failed; SQS will redeliver it").pipe(
+            Effect.annotateLogs({ messageId: record.messageId, ...failureAnnotations(cause) }),
             Effect.as(O.some(record.messageId))
           )
         )

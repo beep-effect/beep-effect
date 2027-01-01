@@ -194,8 +194,8 @@ describe("Lambda entry points", () => {
       expect(lines).toStrictEqual([
         {
           logLevel: "Warn",
-          message: ["record failed; SQS will redeliver it", "m-1"],
-          annotations: { tag: "unknown" },
+          message: ["record failed; SQS will redeliver it"],
+          annotations: { messageId: "m-1", tag: "unknown" },
           reasons: []
         }
       ])
@@ -249,8 +249,8 @@ describe("Lambda entry points", () => {
       expect(lines).toStrictEqual(
         A.map(cases, ([, annotations]) => ({
           logLevel: "Warn",
-          message: ["record failed; SQS will redeliver it", "retry"],
-          annotations,
+          message: ["record failed; SQS will redeliver it"],
+          annotations: { messageId: "retry", ...annotations },
           reasons: []
         }))
       )
@@ -487,9 +487,26 @@ describe("Lambda entry points", () => {
           {}
         )
         .pipe(Effect.provideContext(context))
-      yield* SyncerLambda.definition
-        .run(SyncerRuntimeConfig.make({ bucketName: "b", objectKey: "k", os: "linux", architecture: "x64" }), {})
-        .pipe(Effect.provideContext(context))
+      const { lines, capture } = captureLogs()
+      const loggers = yield* Layer.build(Logger.layer([capture]))
+      const sync = SyncerLambda.definition
+        .run(
+          SyncerRuntimeConfig.make({
+            bucketName: "private-bucket",
+            objectKey: "private-key",
+            os: "linux",
+            architecture: "x64"
+          }),
+          {}
+        )
+        .pipe(Effect.provideContext(context), Effect.provideContext(loggers))
+      yield* sync
+      world.cachedName = O.map(world.latestAsset, (asset) => asset.name)
+      yield* sync
+      expect(lines).toStrictEqual([
+        { logLevel: "Info", message: ["runner binaries"], annotations: { uploaded: true }, reasons: [] },
+        { logLevel: "Info", message: ["runner binaries"], annotations: { uploaded: false }, reasons: [] }
+      ])
       expect(world.mirrored).toStrictEqual(["actions-runner-linux-x64-2.330.0.tar.gz"])
       expect([HousekeeperLambda.definition.layer, SyncerLambda.definition.layer]).toHaveLength(2)
     })
@@ -650,7 +667,7 @@ describe("Lambda entry points", () => {
       expect(lines).toMatchObject([
         { logLevel: "Info", annotations: { instanceId, detailType: "deregister-retry", outcome: "retry-queued" } },
         { logLevel: "Warn", annotations: { instanceId, detailType: "deregister-retry", outcome: "failed" } },
-        { logLevel: "Warn", message: ["record failed; SQS will redeliver it", "m-1"] }
+        { logLevel: "Warn", message: ["record failed; SQS will redeliver it"], annotations: { messageId: "m-1" } }
       ])
     })
   )
