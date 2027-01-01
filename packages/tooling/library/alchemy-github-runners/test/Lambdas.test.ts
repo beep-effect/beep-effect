@@ -245,10 +245,18 @@ describe("Lambda entry points", () => {
               operation: "createFleet",
               code: O.some("ThrottlingException"),
               status: O.some(429),
+              retryable: true,
               message
             })
           ),
-          { tag: "AwsApiError", service: "ec2", operation: "createFleet", code: "ThrottlingException", status: 429 }
+          {
+            tag: "AwsApiError",
+            retryable: true,
+            service: "ec2",
+            operation: "createFleet",
+            code: "ThrottlingException",
+            status: 429
+          }
         ],
         [
           Effect.fail(
@@ -259,11 +267,25 @@ describe("Lambda entry points", () => {
               message
             })
           ),
-          { tag: "GitHubApiError", operation: "listRunners", code: "Unauthorized", status: 401 }
+          {
+            tag: "GitHubApiError",
+            service: "github",
+            retryable: false,
+            operation: "listRunners",
+            code: "Unauthorized",
+            status: 401
+          }
         ],
         [
           Effect.fail(GitHubApiError.make({ operation: "deleteRunner", message })),
-          { tag: "GitHubApiError", operation: "deleteRunner", code: null, status: null }
+          {
+            tag: "GitHubApiError",
+            service: "github",
+            retryable: true,
+            operation: "deleteRunner",
+            code: null,
+            status: null
+          }
         ],
         [Effect.fail(GitHubAppAuthError.make({ message })), { tag: "GitHubAppAuthError" }],
         [Effect.fail(RuntimeConfigError.make({ message })), { tag: "RuntimeConfigError" }],
@@ -490,7 +512,13 @@ describe("Lambda entry points", () => {
       const warning = {
         logLevel: "Warn",
         message: ["housekeeper: stale token deletion failed"],
-        annotations: { operation: "deleteParameter", code: "AccessDeniedException", status: 403, retryable: false },
+        annotations: {
+          service: "ssm",
+          operation: "deleteParameter",
+          code: "AccessDeniedException",
+          status: 403,
+          retryable: false
+        },
         reasons: []
       }
       expect(lines).toStrictEqual([

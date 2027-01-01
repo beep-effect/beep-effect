@@ -28,7 +28,7 @@ import { AwsApiError, GitHubApiError, GitHubAppAuthError, RuntimeConfigError } f
 import type { PoolRuntimeConfig, TerminationWatcherRuntimeConfig } from "../../RunnerRuntime.models.ts"
 import { runtimeConfigEnvName } from "../../RunnerRuntime.models.ts"
 import { $AlchemyGithubRunnersId } from "../AlchemyGithubRunnersId.ts"
-import { providerFields } from "../ProviderFailure.ts"
+import { responseFailureFields } from "../ProviderFailure.ts"
 
 const $I = $AlchemyGithubRunnersId.create("internal/lambda/Runtime")
 
@@ -52,8 +52,8 @@ const failureAnnotations = (cause: Cause.Cause<unknown>) =>
     onNone: () => ({ tag: Cause.hasDies(cause) ? "defect" : "interrupted" }),
     onSome: (error) =>
       Match.value(error).pipe(
-        Match.when(S.is(AwsApiError), (aws) => ({ tag: aws._tag, ...providerFields(aws), service: aws.service })),
-        Match.when(S.is(GitHubApiError), (github) => ({ tag: github._tag, ...providerFields(github) })),
+        Match.when(S.is(AwsApiError), (aws) => ({ tag: aws._tag, ...responseFailureFields(aws) })),
+        Match.when(S.is(GitHubApiError), (github) => ({ tag: github._tag, ...responseFailureFields(github) })),
         Match.when(S.is(GitHubAppAuthError), ({ _tag }) => ({ tag: _tag })),
         Match.when(S.is(RuntimeConfigError), ({ _tag }) => ({ tag: _tag })),
         Match.when(S.isSchemaError, () => ({ tag: "SchemaError" })),

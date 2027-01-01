@@ -45,7 +45,7 @@ import type { RunnerFilter } from "./RunnerInstance.models.ts"
 import { RunnerInstance, RunnerTag, runnerApplicationTagValue } from "./RunnerInstance.models.ts"
 import { ParameterEntry, SsmStore } from "./SsmStore.service.ts"
 import { $AlchemyGithubRunnersId } from "./internal/AlchemyGithubRunnersId.ts"
-import { apiFailureFields } from "./internal/ProviderFailure.ts"
+import { responseFailureFields } from "./internal/ProviderFailure.ts"
 
 const $I = $AlchemyGithubRunnersId.create("Aws.layer")
 
@@ -489,7 +489,7 @@ const LatestRelease = S.Struct({
 )
 
 const warnMirrorFailure = (message: string) => (error: AwsApiError) =>
-  Effect.logWarning(message).pipe(Effect.annotateLogs({ ...apiFailureFields(error), retryable: error.retryable }))
+  Effect.logWarning(message).pipe(Effect.annotateLogs(responseFailureFields(error)))
 
 const mirrorPartSize = 16 * 1024 * 1024
 

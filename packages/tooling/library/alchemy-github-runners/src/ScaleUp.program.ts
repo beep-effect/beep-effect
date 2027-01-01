@@ -47,7 +47,7 @@ import { runnerGroupCacheName } from "./SsmParameters.models.ts"
 import { ParameterWrite, SsmStore } from "./SsmStore.service.ts"
 import { $AlchemyGithubRunnersId } from "./internal/AlchemyGithubRunnersId.ts"
 import { installationTokenFor, ownerOf } from "./internal/Installation.ts"
-import { apiFailureFields, retryableResponse } from "./internal/ProviderFailure.ts"
+import { apiFailureFields, responseFailureFields, retryableResponse } from "./internal/ProviderFailure.ts"
 
 const $I = $AlchemyGithubRunnersId.create("ScaleUp.program")
 
@@ -294,7 +294,7 @@ const resolveRunnerGroupId = Effect.fn("ScaleUp.resolveRunnerGroupId")(function*
     .pipe(
       Effect.catch((error) =>
         Effect.logWarning("scale-up: runner group cache unavailable, querying GitHub").pipe(
-          Effect.annotateLogs({ ...apiFailureFields(error), retryable: error.retryable }),
+          Effect.annotateLogs(responseFailureFields(error)),
           Effect.as(O.none())
         )
       )
@@ -321,7 +321,7 @@ const resolveRunnerGroupId = Effect.fn("ScaleUp.resolveRunnerGroupId")(function*
     .pipe(
       Effect.catch((error) =>
         Effect.logWarning("scale-up: runner group cache write failed, using resolved ID").pipe(
-          Effect.annotateLogs({ ...apiFailureFields(error), retryable: error.retryable })
+          Effect.annotateLogs(responseFailureFields(error))
         )
       )
     )
@@ -732,7 +732,7 @@ export const cleanUpFailedRunner = Effect.fn("ScaleUp.cleanUpFailedRunner")(func
   const logCleanupFailure =
     (operation: ConfigureOperation, extra: { readonly runnerId?: number } = {}) =>
     (error: AwsApiError | GitHubApiError) =>
-      Effect.logWarning("scale-up: cleaning up a runner whose configuration failed failed").pipe(
+      Effect.logWarning("scale-up: runner cleanup failed after configuration failure").pipe(
         Effect.annotateLogs({ ...failureAnnotations(failureOf(failure.instanceId, operation, error)), ...extra })
       )
   yield* O.match(failure.tokenParameter, {
@@ -911,8 +911,7 @@ const deadLetter = Effect.fn("ScaleUp.deadLetter")(function* (
               messageId: request.messageId,
               jobId: request.message.id,
               reason,
-              code: O.getOrNull(error.code),
-              status: O.getOrNull(error.status)
+              ...responseFailureFields(error)
             }),
             Effect.as(DeadLetterOutcome.Enum["send-failed"])
           )
@@ -946,8 +945,7 @@ const publishRetryLogged = (config: PoolRuntimeConfig, request: QueuedActionRequ
         Effect.annotateLogs({
           messageId: request.messageId,
           jobId: request.message.id,
-          code: O.getOrNull(error.code),
-          status: O.getOrNull(error.status)
+          ...responseFailureFields(error)
         }),
         Effect.as(O.none<JobRetryOutcome>())
       )
@@ -971,8 +969,7 @@ const scaleUpGroup = Effect.fn("ScaleUp.group")(function* (
             Effect.catch((error) =>
               Effect.logWarning("scale-up: job status unavailable, assuming queued").pipe(
                 Effect.annotateLogs({
-                  ...apiFailureFields(error),
-                  retryable: retryableResponse(error),
+                  ...responseFailureFields(error),
                   messageId,
                   jobId: message.id
                 }),
@@ -1031,7 +1028,7 @@ const scaleUpGroup = Effect.fn("ScaleUp.group")(function* (
         Effect.map(O.map(Redacted.value)),
         Effect.tapError((error) =>
           Effect.logWarning("scale-up: reading runner image failed").pipe(
-            Effect.annotateLogs({ ...apiFailureFields(error), retryable: error.retryable })
+            Effect.annotateLogs(responseFailureFields(error))
           )
         )
       )

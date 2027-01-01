@@ -101,12 +101,17 @@ runner-binaries syncer (daily): mirror the latest actions/runner tarball into S3
 ```
 
 The `record failed; SQS will redeliver it` warning identifies the failed record
-by its `messageId` annotation. The `runner binaries` log records `uploaded` as
+by its `messageId` annotation. AWS and GitHub API failures on these records,
+job-retry publish failures and build DLQ send failures include `service`,
+`operation`, `code`, `status` and `retryable`. The retry flag describes the
+provider failure. It does not decide which SQS records are redelivered.
+
+The `runner binaries` log records `uploaded` as
 `true` after an upload and `false` when the cached name matches the release.
 
 The housekeeper logs the number of stale parameters found (`staleCount`) and
 whether the run was a dry run (`dryRun`). The count includes failed deletions.
-Each failed deletion emits a warning with the operation, error code, status and
+Each failed deletion emits a warning with the service, operation, error code, status and
 retryability. Cleanup continues without logging parameter names or provider text.
 
 Each scale-down pass logs `decisionCount` and `actionCounts` for the decisions
