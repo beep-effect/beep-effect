@@ -224,13 +224,14 @@ export const processRecords = Effect.fn("LambdaRuntime.processRecords")(function
   return batchItemFailures(A.getSomes(failed))
 })
 
+const hasRecords = S.is(S.Struct({ Records: S.Array(S.Unknown) }))
+const hasMessageId = S.is(S.Struct({ messageId: S.NonEmptyString }))
+
 /**
- * Every record of an SQS event, for a fallback that must fail the whole batch.
+ * Returns the nonempty message IDs in batch order even if a body or event source
+ * prevented the handler from decoding the batch.
  *
  * @category utilities
  */
 export const allMessageIds = (raw: unknown): ReadonlyArray<string> =>
-  O.match(S.decodeUnknownOption(SqsEvent)(raw), {
-    onNone: () => [],
-    onSome: (event) => A.map(event.Records, (record) => record.messageId)
-  })
+  hasRecords(raw) ? A.map(A.filter(raw.Records, hasMessageId), (record) => record.messageId) : []

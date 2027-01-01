@@ -142,7 +142,10 @@ The build queue retains jobs for one day. Its one-minute visibility timeout
 matches the scale-up function timeout. Each redelivery increases the receive
 count even for jobs waiting at the cap, so automatic redrive is disabled.
 Deterministic configuration failures go directly to the dead-letter queue.
-Malformed messages are acknowledged and logged by ID without their bodies.
+Scale-up acknowledges malformed build messages and logs only their IDs.
+If the SQS envelope itself fails to decode, the batch fallback requests
+redelivery for each nonempty string message ID it can recover, even when
+a record lacks a body. Records without a usable ID cannot be named.
 A failed configuration must release
 its token or the failed runner can occupy a slot for the rest of the window.
 
