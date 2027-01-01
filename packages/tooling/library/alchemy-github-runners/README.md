@@ -105,6 +105,12 @@ whether the run was a dry run (`dryRun`). The count includes failed deletions.
 Each failed deletion emits a warning with the operation, error code, status and
 retryability. Cleanup continues without logging parameter names or provider text.
 
+Scale-down warnings identify the affected instance or the number of instances
+in a group whose GitHub registry could not be read. They omit owner names,
+runner names and provider messages. A sign-in failure without a provider
+response has unknown retryability (`null`). An `orphaned` decision records
+the tagging attempt. Check for a `createTags` warning if the tag is absent.
+
 ### Capacity and retries
 
 Scale-up reads the pool's token path in Parameter Store before listing EC2
