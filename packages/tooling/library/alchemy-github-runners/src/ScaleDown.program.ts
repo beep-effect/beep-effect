@@ -28,12 +28,14 @@ import { Ec2Fleet } from "./Ec2Fleet.service.ts"
 import { GitHubRunners } from "./GitHubApp.service.ts"
 import type { InstallationToken, SelfHostedRunner } from "./GitHubRunners.models.ts"
 import { RunnerOwner } from "./GitHubRunners.models.ts"
+import type { AwsApiError, GitHubApiError, GitHubAppAuthError } from "./RunnerFleet.errors.ts"
 import type { RunnerInstance } from "./RunnerInstance.models.ts"
 import { RunnerFilter, RunnerTag } from "./RunnerInstance.models.ts"
 import { RunnerType } from "./RunnerPool.models.ts"
 import type { PoolRuntimeConfig } from "./RunnerRuntime.models.ts"
 import { $AlchemyGithubRunnersId } from "./internal/AlchemyGithubRunnersId.ts"
 import { installationTokenFor } from "./internal/Installation.ts"
+import { providerFields, retryableResponse } from "./internal/ProviderFailure.ts"
 
 const $I = $AlchemyGithubRunnersId.create("ScaleDown.program")
 
@@ -102,6 +104,23 @@ export class ScaleDownDecision extends S.Opaque<ScaleDownDecision, { readonly br
 
 const decide = (instanceId: string, action: ScaleDownAction) => ScaleDownDecision.make({ instanceId, action })
 
+const logScaleDownFailure =
+  (target: { readonly instanceId: string } | { readonly instanceCount: number }) =>
+  (error: AwsApiError | GitHubApiError | GitHubAppAuthError) => {
+    const fields =
+      error._tag === "GitHubAppAuthError"
+        ? { service: "github", operation: "installationTokenFor", code: null, status: null, retryable: null }
+        : {
+            ...providerFields(error),
+            ...(error._tag === "AwsApiError"
+              ? { service: error.service, retryable: error.retryable }
+              : { service: "github", retryable: retryableResponse(error) })
+          }
+    return Effect.logWarning(
+      "instanceId" in target ? "scale-down: instance operation failed" : "scale-down: runner registry unavailable"
+    ).pipe(Effect.annotateLogs({ ...target, tag: error._tag, ...fields }))
+  }
+
 const removeRunner = Effect.fn("ScaleDown.removeRunner")(function* (input: {
   readonly runner: RunnerInstance
   readonly owner: RunnerOwner
@@ -122,6 +141,7 @@ const removeRunner = Effect.fn("ScaleDown.removeRunner")(function* (input: {
     input.githubRunners,
     (runner) =>
       github.deleteRunner(input.token, input.owner, runner.id).pipe(
+        Effect.tapError(logScaleDownFailure({ instanceId: input.runner.instanceId })),
         Effect.as(true),
         Effect.orElseSucceed(() => false)
       ),
@@ -159,7 +179,10 @@ const sweepOrphans = Effect.fn("ScaleDown.sweepOrphans")(function* (config: Pool
         }
         yield* ec2.untag(runner.instanceId, [RunnerTag.orphan])
         return decide(runner.instanceId, "unorphaned")
-      }).pipe(Effect.orElseSucceed(() => decide(runner.instanceId, "skipped"))),
+      }).pipe(
+        Effect.tapError(logScaleDownFailure({ instanceId: runner.instanceId })),
+        Effect.orElseSucceed(() => decide(runner.instanceId, "skipped"))
+      ),
     { concurrency: 1 }
   )
 })
@@ -183,7 +206,9 @@ const evaluateRunner = Effect.fn("ScaleDown.evaluateRunner")(function* (input: {
       return O.none()
     }
     const ec2 = yield* Ec2Fleet
-    yield* ec2.tag(runner.instanceId, { [RunnerTag.orphan]: "true" }).pipe(Effect.ignore)
+    yield* ec2
+      .tag(runner.instanceId, { [RunnerTag.orphan]: "true" })
+      .pipe(Effect.catch(logScaleDownFailure({ instanceId: runner.instanceId })))
     return O.some(decide(runner.instanceId, "orphaned"))
   }
   if (!minutesElapsed({ launchTime: runner.launchTime, minutes: config.pool.minimumRunningTimeMinutes, now })) {
@@ -194,6 +219,7 @@ const evaluateRunner = Effect.fn("ScaleDown.evaluateRunner")(function* (input: {
     return O.some(decide(runner.instanceId, "kept-idle"))
   }
   const action = yield* removeRunner({ runner, owner: input.owner, token: input.token, githubRunners }).pipe(
+    Effect.tapError(logScaleDownFailure({ instanceId: runner.instanceId })),
     Effect.orElseSucceed(() => "skipped" as const)
   )
   return O.some(decide(runner.instanceId, action))
@@ -213,7 +239,7 @@ const evaluateRunner = Effect.fn("ScaleDown.evaluateRunner")(function* (input: {
  * unless busy; termination happens only after every GitHub deregistration
  * succeeded. An instance with no GitHub runner past its boot time is tagged
  * `ghr:orphan` for the next pass. Failures for one instance never stop the
- * pass.
+ * pass. The `orphaned` decision records an attempted tag. A failed write emits a warning.
  *
  * - `config` — The pool runtime config.
  * - Result — One decision per instance considered.
@@ -247,6 +273,7 @@ export const handleScaleDown = Effect.fn("ScaleDown.handle")(function* (config: 
       const owner = O.getOrThrow(ownerOfRunner(group[0]))
       const registry = yield* installationTokenFor(owner, 0).pipe(
         Effect.flatMap((token) => github.listRunners(token, owner).pipe(Effect.map((list) => ({ token, list })))),
+        Effect.tapError(logScaleDownFailure({ instanceCount: group.length })),
         Effect.option
       )
       if (O.isNone(registry)) {

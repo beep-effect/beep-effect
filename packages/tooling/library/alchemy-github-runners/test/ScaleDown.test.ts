@@ -1,10 +1,24 @@
 import { describe, expect, it } from "@effect/vitest"
 import * as A from "effect/Array"
+import * as Context from "effect/Context"
 import * as Effect from "effect/Effect"
+import * as Layer from "effect/Layer"
+import * as Logger from "effect/Logger"
+import * as O from "effect/Option"
 import * as TestClock from "effect/testing/TestClock"
 
 import type { PoolRuntimeConfig } from "@beep/alchemy-github-runners"
-import { RunnerPool, RunnerTag, SelfHostedRunner, handleScaleDown } from "@beep/alchemy-github-runners"
+import {
+  AwsApiError,
+  GitHubApiError,
+  GitHubAppAuth,
+  GitHubAppAuthError,
+  GitHubRunners,
+  RunnerPool,
+  RunnerTag,
+  SelfHostedRunner,
+  handleScaleDown
+} from "@beep/alchemy-github-runners"
 
 import { World, worldContext } from "./support/FakeWorld.ts"
 import {
@@ -241,5 +255,190 @@ describe("handleScaleDown across the cutover's two fleets, which share one AWS a
         ).toStrictEqual(before)
       })
     )
+  )
+})
+
+const runLogged = Effect.fn("runScaleDownLogged")(function* (context: ReturnType<typeof worldContext>) {
+  const lines: Array<unknown> = []
+  const capture = Logger.make((options) => {
+    const { annotations } = Logger.formatStructured.log(options)
+    lines.push([options.logLevel, options.message, annotations, options.cause.reasons])
+  })
+  const loggers = yield* Layer.build(Logger.layer([capture]))
+  yield* TestClock.adjust(10 * minute)
+  const decisions = yield* handleScaleDown(poolConfig()).pipe(
+    Effect.provideContext(context),
+    Effect.provideContext(loggers)
+  )
+  return { actions: A.map(decisions, (decision) => decision.action), lines }
+})
+
+const ec2Refusal = (operation: string) =>
+  AwsApiError.make({
+    service: "ec2",
+    operation,
+    status: O.some(403),
+    code: O.some("UnauthorizedOperation"),
+    message: "private runner details"
+  })
+
+const ec2Warning = (instanceId: string | undefined, operation: string) => [
+  "Warn",
+  ["scale-down: instance operation failed"],
+  {
+    instanceId,
+    tag: "AwsApiError",
+    service: "ec2",
+    operation,
+    status: 403,
+    code: "UnauthorizedOperation",
+    retryable: false
+  },
+  []
+]
+
+describe("scale-down failure logs", () => {
+  it.effect("counts the omitted group on sign-in failure without recording credentials or owner", () =>
+    Effect.gen(function* () {
+      const world = new World()
+      launchWithIdleRegisteredRunners(world, 2, 0)
+      const base = worldContext(world)
+      const context = Context.add(base, GitHubAppAuth, {
+        ...Context.get(base, GitHubAppAuth),
+        installationFor: () => Effect.fail(GitHubAppAuthError.make({ message: "private key" }))
+      })
+      const result = yield* runLogged(context)
+      expect(result).toStrictEqual({
+        actions: [],
+        lines: [
+          [
+            "Warn",
+            ["scale-down: runner registry unavailable"],
+            {
+              instanceCount: 2,
+              tag: "GitHubAppAuthError",
+              service: "github",
+              operation: "installationTokenFor",
+              code: null,
+              status: null,
+              retryable: null
+            },
+            []
+          ]
+        ]
+      })
+    })
+  )
+
+  it.effect("reports a rate-limited registry read without logging the provider message", () =>
+    Effect.gen(function* () {
+      const world = new World()
+      launchWithIdleRegisteredRunners(world, 1, 0)
+      const base = worldContext(world)
+      const context = Context.add(base, GitHubRunners, {
+        ...Context.get(base, GitHubRunners),
+        listRunners: () =>
+          Effect.fail(
+            GitHubApiError.make({
+              operation: "listRunners",
+              message: "private owner",
+              status: O.some(403),
+              rateLimited: true
+            })
+          )
+      })
+      const result = yield* runLogged(context)
+      expect(result).toStrictEqual({
+        actions: [],
+        lines: [
+          [
+            "Warn",
+            ["scale-down: runner registry unavailable"],
+            {
+              instanceCount: 1,
+              tag: "GitHubApiError",
+              service: "github",
+              operation: "listRunners",
+              code: null,
+              status: 403,
+              retryable: true
+            },
+            []
+          ]
+        ]
+      })
+    })
+  )
+
+  it.effect("reports a refused deregistration once and keeps the instance", () =>
+    Effect.gen(function* () {
+      const world = new World()
+      const [runner] = launchWithIdleRegisteredRunners(world, 1, 0)
+      const base = worldContext(world)
+      const context = Context.add(base, GitHubRunners, {
+        ...Context.get(base, GitHubRunners),
+        deleteRunner: () =>
+          Effect.fail(
+            GitHubApiError.make({ operation: "deleteRunner", message: "private runner", status: O.some(422) })
+          )
+      })
+      const result = yield* runLogged(context)
+      expect(result).toStrictEqual({
+        actions: ["skipped"],
+        lines: [
+          [
+            "Warn",
+            ["scale-down: instance operation failed"],
+            {
+              instanceId: runner?.instanceId,
+              tag: "GitHubApiError",
+              service: "github",
+              operation: "deleteRunner",
+              code: null,
+              status: 422,
+              retryable: false
+            },
+            []
+          ]
+        ]
+      })
+      expect(world.terminated).toStrictEqual([])
+    })
+  )
+
+  it.effect("warns when termination fails after deregistration", () =>
+    Effect.gen(function* () {
+      const world = new World()
+      const [runner] = launchWithIdleRegisteredRunners(world, 1, 0)
+      world.terminateFailure = O.some(ec2Refusal("terminateInstances"))
+      const result = yield* runLogged(worldContext(world))
+      expect(result).toStrictEqual({
+        actions: ["skipped"],
+        lines: [ec2Warning(runner?.instanceId, "terminateInstances")]
+      })
+      expect(world.cleanupCalls).toStrictEqual([`deleteRunner:${runner?.id}`, `terminate:${runner?.instanceId}`])
+    })
+  )
+
+  it.effect("warns on an orphan sweep failure and leaves the instance tagged", () =>
+    Effect.gen(function* () {
+      const world = new World()
+      const [id] = world.launch(1, runnerTags({ "ghr:orphan": "true" }), 0)
+      world.terminateFailure = O.some(ec2Refusal("terminateInstances"))
+      const result = yield* runLogged(worldContext(world))
+      expect(result).toStrictEqual({ actions: ["skipped"], lines: [ec2Warning(id, "terminateInstances")] })
+      expect(world.instances[0]?.tags["ghr:orphan"]).toBe("true")
+    })
+  )
+
+  it.effect("warns when the orphan decision could not be applied", () =>
+    Effect.gen(function* () {
+      const world = new World()
+      const [id] = world.launch(1, runnerTags(), 0)
+      world.tagFailure = O.some(ec2Refusal("createTags"))
+      const result = yield* runLogged(worldContext(world))
+      expect(result).toStrictEqual({ actions: ["orphaned"], lines: [ec2Warning(id, "createTags")] })
+      expect(world.instances[0]?.tags["ghr:orphan"]).toBeUndefined()
+    })
   )
 })

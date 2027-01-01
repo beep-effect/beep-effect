@@ -47,6 +47,7 @@ import { runnerGroupCacheName } from "./SsmParameters.models.ts"
 import { ParameterWrite, SsmStore } from "./SsmStore.service.ts"
 import { $AlchemyGithubRunnersId } from "./internal/AlchemyGithubRunnersId.ts"
 import { installationTokenFor, ownerOf } from "./internal/Installation.ts"
+import { providerFields, retryableResponse } from "./internal/ProviderFailure.ts"
 
 const $I = $AlchemyGithubRunnersId.create("ScaleUp.program")
 
@@ -198,9 +199,7 @@ export class LaunchOutcome extends S.Opaque<LaunchOutcome, { readonly brand: uni
 
 const apiFailureFields = (error: AwsApiError | GitHubApiError) => ({
   service: error._tag === "AwsApiError" ? error.service : "github",
-  operation: error.operation,
-  code: O.getOrNull(error.code),
-  status: O.getOrNull(error.status)
+  ...providerFields(error)
 })
 
 const failedLaunch = (count: number, retryable: boolean): LaunchOutcome =>
@@ -370,13 +369,6 @@ export const FailureClass = LiteralKit(["deterministic", "transient"]).pipe(
  */
 export type FailureClass = typeof FailureClass.Type
 
-const statusClass = (status: number): O.Option<FailureClass> =>
-  status === 429 || status >= 500
-    ? O.some("transient")
-    : status >= 400 && status < 500
-      ? O.some("deterministic")
-      : O.none()
-
 /**
  * Classifies a failed runner-configuration step by whether a resend can
  * succeed.
@@ -425,7 +417,7 @@ export const classifyFailure =
       ? FailureClass.Enum.transient
       : error._tag === "AwsApiError"
         ? classifyAws(error)
-        : classifyGitHub(error)
+        : classifyResponse(error)
 
 const isConflictStatus = (status: O.Option<number>): boolean => O.exists(status, (value) => value === 409)
 
@@ -435,9 +427,6 @@ const isLandedCreate = (operation: ConfigureOperation, error: AwsApiError | GitH
       (O.exists(error.code, (code) => code === "ParameterAlreadyExists") || isConflictStatus(error.status))
     : ConfigureOperation.is.generateJitConfig(operation) && isConflictStatus(error.status)
 
-const byStatus = (status: O.Option<number>): FailureClass =>
-  O.getOrElse(O.flatMap(status, statusClass), () => FailureClass.Enum.transient)
-
 const isThrottlingCode = S.is(AwsThrottlingCode)
 
 const classifyAws = (error: AwsApiError): FailureClass =>
@@ -446,11 +435,11 @@ const classifyAws = (error: AwsApiError): FailureClass =>
     : AwsFault.match(error.fault, {
         client: () => FailureClass.Enum.deterministic,
         transient: () => FailureClass.Enum.transient,
-        unknown: () => byStatus(error.status)
+        unknown: () => classifyResponse(error)
       })
 
-const classifyGitHub = (error: GitHubApiError): FailureClass =>
-  error.rateLimited ? FailureClass.Enum.transient : byStatus(error.status)
+const classifyResponse = (error: AwsApiError | GitHubApiError): FailureClass =>
+  retryableResponse(error) ? FailureClass.Enum.transient : FailureClass.Enum.deterministic
 
 /**
  * One launched runner whose configuration failed: the step, its
