@@ -3,6 +3,8 @@ import { assertFalse, assertTrue } from "@effect/vitest/utils"
 import * as A from "effect/Array"
 import * as Duration from "effect/Duration"
 import * as Effect from "effect/Effect"
+import * as Layer from "effect/Layer"
+import * as Logger from "effect/Logger"
 import * as O from "effect/Option"
 import * as TestClock from "effect/testing/TestClock"
 
@@ -43,7 +45,13 @@ const fleetOf = (input: {
     }),
     terminate: Effect.fn("FakeEc2Fleet.terminate")(function* (instanceId) {
       if (A.contains(input.failTerminate ?? [], instanceId)) {
-        return yield* AwsApiError.make({ service: "ec2", operation: "TerminateInstances", message: "boom" })
+        return yield* AwsApiError.make({
+          service: "ec2",
+          operation: "TerminateInstances",
+          code: O.some("RequestLimitExceeded"),
+          status: O.some(503),
+          message: "private-provider-sentinel"
+        })
       }
       input.terminated.push(instanceId)
     })
@@ -79,7 +87,7 @@ describe("CiRunners reaper", () => {
     })
   )
 
-  it.effect("keeps going when one termination fails", () =>
+  it.effect("keeps reaping after a termination failure and logs only the instance ID and safe AWS fields", () =>
     Effect.gen(function* () {
       const terminated: Array<string> = []
       const fleet = fleetOf({
@@ -88,8 +96,31 @@ describe("CiRunners reaper", () => {
         filters: [],
         terminated
       })
+      const warnings: Array<unknown> = []
+      const capture = Logger.map(Logger.formatStructured, ({ level, message, annotations, cause }) => {
+        warnings.push({ level, message, annotations, cause })
+      })
+      const loggers = yield* Layer.build(Logger.layer([capture]))
       yield* TestClock.adjust(Duration.minutes(200))
-      const report = yield* reapExpiredRunners(config).pipe(Effect.provideService(Ec2Fleet, fleet))
+      const report = yield* reapExpiredRunners(config).pipe(
+        Effect.provideService(Ec2Fleet, fleet),
+        Effect.provideContext(loggers)
+      )
+      expect(warnings).toStrictEqual([
+        {
+          level: "WARN",
+          message: "reaper could not terminate",
+          cause: undefined,
+          annotations: {
+            instanceId: "i-stuck",
+            tag: "AwsApiError",
+            service: "ec2",
+            operation: "TerminateInstances",
+            code: "RequestLimitExceeded",
+            status: 503
+          }
+        }
+      ])
       expect(report.reaped).toEqual(["i-old"])
       expect(terminated).toEqual(["i-old"])
     })
