@@ -105,6 +105,11 @@ whether the run was a dry run (`dryRun`). The count includes failed deletions.
 Each failed deletion emits a warning with the operation, error code, status and
 retryability. Cleanup continues without logging parameter names or provider text.
 
+Each scale-down pass logs `decisionCount` and `actionCounts` for the decisions
+made in that pass. Only `terminated` decisions contribute IDs to
+`terminatedInstanceIds`. A pass with no decisions logs zero, an empty action
+map and an empty ID list.
+
 Scale-down warnings identify the affected instance or the number of instances
 in a group whose GitHub registry could not be read. They omit owner names,
 runner names and provider messages. A sign-in failure without a provider
