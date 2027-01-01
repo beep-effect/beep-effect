@@ -113,6 +113,12 @@ the tagging attempt. Check for a `createTags` warning if the tag is absent.
 
 ### Capacity and retries
 
+If the optional job status check fails, scale-up warns with the job and message
+IDs and still treats the job as queued. Status logs omit repository names.
+A missing runner group cache entry triggers a GitHub lookup. Failed reads and
+invalid cached IDs also trigger that lookup and emit a warning without the
+parameter path, cached value or provider message.
+
 Scale-up reads the pool's token path in Parameter Store before listing EC2
 instances. It counts each visible runner once by instance ID, then adds unconsumed tokens
 at most 15 minutes old for instances missing from that list. A failed read

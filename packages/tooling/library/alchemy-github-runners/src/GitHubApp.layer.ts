@@ -314,7 +314,6 @@ export const gitHubRunnersLive = (
             yield* Effect.logInfo("github: the job's status is not queued").pipe(
               Effect.annotateLogs({
                 jobId: job.jobId,
-                repository: `${job.owner}/${job.repo}`,
                 status: response.status,
                 queued
               })

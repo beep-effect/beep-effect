@@ -278,6 +278,12 @@ export const launchRunners: (input: FleetLaunchInput) => Effect.Effect<LaunchOut
   })
 })
 
+const CachedRunnerGroupId = S.String.check(S.isPattern(/^[1-9][0-9]*$/u)).pipe(
+  S.decodeTo(S.NumberFromString.check(S.isInt())),
+  $I.annoteSchema("CachedRunnerGroupId", { description: "A positive decimal runner group ID written by scale-up." })
+)
+const decodeCachedGroupId = S.decodeOption(CachedRunnerGroupId)
+
 const resolveRunnerGroupId = Effect.fn("ScaleUp.resolveRunnerGroupId")(function* (
   config: PoolRuntimeConfig,
   token: InstallationToken,
@@ -288,10 +294,22 @@ const resolveRunnerGroupId = Effect.fn("ScaleUp.resolveRunnerGroupId")(function*
   }
   const ssm = yield* SsmStore
   const cacheName = runnerGroupCacheName(config.configPath, config.pool.runnerGroup)
-  const cached = yield* ssm.get(cacheName).pipe(Effect.orElseSucceed(O.none))
-  const parsed = O.flatMap(cached, (value) => O.liftThrowable(() => Number.parseInt(Redacted.value(value), 10))())
-  if (O.isSome(parsed) && Number.isInteger(parsed.value)) {
-    return parsed.value
+  const cached = yield* ssm
+    .get(cacheName)
+    .pipe(
+      Effect.catch((error) =>
+        Effect.logWarning("scale-up: runner group cache unavailable, querying GitHub").pipe(
+          Effect.annotateLogs({ ...apiFailureFields(error), retryable: error.retryable }),
+          Effect.as(O.none())
+        )
+      )
+    )
+  if (O.isSome(cached)) {
+    const parsed = decodeCachedGroupId(Redacted.value(cached.value))
+    if (O.isSome(parsed)) {
+      return parsed.value
+    }
+    yield* Effect.logWarning("scale-up: invalid cached runner group ID, querying GitHub")
   }
   const github = yield* GitHubRunners
   const groupId = yield* github.runnerGroupId(token, owner.owner, config.pool.runnerGroup)
@@ -942,11 +960,23 @@ const scaleUpGroup = Effect.fn("ScaleUp.group")(function* (
   const ssm = yield* SsmStore
   const token = yield* installationTokenFor(owner, messages[0].message.installationId)
 
-  const stillQueued = yield* Effect.filter(messages, ({ message }) =>
+  const stillQueued = yield* Effect.filter(messages, ({ message, messageId }) =>
     config.pool.jobQueuedCheck
       ? github
           .isJobQueued(token, { owner: message.repositoryOwner, repo: message.repositoryName, jobId: message.id })
-          .pipe(Effect.orElseSucceed(() => true))
+          .pipe(
+            Effect.catch((error) =>
+              Effect.logWarning("scale-up: job status unavailable, assuming queued").pipe(
+                Effect.annotateLogs({
+                  ...apiFailureFields(error),
+                  retryable: retryableResponse(error),
+                  messageId,
+                  jobId: message.id
+                }),
+                Effect.as(true)
+              )
+            )
+          )
       : Effect.succeed(true)
   )
   if (A.isReadonlyArrayEmpty(stillQueued)) {
