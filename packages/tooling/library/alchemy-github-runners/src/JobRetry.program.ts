@@ -65,7 +65,6 @@ export const handleJobRetry = Effect.fn("JobRetry.handle")(function* (input: {
     yield* Effect.logInfo("job-retry: the job needs no runner; the message is dropped").pipe(
       Effect.annotateLogs({
         jobId: message.id,
-        repository: `${message.repositoryOwner}/${message.repositoryName}`,
         retryCounter: message.retryCounter ?? 0
       })
     )

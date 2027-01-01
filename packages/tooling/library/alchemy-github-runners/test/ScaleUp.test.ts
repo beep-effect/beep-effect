@@ -22,6 +22,7 @@ import {
   GitHubApiError,
   GitHubAppAuth,
   GitHubAppAuthError,
+  GitHubRunners,
   InstallationToken,
   PoolRuntimeConfig,
   RunnerOwner,
@@ -588,7 +589,7 @@ describe("scale-up diagnostics", () => {
       expect(encoded).not.toContain("private")
     })
   )
-  it.effect("retries the group without logging GitHub credentials or owner", () =>
+  it.effect("warns before resolving a stale installation and retries the group only if recovery fails", () =>
     Effect.gen(function* () {
       for (const error of [
         GitHubAppAuthError.make({ message: "private-key" }),
@@ -601,23 +602,40 @@ describe("scale-up diagnostics", () => {
       ]) {
         const world = new World()
         const base = worldContext(world)
+        const app = Context.get(base, GitHubAppAuth)
+        const recovered = Context.add(base, GitHubAppAuth, {
+          ...app,
+          installationToken: (id) => (id === 42 ? Effect.fail(error) : app.installationToken(id))
+        })
+        const fallback = yield* runLogged(world, [queued({ id: 1 })], poolConfig(), recovered)
+        expect(fallback.retry).toStrictEqual([])
+        expect(world.installationLookups).toBe(1)
+        expect(world.instances).toHaveLength(1)
+        const warning = {
+          level: "WARN",
+          message: "github: delivery installation token failed, resolving installation",
+          annotations: {
+            errorTag: error._tag,
+            service: "github",
+            operation: "installationToken",
+            code: error._tag === "GitHubApiError" ? "Denied" : null,
+            status: error._tag === "GitHubApiError" ? 403 : null
+          }
+        }
+        expect(fallback.lines).toMatchObject([warning])
+        const logged = yield* encodeLines(fallback.lines)
+        expect(logged).not.toMatch(/private|beep-effect/u)
         const context = Context.add(base, GitHubAppAuth, {
-          ...Context.get(base, GitHubAppAuth),
+          ...app,
           installationToken: () => Effect.fail(error)
         })
         const { retry, lines } = yield* runLogged(world, [queued({ id: 1 })], poolConfig(), context)
         expect(retry).toStrictEqual(["m-1"])
         expect(lines).toMatchObject([
+          warning,
           {
             level: "WARN",
-            annotations: {
-              errorTag: error._tag,
-              service: "github",
-              messageCount: 1,
-              operation: "installationToken",
-              code: error._tag === "GitHubApiError" ? "Denied" : null,
-              status: error._tag === "GitHubApiError" ? 403 : null
-            }
+            annotations: { ...warning.annotations, messageCount: 1 }
           }
         ])
         const encoded = yield* encodeLines(lines)
@@ -1277,4 +1295,131 @@ describe("sanitizeAllocationStrategy", () => {
     expect(sanitizeAllocationStrategy("prioritized", "on-demand")).toBe("prioritized")
     expect(sanitizeAllocationStrategy("prioritized", "spot")).toBe("lowest-price")
   })
+})
+
+describe("scale-up lookup fallbacks", () => {
+  it.effect("keeps a job eligible after a failed status check and warns without repository or provider text", () =>
+    Effect.gen(function* () {
+      const world = new World()
+      const base = worldContext(world)
+      const context = Context.add(base, GitHubRunners, {
+        ...Context.get(base, GitHubRunners),
+        isJobQueued: () =>
+          Effect.fail(
+            GitHubApiError.make({
+              operation: "getJobForWorkflowRun",
+              code: O.some("Forbidden"),
+              status: O.some(403),
+              rateLimited: true,
+              message: "private repository details"
+            })
+          )
+      })
+      const config = poolConfig(RunnerPool.make({ ...heavyPool, jobQueuedCheck: true }))
+      const { retry, lines } = yield* runLogged(world, [queued({ id: 11 })], config, context)
+      expect(retry).toStrictEqual([])
+      expect(world.instances).toHaveLength(1)
+      expect(lines).toMatchObject([{ level: "WARN", message: "scale-up: job status unavailable, assuming queued" }])
+      expect(lines[0]?.annotations).toStrictEqual({
+        messageId: "m-11",
+        jobId: 11,
+        service: "github",
+        operation: "getJobForWorkflowRun",
+        code: "Forbidden",
+        status: 403,
+        retryable: true
+      })
+      const encoded = yield* encodeLines(lines)
+      expect(encoded).not.toMatch(/private|beep-effect/u)
+    })
+  )
+
+  const cacheName = "/beep-ci/heavy/config/runner-group/beep-ec2-heavy"
+  it.effect("warns on a failed cache read and refreshes from GitHub without logging the parameter name", () =>
+    Effect.gen(function* () {
+      const world = new World()
+      const base = worldContext(world)
+      const context = Context.add(base, SsmStore, {
+        ...Context.get(base, SsmStore),
+        get: () =>
+          Effect.fail(
+            AwsApiError.make({
+              service: "ssm",
+              operation: "getParameter",
+              code: O.some("Throttling"),
+              status: O.some(429),
+              retryable: true,
+              message: "private cache details"
+            })
+          )
+      })
+      const { retry, lines } = yield* runLogged(world, [queued({ id: 1 })], poolConfig(), context)
+      expect(retry).toStrictEqual([])
+      expect(world.ssm[cacheName]?.value).toBe("7")
+      expect(world.jitRequests[0]?.runnerGroupId).toBe(7)
+      expect(lines).toMatchObject([
+        { level: "WARN", message: "scale-up: runner group cache unavailable, querying GitHub" }
+      ])
+      expect(lines[0]?.annotations).toStrictEqual({
+        service: "ssm",
+        operation: "getParameter",
+        code: "Throttling",
+        status: 429,
+        retryable: true
+      })
+      const encoded = yield* encodeLines(lines)
+      expect(encoded).not.toMatch(/private|beep-ec2-heavy|beep-ci/u)
+    })
+  )
+
+  it.effect("rejects malformed and unsafe cached group IDs without logging their values", () =>
+    Effect.gen(function* () {
+      for (const value of ["9private", "0", "-1", "2.5", "1e3", "9007199254740993"]) {
+        const world = new World()
+        world.ssm[cacheName] = { value, modified: 0, tags: {} }
+        const { retry, lines } = yield* runLogged(world, [queued({ id: 1 })])
+        expect(retry).toStrictEqual([])
+        expect(world.jitRequests[0]?.runnerGroupId).toBe(7)
+        expect(world.ssm[cacheName]?.value).toBe("7")
+        expect(A.map(lines, ({ level, message, annotations }) => ({ level, message, annotations }))).toStrictEqual([
+          { level: "WARN", message: "scale-up: invalid cached runner group ID, querying GitHub", annotations: {} }
+        ])
+      }
+    })
+  )
+
+  it.effect("keeps the resolved runner group when the optional cache write fails", () =>
+    Effect.gen(function* () {
+      const world = new World()
+      world.putFailures = [["/beep-ci/heavy/config/runner-group/", ssmRefusal("private cache details")]]
+      const { retry, lines } = yield* runLogged(world, [queued({ id: 1 })])
+      expect(retry).toStrictEqual([])
+      expect(world.ssm[cacheName]).toBeUndefined()
+      expect(world.jitRequests[0]?.runnerGroupId).toBe(7)
+      expect(world.terminated).toStrictEqual([])
+      expect(lines).toMatchObject([
+        { level: "WARN", message: "scale-up: runner group cache write failed, using resolved ID" }
+      ])
+      expect(lines[0]?.annotations).toStrictEqual({
+        service: "ssm",
+        operation: "putParameter",
+        code: "ValidationException",
+        status: null,
+        retryable: false
+      })
+      const encoded = yield* encodeLines(lines)
+      expect(encoded).not.toMatch(/private|beep-ec2-heavy|beep-ci/u)
+    })
+  )
+
+  it.effect("uses a valid cached group without a lookup or warning", () =>
+    Effect.gen(function* () {
+      const world = new World()
+      world.ssm[cacheName] = { value: "19", modified: 0, tags: {} }
+      const { retry, lines } = yield* runLogged(world, [queued({ id: 1 })])
+      expect(retry).toStrictEqual([])
+      expect(world.jitRequests[0]?.runnerGroupId).toBe(19)
+      expect(lines).toStrictEqual([])
+    })
+  )
 })

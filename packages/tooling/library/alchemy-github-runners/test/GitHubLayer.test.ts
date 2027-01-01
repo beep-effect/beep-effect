@@ -326,7 +326,7 @@ describe("live GitHub layers over distilled", () => {
     })
   )
 
-  it.effect("counts a job as taken only once it started or ended, and logs every status but queued", () =>
+  it.effect("logs non-queued statuses without repository names and treats only started or ended jobs as taken", () =>
     Effect.gen(function* () {
       const token = InstallationToken.make({ installationId: 42, token: Redacted.make("ghs_installation") })
       const statuses = ["queued", "in_progress", "completed", "waiting", "requested", "pending"]
@@ -362,7 +362,7 @@ describe("live GitHub layers over distilled", () => {
       const line = (jobId: number, status: string, queued: boolean) => ({
         level: "INFO",
         message: "github: the job's status is not queued",
-        annotations: { jobId, repository: "beep-effect/beep-effect", status, queued }
+        annotations: { jobId, status, queued }
       })
       deepStrictEqual(
         A.map(lines, ({ level, message, annotations }) => ({ level, message, annotations })),

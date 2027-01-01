@@ -47,7 +47,7 @@ import { runnerGroupCacheName } from "./SsmParameters.models.ts"
 import { ParameterWrite, SsmStore } from "./SsmStore.service.ts"
 import { $AlchemyGithubRunnersId } from "./internal/AlchemyGithubRunnersId.ts"
 import { installationTokenFor, ownerOf } from "./internal/Installation.ts"
-import { providerFields, retryableResponse } from "./internal/ProviderFailure.ts"
+import { apiFailureFields, retryableResponse } from "./internal/ProviderFailure.ts"
 
 const $I = $AlchemyGithubRunnersId.create("ScaleUp.program")
 
@@ -197,11 +197,6 @@ export class LaunchOutcome extends S.Opaque<LaunchOutcome, { readonly brand: uni
   }).pipe($I.annoteSchema("LaunchOutcome", { description: "Outcome of one launch attempt." }))
 ) {}
 
-const apiFailureFields = (error: AwsApiError | GitHubApiError) => ({
-  service: error._tag === "AwsApiError" ? error.service : "github",
-  ...providerFields(error)
-})
-
 const failedLaunch = (count: number, retryable: boolean): LaunchOutcome =>
   LaunchOutcome.make({ instanceIds: [], retryable: retryable ? count : 0, nonRetryable: retryable ? 0 : count })
 
@@ -278,6 +273,12 @@ export const launchRunners: (input: FleetLaunchInput) => Effect.Effect<LaunchOut
   })
 })
 
+const CachedRunnerGroupId = S.String.check(S.isPattern(/^[1-9][0-9]*$/u)).pipe(
+  S.decodeTo(S.NumberFromString.check(S.isInt())),
+  $I.annoteSchema("CachedRunnerGroupId", { description: "A positive decimal runner group ID written by scale-up." })
+)
+const decodeCachedGroupId = S.decodeOption(CachedRunnerGroupId)
+
 const resolveRunnerGroupId = Effect.fn("ScaleUp.resolveRunnerGroupId")(function* (
   config: PoolRuntimeConfig,
   token: InstallationToken,
@@ -288,22 +289,42 @@ const resolveRunnerGroupId = Effect.fn("ScaleUp.resolveRunnerGroupId")(function*
   }
   const ssm = yield* SsmStore
   const cacheName = runnerGroupCacheName(config.configPath, config.pool.runnerGroup)
-  const cached = yield* ssm.get(cacheName).pipe(Effect.orElseSucceed(O.none))
-  const parsed = O.flatMap(cached, (value) => O.liftThrowable(() => Number.parseInt(Redacted.value(value), 10))())
-  if (O.isSome(parsed) && Number.isInteger(parsed.value)) {
-    return parsed.value
+  const cached = yield* ssm
+    .get(cacheName)
+    .pipe(
+      Effect.catch((error) =>
+        Effect.logWarning("scale-up: runner group cache unavailable, querying GitHub").pipe(
+          Effect.annotateLogs({ ...apiFailureFields(error), retryable: error.retryable }),
+          Effect.as(O.none())
+        )
+      )
+    )
+  if (O.isSome(cached)) {
+    const parsed = decodeCachedGroupId(Redacted.value(cached.value))
+    if (O.isSome(parsed)) {
+      return parsed.value
+    }
+    yield* Effect.logWarning("scale-up: invalid cached runner group ID, querying GitHub")
   }
   const github = yield* GitHubRunners
   const groupId = yield* github.runnerGroupId(token, owner.owner, config.pool.runnerGroup)
-  yield* ssm.put(
-    ParameterWrite.make({
-      name: cacheName,
-      value: Redacted.make(String(groupId)),
-      secure: false,
-      tier: "Standard",
-      tags: {}
-    })
-  )
+  yield* ssm
+    .put(
+      ParameterWrite.make({
+        name: cacheName,
+        value: Redacted.make(String(groupId)),
+        secure: false,
+        tier: "Standard",
+        tags: {}
+      })
+    )
+    .pipe(
+      Effect.catch((error) =>
+        Effect.logWarning("scale-up: runner group cache write failed, using resolved ID").pipe(
+          Effect.annotateLogs({ ...apiFailureFields(error), retryable: error.retryable })
+        )
+      )
+    )
   return groupId
 })
 
@@ -942,11 +963,23 @@ const scaleUpGroup = Effect.fn("ScaleUp.group")(function* (
   const ssm = yield* SsmStore
   const token = yield* installationTokenFor(owner, messages[0].message.installationId)
 
-  const stillQueued = yield* Effect.filter(messages, ({ message }) =>
+  const stillQueued = yield* Effect.filter(messages, ({ message, messageId }) =>
     config.pool.jobQueuedCheck
       ? github
           .isJobQueued(token, { owner: message.repositoryOwner, repo: message.repositoryName, jobId: message.id })
-          .pipe(Effect.orElseSucceed(() => true))
+          .pipe(
+            Effect.catch((error) =>
+              Effect.logWarning("scale-up: job status unavailable, assuming queued").pipe(
+                Effect.annotateLogs({
+                  ...apiFailureFields(error),
+                  retryable: retryableResponse(error),
+                  messageId,
+                  jobId: message.id
+                }),
+                Effect.as(true)
+              )
+            )
+          )
       : Effect.succeed(true)
   )
   if (A.isReadonlyArrayEmpty(stillQueued)) {
@@ -1171,9 +1204,7 @@ export const handleScaleUp = Effect.fn("ScaleUp.handle")(function* (input: {
             Effect.annotateLogs({
               errorTag: error._tag,
               messageCount: group.length,
-              ...(error._tag === "GitHubAppAuthError"
-                ? { service: "github", operation: "installationToken", code: null, status: null }
-                : apiFailureFields(error))
+              ...apiFailureFields(error)
             }),
             Effect.as(A.map(group, ({ messageId }) => messageId))
           )

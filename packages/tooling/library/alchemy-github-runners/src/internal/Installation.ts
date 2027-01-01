@@ -14,6 +14,7 @@ import { GitHubAppAuth } from "../GitHubApp.service.ts"
 import { RunnerOwner } from "../GitHubRunners.models.ts"
 import type { ActionRequestMessage } from "../RunnerMessages.models.ts"
 import type { RunnerType } from "../RunnerPool.models.ts"
+import { apiFailureFields } from "./ProviderFailure.ts"
 
 /**
  * The owner a message's runner registers with.
@@ -46,7 +47,12 @@ export const installationTokenFor = Effect.fn("ScaleUp.installationTokenFor")(fu
   if (installationId === 0) {
     return yield* app.installationFor(owner).pipe(Effect.flatMap(app.installationToken))
   }
-  return yield* app
-    .installationToken(installationId)
-    .pipe(Effect.catch(() => app.installationFor(owner).pipe(Effect.flatMap(app.installationToken))))
+  return yield* app.installationToken(installationId).pipe(
+    Effect.catch((error) =>
+      Effect.logWarning("github: delivery installation token failed, resolving installation").pipe(
+        Effect.annotateLogs({ errorTag: error._tag, ...apiFailureFields(error) }),
+        Effect.andThen(() => app.installationFor(owner).pipe(Effect.flatMap(app.installationToken)))
+      )
+    )
+  )
 })
