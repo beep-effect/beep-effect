@@ -495,6 +495,36 @@ describe("Lambda entry points", () => {
     })
   )
 
+  it.effect("identifies a failed termination event without swallowing the provider failure", () =>
+    Effect.gen(function* () {
+      const world = new World()
+      const [instanceId = ""] = world.launch(1, {
+        "ghr:environment": "beep-ci-heavy",
+        "ghr:Owner": "beep-effect",
+        "ghr:Type": "Org"
+      })
+      world.githubRunners.push(
+        SelfHostedRunner.make({ id: 7, name: `beep-ci-${instanceId}`, status: "online", busy: false })
+      )
+      world.failOnDelete = [7]
+      const { lines, capture } = captureLogs()
+      const loggers = yield* Layer.build(Logger.layer([capture]))
+      const detailType = "EC2 Instance State-change Notification"
+      const error = yield* WatcherLambda.definition
+        .run(watcherConfig, { "detail-type": detailType, detail: { "instance-id": instanceId, state: "terminated" } })
+        .pipe(Effect.provideContext(worldContext(world)), Effect.provideContext(loggers), Effect.flip)
+      expect(error).toMatchObject({ _tag: "GitHubApiError", operation: "delete" })
+      expect(lines).toStrictEqual([
+        {
+          logLevel: "Warn",
+          message: ["termination watcher"],
+          annotations: { instanceId, detailType, outcome: "failed" },
+          reasons: []
+        }
+      ])
+    })
+  )
+
   it.effect("termination watcher handles EventBridge events and deregister-retry batches", () =>
     Effect.gen(function* () {
       const world = new World()
@@ -506,7 +536,9 @@ describe("Lambda entry points", () => {
       world.githubRunners.push(
         SelfHostedRunner.make({ id: 5, name: `beep-ci-${instanceId}`, status: "online", busy: false })
       )
-      const context = worldContext(world)
+      const { lines, capture } = captureLogs()
+      const loggers = yield* Layer.build(Logger.layer([capture]))
+      const context = Context.merge(worldContext(world), loggers)
       yield* WatcherLambda.definition
         .run(watcherConfig, {
           "detail-type": "EC2 Spot Instance Interruption Warning",
@@ -521,6 +553,36 @@ describe("Lambda entry points", () => {
       ])
       yield* WatcherLambda.definition.run(watcherConfig, retry).pipe(Effect.provideContext(context))
       expect(world.deletedRunners).toStrictEqual([5, 6])
+      yield* WatcherLambda.definition
+        .run(watcherConfig, {
+          "detail-type": "EC2 Instance State-change Notification",
+          detail: { "instance-id": "i-missing", state: "terminated" }
+        })
+        .pipe(Effect.provideContext(context))
+      expect(lines).toStrictEqual([
+        {
+          logLevel: "Info",
+          message: ["termination watcher"],
+          annotations: { instanceId, detailType: "EC2 Spot Instance Interruption Warning", outcome: "deregistered" },
+          reasons: []
+        },
+        {
+          logLevel: "Info",
+          message: ["termination watcher"],
+          annotations: { instanceId, detailType: "deregister-retry", outcome: "deregistered" },
+          reasons: []
+        },
+        {
+          logLevel: "Info",
+          message: ["termination watcher"],
+          annotations: {
+            instanceId: "i-missing",
+            detailType: "EC2 Instance State-change Notification",
+            outcome: "no-instance"
+          },
+          reasons: []
+        }
+      ])
     })
   )
 
@@ -578,11 +640,18 @@ describe("Lambda entry points", () => {
         { instanceId, owner: "beep-effect", runnerType: "Org", runnerId: 0, retryCount: 1 },
         { instanceId, owner: "beep-effect", runnerType: "Org", runnerId: 0, retryCount: 4 }
       ])
+      const { lines, capture } = captureLogs()
+      const loggers = yield* Layer.build(Logger.layer([capture]))
       const out = yield* WatcherLambda.definition
         .run(watcherConfig, retry)
-        .pipe(Effect.provideContext(worldContext(world)))
+        .pipe(Effect.provideContext(loggers), Effect.provideContext(worldContext(world)))
       expect(out).toStrictEqual({ batchItemFailures: [{ itemIdentifier: "m-1" }] })
       expect(A.map(world.sent, (sent) => sent.queueUrl)).toStrictEqual(["https://sqs/deregister-retry"])
+      expect(lines).toMatchObject([
+        { logLevel: "Info", annotations: { instanceId, detailType: "deregister-retry", outcome: "retry-queued" } },
+        { logLevel: "Warn", annotations: { instanceId, detailType: "deregister-retry", outcome: "failed" } },
+        { logLevel: "Warn", message: ["record failed; SQS will redeliver it", "m-1"] }
+      ])
     })
   )
 
