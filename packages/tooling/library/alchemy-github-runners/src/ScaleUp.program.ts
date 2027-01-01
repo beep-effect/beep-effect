@@ -478,7 +478,7 @@ export class ConfigureFailure extends S.Opaque<ConfigureFailure, { readonly bran
   }).pipe($I.annoteSchema("ConfigureFailure", { description: "One launched runner whose configuration failed." }))
 ) {}
 
-const maxLoggedMessage = 512
+const maxDiagnosticLength = 512
 const tokenLike = /[A-Za-z0-9+/=_-]{40,}/gu
 
 const scrubMessage = (message: string, secrets: ReadonlyArray<Redacted.Redacted<string>>): string =>
@@ -488,7 +488,7 @@ const scrubMessage = (message: string, secrets: ReadonlyArray<Redacted.Redacted<
       return Str.isNonEmpty(value) ? Str.replaceAll(value, "<redacted>")(text) : text
     }),
     Str.replaceAll(tokenLike, "<redacted>"),
-    Str.slice(0, maxLoggedMessage)
+    Str.slice(0, maxDiagnosticLength)
   )
 
 const failureOf = (
@@ -517,8 +517,7 @@ const failureAnnotations = (failure: ConfigureFailure) => ({
   operation: failure.operation,
   failureClass: failure.failureClass,
   status: O.getOrNull(failure.status),
-  code: O.getOrNull(failure.code),
-  providerMessage: failure.message
+  code: O.getOrNull(failure.code)
 })
 
 const logConfigureFailure = (failure: ConfigureFailure) =>
@@ -561,8 +560,8 @@ const failEvery = (
  * Other pools share one registration token rendered as `config.sh`
  * arguments, written the same way. A failure for one instance does not stop
  * the others. Every failure is logged once as a warning naming the step, the
- * HTTP status, the provider code and the provider message with secrets
- * masked; a failed instance tag is logged and otherwise ignored. Each
+ * HTTP status, provider code and failure class. Provider messages stay
+ * out of logs. A failed instance tag is logged and otherwise ignored. Each
  * failure records the JIT runner and the token parameter it may leave
  * behind; removing them and terminating the instance is
  * {@link cleanUpFailedRunner}'s job.
@@ -699,14 +698,14 @@ export const cleanUpFailedRunner = Effect.fn("ScaleUp.cleanUpFailedRunner")(func
   const github = yield* GitHubRunners
   const ec2 = yield* Ec2Fleet
   const logCleanupFailure =
-    (operation: ConfigureOperation, extra: Readonly<Record<string, unknown>>) =>
+    (operation: ConfigureOperation, extra: { readonly runnerId?: number } = {}) =>
     (error: AwsApiError | GitHubApiError) =>
       Effect.logWarning("scale-up: cleaning up a runner whose configuration failed failed").pipe(
         Effect.annotateLogs({ ...failureAnnotations(failureOf(failure.instanceId, operation, error)), ...extra })
       )
   yield* O.match(failure.tokenParameter, {
     onNone: () => Effect.void,
-    onSome: (name) => ssm.delete(name).pipe(Effect.catch(logCleanupFailure("deleteToken", { tokenParameter: name })))
+    onSome: (name) => ssm.delete(name).pipe(Effect.catch(logCleanupFailure("deleteToken")))
   })
   yield* O.match(failure.runnerId, {
     onNone: () => Effect.void,
@@ -715,7 +714,7 @@ export const cleanUpFailedRunner = Effect.fn("ScaleUp.cleanUpFailedRunner")(func
         .deleteRunner(input.token, input.owner, runnerId)
         .pipe(Effect.catch(logCleanupFailure("deleteRunner", { runnerId })))
   })
-  yield* ec2.terminate(failure.instanceId).pipe(Effect.catch(logCleanupFailure("terminate", {})))
+  yield* ec2.terminate(failure.instanceId).pipe(Effect.catch(logCleanupFailure("terminate")))
 })
 
 /**
@@ -879,7 +878,6 @@ const deadLetter = Effect.fn("ScaleUp.deadLetter")(function* (
             Effect.annotateLogs({
               messageId: request.messageId,
               jobId: request.message.id,
-              repository: `${request.message.repositoryOwner}/${request.message.repositoryName}`,
               reason,
               code: O.getOrNull(error.code),
               status: O.getOrNull(error.status)
@@ -917,8 +915,7 @@ const publishRetryLogged = (config: PoolRuntimeConfig, request: QueuedActionRequ
           messageId: request.messageId,
           jobId: request.message.id,
           code: O.getOrNull(error.code),
-          status: O.getOrNull(error.status),
-          providerMessage: scrubMessage(error.message, [])
+          status: O.getOrNull(error.status)
         }),
         Effect.as(O.none<JobRetryOutcome>())
       )

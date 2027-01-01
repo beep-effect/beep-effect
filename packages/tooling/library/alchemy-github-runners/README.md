@@ -120,8 +120,10 @@ its token or the failed runner can occupy a slot for the rest of the window.
 After a lost response, a conflict can confirm a successful create only for
 the instance-specific JIT configuration or token. GitHub rate limits can
 arrive as HTTP 403 and AWS throttling as HTTP 400. Check the provider error
-before interpreting the status. Logs mask token values and bound the length
-of provider messages.
+before interpreting the status. Scale-up failure logs retain operation IDs,
+failure classes, codes and statuses. They omit provider messages, repository
+names and token parameter paths. Returned configuration failures still carry
+a bounded diagnostic with known secrets and long tokens masked.
 
 ### Fleet permissions and memory
 

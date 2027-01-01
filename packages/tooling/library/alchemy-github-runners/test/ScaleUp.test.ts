@@ -7,6 +7,7 @@ import * as Layer from "effect/Layer"
 import * as Logger from "effect/Logger"
 import * as O from "effect/Option"
 import * as R from "effect/Record"
+import * as Redacted from "effect/Redacted"
 import * as S from "effect/Schema"
 import * as Str from "effect/String"
 import * as TestClock from "effect/testing/TestClock"
@@ -19,9 +20,12 @@ import {
   Ec2Fleet,
   FleetLaunchResult,
   GitHubApiError,
+  InstallationToken,
   PoolRuntimeConfig,
+  RunnerOwner,
   RunnerPool,
   classifyFailure,
+  configureRunners,
   handleScaleUp,
   sanitizeAllocationStrategy,
   toAwsApiError,
@@ -622,8 +626,7 @@ describe("handleScaleUp configure failures", () => {
             operation: "putToken",
             failureClass: "deterministic",
             status: null,
-            code: "ValidationException",
-            providerMessage: "Value too long"
+            code: "ValidationException"
           }
         ])
         const errors = A.filter(lines, (line) => line.level === "ERROR")
@@ -634,7 +637,6 @@ describe("handleScaleUp configure failures", () => {
             failureClass: "deterministic",
             status: null,
             code: "ValidationException",
-            providerMessage: "Value too long",
             messageId: "m-1",
             jobId: 1,
             reason: "deterministic",
@@ -644,21 +646,36 @@ describe("handleScaleUp configure failures", () => {
       })
   )
 
+  it.effect("keeps the scrubbed diagnostic on the returned failure for callers", () =>
+    Effect.gen(function* () {
+      const world = new World()
+      const longSecret = Str.repeat(6)("jitconfig")
+      world.putFailures = [["/beep-ci/heavy/tokens/", ssmRefusal(`refused jit-beep-ci-i-0001 and ${longSecret}`)]]
+      const failures = yield* configureRunners({
+        config: poolConfig(),
+        owner: RunnerOwner.make({ type: "Org", owner: "beep-effect" }),
+        token: InstallationToken.make({ installationId: 1, token: Redacted.make("installation") }),
+        instanceIds: ["i-0001"]
+      }).pipe(Effect.provideContext(worldContext(world)))
+      expect(A.map(failures, (failure) => failure.message)).toStrictEqual(["refused <redacted> and <redacted>"])
+    })
+  )
+
   it.effect("never logs the JIT config, even when the provider echoes it back", () =>
     Effect.gen(function* () {
       const world = new World()
       const secret = "jit-beep-ci-i-0001"
       const longSecret = Str.repeat(6)("jitconfig")
       world.putFailures = [
-        ["/beep-ci/heavy/tokens/", ssmRefusal(`Value '${secret}' at 'value' failed; also ${longSecret}`)]
+        ["/beep-ci/heavy/tokens/", ssmRefusal(`Value '${secret}' at 'value' failed; also ${longSecret} private-note`)]
       ]
       const { lines } = yield* runLogged(world, [queued({ id: 1 })])
       const rendered = yield* encodeLines(lines)
       expect(
         [Str.includes(secret)(rendered), Str.includes(longSecret)(rendered)],
-        "the known value is masked, and the long token-like run is masked by its shape"
+        "neither the JIT value nor a token-like string reaches the log"
       ).toStrictEqual([false, false])
-      expect(Str.includes("Value '<redacted>' at 'value' failed; also <redacted>")(rendered)).toBe(true)
+      expect(rendered).not.toContain("private-note")
     })
   )
 
@@ -775,16 +792,14 @@ describe("handleScaleUp configure failures", () => {
           operation: "resolveRunnerGroup",
           failureClass: "deterministic",
           status: 404,
-          code: null,
-          providerMessage: "Runner group beep-ec2-heavy does not exist"
+          code: null
         },
         {
           instanceId: "i-0002",
           operation: "resolveRunnerGroup",
           failureClass: "deterministic",
           status: 404,
-          code: null,
-          providerMessage: "Runner group beep-ec2-heavy does not exist"
+          code: null
         }
       ])
     })
@@ -867,7 +882,7 @@ describe("handleScaleUp configure failures", () => {
     })
   )
 
-  it.effect("masks the registration token a refused put echoes back, and deletes what landed", () =>
+  it.effect("omits the registration command a refused put echoes back, and deletes what landed", () =>
     Effect.gen(function* () {
       const world = new World()
       world.putFailures = [
@@ -879,7 +894,7 @@ describe("handleScaleUp configure failures", () => {
       const { lines } = yield* runLogged(world, [queued({ id: 1 })], poolConfig(tokenRegistrationPool))
       const rendered = yield* encodeLines(lines)
       expect(Str.includes("reg-token")(rendered)).toBe(false)
-      expect(Str.includes("--token <redacted>' failed; token <redacted>")(rendered)).toBe(true)
+      expect(rendered).not.toContain("--token")
       expect(
         world.cleanupCalls,
         "no JIT runner was registered, so only the token parameter and the instance are cleaned up"
@@ -908,7 +923,6 @@ describe("handleScaleUp configure failures", () => {
           annotations: {
             messageId: "m-1",
             jobId: 1,
-            repository: "beep-effect/beep-effect",
             reason: "retries-exhausted",
             code: "ServiceUnavailable",
             status: 503
@@ -935,9 +949,7 @@ describe("handleScaleUp configure failures", () => {
           A.filter(lines, (line) => line.level === "WARN"),
           (line) => line.annotations
         )
-      ).toStrictEqual([
-        { messageId: "m-1", jobId: 1, code: "ServiceUnavailable", status: 503, providerMessage: "unavailable" }
-      ])
+      ).toStrictEqual([{ messageId: "m-1", jobId: 1, code: "ServiceUnavailable", status: 503 }])
     })
   )
 
@@ -1006,8 +1018,7 @@ describe("handleScaleUp configure failures", () => {
           operation: "tagInstance",
           failureClass: "deterministic",
           status: null,
-          code: "UnauthorizedOperation",
-          providerMessage: "denied"
+          code: "UnauthorizedOperation"
         }
       ])
     })
@@ -1053,17 +1064,14 @@ describe("handleScaleUp configure failures", () => {
           operation: "putToken",
           failureClass: "deterministic",
           status: null,
-          code: "ValidationException",
-          providerMessage: "Value too long"
+          code: "ValidationException"
         },
         {
           instanceId: "i-0001",
           operation: "deleteToken",
           failureClass: "deterministic",
           status: null,
-          code: "AccessDeniedException",
-          providerMessage: "not authorized",
-          tokenParameter: "/beep-ci/heavy/tokens/i-0001"
+          code: "AccessDeniedException"
         }
       ])
     })
