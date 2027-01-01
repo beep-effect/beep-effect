@@ -28,6 +28,10 @@ export const definition = defineLambda({
         Effect.logInfo("scale-down decisions").pipe(
           Effect.annotateLogs({
             decisionCount: decisions.length,
+            terminatedInstanceIds: A.map(
+              A.filter(decisions, ({ action }) => action === "terminated"),
+              ({ instanceId }) => instanceId
+            ),
             actionCounts: A.reduce(decisions, R.empty<ScaleDownAction, number>(), (counts, { action }) =>
               R.set(counts, action, (counts[action] ?? 0) + 1)
             )
