@@ -139,6 +139,43 @@ const captureLogs = () => {
 }
 
 describe("Lambda entry points", () => {
+  it.effect("summarizes scale-down actions without logging instance IDs, including passes with no decisions", () =>
+    Effect.gen(function* () {
+      const world = new World()
+      const ids = world.launch(3, {
+        "ghr:Application": "github-action-runner",
+        "ghr:environment": "beep-ci-heavy",
+        "ghr:Owner": "beep-effect",
+        "ghr:Type": "Org"
+      })
+      world.githubRunners.push(
+        SelfHostedRunner.make({ id: 5, name: `beep-ci-${ids[0]}`, status: "online", busy: true })
+      )
+      const { lines, capture } = captureLogs()
+      const loggers = yield* Layer.build(Logger.layer([capture]))
+      const run = ScaleDownLambda.definition
+        .run(poolConfig(), {})
+        .pipe(Effect.provideContext(worldContext(world)), Effect.provideContext(loggers))
+      yield* run
+      yield* TestClock.adjust(30 * 60_000)
+      yield* run
+      expect(lines).toStrictEqual([
+        {
+          logLevel: "Info",
+          message: ["scale-down decisions"],
+          annotations: { decisionCount: 0, actionCounts: {} },
+          reasons: []
+        },
+        {
+          logLevel: "Info",
+          message: ["scale-down decisions"],
+          annotations: { decisionCount: 3, actionCounts: { busy: 1, orphaned: 2 } },
+          reasons: []
+        }
+      ])
+    })
+  )
+
   it.effect("reports only the failed record ID for redelivery without logging the failed body", () =>
     Effect.gen(function* () {
       const { lines, capture } = captureLogs()
