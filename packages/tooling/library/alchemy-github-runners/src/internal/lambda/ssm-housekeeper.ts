@@ -21,7 +21,9 @@ export const definition = defineLambda({
   layer: () => awsLive,
   run: (config) =>
     handleSsmHousekeeping(config).pipe(
-      Effect.tap((names) => Effect.logInfo("stale tokens", names)),
+      Effect.tap((names) =>
+        Effect.logInfo("stale tokens").pipe(Effect.annotateLogs({ staleCount: names.length, dryRun: config.dryRun }))
+      ),
       Effect.asVoid
     ),
   fallback: (): void => undefined

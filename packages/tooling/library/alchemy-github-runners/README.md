@@ -100,6 +100,11 @@ SSM housekeeper (daily): delete token parameters older than N days
 runner-binaries syncer (daily): mirror the latest actions/runner tarball into S3
 ```
 
+The housekeeper logs the number of stale parameters found (`staleCount`) and
+whether the run was a dry run (`dryRun`). The count includes failed deletions.
+Each failed deletion emits a warning with the operation, error code, status and
+retryability. Cleanup continues without logging parameter names or provider text.
+
 ### Capacity and retries
 
 Scale-up reads the pool's token path in Parameter Store before listing EC2

@@ -8,6 +8,7 @@ import * as Logger from "effect/Logger"
 import * as O from "effect/Option"
 import * as S from "effect/Schema"
 import * as Base64 from "effect/encoding/Base64"
+import * as TestClock from "effect/testing/TestClock"
 
 import {
   AwsApiError,
@@ -127,7 +128,7 @@ const watchIdleThenBusyRunnerPerPool = Effect.fn("watchIdleThenBusyRunnerPerPool
   return { world, warned, retried }
 })
 
-const captureFailures = () => {
+const captureLogs = () => {
   const lines: Array<unknown> = []
   const capture = Logger.make((options) => {
     const { logLevel, message, cause } = options
@@ -140,7 +141,7 @@ const captureFailures = () => {
 describe("Lambda entry points", () => {
   it.effect("reports only the failed record ID for redelivery without logging the failed body", () =>
     Effect.gen(function* () {
-      const { lines, capture } = captureFailures()
+      const { lines, capture } = captureLogs()
       const loggers = yield* Layer.build(Logger.layer([capture]))
       const records = yield* sqsEvent(["ok", "private-sentinel"])
       const event = SqsEvent.make(records)
@@ -162,7 +163,7 @@ describe("Lambda entry points", () => {
   it.effect("keeps only safe provider fields and bounded failure categories in record warnings", () =>
     Effect.gen(function* () {
       const message = "private-sentinel"
-      const { lines, capture } = captureFailures()
+      const { lines, capture } = captureLogs()
       const loggers = yield* Layer.build(Logger.layer([capture]))
       const event = SqsEvent.make({ Records: [{ messageId: "retry", body: message }] })
       const cases = [
@@ -359,6 +360,76 @@ describe("Lambda entry points", () => {
     })
   )
 
+  it.effect("housekeeping reports only stale counts and dry-run mode, even with private parameter names", () =>
+    Effect.gen(function* () {
+      const world = new World()
+      world.ssm = {
+        "/private/tokens/i-old": { value: "private-value", modified: 0, tags: {} },
+        "/private/tokens/i-new": { value: "fresh", modified: 172800000, tags: {} }
+      }
+      yield* TestClock.adjust(172800000)
+      const { lines, capture } = captureLogs()
+      const loggers = yield* Layer.build(Logger.layer([capture]))
+      for (const dryRun of [true, false, false]) {
+        const config = HousekeeperRuntimeConfig.make({ tokenPaths: ["/private/tokens"], minimumDaysOld: 1, dryRun })
+        yield* HousekeeperLambda.definition
+          .run(config, {})
+          .pipe(Effect.provideContext(worldContext(world)), Effect.provideContext(loggers))
+      }
+      expect(world.cleanupCalls).toStrictEqual(["deleteToken:/private/tokens/i-old"])
+      expect(lines).toStrictEqual([
+        { logLevel: "Info", message: ["stale tokens"], annotations: { staleCount: 1, dryRun: true }, reasons: [] },
+        { logLevel: "Info", message: ["stale tokens"], annotations: { staleCount: 1, dryRun: false }, reasons: [] },
+        { logLevel: "Info", message: ["stale tokens"], annotations: { staleCount: 0, dryRun: false }, reasons: [] }
+      ])
+    })
+  )
+
+  it.effect("warns on each failed token deletion without exposing the path or provider text and continues", () =>
+    Effect.gen(function* () {
+      const world = new World()
+      world.ssm = {
+        "/private/tokens/i-one": { value: "first", modified: 0, tags: {} },
+        "/private/tokens/i-two": { value: "second", modified: 0, tags: {} }
+      }
+      world.deleteFailure = O.some(
+        AwsApiError.make({
+          service: "ssm",
+          operation: "deleteParameter",
+          code: O.some("AccessDeniedException"),
+          status: O.some(403),
+          message: "private provider text /private/tokens/i-one"
+        })
+      )
+      yield* TestClock.adjust(172800000)
+      const { lines, capture } = captureLogs()
+      const loggers = yield* Layer.build(Logger.layer([capture]))
+      const config = HousekeeperRuntimeConfig.make({
+        tokenPaths: ["/private/tokens"],
+        minimumDaysOld: 1,
+        dryRun: false
+      })
+      yield* HousekeeperLambda.definition
+        .run(config, {})
+        .pipe(Effect.provideContext(worldContext(world)), Effect.provideContext(loggers))
+      expect(world.cleanupCalls).toStrictEqual([
+        "deleteToken:/private/tokens/i-one",
+        "deleteToken:/private/tokens/i-two"
+      ])
+      const warning = {
+        logLevel: "Warn",
+        message: ["housekeeper: stale token deletion failed"],
+        annotations: { operation: "deleteParameter", code: "AccessDeniedException", status: 403, retryable: false },
+        reasons: []
+      }
+      expect(lines).toStrictEqual([
+        warning,
+        warning,
+        { logLevel: "Info", message: ["stale tokens"], annotations: { staleCount: 2, dryRun: false }, reasons: [] }
+      ])
+    })
+  )
+
   it.effect("scheduled entries run their programs", () =>
     Effect.gen(function* () {
       const world = new World()
@@ -505,7 +576,7 @@ describe("Lambda entry points", () => {
   it.effect("lambdaHandler decodes the config once and falls back when the program fails", () =>
     Effect.gen(function* () {
       const encoded = yield* encodePool(poolConfig())
-      const { lines, capture } = captureFailures()
+      const { lines, capture } = captureLogs()
       const handler = lambdaHandler(
         defineLambda({
           config: PoolRuntimeConfig,

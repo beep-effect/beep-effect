@@ -22,8 +22,8 @@ import { SsmStore } from "./SsmStore.service.ts"
 const dayMillis = 86_400_000
 
 /**
- * Deletes token parameters last modified more than `minimumDaysOld` days ago
- * and returns the names it deleted (or would delete, in a dry run).
+ * Returns the names of token parameters older than `minimumDaysOld` days
+ * and attempts to delete each one unless this is a dry run.
  *
  * **Details**
  *
@@ -53,7 +53,23 @@ export const handleSsmHousekeeping = Effect.fn("SsmHousekeeper.handle")(function
     (entry) => entry.name
   )
   if (!config.dryRun) {
-    yield* Effect.forEach(stale, (name) => ssm.delete(name).pipe(Effect.ignore), { concurrency: 1, discard: true })
+    yield* Effect.forEach(
+      stale,
+      (name) =>
+        ssm.delete(name).pipe(
+          Effect.catch((error) =>
+            Effect.logWarning("housekeeper: stale token deletion failed").pipe(
+              Effect.annotateLogs({
+                operation: error.operation,
+                code: O.getOrNull(error.code),
+                status: O.getOrNull(error.status),
+                retryable: error.retryable
+              })
+            )
+          )
+        ),
+      { concurrency: 1, discard: true }
+    )
   }
   return stale
 })
