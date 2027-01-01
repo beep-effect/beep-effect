@@ -3,6 +3,7 @@ import { deepStrictEqual } from "@effect/vitest/utils"
 import * as A from "effect/Array"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
+import * as Logger from "effect/Logger"
 import * as O from "effect/Option"
 import * as R from "effect/Record"
 import * as Redacted from "effect/Redacted"
@@ -437,6 +438,88 @@ describe("live AWS layers over distilled", () => {
       expect([s3[0]?.headers["x-amz-tagging"], s3[1]?.body]).toStrictEqual([
         "name=actions-runner-linux-x64-2.330.0.tar.gz",
         "tarball-bytes"
+      ])
+    })
+  )
+})
+
+const mirrorObject = { bucket: "private-bucket", key: "private-key" }
+const s3Failure = (status: number, code: string) =>
+  O.some({
+    ...xml(`<Error><Code>${code}</Code><Message>private provider details</Message></Error>`),
+    status
+  })
+
+const captureMirrorLogs = Effect.fnUntraced(function* () {
+  const lines: Array<unknown> = []
+  const logger = Logger.make((options) => {
+    const { annotations } = Logger.formatStructured.log(options)
+    lines.push([options.logLevel, options.message, annotations, options.cause.reasons])
+  })
+  const loggers = yield* Layer.build(Logger.layer([logger]))
+  return { lines, loggers }
+})
+
+describe("runner mirror warnings", () => {
+  it.effect("keeps a missing object quiet but reports denied tag reads without the object or provider message", () =>
+    Effect.gen(function* () {
+      const { lines, loggers } = yield* captureMirrorLogs()
+      const read = (http: FakeHttp) =>
+        Effect.flatMap(RunnerBinaries, (binaries) => binaries.cachedName(mirrorObject)).pipe(
+          withLive(http),
+          Effect.provideContext(loggers)
+        )
+      const missing = yield* read(new FakeHttp(() => s3Failure(404, "NoSuchKey")))
+      deepStrictEqual(missing, O.none())
+      expect(lines).toStrictEqual([])
+      const denied = yield* read(new FakeHttp(() => s3Failure(403, "AccessDenied")))
+      deepStrictEqual(denied, O.none())
+      expect(lines).toStrictEqual([
+        [
+          "Warn",
+          ["runner mirror: cached tag read failed"],
+          {
+            service: "s3",
+            operation: "getObjectTagging",
+            code: "AccessDeniedException",
+            status: null,
+            retryable: false
+          },
+          []
+        ]
+      ])
+    })
+  )
+
+  it.effect("warns on a failed abort and preserves the original part failure", () =>
+    Effect.gen(function* () {
+      const { lines, loggers } = yield* captureMirrorLogs()
+      const http = new FakeHttp((request) => {
+        if (request.method === "PUT") return O.some({ body: "" })
+        if (request.method === "DELETE") return s3Failure(403, "AccessDenied")
+        return route(request)
+      })
+      const error = yield* Effect.flatMap(RunnerBinaries, (binaries) =>
+        binaries.mirror({
+          ...mirrorObject,
+          asset: ReleaseAsset.make({ name: "runner.tar.gz", downloadUrl: "https://github.com/a.tar.gz" })
+        })
+      ).pipe(withLive(http), Effect.provideContext(loggers), Effect.flip)
+      expect([error._tag, error.operation]).toStrictEqual(["AwsApiError", "uploadPart"])
+      expect(http.matching((request) => request.method === "DELETE")).toHaveLength(1)
+      expect(lines).toStrictEqual([
+        [
+          "Warn",
+          ["runner mirror: multipart abort failed"],
+          {
+            service: "s3",
+            operation: "abortMultipartUpload",
+            code: "AccessDeniedException",
+            status: null,
+            retryable: false
+          },
+          []
+        ]
       ])
     })
   )

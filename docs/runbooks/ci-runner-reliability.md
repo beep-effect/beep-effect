@@ -150,8 +150,9 @@ A new output field (such as a new relevance lane) does, through a pin bump of
    `aws ec2 describe-spot-instance-requests --filters Name=instance-id,Values=<instance-id>`.
    `instance-terminated-no-capacity` proves Spot reclamation. Compare its
    update time with GitHub's later failure time before inferring a timeout.
-4. Check CloudTrail and the scale-down/reaper logs for controller-initiated
-   termination. The dedicated reaper uses a 150-minute TTL. Inspect operating
+4. Check CloudTrail for controller-initiated termination. Look for the instance
+   ID in `terminatedInstanceIds` on the scale-down log line or in the dedicated
+   reaper’s `reaped` list. The reaper uses a 150-minute TTL. Inspect operating
    system or runner diagnostics before attributing an unexplained loss to OOM.
 5. Count only the matching fleet instances. Terminated EC2 and Spot request
    records have limited retention; preserve a sanitized incident receipt early.

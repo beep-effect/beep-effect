@@ -49,9 +49,10 @@ export class ReleaseAsset extends S.Opaque<ReleaseAsset, { readonly brand: uniqu
  * **Details**
  *
  * `latestAsset` returns `None` when the latest release has no asset for the
- * OS and architecture. `cachedName` reads the `name` tag the last upload set,
- * `None` when the object or tag is missing. `mirror` streams the asset into
- * the object and tags it with the asset name.
+ * OS and architecture. `cachedName` reads the `name` tag the last upload set.
+ * It returns `None` when the object or tag is missing or when the tags cannot
+ * be read. `mirror` streams the asset into the object and tags it with the
+ * asset name.
  *
  * **Example** (Check the mirrored version)
  *

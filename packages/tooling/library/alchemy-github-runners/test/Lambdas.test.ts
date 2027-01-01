@@ -139,6 +139,48 @@ const captureLogs = () => {
 }
 
 describe("Lambda entry points", () => {
+  it.effect("names only terminated instances in scale-down summaries and handles empty passes", () =>
+    Effect.gen(function* () {
+      const world = new World()
+      const ids = world.launch(4, {
+        "ghr:Application": "github-action-runner",
+        "ghr:environment": "beep-ci-heavy",
+        "ghr:Owner": "beep-effect",
+        "ghr:Type": "Org"
+      })
+      world.githubRunners.push(
+        SelfHostedRunner.make({ id: 5, name: `beep-ci-${ids[0]}`, status: "online", busy: true }),
+        SelfHostedRunner.make({ id: 6, name: `beep-ci-${ids[1]}`, status: "online", busy: false })
+      )
+      const { lines, capture } = captureLogs()
+      const loggers = yield* Layer.build(Logger.layer([capture]))
+      const run = ScaleDownLambda.definition
+        .run(poolConfig(), {})
+        .pipe(Effect.provideContext(worldContext(world)), Effect.provideContext(loggers))
+      yield* run
+      yield* TestClock.adjust(30 * 60_000)
+      yield* run
+      expect(lines).toStrictEqual([
+        {
+          logLevel: "Info",
+          message: ["scale-down decisions"],
+          annotations: { decisionCount: 0, actionCounts: {}, terminatedInstanceIds: [] },
+          reasons: []
+        },
+        {
+          logLevel: "Info",
+          message: ["scale-down decisions"],
+          annotations: {
+            decisionCount: 4,
+            actionCounts: { busy: 1, orphaned: 2, terminated: 1 },
+            terminatedInstanceIds: [ids[1]]
+          },
+          reasons: []
+        }
+      ])
+    })
+  )
+
   it.effect("reports only the failed record ID for redelivery without logging the failed body", () =>
     Effect.gen(function* () {
       const { lines, capture } = captureLogs()
