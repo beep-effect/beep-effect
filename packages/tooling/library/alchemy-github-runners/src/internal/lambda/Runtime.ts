@@ -208,7 +208,7 @@ export const processRecords = Effect.fn("LambdaRuntime.processRecords")(function
   const failed = yield* Effect.forEach(
     event.Records,
     (record) =>
-      handle(record.body).pipe(
+      Effect.suspend(() => handle(record.body)).pipe(
         Effect.as(O.none<string>()),
         Effect.catchCause((cause) =>
           Effect.logWarning("record failed; SQS will redeliver it").pipe(
