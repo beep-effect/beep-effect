@@ -7,25 +7,65 @@
  */
 
 import * as A from "effect/Array"
+import * as Cause from "effect/Cause"
 import * as Config from "effect/Config"
 import * as ConfigProvider from "effect/ConfigProvider"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
 import * as ManagedRuntime from "effect/ManagedRuntime"
+import * as Match from "effect/Match"
 import * as O from "effect/Option"
 import * as S from "effect/Schema"
+import * as AST from "effect/SchemaAST"
+import * as SchemaIssue from "effect/SchemaIssue"
 import * as FetchHttpClient from "effect/http/FetchHttpClient"
 
 import * as AwsCredentials from "@distilled.cloud/aws/Credentials"
 
 import { ec2FleetLive, messageQueueLive, runnerBinariesLive, ssmStoreLive } from "../../Aws.layer.ts"
 import { GitHubLiveOptions, gitHubAppAuthLive, gitHubRunnersLive } from "../../GitHubApp.layer.ts"
-import { RuntimeConfigError } from "../../RunnerFleet.errors.ts"
+import { AwsApiError, GitHubApiError, GitHubAppAuthError, RuntimeConfigError } from "../../RunnerFleet.errors.ts"
 import type { PoolRuntimeConfig, TerminationWatcherRuntimeConfig } from "../../RunnerRuntime.models.ts"
 import { runtimeConfigEnvName } from "../../RunnerRuntime.models.ts"
 import { $AlchemyGithubRunnersId } from "../AlchemyGithubRunnersId.ts"
 
 const $I = $AlchemyGithubRunnersId.create("internal/lambda/Runtime")
+
+const formatIssue = SchemaIssue.makeFormatterStandardSchemaV1({ leafHook: () => "invalid" })
+
+const invalidConfig = (ast: AST.AST, error: S.SchemaError) => {
+  const field = formatIssue(error.issue).issues[0]?.path?.[0]
+  const label = `${runtimeConfigEnvName} is invalid`
+  return RuntimeConfigError.make({
+    message:
+      typeof field === "string" &&
+      AST.isObjects(ast) &&
+      A.some(ast.propertySignatures, (property) => property.name === field)
+        ? `${label}: ${field}`
+        : label
+  })
+}
+
+const providerFields = ({ _tag, operation, code, status }: AwsApiError | GitHubApiError) => ({
+  tag: _tag,
+  operation,
+  code: O.getOrNull(code),
+  status: O.getOrNull(status)
+})
+
+const failureAnnotations = (cause: Cause.Cause<unknown>) =>
+  O.match(Cause.findErrorOption(cause), {
+    onNone: () => ({ tag: Cause.hasDies(cause) ? "defect" : "interrupted" }),
+    onSome: (error) =>
+      Match.value(error).pipe(
+        Match.when(S.is(AwsApiError), (aws) => ({ ...providerFields(aws), service: aws.service })),
+        Match.when(S.is(GitHubApiError), (github) => providerFields(github)),
+        Match.when(S.is(GitHubAppAuthError), ({ _tag }) => ({ tag: _tag })),
+        Match.when(S.is(RuntimeConfigError), ({ _tag }) => ({ tag: _tag })),
+        Match.when(S.isSchemaError, () => ({ tag: "SchemaError" })),
+        Match.orElse(() => ({ tag: "unknown" }))
+      )
+  })
 
 /**
  * Decodes the Lambda's runtime config from its environment.
@@ -39,7 +79,7 @@ export const loadRuntimeConfig = Effect.fn("LambdaRuntime.loadRuntimeConfig")(fu
     Effect.mapError(() => RuntimeConfigError.make({ message: `${runtimeConfigEnvName} is not set` }))
   )
   return yield* S.decodeEffect(S.fromJsonString(schema))(raw).pipe(
-    Effect.mapError((error) => RuntimeConfigError.make({ message: error.message }))
+    Effect.mapError((error) => invalidConfig(schema.ast, error))
   )
 })
 
@@ -144,7 +184,10 @@ export const lambdaHandler = <SC extends S.Codec<unknown, unknown, never, never>
         .run(config, event)
         .pipe(
           Effect.catchCause((cause) =>
-            Effect.logError("handler failed", cause).pipe(Effect.as(options.fallback(event)))
+            Effect.logError("handler failed").pipe(
+              Effect.annotateLogs(failureAnnotations(cause)),
+              Effect.as(options.fallback(event))
+            )
           )
         )
     )
@@ -176,7 +219,8 @@ export const processRecords = Effect.fn("LambdaRuntime.processRecords")(function
       handle(record.body).pipe(
         Effect.as(O.none<string>()),
         Effect.catchCause((cause) =>
-          Effect.logWarning("record failed; SQS will redeliver it", record.messageId, cause).pipe(
+          Effect.logWarning("record failed; SQS will redeliver it", record.messageId).pipe(
+            Effect.annotateLogs(failureAnnotations(cause)),
             Effect.as(O.some(record.messageId))
           )
         )

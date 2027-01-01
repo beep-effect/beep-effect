@@ -12,11 +12,14 @@ import * as Base64 from "effect/encoding/Base64"
 import {
   AwsApiError,
   Ec2Fleet,
+  GitHubApiError,
+  GitHubAppAuthError,
   HousekeeperRuntimeConfig,
   PoolMatcher,
   PoolRuntimeConfig,
   ReleaseAsset,
   RunnerPool,
+  RuntimeConfigError,
   SelfHostedRunner,
   SyncerRuntimeConfig,
   TerminationWatcherRuntimeConfig,
@@ -25,7 +28,13 @@ import {
   runtimeConfigEnvName
 } from "@beep/alchemy-github-runners"
 import { hmacSha256Hex } from "@beep/alchemy-github-runners/WebCrypto"
-import { defineLambda, lambdaHandler, loadRuntimeConfig } from "@beep/alchemy-github-runners/internal/lambda/Runtime"
+import {
+  SqsEvent,
+  defineLambda,
+  lambdaHandler,
+  loadRuntimeConfig,
+  processRecords
+} from "@beep/alchemy-github-runners/internal/lambda/Runtime"
 import * as JobRetryLambda from "@beep/alchemy-github-runners/internal/lambda/job-retry"
 import * as SyncerLambda from "@beep/alchemy-github-runners/internal/lambda/runner-binaries-syncer"
 import * as ScaleDownLambda from "@beep/alchemy-github-runners/internal/lambda/scale-down"
@@ -118,7 +127,93 @@ const watchIdleThenBusyRunnerPerPool = Effect.fn("watchIdleThenBusyRunnerPerPool
   return { world, warned, retried }
 })
 
+const captureFailures = () => {
+  const lines: Array<unknown> = []
+  const capture = Logger.make((options) => {
+    const { logLevel, message, cause } = options
+    const { annotations } = Logger.formatStructured.log(options)
+    lines.push({ logLevel, message, annotations, reasons: cause.reasons })
+  })
+  return { lines, capture }
+}
+
 describe("Lambda entry points", () => {
+  it.effect("reports only the failed record ID for redelivery without logging the failed body", () =>
+    Effect.gen(function* () {
+      const { lines, capture } = captureFailures()
+      const loggers = yield* Layer.build(Logger.layer([capture]))
+      const records = yield* sqsEvent(["ok", "private-sentinel"])
+      const event = SqsEvent.make(records)
+      const result = yield* processRecords(event, (body) => (body === "ok" ? Effect.void : Effect.fail(body))).pipe(
+        Effect.provideContext(loggers)
+      )
+      expect(result).toStrictEqual({ batchItemFailures: [{ itemIdentifier: "m-1" }] })
+      expect(lines).toStrictEqual([
+        {
+          logLevel: "Warn",
+          message: ["record failed; SQS will redeliver it", "m-1"],
+          annotations: { tag: "unknown" },
+          reasons: []
+        }
+      ])
+    })
+  )
+
+  it.effect("keeps only safe provider fields and bounded failure categories in record warnings", () =>
+    Effect.gen(function* () {
+      const message = "private-sentinel"
+      const { lines, capture } = captureFailures()
+      const loggers = yield* Layer.build(Logger.layer([capture]))
+      const event = SqsEvent.make({ Records: [{ messageId: "retry", body: message }] })
+      const cases = [
+        [
+          Effect.fail(
+            AwsApiError.make({
+              service: "ec2",
+              operation: "createFleet",
+              code: O.some("ThrottlingException"),
+              status: O.some(429),
+              message
+            })
+          ),
+          { tag: "AwsApiError", service: "ec2", operation: "createFleet", code: "ThrottlingException", status: 429 }
+        ],
+        [
+          Effect.fail(
+            GitHubApiError.make({
+              operation: "listRunners",
+              code: O.some("Unauthorized"),
+              status: O.some(401),
+              message
+            })
+          ),
+          { tag: "GitHubApiError", operation: "listRunners", code: "Unauthorized", status: 401 }
+        ],
+        [
+          Effect.fail(GitHubApiError.make({ operation: "deleteRunner", message })),
+          { tag: "GitHubApiError", operation: "deleteRunner", code: null, status: null }
+        ],
+        [Effect.fail(GitHubAppAuthError.make({ message })), { tag: "GitHubAppAuthError" }],
+        [Effect.fail(RuntimeConfigError.make({ message })), { tag: "RuntimeConfigError" }],
+        [S.decodeUnknownEffect(S.Int)(message), { tag: "SchemaError" }],
+        [Effect.fail({ _tag: message, message }), { tag: "unknown" }],
+        [Effect.die(new Error(message)), { tag: "defect" }],
+        [Effect.interrupt, { tag: "interrupted" }]
+      ] as const
+      for (const [failure] of cases) {
+        yield* processRecords(event, () => failure).pipe(Effect.provideContext(loggers))
+      }
+      expect(lines).toStrictEqual(
+        A.map(cases, ([, annotations]) => ({
+          logLevel: "Warn",
+          message: ["record failed; SQS will redeliver it", "retry"],
+          annotations,
+          reasons: []
+        }))
+      )
+    })
+  )
+
   it.effect("distinguishes missing runtime configuration from malformed JSON", () =>
     Effect.gen(function* () {
       const failure = (env: Record<string, string>) =>
@@ -129,7 +224,23 @@ describe("Lambda entry points", () => {
       const missing = yield* failure({})
       const malformed = yield* failure({ [runtimeConfigEnvName]: "{" })
       expect(missing.message).toBe(`${runtimeConfigEnvName} is not set`)
-      expect(malformed.message).not.toBe(missing.message)
+      const invalid = yield* failure({ [runtimeConfigEnvName]: '"private-sentinel"' })
+      const encoded = yield* S.encodeEffect(PoolRuntimeConfig)(poolConfig())
+      const raw = yield* encodeMessage({ ...encoded, subnetIds: [{ value: "private-sentinel" }] })
+      const badField = yield* failure({ [runtimeConfigEnvName]: raw })
+      const dynamic = yield* loadRuntimeConfig(S.Record(S.String, S.Int)).pipe(
+        Effect.provideService(
+          ConfigProvider.ConfigProvider,
+          ConfigProvider.fromEnvRecord({ [runtimeConfigEnvName]: '{"private-sentinel":false}' })
+        ),
+        Effect.flip
+      )
+      expect(dynamic.message).toBe(`${runtimeConfigEnvName} is invalid`)
+      expect(badField.message).toBe(`${runtimeConfigEnvName} is invalid: subnetIds`)
+      expect([malformed.message, invalid.message]).toStrictEqual([
+        `${runtimeConfigEnvName} is invalid`,
+        `${runtimeConfigEnvName} is invalid`
+      ])
     })
   )
 
@@ -148,7 +259,7 @@ describe("Lambda entry points", () => {
       )
       expect(answers).toStrictEqual([
         { batchItemFailures: [{ itemIdentifier: "m-1" }] },
-        { statusCode: 500, body: "Check the Lambda logs for the error details." },
+        { statusCode: 500, body: "Webhook processing failed." },
         undefined,
         { batchItemFailures: [{ itemIdentifier: "retry" }] },
         { batchItemFailures: [{ itemIdentifier: "watch" }] },
@@ -394,12 +505,15 @@ describe("Lambda entry points", () => {
   it.effect("lambdaHandler decodes the config once and falls back when the program fails", () =>
     Effect.gen(function* () {
       const encoded = yield* encodePool(poolConfig())
+      const { lines, capture } = captureFailures()
       const handler = lambdaHandler(
         defineLambda({
           config: PoolRuntimeConfig,
-          layer: () => Layer.empty,
+          layer: () => Logger.layer([capture]),
           run: (config, event) =>
-            event === "boom" ? Effect.fail("boom" as const) : Effect.succeed(config.environment),
+            event === "boom"
+              ? Effect.fail(GitHubAppAuthError.make({ message: "private-sentinel" }))
+              : Effect.succeed(config.environment),
           fallback: () => "fallback",
           configProvider: ConfigProvider.fromEnvRecord({ [runtimeConfigEnvName]: encoded })
         })
@@ -408,6 +522,9 @@ describe("Lambda entry points", () => {
       const boom = yield* Effect.promise(() => handler("boom"))
       const answers = [ok, boom]
       expect(answers).toStrictEqual(["beep-ci-heavy", "fallback"])
+      expect(lines).toStrictEqual([
+        { logLevel: "Error", message: ["handler failed"], annotations: { tag: "GitHubAppAuthError" }, reasons: [] }
+      ])
     })
   )
 })
