@@ -118,6 +118,9 @@ IDs and still treats the job as queued. Status logs omit repository names.
 A missing runner group cache entry triggers a GitHub lookup. Failed reads and
 invalid cached IDs also trigger that lookup and emit a warning without the
 parameter path, cached value or provider message.
+A failed cache write warns and leaves the resolved group ID usable. If a
+delivery installation token fails, the runner logs safe error fields before
+looking up the installation again.
 
 Scale-up reads the pool's token path in Parameter Store before listing EC2
 instances. It counts each visible runner once by instance ID, then adds unconsumed tokens

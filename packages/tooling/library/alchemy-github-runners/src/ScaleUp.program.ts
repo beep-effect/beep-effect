@@ -47,7 +47,7 @@ import { runnerGroupCacheName } from "./SsmParameters.models.ts"
 import { ParameterWrite, SsmStore } from "./SsmStore.service.ts"
 import { $AlchemyGithubRunnersId } from "./internal/AlchemyGithubRunnersId.ts"
 import { installationTokenFor, ownerOf } from "./internal/Installation.ts"
-import { providerFields, retryableResponse } from "./internal/ProviderFailure.ts"
+import { apiFailureFields, retryableResponse } from "./internal/ProviderFailure.ts"
 
 const $I = $AlchemyGithubRunnersId.create("ScaleUp.program")
 
@@ -197,11 +197,6 @@ export class LaunchOutcome extends S.Opaque<LaunchOutcome, { readonly brand: uni
   }).pipe($I.annoteSchema("LaunchOutcome", { description: "Outcome of one launch attempt." }))
 ) {}
 
-const apiFailureFields = (error: AwsApiError | GitHubApiError) => ({
-  service: error._tag === "AwsApiError" ? error.service : "github",
-  ...providerFields(error)
-})
-
 const failedLaunch = (count: number, retryable: boolean): LaunchOutcome =>
   LaunchOutcome.make({ instanceIds: [], retryable: retryable ? count : 0, nonRetryable: retryable ? 0 : count })
 
@@ -313,15 +308,23 @@ const resolveRunnerGroupId = Effect.fn("ScaleUp.resolveRunnerGroupId")(function*
   }
   const github = yield* GitHubRunners
   const groupId = yield* github.runnerGroupId(token, owner.owner, config.pool.runnerGroup)
-  yield* ssm.put(
-    ParameterWrite.make({
-      name: cacheName,
-      value: Redacted.make(String(groupId)),
-      secure: false,
-      tier: "Standard",
-      tags: {}
-    })
-  )
+  yield* ssm
+    .put(
+      ParameterWrite.make({
+        name: cacheName,
+        value: Redacted.make(String(groupId)),
+        secure: false,
+        tier: "Standard",
+        tags: {}
+      })
+    )
+    .pipe(
+      Effect.catch((error) =>
+        Effect.logWarning("scale-up: runner group cache write failed, using resolved ID").pipe(
+          Effect.annotateLogs({ ...apiFailureFields(error), retryable: error.retryable })
+        )
+      )
+    )
   return groupId
 })
 
@@ -1201,9 +1204,7 @@ export const handleScaleUp = Effect.fn("ScaleUp.handle")(function* (input: {
             Effect.annotateLogs({
               errorTag: error._tag,
               messageCount: group.length,
-              ...(error._tag === "GitHubAppAuthError"
-                ? { service: "github", operation: "installationToken", code: null, status: null }
-                : apiFailureFields(error))
+              ...apiFailureFields(error)
             }),
             Effect.as(A.map(group, ({ messageId }) => messageId))
           )

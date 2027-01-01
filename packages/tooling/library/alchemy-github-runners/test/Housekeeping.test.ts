@@ -61,8 +61,8 @@ describe("handleJobRetry", () => {
       yield* check(message({ id: 9, retryCounter: 1 }))
       yield* check(message({ id: 10 }))
       expect(A.map(lines, ({ level, annotations }) => ({ level, annotations }))).toStrictEqual([
-        { level: "INFO", annotations: { jobId: 9, repository: "beep-effect/beep-effect", retryCounter: 1 } },
-        { level: "INFO", annotations: { jobId: 10, repository: "beep-effect/beep-effect", retryCounter: 0 } }
+        { level: "INFO", annotations: { jobId: 9, retryCounter: 1 } },
+        { level: "INFO", annotations: { jobId: 10, retryCounter: 0 } }
       ])
     })
   )

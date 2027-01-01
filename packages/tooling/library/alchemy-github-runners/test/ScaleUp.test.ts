@@ -589,7 +589,7 @@ describe("scale-up diagnostics", () => {
       expect(encoded).not.toContain("private")
     })
   )
-  it.effect("retries the group without logging GitHub credentials or owner", () =>
+  it.effect("warns before resolving a stale installation and retries the group only if recovery fails", () =>
     Effect.gen(function* () {
       for (const error of [
         GitHubAppAuthError.make({ message: "private-key" }),
@@ -602,23 +602,40 @@ describe("scale-up diagnostics", () => {
       ]) {
         const world = new World()
         const base = worldContext(world)
+        const app = Context.get(base, GitHubAppAuth)
+        const recovered = Context.add(base, GitHubAppAuth, {
+          ...app,
+          installationToken: (id) => (id === 42 ? Effect.fail(error) : app.installationToken(id))
+        })
+        const fallback = yield* runLogged(world, [queued({ id: 1 })], poolConfig(), recovered)
+        expect(fallback.retry).toStrictEqual([])
+        expect(world.installationLookups).toBe(1)
+        expect(world.instances).toHaveLength(1)
+        const warning = {
+          level: "WARN",
+          message: "github: delivery installation token failed, resolving installation",
+          annotations: {
+            errorTag: error._tag,
+            service: "github",
+            operation: "installationToken",
+            code: error._tag === "GitHubApiError" ? "Denied" : null,
+            status: error._tag === "GitHubApiError" ? 403 : null
+          }
+        }
+        expect(fallback.lines).toMatchObject([warning])
+        const logged = yield* encodeLines(fallback.lines)
+        expect(logged).not.toMatch(/private|beep-effect/u)
         const context = Context.add(base, GitHubAppAuth, {
-          ...Context.get(base, GitHubAppAuth),
+          ...app,
           installationToken: () => Effect.fail(error)
         })
         const { retry, lines } = yield* runLogged(world, [queued({ id: 1 })], poolConfig(), context)
         expect(retry).toStrictEqual(["m-1"])
         expect(lines).toMatchObject([
+          warning,
           {
             level: "WARN",
-            annotations: {
-              errorTag: error._tag,
-              service: "github",
-              messageCount: 1,
-              operation: "installationToken",
-              code: error._tag === "GitHubApiError" ? "Denied" : null,
-              status: error._tag === "GitHubApiError" ? 403 : null
-            }
+            annotations: { ...warning.annotations, messageCount: 1 }
           }
         ])
         const encoded = yield* encodeLines(lines)
@@ -1368,6 +1385,30 @@ describe("scale-up lookup fallbacks", () => {
           { level: "WARN", message: "scale-up: invalid cached runner group ID, querying GitHub", annotations: {} }
         ])
       }
+    })
+  )
+
+  it.effect("keeps the resolved runner group when the optional cache write fails", () =>
+    Effect.gen(function* () {
+      const world = new World()
+      world.putFailures = [["/beep-ci/heavy/config/runner-group/", ssmRefusal("private cache details")]]
+      const { retry, lines } = yield* runLogged(world, [queued({ id: 1 })])
+      expect(retry).toStrictEqual([])
+      expect(world.ssm[cacheName]).toBeUndefined()
+      expect(world.jitRequests[0]?.runnerGroupId).toBe(7)
+      expect(world.terminated).toStrictEqual([])
+      expect(lines).toMatchObject([
+        { level: "WARN", message: "scale-up: runner group cache write failed, using resolved ID" }
+      ])
+      expect(lines[0]?.annotations).toStrictEqual({
+        service: "ssm",
+        operation: "putParameter",
+        code: "ValidationException",
+        status: null,
+        retryable: false
+      })
+      const encoded = yield* encodeLines(lines)
+      expect(encoded).not.toMatch(/private|beep-ec2-heavy|beep-ci/u)
     })
   )
 
