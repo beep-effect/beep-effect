@@ -159,9 +159,13 @@ A new output field (such as a new relevance lane) does, through a pin bump of
    the termination watcher. The eviction is a `BidEvictedEvent` with a null
    `userIdentity` whose `serviceEventDetails.instanceIdSet` names the instance:
    `aws cloudtrail lookup-events --lookup-attributes AttributeKey=EventName,AttributeValue=BidEvictedEvent`.
-   About two minutes earlier the watcher logs the interruption warning with
-   `instanceState:"running"`:
-   `aws logs filter-log-events --log-group-name /aws/lambda/beep-ci-spot-termination-notification --filter-pattern '"<instance-id>"'`.
+   Search the shared production watcher for the instance ID:
+   `aws logs filter-log-events --log-group-name /aws/lambda/beep-fleet-prod-termination-watcher --filter-pattern '"<instance-id>"'`.
+   Match `instanceId` and `detailType` on the `termination watcher` line.
+   Look for `EC2 Spot Instance Interruption Warning` before the eviction.
+   A state change or a `deregister-retry` alone does not establish a reclaim.
+   The `outcome` describes deregistration. The old `beep-ci` notification
+   group belonged to the retired heavy fleet.
    `aws cloudtrail lookup-events --lookup-attributes AttributeKey=ResourceName,AttributeValue=<instance-id>`
    then shows the launch and no `TerminateInstances` call from any principal.
    GitHub fails the job with the "lost communication" annotation 9 to 10
