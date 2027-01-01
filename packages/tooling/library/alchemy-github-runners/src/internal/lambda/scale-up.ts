@@ -13,14 +13,10 @@ import * as S from "effect/Schema"
 import { ActionRequestMessage, QueuedActionRequest } from "../../RunnerMessages.models.ts"
 import { PoolRuntimeConfig } from "../../RunnerRuntime.models.ts"
 import { handleScaleUp } from "../../ScaleUp.program.ts"
-import { SqsEvent, defineLambda, fleetLive, lambdaHandler } from "./Runtime.ts"
+import { SqsEvent, allMessageIds, batchItemFailures, defineLambda, fleetLive, lambdaHandler } from "./Runtime.ts"
 
 const decodeEvent = S.decodeUnknownEffect(SqsEvent)
 const decodeMessage = S.decodeOption(S.fromJsonString(ActionRequestMessage))
-
-const failures = (ids: ReadonlyArray<string>) => ({
-  batchItemFailures: A.map(ids, (itemIdentifier) => ({ itemIdentifier }))
-})
 
 const decodeRecord = (record: SqsEvent["Records"][number]) =>
   O.match(decodeMessage(record.body), {
@@ -52,15 +48,9 @@ export const definition = defineLambda({
       { concurrency: 1 }
     )
     const retry = yield* handleScaleUp({ config, batch: A.getSomes(decoded) })
-    return failures(retry)
+    return batchItemFailures(retry)
   }),
-  fallback: (raw) =>
-    failures(
-      O.match(S.decodeUnknownOption(SqsEvent)(raw), {
-        onNone: () => [],
-        onSome: (event) => A.map(event.Records, (record) => record.messageId)
-      })
-    )
+  fallback: (raw) => batchItemFailures(allMessageIds(raw))
 })
 
 /**

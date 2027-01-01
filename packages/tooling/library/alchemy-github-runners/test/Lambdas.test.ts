@@ -139,6 +139,26 @@ const captureLogs = () => {
 }
 
 describe("Lambda entry points", () => {
+  it("keeps every usable SQS ID for redelivery when a record envelope cannot decode", () => {
+    const event = {
+      Records: [
+        { messageId: "first", body: "ok" },
+        { messageId: "missing-body" },
+        null,
+        { messageId: 42, body: "private" },
+        { messageId: "", body: "private" },
+        { messageId: "last", body: "ok", eventSource: 42 }
+      ]
+    }
+    for (const { fallback } of [ScaleUpLambda.definition, JobRetryLambda.definition, WatcherLambda.definition]) {
+      expect(fallback(event)).toStrictEqual({
+        batchItemFailures: [{ itemIdentifier: "first" }, { itemIdentifier: "missing-body" }, { itemIdentifier: "last" }]
+      })
+      expect(fallback({ Records: null })).toStrictEqual(noFailures)
+      expect(fallback({ Records: [] })).toStrictEqual(noFailures)
+    }
+  })
+
   it.effect("names only terminated instances in scale-down summaries and handles empty passes", () =>
     Effect.gen(function* () {
       const world = new World()
