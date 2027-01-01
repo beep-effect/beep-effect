@@ -196,6 +196,13 @@ export class LaunchOutcome extends S.Opaque<LaunchOutcome, { readonly brand: uni
   }).pipe($I.annoteSchema("LaunchOutcome", { description: "Outcome of one launch attempt." }))
 ) {}
 
+const apiFailureFields = (error: AwsApiError | GitHubApiError) => ({
+  service: error._tag === "AwsApiError" ? error.service : "github",
+  operation: error.operation,
+  code: O.getOrNull(error.code),
+  status: O.getOrNull(error.status)
+})
+
 const failedLaunch = (count: number, retryable: boolean): LaunchOutcome =>
   LaunchOutcome.make({ instanceIds: [], retryable: retryable ? count : 0, nonRetryable: retryable ? 0 : count })
 
@@ -231,9 +238,14 @@ export const launchRunners: (input: FleetLaunchInput) => Effect.Effect<LaunchOut
 )(function* (input) {
   const ec2 = yield* Ec2Fleet
   const attempt = yield* ec2.createFleet(fleetLaunchRequest(input)).pipe(Effect.result)
+  const launchFields = { capacityType: input.capacityType, requested: input.count }
   if (attempt._tag === "Failure") {
     const scaleError = O.exists(attempt.failure.code, (code) => A.contains(input.config.scaleErrors, code))
-    return failedLaunch(input.count, attempt.failure.retryable || scaleError)
+    const retryable = attempt.failure.retryable || scaleError
+    yield* Effect.logWarning("scale-up: launching runners failed").pipe(
+      Effect.annotateLogs({ ...launchFields, ...apiFailureFields(attempt.failure), launched: 0, retryable })
+    )
+    return failedLaunch(input.count, retryable)
   }
   const fleet: FleetLaunchResult = attempt.success
   const missing = input.count - fleet.instanceIds.length
@@ -243,13 +255,23 @@ export const launchRunners: (input: FleetLaunchInput) => Effect.Effect<LaunchOut
   const failover =
     input.capacityType === "spot" &&
     A.some(fleet.errorCodes, (code) => A.contains(input.config.pool.onDemandFailoverErrors, code))
+  const retryable = A.some(fleet.errorCodes, (code) => A.contains(input.config.scaleErrors, code))
+  yield* Effect.logWarning("scale-up: launching runners failed").pipe(
+    Effect.annotateLogs({
+      ...launchFields,
+      operation: "createFleet",
+      launched: fleet.instanceIds.length,
+      errorCodes: A.dedupe(fleet.errorCodes),
+      retryable,
+      failover
+    })
+  )
   if (failover) {
     const onDemand = yield* launchRunners(
       FleetLaunchInput.make({ ...input, count: missing, capacityType: "on-demand" })
     )
     return LaunchOutcome.make({ ...onDemand, instanceIds: A.appendAll(fleet.instanceIds, onDemand.instanceIds) })
   }
-  const retryable = A.some(fleet.errorCodes, (code) => A.contains(input.config.scaleErrors, code))
   return LaunchOutcome.make({
     instanceIds: fleet.instanceIds,
     retryable: retryable ? missing : 0,
@@ -982,7 +1004,15 @@ const scaleUpGroup = Effect.fn("ScaleUp.group")(function* (
 
   const imageId = yield* O.match(config.amiIdParameterName, {
     onNone: () => Effect.succeedNone,
-    onSome: (name) => ssm.get(name).pipe(Effect.map(O.map(Redacted.value)))
+    onSome: (name) =>
+      ssm.get(name).pipe(
+        Effect.map(O.map(Redacted.value)),
+        Effect.tapError((error) =>
+          Effect.logWarning("scale-up: reading runner image failed").pipe(
+            Effect.annotateLogs({ ...apiFailureFields(error), retryable: error.retryable })
+          )
+        )
+      )
   }).pipe(Effect.result)
   const launched: LaunchOutcome =
     imageId._tag === "Failure"
@@ -1147,7 +1177,18 @@ export const handleScaleUp = Effect.fn("ScaleUp.handle")(function* (input: {
     R.values(groups),
     (group) =>
       scaleUpGroup(config, ownerOf({ runnerType: config.runnerType, message: group[0].message }), group).pipe(
-        Effect.orElseSucceed(() => A.map(group, ({ messageId }) => messageId))
+        Effect.catch((error) =>
+          Effect.logWarning("scale-up: retrying runner group").pipe(
+            Effect.annotateLogs({
+              errorTag: error._tag,
+              messageCount: group.length,
+              ...(error._tag === "GitHubAppAuthError"
+                ? { service: "github", operation: "installationToken", code: null, status: null }
+                : apiFailureFields(error))
+            }),
+            Effect.as(A.map(group, ({ messageId }) => messageId))
+          )
+        )
       ),
     { concurrency: 1 }
   )

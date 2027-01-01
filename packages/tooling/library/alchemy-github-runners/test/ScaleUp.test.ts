@@ -20,10 +20,14 @@ import {
   Ec2Fleet,
   FleetLaunchResult,
   GitHubApiError,
+  GitHubAppAuth,
+  GitHubAppAuthError,
   InstallationToken,
   PoolRuntimeConfig,
   RunnerOwner,
   RunnerPool,
+  SsmParameterName,
+  SsmStore,
   classifyFailure,
   configureRunners,
   handleScaleUp,
@@ -150,13 +154,32 @@ describe("handleScaleUp", () => {
             operation: "describeInstances",
             code: O.some("RequestLimitExceeded"),
             retryable: true,
-            message: "throttled"
+            message: "private-throttled"
           })
         })
       })
-      const retry = yield* handleScaleUp({ config: poolConfig(), batch: [queued({ id: 1 }), queued({ id: 2 })] }).pipe(
-        Effect.provideContext(Context.add(base, Ec2Fleet, failing))
+      const { retry, lines } = yield* runLogged(
+        world,
+        [queued({ id: 1 }), queued({ id: 2 })],
+        poolConfig(),
+        Context.add(base, Ec2Fleet, failing)
       )
+      expect(lines).toMatchObject([
+        {
+          level: "WARN",
+          message: "scale-up: retrying runner group",
+          annotations: {
+            errorTag: "AwsApiError",
+            service: "ec2",
+            operation: "describeInstances",
+            code: "RequestLimitExceeded",
+            status: null,
+            messageCount: 2
+          }
+        }
+      ])
+      const encoded = yield* encodeLines(lines)
+      expect(encoded).not.toContain("throttled")
       expect(retry).toStrictEqual(["m-1", "m-2"])
       expect(world.fleetRequests).toStrictEqual([])
       expect(world.sent).toStrictEqual([])
@@ -353,7 +376,10 @@ describe("handleScaleUp", () => {
       const world = new World()
       world.fleetAnswers = [FleetLaunchResult.make({ instanceIds: [], errorCodes: ["UnfulfillableCapacity"] })]
       const pool = RunnerPool.make({ ...heavyPool, onDemandFailoverErrors: ["UnfulfillableCapacity"] })
-      const retry = yield* run(world, [queued({ id: 1 })], poolConfig(pool))
+      const { retry, lines } = yield* runLogged(world, [queued({ id: 1 })], poolConfig(pool))
+      expect(lines).toMatchObject([
+        { level: "WARN", annotations: { failover: true, errorCodes: ["UnfulfillableCapacity"] } }
+      ])
       expect(retry).toStrictEqual([])
       expect(A.map(world.fleetRequests, (request) => [request.capacityType, request.allocationStrategy])).toStrictEqual(
         [
@@ -447,15 +473,158 @@ describe("handleScaleUp", () => {
 const runLogged = Effect.fn("runScaleUpLogged")(function* (
   world: World,
   batch: ReadonlyArray<ReturnType<typeof queued>>,
-  config: PoolRuntimeConfig = poolConfig()
+  config: PoolRuntimeConfig = poolConfig(),
+  context = worldContext(world)
 ) {
   const lines: Array<{ readonly level: string; readonly message: unknown; readonly annotations: unknown }> = []
   const capture = Logger.map(Logger.formatStructured, (line) => {
     lines.push(line)
   })
   const loggers = yield* Layer.build(Logger.layer([capture]))
-  const retry = yield* run(world, batch, config).pipe(Effect.provideContext(loggers))
+  const retry = yield* handleScaleUp({ config, batch }).pipe(
+    Effect.provideContext(context),
+    Effect.provideContext(loggers)
+  )
   return { retry, lines }
+})
+
+describe("scale-up diagnostics", () => {
+  it.effect("reports a failed fleet call without provider text and retries the batch", () =>
+    Effect.gen(function* () {
+      const world = new World()
+      world.fleetAnswers = [
+        AwsApiError.make({
+          service: "ec2",
+          operation: "createFleet",
+          message: "private-fleet",
+          code: O.some("Throttling"),
+          status: O.some(429),
+          retryable: true
+        })
+      ]
+      const { retry, lines } = yield* runLogged(world, [queued({ id: 1 })])
+      expect(retry).toStrictEqual(["m-1"])
+      expect(lines).toMatchObject([
+        {
+          level: "WARN",
+          message: "scale-up: launching runners failed",
+          annotations: {
+            operation: "createFleet",
+            capacityType: "spot",
+            requested: 1,
+            launched: 0,
+            retryable: true,
+            code: "Throttling",
+            status: 429
+          }
+        }
+      ])
+      const encoded = yield* encodeLines(lines)
+      expect(encoded).not.toContain("private-fleet")
+    })
+  )
+  it.effect("reports distinct refusal codes and leaves the shortfall to job retry", () =>
+    Effect.gen(function* () {
+      const world = new World()
+      world.fleetAnswers = [
+        FleetLaunchResult.make({ instanceIds: ["i-1"], errorCodes: ["UnauthorizedOperation", "UnauthorizedOperation"] })
+      ]
+      const { retry, lines } = yield* runLogged(world, [queued({ id: 1 }), queued({ id: 2 })])
+      expect(retry).toStrictEqual([])
+      expect(world.instances).toHaveLength(1)
+      expect(world.sent).toHaveLength(2)
+      expect(lines).toMatchObject([
+        {
+          level: "WARN",
+          message: "scale-up: launching runners failed",
+          annotations: {
+            operation: "createFleet",
+            capacityType: "spot",
+            requested: 2,
+            launched: 1,
+            retryable: false,
+            failover: false,
+            errorCodes: ["UnauthorizedOperation"]
+          }
+        }
+      ])
+      const encoded = yield* encodeLines(lines)
+      expect(encoded).not.toContain("beep-effect")
+    })
+  )
+  it.effect("retries an image read failure without logging the parameter or provider text", () =>
+    Effect.gen(function* () {
+      const world = new World()
+      const base = worldContext(world)
+      const config = PoolRuntimeConfig.make({
+        ...poolConfig(),
+        amiIdParameterName: O.some(SsmParameterName.make("/private/image"))
+      })
+      const context = Context.add(base, SsmStore, {
+        ...Context.get(base, SsmStore),
+        get: () =>
+          Effect.fail(
+            AwsApiError.make({
+              service: "ssm",
+              operation: "getParameter",
+              code: O.some("Unavailable"),
+              status: O.some(503),
+              retryable: true,
+              message: "private-ssm"
+            })
+          )
+      })
+      const { retry, lines } = yield* runLogged(world, [queued({ id: 1 })], config, context)
+      expect(retry).toStrictEqual(["m-1"])
+      expect(world.fleetRequests).toStrictEqual([])
+      expect(lines).toMatchObject([
+        {
+          level: "WARN",
+          message: "scale-up: reading runner image failed",
+          annotations: { operation: "getParameter", code: "Unavailable", status: 503, retryable: true }
+        }
+      ])
+      const encoded = yield* encodeLines(lines)
+      expect(encoded).not.toContain("private")
+    })
+  )
+  it.effect("retries the group without logging GitHub credentials or owner", () =>
+    Effect.gen(function* () {
+      for (const error of [
+        GitHubAppAuthError.make({ message: "private-key" }),
+        GitHubApiError.make({
+          operation: "installationToken",
+          message: "private-token",
+          code: O.some("Denied"),
+          status: O.some(403)
+        })
+      ]) {
+        const world = new World()
+        const base = worldContext(world)
+        const context = Context.add(base, GitHubAppAuth, {
+          ...Context.get(base, GitHubAppAuth),
+          installationToken: () => Effect.fail(error)
+        })
+        const { retry, lines } = yield* runLogged(world, [queued({ id: 1 })], poolConfig(), context)
+        expect(retry).toStrictEqual(["m-1"])
+        expect(lines).toMatchObject([
+          {
+            level: "WARN",
+            annotations: {
+              errorTag: error._tag,
+              service: "github",
+              messageCount: 1,
+              operation: "installationToken",
+              code: error._tag === "GitHubApiError" ? "Denied" : null,
+              status: error._tag === "GitHubApiError" ? 403 : null
+            }
+          }
+        ])
+        const encoded = yield* encodeLines(lines)
+        expect(encoded).not.toMatch(/private|beep-effect/u)
+      }
+    })
+  )
 })
 
 const ssmRefusal = (message: string) =>
